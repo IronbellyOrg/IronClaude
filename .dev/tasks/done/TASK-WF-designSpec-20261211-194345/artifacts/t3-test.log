@@ -1,0 +1,117 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1105/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1105
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 73 items
+
+tests/issue_watch/test_audit_reader.py::test_status_tail_bytes_is_below_the_rotation_size PASSED [  1%]
+tests/issue_watch/test_audit_reader.py::test_ten_mib_log_reads_at_most_the_budget_in_total PASSED [  2%]
+tests/issue_watch/test_audit_reader.py::test_torn_final_line_is_not_returned_and_not_counted PASSED [  4%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[not json at all] PASSED [  5%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[\xff\xfe\xc3( non-ascii] PASSED [  6%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[[]] PASSED [  8%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing["x"] PASSED [  9%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00] PASSED [ 10%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[] PASSED [ 12%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[{"kind": 5}] PASSED [ 13%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[{"no_kind": true}] PASSED [ 15%]
+tests/issue_watch/test_audit_reader.py::test_damaged_complete_lines_are_counted_and_raise_nothing[junk8] PASSED [ 16%]
+tests/issue_watch/test_audit_reader.py::test_every_kind_is_returned PASSED [ 17%]
+tests/issue_watch/test_audit_reader.py::test_budget_cut_adds_nothing_to_skipped[at-newline] PASSED [ 19%]
+tests/issue_watch/test_audit_reader.py::test_budget_cut_adds_nothing_to_skipped[mid-line] PASSED [ 20%]
+tests/issue_watch/test_audit_reader.py::test_budget_cut_adds_nothing_to_skipped[no-newline] PASSED [ 21%]
+tests/issue_watch/test_audit_reader.py::test_budget_cut_adds_nothing_to_skipped[at-line-start] PASSED [ 23%]
+tests/issue_watch/test_audit_reader.py::test_older_file_is_read_while_budget_remains PASSED [ 24%]
+tests/issue_watch/test_audit_reader.py::test_older_file_is_not_opened_when_current_was_not_read_from_its_start PASSED [ 26%]
+tests/issue_watch/test_audit_reader.py::test_files_dot_2_to_dot_4_are_never_opened PASSED [ 27%]
+tests/issue_watch/test_audit_reader.py::test_missing_current_file_reads_the_older_file_with_the_whole_budget PASSED [ 28%]
+tests/issue_watch/test_audit_reader.py::test_both_files_missing_gives_no_evidence PASSED [ 30%]
+tests/issue_watch/test_audit_reader.py::test_empty_current_file_counts_as_no_evidence PASSED [ 31%]
+tests/issue_watch/test_audit_reader.py::test_budget_is_counted_across_both_handles PASSED [ 32%]
+tests/issue_watch/test_audit_reader.py::test_a_missing_file_is_not_an_error PASSED [ 34%]
+tests/issue_watch/test_audit_reader.py::test_permission_error_on_the_current_file PASSED [ 35%]
+tests/issue_watch/test_audit_reader.py::test_permission_error_on_the_older_file_keeps_the_lines_already_read PASSED [ 36%]
+tests/issue_watch/test_audit_reader.py::test_read_changes_nothing_and_creates_nothing PASSED [ 38%]
+tests/issue_watch/test_audit_reader.py::test_a_cut_stream_never_raises_and_returns_the_last_complete_lines PASSED [ 39%]
+tests/issue_watch/test_audit_reader.py::test_a_rotation_between_the_two_opens_counts_each_line_once PASSED [ 41%]
+tests/issue_watch/test_audit_reader.py::test_no_rotation_gives_the_same_lines_as_before_the_guard PASSED [ 42%]
+tests/issue_watch/test_audit_reader.py::test_the_walk_goes_on_to_the_next_name_after_a_duplicate_is_skipped PASSED [ 43%]
+tests/issue_watch/test_audit_reader.py::test_history_budget_covers_the_whole_rotation_set PASSED [ 45%]
+tests/issue_watch/test_audit_reader.py::test_history_reads_all_five_files_oldest_first PASSED [ 46%]
+tests/issue_watch/test_audit_reader.py::test_history_cut_by_the_budget_keeps_the_newest_lines PASSED [ 47%]
+tests/issue_watch/test_audit_reader.py::test_history_passes_over_a_missing_file_in_the_middle PASSED [ 49%]
+tests/issue_watch/test_audit_reader.py::test_history_with_a_missing_current_file_is_not_an_error PASSED [ 50%]
+tests/issue_watch/test_audit_reader.py::test_history_with_no_file_gives_no_evidence PASSED [ 52%]
+tests/issue_watch/test_audit_reader.py::test_history_creates_and_changes_nothing PASSED [ 53%]
+tests/issue_watch/test_audit_reader.py::test_history_counts_a_damaged_line_in_an_older_file PASSED [ 54%]
+tests/issue_watch/test_audit_reader.py::test_history_permission_error_keeps_the_lines_already_read PASSED [ 56%]
+tests/issue_watch/test_audit_reader.py::test_history_rotation_between_the_second_and_third_open_counts_once PASSED [ 57%]
+tests/issue_watch/test_audit_reader.py::test_audit_tail_has_exactly_the_designed_fields FAILED [ 58%]
+tests/issue_watch/test_slo_helper.py::test_p95_is_the_nearest_rank_of_launch_minus_approval PASSED [ 60%]
+tests/issue_watch/test_slo_helper.py::test_p95_rank_for_small_and_round_sample_sizes[1-60.0] PASSED [ 61%]
+tests/issue_watch/test_slo_helper.py::test_p95_rank_for_small_and_round_sample_sizes[2-120.0] PASSED [ 63%]
+tests/issue_watch/test_slo_helper.py::test_p95_rank_for_small_and_round_sample_sizes[20-1140.0] PASSED [ 64%]
+tests/issue_watch/test_slo_helper.py::test_p95_rank_for_small_and_round_sample_sizes[21-1200.0] PASSED [ 65%]
+tests/issue_watch/test_slo_helper.py::test_p95_rank_for_small_and_round_sample_sizes[100-5700.0] PASSED [ 67%]
+tests/issue_watch/test_slo_helper.py::test_launched_line_without_a_usable_approved_at_is_left_out_of_p95 PASSED [ 68%]
+tests/issue_watch/test_slo_helper.py::test_exit0_share_covers_seven_days_and_skips_disabled_and_dry_run PASSED [ 69%]
+tests/issue_watch/test_slo_helper.py::test_cycle_lines_without_the_optional_counters_still_count PASSED [ 71%]
+tests/issue_watch/test_slo_helper.py::test_claimed_share_counts_in_time_late_and_never PASSED [ 72%]
+tests/issue_watch/test_slo_helper.py::test_claim_must_land_before_the_lease_ends[0-1.0] PASSED [ 73%]
+tests/issue_watch/test_slo_helper.py::test_claim_must_land_before_the_lease_ends[3599-1.0] PASSED [ 75%]
+tests/issue_watch/test_slo_helper.py::test_claim_must_land_before_the_lease_ends[3600-0.0] PASSED [ 76%]
+tests/issue_watch/test_slo_helper.py::test_claim_must_land_before_the_lease_ends[3601-0.0] PASSED [ 78%]
+tests/issue_watch/test_slo_helper.py::test_a_launch_still_inside_its_lease_is_not_yet_a_miss PASSED [ 79%]
+tests/issue_watch/test_slo_helper.py::test_stale_count_takes_old_unknown_and_old_pending_orphan_only PASSED [ 80%]
+tests/issue_watch/test_slo_helper.py::test_dry_run_lines_count_toward_none_of_a_b_and_c PASSED [ 82%]
+tests/issue_watch/test_slo_helper.py::test_malformed_lines_are_dropped_without_changing_the_numbers PASSED [ 83%]
+tests/issue_watch/test_slo_helper.py::test_empty_log_gives_no_samples_and_a_zero_stale_count PASSED [ 84%]
+tests/issue_watch/test_slo_helper.py::test_stale_count_comes_from_the_store_even_with_an_empty_log PASSED [ 86%]
+tests/issue_watch/test_slo_helper.py::test_the_four_numbers_from_one_rotated_fixture_log PASSED [ 87%]
+tests/issue_watch/test_slo_helper.py::test_read_tail_lines_feed_slo_numbers_like_hand_parsed_lines PASSED [ 89%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_gives_the_four_numbers_and_complete_evidence PASSED [ 90%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_with_a_cut_read_says_limited_and_reduces_what_was_read PASSED [ 91%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_without_any_audit_file_says_missing_and_creates_nothing PASSED [ 93%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_with_an_unreadable_audit_file_says_error PASSED [ 94%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_catches_an_oserror_raised_by_the_reader PASSED [ 95%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_raises_store_error_before_any_audit_file_is_opened[missing-store_missing] PASSED [ 97%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_raises_store_error_before_any_audit_file_is_opened[invalid-store_invalid] PASSED [ 98%]
+tests/issue_watch/test_slo_helper.py::test_slo_report_raises_store_error_before_any_audit_file_is_opened[unreadable-store_invalid] PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_audit_tail_has_exactly_the_designed_fields ________________
+tests/issue_watch/test_audit_reader.py:707: in test_audit_tail_has_exactly_the_designed_fields
+    assert audit.AuditTail.__dataclass_fields__.keys() == {
+E   AssertionError: assert dict_keys(['lines', 'skipped', 'files_read', 'exhausted', 'read_error', 'torn']) == {'lines', 'files_read', 'skipped', 'read_error', 'exhausted'}
+E     
+E     Extra items in the left set:
+E     'torn'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     + dict_keys(['lines', 'skipped', 'files_read', 'exhausted', 'read_error', 'torn'])
+E     - {
+E     -     'exhausted',
+E     -     'files_read',
+E     -     'lines',
+E     -     'read_error',
+E     -     'skipped',
+E     - }
+=========================== short test summary info ============================
+FAILED tests/issue_watch/test_audit_reader.py::test_audit_tail_has_exactly_the_designed_fields - AssertionError: assert dict_keys(['lines', 'skipped', 'files_read', 'exhausted', 'read_error', 'torn']) == {'lines', 'files_read', 'skipped', 'read_error', 'exhausted'}
+  
+  Extra items in the left set:
+  'torn'
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+  + dict_keys(['lines', 'skipped', 'files_read', 'exhausted', 'read_error', 'torn'])
+  - {
+  -     'exhausted',
+  -     'files_read',
+  -     'lines',
+  -     'read_error',
+  -     'skipped',
+  - }
+========================= 1 failed, 72 passed in 0.68s =========================
+rc=1

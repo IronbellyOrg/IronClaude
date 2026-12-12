@@ -3,8 +3,8 @@
 # settle.sh: the mechanical parts of /sc:closeout, for a pull request that merged.
 # It works with the adopted branch-landed.sh (the truth check) and is new code.
 #
-# Purpose : Settle the three items of a merged pull request (the issue, the work report
-#           entry, the worker's Orca task), read the evidence the done-check needs, and
+# Purpose : Settle the two items of a merged pull request (the issue and the worker's
+#           Orca task), read the evidence the done-check needs, and
 #           check that no item was left without a final status. Each settle step reads
 #           the current state first and writes only if the state is not already final.
 #           A model is used for two things only, and never inside this script: it writes
@@ -14,17 +14,21 @@
 # Usage   : settle.sh issue    <PR> [--issue N] [--match M] [--verdict F --dir D] [--what TEXT]
 #           settle.sh evidence <PR> --issue N [--match M]     (prints dir=<path> on its line)
 #           settle.sh audit    <PR> [--issue N] [--match M] [--verdict F --dir D]   (reads only)
-#           settle.sh entry    --key <key> [--issue-open] --pr <PR> [--match M]
 #           settle.sh task     <PR> [--issue N] [--issue-done] [--dispatch ID | --title T] [--match M]
-#           settle.sh check                                    (reads three lines on stdin)
+#           settle.sh terminal <PR> [--dispatch ID] [--handback-clear] [--match M]   (reads the
+#                                ISSUE, TASK and AUDIT lines on stdin; ends the worker's terminal)
+#           settle.sh check                                    (reads two lines on stdin)
 #           <PR> is a number or #<number>. --match carries the match= value of the
 #           branch-landed.sh line; with "differs" every step prints
-#           "escalated why=merge_differs" and writes nothing. Next, every step reads the
-#           pull request and, when it has not merged (empty mergedAt), prints
-#           "escalated why=not_merged" and writes nothing. --dir D is required with
-#           --verdict and is the dir= value of the EVIDENCE line. The repository is the
-#           origin remote of the current directory and nothing else; every gh call
-#           names it with --repo.
+#           "escalated why=merge_differs" and writes nothing. After that, every step that
+#           reads the pull request prints "escalated why=not_merged" and writes nothing to
+#           GitHub or Orca when it has not merged (empty mergedAt). The order inside a
+#           step has exceptions: evidence makes its evidence folder and reads the issue
+#           before the pull request, and task without --dispatch and without --issue-done
+#           prints "escalated why=not_reached" before it reads the pull request.
+#           --dir D is required with --verdict and is the dir= value of the EVIDENCE
+#           line. The repository is the origin remote of the current directory and
+#           nothing else; every gh call names it with --repo.
 # Output  : exactly one stdout line per step, "<ITEM> <status> <key>=<value> ... how=<token>"
 #           or "... why=<token>"; details go to stderr. The status words, the tokens and
 #           the fixed sentences are in refs/settle.md next to this folder's scripts.
@@ -32,11 +36,17 @@
 #           clear or flagged; "remaining=<k>" ends a flagged line) or "AUDIT escalated ...
 #           why=<token>". It writes nothing; the link word decides no status of the issue
 #           item, and a flagged line only reports.
-# Exit    : 0 for settled, already_final and none_found; 1 for escalated; 2 for bad
-#           arguments ("SETTLE_FAIL <reason>") and for a failed check ("CHECK_FAIL <item>").
-# Contract: no stdin read except in check, no prompt, never prints an environment value.
-# Writes  : gh issue comment and gh issue close for the issue, and the Orca task update.
-#           Nothing else is written to GitHub, and nothing in the checkout.
+#           terminal prints "TERMINAL <status> dispatch_id=<ID|none> terminal=<HANDLE|none>
+#           how=<token>" or "... why=<token>", with " state=<terminalState>" at the end once the
+#           row was read; the status is released, already_gone, not_applicable, kept or failed.
+# Exit    : 0 for settled, already_final and none_found; 1 for escalated and for a failed
+#           terminal release; 2 for bad arguments ("SETTLE_FAIL <reason>") and for a failed
+#           check ("CHECK_FAIL <item>"). terminal exits 0 for released, already_gone,
+#           not_applicable and kept.
+# Contract: no stdin read except in check and terminal, no prompt, never prints an
+#           environment value.
+# Writes  : gh issue comment and gh issue close for the issue, the Orca task update and the
+#           Orca terminal release. Nothing else is written to GitHub, and nothing in the checkout.
 
 set -u -o pipefail
 
@@ -131,9 +141,9 @@ cmd_check() {
     [ -r "$SETTLE_REF" ] || setfail ref_unreadable "cannot read refs/settle.md"
     local input line item second why known
     input=$(cat)
-    known=$(grep -E '^\| (issue|entry|task|all three|any) \| `[a-z_]+` \|' "$SETTLE_REF" |
+    known=$(grep -E '^\| (issue|task|both|any) \| `[a-z_]+` \|' "$SETTLE_REF" |
         sed -E 's/^\| [a-z ]+ \| `([a-z_]+)` \|.*/\1/')
-    for item in ISSUE ENTRY TASK; do
+    for item in ISSUE TASK; do
         line=$(grep -E "^$item " <<<"$input" | sed -n 1p)
         if [ -z "$line" ]; then
             printf 'CHECK_FAIL %s\n' "$item"
@@ -1127,81 +1137,8 @@ cmd_evidence() {
 }
 
 # ---------------------------------------------------------------------------
-# entry (section 5.3)
-# ---------------------------------------------------------------------------
-
-cmd_entry() {
-    local key="" issue_open=0 match="" has_pr=0
-    while [ $# -gt 0 ]; do
-        once "$1"
-        case "$1" in
-            --key)
-                need_value "$1" $#
-                key=$2
-                shift 2
-                ;;
-            --pr) need_value "$1" $#; parse_pr "$2"; has_pr=1; shift 2 ;;
-            --issue-open) issue_open=1; shift ;;
-            --match) need_value "$1" $#; set_match "$2"; match=$OPT_MATCH; shift 2 ;;
-            *) setfail usage "unknown argument $1" ;;
-        esac
-    done
-    [ -n "$key" ] || setfail usage "entry needs --key"
-    case "$key" in
-        *[!A-Za-z0-9_.-]*) setfail usage "the key holds a character that is not a letter, a digit, an underscore, a dot or a hyphen" ;;
-    esac
-    if [ "$match" = differs ]; then
-        printf 'ENTRY escalated key=%s why=merge_differs\n' "$key"
-        exit 1
-    fi
-    [ "$has_pr" -eq 1 ] || setfail usage "entry needs --pr"
-    resolve_repo
-    # A pull request that has not merged (empty mergedAt) is refused, also with --issue-open.
-    local epj
-    epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""
-    if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$epj"; then
-        printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
-        exit 1
-    fi
-    if ! jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$epj"; then
-        printf 'ENTRY escalated key=%s why=not_merged\n' "$key"
-        exit 1
-    fi
-    if [ "$issue_open" -eq 1 ]; then
-        printf 'ENTRY already_final key=%s how=issue_open\n' "$key"
-        exit 0
-    fi
-    if ! superclaude orchestrator report-entry --help </dev/null >/dev/null 2>&1; then
-        printf 'ENTRY escalated key=%s why=surface_absent\n' "$key"
-        exit 1
-    fi
-    local out rc word
-    out=$(superclaude orchestrator report-entry --key "$key" --closed </dev/null 2>/dev/null)
-    rc=$?
-    word=$(sed -n 1p <<<"$out" | awk '{print $1}')
-    if [ "$rc" -eq 0 ]; then
-        case "$word" in
-            moved)
-                printf 'ENTRY settled key=%s how=moved\n' "$key"
-                exit 0
-                ;;
-            already_closed)
-                printf 'ENTRY already_final key=%s how=already_closed\n' "$key"
-                exit 0
-                ;;
-            no_entry)
-                printf 'ENTRY none_found key=%s\n' "$key"
-                exit 0
-                ;;
-        esac
-    fi
-    printf 'ENTRY escalated key=%s why=entry_command_failed\n' "$key"
-    exit 1
-}
-
-# ---------------------------------------------------------------------------
 # task (section 5.4). The title uses the issue number <N>; the result text uses the
-# pull request number <PR>. orca is called here and nowhere else.
+# pull request number <PR>. orca is called in task and terminal, and nowhere else.
 # ---------------------------------------------------------------------------
 
 task_out() {
@@ -1321,18 +1258,288 @@ cmd_task() {
 }
 
 # ---------------------------------------------------------------------------
+# terminal: the helpers of the terminal step. cmd_terminal (below) wires them.
+# ---------------------------------------------------------------------------
+
+T_ID=none
+T_HANDLE=none
+T_STATE=""
+DECISION=""
+
+term_out() {
+    # term_out <status> <how=token | why=token>: prints the one TERMINAL line and exits;
+    # the exit code is 1 only for failed.
+    local line="TERMINAL $1 dispatch_id=$T_ID terminal=$T_HANDLE $2"
+    [ -n "$T_STATE" ] && line="$line state=$T_STATE"
+    printf '%s\n' "$line"
+    [ "$1" = failed ] && exit 1
+    exit 0
+}
+
+safe() {
+    # The filter of DISPATCH_STATE in cmd_task: strip newlines, replace every other character.
+    tr -d '\n' | tr -c 'A-Za-z0-9_.-' '_'
+}
+
+kv() {
+    # kv <line> <key>: the value of the first key=value word of a receipt line
+    tr ' ' '\n' <<<"$1" | sed -n "s/^$2=//p" | sed -n 1p
+}
+
+terminal_done_proof() {
+    # terminal_done_proof <final ISSUE line> <AUDIT line or empty>: 0 only when done is proven.
+    # A bare closed issue is not proof, and a NOT_PLANNED close never is.
+    local st how note n
+    [ "$(kv "$1" reason)" != NOT_PLANNED ] || return 1
+    st=$(awk '{print $2}' <<<"$1")
+    how=$(kv "$1" how)
+    note=$(kv "$1" note)
+    n=$(kv "$1" n)
+    case "$st:$how" in
+        settled:closed_now) return 0 ;;
+        already_final:already_closed)
+            case "$note" in
+                posted | already_there) return 0 ;;
+            esac
+            [ -n "$2" ] && [ "$(awk '{print $2}' <<<"$2")" = clear ] &&
+                [ "$(kv "$2" how)" = "done" ] && [ "$(kv "$2" n)" = "$n" ] && return 0
+            ;;
+    esac
+    return 1
+}
+
+terminal_snapshot() {
+    # Reads every page of the worker list of the bound Run into $WORK/rows.json (one JSON array).
+    # Returns 0 only when the read is complete: every page ok and bound, the same total on every
+    # page, a cursor of a known shape seen once, at most 10 pages, rows collected equal to the total.
+    local rows="$WORK/rows.json" cursor="" seen=" " pages=0 total="" page
+    printf '[]' >"$rows"
+    while :; do
+        pages=$((pages + 1))
+        [ "$pages" -le 10 ] || return 1
+        if [ -z "$cursor" ]; then
+            page=$(orca orchestration worker-list --json </dev/null 2>/dev/null) || return 1
+        else
+            page=$(orca orchestration worker-list --json --cursor "$cursor" </dev/null 2>/dev/null) || return 1
+        fi
+        jq -e '.ok == true and (.result.workers | type == "array") and .result.scope.source == "bound"
+               and (.result.page.total | type == "number")' >/dev/null 2>&1 <<<"$page" || return 1
+        [ -n "$total" ] || total=$(jq -r '.result.page.total' <<<"$page")
+        [ "$(jq -r '.result.page.total' <<<"$page")" = "$total" ] || return 1
+        jq -c --slurpfile cur "$rows" '$cur[0] + .result.workers' <<<"$page" >"$rows.new" &&
+            mv "$rows.new" "$rows" || return 1
+        [ "$(jq -r '.result.page.hasMore' <<<"$page")" = true ] || break
+        cursor=$(jq -r '.result.page.nextCursor // ""' <<<"$page")
+        [[ "$cursor" =~ ^[A-Za-z0-9_=][A-Za-z0-9_=-]*$ ]] || return 1
+        case "$seen" in
+            *" $cursor "*) return 1 ;;
+        esac
+        seen="$seen$cursor "
+    done
+    [ "$(jq 'length' "$rows")" = "$total" ]
+}
+
+terminal_decide() {
+    # After a snapshot: sets T_HANDLE, T_STATE and DECISION (identity_uncertain, already_gone,
+    # shared_handle, go or not_releasable) from the one row of $DISPATCH.
+    local rows="$WORK/rows.json" n row raw
+    T_HANDLE=none
+    T_STATE=""
+    n=$(jq --arg d "$DISPATCH" '[.[] | select(.dispatchId == $d)] | length' "$rows")
+    [ "$n" -eq 1 ] || {
+        DECISION=identity_uncertain
+        return
+    }
+    row=$(jq -c --arg d "$DISPATCH" '.[] | select(.dispatchId == $d)' "$rows")
+    raw=$(jq -r '.agentTerminalHandle // ""' <<<"$row")
+    T_STATE=$(jq -r '.terminalState // ""' <<<"$row" | safe)
+    [ -n "$raw" ] || {
+        DECISION=identity_uncertain
+        return
+    }
+    T_HANDLE=$(safe <<<"$raw")
+    if [ "$T_STATE" = released ]; then
+        DECISION=already_gone
+        return
+    fi
+    if [ "$(jq --arg d "$DISPATCH" --arg h "$raw" '[.[] | select(.dispatchId != $d and .agentTerminalHandle == $h
+            and .terminalState != "released")] | length' "$rows")" -gt 0 ]; then
+        DECISION=shared_handle
+        return
+    fi
+    if [ "$T_STATE" = reclaimable ] && [ "$(jq -r '.projection.nextAction.kind // ""' <<<"$row")" = release ]; then
+        DECISION=go
+    else
+        DECISION=not_releasable
+    fi
+}
+
+terminal_gate_out() {
+    # terminal_gate_out <decision>: prints the TERMINAL line and exits for every decision except go.
+    case "$1" in
+        go) return 0 ;;
+        already_gone) term_out already_gone how=already_released ;;
+        *) term_out kept "why=$1" ;;
+    esac
+}
+
+cmd_terminal() {
+    # Release the finished worker's terminal after a done closeout, or keep it and say why.
+    # The gates run in order and the first match prints the one TERMINAL line.
+    [ $# -ge 1 ] || setfail usage "terminal needs <PR>"
+    parse_pr "$1"
+    shift
+    OPT_MATCH="" DISPATCH=""
+    local dispatch_given=0 handback_clear=0
+    while [ $# -gt 0 ]; do
+        once "$1"
+        case "$1" in
+            --dispatch)
+                need_value "$1" $#
+                DISPATCH=$2
+                dispatch_given=1
+                shift 2
+                ;;
+            --handback-clear) handback_clear=1; shift ;;
+            --match) need_value "$1" $#; set_match "$2"; shift 2 ;;
+            *) setfail usage "unknown argument $1" ;;
+        esac
+    done
+    # A Dispatch id never starts with a dash, so a value like --run can never reach an Orca call.
+    if [ "$dispatch_given" -eq 1 ]; then
+        [[ "$DISPATCH" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || setfail usage "--dispatch needs a Dispatch id"
+        T_ID=$DISPATCH
+    fi
+
+    # Gate 1 and gate 2: no read, no write.
+    [ "$OPT_MATCH" != differs ] || term_out kept why=merge_differs
+    [ "$dispatch_given" -eq 1 ] || term_out not_applicable why=no_dispatch
+
+    # Gate 3: the receipts on standard input, read only now.
+    local -a issues=() tasks=() audits=()
+    local input line final first n_final task_line="" audit_line="" st how
+    input=$(cat)
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        case "${line%% *}" in
+            ISSUE) issues+=("$line") ;;
+            TASK) tasks+=("$line") ;;
+            AUDIT) audits+=("$line") ;;
+            *) term_out kept why=receipt_invalid ;;
+        esac
+    done <<<"$input"
+    [ "${#issues[@]}" -ge 1 ] && [ "${#issues[@]}" -le 2 ] && [ "${#tasks[@]}" -le 1 ] && [ "${#audits[@]}" -le 1 ] ||
+        term_out kept why=receipt_invalid
+    final=${issues[${#issues[@]} - 1]}
+    n_final=$(kv "$final" n)
+    if [ "${#issues[@]}" -eq 2 ]; then
+        first=${issues[0]}
+        [ "$(awk '{print $2}' <<<"$first")" = escalated ] && [ "$(kv "$first" why)" = no_verdict ] &&
+            [ -n "$n_final" ] && [ "$(kv "$first" n)" = "$n_final" ] || term_out kept why=receipt_invalid
+    fi
+    [ "${#tasks[@]}" -eq 0 ] || task_line=${tasks[0]}
+    if [ "${#audits[@]}" -eq 1 ]; then
+        audit_line=${audits[0]}
+        [ "$(kv "$audit_line" n)" = "$n_final" ] || term_out kept why=receipt_invalid
+    fi
+
+    # Gate 4: the final ISSUE line must prove the issue is done.
+    st=$(awk '{print $2}' <<<"$final")
+    how=$(kv "$final" how)
+    if [ "$st" = settled ] && [ "$how" = left_open ]; then
+        term_out kept why=not_done
+    fi
+    [ "$st" != escalated ] || term_out kept why=unclear
+    terminal_done_proof "$final" "$audit_line" || term_out kept why=done_unproven
+    is_number "$n_final" || term_out kept why=receipt_invalid
+
+    # Gate 5: the audit lines.
+    if [ -n "$audit_line" ]; then
+        case "$(awk '{print $2}' <<<"$audit_line")" in
+            clear) ;;
+            flagged) term_out kept why=handback_pending ;;
+            escalated) term_out kept why=audit_escalated ;;
+            *) term_out kept why=receipt_invalid ;;
+        esac
+    elif [ "$(kv "$final" links)" = closing ]; then
+        term_out kept why=audit_missing
+    fi
+
+    # Gate 6: the task. Only a Dispatch that reads completed passes.
+    st=$(awk '{print $2}' <<<"$task_line")
+    how=$(kv "$task_line" how)
+    case "$st" in
+        settled) ;;
+        already_final) [ "$how" != already_failed ] || term_out kept why=task_open ;;
+        *) term_out kept why=task_open ;;
+    esac
+    [ "$(kv "$task_line" dispatch)" = completed ] || term_out kept why=dispatch_not_completed
+
+    # Gate 7: the caller's attestation that no hand-back is open.
+    [ "$handback_clear" -eq 1 ] || term_out kept why=handback_unknown
+
+    # Gate 8: fresh reads of the pull request and the issue. These mirror the merged check
+    # of cmd_task (task_out cannot be shared because it exits the whole process).
+    resolve_repo
+    local pj iv
+    pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$pj" || term_out kept why=lookup_failed
+    jq -e '(.mergedAt // "") != ""' >/dev/null 2>&1 <<<"$pj" || term_out kept why=not_merged
+    iv=$(gh issue view "$n_final" --repo "$GH_REPO" --json state,stateReason </dev/null 2>/dev/null) || term_out kept why=lookup_failed
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$iv" || term_out kept why=lookup_failed
+    jq -e '.state == "CLOSED" and ((.stateReason // "") != "NOT_PLANNED")' >/dev/null 2>&1 <<<"$iv" || term_out kept why=issue_changed
+    make_work
+
+    # Gate 9: Orca and the Run, as in cmd_task.
+    command -v orca >/dev/null 2>&1 || term_out kept why=no_orca
+    local rc_out rc
+    rc_out=$(orca orchestration run-current --json </dev/null 2>/dev/null) || term_out kept why=no_orca
+    jq -e 'type == "object"' >/dev/null 2>&1 <<<"$rc_out" || term_out kept why=no_orca
+    jq -e '.result.run != null' >/dev/null 2>&1 <<<"$rc_out" || term_out kept why=no_orca_run
+
+    # Gates 10 and 11: the snapshot and the row. Gate 12: read again right before the release.
+    terminal_snapshot || term_out kept why=lookup_failed
+    terminal_decide
+    terminal_gate_out "$DECISION"
+    terminal_snapshot || term_out kept why=lookup_failed
+    terminal_decide
+    terminal_gate_out "$DECISION"
+
+    # Gate 13: release once, then read back. No retry, and the answer of the release is not parsed.
+    # Exit 1 means Orca does not know whether the release happened, so the read-back still decides:
+    # a terminal that shows released is released, and anything else stays release_unknown.
+    local unknown=0
+    orca orchestration worker-release --dispatch "$DISPATCH" --json </dev/null >/dev/null 2>&1
+    rc=$?
+    case "$rc" in
+        0) ;;
+        1) unknown=1 ;;
+        *) term_out failed why=release_failed ;;
+    esac
+    terminal_snapshot || {
+        [ "$unknown" -eq 0 ] || term_out failed why=release_unknown
+        term_out failed why=readback_failed
+    }
+    terminal_decide
+    [ "$DECISION" != already_gone ] || term_out released how=released
+    [ "$unknown" -eq 0 ] || term_out failed why=release_unknown
+    [ "$DECISION" != identity_uncertain ] || term_out failed why=readback_failed
+    term_out failed why=release_failed
+}
+
+# ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
 
-[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|entry|task|check (see the header of this file)"
+[ $# -ge 1 ] || setfail usage "usage: settle.sh issue|audit|evidence|task|terminal|check (see the header of this file)"
 sub=$1
 shift
 case "$sub" in
     issue) cmd_issue "$@" ;;
     audit) cmd_audit "$@" ;;
     evidence) cmd_evidence "$@" ;;
-    entry) cmd_entry "$@" ;;
     task) cmd_task "$@" ;;
+    terminal) cmd_terminal "$@" ;;
     check) cmd_check "$@" ;;
     *) setfail usage "unknown step $sub" ;;
 esac

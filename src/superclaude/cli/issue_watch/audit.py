@@ -173,7 +173,8 @@ class AuditTail:
     from which at least one byte was read; ``()`` means no audit evidence at all.
     ``exhausted`` is true when the budget stopped the reader before the start of a
     file it was allowed to read. ``read_error`` is ``"audit_unreadable"`` after an
-    ``OSError`` other than a missing file, else ``None``.
+    ``OSError`` other than a missing file, else ``None``. ``torn`` is true when the
+    last byte read of a file was not a newline, so a final record may be missing.
     """
 
     lines: tuple[dict, ...]
@@ -181,6 +182,7 @@ class AuditTail:
     files_read: tuple[str, ...]
     exhausted: bool
     read_error: str | None
+    torn: bool = False
 
 
 class _Slice(NamedTuple):
@@ -188,6 +190,7 @@ class _Slice(NamedTuple):
     consumed: int
     reached_start: bool
     dropped_first: bool
+    torn: bool = False
 
 
 def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
@@ -204,6 +207,7 @@ def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
     handle.seek(start)
     data = handle.read(n)
     consumed = len(data)
+    torn = bool(data) and data[-1:] != b"\n"  # decided before the first-fragment strip
     dropped_first = False
     if start > 0:
         if data[:1] == b"\n":
@@ -214,7 +218,7 @@ def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
             dropped_first = True
     pieces = data.split(b"\n")
     pieces.pop()  # empty after a final newline, else a torn last line (not counted)
-    return _Slice(pieces, consumed, start == 0, dropped_first)
+    return _Slice(pieces, consumed, start == 0, dropped_first, torn)
 
 
 def _parse_tail_lines(raw: list[bytes]) -> tuple[list[dict], int]:
@@ -317,6 +321,7 @@ class AuditLog:
         seen: set[tuple[int, int]] = set()
         read_error: str | None = None
         exhausted = False
+        torn = False
         reached_start = True  # a missing newer file has nothing newer
         with contextlib.ExitStack() as stack:
             for index, path in enumerate(paths):
@@ -343,6 +348,7 @@ class AuditLog:
                     read_error = "audit_unreadable"
                     break
                 seen.add(identity)
+                torn = torn or sl.torn  # only slices actually read count
                 remaining -= sl.consumed
                 reached_start = sl.reached_start
                 if sl.consumed > 0:
@@ -362,6 +368,7 @@ class AuditLog:
             tuple(name for name, _ in reversed(read)),
             exhausted,
             read_error,
+            torn,
         )
 
 

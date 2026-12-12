@@ -1,0 +1,15 @@
+## E1 spike log (HEAD b4417681b)
+### spike: uv run pytest tests/lifecycle/test_launch_paths.py -k sweep_child -q
+tests/lifecycle/test_launch_paths.py .                                   [100%]
+
+======================= 1 passed, 12 deselected in 0.99s =======================
+Asserts met by test_sweep_child_surfaces_the_own_ask: sweep-result ask_ids == [ask1:s-own:rec:u-own#0] (exactly one ask), scope_root == the checkout, coverage_complete is True, exit code 0 (superclaude sweep run --run run_0123456789ab).
+### recipes added to make the real sweep child surface the ask
+- transcript record: added the sessionId key (conftest.py, transcript()); without it the sweep reports 'unscanned: transcript not readable' (probes.py:955-962). 1 line.
+- worker-show reply: new worker_shows() in tests/lifecycle/conftest.py, 27 lines, built from tests/sweep/fixtures/captured-worker-show-1.json with the dispatch, run, task ids and the worktree path substituted. Needed when a ledger Run has a tied worker row: the sweep then calls worker-show, and the strict fake rejected it (teardown caught it). No tab-map recipe was needed: coverage_complete stayed true without one.
+### test_fake_orca.py: uv run pytest tests/lifecycle/test_fake_orca.py -q
+
+============================== 20 passed in 0.53s ==============================
+### control: uv run pytest tests/lifecycle/test_launch_paths.py -k explicit_run -q
+
+======================= 1 passed, 12 deselected in 1.70s =======================

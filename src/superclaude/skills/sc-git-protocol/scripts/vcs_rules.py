@@ -33,7 +33,7 @@ from typing import NamedTuple, Optional, Sequence
 
 # The `LL-PROTECTED` set of the launch-level guard. At run time the helper adds the
 # target of refs/remotes/origin/HEAD; a resolved default only adds, never removes.
-PROTECTED_BRANCHES = ("master", "main", "integration")
+PROTECTED_BRANCHES = ("master", "main", "integration", "staging")  # identity-floor
 
 # The forbidden-flag list of FR-030. "-n" is the commit short option for no-verify and
 # "." is a pathspec; both are matched by validate_agent_argv.

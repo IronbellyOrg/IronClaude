@@ -1,0 +1,15 @@
+# Blind calibration of the T1 card (confidence-calibrator, class sonnet; reviewers are opus and haiku, so the calibrator class is disjoint from the reviewers)
+calibrator_model_class: sonnet
+calibrator_diversity: full
+dimensions:
+  citation_grounding: 0.95
+  coverage_completeness: 0.95
+  deviation_classification_clarity: 0.55
+  risk_surface_coverage: 0.60
+  recommendation_actionability: 0.80
+C: 0.77
+escalate: true
+notes:
+  - cited lines re-read by the calibrator and all matched (refs/result.md:29, PROVENANCE.md:84, tests lines 293-308, 1611, 4096)
+  - broad "search finds nothing" checks in Tasks 3, 5, 7, 9 were not examined by the card (orchestrator re-checked 3, 5 and 7 after this note: every hit there is entry-step text)
+  - the card used its own finding labels, not the Aligned/Refinement/Drift/Regression names, which lowers dimension 3

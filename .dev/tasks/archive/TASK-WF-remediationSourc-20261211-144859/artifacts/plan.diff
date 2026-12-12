@@ -1,0 +1,59 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261210-214456
++slug: TASK-WF-remediationSourc-20261211-144859
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-10"
+@@ -12,13 +12,13 @@
+ # Exclude long-idle untracked sessions from ask coverage so the ask-net precheck can exit 1
+ 
+ Source: ./source.md
+-Goal: On top of origin/integration (f4aa02101), an unjoined transcript row that is idle past the sweep window and whose tail is cut with no human reply is excluded from ask coverage, reported in `ask_coverage.excluded_rows`, and its unseen pending asks close as `coverage_excluded`, so `superclaude asks relay --check` can exit 1 when such rows are the only thing holding coverage open. Exit 1 still also needs no live session without a human reply in its last 4 MiB, no unscanned transcript source and no undelivered ask; those hold the gate by design.
++Goal: On top of origin/integration (1ec4832c7), a transcript row that the sweep's join code did not match to an Orca worker, that is idle past the sweep window and whose tail is cut with no human reply is excluded (F1: a joined worker row, and a transcript matched by tab-map key but left unjoined, are never excluded) from ask coverage, reported in `ask_coverage.excluded_rows`, and its unseen pending asks close as `coverage_excluded`, so `superclaude asks relay --check` can exit 1 when such rows are the only thing holding coverage open. Exit 1 still also needs no live session without a human reply in its last 4 MiB, no unscanned transcript source and no undelivered ask; those hold the gate by design. Known limit (F1, owner decision, option (a)): a worker with no tab-map entry (for example the 7 of the 16 workers of Run run_194a4f5c4a71 whose ccsession hook was killed before pull request 1289, or any session whose tab-map entry was lost) cannot be joined, so the guard does not protect it and it is excluded when idle past the window.
+ 
+ ## Constraints
+ 
+-- Work on a branch based on origin/integration (f4aa02101); every line number below is from that commit.
++- Work on a branch based on origin/integration (1ec4832c7); every line number below is from that commit.
+ - Follow `.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/adversarial/merged-output.md` for the stale rule (its Amendment section) and the `coverage_excluded` closing; its relay-job parts (`RELAY_SEND`, `is_relay_job`, net.py, probes.py) are out of scope.
+-- The precheck exit rule in `src/superclaude/core/WORKER-CONTRACT.md:157` stays word for word; `TRANSCRIPT_TAIL` stays 4 MiB; Run discovery (`relay.discover_project_run`) is not changed; Orca-joined rows are never excluded as stale.
++- The precheck exit rule in `src/superclaude/core/WORKER-CONTRACT.md:157` stays word for word; `TRANSCRIPT_TAIL` stays 4 MiB; Run discovery (`relay.discover_project_run`) is not changed; Orca-joined rows, and transcripts the join code matched to an Orca worker's tab-map key but left unjoined (`joins.left`), are never excluded as stale (F1).
+ - Edit only the files named in the tasks: the five source files under `src/superclaude/`, the contract, and the tests under `tests/sweep/` and `tests/asks/`; never stage `.claude/` paths.
+ - Python runs through UV only (`uv run pytest ...`, `uv run ruff check ...`).
+ 
+@@ -26,7 +26,7 @@
+ 
+ ## Task 1: Get the owner's go and add the contract sentences
+ 
+-Before any other task, ask the owner in chat for a go on two sentences in `src/superclaude/core/WORKER-CONTRACT.md`. If the go is refused or not given, stop the whole plan: no later task runs. With the go, add at the end of the bullet at :150 one sentence that an ask closed as `coverage_excluded` is no longer tracked by the ask net, is not settled and is not a reply; and at the end of the bullet at :157 one sentence that ask coverage leaves out unjoined transcripts idle past the sweep window whose tail is cut with no human reply, and that such a session's unseen ask is closed as `coverage_excluded`.
++Before any other task, ask the owner in chat for a go on two sentences in `src/superclaude/core/WORKER-CONTRACT.md`. If the go is refused or not given, stop the whole plan: no later task runs. With the go, add at the end of the bullet at :150 one sentence that an ask closed as `coverage_excluded` is no longer tracked by the ask net, is not settled and is not a reply; and at the end of the bullet at :157 one sentence that ask coverage leaves out transcripts idle past the sweep window whose tail is cut with no human reply, unless the sweep matched the transcript to an Orca worker by its tab-map key (a joined worker, or one whose join was declined, stays covered) (F1), and that such a session's unseen ask is closed as `coverage_excluded`.
+ 
+ Acceptance criteria:
+ - The owner's go is quoted (time and words) in this package's progress ledger before Task 2 starts.
+@@ -39,7 +39,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/cli/sweep/models.py` add `ask_coverage_excluded: bool = False` after `ask_coverage_unknown` on `TranscriptTail` (field at :244) and on `SessionRow` (field at :281). It means the row would have been "ask coverage unknown" but is left out of coverage by the stale rule. Fix the comment at :242-243 to say the tail is cut and holds no human reply (as the code at `src/superclaude/cli/sweep/probes.py:949` does), not "no assistant record".
++In `src/superclaude/cli/sweep/models.py` add `ask_coverage_excluded: bool = False` after `ask_coverage_unknown` on `TranscriptTail` (field at :248) and on `SessionRow` (field at :289). It means the row would have been "ask coverage unknown" but is left out of coverage by the stale rule. Fix the comment at :246-247 to say the tail is cut and holds no human reply (as the code at `src/superclaude/cli/sweep/probes.py:978` does), not "no assistant record".
+ 
+ Acceptance criteria:
+ - Every existing `TranscriptTail(...)` and `SessionRow(...)` call in `src/superclaude/cli/sweep/` and `tests/sweep/` works unchanged and gets the default False.
+@@ -51,10 +51,10 @@
+ 
+ Depends on: Task 2
+ 
+-In `classify_all` in `src/superclaude/cli/sweep/classify.py`, for unjoined transcript rows (loop at :1068-1093, `stale = last < ctx.window_start` at :1075, field at :1090) set `ask_coverage_unknown=tail.ask_coverage_unknown and not stale` and `ask_coverage_excluded=tail.ask_coverage_unknown and stale`. Orca-joined rows (:1056-1059) keep `ask_coverage_unknown=tail.ask_coverage_unknown` and are never excluded. Add a one-line comment naming the accepted narrow risk: an unanswered question more than 4 MiB before the end of an idle unjoined session is no longer covered once the session is older than the sweep window.
++In `classify_all` in `src/superclaude/cli/sweep/classify.py`, for the transcripts left over after the Orca join (loop at :1075-1098, `stale = last < ctx.window_start` at :1082, field at :1097) define `excluded = tail.ask_coverage_unknown and stale and idx not in joins.left` and set `ask_coverage_unknown=tail.ask_coverage_unknown and not excluded` and `ask_coverage_excluded=excluded` (F1). `joins.left` holds each transcript the join code matched to a worker by tab-map key but declined to join (`_join_path_b`, `_join_transcripts`, :760-833), so such a row is never excluded (F1). Orca-joined rows (:1046-1067) keep `ask_coverage_unknown=tail.ask_coverage_unknown` and are never excluded. Add a one-line comment naming the accepted narrow risk: an unanswered question more than 4 MiB before the end of an idle unjoined session is no longer covered once the session is older than the sweep window; the same comment names the known limit (F1): a worker with no tab-map entry is not protected.
+ 
+ Acceptance criteria:
+-- New tests in `tests/sweep/test_classify.py`: a stale unjoined row whose tail has `ask_coverage_unknown=True` is excluded and not unknown, both with `tab_map=()` and with `tab_map=(entry(sid),)`; a fresh unjoined row stays unknown and not excluded; a stale Orca-joined row stays unknown and not excluded. Build the tails with `dataclasses.replace(tail(...), ask_coverage_unknown=True)` or a direct `TranscriptTail(...)`, because `tail()` (:176-197) takes no coverage arguments and `_tail_result` (:1672-1677) always adds a tab-map entry; use the window from `make_ctx` (:136-144).
++- New tests in `tests/sweep/test_classify.py`: a stale unjoined row whose tail has `ask_coverage_unknown=True` is excluded and not unknown, both with `tab_map=()` and with `tab_map=(entry(sid),)`; a fresh unjoined row stays unknown and not excluded; a stale Orca-joined row stays unknown and not excluded, as a path-B test (F1, fixture `path_b`): a stale Orca worker whose cut tail joins through its pane key (row from `pane_row(..., pane_key=PANE_KEY)`, tail `replace(tail(..., complete=False), start_ts=..., ask_coverage_unknown=True)`, a tab-map entry, every time before 06:00 under `b_result`'s default now) stays `ask_coverage_unknown` True and not excluded on row `orca:D1`; a second path-B test (F1): a stale cut-tail transcript that the join matched by tab-map key but declined (the shape of `test_path_b_cut_tail_with_a_head_start_after_the_window_does_not_join` at :1668 with every time moved before 06:00) stays unknown and not excluded on row `transcript:S`. Build the tails with `dataclasses.replace(tail(...), ask_coverage_unknown=True)` or a direct `TranscriptTail(...)`, because `tail()` (:178-199) takes no coverage arguments and `_tail_result` (:1716-1724) always adds a tab-map entry; use the window from `make_ctx` (:137-146).
+ - The production caller `run` in `src/superclaude/cli/sweep/commands.py` is unchanged, and the existing `classify_all` tests in `tests/sweep/test_classify.py`, `tests/sweep/test_report.py`, `tests/sweep/test_probes_allowlist.py` and `tests/sweep/test_terminal_ask.py` pass.
+ 
+ ## Task 4: Report excluded rows and fix the coverage wording

@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from superclaude.cli.branch_roles import roles
+
 EXIT_OK = 0
 EXIT_USAGE = 64
 EXIT_FAILED = 69
@@ -35,9 +37,17 @@ RULES_DIR = ROOT / ".github" / "rulesets"
 BRANCH_RULES_FILE = "protect-master.json"
 TAG_RULES_FILE = "protect-release-tags.json"
 
-# The branches that get a ruleset first, in write order; any other default branch
-# follows them.
-FIXED_BRANCHES = ("integration", "master")
+
+def fixed_branches() -> tuple[str, ...]:
+    """The branches that get a ruleset first, in write order (the development, staging
+    and release branches of ``.github/branch-roles.conf``); any other default branch
+    follows them."""
+    found = roles(ROOT, "development", "release")
+    names = (
+        found[key] for key in ("development", "staging", "release") if key in found
+    )
+    return tuple(dict.fromkeys(names))
+
 
 # Keys GitHub adds to a ruleset it returns. They are not part of the rules and are the
 # only keys ``compare_bodies`` ignores.
@@ -83,22 +93,23 @@ def render_tags() -> dict:
 
 
 def branch_set(default_branch: str, existing: object) -> list[str]:
-    """The branches to protect: ``integration`` and ``master`` where they exist, plus
-    the default branch, each once, in write order."""
+    """The branches to protect: the development, staging and release branches where
+    they exist, plus the default branch, each once, in write order."""
     if not default_branch:
         raise ValueError("a repo with no default branch has no branch set")
-    names = [b for b in FIXED_BRANCHES if b in set(existing)]
+    names = [b for b in fixed_branches() if b in set(existing)]
     if default_branch not in names:
         names.append(default_branch)
     return names
 
 
 def plan_bodies(branches: list[str]) -> list[dict]:
-    """Every body in write order: the tag ruleset, ``integration``, ``master``, then
-    any other branch."""
+    """Every body in write order: the tag ruleset, the development, staging and release
+    branches, then any other branch."""
     wanted = list(dict.fromkeys(branches))
-    ordered = [b for b in FIXED_BRANCHES if b in wanted]
-    ordered += [b for b in wanted if b not in FIXED_BRANCHES]
+    fixed = fixed_branches()
+    ordered = [b for b in fixed if b in wanted]
+    ordered += [b for b in wanted if b not in fixed]
     return [render_tags()] + [render_branch(b) for b in ordered]
 
 
@@ -471,7 +482,7 @@ def read_repo(runner: Runner, org: str, repo: str) -> dict:
     if not info["default_branch"]:
         info["refusals"].append("no-default-branch")
     base = f"repos/{info['owner']}/{info['name']}"
-    for branch in FIXED_BRANCHES:
+    for branch in fixed_branches():
         status = http_status(runner.run(["gh", "api", f"{base}/branches/{branch}"]))
         if status == 200:
             info["existing"].append(branch)

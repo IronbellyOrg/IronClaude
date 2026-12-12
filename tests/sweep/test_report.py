@@ -770,6 +770,7 @@ def test_ask_coverage_is_complete_when_nothing_is_unknown_or_unscanned(ctx):
     assert _coverage(ctx, rows) == {
         "complete": True,
         "unknown_rows": [],
+        "excluded_rows": [],
         "unscanned_sources": [],
     }
 
@@ -783,8 +784,33 @@ def test_ask_coverage_lists_the_unknown_rows_sorted(ctx):
     assert _coverage(ctx, rows) == {
         "complete": False,
         "unknown_rows": ["transcript:S2", "transcript:S9"],
+        "excluded_rows": [],
         "unscanned_sources": [],
     }
+
+
+def test_ask_coverage_lists_excluded_rows_sorted_and_stays_complete(ctx):
+    # Issue 1285: rows the stale rule leaves out are reported, never counted as unknown.
+    rows = [
+        crow("transcript:S9", UNKNOWN, "fallback", ask_coverage_excluded=True),
+        crow("transcript:S2", UNKNOWN, "fallback", ask_coverage_excluded=True),
+        crow("transcript:S5", UNKNOWN, "fallback"),
+    ]
+    assert _coverage(ctx, rows) == {
+        "complete": True,
+        "unknown_rows": [],
+        "excluded_rows": ["transcript:S2", "transcript:S9"],
+        "unscanned_sources": [],
+    }
+    assert "Ask coverage unknown" not in report.render(result_of(ctx, rows), ctx)
+
+
+def test_ask_coverage_excluded_row_ids_pass_through_sanitize(ctx):
+    rows = [
+        crow("transcript:\x1b[31mred", UNKNOWN, "fallback", ask_coverage_excluded=True)
+    ]
+    (row_id,) = _coverage(ctx, rows)["excluded_rows"]
+    assert "\x1b" not in row_id and row_id.startswith("transcript:")
 
 
 def test_ask_coverage_names_only_unscanned_transcript_and_project_sources(ctx):
@@ -797,6 +823,7 @@ def test_ask_coverage_names_only_unscanned_transcript_and_project_sources(ctx):
     assert _coverage(ctx, sources=sources) == {
         "complete": False,
         "unknown_rows": [],
+        "excluded_rows": [],
         "unscanned_sources": ["claude project -home-x", "transcript /home/x/s.jsonl"],
     }
 

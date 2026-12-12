@@ -1018,8 +1018,8 @@ L2_ABSENT_WHY = "the owned L2 pre-push hook is not in effect for this worktree: 
 # environment only and never edits any configuration.
 GUARD_COMMAND = "~/.claude/hooks/launch-level-guard.sh"
 IDENTITY_COMMAND = "~/.claude/hooks/launch-job-identity.sh"
-GUARD_VERSION_LINE = "# launch-level-guard-version: 5"
-L2_VERSION_LINE = "# launch-level-pre-push-version: 3"
+GUARD_VERSION_LINE = "# launch-level-guard-version: 6"
+L2_VERSION_LINE = "# launch-level-pre-push-version: 4"
 GOVERNED_TOOLS = (
     "Bash",
     "Skill",
@@ -1505,7 +1505,8 @@ def _l2_selftest(wt: str, staged: Path, data_copy: Path, env: Mapping[str, str])
     if not hook(push("refs/heads/main")).ok:
         return "main-push"
     data_copy.unlink()
-    for ref in ("refs/heads/main", "refs/heads/master", "refs/heads/integration"):
+    for name in "main master integration staging".split():  # identity-floor
+        ref = f"refs/heads/{name}"
         res = hook(push(ref))
         if res.rc != 1 or "L2-UNKNOWN" not in res.err:
             return "no-data-refusal"

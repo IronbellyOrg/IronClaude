@@ -13,6 +13,7 @@ import re
 import runpy
 import select
 import shutil
+import signal
 import socket
 import stat
 import subprocess
@@ -2536,6 +2537,46 @@ def _tab_runs(
     _hook(env, work, session, event, nested=nested)
 
 
+def _tabs_dir(tmp_path: Path) -> Path:
+    return tmp_path / "home" / ".local" / "state" / "ccsession" / "orca-tabs"
+
+
+def _age(path: Path, minutes: int) -> None:
+    """Make a file look `minutes` old."""
+    then = time.time() - minutes * 60
+    os.utime(path, (then, then))
+
+
+def _seed_tab(tmp_path: Path, name: str, session: str, minutes: int = 0) -> Path:
+    """A tab file another Orca tab left, as ccsession --orca-tab-session writes it."""
+    tabs = _tabs_dir(tmp_path)
+    tabs.mkdir(parents=True, exist_ok=True)
+    file = tabs / name
+    file.write_text(f"{session}\n{tmp_path / 'work'}\nterm_{name}\n")
+    _age(file, minutes)
+    return file
+
+
+def _seed_transcript(tmp_path: Path, project: str, session: str) -> None:
+    saved = tmp_path / "home" / ".claude" / "projects" / project
+    saved.mkdir(parents=True, exist_ok=True)
+    (saved / f"{session}.jsonl").write_text("{}\n")
+
+
+def _tab_session(
+    tmp_path: Path, session: str, pane: str = PANE, handle: str = "term_before"
+) -> None:
+    """ccsession --orca-tab-session, the way the hooks run it."""
+    subprocess.run(
+        [str(SKILL_DIR / "ccsession"), "--orca-tab-session", session],
+        cwd=tmp_path / "work",
+        env=_tab_env(tmp_path, pane=pane, handle=handle),
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+
+
 def _tab_records(tmp_path: Path) -> dict[str, list[str]]:
     tabs = tmp_path / "home" / ".local" / "state" / "ccsession" / "orca-tabs"
     if not tabs.is_dir():
@@ -2703,11 +2744,15 @@ def test_orca_two_tabs_never_reopen_the_same_session(tmp_path: Path) -> None:
     env = _tab_env(tmp_path, pane="tab-2:leaf-1")
     _, record = _orca_tty(tmp_path, ORCA_DEFAULT, keys=None, env=env)
     assert record["argv"][-2:] == ["--resume", SESSION_ID]
-    # A tab whose conversation is gone is forgotten at the next record.
+    # A tab whose conversation is gone is forgotten at the next record, once the
+    # tab is older than the 10 minutes the prune leaves every tab alone and the
+    # prune has not run in the last 10 minutes.
     for transcript in (tmp_path / "home" / ".claude" / "projects").glob(
         f"*/{OTHER_SESSION}.jsonl"
     ):
         transcript.unlink()
+    _age(_tabs_dir(tmp_path) / "tab-3+leaf-1", 11)
+    (_tabs_dir(tmp_path) / ".pruned").unlink()
     _tab_runs(tmp_path, SESSION_ID, pane="tab-2:leaf-1", handle="term_three")
     assert sorted(_tab_records(tmp_path)) == ["tab-2+leaf-1"]
 
@@ -2771,6 +2816,120 @@ def test_orca_tab_record_follows_the_launch_folder_and_worktree(
         text=True,
     )
     assert (result.returncode, result.stdout) == (1, "")
+
+
+def test_orca_tab_session_is_fast_on_a_large_tab_map(tmp_path: Path) -> None:
+    # The hooks that run it are killed at 5 seconds. Before the own entry was
+    # written first and the scans were single processes, 1126 tabs took over 6.
+    for number in range(700):
+        _seed_transcript(tmp_path, f"-work-{number}", f"live-{number}")
+    for number in range(1500):
+        _seed_tab(tmp_path, f"pane-{number}+leaf-1", f"gone-{number}", minutes=30)
+    started = time.monotonic()
+    _tab_session(tmp_path, SESSION_ID)
+    assert time.monotonic() - started < 3
+    work = str((tmp_path / "work").resolve())
+    assert _tab_records(tmp_path) == {"tab-1+leaf-1": [SESSION_ID, work, "term_before"]}
+
+
+def test_orca_tab_session_writes_the_own_entry_before_any_scan(tmp_path: Path) -> None:
+    # Every tool a scan uses hangs once the own tab file exists; the run is then
+    # killed the way Claude Code kills a hook that is over its time limit.
+    shims = tmp_path / "shims"
+    shims.mkdir()
+    own = _tabs_dir(tmp_path) / "tab-1+leaf-1"
+    for name in ("grep", "find", "awk", "head", "sed", "sort", "ls", "comm"):
+        real = shutil.which(name)
+        assert real
+        shim = shims / name
+        shim.write_text(
+            f'#!/bin/sh\n[ -e "{own}" ] && exec sleep 60\nexec "{real}" "$@"\n'
+        )
+        shim.chmod(0o700)
+    env = _tab_env(tmp_path, handle="term_before")
+    env["PATH"] = f"{shims}:{env['PATH']}"
+    proc = subprocess.Popen(
+        [str(SKILL_DIR / "ccsession"), "--orca-tab-session", SESSION_ID],
+        cwd=tmp_path / "work",
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        deadline = time.monotonic() + 20
+        while not own.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        time.sleep(0.5)
+        # The entry is there while the run is still in its scans.
+        assert own.exists()
+        assert proc.poll() is None
+    finally:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+    work = str((tmp_path / "work").resolve())
+    assert _tab_records(tmp_path) == {"tab-1+leaf-1": [SESSION_ID, work, "term_before"]}
+
+
+def test_orca_tab_session_takes_its_session_off_the_other_tabs(tmp_path: Path) -> None:
+    _tab_session(tmp_path, SESSION_ID, pane="tab-1:leaf-1")
+    # A session id that only starts like it is another session.
+    _seed_tab(tmp_path, "near+leaf-1", SESSION_ID[:-1])
+    _tab_session(tmp_path, SESSION_ID, pane="tab-2:leaf-1", handle="term_two")
+    records = _tab_records(tmp_path)
+    assert sorted(records) == ["near+leaf-1", "tab-2+leaf-1"]
+    assert records["tab-2+leaf-1"][0] == SESSION_ID
+
+
+def test_orca_tab_session_forgets_old_tabs_whose_conversation_is_gone(
+    tmp_path: Path,
+) -> None:
+    _seed_transcript(tmp_path, "-work-x", "live-old")
+    _seed_tab(tmp_path, "dead-old+leaf-1", "dead-old", minutes=20)
+    # A new session's transcript may not exist yet when its hook runs.
+    _seed_tab(tmp_path, "dead-young+leaf-1", "dead-young", minutes=2)
+    _seed_tab(tmp_path, "live-old+leaf-1", "live-old", minutes=20)
+    _tab_session(tmp_path, SESSION_ID)
+    assert sorted(_tab_records(tmp_path)) == [
+        "dead-young+leaf-1",
+        "live-old+leaf-1",
+        "tab-1+leaf-1",
+    ]
+
+
+def test_orca_tab_session_forgets_old_tabs_when_no_conversation_is_saved(
+    tmp_path: Path,
+) -> None:
+    # A projects folder that can be read and holds nothing means no conversation
+    # is saved, not that the folder cannot be read.
+    (tmp_path / "home" / ".claude" / "projects").mkdir(parents=True)
+    _seed_tab(tmp_path, "dead-old+leaf-1", "dead-old", minutes=20)
+    _seed_tab(tmp_path, "dead-young+leaf-1", "dead-young", minutes=2)
+    _tab_session(tmp_path, SESSION_ID)
+    assert sorted(_tab_records(tmp_path)) == ["dead-young+leaf-1", "tab-1+leaf-1"]
+
+
+def test_orca_tab_session_keeps_old_tabs_when_the_projects_folder_is_missing(
+    tmp_path: Path,
+) -> None:
+    _seed_tab(tmp_path, "dead-old+leaf-1", "dead-old", minutes=20)
+    _tab_session(tmp_path, SESSION_ID)
+    assert sorted(_tab_records(tmp_path)) == ["dead-old+leaf-1", "tab-1+leaf-1"]
+
+
+def test_orca_tab_session_prunes_at_most_once_in_ten_minutes(tmp_path: Path) -> None:
+    _seed_transcript(tmp_path, "-work-x", "live")
+    _tab_session(tmp_path, SESSION_ID)
+    stamp = _tabs_dir(tmp_path) / ".pruned"
+    assert stamp.is_file()
+    _seed_tab(tmp_path, "dead-late+leaf-1", "dead-late", minutes=20)
+    # A new handle, so the run is not "already so" and goes on to the prune.
+    _tab_session(tmp_path, SESSION_ID, handle="term_two")
+    assert "dead-late+leaf-1" in _tab_records(tmp_path)
+    _age(stamp, 11)
+    _tab_session(tmp_path, SESSION_ID, handle="term_three")
+    assert "dead-late+leaf-1" not in _tab_records(tmp_path)
 
 
 def test_ask_prints_only_the_name_on_stdout(tmp_path: Path) -> None:

@@ -1,0 +1,17 @@
+[
+  {
+    "available": {
+      "manifest_path": true,
+      "state_path": true,
+      "event_log_jsonl": false,
+      "event_log_md": false
+    },
+    "artifacts": {
+      "manifest_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av34/out/manifest.json",
+      "state_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av34/out/.swarm-state.json",
+      "event_log_jsonl": "",
+      "event_log_md": "",
+      "done_sentinel": ""
+    }
+  }
+]

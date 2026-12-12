@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/closeout.md"
 SKILL = ROOT / "src/superclaude/skills/sc-closeout-protocol/SKILL.md"
 
-OPTION_ROWS = ["<PR>", "--issue", "--dispatch", "--entry-key"]
+OPTION_ROWS = ["<PR>", "--issue", "--dispatch", "--handback-clear"]
 FORBIDDEN_OPTIONS = ["--repo", "--dry-run", "--close", "--unattended"]
 
 
@@ -56,12 +56,32 @@ def test_frontmatter_fields():
     assert "personas" in fields
     assert (
         fields["argument-hint"]
-        == '"<PR> [--issue <N>] [--dispatch <id>] [--entry-key <key>]"'
+        == '"<PR> [--issue <N>] [--dispatch <id>] [--handback-clear]"'
     )
 
 
 def test_options_table_lists_exactly_the_four_arguments():
     assert _options_first_cells() == OPTION_ROWS
+
+
+def test_entry_key_option_is_gone():
+    """The owner dropped the work report entry step (issue 1088): no flag for it."""
+    plugins = ROOT / "plugins/superclaude"
+    files = [
+        COMMAND,
+        SKILL,
+        plugins / "commands/closeout.md",
+        plugins / "skills/sc-closeout-protocol/SKILL.md",
+    ]
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        for flag in ("--entry-key", "--issue-open"):
+            assert flag not in text, f"{flag} in {path.relative_to(ROOT)}"
+    # An unknown flag already prints the usage block and writes nothing.
+    text = _text()
+    stops = text.index("## STOP rules")
+    rules = text[stops : text.index("\n## ", stops + 1)]
+    assert "an unknown flag" in rules
 
 
 def test_no_forbidden_option_is_listed():
@@ -82,14 +102,18 @@ def test_stop_rules_come_before_activation():
         "an unknown flag",
         "a flag with no value",
         "a repeated flag",
-        "an `--entry-key` that holds anything but letters, digits, `_`, `.` and `-`",
     ):
         assert rule in rules
     assert "usage block" in rules and "no write" in rules
+    # The one flag that takes no value is named, so the rule does not refuse it.
+    assert "`--handback-clear`" in rules
 
 
 def test_command_is_at_most_100_lines():
-    assert len(_text().splitlines()) <= 100
+    lines = _text().splitlines()
+    assert len(lines) <= 100
+    # The option row and the terminal bullet fill the budget exactly.
+    assert len(lines) == 100
 
 
 def test_activation_names_the_skill():

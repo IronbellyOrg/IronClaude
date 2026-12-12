@@ -1,0 +1,12 @@
+# git status --short (outside .dev)
+ M src/superclaude/cli/asks/commands.py
+ M src/superclaude/cli/asks/relay.py
+ M src/superclaude/core/WORKER-CONTRACT.md
+?? tests/asks/test_run_discovery.py
+# git diff --stat since T5 start and whole change
+ src/superclaude/cli/asks/commands.py    |  39 ++++++++++-
+ src/superclaude/cli/asks/relay.py       | 115 ++++++++++++++++++++++++++++++++
+ src/superclaude/core/WORKER-CONTRACT.md |   4 +-
+ 3 files changed, 154 insertions(+), 4 deletions(-)
+# untracked test module lines
+367 tests/asks/test_run_discovery.py

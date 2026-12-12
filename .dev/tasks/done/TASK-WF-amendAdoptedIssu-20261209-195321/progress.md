@@ -1,0 +1,8 @@
+# implement ledger — source: ./TASK-WF-amendAdoptedIssu-20261209-195321.md — created: 2026-12-09T20:11:29Z
+PLAN: sha256=cd8d203cb8175c104b71410dd75dc953f9f997653eefcb382a496f3193bfd2b8 source_sha256=ecb069cc55feb1333bbb08e1a172b9954fde814656351b8bcbd35bfdb1fad077
+T1: start sha=ac2f5e01e7945361cd009a310d1b4cee72aa0200
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@src/superclaude/cli/swarm/reduce.py:644-660,T1.AC2@src/superclaude/cli/swarm/reduce.py:716,T1.AC3@tests/cli/reflect/test_ensemble_stub_integration.py:177-217,T1.AC4@./artifacts/shared-checks.log:463,./artifacts/qa-T1.md:9-29 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/swarm/commands.py,src/superclaude/cli/swarm/reduce.py,tests/swarm/test_reduce.py,tests/cli/reflect/test_ensemble_stub_integration.py
+T2: start sha=090d5aeea511fe762dfa06b040ae4cef4d84a658
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@./artifacts/sweepfile-investigation.md:5-31,T2.AC2@./artifacts/after-full-preservation-result.json:2-20,T2.AC3@./artifacts/validation/full.log:35076,./artifacts/validation/serial-exits.txt:1-4,./artifacts/qa-T2.md:8-38 extras=lint:pass,typecheck:skip,test:pass files=./artifacts/sweepfile-investigation.md,./artifacts/investigate_sweepfile.py,./artifacts/validation,./artifacts/prepare_validation.py,./artifacts/prepare_evidence_parser.py,./artifacts/prepare_review.py
+FINAL: pass evidence=./artifacts/FINAL-review.md:20-99 state=2bde8447accd2f622fccc2c2b0ebaedd4bb51b02f2c646af017ec54e33e73e03
+ARCHIVE: start id=TASK-WF-amendAdoptedIssu-20261209-195321 token=1c1b5322d9efd8e3

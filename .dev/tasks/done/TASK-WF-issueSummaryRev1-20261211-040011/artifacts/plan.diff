@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummaryRev1-20261211-034019
++slug: TASK-WF-issueSummaryRev1-20261211-040011
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -102,7 +102,7 @@
+ 
+ Covers: REQ-1088005
+ 
+-Edit `src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md`. Row for lines 1-4 of the adopted file (near line 40): the description names two items, not three. Row for lines 6-8 (near line 41): the end of work is the issue, the worker's task and the pull request that links the issue (drop "the work report entry"). Row for the adopted `## 5. Apple Notes` section (near line 56): keep it as `dropped`, say that nothing replaces it, and say the owner dropped the work report entry step in issue 1088 on 2026-12-02 (the entry was never built, issues 795 and 720 were closed as not planned). Scope line near line 84: "the two settle steps (the issue and the task), the evidence read and the check"; keep "the never-as-worker entry" on that line (it is an unrelated use of the word). Change only the description cells: `test_provenance_has_one_labelled_row_for_each_row_of_the_adoption_tables` compares the first column (the line-range labels) of these rows with the rows of sections 2.1 and 2.2 of `docs/designs/sc-closeout.md`, so no label may change. Copy to `plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md`.
++Edit `src/superclaude/skills/sc-closeout-protocol/PROVENANCE.md`. Row for lines 1-4 of the adopted file (near line 40): the description names two items, not three. Row for lines 6-8 (near line 41): the end of work is the issue, the worker's task and the pull request that links the issue (drop "the work report entry"). Row for the adopted `## 5. Apple Notes` section (near line 56): keep it as `dropped`, say that nothing replaces it, and say the owner dropped the entry step in issue 1088 on 2026-12-02 (the entry was never built, issues 795 and 720 were closed as not planned). Scope line near line 84: "the two settle steps (the issue and the task), the evidence read and the check"; keep "the never-as-worker entry" on that line (it is an unrelated use of the word). Change only the description cells: `test_provenance_has_one_labelled_row_for_each_row_of_the_adoption_tables` compares the first column (the line-range labels) of these rows with the rows of sections 2.1 and 2.2 of `docs/designs/sc-closeout.md`, so no label may change. Copy to `plugins/superclaude/skills/sc-closeout-protocol/PROVENANCE.md`.
+ 
+ Acceptance criteria:
+ - A search of the file for `report entry`, `three items` and `report-entry` finds nothing, and the only `entry` hits are the one sentence that records the owner's decision to drop the step and the unrelated "never-as-worker entry" on the scope line (the same in the plugin copy).
+@@ -173,7 +173,7 @@
+ In `docs/designs/sc-closeout.md` change only entry-related text, as the constraints say. Items list (near lines 37-41): delete item 3 (work report entry) and say "Each of the two items (issue, task)". Decision rows: mark D10 (entry only through `report-entry`) as dropped, with the reason "the owner dropped the entry step in issue 1088 on 2026-12-02" and keep the row so the numbering holds; fix D15 and D17 (near lines 71-73) so that `merge_differs` escalates "both items" and the dispatch text names the task only. Usage and options (near lines 145-168): remove `--entry-key` from the usage line and delete the options row and the "entry key" input row. Script listing and flow (near lines 173-241): delete the `settle.sh entry --key ...` line, delete the `entry:` line of the result block shape near line 207, change "the three items print `null`" to two, change "reads the three lines on stdin" (near line 182) and "reads the three item lines" (near line 219) to two, change "the other two items" (near lines 237-238) so that it names the other item only, and edit the error rows near lines 231-239 so that none mentions the entry or `--issue-open`. Also fix the adoption-table rows of section 2.1 that repeat the PROVENANCE wording (near lines 88, 89 and 104: "names our three items", "the work report entry" and "The work report entry takes its place"): change the description cells in the same way as Task 6 and leave the first column (the line-range labels, for example `1-4`, `6-8`, `60-62`) as it is, because the provenance test compares those labels with the rows of `PROVENANCE.md`. Do not change the sentence that issue 1053 owns.
+ 
+ Acceptance criteria:
+-- A search of the file for `--entry-key`, `--issue-open` and `settle.sh entry` finds nothing, and "three items", "three lines", "three item lines" and "other two items" no longer appear in sections 1 to 4 (lines before section 5).
++- A search of sections 1 to 4 (the lines before section 5) for `--entry-key`, `--issue-open` and `settle.sh entry` finds nothing (R2-1: the whole-file search belongs to Task 12), and "three items", "three lines", "three item lines" and "other two items" no longer appear there.
+ - The shape of the result block in the design matches `templates/result.md` after Task 4 (no `entry` key).
+ - Section numbers and the section 5.4 text are unchanged.
+ 

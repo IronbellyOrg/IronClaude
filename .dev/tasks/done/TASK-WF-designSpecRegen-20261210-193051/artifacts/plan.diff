@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpecRegen-20261210-192803
++slug: TASK-WF-designSpecRegen-20261210-193051
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-10"
+@@ -16,7 +16,7 @@
+ 
+ ## Constraints
+ 
+-- Evidence folder: `E=.dev/tasks/to-do/TASK-WF-designSpecRegen-20261210-192102/artifacts/evidence` (source section 16, correction from the story's staging rule). No product code change. The only repository writes are `$E/real-traffic-record-<YYYYMMDD>.md`, `$E/questions-extract-<YYYYMMDD>.json` and, only for a document gap, `docs/user-guide/observer.md` (source section 1; merged requirements NFR-007). No task writes or stages anything under `.dev/issues/`. `.dev/tasks/` is always staged.
++- Evidence folder: `E=.dev/tasks/to-do/<slug>/artifacts/evidence`, the `artifacts/evidence` folder inside the directory that holds this plan file, with `<slug>` the frontmatter `slug` of this plan (source section 16, correction from the story's staging rule). No product code change. The only repository writes are `$E/real-traffic-record-<YYYYMMDD>.md`, `$E/questions-extract-<YYYYMMDD>.json` and, only for a document gap, `docs/user-guide/observer.md` (source section 1; merged requirements NFR-007). No task writes or stages anything under `.dev/issues/`. `.dev/tasks/` is always staged.
+ - No question text, subject, option label or payload body is ever written to a committed file, an issue comment, a log or a kept temp file. Stdout of every `observe --questions` read and every `sweep run` goes to `/dev/null`; payload files (`check --all` replies, sweep `latest.json`) are read only with `jq` on named keys (source sections 6, 10, 12).
+ - The observer is used read-only. Orca writes are only `run-create`, `send` and, if the go allows it, one `reply`, all from the dedicated `t1172-test` terminal against test Runs created under the go (source section 6). Pre-write check: before each Orca write, the agent compares the verb with that list and the target Run id with the ids in `$T/go-runs.txt` (each test Run id is appended there when its `run-create` returns); a mismatch stops the session with no write and is a high finding. No write ever targets a production Run.
+ - Terminal wrapper: every test-Run command runs as `orca terminal send --terminal $H --text "<cmd> > <out> 2> $T/<step>.err; echo \$? > $T/<step>.rc" --enter`, where `<cmd>` carries no redirect of its own, and `<out>` is `/dev/null` for every `observe` read and `$T/<step>.out` for every other command. Results are read only from those files with `jq` on named fields, never with `orca terminal read` (source section 16, M4).
+@@ -35,7 +35,7 @@
+ 
+ ## Task 1: Create the session workspace and the record with its preflight header and ledger
+ 
+-Implement source section 3 (C1). Create `$T` with `mktemp -d /tmp/t1172.XXXXXXXX` (mode 700), create `$T/drafts/`, `$T/actions.log`, `$T/write.log` and `$T/go-runs.txt`, set `CK` to the checkout root, `SC="uv run --project $CK superclaude"` and `E` as in the Constraints, and create `$E`. Create `$E/real-traffic-record-<YYYYMMDD>.md` (UTC date of the run) with one heading per acceptance area of merged-requirements section 8 (preflight, go, test terminal, steady, fresh, bursts, production, criterion (a), criterion (b), V-8 and sweep, decision, findings, action ledger, procedure, done). Fill the preflight header with: UTC start, host, `git -C $CK rev-parse HEAD`, `orca --version`, Orca reachability from `orca status --json`, the `crontab -l` lines that name `superclaude`, the `uv run --project $CK python -c 'import superclaude; print(superclaude.__file__)'` path, `command -v superclaude`, `superclaude --version`, the `rev` from `/opt/uv/tools/superclaude/uv-receipt.toml`, the result of `git -C $CK log <rev>..HEAD -- src/superclaude/cli/observe src/superclaude/cli/sweep`, and `git check-ignore -v $CK/.dev/sweeps/latest.json`. Log the record creation in `$T/actions.log`. If Orca is not reachable, record "SOURCE UNAVAILABLE" and apply the stop rules: ask the owner whether to wait or end blocked, and act on the answer.
++Implement source section 3 (C1). Create `$T` with `mktemp -d /tmp/t1172.XXXXXXXX` (mode 700), create `$T/drafts/`, `$T/actions.log`, `$T/write.log` and `$T/go-runs.txt`, set `CK` to the checkout root, `SC="uv run --project $CK superclaude"` and `E` as in the Constraints, check that the directory two levels above `$E` holds this plan file, and create `$E`. Create `$E/real-traffic-record-<YYYYMMDD>.md` (UTC date of the run) with one heading per acceptance area of merged-requirements section 8 (preflight, go, test terminal, steady, fresh, bursts, production, criterion (a), criterion (b), V-8 and sweep, decision, findings, action ledger, procedure, done). Fill the preflight header with: UTC start, host, `git -C $CK rev-parse HEAD`, `orca --version`, Orca reachability from `orca status --json`, the `crontab -l` lines that name `superclaude`, the `uv run --project $CK python -c 'import superclaude; print(superclaude.__file__)'` path, `command -v superclaude`, `superclaude --version`, the `rev` from `/opt/uv/tools/superclaude/uv-receipt.toml`, the result of `git -C $CK log <rev>..HEAD -- src/superclaude/cli/observe src/superclaude/cli/sweep`, and `git check-ignore -v $CK/.dev/sweeps/latest.json`. Log the record creation in `$T/actions.log`. If Orca is not reachable, record "SOURCE UNAVAILABLE" and apply the stop rules: ask the owner whether to wait or end blocked, and act on the answer.
+ 
+ Acceptance criteria:
+ - The record file exists at `$E/real-traffic-record-<YYYYMMDD>.md` with every heading above, including "Action ledger", and a filled preflight header.

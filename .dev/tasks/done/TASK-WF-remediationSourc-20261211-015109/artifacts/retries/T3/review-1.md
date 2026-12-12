@@ -1,0 +1,3 @@
+6b05aad5d15a8dc49f665e42ed0705a7f39acf01 8d5b4100702008ec64ad942b776508a4d9e3a064
+T3.AC1 met src/superclaude/skills/ccsession-tag/ccsession:759-764; T3.AC2 met src/superclaude/skills/ccsession-tag/ccsession:751-752; T3.AC3 met (reading only) src/superclaude/skills/ccsession-tag/ccsession:791-792 with F1.1 open
+F1.1 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/ccsession-tag/ccsession:764 anchor="starts no process per tab file" chk=n,n,n,y family=per-file-process fix=replace the per-file rm loop with one rm for all dead files covers="The helper uses no associative arrays (macOS ships bash 3.2) and starts no process per tab file" first=A1 origin=new: the while loop starts one rm process per dead tab file

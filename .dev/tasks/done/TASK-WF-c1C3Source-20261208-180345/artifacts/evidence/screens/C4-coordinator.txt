@@ -1,0 +1,32 @@
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +83 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_cc255b099989)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +113 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_1120fb6d7859)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +161 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_d0136c0f347e)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +125 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+  Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_0c7b685ffe1e)
+  ⎿  Running…
+✽ Improvising… (14m 55s · ↓ 879 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

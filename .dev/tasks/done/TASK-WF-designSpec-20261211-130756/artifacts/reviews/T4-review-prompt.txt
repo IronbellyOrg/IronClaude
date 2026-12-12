@@ -1,0 +1,52 @@
+ebe0275b9798bcdf59bb9ab709db37342c132efa
+Review one task for spec compliance.
+
+Task brief: 
+## Task 4: Record the reply wake-up check in `docs/designs/peer-coordinator-reply-wakeup-check.md`
+
+Depends on: Task 1
+
+Covers: REQ-1091002
+
+Fill the first record of the wake-up file following merged requirements section 3.2 and `./source.md` section 4.2. Quote, with the date and the name of the tool, the delivery sentences of the messaging tool description shown in this session (queueing, drain at the receiver's next tool round, a busy receiver sees a message only after its current turn ends, `notify_when_idle`) in fenced `text` blocks, source kind "tool description (not in repo)", class `documented`. Read `src/superclaude/core/WORKER-CONTRACT.md` lines 370 and 395 (the re-arm duty and "no reply arrives after a reasonable wait" without a duration). Run a retrospective search with the Grep tool (glob `!**/transcripts/**`) for `cross-session-message` and `Cross-session idle notice` under `.dev/`, excluding `.dev/brainstorms/20261211-peer-coordinator-checks/`, `.dev/issues/1091/`, `.dev/reflect/pre-designSpec-20261211122037/` and this plan package and its superseded original (any `TASK-WF-designSpec-20261211-*` folder under `.dev/tasks/to-do/`, `.dev/tasks/done/` and `.dev/tasks/archive/`) (they quote the phrases; ADJ-2 names the first two), and recording the roots, glob, exclusions and hit counts; a hit that only quotes a tool description or rule text is counted, not cited; a file that records another session's turns (role or timestamp rows, a session dump such as the `.tsv` files under `.dev/experiments/`) is counted, never cited or read further; enter any trace in an event table (send, queue, arrival, turn start, processing) with timers, human input and unrelated tool rounds as competing triggers; with no hit write "no retrospective observation found". Write the deferred probe as text only: a person opens two own-project sessions, neither a coordinator nor a worker; one sends one harmless text message, first while the receiver is `idle`, then `blocked`, and again with the two sessions in different permission modes; both notices are copied verbatim with times; run by a person through the coordinator on a typed go in chat; not run in this issue, not a condition of `answered`; numbers labelled `spec choice`; it tests own-project sessions, not a peer reply. Write findings W1 (queueing and delivery as documented), W2 (blocked receiver), W3 (idle receiver) and W4 (any stated wait duration; expected none). When W2 or W3 is not `observed` write "queueing is not wake-up" in those words.
+
+Acceptance criteria:
+- T4.AC1: `docs/designs/peer-coordinator-reply-wakeup-check.md` answers whether a reply wakes a waiting coordinator, separately for a blocked and an idle receiver, or states which part stays unanswered and why, and names its evidence file through its `Index` field and the index row.
+- T4.AC2: The retrospective search roots, the exclusions, the glob and the hit counts are recorded, and no hit from an excluded folder or from a file that records another session's turns is cited.
+- T4.AC3: Queueing and wake-up are never conflated, no wait duration or wake-up guarantee is stated without a source, and the deferred probe is labelled as not run.
+- T4.AC4: `Status` follows the rule of Constraints, and `test_no_markdown_link_points_at_a_retired_file` in `tests/docs/test_retired_docs_absent.py` still passes.
+Global constraints: 
+- Documentation only. The only files created or changed outside `.dev/tasks/` are these six under `docs/designs/`: `peer-coordinator-discovery-check.md`, `peer-coordinator-reply-wakeup-check.md`, `peer-coordinator-permission-modes-check.md`, `peer-coordinator-hook-feasibility-check.md`, `peer-coordinator-real-prompt-check.md` and `peer-coordinator-checks.md` (the index). Nothing under `src/`, `plugins/`, `tests/` or `.claude/` changes, and no rule text (`WORKER-CONTRACT.md`, `HOW-WE-WORK.md`) changes. This plan makes no commit, push or pull request.
+- The detailed requirements are in `.dev/brainstorms/20261211-peer-coordinator-checks/merged-requirements.md` (called "the merged requirements" below); section references such as 3.1, G5 or TR3 point into it. The design that adjusts it is `./source.md` (adjustments ADJ-1 to ADJ-4 apply).
+- Every evidence file uses the record skeleton of merged requirements section 4: H1 first line; a `Grounding:` line; a field table (`Check id`, `Acceptance criterion`, `Latest record`, `Status`, `Index`); a `## Question` section listing the sub-question ids; one record headed `### PCC-<letter>-R1 record of 2026-12-11` with the sub-headings `Operations not performed`, `Sources` (columns Source id, Path or tool, Anchor, Line, Read at, Source kind, Coverage), `Findings` (columns Finding id, Sub-question, Answer, Class, Source ids), `Result`, `Limits`, `Status`, `Follow-up`, `Deferred probes`, `Re-check commands`, `Amendments`. Every cited line number carries an anchor. Verbatim source quotes sit in fenced `text` blocks. Every fenced block has a language word, and lists and tables have blank lines around them.
+- Evidence classes are exactly `observed`, `documented` and `unverified`. A check is `answered` only when every sub-question has an `observed` answer or a `documented` answer with a cited source; one `unverified` or partial sub-question makes the check `inconclusive`, and an `inconclusive` check is never worded as an answer. A tool description or a relayed claim alone cannot answer a wake-up, approval or expiry sub-question (G5, G7). A wait time, expiry or count appears only if a source states it or it was measured, or it is labelled `spec choice` (G4).
+- Executor boundaries (G1, G2, G6): never start a coordinator or any session; never run or source `/usr/local/bin/coordinator-ensure` (host path; read it as text); never run `orca agent launch`, `orca worktree create`, any `orca` send command or any `orca` terminal-read command; never send a message to another project; never contact SuperClaude upstream; never read another project's terminal or worktree. A guard block or a missing tool is recorded verbatim under `Limits` and the dependent sub-question becomes `inconclusive`; it is never worked around.
+- No new file may contain a Markdown link (also inside a fenced block) to a path on the retired list of `tests/docs/test_retired_docs_absent.py`; that test (`test_no_markdown_link_points_at_a_retired_file`) reads every `*.md` under `docs/`.
+- Rows and names of other projects are never copied into a file; only counts per name pattern. No token, credential or transcript text is copied.
+Start sha: ebe0275b9798bcdf59bb9ab709db37342c132efa
+Diff against the start snapshot: 
+The unified diff against the start snapshot is saved at /home/coder/workspaces/worktrees/IronClaude/issue-1091/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/reviews/T4-diff.patch (Read it). The first entry is docs/designs/peer-coordinator-reply-wakeup-check.md compared with its skeleton in the start snapshot (the file was untracked, so it is compared against the copy stored in the snapshot tree); the next two entries are new files of the package: ./artifacts/t4-search-counts.txt (the counts of the retrospective search, which was run with the Grep tool) and ./artifacts/t4-retired-link-test.log (the saved log of the retired-link test, extra for AC4). The edited file also exists in the worktree. Touched set: docs/designs/peer-coordinator-reply-wakeup-check.md, and in the package .dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/ the two files ./artifacts/t4-search-counts.txt and ./artifacts/t4-retired-link-test.log.
+Delta diff from the previous reviewed tree (empty on the first review): (empty)
+Earlier blocking findings of this start (empty on the first review): (empty)
+Saved-probe re-check hit locations (may be empty): (empty)
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

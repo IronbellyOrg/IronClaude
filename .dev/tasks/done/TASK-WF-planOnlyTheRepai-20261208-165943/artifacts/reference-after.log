@@ -1,0 +1,22 @@
+# Task 2: fix-applied CLI reference evidence
+# Structure: commands, exit codes, saved contracts and inventories (plan Task 2).
+# Same two Task 1 test selectors, provisioned interpreter and inert CLI fixtures; only basetemp is fresh.
+
+Command: PYTHONPATH=src uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_e2e_user_guide.py::test_quickstart_lens_bare_review_emits_observability_artifacts -o pythonpath=src -o addopts= -q --basetemp /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-after/fresh
+.                                                                                                                [100%]
+1 passed in 0.75s
+Exit code: 0
+
+Command: PYTHONPATH=src uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context -o pythonpath=src -o addopts= -q --basetemp /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-after/resume
+......                                                                                                           [100%]
+6 passed in 1.22s
+Exit code: 0
+
+Q6 command: uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python ruff check src/superclaude/cli/swarm/commands.py
+All checks passed!
+Exit code: 0
+
+Q6 command: uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_e2e_user_guide.py tests/swarm/test_resume_context.py -o pythonpath=src -o addopts= -q
+.................................................................                                                [100%]
+65 passed in 54.89s
+Exit code: 0

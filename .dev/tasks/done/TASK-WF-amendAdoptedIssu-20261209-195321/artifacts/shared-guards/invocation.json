@@ -1,0 +1,30 @@
+{
+  "python": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3",
+  "prefix": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv",
+  "package": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/__init__.py",
+  "plugin": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/pytest_plugin.py",
+  "editable": {
+    "url": "file:///home/coder/workspaces/worktrees/IronClaude/issue-1162",
+    "dir_info": {
+      "editable": true
+    }
+  },
+  "pytest_args": [
+    "tests/swarm/test_reduce.py",
+    "tests/cli/reflect/test_ensemble_stub_integration.py",
+    "tests/swarm/test_e2e_user_guide.py",
+    "tests/swarm/test_resume_context.py",
+    "tests/swarm/test_commands_run.py",
+    "tests/swarm/test_resume_crash_recovery.py",
+    "tests/swarm/test_resume_regenerates_merge.py",
+    "tests/swarm/test_three_layer_artifacts.py",
+    "tests/swarm/test_contract_emission.py",
+    "-v",
+    "--tb=short",
+    "--basetemp",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-guards/tmp",
+    "--junitxml",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-guards/junit.xml"
+  ],
+  "live_switches": "disabled"
+}

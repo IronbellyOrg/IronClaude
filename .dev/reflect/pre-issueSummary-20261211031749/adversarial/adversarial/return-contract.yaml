@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261211031749/adversarial/merged-verdict.yaml"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261211031749/adversarial/adversarial"
+  status: "partial"          # steps 1 to 5 completed; the invariant-probe gate blocked convergence (3 HIGH items) and was resolved by incorporation, scoring was inline (fallback), so not a clean success
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 0
+  fallback_mode: true        # base scoring done inline by the orchestrator; Round 2 skipped by early termination
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

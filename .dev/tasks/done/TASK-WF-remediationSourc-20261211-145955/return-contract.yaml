@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261211-145955
+plan_path: ./TASK-WF-remediationSourc-20261211-145955.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-the-ironclaude-ask-net-orca-automations-20261210193921/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1285/.dev/tasks/to-do/TASK-WF-remediationSourc-20261211-145955/artifacts/re-review-2.md
+unresolved:
+  - "Re-review 3 of 3 (scope: changed lines plus prior blockers) is PASS: F1 resolved, Medium findings F2, F10, F11, F12 repaired on the owner's order of 2026-12-11. Left open by design: Notes F3-F9 of the first review and N1-N5 of the re-reviews (tracked in issue 1285). The owner's go on the contract sentences was given 2026-12-11 14:58 UTC (\"2 sentences are approved - go\")."
+supersedes: TASK-WF-remediationSourc-20261211-144859
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 3}
+fix_cycles: 2
+reviewed_plan_sha256: 9754b813f84f7777700e905b6bd96e0426eb8dd1cd3704e41a47e8ef3c9a73de

@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-TASK-WF-remediationSourc-20261210-214456-20261210214654/adversarial/merged-output.md
+  convergence_score: 0.96   # 25 of 26 diff points; status BLOCKED_BY_INVARIANTS (see unaddressed_invariants)
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-TASK-WF-remediationSourc-20261210-214456-20261210214654/adversarial/adversarial
+  status: partial          # merge complete and validated; convergence blocked by 2 HIGH UNADDRESSED invariants (carried into the merged card as F1 and F10); 1 unresolved diff point (S-005)
+  base_variant: "sonnet:analyzer (reviewer t5a-1)"
+  unresolved_conflicts: 1  # S-005
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-001, category: sufficiency_challenge, assumption: "Option (a) idx-not-in-joins.left keeps Orca workers strict in production; on live data no Orca worker is joined at all, so (a) is vacuous", severity: HIGH}
+    - {id: INV-009, category: sufficiency_challenge, assumption: "Plan + option (a) lets check() exit 1 on live data; install, Run-resolution and >4 MiB live-session gates not shown", severity: HIGH}
+  medium_invariant_warnings: [INV-002, INV-003, INV-006]
+  post_merge_validation: "findings-v2 block parsed by script: 12 rows, valid severities/categories/roles, claims <= 285 chars, blocking exactly F1; merge-log reports structural, reference and contradiction checks passed"
+  judge: "debate-orchestrator agent (default model class, opus) for Steps 3-4; merge-executor for Step 5; no separate judge identity reported"

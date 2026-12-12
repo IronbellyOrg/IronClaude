@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-issueSummary-20261211025644/adversarial/merged-verdict.yaml"
+  convergence_score: 0.94
+  artifacts_dir: ".dev/reflect/pre-issueSummary-20261211025644/adversarial/adversarial/"
+  status: "partial"          # convergence blocked by 2 HIGH unaddressed invariants (INV-001, INV-008); Round 3 is depth deep only
+  base_variant: "variant-2 (reviewer 2, opus, refactorer)"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: collection_boundaries, assumption: "Task 5's scan skips the end section, so 13 numbers cited only there are never triaged", severity: HIGH}
+    - {id: INV-008, category: sufficiency_challenge, assumption: "Fixing the debated findings alone makes the plan executable", severity: HIGH}
+  deviations_from_protocol:
+    - "Variant 2 advocate's Round 2 rebuttal not run (no open criticism after advocate 1 accepted every grading)"
+    - "Full 30-criterion dual-pass rubric not run in Step 3 (variants are finding lists, base margin 55 points)"
+    - "Later rounds started fresh agents because the launch guard blocks resuming agents with SendMessage"

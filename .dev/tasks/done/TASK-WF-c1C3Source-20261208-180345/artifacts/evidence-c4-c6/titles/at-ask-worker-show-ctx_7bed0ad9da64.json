@@ -1,0 +1,201 @@
+{
+ "dispatch": {
+  "id": "ctx_7bed0ad9da64",
+  "runId": "run_f26584d6197f",
+  "taskId": "task_e84c04ceecf1",
+  "task_id": "task_e84c04ceecf1",
+  "contractVersion": 1,
+  "assigneeHandle": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+  "assigneePaneKey": "d1e521d4-77d0-41f2-86e7-c952149685fe:caf373cf-1f1b-403e-8f4d-e8de656b172e",
+  "processIncarnation": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41@@4bfb0742:689fc0fe-5a45-4ad7-8bb0-195ad3951a1a",
+  "capabilityRevokedAt": null,
+  "retryOfDispatchId": null,
+  "creatorDispatchId": null,
+  "hostScope": {
+   "kind": "local",
+   "hostId": "local"
+  },
+  "status": "dispatched",
+  "failureCount": 0,
+  "lastFailure": null,
+  "terminationReason": null,
+  "depth": 1,
+  "dispatchedAt": "2026-12-08 19:44:16",
+  "completedAt": null,
+  "createdAt": "2026-12-08 19:44:16",
+  "lastHeartbeatAt": null
+ },
+ "worker": {
+  "dispatchId": "ctx_7bed0ad9da64",
+  "runtimeEpoch": "667d96bc-2029-4690-b373-cbd25f263c3a",
+  "state": "ready",
+  "stage": "input_accepted",
+  "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+  "agentTerminalHandle": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+  "setupState": "not_applicable",
+  "effects": [
+   {
+    "kind": "worktree",
+    "action": "reused",
+    "id": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41"
+   },
+   {
+    "kind": "setup",
+    "action": "not_applicable",
+    "state": "not_applicable"
+   },
+   {
+    "kind": "terminal",
+    "role": "agent",
+    "action": "reused",
+    "id": "term_4ecde252-128f-4936-9436-d173dd46d7a9"
+   },
+   {
+    "kind": "dispatch_input",
+    "role": "agent",
+    "id": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+    "state": "accepted"
+   }
+  ],
+  "residualResources": [],
+  "startOptions": {
+   "worktree": "path:/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+   "mode": {
+    "mode": "terminal",
+    "preferred": "structured",
+    "reason": "reused_terminal",
+    "detail": "Your default is a structured chat session, but --terminal reuses a running terminal agent; started a terminal agent worker instead."
+   },
+   "resolvedWorktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+   "name": null,
+   "repo": null,
+   "baseBranch": null,
+   "terminal": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+   "agent": null,
+   "launch": {
+    "requested": {
+     "agent": null,
+     "model": null,
+     "effort": null
+    },
+    "effective": {
+     "agent": null,
+     "model": null,
+     "effort": null
+    }
+   },
+   "timeoutMs": 60000,
+   "setup": "not_applicable",
+   "setupSource": "existing_worktree"
+  },
+  "lastError": null,
+  "createdAt": "2026-12-08 19:44:16",
+  "updatedAt": "2026-12-08 19:44:16"
+ },
+ "projection": {
+  "id": "ctx_7bed0ad9da64",
+  "dispatchId": "ctx_7bed0ad9da64",
+  "taskId": "task_e84c04ceecf1",
+  "runId": "run_f26584d6197f",
+  "role": "worker",
+  "parent": null,
+  "provider": {
+   "id": "claude",
+   "model": null
+  },
+  "host": {
+   "kind": "local",
+   "id": "local"
+  },
+  "workspace": {
+   "id": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+   "kind": "folder_or_worktree"
+  },
+  "stage": {
+   "worker": "ready",
+   "dispatch": "dispatched",
+   "detail": "input_accepted",
+   "activity": "working"
+  },
+  "outcome": "in_progress",
+  "liveness": {
+   "verdict": "live",
+   "observedAt": 1796759201427,
+   "source": "agent_status"
+  },
+  "evidence": {
+   "durable": true,
+   "liveStatus": "fresh",
+   "lastObservedAt": 1796759201427
+  },
+  "resource": {
+   "state": "external",
+   "id": "wtr_fc4b1bcf63e7",
+   "ownerDispatchId": "ctx_7bed0ad9da64",
+   "releaseState": "not_requested",
+   "terminalState": "retained"
+  },
+  "nextAction": {
+   "kind": "inspect",
+   "argv": [
+    "orchestration",
+    "worker-show",
+    "--dispatch",
+    "ctx_7bed0ad9da64"
+   ]
+  },
+  "attention": {
+   "categories": [
+    "input"
+   ],
+   "requiresAction": true
+  }
+ },
+ "terminal": {
+  "handle": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+  "ptyId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41@@4bfb0742",
+  "incarnationId": "689fc0fe-5a45-4ad7-8bb0-195ad3951a1a",
+  "orphaned": false,
+  "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+  "worktreePath": "/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+  "branch": "refs/heads/ironbelly/issue-980-paid-96fd41",
+  "tabId": "d1e521d4-77d0-41f2-86e7-c952149685fe",
+  "leafId": "caf373cf-1f1b-403e-8f4d-e8de656b172e",
+  "title": "paid-test:run_f26584d6197f:c4-worker",
+  "connected": true,
+  "writable": true,
+  "lastOutputAt": 1796759201425,
+  "preview": "\u276f\u00a0Churned for 2m 17s \u00b7 done 7:\u2193 to manags",
+  "executionHostId": "local",
+  "agentIdentity": "claude",
+  "paneRuntimeId": -1,
+  "rendererGraphEpoch": 0,
+  "agentWait": null
+ },
+ "observation": {
+  "status": "live",
+  "exactWorker": true,
+  "agentWait": null
+ },
+ "terminalResource": {
+  "id": "wtr_fc4b1bcf63e7",
+  "ownershipState": "external",
+  "releaseState": "not_requested",
+  "retainedReason": "external_terminal",
+  "terminalHandle": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+  "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+  "endpointId": "667d96bc-2029-4690-b373-cbd25f263c3a",
+  "endpointIncarnation": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41@@4bfb0742:689fc0fe-5a45-4ad7-8bb0-195ad3951a1a",
+  "originDispatchId": "ctx_7bed0ad9da64",
+  "ownerDispatchId": "ctx_7bed0ad9da64",
+  "releaseRequestedAt": null,
+  "releaseCompletedAt": null,
+  "releaseError": null,
+  "recoveryAttemptCount": 0,
+  "lastRecoveryAt": null,
+  "archive": {
+   "source": null,
+   "status": null
+  }
+ }
+}

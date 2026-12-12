@@ -21,7 +21,7 @@ This guide documents how SuperClaude's Context-Oriented Configuration Framework 
 
 ### Directory Structure
 
-The lists below give counts rather than every file name. Run `superclaude install --list` to see each installed core file, command, agent, skill and template by name.
+The lists below give counts rather than every file name. The counts are for `master` at commit `51f0c9a1` (past tag `v6.1.0`; the tag itself has 48 agent files, 34 commands, 26 skill folders and 17 hook scripts, counted with `git ls-tree`; `master` has 45, 38, 30 and 20). Run `superclaude install --list` to see each installed core file, command, agent, skill and template by name for your own install.
 
 ```text
 ~/.claude/ (SuperClaude Framework Files Only)
@@ -41,13 +41,13 @@ The lists below give counts rather than every file name. Run `superclaude instal
 ├── BUSINESS_PANEL_EXAMPLES.md      # Business-panel examples
 ├── WORKER-CONTRACT.md              # Rules for running /sc: commands as Orca workers (read by commands and skills)
 │                                   # (15 core files in all)
-├── agents/                         # 48 agent files, e.g. backend-architect.md,
+├── agents/                         # 45 agent files, e.g. backend-architect.md,
 │                                   # pm-agent.md, rf-qa.md, technical-writer.md,
 │                                   # issue-worker-t1.md (spawned by /sc:issue)
 ├── commands/
-│   └── sc/                         # 35 slash commands (/sc:<name>), e.g. implement.md,
+│   └── sc/                         # 38 slash commands (/sc:<name>), e.g. implement.md,
 │                                   # workflow.md, impact.md (/sc:impact), graph.md (/sc:graph)
-├── skills/                         # 35 skill folders (SKILL.md plus refs/, rules/,
+├── skills/                         # 30 skill folders (SKILL.md plus refs/, rules/,
 │                                   # templates/, scripts/), e.g. sc-implement-protocol/,
 │                                   # sc-graph-protocol/, sc-impact-protocol/, ccsession-tag/
 │   └── ccsession-tag/
@@ -60,14 +60,17 @@ The lists below give counts rather than every file name. Run `superclaude instal
 ├── rules/                          # Rule groups core/, contextual/, prompts/; listed in
 │                                   # settings.json claudeMdExcludes, read on demand
 ├── output-styles/
-│   └── pragmatic.md                # Injected into subagents by pragmatic-subagent.js
+│   ├── pragmatic.md                # Full style; main sessions load it through the outputStyle setting
+│   └── pragmatic-helper.md         # Helper version (max 9,600 characters) generated from marked sections
+│                                   # of pragmatic.md; sent to subagents by pragmatic-subagent.js
 ├── hooks/                          # Hook scripts deposited by install_hooks
 │   ├── session-init.sh             # Pre-existing init script (legacy)
 │   ├── freshness-session-start.sh  # SessionStart envelope (startup + resume branches)
 │   ├── freshness-user-prompt.sh    # Per-turn <session-context> envelope injection
 │   ├── freshness-pre-edit.sh       # PreToolUse gate: blocks Edit/Write against unread/stale files
 │   ├── freshness-post-read.sh      # PostToolUse(Read) tracker
-│   ├── freshness-subagent-start.sh # Background-agent counter increment
+│   ├── freshness-subagent-start.sh # SubagentStart: background-agent counter increment, and injects the
+│   │                               # Bash inspection policy unless the subagent already gets it via CLAUDE.md
 │   ├── freshness-subagent-stop.sh  # Background-agent counter decrement
 │   ├── freshness-file-changed.sh   # Copied but NOT registered — see freshness-hooks.md
 │   ├── codegraph-session-start.sh  # SessionStart (startup): one detached `codegraph init --yes`
@@ -78,7 +81,12 @@ The lists below give counts rather than every file name. Run `superclaude instal
 │   ├── launch-level-guard.sh       # UserPromptSubmit + PreToolUse: governs only a session /sc:issue --claim launched
 │   ├── launch-job-identity.sh      # PreToolUse(Bash): tells a governed job from an ordinary one (Linux)
 │   ├── launch-level-pre-push.sh    # Copied, not in hooks.json: /sc:issue --claim installs it as a git pre-push hook
-│   ├── pragmatic-subagent.js       # SubagentStart: injects output-styles/pragmatic.md (needs node)
+│   ├── worker-stop-guard.sh        # Stop: logs by default, blocks only in enforce (max 2 per dispatch), always exit 0 (issues 950, 1305)
+│   ├── run-ledger-record.sh        # Copied, not in hooks.json: PostToolUse(Bash) appender; records a new Orca Run
+│   │                               # in the Run ledger (`superclaude sweep ledger --add`), always exit 0
+│   ├── estimate-agent-guard.sh     # Copied, not in hooks.json: PreToolUse(Read|Grep|Glob|Write) guard declared in the
+│   │                               # frontmatter of the issue-estimator agent, so it runs only while that agent runs
+│   ├── pragmatic-subagent.js       # SubagentStart: injects output-styles/pragmatic-helper.md (needs node)
 │   ├── reject-workspace-writes.sh  # Copied; registered only by this repo's .claude/settings.json
 │   └── sc-recommend-phase0.sh      # Copied; registered only by this repo's .claude/settings.json
 ├── state/                          # Per-session state populated by hooks
@@ -97,6 +105,8 @@ operational directories, not part of SuperClaude framework content.
 ```
 
 `superclaude install` and `superclaude update` also remove, from `~/.claude/commands/sc/`, `~/.claude/skills/` and `~/.claude/agents/`, the commands, skills and agents an earlier release shipped and this one does not. They remove only files whose content matches the file at that release's tag (`src/superclaude/cli/install_retired_files.py`, with the generated list in `install_retired_data.py`); anything else is kept and reported with the command that removes it.
+
+`superclaude install --force` and `superclaude update` overwrite core files, commands, agents and templates, and they overwrite the rules and output styles too. Before each overwrite, a file whose content differs from the shipped copy is first saved next to itself as `<name>.bak.<UTC stamp>` (for example `RULES.md.bak.20261208T101500Z`), which Claude Code does not load; if the save fails, that file is left alone (`src/superclaude/cli/install_keep.py`, `backup_if_differs`, used by `install_core.py`, `install_commands.py`, `install_agents.py`, `install_templates.py` and `install_user_setup.py`). Skill folders and hook scripts are overwritten without a copy.
 
 `superclaude install` also writes outside `~/.claude/`. The `versions/`, `current` and `~/.local/bin/codegraph` entries appear only when the installer downloads the pinned codegraph itself, because none was found on `PATH` or in `~/.local/bin`:
 
@@ -152,6 +162,7 @@ Each agent `.md` file follows this structure:
 name: agent-name
 description: Brief description
 category: specialized|architecture|quality
+model: inherit
 ---
 
 # Agent Name
@@ -187,7 +198,7 @@ Core philosophy and approach
 name: command-name
 description: Command purpose
 category: utility|orchestration|analysis
-complexity: basic|enhanced|advanced
+complexity: basic|standard|enhanced|advanced   # also in use: low, moderate, high, meta
 mcp-servers: [context7]
 personas: [architect, engineer]
 ---
@@ -324,8 +335,8 @@ There is no way to add a mode that switches on by itself. Modes ship under `src/
 
 ### What Runs Code
 
-- **The `superclaude` Python CLI**: `install`, `update`, `doctor` and `mcp` set up and check the installation. The `eval`, `swarm` and `reflect` commands are multi-step pipelines: most start Claude Code as a subprocess for each step and check its output in code; `swarm` fans one prompt out to several OpenAI-compatible model workers. Run `superclaude --help` for the full list.
-- **Hook scripts**: Claude Code runs the scripts in `~/.claude/hooks/` and `~/.claude/skills/ccsession-tag/hooks/` on the events registered in `settings.json`. They track reads, block edits to unread or stale files (`freshness-pre-edit.sh`), and start a background `codegraph init` on the first session in a new checkout (`codegraph-session-start.sh`; opt out with `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0`).
+- **The `superclaude` Python CLI**: `install`, `update`, `doctor` and `mcp` set up and check the installation. The `eval`, `swarm` and `reflect` commands are multi-step pipelines: most start Claude Code as a subprocess for each step and check its output in code; `swarm` fans one prompt out to several OpenAI-compatible model workers. Run `superclaude --help` for the full list. At `master` commit `51f0c9a1` it shows 19 top-level commands (16 at v6.0.0): `asks`, `contract`, `doctor`, `estimate`, `eval`, `init-lite`, `install`, `install-skill`, `issue-pipeline`, `issue-watch`, `mcp`, `observe`, `recommend`, `reflect`, `review`, `swarm`, `sweep`, `update` and `version`. Besides the installer set and the three pipelines above, these are: `sweep` (read-only report on Orca Runs, worktrees and sessions, plus `sweep ledger`), `observe` (read-only terminal observer for Orca workers), `issue-watch` and `issue-pipeline` (the GitHub issue watcher and the approval core of a plan-writing run), `review` (helpers for document review loops), `recommend` (lookup-cache helpers for `/sc:recommend`), `init-lite` (audit of project-local context files) and `install-skill`. `asks`, `contract` and `estimate` exist on `master` only (not in tag `v6.1.0`); see [Orchestration CLI internals](orchestration-cli-internals.md).
+- **Hook scripts**: Claude Code runs the scripts in `~/.claude/hooks/` and `~/.claude/skills/ccsession-tag/hooks/` on the events registered in `settings.json`. They track reads, block edits to unread or stale files (`freshness-pre-edit.sh`), and start a background `codegraph init` on the first session in a new checkout (`codegraph-session-start.sh`; opt out with `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0`). At `master` commit `51f0c9a1` the package ships 20 hook scripts; `hooks.json` registers a `Stop` hook, `worker-stop-guard.sh` (script version 3). In its default `log` mode it prints nothing and its log row carries a `would_block` field; only in `enforce` (switched on by the owner or a named maintainer after a 24-hour log trial) does it block a worker with an open Orca dispatch, once per continuation and at most 2 times per dispatch (slot folders under `~/.claude/state/worker-stop/blocks/`). `stop_hook_active`, non-workers, settled or fenced workers and every error allow the stop, and a file `off` beats the variable `enforce`. The block message is one fixed text: it says "yes, carry on" for two low-risk step kinds only (the worker's own report, notes or result files inside its worktree, and read-only checks) and tells the worker to use `ask` for anything else; the hook judges no question, never answers a permission prompt and never approves a merge, and a wider risk check belongs to issue 1140. Limits: it cannot see a pending `ask`; it cannot tell a handoff-then-stop worker from an early stop, so the cap of 2 bounds that case; a headless `claude` child of a worker can inherit the terminal handle and spend the cap (partly inferred); it is assumed, not verified, that a Stop never reaches a still-open row of a fenced worker; and it is not verified whether Orca marks a dispatch `completed` at `worker_done` or at the acknowledgement.
 - **MCP servers**: Separate software (codegraph, Context7, Tavily and others) that `superclaude mcp` and `superclaude install` register with Claude Code.
 
 ### What Is Only Context
@@ -341,6 +352,8 @@ SuperClaude is mostly a well-organized collection of context files that Claude C
 ## Moved from CLAUDE.md
 
 These parts were moved out of the repo-root `CLAUDE.md` by issue 769 (start-up token trim, stage 1). Each part is kept byte for byte, heading line included, inside a four-backtick fence; `tests/core/test_project_claude_md_absolute_rules.py` pins the sha256 of every part.
+
+Because the parts are pinned, they are a snapshot and are not corrected here. Checked against `master` at commit `51f0c9a1`, these lines inside the fences are out of date: "Package Information" lists three dependencies, while `pyproject.toml` lists eight (it adds `pyyaml`, `jsonschema`, `jinja2`, `pexpect` and `httpx`); "Plugin System (Not Yet Available)" points to `docs/plugin-reorg.md`, which does not exist; and "Required Commands" and "Development Workflow" name `tests/pm_agent/`, which does not exist (use a real directory such as `tests/unit/`). Fixing any of them needs the issue 769 owner's yes, because the pin test must be refreshed in the same change.
 
 ### 📦 Core Architecture
 

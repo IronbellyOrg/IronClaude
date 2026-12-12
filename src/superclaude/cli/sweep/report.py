@@ -21,8 +21,10 @@ delivery limit) and ``lapsed`` (True when the last scan is older than the limit,
 is unknown), so a lapsed monitor shows on the dashboard as well as in the report.
 
 JSON v1 key ``ask_coverage`` (issue 757, additive): ``complete`` (False when an ask could have been
-missed), ``unknown_rows`` (sorted ids of rows whose transcript tail was cut with no assistant
-record in it) and ``unscanned_sources`` (sanitized names of unscanned Claude project and
+missed), ``unknown_rows`` (sorted ids of rows whose transcript tail was cut with no human
+reply in it), ``excluded_rows`` (issue 1285: sorted ids of rows left out of ask coverage because
+their cut transcript is idle past the sweep window and no Orca join claimed it; they never make
+``complete`` False) and ``unscanned_sources`` (sanitized names of unscanned Claude project and
 transcript sources). The ask relay reads it instead of the report text.
 
 JSON v1 key ``rows[].detail`` (issue 706, additive): ``worktree_path``, ``branch``, ``origin_repo``,
@@ -40,7 +42,9 @@ import unicodedata
 from .models import (
     CLASSES,
     JSON_SCHEMA_VERSION,
+    SCAN_CAP_REASON,
     ClassifiedRow,
+    SourceCoverage,
     SweepContext,
     SweepResult,
     WorktreeState,
@@ -409,7 +413,7 @@ def _asks(result: SweepResult, ctx: SweepContext) -> str:
         out.append(NO_SCAN_LINE)
     if unknown:
         out.append(
-            "Ask coverage unknown (tail cut, no assistant record in it): "
+            "Ask coverage unknown (tail cut, no human reply in it): "
             + sanitize(", ".join(unknown))
         )
     return "\n".join(out)
@@ -896,25 +900,57 @@ def _row_detail(
     }
 
 
+def _cap_source_left_out(
+    source: SourceCoverage, left_out: set[tuple[str, str]]
+) -> bool:
+    """True for the scan-cap source row of a transcript the stale rule left out of ask coverage.
+
+    The row is named ``claude project <key> <file>`` (``probes._read_transcripts``) and its reason
+    starts with ``SCAN_CAP_REASON``; ``left_out`` holds the (project folder, file name) of every
+    excluded row's transcript. The row stays in Source coverage; it only stops counting against
+    ``complete`` (issue 1142, Codex review of PR 1304).
+    """
+    if not (source.unscanned or "").startswith(SCAN_CAP_REASON):
+        return False
+    key, _, file_name = source.name.removeprefix("claude project ").partition(" ")
+    return (key, file_name) in left_out
+
+
 def _ask_coverage(result: SweepResult) -> dict[str, object]:
     """Whether this sweep read every transcript tail an ask could be in (issue 757, decision B).
 
-    ``unknown_rows``: sorted ids of the rows whose tail was cut with no assistant record in it
-    (the rows behind the report's "Ask coverage unknown" line). ``unscanned_sources``: the
-    sanitized names of the transcript sources the sweep did not scan. ``complete`` is True only
-    when both are empty. ``superclaude asks relay`` reads this instead of the report text.
+    ``unknown_rows``: sorted ids of the rows whose tail was cut with no human reply in it
+    (the rows behind the report's "Ask coverage unknown" line). ``excluded_rows``: sorted ids of
+    the rows the stale rule leaves out of ask coverage (issue 1285); they do not count against
+    ``complete``, and neither does the scan-cap source row of their transcript. ``unscanned_sources``:
+    the sanitized names of the transcript sources the sweep did not scan. ``complete`` is True only
+    when ``unknown_rows`` and ``unscanned_sources`` are empty. ``superclaude asks relay`` reads
+    this instead of the report text.
     """
+    left_out = {
+        (r.row.transcript_path.parent.name, r.row.transcript_path.name)
+        for r in result.rows
+        if r.row.ask_coverage_excluded and r.row.transcript_path is not None
+    }
     unknown = sorted(
         sanitize(r.row.row_id) for r in result.rows if r.row.ask_coverage_unknown
     )
+    excluded = sorted(
+        sanitize(r.row.row_id) for r in result.rows if r.row.ask_coverage_excluded
+    )
     unscanned = [
         name
-        for name in (sanitize(s.name) for s in result.sources if s.unscanned)
+        for name in (
+            sanitize(s.name)
+            for s in result.sources
+            if s.unscanned and not _cap_source_left_out(s, left_out)
+        )
         if name.startswith(ASK_SOURCE_PREFIXES)
     ]
     return {
         "complete": not unknown and not unscanned,
         "unknown_rows": unknown,
+        "excluded_rows": excluded,
         "unscanned_sources": unscanned,
     }
 

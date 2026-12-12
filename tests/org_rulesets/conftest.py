@@ -134,6 +134,7 @@ def world(fake_runner_cls):
             _REPO: ok(repo),
             f"{_REPO}/branches/master": ok({}),
             f"{_REPO}/branches/integration": ok({}),
+            f"{_REPO}/branches/staging": http(404),
             _activity("master"): ok([]),
             _activity("integration"): ok([]),
             f"{_REPO}/branches/master/protection": http(404),

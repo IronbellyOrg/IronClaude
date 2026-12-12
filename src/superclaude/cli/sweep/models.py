@@ -109,6 +109,10 @@ def relative_contract_paths(text: str, worktree: str | None) -> tuple[str, ...]:
 # ``classify`` reads back to count ``bound_reached`` (FR-020).
 SHOW_CAP_REASON = "show cap reached"
 TIME_BUDGET_REASON = "time budget reached"
+# Start of the reason of the `claude project <key> <file>` source row that ``probes`` adds for a
+# transcript read back to the byte cap with no person's reply (issue 1142); ``report`` reads it
+# back to leave such a row out of ask-coverage completeness when the transcript is stale.
+SCAN_CAP_REASON = "scan cap"
 
 CLASSES: tuple[str, ...] = (
     "waiting on a person",
@@ -182,6 +186,10 @@ class OrcaObservation:
     task_spec_text: str | None = None
     # Reserved: the agentWait time. No code sets it: no captured field names a wait time.
     agent_wait_since: datetime | None = None
+    # worker-show ``dispatch.assigneePaneKey``: the Orca tab and pane, kept when Orca relaunches
+    # the tab. The tab map names its files by it (":" written as "+"), while ``session_join``
+    # (the terminal handle) changes on every relaunch.
+    pane_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -230,8 +238,8 @@ class TranscriptTail:
     session_id: str | None
     readable: bool
     last_record_ts: datetime | None
-    # Earliest timestamp among the complete records in the tail; for a file over
-    # 256 KiB this is not the session start.
+    # Earliest timestamp among the complete records read; for a file whose read stopped before
+    # byte 0 (``tail_complete`` False) this is not the session start.
     first_record_ts: datetime | None
     # True when the read began at byte 0, so the first complete record is the file's first.
     tail_complete: bool
@@ -239,9 +247,15 @@ class TranscriptTail:
     project_key: str
     # Open asks found in the tail (issue 980); empty when none, and for every older caller.
     asks: tuple[AskEvidence, ...] = ()
-    # True when the tail is cut and holds no assistant record, so an ask could be outside it:
+    # True when the tail is cut and holds no human reply, so an ask could be outside it:
     # "ask coverage unknown", never "no ask".
     ask_coverage_unknown: bool = False
+    # Reserved: the probe never sets it; ``classify_all`` sets it on ``SessionRow`` (the stale rule).
+    ask_coverage_excluded: bool = False
+    # Time of the file's first timestamped record, read from byte 0 when the tail is cut
+    # (``tail_complete`` False); None when the tail is complete or no such record lies in the
+    # first TRANSCRIPT_HEAD bytes. It is the session start that ``first_record_ts`` is not.
+    start_ts: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -279,6 +293,9 @@ class SessionRow:
     # built without a readable tail. The ask id is the dedupe key across rows and channels.
     asks: tuple[AskEvidence, ...] = ()
     ask_coverage_unknown: bool = False
+    # The row would have been "ask coverage unknown" but the stale rule leaves it out of ask
+    # coverage: idle past the sweep window, no Orca join and not left by the join code.
+    ask_coverage_excluded: bool = False
 
 
 @dataclass(frozen=True)

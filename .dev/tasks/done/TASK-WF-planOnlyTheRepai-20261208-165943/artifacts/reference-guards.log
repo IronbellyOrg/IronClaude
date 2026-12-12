@@ -1,0 +1,58 @@
+# Task 4: lifecycle, no-output, defaults, serialization, confinement and raw-retention guards
+# Structure: commands, exit codes, failures/skips, resource restoration and historical hashes (plan Task 4).
+# All focused tests use inspected inert fixtures; root conftest redirects reflexion writes to pytest temporary directories. No real model/provider/proxy/GitHub/tmux acceptance is authorized or run.
+
+Command: uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_e2e_user_guide.py tests/swarm/test_resume_context.py tests/swarm/test_commands_run.py tests/swarm/test_resume_crash_recovery.py tests/swarm/test_reduce.py tests/swarm/test_contract_emission.py tests/swarm/test_output_confinement.py tests/swarm/test_raw_retention.py -o pythonpath=src -o addopts= -q
+................................................................................................................ [ 23%]
+................................................................................................................ [ 47%]
+.............................................ss..ss............................................................. [ 71%]
+................................................................................................................ [ 95%]
+.....................                                                                                            [100%]
+465 passed, 4 skipped in 14.81s
+Exit code: 0
+Resource hash verification exit code: 0
+
+Command (scope-safe prerequisite only): UV_NO_PROJECT=1 UV_PYTHON=/opt/uv/tools/superclaude/bin/python UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never PYTHONPATH=src uv run pytest --collect-only -o pythonpath=src -o addopts= -q
+Full collection exit code: 0; full output retained in artifacts/full-collection.log
+
+Full collection succeeded; unrestricted execution is NOT RUN. tmux is present at /usr/bin/tmux, and tests/swarm/test_tmux_detached.py:21-22,298 onward includes actual detached-child acceptance gated only by binary presence, outside the brief. Full-suite execution is skipped rather than silently treating collection or the focused subset as a full pass.
+
+Command: UV_NO_PROJECT=1 UV_PYTHON=/opt/uv/tools/superclaude/bin/python UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never PYTHONPATH=src make lint
+make lint exit code: 0; full output retained in artifacts/make-lint.log
+
+Command: same provisioned offline environment, make verify-sync
+make verify-sync exit code: 2; full output retained in artifacts/make-verify-sync.log
+Tracked source/resource hash verification exit code after make checks: 0
+
+Command: same provisioned offline environment, uv run pytest tests/swarm/test_resume_crash_recovery.py -o pythonpath=src -o addopts= -q -rs
+................................................................................................ss..ss.......... [ 92%]
+.........                                                                                                        [100%]
+=============================================== short test summary info ================================================
+SKIPPED [4] tests/swarm/test_resume_crash_recovery.py:1179: reduction-only resume has no dispatch or normalize stage
+117 passed, 4 skipped in 4.81s
+Exit code: 0
+
+Historical SHA256 verification:
+14a737a49fc120a0ce37d6f11c3160f8df09dcab6afbd2e19f62e91376e9aa0d  .dev/troubleshoot/bug-completed-swarm-result-contracts-leave-20261207204004/REPORT.md
+12e6664251d198bb1a631a1c372dba59e0ca98bf73f7510965ff7bfd6c858e66  .dev/troubleshoot/bug-completed-swarm-result-contracts-leave-20261207204004/output-contract.yaml
+3db2d0e22d2b03d24c7ee7cb04d0adae7af86dae992c955868fafb90c0a65fc6  .dev/issues/1162/reassess-20261208-1542/assessment.md
+Final source/resource restoration exit code: 0
+
+Q5 repository-wide scope-safe execution: timeout 180 uv run pytest --maxfail=1 -m "not paid_real" --ignore=tests/cli/eval --ignore=tests/paid --ignore=tests/unit/test_ccsession_tiers.py --ignore=tests/swarm/test_tmux_detached.py --ignore=tests/swarm/test_non_claude_caller.py --ignore=tests/swarm/test_kill_cmd.py --ignore=tests/swarm/test_e2e_real_proxy.py --ignore=tests/swarm/test_contract_surface.py --ignore=tests/swarm/test_attach_cmd.py --ignore=tests/skills/test_issue_orca_worktree.py --ignore=tests/skills/test_api_error_recovery_run.py -o pythonpath=src -o addopts= -q
+All tests remain eligible except explicit live/paid acceptance surfaces and cliEval process-acceptance tests; collection alone is not the result. Stop on the first failure, retain it and make no unrelated repair.
+repository-wide execution exit code: 1; raw output: artifacts/full-execution.log
+repository-wide source/resource restoration exit code: 0
+
+repository-wide result: 1 failed, 411 passed, 3 skipped in 41.03s (exit 1); tests/audit/test_axis_column_populated.py cannot read pre-existing absent .claude/agents/rf-qa-qualitative.md. This is the retained failing result, not a pass, and no sync/install or unrelated fix followed.
+
+Q6 command: uv run ruff check src/superclaude/cli/swarm/commands.py tests/swarm/test_commands_run.py tests/swarm/test_e2e_user_guide.py tests/swarm/test_reduce.py tests/swarm/test_resume_context.py tests/swarm/test_resume_crash_recovery.py
+All checks passed!
+Exit code: 0
+
+Q6 command: uv run pytest tests/swarm/test_commands_run.py tests/swarm/test_resume_crash_recovery.py tests/swarm/test_reduce.py -o pythonpath=src -o addopts= -q -rs
+................................................................................................................ [ 58%]
+.................................ss..ss.........................................                                 [100%]
+=============================================== short test summary info ================================================
+SKIPPED [4] tests/swarm/test_resume_crash_recovery.py:1179: reduction-only resume has no dispatch or normalize stage
+188 passed, 4 skipped in 7.75s
+Exit code: 0

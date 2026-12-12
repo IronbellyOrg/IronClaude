@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "head": true,
+    "branch": true,
+    "logical_index_entries": true,
+    "prior_evidence": true,
+    "fixtures": true,
+    "generated": true,
+    "architecture_scratch_exists": true,
+    "tracked_changes_only_scoped": true
+  },
+  "pass": true,
+  "changed_tracked": [
+    "src/superclaude/cli/swarm/commands.py",
+    "src/superclaude/cli/swarm/reduce.py",
+    "tests/cli/reflect/test_ensemble_stub_integration.py",
+    "tests/swarm/test_reduce.py"
+  ],
+  "raw_index_unchanged": false,
+  "raw_index_note": "raw bytes compared separately; no cause inferred if unequal"
+}

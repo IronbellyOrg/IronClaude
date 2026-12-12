@@ -9,6 +9,7 @@ import pytest
 
 from superclaude.pr_submit import conflicts, recovery
 from superclaude.pr_submit import merge_guard as mg
+from superclaude.pr_submit.fsm import parse_args
 from superclaude.pr_submit.models import EventType
 
 MODULE = Path(mg.__file__)
@@ -1081,6 +1082,24 @@ def test_the_per_cycle_release_is_removed_from_the_module_and_the_package():
     assert old not in mg.__all__
     assert not hasattr(package, old)
     assert old not in package.__all__
+
+
+@pytest.mark.parametrize("requested", [3, 2, 1])
+def test_frozen_head_ordinal_leaves_the_guard_inert(requested):
+    """Issue 1276: `--frozen-head` clamps the requested level to 1, so the draft guard
+    makes no engage, checkpoint or final decision: no draft toggle on a frozen PR."""
+    effective = parse_args(["--monitor", str(requested), "--frozen-head"]).monitor
+    assert effective == 1
+    check(engage(ordinal=effective), A.NOOP, "ordinal")
+    check(checkpoint(ordinal=effective), A.NOOP, "ordinal")
+    check(final(ordinal=effective), A.NOOP, "ordinal")
+    # control: the same request without the flag keeps its level, and at level 3 the
+    # guard acts, so the inert result above comes from the clamp.
+    unfrozen = parse_args(["--monitor", str(requested)]).monitor
+    assert unfrozen == requested
+    if requested == 3:
+        assert engage(ordinal=unfrozen).action != A.NOOP
+        assert final(ordinal=unfrozen).action != A.NOOP
 
 
 def test_disabled_guard_never_engages_or_releases():

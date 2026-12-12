@@ -87,8 +87,42 @@ Since 5.0.0 `FLAGS.md` and `MODES.md` are no longer shipped, and old copies left
 | `--strategy` | Workflow approach | `systematic`, `agile`, `enterprise` |
 | `--depth` | Analysis depth | `quick`, `standard`, `deep` |
 | `--handoff` | Next command | `none`, `design`, `implement` |
+| `--remediate` | How the blocking findings of the plan's advisory review are handled | `none` (print the counts and the chosen route, change nothing), `surgical`, `regenerate`; omitted means the route the routing rule picks |
+| `--revise <package-dir>` with `--review <REPORT.md>` | Repair a package that was reviewed outside `/sc:workflow`; no source is needed | An existing package under `.dev/tasks/to-do/` and a review report; both flags are required together |
 
-`--output` is retired (`E-LEGACY`): plans are always written to a new `.dev/tasks/to-do/TASK-WF-…/` package.
+`--output` is retired (`E-LEGACY`): plans are always written to a new `.dev/tasks/to-do/TASK-WF-…/` package. `--parallel`, `--validate` and `--depth shallow|normal` are `E-LEGACY` too. Only blocking findings are repaired, in at most 2 fix cycles. Details: [`/sc:workflow`](commands.md#scworkflow---implementation-plan-generator).
+
+### Implement Command Flags (`/sc:implement`)
+
+| Flag | Purpose | Values |
+|------|---------|--------|
+| `<path>` or `<prompt>` | The source to execute (`--spec`, `--prd` and `--tasklist` are aliases that take one path) | A spec, PRD, task list or notes file, or inline text |
+| `--resume` | Continue from the first task that is not complete | Boolean; implicit when a matching ledger exists |
+| `--ledger` | Progress ledger path | Path under `.dev/implement/` (default `.dev/implement/<slug>/progress.md`); a `/sc:workflow` plan always uses the `progress.md` beside it |
+| `--skip-final-review` | Skip the final whole-list review | Boolean; on a `/sc:workflow` plan it also blocks the archive |
+| `--commit-tasks` | Commit each finished task or batch on the current branch | Boolean; honoured only when you type it yourself |
+
+### Brainstorm Command Flags (`/sc:brainstorm`)
+
+| Flag | Purpose | Values |
+|------|---------|--------|
+| `--proposals` | Parallel proposal variants (`quick` caps it at 2, `deep` allows 7) | `2`-`7` (default `3`) |
+| `--depth` | Dialogue and debate depth | `quick`, `standard` (default), `deep` |
+| `--strategy` | Approach (`enterprise` implies `deep` unless overridden) | `systematic`, `agile`, `enterprise`, `auto` (default) |
+| `--codebase` / `--no-codebase` | Force or skip codebase enrichment | Boolean |
+| `--research` / `--no-research` | Research enrichment | `light`, `deep`, `none`; or skip it |
+| `--personas` | Override persona detection | Comma-separated list |
+| `--models` | Model aliases rotated across proposals | Default `opus,sonnet,haiku` |
+| `--blind` | Strip model names before comparing | Boolean |
+| `--convergence` | Agreement threshold for the debate | Number (default `0.75`) |
+| `--interactive` | Pause for you at decision points | Boolean |
+| `--handoff` | Action after the merge | `none` (default), `design`; `task` was removed in 6.1.0 and is refused |
+| `--output` | Output folder | Path (default `.dev/brainstorms/<ts>-<slug>/`) |
+| `--dry-run` | Run Waves 0 to 2B, print the agent-spec preview, skip the rest | Boolean |
+| `--resume-from` / `--force-stale` | Resume from a saved seed brief; allow it even if the domain classification differs | Path; Boolean |
+| `--unattended` / `--report-dir` | Worker mode: no step waits for a person (`--interactive` is refused); the contract goes to the report folder | Boolean; Path (with `--unattended` give exactly one of `--output` or `--report-dir`) |
+
+The full guide is [brainstorm.md](brainstorm.md).
 
 ### Troubleshoot Command Flags (`/sc:troubleshoot`)
 
@@ -121,10 +155,11 @@ Since 5.0.0 `FLAGS.md` and `MODES.md` are no longer shipped, and old copies left
 | `--no-promote` | Suppress UC-2 Wave 7 promotion mutation | Boolean (UC-2 default-on) |
 | `--remediate` | Offer the Tier 3 remediation chain after the audit | Boolean |
 | `--no-verify` | Disable the UC-2 verification triangle (scoped tests/linters/type-checkers/build) | Boolean (UC-2 default-on) |
+| `--t2-engine` | Tier 2 engine for a pre-execution (UC-1) audit; read only when the final tier is 2 | `panel` (default), `shadow`, `legacy` (the opt-out); any other value stops. Named in the skill, not in the command file's argument hint |
 
 > This table lists the most-used flags. For the full surface (promotion controls, `--coverage-floor`, tier pins, MCP toggles, etc.) read `~/.claude/commands/sc/reflect.md` or see the `/sc:reflect` command reference.
 
-**CLI wrapper:** The `superclaude reflect run` CLI wrapper layers auto-fix flags on top of this skill surface — `--fix/--no-fix`, `--max-fix-iterations`, and `--base` — and flips `--promote` on by default. See [docs/guides/reflect-cli-tools-guide.md](../guides/reflect-cli-tools-guide.md) for the full CLI surface.
+**CLI wrapper:** The `superclaude reflect run` CLI wrapper layers auto-fix flags on top of this skill surface, `--fix/--no-fix`, `--max-fix-iterations`, and `--base`, and flips `--promote` on by default. It has 17 options besides `--help`; the Tier 2 ones are `--transport openai_compat|stub` (default `openai_compat`), `--reviewers N` (default `3`), `--reachability/--no-reachability` (default on), `--isolate-reviewers/--no-isolate-reviewers` (default off) and `--tier2-fallback/--no-tier2-fallback` (default on); `--timeout` defaults to 3600 seconds. They are described in [the commands reference](commands.md#superclaude-reflect-run-cli-auto-fix-wrapper). See [docs/guides/reflect-cli-tools-guide.md](../guides/reflect-cli-tools-guide.md) for the full CLI surface.
 
 **Legacy grammar (preserved for v1 callers):**
 
@@ -163,6 +198,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `--test-depth` | Test search depth (only with `--tests`) | `1`-`5` |
 | `--output-dir` | Where `impact.md` and `return-contract.yaml` go | Path (default `.dev/impact/<slug>-<timestamp>/`) |
 | `--caller` | Name of the calling skill; shortens chat output | Name |
+| `--unattended` / `--report-dir` | Worker mode: no step waits for a person; the contract goes to the report folder | Boolean; Path (use `--report-dir` instead of `--output-dir`, never both) |
 
 ### Graph Command Flags (`/sc:graph`)
 
@@ -171,6 +207,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `status` \| `init` | What to do | `status` (default) reports readiness; `init` indexes this worktree, only when you type it |
 | `--worktree-local` | Build a nested worktree's own index | Boolean, only with `init` |
 | `--output-dir` | Also write `return-contract.yaml` there | Path |
+| `--unattended` / `--report-dir` | Worker mode: no step waits for a person; the contract goes to the report folder | Boolean; Path (use `--report-dir` instead of `--output-dir`, never both) |
 
 ### PR Submit Command Flags (`/sc:pr-submit`)
 
@@ -182,6 +219,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `--max-rounds` | Remediation cycles | Number (default `4`, hard cap `6`) |
 | `--conflict-max-tier` | Highest merge-conflict tier permitted, subject to the monitor ceiling | `0` (default: detect and report only), `1` (also root `uv.lock` regeneration, opt-in), `2` (also initial intent-based text/tree resolution at monitor `3`) |
 | `--merge-guard` | Hold the PR as a draft from create or attach until the final decision, at monitor `3` only | `draft` (default), `off` |
+| `--frozen-head` | Review a PR whose head must not change: caps the effective monitor at `1` (`0` stays `0`), forces the conflict tier to `0` and skips the plan gate; no edit, commit, push, reply, resolve, re-trigger or draft change | Switch with no value (default off); type it with `--monitor 3`, and again with `--resume` |
 | `--head` / `--base` / `--title` / `--body` | PR details | Branch names, text |
 
 The monitor ceiling and conflict cap are independent: monitor defaults to `3`, conflict cap to `0`. Raising the cap does not authorize Tier 3 resolution or bypass monitor limits; monitor `0` skips conflict handling entirely. Eligible Tier 1 cases at monitor `1` propose, at `2` leave a validated uncommitted merge, and at `3` may push. Tier 2 requires monitor `3`, cap `2`, at least two remaining rounds and at most eight text-conflict files, and runs only before the first review. Thus `--max-rounds 1` cannot fund Tier 2 resolution. Only one conflict cycle is allowed per run; late text conflicts halt. A conflict that first appears while the CI wait is running gets one more Tier 1 sync only when no conflict cycle started earlier in the run; it needs `--conflict-max-tier` of at least 1 at every monitor level (with the default cap of 0 it ends with `tier_above_cap`), and with a cap of at least 1 monitor 1 only proposes and monitor 2 only leaves a validated uncommitted merge, both only after a `clean` or `report_only` review, and only monitor 3 pushes; a late text (Tier 2) conflict halts.
@@ -201,10 +239,56 @@ Opt in only for PRs from collaborators trusted with your credentials: lock regen
 | `--depth` | How hard create mode checks your flags and fills the body (create only) | `quick` (default), `standard`, `deep` |
 | `--mode` | Feature or bug template, issue type (Feature or Bug) and mode label (create only) | `feature`, `bug`; chosen by a worker when omitted |
 | `--type` | Area of the change; a feature in `tests` gets the issue type Test, otherwise it is recorded in `flags.md` and no label is applied (create only) | `cicd`, `command`, `skill`, `agent`, `hook`, `cli`, `core`, `docs`, `tests`, `install`, `other`; chosen by a worker when omitted |
+| `--pipeline` | How far the coordinator-started agent goes (claim only) | `worktree`, `full`, `none`; omitted means `full` or `worktree`, picked from the issue |
+| `--submit` | Also commit, push a feature branch and open a PR through `/sc:pr-submit --monitor 3` (claim only) | Boolean; needs an explicit `--pipeline full` (`E-SUBMIT-NEEDS-FULL` otherwise) |
+| `--stage` | The Project Status the issue is in; the issue watcher sends it (claim only) | `research`, `spec`, `plan`, `implement`, `debug`; the claim then skips `/sc:recommend` |
+| `--prepare` | Your yes to four setup writes: assign, apply the watcher's trigger label, set the Project Status, set the Project Pipeline (both modes) | Boolean; never sets `Approved`; a claim with `--prepare` and no `--pipeline` runs at level `none` |
+| `--prepare-status` | The Project Status to set; only with `--prepare` | `backlog`, `research`, `spec`, `plan`, `debug`, `ready`; set only when the current Status is empty or Backlog |
+| `--prepare-level` | The Project's `Pipeline` field value the watcher reads later; only with `--prepare` (not the same as `--pipeline`) | `none`, `worktree`, `full`, `full-submit` |
 
-Pass exactly one of `--claim` and `--create`. There is no repository flag: the repository is always `origin`.
+Pass exactly one of `--claim` and `--create`. There is no repository flag: the repository is always `origin`. `--depth`, `--mode` and `--type` are for `--create` only; `--pipeline`, `--submit` and `--stage` are for `--claim` only. A claim stops with `E-BLOCKED` while the issue has an open "blocked by" link. The full text, including the stop codes, is in the [commands reference](commands.md#scissue---github-issue-claim-and-create).
 
 On `--create` the command sets the GitHub issue type and the Complexity issue field of your organization (Simple, Medium or Complex, from `--depth`: quick, standard or deep), applies the `enhancement` or `bug` mode label when the repository has it, and lists anything it could not set in the final output. It never creates a label, an issue type or an issue field.
+
+### Closeout Command Flags (`/sc:closeout`)
+
+| Argument | Purpose | Values |
+|----------|---------|--------|
+| `<PR>` | The merged pull request to settle (required) | Number (`661`, `#661`) or its URL on the origin repo |
+| `--issue` | The issue to settle when the pull request names none or more than one | Issue number |
+| `--dispatch` | The worker's Dispatch id, used only to find the worker's task | Id |
+
+There is no repository, dry-run or close option. A person or the orchestrator runs it; a dispatched worker never does.
+
+### Sweep Command Flags (`/sc:sweep`)
+
+| Flag | Purpose | Values |
+|------|---------|--------|
+| `--run` | Orca Run to read; repeat for several | `run_` plus 12 lowercase hex digits. Default: the Run bound to this terminal, else the Runs of the Run ledger (`superclaude sweep ledger` builds it); with no usable ledger the command exits 2 |
+| `--window` | How far back a session counts as active | `<N>h` or `<N>d`, at most `720h` or `30d` (default `6h`) |
+| `--root` | The checkout root; it also decides which project is read | Folder holding `.git` (default: found by walking up from the current folder) |
+| `--output` | The report folder | `<root>/.dev/sweeps/` or a folder below it (the default) |
+
+It only reads. The report has 13 sections and puts every session in one of 8 classes; see [the commands reference](commands.md#scsweep---read-only-run-worktree-and-session-report). It is for a coordinator or a person, never a dispatched worker.
+
+### Worktrees Command Flags (`/sc:worktrees`)
+
+| Argument | Purpose | Values |
+|----------|---------|--------|
+| `list`, `archive <worktree>`, `retire <worktree>`, `prune` | The operation (required) | One of the four |
+| `--apply` | Actually remove (`retire`, `prune`; with `archive --as`, actually save) | Boolean; without it `list`, `retire` and `prune` are dry runs |
+| `--as` | Save and remove a worktree that has no merged pull request, with a reason a person states (`archive` and `retire` only) | `oneoff`, `abandoned`, `cancelled`, `detached`, `closed-pr<N>` or `landed-pr<N>` |
+| `--out` | Folder for the table files and lock files; never inside a worktree | Path (default `~/.local/state/worktree-cleanup`) |
+
+A person, or the coordinator after the person's yes for that exact worktree (never `prune`, never `--as`).
+
+### Coordinator Command (`/sc:coordinator`)
+
+No flags: any argument prints the usage block and stops with nothing written. Operator only, and a skeleton: only Wave 0 (load the running Orca's orchestration guide) is built. See [the commands reference](commands.md#sccoordinator---project-coordinator-session-skeleton).
+
+### Spec Panel Stoprule Command Flags (`/sc:spec-panel-stoprule`, experimental)
+
+The same flags as `/sc:spec-panel` (`--mode`, `--experts`, `--focus` including `correctness`, `--iterations`, `--format`, `--re-review` with `--baseline`, `--target-release`, `--output`, `--improve`), except that it takes no `--unattended` and no `--report-dir`. See [the commands reference](commands.md#scspec-panel-stoprule---experimental-spec-panel-variant).
 
 ## Advanced Control Flags
 

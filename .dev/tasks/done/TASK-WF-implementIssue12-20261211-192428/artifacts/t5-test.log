@@ -1,0 +1,12 @@
+$ uv run pytest tests/pr_submit -q
+tests/pr_submit/test_validation_gate.py .........                        [100%]
+
+====================== 2266 passed, 26 skipped in 59.51s =======================
+$ git diff --numstat of the command file (added deleted)
+5	2	src/superclaude/commands/pr-submit.md
+$ grep -n frozen-head in the command file
+8:argument-hint: "[--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silenc
+39:/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>    # review only: the PR head never
+57:| `--frozen-head` | off | For a PR whose head must not change (a promotion or release PR). Takes no value. 
+115:- `--frozen-head`, when typed (it takes no value).
+124:**Will Not:** run headless / imply a daemon; push to an upstream parent remote or to the repo's default/pr

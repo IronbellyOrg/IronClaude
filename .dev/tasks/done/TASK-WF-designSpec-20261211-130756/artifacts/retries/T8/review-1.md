@@ -1,0 +1,6 @@
+35ffb7ab055d2a45010f05e2561be6be472a3da1 (reviewed tree of A1: the delivery file as written before the fix pass; no retry pin was taken, the review package is reviews/T8-diff.patch)
+Earlier blocking findings: none (first review).
+
+AC marks (from the reviewer): T8.AC1 unmet (F1.1); T8.AC2 met (docs/designs/peer-coordinator-checks.md:100-198); T8.AC3 met as far as checked (the reviewer did not run the retired-link test; ./artifacts/t8-retired-link-test.log holds the run).
+
+F1.1 sev=blocking trigger=B1 ac=T8.AC1 at=docs/designs/peer-coordinator-checks.md:57 anchor="so the scan table total equals the search count" chk=y,y,n,n family=narrow-scan-count-unit fix=recount the narrow scan per match, or restate its unit as matching lines and drop the claim that rows add up to matches; rows N05, N06 and N28 and the per-surface lines need the same change covers="Record the hit count per surface and per term so the scan table total equals the search count" first=A1 origin=new: The narrow-scan counts are line counts, not match counts, so they contradict the stated hit unit: sc-coordinator-protocol/SKILL.md has 2 matches on line 25 and 4 on line 60 (N05 says 2), refs/wake.md line 6 has 2 (N06 says 3 for lines 1, 5 and 6, live 4), and the mirror HOW-WE-WORK.md line 389 has 6 and line 390 has 2 peer matches (N28 says peer 5, live 11).

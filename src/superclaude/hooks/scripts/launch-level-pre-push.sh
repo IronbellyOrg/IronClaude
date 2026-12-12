@@ -1,12 +1,12 @@
 #!/bin/bash -p
-# launch-level-pre-push-version: 3
+# launch-level-pre-push-version: 4
 # Launch-level L2 git pre-push hook, IronbellyOrg/IronClaude issue #441.
 # Installed by the claim as <git-common-dir>/hooks/pre-push next to its data
 # file pre-push.launch-level (line 1: pinned HOME, line 2: pinned uv directory).
 # The actor is decided first by the launch-job identity selector; an ordinary
 # push exits 0 at once and silently, without reading stdin. A governed push to
-# refs/heads/main, refs/heads/master or refs/heads/integration is refused; an
-# unknown actor is refused only for those three refs. A governed session whose level record
+# refs/heads/main, refs/heads/master, refs/heads/integration or refs/heads/staging is refused; an
+# unknown actor is refused only for those four refs. A governed session whose level record
 # is full-submit (issue 1143) may push only to refs/heads/<the branch on the record's second
 # line>; with no usable branch on the record it pushes nothing. Exit 0 allows, 1 refuses, 2
 # refuses a malformed stream. Arguments are ignored; no file is written and git is never called.
@@ -16,7 +16,7 @@ LC_ALL=C
 export LC_ALL
 set -f
 
-L2_PROTECTED=(refs/heads/main refs/heads/master refs/heads/integration)
+L2_PROTECTED=(refs/heads/main refs/heads/master refs/heads/integration refs/heads/staging) # identity-floor
 L2_HOOKS=${0%/*}
 L2_DATA=$L2_HOOKS/pre-push.launch-level
 L2_HOME=

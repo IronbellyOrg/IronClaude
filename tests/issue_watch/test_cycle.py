@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import audit, cycle, github, record
+from superclaude.cli.issue_watch import audit, cycle, github, predicates, record
 from superclaude.cli.issue_watch.launch import LaunchOutcome, RetryOutcome
 from superclaude.cli.issue_watch.predicates import (
     ApproverSnapshot,
@@ -7388,6 +7388,808 @@ def test_status_report_does_not_hide_a_programming_error_in_the_audit_read(
         cycle.status_report(store, audit.AuditLog(tmp_state.state_dir), FIXED_NOW)
 
 
+# ------------------------------------------------------------------------------
+# Issue 1105, Task 2: one audit tail read per status call, and the reason guard.
+# Every case with a pending retry opens the retry gate (the ``gate_open`` fixture
+# below) and seeds the entry with ``_seed_unknown``: the shipped gate is closed, so
+# without both the pending branch is never reached.
+# ------------------------------------------------------------------------------
+
+
+def _status_decision(i: int, issue: int, reason: str, *, dry_run: bool = False) -> dict:
+    return audit.decision_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=dry_run,
+        reason=reason,
+        issue=issue,
+    )
+
+
+def _status_roles_warning(i: int, kind: str, wait: int | None = None) -> dict:
+    return audit.warning_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=False,
+        reason="approver_roles_unreadable",
+        role_read_kind=kind,
+        wait_s=wait,
+    )
+
+
+def _pending_retry_item(report: dict, issue: int = 9) -> dict:
+    """The ``retry`` row of ``issue``; asserts the retry is pending first."""
+    (item,) = [r for r in report["retry"] if r["issue"] == issue]
+    assert item["retry_state"] == "pending"
+    return item
+
+
+def test_status_report_reads_the_tail_once(
+    tmp_path, tmp_state, gh_world, gate_open, monkeypatch
+):
+    world = gh_world()
+    now = FIXED_NOW + timedelta(seconds=120)
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(_bad_audit_line(1, 3, "gh_timeout"))
+    _seed_unknown(tmp_state, world, 9)
+    store = _status_store(tmp_state)
+    real_read_tail = audit.AuditLog.read_tail
+    calls: list[int] = []
+
+    def counting(self, **kwargs):
+        calls.append(1)
+        return real_read_tail(self, **kwargs)
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", counting)
+
+    _pending_retry_item(cycle.status_report(store, log, now))  # a pending retry
+    assert len(calls) == 1
+    calls.clear()  # the counter restarts for every case
+
+    tmp_state.save(replace(tmp_state.load(), entries={}))  # no retry at all
+    assert cycle.status_report(store, log, now)["retry"] == []
+    assert len(calls) == 1
+    calls.clear()
+
+    cycle.status_report(store, None, now)  # no audit log: nothing to read
+    assert calls == []
+
+    with pytest.raises(record.StoreError):  # the store is read first and wins
+        cycle.status_report(record.FileStore(tmp_path / "no-store"), log, now)
+    assert calls == []
+
+
+def test_status_report_feeds_every_consumer_from_the_one_tail_it_read(
+    tmp_state, gh_world, gate_open, monkeypatch
+):
+    world = gh_world()
+    _seed_unknown(tmp_state, world, 9)
+    store = _status_store(tmp_state)
+    files = ("audit.jsonl",)
+    first = audit.AuditTail(
+        (
+            _status_decision(1, 9, "not_approved"),
+            _bad_audit_line(2, 3, "gh_timeout"),
+            _status_roles_warning(3, "gh_timeout", 30),
+        ),
+        0,
+        files,
+        False,
+        None,
+    )
+    later = audit.AuditTail(
+        (
+            _status_decision(4, 9, "assigned_other"),
+            _bad_audit_line(5, 5, "rate_limited"),
+            _bad_audit_line(6, 7, "spawn_error"),
+            _status_roles_warning(7, "rate_limited", 99),
+        ),
+        0,
+        files,
+        False,
+        None,
+    )
+    tails = iter([first, later, later, later])
+    calls: list[int] = []
+
+    def spy(self, **kwargs):
+        calls.append(1)
+        return next(tails)
+
+    monkeypatch.setattr(audit.AuditLog, "read_tail", spy)
+    report = cycle.status_report(
+        store,
+        audit.AuditLog(tmp_state.state_dir),
+        FIXED_NOW + timedelta(seconds=120),
+    )
+    assert len(calls) == 1  # a consumer that read again would have got `later`
+    assert _pending_retry_item(report)["retry_reason"] == "not_approved"
+    assert (
+        report["cycle_streak"]
+        == cycle.cycle_streak(first.lines, files_read=files).as_json()
+    )
+    assert report["cycle_streak"]["count"] == 1
+    assert report["cycle_streak"]["last_bad_reason"] == "gh_timeout"
+    assert report["approver_roles_warning"] == {
+        "role_read_kind": "gh_timeout",
+        "wait_s": 30,
+    }
+
+
+def test_status_report_keeps_the_streak_retry_reason_and_roles_warning_values(
+    tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    _seed_unknown(tmp_state, world, 9)
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    for line in (
+        audit.cycle_line(  # a dry-run cycle line, oldest
+            ts="2026-11-07T12:00:00Z",
+            host="test-host",
+            login="owner-login",
+            cycle_id=f"{0:032x}",
+            dry_run=True,
+            exit_code=0,
+            reason="cycle_complete",
+            gh_calls=1,
+            duration_ms=1,
+        ),
+        _bad_audit_line(1, 3, "gh_timeout"),
+        _status_decision(2, 9, "not_approved"),
+        _status_roles_warning(3, "rate_limited", 120),  # settled by the next cycle line
+        _bad_audit_line(4, 5, "rate_limited"),
+        _status_decision(5, 9, "assigned_other", dry_run=True),  # a dry-run skip
+        _bad_audit_line(6, 7, "spawn_error"),
+        _status_roles_warning(7, "gh_timeout"),  # pending: no cycle line follows
+    ):
+        log.append(line)
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert report["cycle_streak"] == {
+        "count": 3,
+        "alert": True,
+        "last_bad_reason": "spawn_error",
+        "window_complete": True,
+        "skipped_lines": 0,
+        "unknown_exits": 0,
+        "evidence": "complete",
+    }
+    # the newest skip of the issue wins, and a dry-run skip still counts for it
+    assert _pending_retry_item(report)["retry_reason"] == "assigned_other"
+    assert report["approver_roles_warning"] == {
+        "role_read_kind": "gh_timeout",
+        "wait_s": None,
+    }
+
+
+def test_status_report_ignores_a_list_or_dict_reason_for_a_pending_retry(
+    tmp_state, gh_world, gate_open
+):
+    world = gh_world()
+    _seed_unknown(tmp_state, world, 9)
+    store = _status_store(tmp_state)
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(dict(_status_decision(1, 9, "not_approved"), reason=["x"]))
+    log.append(dict(_status_decision(2, 9, "not_approved"), reason={"a": 1}))
+    report = cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+    assert _pending_retry_item(report)["retry_reason"] is None
+
+
+# ------------------------------------------------------------------------------
+# Issue 1105, Task 6: the pure reducers behind ``last_discovery`` and ``skip_counts``.
+# They take hand-built ``audit.AuditTail`` values (no files), except the one case
+# that appends a raw line through ``AuditLog`` to register a synthetic reason.
+# ------------------------------------------------------------------------------
+
+_FILES = ("audit.jsonl",)
+
+
+def _reducer_tail(
+    *lines: dict,
+    skipped: int = 0,
+    files_read: tuple[str, ...] = _FILES,
+    exhausted: bool = False,
+    read_error: str | None = None,
+    torn: bool = False,
+) -> audit.AuditTail:
+    return audit.AuditTail(
+        tuple(lines), skipped, files_read, exhausted, read_error, torn
+    )
+
+
+def _status_cycle(
+    i: int,
+    exit_code: int = 0,
+    reason: str = "cycle_complete",
+    count: int | None = None,
+    *,
+    dry_run: bool = False,
+    **override,
+) -> dict:
+    line = audit.cycle_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=dry_run,
+        exit_code=exit_code,
+        reason=reason,
+        gh_calls=1,
+        duration_ms=1,
+        discovery_count=count,
+    )
+    return dict(line, **override)
+
+
+def _truncated(i: int, **override) -> dict:
+    """A newer cycle line with no discovery count (exit 4, ``truncated``)."""
+    return _status_cycle(i, 4, "truncated", **override)
+
+
+def _dec(**override) -> dict:
+    """A valid decision line of issue 7 (reason ``not_approved``) with overrides."""
+    return dict(_status_decision(1, 7, "not_approved"), **override)
+
+
+@pytest.mark.parametrize(
+    ("tail", "ignored", "expected"),
+    [
+        pytest.param(
+            _reducer_tail(files_read=(), read_error="audit_unreadable"),
+            0,
+            "error",
+            id="error-with-no-data",
+        ),
+        pytest.param(
+            _reducer_tail(_status_cycle(1, count=5), read_error="audit_unreadable"),
+            0,
+            "error",
+            id="error-after-data",
+        ),
+        pytest.param(_reducer_tail(files_read=()), 0, "missing", id="missing"),
+        pytest.param(_reducer_tail(torn=True), 0, "partial", id="torn-ending"),
+        pytest.param(_reducer_tail(), 1, "partial", id="one-ignored-line"),
+        pytest.param(_reducer_tail(exhausted=True), 0, "limited", id="budget-cut"),
+        pytest.param(_reducer_tail(), 0, "complete", id="complete"),
+        pytest.param(
+            _reducer_tail(skipped=2, exhausted=True),
+            2,
+            "partial",
+            id="damage-plus-a-cut-is-partial",
+        ),
+        pytest.param(
+            _reducer_tail(torn=True, exhausted=True), 0, "partial", id="torn-plus-a-cut"
+        ),
+        pytest.param(
+            _reducer_tail(files_read=(), read_error="audit_unreadable", torn=True),
+            3,
+            "error",
+            id="error-beats-everything",
+        ),
+        pytest.param(
+            _reducer_tail(files_read=(), torn=True),
+            3,
+            "missing",
+            id="missing-beats-partial",
+        ),
+    ],
+)
+def test_tail_evidence_gives_the_first_matching_token(tail, ignored, expected):
+    assert cycle._tail_evidence(tail, ignored) == expected
+
+
+def test_an_error_after_data_keeps_the_numbers_read_and_tags_them_error():
+    tail = _reducer_tail(
+        _status_cycle(1, count=90),
+        _status_decision(2, 7, "not_approved"),
+        read_error="audit_unreadable",
+    )
+    discovery, skips = cycle._tail_facts(tail)
+    assert discovery == {
+        "count": 90,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "error",
+    }
+    assert skips == {
+        "by_reason": {"not_approved": 1},
+        "evidence": "error",
+        "ignored_lines": 0,
+    }
+
+
+def test_the_streak_can_be_complete_while_the_tail_evidence_is_limited():
+    tail = _reducer_tail(
+        _bad_audit_line(1, 3, "gh_timeout"),
+        _bad_audit_line(2, 5, "rate_limited"),
+        _bad_audit_line(3, 7, "spawn_error"),
+        exhausted=True,
+    )
+    assert cycle._streak_for(tail).as_json()["evidence"] == "complete"
+    assert cycle._tail_evidence(tail, 0) == "limited"
+
+
+def _sample(count, sample, rejected=0):
+    return (count, sample, rejected)
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        pytest.param((), _sample(None, "unknown"), id="no-line-at-all"),
+        pytest.param((_status_cycle(1),), _sample(None, "unknown"), id="no-count"),
+        pytest.param(
+            (_status_cycle(1, count=0),), _sample(0, "latest"), id="explicit-zero"
+        ),
+        pytest.param((_status_cycle(1, count=79),), _sample(79, "latest"), id="79"),
+        pytest.param((_status_cycle(1, count=80),), _sample(80, "latest"), id="80"),
+        pytest.param(
+            (_status_cycle(1, count=95),), _sample(95, "latest"), id="above-80"
+        ),
+        pytest.param(
+            (_status_cycle(1, count=80), _status_cycle(2, count=79)),
+            _sample(79, "latest"),
+            id="80-then-79",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=80), _status_cycle(2, count=0)),
+            _sample(0, "latest"),
+            id="80-then-0",
+        ),
+        pytest.param(
+            (_truncated(1),), _sample(None, "unknown"), id="truncated-no-earlier-sample"
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _truncated(2)),
+            _sample(85, "previous"),
+            id="truncated-after-a-sample",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _status_cycle(2, discovery_count=True)),
+            _sample(85, "previous", 1),
+            id="newer-bool-count",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _status_cycle(2, discovery_count="85")),
+            _sample(85, "previous", 1),
+            id="newer-string-count",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _status_cycle(2, discovery_count=-1)),
+            _sample(85, "previous", 1),
+            id="newer-negative-count",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _status_cycle(2, discovery_count=[85])),
+            _sample(85, "previous", 1),
+            id="newer-list-count",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _truncated(2, exit="4")),
+            _sample(85, "latest", 1),
+            id="newer-cycle-with-a-string-exit",
+        ),
+        pytest.param(
+            (_truncated(1, exit="4"), _status_cycle(2, count=85)),
+            _sample(85, "latest", 1),
+            id="malformed-cycle-line-older-than-the-sample",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _status_cycle(2, discovery_count=None)),
+            _sample(85, "previous"),
+            id="present-null-count",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=90, dry_run=True),),
+            _sample(None, "unknown"),
+            id="dry-run-cycles-only",
+        ),
+        pytest.param(
+            (_status_cycle(1, count=85), _status_cycle(2, count=99, dry_run=True)),
+            _sample(85, "latest"),
+            id="newer-dry-run-cycle",
+        ),
+        pytest.param(
+            (
+                audit.warning_line(
+                    ts="2026-11-07T12:00:00Z",
+                    host="test-host",
+                    login="owner-login",
+                    cycle_id=f"{1:032x}",
+                    dry_run=False,
+                    reason="discovery_count",
+                    discovery_count=85,
+                ),
+            ),
+            _sample(None, "unknown"),
+            id="warning-line-only",
+        ),
+        pytest.param(
+            (
+                _status_cycle(1, count=70, ts="2026-11-07T13:00:00Z"),
+                _status_cycle(2, count=85, ts="2026-11-07T11:00:00Z"),
+            ),
+            _sample(85, "latest"),
+            id="reversed-timestamps-physical-order-wins",
+        ),
+    ],
+)
+def test_discovery_sample_follows_the_rules_of_the_design(lines, expected):
+    assert cycle._discovery_sample(_reducer_tail(*lines)) == expected
+
+
+@pytest.mark.parametrize(
+    ("lines", "warning"),
+    [
+        pytest.param((_status_cycle(1, count=79),), False, id="79-is-below"),
+        pytest.param((_status_cycle(1, count=80),), True, id="80-is-at-the-threshold"),
+        pytest.param((_status_cycle(1, count=95),), True, id="above-the-threshold"),
+        pytest.param(
+            (_status_cycle(1, count=80), _status_cycle(2, count=70)),
+            False,
+            id="the-warning-clears-with-the-displayed-count",
+        ),
+        pytest.param((_status_cycle(1, count=0),), False, id="zero-is-no-warning"),
+        pytest.param(
+            (_status_cycle(1, count=85), _truncated(2)),
+            True,
+            id="a-previous-sample-keeps-its-warning",
+        ),
+        pytest.param((_status_cycle(1),), None, id="no-sample-gives-no-verdict"),
+    ],
+)
+def test_the_warning_follows_the_displayed_count_at_the_threshold(lines, warning):
+    discovery, _ = cycle._tail_facts(_reducer_tail(*lines))
+    assert cycle.DISCOVERY_WARN == 80
+    assert discovery["warning"] is warning
+
+
+@pytest.mark.parametrize(
+    ("line", "counts", "rejected"),
+    [
+        pytest.param(_status_cycle(1), {}, 0, id="rule1-cycle-line"),
+        pytest.param(
+            audit.warning_line(
+                ts="2026-11-07T12:00:00Z",
+                host="test-host",
+                login="owner-login",
+                cycle_id=f"{1:032x}",
+                dry_run=False,
+                reason="clock_skew",
+            ),
+            {},
+            0,
+            id="rule1-warning-line",
+        ),
+        pytest.param(_dec(dry_run="yes"), {}, 1, id="rule2-dry-run-a-string"),
+        pytest.param(_dec(dry_run=1), {}, 1, id="rule2-dry-run-an-int"),
+        pytest.param(_dec(dry_run=True), {}, 0, id="rule3-dry-run-is-ignored"),
+        pytest.param(_dec(issue=0), {}, 1, id="rule4-issue-0"),
+        pytest.param(_dec(issue=-5), {}, 1, id="rule4-negative-issue"),
+        pytest.param(
+            _dec(issue=predicates.MAX_ISSUE_NUMBER + 1),
+            {},
+            1,
+            id="rule4-issue-above-the-maximum",
+        ),
+        pytest.param(_dec(issue=True), {}, 1, id="rule4-issue-a-bool"),
+        pytest.param(_dec(issue="7"), {}, 1, id="rule4-issue-a-string"),
+        pytest.param(_dec(issue=1), {"not_approved": 1}, 0, id="rule4-smallest-issue"),
+        pytest.param(
+            _dec(issue=predicates.MAX_ISSUE_NUMBER),
+            {"not_approved": 1},
+            0,
+            id="rule4-largest-issue",
+        ),
+        pytest.param(_dec(reason=["x"]), {}, 1, id="rule5-list-reason"),
+        pytest.param(_dec(reason={"a": 1}), {}, 1, id="rule5-dict-reason"),
+        pytest.param(_dec(reason=5), {}, 1, id="rule5-int-reason"),
+        pytest.param(_dec(reason="not_in_the_table"), {}, 1, id="rule5-unknown-reason"),
+        pytest.param(_dec(), {"not_approved": 1}, 0, id="rule6-skip-reason-counted"),
+        pytest.param(_dec(reason="launch_unknown"), {}, 0, id="rule6-entry-kind"),
+        pytest.param(
+            _dec(reason="operator_reset"), {}, 0, id="rule6-skip-warning-kind-excluded"
+        ),
+    ],
+)
+def test_skip_counts_follows_one_row_per_rule_of_the_ladder(line, counts, rejected):
+    assert cycle._skip_counts(_reducer_tail(line)) == (counts, rejected)
+
+
+def test_skip_counts_gives_two_and_one_in_reason_order():
+    tail = _reducer_tail(
+        _status_decision(1, 11, "not_approved"),
+        _status_decision(2, 12, "not_approved"),
+        _status_decision(3, 13, "assigned_other"),
+    )
+    counts, rejected = cycle._skip_counts(tail)
+    assert counts == {"assigned_other": 1, "not_approved": 2}
+    assert list(counts) == ["assigned_other", "not_approved"]  # ordered by reason name
+    assert rejected == 0
+
+
+def test_skip_counts_counts_occurrences_whatever_the_cycle_exit_code():
+    tail = _reducer_tail(
+        _status_decision(1, 11, "not_approved"),
+        _status_cycle(2, 0, "cycle_complete"),  # the same issue, three cycles
+        _status_decision(3, 11, "not_approved"),
+        _status_cycle(4, 4, "truncated"),
+        _status_decision(5, 11, "not_approved"),
+        _status_cycle(6, 3, "gh_timeout"),
+        _status_decision(7, 12, "assigned_other"),  # a cycle in progress: no line after
+    )
+    assert cycle._skip_counts(tail) == (
+        {"assigned_other": 1, "not_approved": 3},
+        0,
+    )
+
+
+def test_every_reason_the_table_marks_skip_is_counted_without_naming_any():
+    skip_reasons = {r for r, (k, _) in audit.REASON_TABLE.items() if k == "skip"}
+    assert skip_reasons  # the live table has skip reasons
+    tail = _reducer_tail(*(_dec(reason=r) for r in sorted(skip_reasons)))
+    counts, rejected = cycle._skip_counts(tail)
+    assert counts == {r: 1 for r in sorted(skip_reasons)}
+    assert rejected == 0
+
+
+def test_a_new_skip_reason_is_counted_with_no_edit_to_code_or_tests(
+    tmp_state, monkeypatch
+):
+    monkeypatch.setitem(audit.REASON_TABLE, "zz_new_skip", ("skip", 0))
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(_dec(reason="zz_new_skip"))
+    assert cycle._skip_counts(log.read_tail()) == ({"zz_new_skip": 1}, 0)
+
+
+def test_a_new_reason_of_another_kind_is_not_counted(tmp_state, monkeypatch):
+    monkeypatch.setitem(audit.REASON_TABLE, "zz_new_entry", ("entry", 0))
+    log = audit.AuditLog(tmp_state.state_dir)
+    log.append(_dec(reason="zz_new_entry"))
+    assert cycle._skip_counts(log.read_tail()) == ({}, 0)
+
+
+def test_ignored_lines_add_the_reader_damage_and_both_rejection_counts():
+    tail = _reducer_tail(
+        _status_cycle(1, count=85),
+        _truncated(2, exit="x"),  # a rejected cycle line
+        _dec(dry_run="no"),  # a rejected decision line
+        _dec(reason=["x"]),  # a second rejected decision line
+        _status_decision(5, 7, "not_approved"),  # counted
+        skipped=2,  # damaged lines the reader counted
+    )
+    discovery, skips = cycle._tail_facts(tail)
+    assert discovery == {
+        "count": 85,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "partial",
+    }
+    assert skips == {
+        "by_reason": {"not_approved": 1},
+        "evidence": "partial",
+        "ignored_lines": 5,
+    }
+
+
+def test_decisions_only_gives_a_breakdown_and_no_discovery_sample():
+    discovery, skips = cycle._tail_facts(
+        _reducer_tail(_status_decision(1, 11, "not_approved"))
+    )
+    assert discovery == {
+        "count": None,
+        "sample": "unknown",
+        "warning": None,
+        "evidence": "complete",
+    }
+    assert skips == {
+        "by_reason": {"not_approved": 1},
+        "evidence": "complete",
+        "ignored_lines": 0,
+    }
+
+
+def test_a_file_read_with_no_decision_gives_an_empty_object_not_null():
+    discovery, skips = cycle._tail_facts(_reducer_tail(_status_cycle(1)))
+    assert skips == {"by_reason": {}, "evidence": "complete", "ignored_lines": 0}
+    assert discovery["count"] is None and discovery["sample"] == "unknown"
+
+
+def test_no_file_read_gives_null_values_never_a_zero():
+    discovery, skips = cycle._tail_facts(_reducer_tail(files_read=()))
+    assert discovery == {
+        "count": None,
+        "sample": "unknown",
+        "warning": None,
+        "evidence": "missing",
+    }
+    assert skips == {"by_reason": None, "evidence": "missing", "ignored_lines": 0}
+
+
+# ------------------------------------------------------------------------------
+# Issue 1105, Task 10: ``status_report`` over real audit files in the state dir.
+# Every case asserts both objects exactly, evidence included.
+# ------------------------------------------------------------------------------
+
+_BREAKDOWN_2_AND_1 = {"assigned_other": 1, "not_approved": 2}
+
+
+def _skip_lines(first: int = 1) -> list[dict]:
+    """Two ``not_approved`` decisions (issues 11 and 12), one ``assigned_other`` (13)."""
+    return [
+        _status_decision(first, 11, "not_approved"),
+        _status_decision(first + 1, 12, "not_approved"),
+        _status_decision(first + 2, 13, "assigned_other"),
+    ]
+
+
+def _write_audit(path: Path, *lines: dict, raw: bytes = b"") -> None:
+    path.write_bytes(b"".join(audit._encode(line) for line in lines) + raw)
+
+
+def _write_sized_audit(path: Path, size: int, *tail_lines: dict) -> None:
+    """``audit.jsonl`` of exactly ``size`` bytes: whole cycle lines with no count, then
+    ``tail_lines`` last. One filler line carries a longer ``host`` to take the remainder."""
+    tail = b"".join(audit._encode(line) for line in tail_lines)
+    base = len(audit._encode(_status_cycle(1)))
+    whole, extra = divmod(size - len(tail), base)
+    lines = [_status_cycle(i) for i in range(1, whole)]
+    lines.append(_status_cycle(whole, host="h" * (len("test-host") + extra)))
+    _write_audit(path, *lines)
+    with open(path, "ab") as handle:
+        handle.write(tail)
+    assert path.stat().st_size == size
+
+
+def _status_of(tmp_state, log) -> dict:
+    store = _status_store(tmp_state)
+    return cycle.status_report(store, log, FIXED_NOW + timedelta(seconds=120))
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        pytest.param(4096, id="larger-than-the-budget"),
+        pytest.param(0, id="exactly-the-budget"),
+    ],
+)
+def test_a_budget_limited_tail_is_limited_not_complete(tmp_state, extra):
+    path = tmp_state.state_dir / "audit.jsonl"
+    # Complete newline-terminated JSON object lines, so torn is false and nothing is ignored.
+    _write_sized_audit(
+        path,
+        audit.STATUS_TAIL_BYTES + extra,
+        *_skip_lines(),
+        _status_cycle(9, 0, "cycle_complete", count=85),
+    )
+    report = _status_of(tmp_state, audit.AuditLog(tmp_state.state_dir))
+    assert report["last_discovery"] == {
+        "count": 85,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "limited",
+    }
+    assert report["skip_counts"] == {
+        "by_reason": _BREAKDOWN_2_AND_1,
+        "evidence": "limited",
+        "ignored_lines": 0,
+    }
+
+
+def test_a_sample_in_the_older_file_is_previous_after_a_newer_cycle_without_a_count(
+    tmp_state,
+):
+    older = tmp_state.state_dir / "audit.jsonl.1"
+    _write_audit(
+        older,
+        _status_decision(1, 11, "not_approved"),
+        _status_decision(2, 12, "not_approved"),
+        _status_cycle(3, 0, "cycle_complete", count=85),
+    )
+    _write_audit(
+        tmp_state.state_dir / "audit.jsonl",
+        _status_decision(4, 13, "assigned_other"),
+        _status_cycle(5, 4, "truncated"),
+    )
+    report = _status_of(tmp_state, audit.AuditLog(tmp_state.state_dir))
+    assert report["last_discovery"] == {
+        "count": 85,
+        "sample": "previous",  # never shown as a new count
+        "warning": True,
+        "evidence": "complete",
+    }
+    assert report["skip_counts"] == {
+        "by_reason": _BREAKDOWN_2_AND_1,
+        "evidence": "complete",
+        "ignored_lines": 0,
+    }
+
+
+def test_a_torn_current_ending_gives_partial_and_an_empty_object_is_never_complete(
+    tmp_state,
+):
+    _write_audit(
+        tmp_state.state_dir / "audit.jsonl",
+        _status_cycle(1, 0, "cycle_complete", count=85),
+        raw=audit._encode(_status_cycle(2, 0, "cycle_complete"))[:-7],  # no newline
+    )
+    report = _status_of(tmp_state, audit.AuditLog(tmp_state.state_dir))
+    assert report["last_discovery"] == {
+        "count": 85,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "partial",
+    }
+    assert report["skip_counts"] == {
+        "by_reason": {},  # a verified-looking zero is qualified, never complete
+        "evidence": "partial",
+        "ignored_lines": 0,
+    }
+
+
+def test_a_failure_to_open_the_older_file_gives_error_with_the_numbers_read(
+    tmp_state, monkeypatch
+):
+    current = tmp_state.state_dir / "audit.jsonl"
+    _write_audit(
+        current,
+        *_skip_lines(),
+        _status_cycle(9, 0, "cycle_complete", count=85),
+    )
+    _write_audit(tmp_state.state_dir / "audit.jsonl.1", _status_cycle(0))
+
+    def fake_open(path, mode="r", *args, **kwargs):
+        if Path(path).name == "audit.jsonl.1":
+            raise PermissionError("denied")
+        return open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(audit, "open", fake_open, raising=False)
+    report = _status_of(tmp_state, audit.AuditLog(tmp_state.state_dir))
+    assert report["last_discovery"] == {
+        "count": 85,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "error",
+    }
+    assert report["skip_counts"] == {
+        "by_reason": _BREAKDOWN_2_AND_1,
+        "evidence": "error",
+        "ignored_lines": 0,
+    }
+
+
+def test_a_decision_only_file_gives_a_breakdown_and_an_unknown_discovery(tmp_state):
+    _write_audit(tmp_state.state_dir / "audit.jsonl", *_skip_lines())
+    report = _status_of(tmp_state, audit.AuditLog(tmp_state.state_dir))
+    assert report["last_discovery"] == {
+        "count": None,
+        "sample": "unknown",
+        "warning": None,
+        "evidence": "complete",
+    }
+    assert report["skip_counts"] == {
+        "by_reason": _BREAKDOWN_2_AND_1,
+        "evidence": "complete",
+        "ignored_lines": 0,
+    }
+
+
+def test_the_store_is_read_first_so_a_store_error_wins_over_any_audit_file(
+    tmp_path, tmp_state
+):
+    _write_audit(tmp_state.state_dir / "audit.jsonl", *_skip_lines())
+    with pytest.raises(record.StoreError):
+        cycle.status_report(
+            record.FileStore(tmp_path / "no-store"),
+            audit.AuditLog(tmp_state.state_dir),
+            FIXED_NOW,
+        )
+
+
 # ==============================================================================
 # Issue 819, Task 9: the W11 recovery pass and the replay (source 4.2 to 4.7)
 #
@@ -9140,7 +9942,10 @@ def test_status_roster_warning_pending_cycle_in_progress__t_status(tmp_state):
             role_read_kind="gh_timeout",
         )
     )
-    assert cycle._roles_warning(log) == {"role_read_kind": "gh_timeout", "wait_s": None}
+    assert cycle._roles_warning(log.read_tail()) == {
+        "role_read_kind": "gh_timeout",
+        "wait_s": None,
+    }
 
 
 def test_read_prompts_is_public_and_the_private_name_is_gone__i770(tmp_state):

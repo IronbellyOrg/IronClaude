@@ -12,7 +12,9 @@ This guide covers what each piece does and how to use it. The rules the coordina
 | Worker session | Orca starts it for a Task | Runs one IronClaude command and reports with a contract file and a `worker_done` message | Its own report directory, plus any project files its command is allowed to edit (for example `/sc:implement`, or the auto-fix list of `/sc:cleanup`); a local commit only when the brief grants it |
 | `superclaude observe` | You | Read-only dashboard of the workers and the coordinator's questions | Only the record and snapshot files you ask for |
 | `/sc:sweep` (`superclaude sweep run`) | The coordinator or you | One read-only report on a Run, its worktrees and sessions | One dated report file (and, in the default folder, `latest.json` and its backup `latest.json.bak`; it removes its own reports older than one hour) |
-| `/sc:closeout` | The coordinator or you | Settles a pull request that already merged: the issue, the work report entry and the worker's Orca task | Comments and a close on GitHub; updates the entry and task |
+| `superclaude asks` (master only) | The coordinator, or a recurring Orca job | Relays the questions worker terminals leave open, and keeps that job installed (see [Ask relay](#ask-relay)) | The ask ledger file, one status message per ask to the Run, and the time of the last complete scan in the Run ledger; `install-net` creates the Orca job |
+| `superclaude contract keep` (master only) | The coordinator | Keeps a worker's return contract before its worktree is removed (see [Keeping the return contract](#keeping-the-return-contract)) | `<root>/.dev/run-contracts/<dispatch id>/` |
+| `/sc:closeout` | The coordinator or you | Settles a pull request that already merged: the issue and the worker's Orca task | Comments and a close on GitHub; updates the task |
 
 ## Roles in one minute
 
@@ -23,7 +25,7 @@ This guide covers what each piece does and how to use it. The rules the coordina
 - **Orca creates the worktrees** at its default location. Do not create them with raw `git worktree add`.
 - **Workers that edit project files need their own worktree.** Report-only workers may share the feature worktree, because they write only under `.dev/`. A worker that runs `/sc:implement` while anything else may write outside `.dev/` in the same worktree, or whose brief grants a local commit, or that is a parallel experiment to compare or discard, gets its own child worktree (rule WC-11 in the worker contract). The coordinator decides this when it writes the brief.
 - **PRs go through `/sc:pr-submit --monitor 3`**, on `IronbellyOrg/IronClaude` only.
-- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep` and `/sc:closeout` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
+- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
 
 ## Watching a run
 
@@ -47,18 +49,18 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--run <id>` | the Run bound to this terminal | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat for several Runs. With no bound Run and no `--run` it exits with a message asking for one. |
+| `--run <id>` | the Run bound to this terminal; with none bound, the Runs of the [Run ledger](run-ledger.md) | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat for several Runs. With no `--run` and no bound Run, the sweep reads the Run ids from the Run ledger (no Orca call for that) and says so in the report header. It stops, with exit `2` and a message ending `run "superclaude sweep ledger" first`, only when no usable ledger exists. |
 | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). Open Tasks, questions and unread reports are listed whatever their age. |
 | `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
 | `--output <dir>` | `<root>/.dev/sweeps/` | That folder or one below it. |
 
 **Which project it reads.** The sweep reads only the project of `--root`: that project's main checkout and the worktrees Orca keeps for it under `<workspaces>/worktrees/<Repo>/`. It reads no other project's worktrees, transcripts or Runs, and its report names none of them. It opens each ccsession tab file to see which folder the tab was launched in (a file name does not name a project), and keeps only the entries of this project. There is no flag to read every project; to sweep another project, run it with that project's `--root`. When the checkout is not recognised, the sweep reads the root alone and the report says `Project folders: <root> only`. A Run found only through the ledger is kept when one of its workers works inside the project; a ledger Run with no worker rows is not listed, and the ready Tasks of ledger Runs are not shown. A Run named with `--run` is always listed, but its ready Tasks that no worker holds are not shown (the report counts the ones it hides); to see them, leave out `--run` so the sweep reads the Run bound to this terminal. The ledger lists Runs by their worker identifiers, so the sweep still asks Orca about a ledger Run that has no worker identifiers (it publishes nothing from it unless one of its workers works inside the project). The ready Tasks of the bound Run are shown without an ownership check, because the bound Run is the project's own.
 
-**What it reads:** Orca through a fixed allowlist of read-only commands, `git status` in each worktree of the project (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. It adds the dated report and its JSON pair; in the default folder it also rewrites `latest.json` in place with the same JSON (the file `superclaude observe` reads; the old content is first copied to `latest.json.bak`, so a tab kept open on the file follows it) and deletes its own reports older than one hour.
+**What it reads:** Orca through a fixed allowlist of read-only commands (12 command templates over 7 verbs: `run-current`, `worker-list` including its two paged forms, `worker-show`, `task-list`, `worktree ps`, `worktree list` and `worktree current`), `git status` in each worktree of the project (no optional locks), Claude Code session transcripts, and the `return-contract.yaml` and `progress.md` files of the sessions it finds. It changes nothing in Orca, in git or in any worktree. It adds the dated report and its JSON pair; in the default folder it also rewrites `latest.json` in place with the same JSON (the file `superclaude observe` reads; the old content is first copied to `latest.json.bak`, so a tab kept open on the file follows it) and deletes its own reports older than one hour.
 
 **What you get:**
 
-- A report at `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md` ending with `Report complete`. Twelve sections: header, source coverage, waiting on a person (two lists), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer.
+- A report at `<root>/.dev/sweeps/<YYYYMMDD-HHMMSS>-sweep.md` ending with `Report complete`. Thirteen sections, in this order: header, source coverage, waiting on a person (a), asks waiting for the owner, waiting on a person (b), could not determine, retained problems, sessions, worktrees, historical, shift brief, what could not be determined, and a footer. The asks section is always printed. It lists each open terminal ask (a worker terminal whose last turn ends in a `DECISION NEEDED:` line, or that stops at a pending interactive selection) with its age, whether it is past the 10 minute delivery limit, and the question printed word for word; with none found it says so and adds that this is not an all-clear. The header says which source the Run ids came from when they came from the Run ledger, and shows `Last complete ask scan: <time>` (with a lapse line when that time is older than the delivery limit) once an ask scan is recorded.
 - Every session lands in one of eight classes: `waiting on a person`, `stalled (proved)`, `fenced`, `working`, `finished`, `idle`, `person session (active)` and `could not determine`.
 - One JSON object on standard output with the schema version, scope, window, rows, worktrees, `summary` and `report_path`.
 - Exit codes: `0` published; `1` internal error or publish failure (message starts with `[sweep <stage>]`); `2` usage error, nothing written.
@@ -68,11 +70,36 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 **Limits to read before you trust a count:**
 
 - `stalled (proved)` and `fenced` are never observed yet, so a zero there means nothing. The counts carry the mark `(not observed in Phase 1)`.
-- `working` is never produced yet, because the live names of Orca's agent-wait field were never captured. Healthy workers read `could not determine`.
+- `working` is produced. A session is `working` when Orca reports its liveness as live and its outcome as in progress, and its agent-wait field is present and empty (the field names were captured from a running worker on 2026-11-16). A worker that does not meet all four conditions, for example one whose evidence is missing, reads `could not determine`. What a non-empty agent-wait value means was never captured, so that case is UNVERIFIED: such a session is classed as waiting on a person by an earlier rule, not as `working`.
 - `Safe to close` and `Removable` never say `yes`. `Next inspection` and the other advisory columns are observations, not advice. You or the coordinator decides.
 - Remote hosts are never scanned, so every total is a lower bound.
 
 The follow-up work is tracked in issue [#534](https://github.com/IronbellyOrg/IronClaude/issues/534).
+
+## Ask relay
+
+Master only. A worker sometimes stops and waits for a person: its last turn ends in a `DECISION NEEDED:` line, or it sits at an interactive question with no answer yet. That is a terminal ask. The sweep finds them (the "asks waiting for the owner" section above), and the ask relay passes each one to the coordinator so it reaches you within 10 minutes.
+
+- **What it does.** `superclaude asks relay --send` runs the sweep, then sends each ask that has not been relayed to the Run's inbox once, as a `status` message with the subject `Ask relay` whose first line is `[ASK-RELAY] <ask id>`. The coordinator shows that message to you word for word and never answers it by assumption: only your own answer settles an ask. A session you started yourself is never messaged; its ask goes to you only.
+- **The safety net.** A recurring Orca automation named `ironclaude-ask-net` runs every 5 minutes. Its precheck is `superclaude asks relay --check`, which starts the paid agent only when there is an unrelayed ask, when ask coverage is unknown, or when the scan failed. It never reads a failed scan as "nothing to relay".
+- **Installing it.** `superclaude asks install-net --workspace <the coordinator's worktree selector>` creates the automation if it is not there. It needs your go in chat first; the command does not ask. `--dry-run` prints the Orca command and creates nothing. Run again after the job was deleted, it creates a new one; an existing job that is disabled is reported, not switched on.
+- **Seeing a lapse.** `superclaude asks net-status` says whether the automation exists and when the last complete scan was, and exits `1` when the job is missing, disabled or the last scan is older than 10 minutes. The sweep report prints the same lapse in its header and footer, and [`superclaude observe`](observer.md) shows the relay's last complete scan in the row detail.
+
+The option tables are in [CLI groups](cli-groups.md#superclaude-asks). The rules the coordinator follows are in `~/.claude/WORKER-CONTRACT.md`, section "Terminal asks (S14)" and "Ask safety net".
+
+## Keeping the return contract
+
+Master only. A worker's `return-contract.yaml` lives in its worktree, and the worktree is removed later. The sweep can call a worker finished only by reading that contract, so the coordinator keeps a copy first.
+
+- **When the worker is admitted**, the coordinator runs `superclaude contract keep --root <coordinator checkout> --dispatch <dispatch id> --run <run id> --from <absolute path of the contract> --task <task id>`. It copies the contract byte for byte into `<root>/.dev/run-contracts/<dispatch id>/` and writes a receipt beside it last. Only the coordinator writes a kept copy; the sweep stays read-only.
+- **Before removing the worktree**, the coordinator runs `superclaude contract keep --check --root <coordinator checkout> --dispatch <dispatch id>` and removes the worktree only when it exits `0`. A pass is necessary and not sufficient: only the sweep can test the run id and the dispatch window.
+- **Exempt:** a child worker that was never admitted, or a discarded experiment, has no kept copy.
+
+The option table is in [CLI groups](cli-groups.md#superclaude-contract). The sweep lists settled workers whose contract it could not read under "Settled workers with no contract read".
+
+## `/sc:coordinator`: opening the coordinator session
+
+`/sc:coordinator` is the command that opens a project's coordinator session. It is operator only: a person types it, or a script starts the session on the person's recorded authorization; it is never a worker. At `master` it is a skeleton: only Wave 0 is built (it reads the orchestration guide of the Orca version that is running and stops without starting any worker if it cannot read it), and the other nine wave bodies arrive with later items. It takes no flags. The command's own entry is in the [commands reference](commands.md).
 
 ## `/sc:closeout`: settle a merged pull request
 
@@ -81,7 +108,7 @@ Run it after a pull request merged, whether the coordinator or a person merged i
 ```bash
 /sc:closeout 673
 /sc:closeout #673 --issue 606
-/sc:closeout 673 --dispatch <id> --entry-key <key>
+/sc:closeout 673 --dispatch <id>
 ```
 
 | Argument | Required | Meaning |
@@ -89,15 +116,14 @@ Run it after a pull request merged, whether the coordinator or a person merged i
 | `<PR>` | yes | A pull request number or its URL on the origin repo; a URL for another repo is refused |
 | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
 | `--dispatch <id>` | no | The worker's Dispatch id, used only to find the worker's task |
-| `--entry-key <key>` | no | The work report entry key; default `<owner>__<repo>__<issue number>` |
 
 What it does, in order:
 
 1. Reads the pull request state first. Only a merged pull request goes on; any other state stops the run with nothing written.
 2. Decides whether the issue is done by reading the issue's own criteria (Test plan, acceptance criteria or a "Done when" list; the Fix approach is read for what was planned and is never a criterion) against what the pull request delivered. The words `Fixes`, `Closes` and `Refs` decide nothing. A done issue is closed once with a note saying why and who merged. An issue that is not done stays open with one short note of what remains, and the unmet criteria come back in the result. A case it cannot tell is escalated.
-3. Settles the work report entry and sets the worker's Orca task to completed, each after a read. If the report command or the Run is missing, that item says so and is escalated, not skipped.
+3. Sets the worker's Orca task to completed, after a read. If the Run is missing, that item says so and is escalated, not skipped.
 
-It prints one YAML result block last, with the status of the issue, the entry and the task. It never merges, never reopens an issue, never edits or deletes a comment, and never stops or messages a worker. "Completed" means merged: it never says "deployed".
+It prints one YAML result block last, with the status of the issue and the task. It never merges, never reopens an issue, never edits or deletes a comment, and never stops or messages a worker. "Completed" means merged: it never says "deployed".
 
 ## A typical session
 

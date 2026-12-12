@@ -20,20 +20,22 @@ Each script step prints one stdout line: `<ITEM> <status> <key>=<value> ... how=
 | Line | Shape |
 |---|---|
 | `ISSUE` | `ISSUE <status> n=<N> links=<closing, refs or none> how=<token> note=<posted, already_there or none>`; `why=<token>` replaces `how=<token>` when escalated; a `settled` line with `how=left_open` ends with `remaining=<k>`; an `already_final` line may end with `reason=<state reason read as data>` |
-| `ENTRY` | `ENTRY <status> key=<key> how=<token>` or `... why=<token>` |
 | `TASK` | `TASK <status> id=<id> how=<token>` or `... why=<token>`; with `--dispatch` it carries `dispatch=<state read>` |
+| `TERMINAL` | `TERMINAL <status> dispatch_id=<ID or none> terminal=<HANDLE or none> how=<token>` or `... why=<token>`; a `state=<terminalState>` ends the line once the worker's row was read; the status is `released`, `already_gone`, `not_applicable`, `kept` or `failed` (below) |
 | `EVIDENCE` | `EVIDENCE ok prs=<k> comments=<c> events=<e> truncated=<yes or no> dir=<path>`, `EVIDENCE escalated why=<merge_differs or not_merged>` or `EVIDENCE fail why=gh_failed` |
 | `CHECK` | `CHECK ok` or `CHECK_FAIL <item>` |
 
-The audit step (`settle.sh audit`, step (d) of the skill) prints its own line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, with the status `clear` or `flagged`. A `flagged` line ends with `remaining=<k>`, and `why=<token>` replaces `how=<token>` when it is `escalated`. A lookup stop prints only what is known by then: `n=` is missing for `not_an_issue`, `no_issue_named`, `several_issues`, for `issue_lookup_failed` before the issue is found and for `merge_differs` without `--issue`, and `links=` is missing for `merge_differs` and for `issue_lookup_failed` before the link is read. Exit 0 for `clear` and `flagged`, exit 1 for `escalated`. The `audit` field of the result block (`closeout.audit`) is `not_run` when the step did not run, else this line in its short form (`refs/result.md`). It is a report only: it writes nothing and never changes the `ISSUE` line or the issue, and the link word still decides no status of the issue item. Its `how` tokens are `not_closing` (the pull request does not name the issue with a closing word, so no verdict is read), `done` (the verdict says every criterion is delivered) and `remaining` (the verdict lists `<k>` criteria that are not delivered, so the closing word named an issue that still has items left). Its `why` tokens are the ones of the issue step: `issue_lookup_failed`, `no_verdict` and `unclear`, `merge_differs` when `--match differs` is passed, `not_merged` when the pull request has not merged, and `no_issue_named`, `several_issues` and `not_an_issue` from the issue lookup; their sentences are in section 3. The state of the issue (open, closed by the merge, or closed by this run) does not change the audit, so a still open or reopened issue is audited like a closed one.
+The audit step (`settle.sh audit`, step (d) of the skill) prints its own line, `AUDIT <status> n=<N> links=<closing, refs or none> how=<token> note=none`, with the status `clear` or `flagged`. A `flagged` line ends with `remaining=<k>`, and `why=<token>` replaces `how=<token>` when it is `escalated`. A lookup stop prints only what is known by then: `n=` is missing for `not_an_issue`, `no_issue_named`, `several_issues`, for `issue_lookup_failed` before the issue is found and for `merge_differs` and `not_merged` without `--issue`, and `links=` is missing for `merge_differs`, for `not_merged` (the pull request is refused before any link is read) and for `issue_lookup_failed` before the link is read. Exit 0 for `clear` and `flagged`, exit 1 for `escalated`. The `audit` field of the result block (`closeout.audit`) is `not_run` when the step did not run, else this line in its short form (`refs/result.md`). It is a report only: it writes nothing and never changes the `ISSUE` line or the issue, and the link word still decides no status of the issue item. Its `how` tokens are `not_closing` (the pull request does not name the issue with a closing word, so no verdict is read), `done` (the verdict says every criterion is delivered) and `remaining` (the verdict lists `<k>` criteria that are not delivered, so the closing word named an issue that still has items left). Its `why` tokens are the ones of the issue step: `issue_lookup_failed`, `no_verdict` and `unclear`, `merge_differs` when `--match differs` is passed, `not_merged` when the pull request has not merged, and `no_issue_named`, `several_issues` and `not_an_issue` from the issue lookup; their sentences are in section 3. The state of the issue (open, closed by the merge, or closed by this run) does not change the audit, so a still open or reopened issue is audited like a closed one.
 
-Closed sets of `how` tokens: issue `closed_now`, `already_closed`, `left_open`; entry `moved`, `already_closed`, `issue_open`; task `completed`, `already_completed`, `already_failed`.
+The terminal step (`settle.sh terminal`, step (e) of the skill) prints one `TERMINAL` line and ends the finished worker's terminal only after a done closeout, or keeps it and says why. The key is `dispatch_id=` because `dispatch=` on the `TASK` line already means the Dispatch status. The status is one of five words: `released` (this run released the terminal and the read-back shows it released), `already_gone` (the terminal was already released, so nothing was called), `not_applicable` (no Dispatch was passed), `kept` (the terminal was left as it is, and the `why` token says why) and `failed` (the release was tried and did not end as released). Exit 0 for `released`, `already_gone`, `not_applicable` and `kept`; exit 1 for `failed`; bad arguments print `SETTLE_FAIL <reason>` and exit 2. The step reads the `ISSUE`, `TASK` and `AUDIT` lines on standard input, so a flag value cannot forge a receipt, and it releases only when all of these hold: the final `ISSUE` line proves the issue is done (`settled` with `how=closed_now`, or `already_final` with `how=already_closed` and `note=posted` or `note=already_there`, or `already_final` with `how=already_closed` and an `AUDIT clear` line with `how=done`, and never with `reason=NOT_PLANNED`); no hand-back is pending; the `TASK` line shows `dispatch=completed`; the caller passed `--handback-clear`; the pull request and the issue read again as merged and closed; and the worker's row is the only row of that Dispatch and offers the release. It calls Orca's release operation once, never retries it and never parses its answer: the read-back of the worker list decides. The closed `how` tokens are `released` and `already_released`. The closed `why` tokens are `no_dispatch` for `not_applicable`; for `kept` the 19 tokens the script prints (`merge_differs`, `receipt_invalid`, `not_done`, `unclear`, `done_unproven`, `handback_pending`, `audit_escalated`, `audit_missing`, `task_open`, `dispatch_not_completed`, `handback_unknown`, `not_merged`, `issue_changed`, `lookup_failed`, `no_orca`, `no_orca_run`, `identity_uncertain`, `shared_handle`, `not_releasable`) and `not_reached`, which only the skill sets and the script never prints; and for `failed` `release_unknown`, `release_failed` and `readback_failed`. Their meanings are in the terminal table of section 3. The `check` of `settle.sh` reads only the `ISSUE` and `TASK` lines and ignores a `TERMINAL` line.
 
-Closed sets of `why` tokens: issue `no_issue_named`, `several_issues`, `not_an_issue`, `issue_lookup_failed`, `no_verdict`, `unclear`, `reopened`, `note_failed`, `close_failed`; entry `surface_absent`, `entry_command_failed`; task `no_orca`, `no_orca_run`, `task_lookup_failed`, `write_failed`; for all three `merge_differs` and `not_merged`; for any item `not_reached` (the skill sets it when the check fails an item). The evidence step alone also prints `gh_failed`.
+Closed sets of `how` tokens: issue `closed_now`, `already_closed`, `left_open`; task `completed`, `already_completed`, `already_failed`.
+
+Closed sets of `why` tokens: issue `no_issue_named`, `several_issues`, `not_an_issue`, `issue_lookup_failed`, `no_verdict`, `unclear`, `reopened`, `note_failed`, `close_failed`; task `no_orca`, `no_orca_run`, `task_lookup_failed`, `write_failed`; for both items `merge_differs` and `not_merged`; for any item `not_reached` (the skill sets it when the check fails an item). The evidence step alone also prints `gh_failed`.
 
 The `note=` rule: it describes this run. `posted` means this run posted the note, `already_there` means a note with the marker was already on the issue when this run read it, `none` means no note was written or found. It is on every `ISSUE` line.
 
-`--match differs` is checked first in every step, before any read or write: the step prints `escalated why=merge_differs` and writes nothing, also when a `done` verdict is passed and also when `--issue-open` is passed. Right after it, every step reads the pull request once and refuses one that has not merged (its `mergedAt` is empty, whatever its state): the step prints `escalated why=not_merged` and writes nothing, before any other read or write of the step. A pull request that cannot be read keeps the step's own lookup token (`issue_lookup_failed`, `gh_failed`, `entry_command_failed` or `task_lookup_failed`) and is never reported as `not_merged`. `--issue-open` means the issue item did not end closed; the entry step then prints `already_final how=issue_open` and does not run the report command.
+`--match differs` is checked first in every step, before any read or write: the step prints `escalated why=merge_differs` and writes nothing, also when a `done` verdict is passed. After it, every step that reads the pull request refuses one that has not merged (its `mergedAt` is empty, whatever its state): the step prints `escalated why=not_merged` and writes nothing to an issue, a task or any other outside system. The order inside the steps differs in four places. `issue` and `audit` make their private temporary work folder before they read the pull request. `evidence` makes its private evidence folder and reads the issue first, and on a pull request that has not merged it removes the folder and keeps no evidence. `task` without `--dispatch` and without `--issue-done` prints `escalated why=not_reached` before it reads the pull request. An eligible `task` reads the pull request before any Orca call. The other steps read the pull request next. A pull request that cannot be read keeps the step's own lookup token (`issue_lookup_failed`, `gh_failed` or `task_lookup_failed`) and is never reported as `not_merged`.
 
 The task title uses the issue number `<N>` (the title is `<owner>/<repo>#<N>`); the task result text uses the pull request number `<PR>` (`merged <owner>/<repo>#<PR>`).
 
@@ -52,15 +54,46 @@ Each `why` token has one fixed sentence, so the same words come out whoever call
 | issue | `reopened` | A person reopened the issue after the closeout's note. Closeout did not close it again. A person decides. |
 | issue | `note_failed` | Posting the closing note failed, so the issue was not closed. Run closeout again. |
 | issue | `close_failed` | The closing note is on the issue but closing the issue failed. Run closeout again (it closes the issue and posts no second note), or close it by hand: `gh issue close <N> --repo <owner>/<repo> --reason completed`. |
-| entry | `surface_absent` | This install has no command that updates a work report entry. Check the entry for `<key>` by hand. |
-| entry | `entry_command_failed` | The report entry command failed. Run it again by hand with `--key <key> --closed`. |
 | task | `no_orca` | Orca is not available here, so the worker's task was not looked at. Settle it from a session that has the Run. |
 | task | `no_orca_run` | No Orca Run is bound to this session, so the worker's task was not looked at. Settle it from the coordinator's session. |
-| task | `task_lookup_failed` | The task could not be looked up. Run `orca orchestration task-list` in the coordinator's session and set it by hand. |
+| task | `task_lookup_failed` | The task could not be looked up, and the pull request may not have merged. Check that the pull request merged first; only if it did, run `orca orchestration task-list` in the coordinator's session and set the task by hand. |
 | task | `write_failed` | Setting the task failed. Set it by hand with `orca orchestration task-update --status completed`. |
-| all three | `merge_differs` | The merge changed different files than the pull request held. Check it, then run closeout again. |
+| both | `merge_differs` | The merge changed different files than the pull request held. Check it, then run closeout again. |
 | any | `not_merged` | The pull request has not merged, so nothing was checked and nothing was changed. Run closeout again after it merges. |
 | any | `not_reached` | Closeout did not reach this item. Run closeout again. |
+
+### The terminal tokens
+
+No terminal token is an escalation, so none has an escalation sentence and none is read by `settle.sh check`. Each row says in plain words what the token means; the first cell is `terminal`. A `kept` terminal stays as it is, and the coordinator releases it only after any hand-back round has ended or on the person's own order.
+
+| Item | Token | Meaning |
+|---|---|---|
+| terminal | `released` | This run released the terminal, and the read-back shows it released (status `released`). |
+| terminal | `already_released` | The terminal was already released before this run, so nothing was called (status `already_gone`). |
+| terminal | `no_dispatch` | No Dispatch was passed, so there is no terminal to look at (status `not_applicable`). |
+| terminal | `merge_differs` | The merge changed different files than the pull request held, so the terminal was kept. |
+| terminal | `receipt_invalid` | The lines handed to the step were not in the expected shape, so the terminal was kept. |
+| terminal | `not_done` | The issue is not done and stays open, so the terminal was kept. |
+| terminal | `unclear` | The done-check could not tell whether the issue is done, so the terminal was kept. |
+| terminal | `done_unproven` | The issue is closed but this run holds no proof that it was closed as done, so the terminal was kept. |
+| terminal | `handback_pending` | The audit lists criteria that are not delivered, so a hand-back is pending and the terminal was kept. |
+| terminal | `audit_escalated` | The audit could not run to its end, so the terminal was kept. |
+| terminal | `audit_missing` | The pull request names the issue with a closing word but no audit line was given, so the terminal was kept. |
+| terminal | `task_open` | The worker's task is not completed by this run (not found, not settled or already failed), so the terminal was kept. |
+| terminal | `dispatch_not_completed` | The worker's Dispatch does not read completed, so the terminal was kept. |
+| terminal | `handback_unknown` | The caller did not pass `--handback-clear`, so nobody has said that no hand-back is open, and the terminal was kept. |
+| terminal | `not_merged` | The pull request has not merged, so the terminal was kept. |
+| terminal | `issue_changed` | The issue read again is not closed as done, so the terminal was kept. |
+| terminal | `lookup_failed` | A read of GitHub or Orca failed or came back incomplete, so the terminal was kept. |
+| terminal | `no_orca` | Orca is not available here, so the terminal was kept. |
+| terminal | `no_orca_run` | No Orca Run is bound to this session, so the terminal was kept. |
+| terminal | `identity_uncertain` | The Dispatch did not match exactly one worker row with a terminal handle, so the terminal was kept. |
+| terminal | `shared_handle` | Another worker row uses the same terminal and is not released, so the terminal was kept. |
+| terminal | `not_releasable` | Orca does not offer the release of this terminal now, so the terminal was kept; the `state=` value on the line says what Orca shows. |
+| terminal | `not_reached` | Closeout did not reach the terminal step, so the terminal was kept; only the skill sets this token. |
+| terminal | `release_unknown` | The release call ended with the code that means Orca did not say whether it happened, and the read-back does not show the terminal released, so the status is `failed`. Look at the worker list before doing anything else. |
+| terminal | `release_failed` | The release call failed, or the read-back shows the terminal is not released, so the status is `failed`. |
+| terminal | `readback_failed` | The release call returned but the worker list could not be read afterwards, so the status is `failed` and nobody knows if the terminal is released. |
 
 ### The hand-back sentence
 
@@ -68,7 +101,7 @@ A `not_done` run is not an escalation, so its sentence has no `why` token and is
 
 The issue is not done and stays open with one note of what remains. The orchestrator takes the rest from here; by hand, run `/sc:issue --plan <N>` and start a worker on what remains.
 
-`settle.sh check` does not read this sentence (it checks the three item lines); a test does.
+`settle.sh check` does not read this sentence (it checks the two item lines); a test does.
 
 ### The audit sentence
 
@@ -108,7 +141,25 @@ These state what the scripts do today and change no behaviour.
 - A repeated run may add one more note when the account that runs the closeout does not pass the marker tests (its own note is then not read back as the marker); the approved sentence for that case is unchanged.
 - The caps of the evidence step cut what they cut: `--limit 10` on the two pull request searches cannot show `truncated=yes` by itself.
 
-## 8. UNVERIFIED items this file relies on
+## 8. Facts this file relies on
 
-- U1: the first-word contract of `superclaude orchestrator report-entry --key <key> --closed` (`moved`, `already_closed`, `no_entry`, exit 0) is not written anywhere yet. The command does not exist in this repository, so the entry item is `escalated why=surface_absent` until it does. It is not tested against a real command.
+Verified on 2026-12-11 by read-only calls from a worker session (field names and value sets only; no release was run):
+
+- F1: `worker-list --json` answers `{id, ok, result:{workers[], counts, page{limit,total,hasMore,nextCursor}, warnings[], scope{source}}}`; the rows are `.result.workers[]`.
+- F2: a row holds `dispatchId`, `taskId`, `runId`, `workerState`, `dispatchStatus`, `agentTerminalHandle`, `terminalState`, `resource{...}` and `projection{outcome, nextAction{kind,argv}, ...}`.
+- F3: `terminalState` is `reclaimable`, `released` or `retained`; `dispatchStatus` is `completed`, `failed` or, for a Dispatch in flight, `dispatched`; `nextAction.kind` is `none` or `release`.
+- F4: for a `reclaimable` row the next action names Orca's release operation with the one flag `--dispatch <dispatchId>`.
+- F5: `page.total` is present and equal on every page, and `--cursor <page.nextCursor>` returns the next page.
+- F6: `agentTerminalHandle` equals `resource.terminalHandle`; a few handles are shared by several rows, and every row of such a group is `retained` with `nextAction.kind` `none`.
+- F7: a `released` row stays in the list and keeps its handle, so a read-back by Dispatch id works and a late rerun finds `released`.
+- F8: `scope.source` is `flag`, `bound` or `all`; a caller bound to a Run gets `bound`.
+- F9: `run-current --json` in a worker session answers `{result:{run:null}}`, so `no_orca_run` is a real path.
+- F10: the release operation takes `--dispatch <id> [--retry-request <id>] [--json]`; only `release_unknown` exits 1; `retained`, `release_pending` and `already_released` exit 0.
+
+Still open:
+
 - U3: the JSON field names of a task's title and status in `orca orchestration task-list --json` are not read from a real Run. A lookup that does not fit is `escalated why=task_lookup_failed`.
+- U4: what the release does to the worker's task and to the Dispatch status (live check V-1).
+- U5: whether the release removes `.claude/scheduled_tasks.lock` (live check V-2).
+- U6: whether the worker's session is idle at the moment of the release.
+- U7: the Run id field of a bound `run-current` answer.

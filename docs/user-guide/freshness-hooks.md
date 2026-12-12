@@ -1,10 +1,26 @@
 # Context Freshness Hooks
 
-A set of seven active shell hooks distributed by `superclaude install` that
+A set of six active shell hooks (the freshness hooks) distributed by `superclaude install` that
 protect against the **stale-fact-reuse failure mode** — citing a file line
 number, IP, hostname, or other source-tied fact from working memory after the
 underlying file has been modified. Installation also deploys the global Bash
 inspection batching policy used by main sessions, subagents, and tasklists.
+
+The six are registered for these events: `SessionStart`, `UserPromptSubmit`,
+`PreToolUse` (`Edit` and `Write`), `PostToolUse` (`Read`), `SubagentStart` and
+`SubagentStop`. A seventh freshness script, `freshness-file-changed.sh`, is copied
+but not registered (see the table). The same install also registers hooks that are
+not freshness hooks; the whole list is under "What gets installed".
+
+**Counts (version wording).** At `master` commit `51f0c9a1` (untagged; the version
+metadata still reads 6.1.0) the shipped `hooks.json` registers **19 hook entries
+across 8 events** (`SessionStart` 4, `UserPromptSubmit` 3, `SessionEnd` 1,
+`PreToolUse` 5, `PostToolUse` 2, `SubagentStart` 2, `SubagentStop` 1, `Stop` 1), and
+the installer copies **20 hook scripts** to `~/.claude/hooks/`, plus the older
+`session-init.sh` (21 files in all). The `v6.1.0` tag and `v6.0.0` shipped 17 scripts and
+18 entries across 7 events: the `Stop` event and three scripts
+(`worker-stop-guard.sh`, `run-ledger-record.sh`, `estimate-agent-guard.sh`) came
+after the `v6.1.0` tag.
 
 ## What gets installed
 
@@ -45,7 +61,69 @@ set. Leave them in place when you remove freshness entries:
   registered here: the claim installs it as a git `pre-push` hook.
 - `node "$HOME/.claude/hooks/pragmatic-subagent.js"` (SubagentStart).
 - `~/.claude/skills/ccsession-tag/hooks/session-start.sh` and
-  `session-name.sh` (SessionStart, UserPromptSubmit and SessionEnd).
+  `session-name.sh` (SessionStart, UserPromptSubmit and SessionEnd). See the
+  [ccsession guide](ccsession.md).
+- `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 3;
+  on `master` after the `v6.1.0` tag). A guard for Orca workers that logs by default and
+  blocks a stop only in `enforce` mode. It never sends an Orca message and every exit
+  status is 0. It does nothing unless the session has an Orca terminal handle
+  (`ORCA_TERMINAL_HANDLE`). For such a session it asks Orca, read-only
+  (`orca orchestration worker-list`), whether the terminal belongs to a worker with an
+  open dispatch, and appends one JSON line to
+  `~/.claude/state/worker-stop/decisions.jsonl`. The row has a `would_block` field:
+  true for a worker with an open dispatch (the stop `enforce` would block), null
+  otherwise. When Orca cannot answer, the session is logged as unknown and the stop is
+  allowed. The log is a numbered series (`decisions.jsonl`, `decisions.jsonl.1`, and so
+  on) and only the newest three files are kept.
+  - Modes. The mode is `log` by default and prints nothing. The file
+    `~/.claude/state/worker-stop/mode` or the variable `SUPERCLAUDE_WORKER_STOP_GUARD`
+    can set `off`, `log` or `enforce` (a file that says `off` wins, also over the
+    variable `enforce`; an invalid value means `log`). Only `enforce` blocks: for a
+    worker with an open dispatch it logs `decision` `block` and prints one block
+    message, once per continuation (the follow-up Stop carries `stop_hook_active` true
+    and is allowed) and at most 2 times per dispatch, counted by the slot folders under
+    `~/.claude/state/worker-stop/blocks/`. The hook allows `stop_hook_active`, a
+    session that is not a worker (no terminal handle, a subagent payload, no row), a
+    settled or fenced worker (a row that is not open) and every Orca, tool or payload
+    error. The switch to `enforce` is made by the owner or a named maintainer after a
+    24-hour log trial; it is not part of the build.
+  - The block message is one fixed text. It says the Orca task is still open and
+    nothing was reported. It answers "yes, carry on" for two kinds of low-risk step
+    only: writing or updating the worker's own report, notes or result files inside its
+    worktree, and read-only checks (reading files, `git status`, `git log`, running
+    tests). For anything else (commits, pushes, deletes, installs, writes outside the
+    worktree, anything sent to an outside service) it tells the worker to use `ask` and
+    wait. The hook reads Orca rows only and judges no question; it never answers a
+    Claude Code permission prompt and never approves a merge. The text matters only
+    once `enforce` is on, and a wider risk check belongs to issue 1140.
+  - Limits. The hook cannot see a pending `ask`. It cannot tell a worker that was told
+    to write its handoff and stop from an early stop, so the cap of 2 bounds that case.
+    A headless `claude` child that a worker starts can inherit the terminal handle and
+    spend the worker's cap (partly inferred, not shown). It is assumed, not verified,
+    that a Stop never reaches a still-open row of a fenced worker. It is not verified
+    whether Orca marks a dispatch `completed` at `worker_done` or only at the
+    coordinator's acknowledgement, so a worker that already reported could be blocked,
+    up to the cap.
+
+Three more scripts are copied to `~/.claude/hooks/` and are deliberately **not**
+registered in `~/.claude/settings.json` by `superclaude install`:
+
+- `run-ledger-record.sh` (on `master` after the `v6.1.0` tag): meant as a
+  `PostToolUse` hook on `Bash`. After a Bash call that ran `orca orchestration
+  run-create` or `worker-start`, it takes the Run id and calls
+  `superclaude sweep ledger --add <id>`, so a new Orca Run reaches the Run ledger at
+  once. It never blocks, always exits 0 and prints nothing. Registering it is a
+  separate step; see the [Run ledger guide](run-ledger.md).
+- `estimate-agent-guard.sh` (on `master` after the `v6.1.0` tag): the `PreToolUse`
+  guard of the `issue-estimator` agent. It is declared in that agent's own
+  frontmatter, so Claude Code runs it only while that agent runs. It keeps the
+  agent to its two input files, the repository's code and one output file. Unlike
+  the other hooks it fails closed (exit 2) when `jq` or another tool it needs is
+  missing.
+- `reject-workspace-writes.sh` and `sc-recommend-phase0.sh`: registered only in the
+  IronClaude checkout's own project settings, so they sit unused in other projects.
+  `launch-level-pre-push.sh` is in the same position (the claim installs it as a git
+  hook, see above).
 
 State files appear under `~/.claude/state/`:
 
@@ -56,7 +134,11 @@ State files appear under `~/.claude/state/`:
 ├── turns/<session>.txt
 ├── last-prompt-ts/<session>.txt
 ├── bg-agents/<session>.txt
-└── tool-call-counter/<session>.txt
+├── tool-call-counter/<session>.txt
+└── worker-stop/           # on master after the v6.1.0 tag
+    ├── decisions.jsonl    # one row per handled Stop (newest three files kept)
+    ├── blocks/            # enforce only: one folder per block, <dispatch id>.1 and .2
+    └── mode               # optional: off, log or enforce
 ```
 
 Telemetry appears at `~/.claude/logs/freshness-hook.jsonl` (one row per gate
@@ -146,8 +228,9 @@ etc.) is independent.
 To disable globally:
 
 1. Backup: `cp ~/.claude/settings.json ~/.claude/settings.json.before-disable`
-2. Edit `~/.claude/settings.json` and delete the 7 freshness entries (leave any
-   `session-init.sh` or unrelated user hooks intact).
+2. Edit `~/.claude/settings.json` and delete the 6 freshness entries (the six registered
+   `freshness-*.sh` scripts; leave `session-init.sh`, the other IronClaude hooks listed
+   above and unrelated user hooks intact).
 3. Optionally delete the scripts: `rm ~/.claude/hooks/freshness-*.sh`.
 
 To re-enable later: `superclaude install --force`.

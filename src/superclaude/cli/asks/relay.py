@@ -16,18 +16,22 @@ import re
 import shutil
 import subprocess
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
 from superclaude.cli.sweep.report import ASK_SOURCE_PREFIXES
 
 from . import store
 
-SWEEP_TIMEOUT_S = (
-    110  # the sweep's own budget is 90 s; the precheck's outer limit is 120 s
-)
+# The sweep's own budget is 90 s. This is its hard cap; ``--check`` passes a smaller ``timeout_s``
+# when the Run lookup before it has used part of the automation's 120 s precheck limit.
+SWEEP_TIMEOUT_S = 110
+ORIGIN_TIMEOUT_S = 10  # the ``git remote get-url origin`` read of the project lookup
+OBJECTIVE_PREFIX = "COORD-"  # a project Run's objective starts with COORD-<RepoName>
 COVERAGE_MARK = "Ask coverage unknown"
 SUBJECT = "Ask relay"
 
@@ -35,16 +39,19 @@ Sweep = Callable[[], tuple[dict | None, str]]
 Sender = Callable[[str, str, str], tuple[bool, str | None]]
 
 
-def run_sweep(run_id: str | None = None) -> tuple[dict | None, str]:
+def run_sweep(
+    run_id: str | None = None, timeout_s: float = SWEEP_TIMEOUT_S
+) -> tuple[dict | None, str]:
     """Run ``superclaude sweep run`` (for ``run_id`` when given, else the Run bound to this
-    terminal) and return its parsed JSON, or ``(None, reason)``."""
+    terminal) and return its parsed JSON, or ``(None, reason)``. A sweep that outlives
+    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open."""
     exe = shutil.which("superclaude") or "superclaude"
     try:
         proc = subprocess.run(
             [exe, "sweep", "run", *(["--run", run_id] if run_id else [])],
             capture_output=True,
             text=True,
-            timeout=SWEEP_TIMEOUT_S,
+            timeout=timeout_s,
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -90,6 +97,19 @@ def coverage_unknown(payload: dict) -> bool:
     )
 
 
+def excluded_rows(payload: dict) -> frozenset[str]:
+    """The sweep's ``ask_coverage.excluded_rows`` (issue 1285): row ids left out of ask coverage.
+
+    A missing key, an ``ask_coverage`` that is not a dict, or a value that is not a list gives an
+    empty set and never raises, so an older sweep or a malformed payload excludes nothing.
+    """
+    coverage = payload.get("ask_coverage")
+    rows = coverage.get("excluded_rows") if isinstance(coverage, dict) else None
+    if not isinstance(rows, list):
+        return frozenset()
+    return frozenset(r for r in rows if isinstance(r, str))
+
+
 def _project_key(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "-", path)
 
@@ -130,6 +150,125 @@ def single_run(payload: dict) -> str | None:
     runs = (payload.get("scope") or {}).get("runs")
     ok = isinstance(runs, list) and len(runs) == 1 and isinstance(runs[0], str)
     return runs[0] if ok and re.fullmatch(run_ledger.RUN_ID_RE, runs[0]) else None
+
+
+@dataclass(frozen=True)
+class Discovery:
+    """The outcome of the project Run lookup: one Run id, or why none was chosen."""
+
+    kind: str  # "found" | "missing" | "ambiguous" | "unreadable"
+    run_id: str | None = None
+    message: str = ""  # a plain diagnostic that names ``--run``; empty when found
+
+
+def _unreadable(cause: str) -> Discovery:
+    return Discovery(
+        "unreadable", message=f"{cause}; pass --run <id> to choose the Run"
+    )
+
+
+def origin_repo_name() -> tuple[str | None, str]:
+    """The repository name of the ``origin`` remote of the current checkout, or ``(None, cause)``.
+
+    The name comes from the remote URL, never from the worktree folder or Orca's stored upstream.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            timeout=ORIGIN_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"git could not read the origin remote ({type(exc).__name__})"
+    if proc.returncode != 0:
+        return None, "git could not read the origin remote"
+    slug = parse_origin(proc.stdout)
+    if slug is None:
+        return None, "the origin remote is not a GitHub URL"
+    return slug.split("/", 1)[1], ""
+
+
+def _names_project(objective: str, name: str) -> bool:
+    """True when ``objective`` starts with ``COORD-<name>`` and the name ends there.
+
+    The name ends at the end of the text or at a character outside letters, digits, ``.``, ``_``
+    and ``-``, so ``COORD-IronClaude: relay`` matches ``IronClaude`` and ``COORD-IronClaude-tools``
+    does not. The match is case-sensitive on the exact origin name.
+    """
+    prefix = OBJECTIVE_PREFIX + name
+    if not objective.startswith(prefix):
+        return False
+    return re.match(r"[A-Za-z0-9._-]", objective[len(prefix) :]) is None
+
+
+def discover_project_run() -> Discovery:
+    """Find the one Run whose objective starts with ``COORD-<RepoName>``. Read-only.
+
+    Reads ``orchestration run-list --json`` through ``orca_runner`` and validates the answer as
+    ``_call`` of the Run ledger does: exit code 0, ``ok`` true, a ``result.runs`` list, and every
+    row a dict with a string, null or missing ``objective``. A row whose objective names the
+    project must have an ``id`` that fully matches ``RUN_ID_RE``, else the lookup fails; any other
+    row with such an id is skipped, because the host list holds ``run_legacy_local`` (Orca's
+    legacy state row, ``LEGACY_RUN_ID``). Exactly one match gives its id. Zero matches is
+    ``missing``, two or more is ``ambiguous``, and any read or validation failure is
+    ``unreadable``; each diagnostic names ``--run``. Never creates or binds a Run.
+    """
+    name, cause = origin_repo_name()
+    if name is None:
+        return _unreadable(cause)
+    try:
+        code, out = orca_runner(["orchestration", "run-list", "--json"])
+    except FileNotFoundError:
+        return _unreadable("the Orca CLI was not found")
+    except (OSError, subprocess.SubprocessError) as exc:
+        return _unreadable(
+            f"`orchestration run-list` did not run ({type(exc).__name__})"
+        )
+    if code != 0:
+        return _unreadable(f"`orchestration run-list` exited {code}")
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return _unreadable("`orchestration run-list` did not return JSON")
+    if not isinstance(data, dict) or data.get("ok") is not True:
+        return _unreadable("`orchestration run-list` did not return ok=true")
+    result = data.get("result")
+    runs = result.get("runs") if isinstance(result, dict) else None
+    if not isinstance(runs, list):
+        return _unreadable("`orchestration run-list` returned no runs list")
+    matches = []
+    for row in runs:
+        objective = row.get("objective") if isinstance(row, dict) else None
+        if not isinstance(row, dict) or not (
+            objective is None or isinstance(objective, str)
+        ):
+            return _unreadable("`orchestration run-list` returned a malformed Run row")
+        if objective is None or not _names_project(objective, name):
+            continue  # not a candidate: its id is never used, so a legacy id is no error
+        run_id = row.get("id")
+        if (
+            not isinstance(run_id, str)
+            or re.fullmatch(run_ledger.RUN_ID_RE, run_id) is None
+        ):
+            return _unreadable(
+                "`orchestration run-list` returned a project Run with a malformed id"
+            )
+        matches.append(run_id)
+    if len(matches) == 1:
+        return Discovery("found", run_id=matches[0])
+    if not matches:
+        return Discovery(
+            "missing",
+            message=f"no Run has an objective starting with {OBJECTIVE_PREFIX}{name}; "
+            "pass --run <id> to choose the Run",
+        )
+    return Discovery(
+        "ambiguous",
+        message=f"{len(matches)} Runs have an objective starting with {OBJECTIVE_PREFIX}{name} "
+        f"({', '.join(matches)}); pass --run <id> to choose one",
+    )
 
 
 def format_body(row: dict) -> str:
@@ -193,6 +332,7 @@ def _scan(
         now,
         coverage_complete=complete,
         run_id=single_run(payload),
+        excluded=excluded_rows(payload),
     )
     return payload, complete, "" if complete else "ask coverage unknown"
 
@@ -232,6 +372,12 @@ def send(
     summary["scan"] = "complete" if complete else "coverage-unknown"
     if complete:
         summary["last_scan_recorded"] = run_ledger.record_scan(run_ledger_file, now)
+    else:
+        # Issue 1142: say how many rows made the scan unknown, so a failed pass explains itself.
+        coverage = payload.get("ask_coverage")
+        rows = coverage.get("unknown_rows") if isinstance(coverage, dict) else None
+        if isinstance(rows, list):
+            summary["unknown_rows"] = len(rows)
     run_id = single_run(payload)
     for row in store.pending_relays(ledger_file, now, run_id):
         ask_id = row["ask_id"]

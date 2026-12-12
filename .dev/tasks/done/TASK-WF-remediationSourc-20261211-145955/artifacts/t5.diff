@@ -1,0 +1,143 @@
+diff --git a/src/superclaude/cli/asks/store.py b/src/superclaude/cli/asks/store.py
+index 741dea4ba..619f49e1c 100644
+--- a/src/superclaude/cli/asks/store.py
++++ b/src/superclaude/cli/asks/store.py
+@@ -11,7 +11,9 @@ States, two separate fields:
+   send was accepted), ``uncertain`` (a send failed or a ``relaying`` pass never finished: it is
+   retried with the same id and reported as "duplicate possible", and never counts as answered);
+ * resolution: ``pending``, ``reply_observed`` (the ask left the sweep after a complete scan),
+-  ``cancelled`` and ``closed_unanswered`` (reserved for the writers that know).
++  ``coverage_excluded`` (the session was left out of ask coverage by rule; no longer tracked
++  by the ask net, not settled and not a reply), ``cancelled`` and ``closed_unanswered``
++  (reserved for the writers that know).
+ 
+ The same id with a different payload is quarantined (``conflict``): it is never sent again.
+ """
+@@ -82,23 +84,44 @@ def needs_relay(row: dict, now: datetime) -> bool:
+     )
+ 
+ 
++def _excluded(ask_id: str, row: dict, excluded: frozenset[str] | set[str]) -> bool:
++    """True when the row's session is in ``excluded`` (a set of sweep row ids).
++
++    A row matches by its own ``row_id``, or, for an ask first stored under ``orca:<dispatch>``,
++    through its session: an ask id ``ask1:<sid>:...`` matches ``transcript:<sid>``. This assumes
++    a transcript's file name equals the ``sessionId`` of its last complete record, because the
++    sweep names a transcript row by the first and the ask id carries the second.
++    """
++    if row.get("row_id") in excluded:
++        return True
++    parts = ask_id.split(":", 2)
++    return (
++        len(parts) == 3 and parts[0] == "ask1" and f"transcript:{parts[1]}" in excluded
++    )
++
++
+ def observe(
+     path: Path,
+     asks: list[dict],
+     now: datetime,
+     coverage_complete: bool,
+     run_id: str | None = None,
++    excluded: frozenset[str] | set[str] = frozenset(),
+ ) -> dict:
+-    """Record the asks of one scan; return ``{"new": [...], "resolved": [...]}`` (ask ids).
+-
+-    A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``; with unknown
+-    coverage no row is ever closed. A reappearing resolved ask is pending again. The ledger is
+-    shared by every Run, so a row remembers the Run of the scan that saw it and only a scan of
+-    that same Run (or a row with no Run) can close it: another Run's scan never saw it.
++    """Record the asks of one scan; return ``{"new": [...], "resolved": [...], "excluded": [...]}``.
++
++    A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``, unless its
++    session is in ``excluded`` (the sweep's ``ask_coverage.excluded_rows``): then it becomes
++    ``coverage_excluded``, which is not an answer (``"excluded"`` lists those ids, ``"resolved"``
++    only the ``reply_observed`` ones). With unknown coverage no row is ever closed. A reappearing
++    resolved ask is pending again. The ledger is shared by every Run, so a row remembers the Run
++    of the scan that saw it and only a scan of that same Run (or a row with no Run) can close it:
++    another Run's scan never saw it.
+     """
+     stamp = iso_utc(now)
+     new: list[str] = []
+     resolved: list[str] = []
++    closed_excluded: list[str] = []
+     with locked(path, lock_name=LOCK_NAME):
+         data = read_store(path)
+         rows = data["asks"]
+@@ -140,11 +163,15 @@ def observe(
+                     and in_scope
+                     and row.get("resolution") == "pending"
+                 ):
+-                    row["resolution"] = "reply_observed"
+                     row["resolved_at"] = stamp
+-                    resolved.append(ask_id)
++                    if _excluded(ask_id, row, excluded):
++                        row["resolution"] = "coverage_excluded"
++                        closed_excluded.append(ask_id)
++                    else:
++                        row["resolution"] = "reply_observed"
++                        resolved.append(ask_id)
+         write_atomic(path, data)
+-    return {"new": new, "resolved": resolved}
++    return {"new": new, "resolved": resolved, "excluded": closed_excluded}
+ 
+ 
+ def pending_relays(path: Path, now: datetime, run_id: str | None = None) -> list[dict]:
+diff --git a/tests/asks/test_asks.py b/tests/asks/test_asks.py
+index 8da307b88..f2968ac77 100644
+--- a/tests/asks/test_asks.py
++++ b/tests/asks/test_asks.py
+@@ -187,6 +187,53 @@ def test_a_missing_ask_is_resolved_only_by_a_complete_scan(files):
+     assert store.pending_relays(ledger_file, NOW) == []
+ 
+ 
++S9_ASK = "ask1:S9:rec:u-9#0"
++
++
++def test_an_excluded_sessions_unseen_ask_closes_as_coverage_excluded_not_as_an_answer(
++    files,
++):
++    ledger_file, _ = files
++    s9 = an_ask(S9_ASK, row_id="transcript:S9")
++    store.observe(ledger_file, [s9, an_ask()], NOW, True)
++    done = store.observe(ledger_file, [], NOW, True, excluded={"transcript:S9"})
++    rows = store.read_store(ledger_file)["asks"]
++    assert done["excluded"] == [S9_ASK]  # closed by the exclusion, not as an answer
++    assert done["resolved"] == ["ask1:S1:rec:u-1#0"]  # another session: a real closing
++    assert rows[S9_ASK]["resolution"] == "coverage_excluded"
++    assert rows[S9_ASK]["resolved_at"] == "2026-11-08T12:00:00Z"
++    assert rows["ask1:S1:rec:u-1#0"]["resolution"] == "reply_observed"
++    assert store.pending_relays(ledger_file, NOW) == []
++
++
++def test_an_ask_stored_under_an_orca_row_is_excluded_through_its_session(files):
++    ledger_file, _ = files
++    orca_ask = an_ask(S9_ASK, row_id="orca:D1")  # first seen on the worker's Orca row
++    store.observe(ledger_file, [orca_ask], NOW, True)
++    done = store.observe(ledger_file, [], NOW, True, excluded={"transcript:S9"})
++    assert done["excluded"] == [S9_ASK] and done["resolved"] == []
++    row = store.read_store(ledger_file)["asks"][S9_ASK]
++    assert row["resolution"] == "coverage_excluded"
++
++
++def test_an_exclusion_closes_nothing_on_an_incomplete_scan(files):
++    ledger_file, _ = files
++    store.observe(ledger_file, [an_ask(S9_ASK, row_id="transcript:S9")], NOW, True)
++    done = store.observe(ledger_file, [], NOW, False, excluded={"transcript:S9"})
++    assert done["excluded"] == [] and done["resolved"] == []
++    assert store.read_store(ledger_file)["asks"][S9_ASK]["resolution"] == "pending"
++
++
++def test_a_coverage_excluded_ask_seen_again_is_pending_again(files):
++    ledger_file, _ = files
++    s9 = an_ask(S9_ASK, row_id="transcript:S9")
++    store.observe(ledger_file, [s9], NOW, True)
++    store.observe(ledger_file, [], NOW, True, excluded={"transcript:S9"})
++    store.observe(ledger_file, [s9], NOW + timedelta(minutes=5), True)
++    row = store.read_store(ledger_file)["asks"][S9_ASK]
++    assert row["resolution"] == "pending" and "resolved_at" not in row
++
++
+ def test_the_same_id_with_another_payload_is_quarantined(files):
+     ledger_file, _ = files
+     store.observe(ledger_file, [an_ask()], NOW, True)

@@ -10,7 +10,7 @@ Issue #346. This page records the panel shape for the live gateway, the `tier2b`
 | `t2` | `tier2` | 1 | random | parallel reviewer |
 | `t2b` | `tier2b` | 1 | random | parallel reviewer |
 | `t3` | `tier3` | 2 | random | parallel reviewers |
-| `t4` | `tier4` | 2 | random | parallel reviewers drawn from GPT-6 Luna, Claude Haiku 5.5 and Grok 4.7 (`distinct_across_slots` keeps the two draws different) |
+| `t4` | `tier4` | 2 | random | parallel reviewers drawn from GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5 and Grok 4.7 (`distinct_across_slots` keeps the two draws different) |
 
 Seven reviewers, one Sonnet anchor and six parallel. The file is `src/superclaude/cli/review/data/review-panel.live7.json`; `@live7` is unchanged by the default-panel change described in the next section.
 
@@ -43,13 +43,13 @@ The experiments ran this shape with Claude Haiku 5.5 standing in for every non-S
 | 1 Sonnet + 3 Haiku (the shape of the `@classic` panel, the default before `@wonsol`) | 15.7 and 15.3 (two batches of 6) | 63.0 and 63.0 |
 | 1 Sonnet + 6 Haiku (this shape) | 19.3 and 17.7 (two batches of 6) | 53.0 and 56.8 |
 
-Pooled over both batches the extra Haiku reviewers add about 3 fixed defects per run (p = 0.013); the second batch alone is +2.3 (p = 0.17). These are Haiku stand-ins: the live Tier 2, 2b and 3 models are not Haiku, and Tier 4 mixes GPT-6 Luna, Claude Haiku 5.5 and Grok 4.7 (Haiku 5.5 is a real Tier 4 model). The live-environment evals in `.dev/research/346-review-loop-experiments/p20/live-evals/` exist to measure that.
+Pooled over both batches the extra Haiku reviewers add about 3 fixed defects per run (p = 0.013); the second batch alone is +2.3 (p = 0.17). These are Haiku stand-ins: the live Tier 2, 2b and 3 models are not Haiku, and Tier 4 mixes GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5 and Grok 4.7 (Haiku 5.5 is a real Tier 4 model). The live-environment evals in `.dev/research/346-review-loop-experiments/p20/live-evals/` exist to measure that.
 
 ## `tier2b`
 
 `tier2b` is declared in `review-tiers.default.json` with the gateway alias `claude-gw-tier2b[1m]` and, in packaged order, `gpt-6.1-terra`, `glm-5.4`, `qwen4-max`, `muse-wonder-1.0`. The owner-supplied 2026-11-11 list used `glm-5.3` and `Qwen3.8-max`; issue 926 replaces them in place on 2026-11-30, not as a new measurement of the historical experiment. `anthropic-only` still resolves it to the Haiku stand-in.
 
-Packaged Tier 3 is GLM 5.4 and Qwen 4 Max, and Tier 4 remains GPT-6 Luna, Claude Haiku 5.5 and Grok 4.7 (issue 488 layout, with issue 926's in-place GLM/Qwen replacements). `tier2b` adds Terra and Muse Wonder 1.0 beyond what `t3` can draw; with `distinct_across_slots` the draws still differ where the pools allow. Whether the slot earns its place is a question for the live evals.
+Packaged Tier 3 is GLM 5.4 and Qwen 4 Max, and Tier 4 remains GPT-6 Luna, Muse Ember 1.1 (added in second place by issue 523), Claude Haiku 5.5 and Grok 4.7 (issue 488 layout, with issue 926's in-place GLM/Qwen replacements). `tier2b` adds Terra and Muse Wonder 1.0 beyond what `t3` can draw; with `distinct_across_slots` the draws still differ where the pools allow. Whether the slot earns its place is a question for the live evals.
 
 Packaged membership is not a deployed Coder change. Defaults inspected on 2026-11-30 still name
 the old pair; the owner-filed follow-up must update slots, short aliases and model order together

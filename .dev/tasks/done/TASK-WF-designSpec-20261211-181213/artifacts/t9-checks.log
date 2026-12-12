@@ -1,0 +1,26 @@
+## T9 checks
+### run 1
+
+======================= 6 passed, 17 deselected in 5.28s =======================
+### run 2
+
+======================= 6 passed, 17 deselected in 5.79s =======================
+### run 3
+
+======================= 6 passed, 17 deselected in 5.22s =======================
+### whole tests/lifecycle
+
+============================= 47 passed in 22.30s ==============================
+### banned markers and issue number (want no output)
+### ruff
+All checks passed!
+8 files already formatted
+### diff stat (want empty)
+### legacy row in the run-list replies (the P1 reply is a raw exit-7 reply and carries no rows)
+tests/lifecycle/test_launch_paths.py:28:    LEGACY_ROW,
+tests/lifecycle/test_launch_paths.py:310:            LEGACY_ROW,
+tests/lifecycle/test_launch_paths.py:373:        run_list=(LEGACY_ROW, orca_row(X, "COORD-Other: relay")),
+tests/lifecycle/test_launch_paths.py:386:    row = make_row(replace(R1_WORLD, run_list=(LEGACY_ROW, *rows, lookalike)))
+tests/lifecycle/test_launch_paths.py:400:    rows = (LEGACY_ROW, orca_row(P, "COORD-IronClaude: relay"), 3)
+tests/lifecycle/conftest.py:29:from tests.asks.test_run_discovery import LEGACY_ROW, orca_row  # only these two names
+tests/lifecycle/conftest.py:103:    LEGACY_ROW,

@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "version": "2026-11-30.1",
+  "version": "2026-12-10.1",
   "profiles": {
     "claude": {
       "aliases": [],
@@ -121,6 +121,7 @@
       "label": "Tier 4",
       "models_env": [
         "T4Model01",
+        "T4Model04",
         "T4Model02",
         "T4Model03"
       ]
@@ -140,6 +141,7 @@
       "claude-fable-5-1",
       "qwen4-max",
       "glm-5.4",
+      "muse-ember-1.1",
       "gpt-image-2.5-sunburst",
       "gpt-image-2.5",
       "gpt-image-2.5-flare",
@@ -157,7 +159,8 @@
       "muse-spark-1.3",
       "muse-wonder-1.0",
       "muse-wonder-full-1.0",
-      "gpt-6.1-terra"
+      "gpt-6.1-terra",
+      "muse-ember-1.1"
     ],
     "display_overrides": {
       "claude-opus-5-5": "Claude Opus 5.5",
@@ -175,7 +178,8 @@
       "muse-wonder-1.0": "Muse Wonder 1.0",
       "gpt-6.1-terra": "GPT 6.1 Terra",
       "glm-5.4": "GLM 5.4",
-      "claude-haiku-5-5": "Claude Haiku 5.5"
+      "claude-haiku-5-5": "Claude Haiku 5.5",
+      "muse-ember-1.1": "Muse Ember 1.1"
     }
   }
 }

@@ -1,0 +1,6 @@
+68d7153961a79ea41322771e018526a8c929b890 tree=be73ef84169d2e23c17643d117bd99535de1879c
+T14.AC1: met T14.AC1@.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-180859/artifacts/pr-notes.md:20-41
+T14.AC2: met T14.AC2@.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-180859/artifacts/pr-notes.md:43-73
+T14.AC3: met T14.AC3@.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-180859/artifacts/pr-notes.md:9
+T14.AC4: met T14.AC4@.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-180859/artifacts/pr-notes.md:67
+F1.1 sev=blocking trigger=B4 ac=scope at=.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-180859/artifacts/pr-notes.md:8-9 anchor=the statement that the pull request says `Refs #1209` and that the archive and retire criterion and the live release are not yet shown on a real Run chk=n,n,n,y family=statement-gap fix=in section 1 add one line that says REQ-1209005 is not yet shown on a real Run either, and tell the pull request step to put that statement in the body covers="the archive and retire criterion and the live release are not yet shown on a real Run" first=A1 origin=new: line 8 says REQ-1209001 is not yet shown on a real Run, line 9 only says REQ-1209005 is checked live by V-2; the notes never state that the criterion is unshown and do not tell the pull request step to say so in the body

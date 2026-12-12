@@ -11,7 +11,9 @@ States, two separate fields:
   send was accepted), ``uncertain`` (a send failed or a ``relaying`` pass never finished: it is
   retried with the same id and reported as "duplicate possible", and never counts as answered);
 * resolution: ``pending``, ``reply_observed`` (the ask left the sweep after a complete scan),
-  ``cancelled`` and ``closed_unanswered`` (reserved for the writers that know).
+  ``coverage_excluded`` (the session was left out of ask coverage by rule; no longer tracked
+  by the ask net, not settled and not a reply), ``cancelled`` and ``closed_unanswered``
+  (reserved for the writers that know).
 
 The same id with a different payload is quarantined (``conflict``): it is never sent again.
 """
@@ -82,23 +84,44 @@ def needs_relay(row: dict, now: datetime) -> bool:
     )
 
 
+def _excluded(ask_id: str, row: dict, excluded: frozenset[str] | set[str]) -> bool:
+    """True when the row's session is in ``excluded`` (a set of sweep row ids).
+
+    A row matches by its own ``row_id``, or, for an ask first stored under ``orca:<dispatch>``,
+    through its session: an ask id ``ask1:<sid>:...`` matches ``transcript:<sid>``. This assumes
+    a transcript's file name equals the ``sessionId`` of its last complete record, because the
+    sweep names a transcript row by the first and the ask id carries the second.
+    """
+    if row.get("row_id") in excluded:
+        return True
+    parts = ask_id.split(":", 2)
+    return (
+        len(parts) == 3 and parts[0] == "ask1" and f"transcript:{parts[1]}" in excluded
+    )
+
+
 def observe(
     path: Path,
     asks: list[dict],
     now: datetime,
     coverage_complete: bool,
     run_id: str | None = None,
+    excluded: frozenset[str] | set[str] = frozenset(),
 ) -> dict:
-    """Record the asks of one scan; return ``{"new": [...], "resolved": [...]}`` (ask ids).
+    """Record the asks of one scan; return ``{"new": [...], "resolved": [...], "excluded": [...]}``.
 
-    A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``; with unknown
-    coverage no row is ever closed. A reappearing resolved ask is pending again. The ledger is
-    shared by every Run, so a row remembers the Run of the scan that saw it and only a scan of
-    that same Run (or a row with no Run) can close it: another Run's scan never saw it.
+    A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``, unless its
+    session is in ``excluded`` (the sweep's ``ask_coverage.excluded_rows``): then it becomes
+    ``coverage_excluded``, which is not an answer (``"excluded"`` lists those ids, ``"resolved"``
+    only the ``reply_observed`` ones). With unknown coverage no row is ever closed. A reappearing
+    resolved ask is pending again. The ledger is shared by every Run, so a row remembers the Run
+    of the scan that saw it and only a scan of that same Run (or a row with no Run) can close it:
+    another Run's scan never saw it.
     """
     stamp = iso_utc(now)
     new: list[str] = []
     resolved: list[str] = []
+    closed_excluded: list[str] = []
     with locked(path, lock_name=LOCK_NAME):
         data = read_store(path)
         rows = data["asks"]
@@ -140,11 +163,15 @@ def observe(
                     and in_scope
                     and row.get("resolution") == "pending"
                 ):
-                    row["resolution"] = "reply_observed"
                     row["resolved_at"] = stamp
-                    resolved.append(ask_id)
+                    if _excluded(ask_id, row, excluded):
+                        row["resolution"] = "coverage_excluded"
+                        closed_excluded.append(ask_id)
+                    else:
+                        row["resolution"] = "reply_observed"
+                        resolved.append(ask_id)
         write_atomic(path, data)
-    return {"new": new, "resolved": resolved}
+    return {"new": new, "resolved": resolved, "excluded": closed_excluded}
 
 
 def pending_relays(path: Path, now: datetime, run_id: str | None = None) -> list[dict]:

@@ -1,0 +1,46 @@
+$ uv run pytest tests/pr_submit -k 'frozen_head or test_the_user_guides_document_the_frozen_head_flag' -q -rA (names)
+===================== 17 passed, 2277 deselected in 4.33s ======================
+PASSED tests/pr_submit/test_autonomy_gates.py::test_frozen_head_report_is_not_the_fix_prompt
+PASSED tests/pr_submit/test_autonomy_gates.py::test_frozen_head_requested_at_l3_never_edits_pushes_or_replies
+PASSED tests/pr_submit/test_merge_guard.py::test_frozen_head_ordinal_leaves_the_guard_inert[1]
+PASSED tests/pr_submit/test_merge_guard.py::test_frozen_head_ordinal_leaves_the_guard_inert[2]
+PASSED tests/pr_submit/test_merge_guard.py::test_frozen_head_ordinal_leaves_the_guard_inert[3]
+PASSED tests/pr_submit/test_merge_guard_protocol.py::test_the_user_guides_document_the_frozen_head_flag
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_clamps_monitor_to_one[0-0]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_clamps_monitor_to_one[1-1]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_clamps_monitor_to_one[2-1]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_clamps_monitor_to_one[3-1]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_default_off
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_forces_conflict_tier_zero[0]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_forces_conflict_tier_zero[1]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_forces_conflict_tier_zero[2]
+PASSED tests/pr_submit/test_skill_parse.py::test_frozen_head_takes_no_value
+PASSED tests/pr_submit/test_static_grep.py::test_frozen_head_is_named_in_command_skill_and_state_machine_ref
+PASSED tests/pr_submit/test_static_grep.py::test_frozen_head_wave0_bullet_says_the_plan_gate_is_skipped
+$ uv run pytest tests/pr_submit -q
+
+====================== 2268 passed, 26 skipped in 54.91s =======================
+$ ruff format --check src/ tests/
+
+6 files would be reformatted, 1788 files already formatted
+$ make lint
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+$ make sync-dev
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+$ make verify-sync
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync exit=0
+$ ruff 0.15.20 (the version the project pins; the first run above used a newer ruff 0.17.6 from the shell)
+$ uv run ruff format --check src/ tests/  ->  1247 files already formatted
+$ uv run ruff check src/ tests/  ->  All checks passed!
+$ uv run pytest  (full suite, ./artifacts/t8-full-test.log)  ->  3 failed, 35299 passed, 96 skipped, 2 xfailed
+  failed 1: tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified: the test runs `git add .claude/settings.local.json` in a throwaway repo and this workspace's global git ignore file (~/.config/git/ignore line 4, `**/.claude/settings.local.json`) refuses it; reproduced in an empty repo with no change from this task.
+  failed 2 and 3 (tests/skills/test_api_error_recovery_run.py::test_real_cli_halts_on_a_scripted_500..., tests/swarm/test_imm3_parallel.py::test_imm3_sequential_baseline_speedup): both pass when rerun alone (2 passed); timing-sensitive tests under a 37-minute full run.
+  none of the three touches src/superclaude/pr_submit or any file in this task's diff.

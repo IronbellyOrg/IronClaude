@@ -1,0 +1,107 @@
+{
+ "parsed_count": 5,
+ "parsed_matched": 5,
+ "coverage_pct": 1.0,
+ "inferred_count": 65,
+ "inferred_dropped": 15,
+ "inferred_dropped_reasons": [
+  [
+   "INF-010",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-011",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-012",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-013",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-014",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-015",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-016",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-017",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-018",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-019",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-020",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-021",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-022",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-023",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-079",
+   "overlaps a parsed requirement span"
+  ]
+ ],
+ "total_union": 70,
+ "matched_union": 58,
+ "coverage_pct_union": 0.8286,
+ "unmapped_requirements": [],
+ "unmapped_requirements_union": [
+  "INF-008",
+  "INF-009",
+  "INF-013",
+  "INF-014",
+  "INF-023",
+  "INF-025",
+  "INF-038",
+  "INF-052",
+  "INF-059",
+  "INF-060",
+  "INF-063",
+  "INF-065"
+ ],
+ "coverage_undefined": false,
+ "coverage_degraded": "parsed-sparse",
+ "S_dev_density": 0.1714,
+ "S_scope": 14,
+ "task_ids": [
+  "Task 1",
+  "Task 2",
+  "Task 3",
+  "Task 4",
+  "Task 5",
+  "Task 6",
+  "Task 7",
+  "Task 8",
+  "Task 9",
+  "Task 10",
+  "Task 11",
+  "Task 12",
+  "Task 13",
+  "Task 14"
+ ]
+}

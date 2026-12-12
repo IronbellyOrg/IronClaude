@@ -1,0 +1,263 @@
+# Step 1B.0 Pass 2 rows, returned by the requirements-analyst agent (persisted by the orchestrator; one mechanical
+# change: INF-028's HTML entities &lt; &gt; decoded to < > so the quote matches the spec text)
+inferred_rows:
+  - id: INF-001
+    quote: "so that `superclaude asks relay --check` can exit 1 when long-idle sessions that Orca does not track are the only thing holding ask coverage open"
+    citation: source.md:3
+    kind: acceptance
+  - id: INF-002
+    quote: "on top of origin/integration (commit f4aa02101)"
+    citation: source.md:3
+    kind: constraint
+  - id: INF-003
+    quote: 'an unjoined transcript row whose last activity is older than the sweep window and whose tail is cut with no human reply is excluded from ask coverage instead of being "coverage unknown"'
+    citation: source.md:9
+    kind: functional
+  - id: INF-004
+    quote: "the sweep reports such rows in `ask_coverage.excluded_rows`"
+    citation: source.md:9
+    kind: functional
+  - id: INF-005
+    quote: "an excluded session's unseen pending ask is closed as `coverage_excluded`, never as an answer"
+    citation: source.md:9
+    kind: functional
+  - id: INF-006
+    quote: "The relay-job exclusion of the first plan is dropped."
+    citation: source.md:9
+    kind: constraint
+  - id: INF-007
+    quote: "its Amendment section governs the stale rule, and its relay-job parts no longer apply."
+    citation: source.md:9
+    kind: constraint
+  - id: INF-008
+    quote: "the work is done on a branch based on origin/integration (line numbers below are from that commit)"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-009
+    quote: "the precheck exit rule (WORKER-CONTRACT.md:157, fail open) stays"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-010
+    quote: "`TRANSCRIPT_TAIL` stays as integration sets it (4 MiB)"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-011
+    quote: "Run discovery is not changed"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-012
+    quote: "Orca-joined rows stay strict (never excluded as stale)"
+    citation: source.md:11
+    kind: constraint
+  - id: INF-013
+    quote: "The owner's go on the contract sentence is asked for first: if it is refused, no code task runs."
+    citation: source.md:11
+    kind: constraint
+  - id: INF-014
+    quote: "exit 1 also needs no live session without a human reply in its last 4 MiB, no unscanned transcript source and no undelivered ask; those still hold the gate by design."
+    citation: source.md:13
+    kind: constraint
+  - id: INF-015
+    quote: "one qualifying sentence each: ask coverage leaves out unjoined transcripts idle past the sweep window"
+    citation: source.md:17
+    kind: functional
+  - id: INF-016
+    quote: "such a session's unseen ask is closed as `coverage_excluded`, which means no longer tracked by the ask net, not settled and not a reply."
+    citation: source.md:17
+    kind: functional
+  - id: INF-017
+    quote: "Needs the owner's go, asked for before any code change."
+    citation: source.md:17
+    kind: constraint
+  - id: INF-018
+    quote: "a defaulted `ask_coverage_excluded: bool = False` field on `TranscriptTail` (field at :244) and `SessionRow` (field at :281)"
+    citation: source.md:18
+    kind: functional
+  - id: INF-019
+    quote: 'fix the comment at :242-243 to say "no human reply"'
+    citation: source.md:18
+    kind: functional
+  - id: INF-020
+    quote: "set `ask_coverage_unknown=tail.ask_coverage_unknown and not stale`"
+    citation: source.md:19
+    kind: functional
+  - id: INF-021
+    quote: "`ask_coverage_excluded=tail.ask_coverage_unknown and stale`"
+    citation: source.md:19
+    kind: functional
+  - id: INF-022
+    quote: "Orca-joined rows (:1056-1059) stay strict."
+    citation: source.md:19
+    kind: constraint
+  - id: INF-023
+    quote: "`_ask_coverage` (:899-919) emits `excluded_rows` (sorted, sanitized like `unknown_rows`)"
+    citation: source.md:20
+    kind: functional
+  - id: INF-024
+    quote: "`complete` unchanged"
+    citation: source.md:20
+    kind: constraint
+  - id: INF-025
+    quote: 'fix the "no assistant record" wording at :412, in the `_ask_coverage` docstring (:900-906) and in the module docstring (:23-26)'
+    citation: source.md:20
+    kind: functional
+  - id: INF-026
+    quote: "keeping the `Ask coverage unknown` prefix that `relay.COVERAGE_MARK` matches"
+    citation: source.md:20
+    kind: constraint
+  - id: INF-027
+    quote: "`observe(..., excluded=frozenset())` keyword"
+    citation: source.md:21
+    kind: functional
+  - id: INF-028
+    quote: "an unseen, in-scope, pending row that matches `excluded` (its `row_id` is in the set, or its `ask_id` is `ask1:<sid>:...` and `transcript:<sid>` is in the set)"
+    citation: source.md:21
+    kind: functional
+  - id: INF-029
+    quote: "closes with resolution `coverage_excluded` (never `reply_observed`)"
+    citation: source.md:21
+    kind: functional
+  - id: INF-030
+    quote: "other rows unchanged"
+    citation: source.md:21
+    kind: constraint
+  - id: INF-031
+    quote: "module and function docstrings name the new resolution"
+    citation: source.md:21
+    kind: functional
+  - id: INF-032
+    quote: "`_scan` (:308-323) reads `ask_coverage.excluded_rows` defensively (missing, non-dict `ask_coverage` or non-list value gives an empty set, never an exception)"
+    citation: source.md:22
+    kind: functional
+  - id: INF-033
+    quote: "and passes it to `store.observe`"
+    citation: source.md:22
+    kind: functional
+  - id: INF-034
+    quote: "Tests: `tests/sweep/test_classify.py`, `tests/sweep/test_report.py`, `tests/sweep/test_cli_contract.py`, `tests/asks/test_asks.py`."
+    citation: source.md:23
+    kind: test
+  - id: INF-035
+    quote: "The owner's go on the contract sentence is recorded (time and words) before any code task"
+    citation: source.md:27
+    kind: acceptance
+  - id: INF-036
+    quote: "without it the work stops."
+    citation: source.md:27
+    kind: acceptance
+  - id: INF-037
+    quote: "A stale unjoined row with an unknown tail is excluded and not unknown, with or without a tab-map entry for its session"
+    citation: source.md:28
+    kind: test
+  - id: INF-038
+    quote: "a fresh unjoined row stays unknown"
+    citation: source.md:28
+    kind: test
+  - id: INF-039
+    quote: "a stale Orca-joined row stays unknown"
+    citation: source.md:28
+    kind: test
+  - id: INF-040
+    quote: "Tests build tails with `dataclasses.replace` or direct `TranscriptTail(...)` construction and unjoined rows with `tab_map=()` and with `tab_map=(entry(sid),)`"
+    citation: source.md:28
+    kind: test
+  - id: INF-041
+    quote: "`_ask_coverage` with one excluded row and no unknown rows gives `complete: True` and that row id in `excluded_rows`"
+    citation: source.md:29
+    kind: test
+  - id: INF-042
+    quote: "ids pass through `sanitize`"
+    citation: source.md:29
+    kind: test
+  - id: INF-043
+    quote: 'The three exact-dict tests in `tests/sweep/test_report.py` (:770-774, :783-787, :797-801) gain `"excluded_rows": []`'
+    citation: source.md:30
+    kind: test
+  - id: INF-044
+    quote: '`tests/sweep/test_cli_contract.py` (:1051-1055) gains `"excluded_rows": [str]`'
+    citation: source.md:30
+    kind: test
+  - id: INF-045
+    quote: "the report text still starts its coverage line with `Ask coverage unknown`"
+    citation: source.md:30
+    kind: test
+  - id: INF-046
+    quote: '`observe(..., coverage_complete=True, excluded={"transcript:S9"})` closes the unseen pending `ask1:S9:...` row as `coverage_excluded` and `pending_relays` no longer lists it'
+    citation: source.md:31
+    kind: test
+  - id: INF-047
+    quote: "on the same scan another session's unseen pending row closes as `reply_observed`"
+    citation: source.md:31
+    kind: test
+  - id: INF-048
+    quote: "a row stored with `row_id` `orca:D1` and `ask_id` `ask1:S9:...` is matched through the session"
+    citation: source.md:31
+    kind: test
+  - id: INF-049
+    quote: "with `coverage_complete=False` nothing closes"
+    citation: source.md:31
+    kind: test
+  - id: INF-050
+    quote: "a `coverage_excluded` row seen again is pending again"
+    citation: source.md:31
+    kind: test
+  - id: INF-051
+    quote: "The plan states the assumption that a transcript's file name equals its last record's `sessionId`."
+    citation: source.md:31
+    kind: constraint
+  - id: INF-052
+    quote: "`check()` returns 1 when the payload's `ask_coverage` is complete with only excluded rows and nothing pending"
+    citation: source.md:32
+    kind: test
+  - id: INF-053
+    quote: "the pending S9 row in that test is stored with `run_id` None or the payload carries a single Run in `scope.runs`"
+    citation: source.md:32
+    kind: test
+  - id: INF-054
+    quote: "a no-Run pending row absent from a complete scan is closed and `check()` returns 1 in the same call"
+    citation: source.md:32
+    kind: test
+  - id: INF-055
+    quote: "a missing, None, string or non-dict `ask_coverage`/`excluded_rows` never raises and behaves like an empty set"
+    citation: source.md:32
+    kind: test
+  - id: INF-056
+    quote: "Existing positional `observe` callers keep working (tests/asks/test_asks.py and tests/paid/test_terminal_asks_real.py)."
+    citation: source.md:33
+    kind: acceptance
+  - id: INF-057
+    quote: "Closing check: `git diff --name-only` against the base lists only the files above"
+    citation: source.md:34
+    kind: acceptance
+  - id: INF-058
+    quote: "`uv run pytest tests/sweep tests/asks -q` and `uv run ruff check src/superclaude/cli/sweep src/superclaude/cli/asks` pass"
+    citation: source.md:34
+    kind: acceptance
+  - id: INF-059
+    quote: "the project's type check runs on the changed modules if one is configured"
+    citation: source.md:34
+    kind: acceptance
+  - id: INF-060
+    quote: "the search for code that enumerates ask resolutions is recorded"
+    citation: source.md:34
+    kind: acceptance
+  - id: INF-061
+    quote: "No new lint or type errors introduced."
+    citation: source.md:35
+    kind: acceptance
+  - id: INF-062
+    quote: "Drop the relay-job exclusion (RELAY_SEND, is_relay_job, net.py, probes.py)"
+    citation: source.md:39
+    kind: constraint
+  - id: INF-063
+    quote: "Constraints allow the named tests under tests/sweep/ and tests/asks/ (review F11)."
+    citation: source.md:39
+    kind: constraint
+  - id: INF-064
+    quote: 'Malformed excluded_rows reads as an empty set; switching to "unknown coverage" is a later owner decision (review F13).'
+    citation: source.md:39
+    kind: constraint
+  - id: INF-065
+    quote: "Downstream stages must not re-green a blocked/advisory closure"
+    citation: source.md:54
+    kind: constraint

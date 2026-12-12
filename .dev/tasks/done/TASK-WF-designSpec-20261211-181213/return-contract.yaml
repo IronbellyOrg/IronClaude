@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261211-173328
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 13}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: fcbb52f892fd7227e8c981cc6cbab44d23c781351d52e0d07fc5c19086c33662
+status: success
+slug: TASK-WF-designSpec-20261211-181213
+plan_path: ./TASK-WF-designSpec-20261211-181213.md
+source_path: ./source.md
+source_origin: .dev/issues/1271/revision-1/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1271/.dev/reflect/pre-designSpec-20261211173519/REPORT.md
+unresolved: []

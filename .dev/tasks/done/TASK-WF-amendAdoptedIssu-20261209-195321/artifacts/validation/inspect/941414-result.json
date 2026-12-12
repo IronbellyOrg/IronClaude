@@ -1,0 +1,45 @@
+{
+  "pid": 941414,
+  "ppid": 941404,
+  "label": "inspect",
+  "executable": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python",
+  "dont_write_bytecode": true,
+  "bytecode_flag": 1,
+  "isolated": 1,
+  "ignore_environment": 1,
+  "prefix": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv",
+  "package": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/__init__.py",
+  "plugin": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/pytest_plugin.py",
+  "commands": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/cli/swarm/commands.py",
+  "resources": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude",
+  "distribution_direct_url": {
+    "url": "file:///home/coder/workspaces/worktrees/IronClaude/issue-1162",
+    "dir_info": {
+      "editable": true
+    }
+  },
+  "versions": {
+    "pytest": "9.2.0",
+    "ruff": "0.15.20",
+    "pytest-cov": "7.1.0",
+    "coverage": "7.18.0"
+  },
+  "dependency_modules": {
+    "pytest": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/lib/python3.13/site-packages/pytest/__init__.py",
+    "pytest_cov": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/lib/python3.13/site-packages/pytest_cov/__init__.py",
+    "coverage": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/lib/python3.13/site-packages/coverage/__init__.py"
+  },
+  "ruff_path": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/ruff",
+  "ruff_version_output": "ruff 0.15.20",
+  "args": [
+    "make",
+    "inspect"
+  ],
+  "commands_sha256": "dab4d6293a81404a22ea263a2901764a278a2959419b83d41b52e0935bffedad",
+  "started_at": "2026-12-09T20:25:54.210610+00:00",
+  "policy": "Serial issue1162 tests, installed product, metadata, resources and own environment only; four unchanged authorization exclusion groups.",
+  "exit_code": 0,
+  "normal_completion": true,
+  "elapsed_seconds": 0.0,
+  "finished_at": "2026-12-09T20:25:54.210816+00:00"
+}
