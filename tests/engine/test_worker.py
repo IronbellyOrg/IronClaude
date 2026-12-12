@@ -121,7 +121,7 @@ def wait_for(path: Path, seconds: float = 20.0) -> str:
 # --- the worker command line ---------------------------------------------------------------------------
 
 
-def test_the_worker_is_started_as_python_dash_m_with_the_module_name():
+def test_the_worker_is_started_with_the_boot_that_drops_the_cwd_from_sys_path():
     argv = worker.worker_argv(
         Path("/r"),
         [("sweep", False), ("other", True)],
@@ -132,8 +132,8 @@ def test_the_worker_is_started_as_python_dash_m_with_the_module_name():
 
     assert argv == [
         sys.executable,
-        "-m",
-        "superclaude.cli.engine.worker",
+        "-c",
+        worker._WORKER_BOOT,
         "--root",
         "/r",
         "--deadline-s",
@@ -342,6 +342,30 @@ def test_the_worker_ends_itself_at_its_own_deadline(where):
     assert done.returncode == 124
     assert time.monotonic() - began < 15
     assert read(where).status == "running"  # it wrote nothing at the end
+
+
+def test_a_checkout_cannot_shadow_the_workers_own_imports(where, tmp_path):
+    # The worker runs with cwd = the scanned checkout; a package or stdlib module in it must not load.
+    ran = tmp_path / "shadow-ran"
+    code = f"open({str(ran)!r}, 'a').write('x')\n"
+    (where.root / "superclaude").mkdir()
+    (where.root / "superclaude" / "__init__.py").write_text(code)
+    (where.root / "signal.py").write_text(code)
+    env = {
+        **ENV,
+        "PYTHONPATH": f"{HERE}{os.pathsep}",
+    }  # a trailing separator is an empty element: the cwd
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("ok")],
+        refs=["fake_modules:S_ok"],
+        state_home=where.home,
+        env=env,
+    )
+
+    assert not ran.exists()
+    assert result.status == "ran" and result.modules[0]["status"] == "success"
 
 
 def test_the_worker_deadline_also_ends_a_module_s_child_process(where):

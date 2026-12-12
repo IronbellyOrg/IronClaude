@@ -7,7 +7,7 @@ worker as a child in its own process group with the lock descriptor passed throu
 until the group is gone. A tick that finds the lock held returns ``skipped_overlap`` and reads
 nothing.
 
-The worker (``main``, run as ``python -m superclaude.cli.engine.worker``) runs every due module in
+The worker (``main``, started by a small ``python -c`` boot that first drops the cwd from ``sys.path``) runs every due module in
 process through gather, ingest, process and output. It writes ``state.json`` with status ``running``
 before module work and the final status after output, enforces its own monotonic deadline (it ends
 its process group, so a killed controller cannot leave it or a module's child unbounded), and
@@ -55,6 +55,14 @@ KILL_GRACE_S = (
 )
 WORKER_ENTRY = "superclaude.cli.engine.worker"
 _TOKEN_OK = "abcdefghijklmnopqrstuvwxyz0123456789_"
+# The worker runs with cwd = the scanned checkout. ``python -m`` (or an empty PYTHONPATH element) would put
+# that checkout first on sys.path, so a ``superclaude/`` or ``signal.py`` in it would run as the developer
+# before any engine code loads. The boot drops every entry that is the cwd, then imports ``main``.
+_WORKER_BOOT = (
+    "import os, sys; c = os.path.realpath(os.getcwd()); "
+    "sys.path[:] = [p for p in sys.path if os.path.realpath(p) != c]; "
+    "from superclaude.cli.engine.worker import main; sys.exit(main())"
+)
 
 
 @dataclass(frozen=True)
@@ -252,8 +260,8 @@ def worker_argv(
     state_home: str | os.PathLike | None = None,
     refs: list[str] | None = None,
 ) -> list[str]:
-    """The command line of the worker: ``python -m superclaude.cli.engine.worker ...``."""
-    argv = [sys.executable, "-m", WORKER_ENTRY, "--root", str(root)]
+    """The command line of the worker: ``python -c <boot> ...``; ``_WORKER_BOOT`` runs ``main``."""
+    argv = [sys.executable, "-c", _WORKER_BOOT, "--root", str(root)]
     argv += ["--deadline-s", str(deadline_s)]
     if state_home is not None:
         argv += ["--state-home", str(state_home)]
