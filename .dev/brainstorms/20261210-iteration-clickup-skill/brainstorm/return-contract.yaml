@@ -1,0 +1,22 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/seed-brief.md
+merged_output_path: .dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/nested/adversarial-1/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:brainstorm --unattended --output .dev/brainstorms/20261210-iteration-clickup-skill/brainstorm --depth standard --proposals 3 --no-research --codebase --handoff none"
+report_path: .dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/merged-requirements.md
+artifacts: [.dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/nested/adversarial-1/return-contract.yaml, .dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/enrichment/codebase-context.md]
+reason: "adversarial worker status partial: one HIGH invariant cleared by recorded amendment"
+agent_spec: "opus:architect,sonnet:analyzer,haiku:backend"

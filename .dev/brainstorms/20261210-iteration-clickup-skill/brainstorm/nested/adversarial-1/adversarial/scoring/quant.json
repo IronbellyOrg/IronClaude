@@ -1,0 +1,68 @@
+{
+ "A": {
+  "RC": 1.0,
+  "IC": 0.984375,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant": 0.9960937500000001,
+  "rc_missing": [],
+  "contradictions": [
+   "X-008 stale reading of the planning design",
+   "X-010 nested call paragraph matches neither current line",
+   "X-011 22 carried versus 6 in stories.json",
+   "X-012 imports one cross-skill file and refuses another"
+  ],
+  "claims": 256,
+  "concrete": 142,
+  "vague": 0,
+  "refs": 12,
+  "resolved": 12,
+  "sections": 15,
+  "bytes": 89371
+ },
+ "B": {
+  "RC": 0.9302325581395349,
+  "IC": 0.9872881355932204,
+  "SR": 1.0,
+  "DC": 1.0,
+  "SC": 1.0,
+  "quant": 0.9758918013401656,
+  "rc_missing": [
+   "decision: push needs the owner's explicit approval",
+   "constraint: planning skill writes nothing to ClickUp",
+   "constraint: installed paths not src/superclaude"
+  ],
+  "contradictions": [
+   "X-004 reviews only tracked stories, against the brief",
+   "X-007 429 retry rule inconsistent inside the variant",
+   "X-008 stale reading of the planning design"
+  ],
+  "claims": 236,
+  "concrete": 95,
+  "vague": 0,
+  "refs": 13,
+  "resolved": 13,
+  "sections": 15,
+  "bytes": 87097
+ },
+ "C": {
+  "RC": 0.9767441860465116,
+  "IC": 1.0,
+  "SR": 0.96,
+  "DC": 1.0,
+  "SC": 0.9333333333333333,
+  "quant": 0.9770232558139534,
+  "rc_missing": [
+   "constraint: planning skill writes nothing to ClickUp"
+  ],
+  "contradictions": [],
+  "claims": 197,
+  "concrete": 24,
+  "vague": 1,
+  "refs": 4,
+  "resolved": 4,
+  "sections": 14,
+  "bytes": 67796
+ }
+}

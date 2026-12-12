@@ -1,0 +1,11 @@
+{
+  "id": "list0001",
+  "name": "Example list",
+  "folder": {"id": "folder0001", "name": "Example folder"},
+  "space": {"id": "space0001"},
+  "statuses": [
+    {"id": "status0001", "status": "to do", "type": "open", "orderindex": 0},
+    {"id": "status0002", "status": "in progress", "type": "custom", "orderindex": 1},
+    {"id": "status0003", "status": "complete", "type": "closed", "orderindex": 2}
+  ]
+}

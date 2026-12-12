@@ -1,0 +1,72 @@
+{
+  "schema": "iteration-clickup-fixtures/1",
+  "note": "Every id, name, e-mail and url in these files is made up. A fixture's shape is verified only when its source is a file of this repository or the work report script; a shape from reference documentation stays UNVERIFIED until the live read probe records it.",
+  "fixtures": [
+    {
+      "file": "user.json",
+      "call": "GET /user",
+      "shape": "verified",
+      "source": "tests/skills/test_clickup_claim.py:47-60 (the authorized-user answer, made-up values)"
+    },
+    {
+      "file": "team.json",
+      "call": "GET /team",
+      "shape": "verified",
+      "source": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:118-124 (teams[].members[].user)"
+    },
+    {
+      "file": "tasks-page-flag.json",
+      "call": "GET /team/{team_id}/task",
+      "shape": "verified",
+      "source": "tests/skills/test_clickup_claim.py:62-78 (task fields) and installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:127-136 (the last_page flag) and :100-101 (status.type, date_closed)"
+    },
+    {
+      "file": "tasks-page-last.json",
+      "call": "GET /team/{team_id}/task",
+      "shape": "verified",
+      "source": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:127-136 (last_page true) and :230-262 (parent, top_level_parent)"
+    },
+    {
+      "file": "comments-page-25.json",
+      "call": "GET /task/{task_id}/comment",
+      "shape": "verified",
+      "source": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:139-151 (newest first, 25 per page)"
+    },
+    {
+      "file": "comments-page-short.json",
+      "call": "GET /task/{task_id}/comment",
+      "shape": "verified",
+      "source": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:139-151 (a page of fewer than 25)"
+    },
+    {
+      "file": "list.json",
+      "call": "GET /list/{list_id}",
+      "shape": "UNVERIFIED",
+      "source": "reference documentation read on 11 December 2026, shape UNVERIFIED until C-0 records it live"
+    },
+    {
+      "file": "task-with-subtasks.json",
+      "call": "GET /task/{task_id}",
+      "shape": "UNVERIFIED",
+      "source": "reference documentation read on 11 December 2026, shape UNVERIFIED until C-0 records it live"
+    },
+    {
+      "file": "error-404.json",
+      "call": "any call, 404",
+      "shape": "UNVERIFIED",
+      "source": "made up for the 404 answer table of design section 14; the real body is UNVERIFIED until C-0 records it live"
+    },
+    {
+      "file": "error-401.json",
+      "call": "any call, 401",
+      "shape": "UNVERIFIED",
+      "source": "made up for the 401 answer table of design section 14; the real body is UNVERIFIED until C-0 records it live"
+    },
+    {
+      "file": "error-task-not-found.json",
+      "call": "GET /task/{task_id}, task not found",
+      "shape": "UNVERIFIED",
+      "source": "made up for the task-not-found answer of design section 14; the real body is UNVERIFIED until C-0 records it live"
+    }
+  ]
+}

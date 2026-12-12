@@ -1,0 +1,3 @@
+1f83803df017cd847185ab2fa099dc39f0f8b453
+A1 r1-1 N1.1 note .dev/brainstorms/20261210-iteration-clickup-skill/result-build-c0.md:38-39 ac=T9.AC3 n,n,n,n three of the four remaining full-suite failures are called unrelated on the evidence of their failure reason only; they were not run on the start commit and the full suite was not repeated after the fix (the result says so for the repeat)
+A1 r1-1 N1.2 note .dev/brainstorms/20261210-iteration-clickup-skill/result-build-c0.md:11 ac=T9.AC1 n,n,n,n the pull request link line is prose, not a pending marker; the task says the link is filled after the pull request step

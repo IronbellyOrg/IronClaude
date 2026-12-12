@@ -1,0 +1,175 @@
+{
+  "schema": "iteration-clickup-api-surface/1",
+  "about": "One row per ClickUp call the skill may make. A new call is one Client method plus one row here. A row or fact is verified only when its evidence names a file and line, an installed script, a recorded fixture or an outside file read on a stated day; everything else is UNVERIFIED until the live read probe records it. `verbs` lists the verbs of design section 14 that use the call.",
+  "evidence_forms": [
+    "<repo path>:<line> or <repo path>:<line>-<line>",
+    "installed:<path>:<line> or installed:<path>:<line>-<line>",
+    "fixture:<file name under tests/skills/iteration_clickup/fixtures/recorded/>",
+    "external:<path>:<line>-<line> read <YYYY-MM-DD>"
+  ],
+  "rows": [
+    {
+      "id": "get_user",
+      "method": "GET",
+      "path": "/user",
+      "keys": [],
+      "write": false,
+      "status": "verified",
+      "evidence": "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py:176",
+      "verbs": ["intake", "probe"],
+      "facts": [
+        {
+          "name": "answer_carries_user_id",
+          "status": "verified",
+          "evidence": "fixture:user.json"
+        }
+      ]
+    },
+    {
+      "id": "get_members",
+      "method": "GET",
+      "path": "/team",
+      "keys": [],
+      "write": false,
+      "status": "verified",
+      "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:118-124",
+      "note": "Read from the installed copy of the work report skill's script (its source lives in the IronFlow repository); its header records the shapes as verified live on 2026-10-30. Each workspace in the answer lists its members.",
+      "verbs": ["intake"]
+    },
+    {
+      "id": "get_list",
+      "method": "GET",
+      "path": "/list/{list_id}",
+      "keys": [],
+      "write": false,
+      "status": "UNVERIFIED",
+      "evidence": "",
+      "note": "The list's statuses and their type: shape from reference documentation read on 2026-12-11, not yet recorded live.",
+      "verbs": ["intake", "probe"]
+    },
+    {
+      "id": "list_tasks",
+      "method": "GET",
+      "path": "/team/{team_id}/task",
+      "keys": [
+        "page",
+        "subtasks",
+        "include_markdown_description",
+        "include_closed",
+        "list_ids[]"
+      ],
+      "write": false,
+      "status": "verified",
+      "evidence": "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py:185-190",
+      "note": "include_closed and the last_page flag are verified from the installed work report script (facts below).",
+      "verbs": ["read", "apply", "finish", "status"],
+      "facts": [
+        {
+          "name": "include_closed",
+          "status": "verified",
+          "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:301-304"
+        },
+        {
+          "name": "last_page_flag",
+          "status": "verified",
+          "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:127-136"
+        },
+        {
+          "name": "task_fields_creator_status_type_date_closed",
+          "status": "verified",
+          "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:100-101"
+        },
+        {
+          "name": "task_fields_parent_top_level_parent",
+          "status": "verified",
+          "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:230-262"
+        }
+      ]
+    },
+    {
+      "id": "get_task",
+      "method": "GET",
+      "path": "/task/{task_id}",
+      "keys": ["include_subtasks", "include_markdown_description"],
+      "write": false,
+      "status": "UNVERIFIED",
+      "evidence": "",
+      "note": "Both query keys come from reference documentation read on 2026-12-11, not yet recorded live.",
+      "verbs": ["read", "apply", "probe", "status"],
+      "facts": [
+        {
+          "name": "include_subtasks_lists_closed_and_archived_subtasks",
+          "status": "UNVERIFIED",
+          "evidence": "",
+          "verbs": ["probe"]
+        }
+      ]
+    },
+    {
+      "id": "create_task",
+      "method": "POST",
+      "path": "/list/{list_id}/task",
+      "keys": [
+        "name",
+        "markdown_description",
+        "status",
+        "priority",
+        "tags",
+        "due_date",
+        "assignees",
+        "custom_fields",
+        "parent"
+      ],
+      "write": true,
+      "status": "verified",
+      "evidence": "external:/tmp/it4-clickup-push.py:17-24 read 2026-12-11",
+      "note": "A throwaway script outside the repository and outside any install; the answer carries id, url and name. Evidence for this create only, never for any other write.",
+      "verbs": ["apply", "probe"]
+    },
+    {
+      "id": "update_task",
+      "method": "PUT",
+      "path": "/task/{task_id}",
+      "keys": [
+        "assignees.add",
+        "assignees.rem",
+        "status",
+        "name",
+        "markdown_description"
+      ],
+      "write": true,
+      "status": "verified",
+      "evidence": "src/superclaude/skills/sc-issue-protocol/scripts/clickup_claim.py:236",
+      "note": "Verified only for assignees.add; the other keys are UNVERIFIED facts below.",
+      "verbs": ["apply", "probe"],
+      "facts": [
+        {"name": "status_change", "status": "UNVERIFIED", "evidence": ""},
+        {"name": "assignees_rem", "status": "UNVERIFIED", "evidence": ""},
+        {"name": "name", "status": "UNVERIFIED", "evidence": ""},
+        {"name": "markdown_description", "status": "UNVERIFIED", "evidence": ""}
+      ]
+    },
+    {
+      "id": "get_comments",
+      "method": "GET",
+      "path": "/task/{task_id}/comment",
+      "keys": ["start", "start_id"],
+      "write": false,
+      "status": "verified",
+      "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:139-151",
+      "note": "Newest first, 25 per page, paged with start and start_id; from the installed copy of the work report skill's script.",
+      "verbs": ["apply"]
+    },
+    {
+      "id": "post_comment",
+      "method": "POST",
+      "path": "/task/{task_id}/comment",
+      "keys": ["comment_text"],
+      "write": true,
+      "status": "UNVERIFIED",
+      "evidence": "",
+      "note": "comment_text from reference documentation read on 2026-12-11, not yet recorded live.",
+      "verbs": ["apply", "probe"]
+    }
+  ]
+}
