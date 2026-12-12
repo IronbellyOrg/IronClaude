@@ -186,8 +186,17 @@ def test_plugin_counts_ignore_readme_and_pycache(plugin_copy: Path):
 # The helper regex plus the two `gh` verbs the release-testing scripts use.
 _GH_CMD = re.compile(_BASE_GH_CMD.pattern.replace("workflow)", "workflow|issue|label)"))
 # `gh api user` (the whole token `user`, not `user/emails` or `.user`) reads the
-# caller's own account and has no repository to misroute.
-_GH_API_USER = re.compile(r"\bgh\s+api\s+(?:\S+\s+)*?[\"']?user[\"']?(?=\s|$|[);|])")
+# caller's own account and has no repository to misroute. Only the options `gh api
+# --help` lists are skipped (a value flag takes its value, so `--jq user` is not the
+# endpoint); the first token left over must be exactly `user`.
+_GH_API_VALUE_FLAG = (
+    r"(?:-X|--method|-H|--header|-f|--raw-field|-F|--field|-q|--jq|-t|--template"
+    r"|--hostname|--input|--cache|-p|--preview)(?:\s+|=)\S+\s+"
+)
+_GH_API_BOOL_FLAG = r"(?:-i|--include|--paginate|--silent|--slurp|--verbose|--allow-escape-sequences)\s+"
+_GH_API_USER = re.compile(
+    rf"\bgh\s+api\s+(?:{_GH_API_VALUE_FLAG}|{_GH_API_BOOL_FLAG})*[\"']?user[\"']?(?=\s|$|[);|])"
+)
 
 
 def _repo_scoped(line: str) -> bool:
@@ -278,6 +287,9 @@ def test_a6_baseline_lists_only_existing_files_and_lines():
         ("gh api user", True),
         ("gh api user -q .login </dev/null", True),
         ("gh api --jq .login user", True),
+        ("gh api --paginate -X GET user", True),
+        ("gh api --jq user orgs/o/members", False),
+        ("gh api --jq=user orgs/o/members", False),
         ("gh issue list --state open", False),
         ("gh issue create --title t --body b", False),
         ("gh label list", False),

@@ -95,9 +95,21 @@ No `.dev/troubleshoot/` report folder is created.
 
 reuse: docs/testing/v5.0.0/user/D06-plan-implement-review-cap.md Step 5 (Do blocks; needs Step 3; answer `no` to the offer)
 
+Because the G02 run can leave an empty `.dev/tasks/to-do` folder in `/tmp/d06/proj`, compare the number of packages instead of testing for the folder. Before starting the session, record:
+
+```bash
+cd /tmp/d06/proj && echo "before=$(ls .dev/tasks/to-do 2>/dev/null | wc -l)"
+```
+
+After the session answered `no`, record again:
+
+```bash
+cd /tmp/d06/proj && echo "after=$(ls .dev/tasks/to-do 2>/dev/null | wc -l)"; ls .dev/tasks/to-do 2>/dev/null
+```
+
 **Expected result:** a report `.dev/troubleshoot/<slug>-<timestamp>/REPORT.md` that finds the missing `from pathlib import Path`, then an offer that starts `Tier 3 remediation chain is available for this fix.` and ends `Proceed with sc:workflow?  [yes / no]`.
 
-Details for this release: the offer lists four steps (build a phased package via `/sc:workflow`, show the pre-review result, stop and show the literal `/sc:implement <pkg>/<id>.md` command, then `/sc:reflect --mode post`). The first line no longer carries `Route: plan`, and there is no `task-builder` and no `Route: mdtm` offer (the 5.0.0 Step 6 is dropped). After `no` the session prints a `Tier 3 declined` line that ends with the report path; `ls .dev/tasks/to-do` fails because no package was built, and `git status -- src tests` prints nothing. If the report status is `partial` there is no offer: write that as inconclusive and repeat with `--scope src/calc/report.py`.
+Details for this release: the offer lists four steps (build a phased package via `/sc:workflow`, show the pre-review result, stop and show the literal `/sc:implement <pkg>/<id>.md` command, then `/sc:reflect --mode post`). The first line no longer carries `Route: plan`, and there is no `task-builder` and no `Route: mdtm` offer (the 5.0.0 Step 6 is dropped). After `no` the session prints a `Tier 3 declined` line that ends with the report path; `after` equals `before` and the listing shows no new `TASK-WF-*` folder (no package was built; the `to-do` folder itself may exist and be empty after G02, so a missing folder is not required), and `git status -- src tests` prints nothing. If the report status is `partial` there is no offer: write that as inconclusive and repeat with `--scope src/calc/report.py`.
 
 **Result:** (the runner fills this in)
 

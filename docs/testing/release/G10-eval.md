@@ -124,7 +124,7 @@ Then use the session of the entry `cmd: validate-tests`: the skill is tested thr
 Spawn the eval-docs-loader agent (Agent tool, subagent_type "eval-docs-loader") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/eval-docs-loader.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/eval-docs-loader.md`.
 
 **Expected result:** the agent starts and answers READY, naming only tools of its own list (Read, Grep, Glob and the two code-search tools); no file is written.
 
@@ -140,7 +140,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the eval-run-reporter agent (Agent tool, subagent_type "eval-run-reporter") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/eval-run-reporter.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/eval-run-reporter.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob, Bash`; it runs no command.
 
@@ -156,7 +156,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the eval-suite-author agent (Agent tool, subagent_type "eval-suite-author") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/eval-suite-author.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/eval-suite-author.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob, Write, Edit, Bash`; it writes no suite.
 

@@ -130,7 +130,7 @@ Then use the session of the entry `cmd: cleanup-audit`: the skill is tested thro
 Spawn the audit-analyzer agent (Agent tool, subagent_type "audit-analyzer") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/audit-analyzer.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/audit-analyzer.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`.
 
@@ -146,7 +146,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the audit-comparator agent (Agent tool, subagent_type "audit-comparator") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/audit-comparator.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/audit-comparator.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`.
 
@@ -162,7 +162,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the audit-consolidator agent (Agent tool, subagent_type "audit-consolidator") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/audit-consolidator.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/audit-consolidator.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob, Write`; it writes no file.
 
@@ -178,7 +178,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the audit-scanner agent (Agent tool, subagent_type "audit-scanner") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/audit-scanner.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/audit-scanner.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`.
 
@@ -194,7 +194,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the audit-validator agent (Agent tool, subagent_type "audit-validator") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/audit-validator.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/audit-validator.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`.
 

@@ -70,14 +70,14 @@ leaves=$(superclaude estimate --help | sed -n '/^Commands:/,$p' | sed 1d | awk '
 echo "leaves=$(echo "$leaves" | wc -l)"
 for c in $leaves; do superclaude estimate "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
 echo "help exit=$fail"
-(cd "$T/work" && env HOME="$T/home" PATH="$PATH" superclaude estimate collect --root "$T/est" 2>&1 | tail -1); echo "collect exit=${PIPESTATUS[0]}"
-find "$T/est" -type f -not -path "$T/est/shadow/*" | wc -l
+(cd "$T/work" && env -i HOME="$T/home" PATH="$PATH" superclaude estimate collect --root "$T/est" 2>&1 | tail -1); echo "collect exit=${PIPESTATUS[0]}"
+find "$T/est" -type f -not -path "$T/est/shadow/*" 2>/dev/null | wc -l
 find "$T/home" -type f -not -path "$T/home/.cache/*" -not -path "$T/home/.local/state/gh/*" | wc -l
 ```
 
-**Expected result:** no `FAIL` line and `help exit=0` (7 leaves on 12 Dec); the `collect` line reads `collected <n> new, <n> unchanged, <n> kept, <n> skipped` with `collect exit=0`; the last two lines are `0` and `0`.
+**Expected result:** no `FAIL` line and `help exit=0` (7 leaves on 12 Dec); the `collect` line reads `collected 0 new, 0 unchanged, 0 kept, 1 skipped` (`$T/work` is not a git checkout, so nothing is read) with `collect exit=0`; the last two lines are `0` and `0`.
 
-`collect` is the one leaf that only reads local files: it copies the claim shadow records it finds into `$T/est/shadow/` and never overwrites. The other leaves (`acquire`, `survey` read GitHub; `build-dataset`, `build-table`, `table`, `rebuild` write the evidence tables) are checked by `--help` only. A `gh auth login` text inside the `collect` output is expected in a throwaway HOME (it means the merged paths were not read) and is not a failure. A traceback is a FAIL: note that `superclaude estimate table <missing folder>` printed a traceback on 12 Dec (it needs `policy.json`), which this entry does not call and which is a separate finding if it still happens.
+`collect` is run with `env -i`, so it has no GitHub credentials. It reads Orca's worktree list (`orca worktree list --json`; an `orca unavailable` line before the result is expected in a throwaway HOME) and the checkouts it finds, and it makes read-only GitHub GET calls only when credentials are present, which they are not here. It copies the claim shadow records it finds into `$T/est/shadow/` and never overwrites. The other leaves (`acquire`, `survey` read GitHub; `build-dataset`, `build-table`, `table`, `rebuild` write the evidence tables) are checked by `--help` only. A `gh auth login` text inside the `collect` output is expected in a throwaway HOME (it means the merged paths were not read) and is not a failure. A traceback is a FAIL: note that `superclaude estimate table <missing folder>` printed a traceback on 12 Dec (it needs `policy.json`), which this entry does not call and which is a separate finding if it still happens.
 
 **Result:** (the runner fills this in)
 
@@ -125,7 +125,7 @@ Then use the session of the entry `cmd: issue` above: the skill is tested throug
 Spawn the issue-estimator agent (Agent tool, subagent_type "issue-estimator") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-estimator.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-estimator.md`.
 
 **Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write`); no file is written.
 
@@ -141,7 +141,7 @@ An agent pinned to a model the session cannot serve (the `model:` line shows `cl
 Spawn the issue-judge-t1 agent (Agent tool, subagent_type "issue-judge-t1") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-judge-t1.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-judge-t1.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`: it has no shell and no Write tool, because it reads issue text written by other people.
 
@@ -157,7 +157,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the issue-judge-t2 agent (Agent tool, subagent_type "issue-judge-t2") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-judge-t2.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-judge-t2.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
 
@@ -173,7 +173,7 @@ A model the session cannot serve (`claude-gw-tier2`) is a finding, not a skip.
 Spawn the issue-judge-t3 agent (Agent tool, subagent_type "issue-judge-t3") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-judge-t3.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-judge-t3.md`.
 
 **Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
 
@@ -189,7 +189,7 @@ A model the session cannot serve (`claude-gw-tier2b`) is a finding, not a skip.
 Spawn the issue-worker-t1 agent (Agent tool, subagent_type "issue-worker-t1") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-worker-t1.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-worker-t1.md`.
 
 **Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
 
@@ -205,7 +205,7 @@ A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
 Spawn the issue-worker-t2 agent (Agent tool, subagent_type "issue-worker-t2") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-worker-t2.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-worker-t2.md`.
 
 **Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
 
@@ -221,7 +221,7 @@ A model the session cannot serve (`claude-gw-tier2`) is a finding, not a skip.
 Spawn the issue-worker-t3 agent (Agent tool, subagent_type "issue-worker-t3") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
 ```
 
-Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-worker-t3.md`.
+Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/issue-worker-t3.md`.
 
 **Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
 

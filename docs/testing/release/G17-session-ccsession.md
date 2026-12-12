@@ -180,6 +180,8 @@ Never edit the real `/etc/aidev02/aienv.d/defaults.sh`; every rule lives under `
 
 reuse: docs/testing/v5.0.0/sysop/E02-ccsession-model-data-publishing.md Steps 3 to 7 (Do blocks)
 
+The Step 3 block of the guide starts with a bare `python3 - <<'EOF'`, which the installed block-bare-python hook refuses when it runs through a Bash tool call: run that block with `uv run --no-project python - <<'EOF'` instead (same heredoc body).
+
 **Expected result:** the outputs of the guide, except that the model data version is the one the install ships (read it from `Model data version:` in Step 3, never typed), not `2026-10-28.1`.
 
 - Step 3: the status block with `(bundled)`, `Last check:         never` and `Tier mode:          off (no T<N>_WINDOW in the workspace env)`.
@@ -218,6 +220,8 @@ Run every command through the guide's `c8` helper, which sets `HOME=/tmp/d08/c-h
 
 reuse: docs/testing/v5.0.0/user/D08-ccsession.md Steps 8 to 12 and Step 17 (Do blocks)
 
+Before D08 Step 17, write down Orca's current Claude command (Settings > Agents > Claude > Command). Step 17 sets it to `/tmp/d08/bin/ccsession-orca-c8`; after the test, set it back to the value you wrote down, before removing `/tmp/d08` or stopping the shim, and write in the Result which value you restored.
+
 **Expected result:** a person does the typing, closes a terminal tab and, with Orca, opens Orca's Claude command, then pastes the output into the Result; every line below holds.
 
 - Summary: `--ask` prints only the chosen name, the shim survives its tab, and `ccsession-orca` asks only when Claude starts with no task, no name and no resume.
@@ -225,9 +229,9 @@ reuse: docs/testing/v5.0.0/user/D08-ccsession.md Steps 8 to 12 and Step 17 (Do b
 - Step 8: the eight `--ask` runs of the guide give `picked one`, an empty line, the `*` list, `gives up after 3s`, `^C` with `exit=130`, `exit=1` for Ctrl+D and for no terminal, and `exit=3` for two pasted lines.
 - Step 9: the Orca-tab title starts with `my work` and ends with `Claude Code`, with `TITLE_OFF=1`; an untagged launch shows just `Claude Code`; a launch inside Claude Code (`CLAUDECODE=1`) sets no title.
 - Step 10: after closing the second tab, `P=<one pid>` with `PPID 1` and `SID` equal to `PID`, a health answer with `"service": "ccsession-gateway-alias-proxy"`, and the next launch prints `Shim already running on 127.0.0.1:4890 (reusing)`.
-- Steps 11 and 12: the `ccsession-orca` cases of the guide (automatic name, resume, untagged print mode, `CCSESSION_NAME`) and the tier-mode help; with the 5.0.0 tier fixture the tier list is stale: use the block of Step 23 above, which includes `tier2b`.
+- Steps 11 and 12: the `ccsession-orca` cases of the guide (automatic name, resume, untagged print mode, `CCSESSION_NAME`) and the tier-mode help. Run D08 Step 12 with its `for t in 0:2 1a:2 1b:3 2:6 3:6 4:1` loop replaced by the `jq` block of Step 23 above, changed to write `/tmp/d08/defaults.sh` and to name the slots `d08-t$n-m$k` instead of `e01-t$n-m$k`; keep the guide's `sed` line that patches `T1aModel01` (to `claude-opus-5-5`, window `1000000`) and the rest of the step as it is. The stale 5.0.0 loop leaves `T2bModel01` unset and the help check stops with `T2bModel01 is not set (needed by tier2b)`. The Step 12 expected text then reads: the help ends with `Tiers in this workspace (* = default):` and seven entries, `ccsession --tier tier0`, `tier1a`, `tier1b`, `tier2`, `tier2b`, `tier3`, `tier4`, each followed by `Tier <n>, 400000 token window: <its models>`; `tier1a` lists `claude-opus-5-5, d08-t1a-m2`, `tier2b` lists `d08-t2b-m1` to `d08-t2b-m4`, and only `tier2` carries the `*`; the `Tier mode:` line ends `tiers: tier0, tier1a, tier1b, tier2, tier2b, tier3, tier4`. The `--tier 1A`, `--model claude-opus-5-5` and `--tier 9` results are as in the guide.
 - Step 17: only with Orca; `ccsession-orca` as Orca's Claude command names the tab `<name>` followed by `Claude Code` and an Enter at the question gives an automatic name; Ctrl+C starts no Claude. SKIP with the reason without Orca.
 
-Stop the leftover test shim by its `/tmp/d08/home/...` path only. The row stays `MISSING` until the person pastes the evidence.
+First restore Orca's Claude command (see above), then stop the leftover test shim by its `/tmp/d08/home/...` path only. The row stays `MISSING` until the person pastes the evidence and the restored command.
 
 **Result:** (the runner fills this in)

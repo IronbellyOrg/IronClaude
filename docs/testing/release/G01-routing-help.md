@@ -12,15 +12,27 @@ Not run here: the window scans of RB12 and RB16 of the 5.0.0 runbook (they need 
 
 ### Tier A - read-only checks of the installed candidate
 
-#### Step 1 - core files, routing guide, issue templates and retired items (from D05 Steps 1 to 4)
+#### Step 1 - core files, routing guide, issue templates and retired items (from D05 Steps 1 to 3, plus a new-user check)
 
 **Do:**
 
-reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Steps 1 to 4 (Do blocks)
+reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Steps 1 to 3 (Do blocks)
+
+D05 Step 4 only reads a recorded 5.0.0 transcript, so it is not reused. Instead, in the throwaway HOME where the candidate was installed (its `~/.claude` holds only what that install put there), run:
+
+```bash
+ls ~/.claude/*.md | xargs -n1 basename | tr '\n' ' '; echo
+ls ~/.claude/*.md | wc -l
+find ~/.claude/commands/sc -maxdepth 1 -name '*.md' | wc -l
+superclaude install --list | grep -E '^(Core|Commands):'
+ls ~/.claude/commands/sc/README.md ~/.claude/ORCHESTRATOR.md ~/.claude/COMMANDS.md ~/.claude/PERSONAS.md ~/.claude/MODES.md ~/.claude/FLAGS.md ~/.claude/MCP.md 2>&1 | grep -c 'No such file'
+```
 
 **Expected result:** `install --list` shows `Core: 15 available`, the routing guide has the `level-table:v1` markers, and the retired-item count line prints `0`.
 
 Details for this release: the core block lists 15 files, alphabetically, ending with `WORKER-CONTRACT.md` and including `ISSUE-BACKLOG.md`, `ISSUE-FULL.md`, `ISSUE-HANDOFF.md`, `ISSUE-STANDARD.md` and `ISSUE-TIERS.md`. The `Commands:` line count equals the number of `.md` files in `~/.claude/commands/sc` (README.md excluded). The `grep -n 'level-table'` of Step 2 prints a start line and an end line. `ISSUE-HANDOFF.md` has the headings `## What was tried`, `## Relevant files and links`, `## Done when`, `## Who it is for`, and `ISSUE-BACKLOG.md` ends with `## Pick-up note` instead. Every command file has a `description:` line, so no `no description:` line prints. `~/.claude/skills/ccsession-tag/SKILL.md` still says `user-invocable: false`. Any `grep` that counts matches for a retired name prints 0.
+
+The new-user block prints the 15 core file names, then `15`, then a command count `<n>` equal to the number of command files the candidate ships (the live count, not a fixed number; `<n>` is the installed folder count), then `Core: 15 available, 15 installed` and `Commands: <n> available, <n> installed` with the same `<n>`, then `7` (README.md in `commands/sc` and the six retired core files are all absent). A `README.md` in `commands/sc` or a core count other than 15 is a FAIL.
 
 **Result:** (the runner fills this in)
 
