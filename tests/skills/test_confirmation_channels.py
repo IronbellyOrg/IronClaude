@@ -89,6 +89,9 @@ FREEZE_RELAY = (
     "relay record refused:",
     "never supplies it",
     "a relay alone is never a reason to ask for a second confirmation",
+    # owner ruling 2026-12-12: a person-written Ruling that fails (2) to (4) keeps its
+    # own-session route
+    "in their own session when a Ruling the person wrote fails condition (2), (3) or (4)",
     UNATTENDED,
 )
 MIN_COUNT = {'"Ruling relayed"': 2, "relay record refused:": 2}
