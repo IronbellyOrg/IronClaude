@@ -358,7 +358,40 @@ def _worker_env(
             del out["ORCA_CLI_COMMAND"]
         else:
             out["ORCA_CLI_COMMAND"] = orca
+    _clean_loader_vars(out, root)
     return out
+
+
+# The dynamic loader reads these before any Python code runs, so a relative entry would load a library
+# from the checkout (the worker's cwd). Directory lists split at the path separator; library lists also
+# at blanks, and a library given as a bare name is searched in the loader's own directories.
+_LOADER_DIR_VARS = (
+    "LD_LIBRARY_PATH",
+    "DYLD_LIBRARY_PATH",
+    "DYLD_FALLBACK_LIBRARY_PATH",
+    "DYLD_FRAMEWORK_PATH",
+    "DYLD_FALLBACK_FRAMEWORK_PATH",
+)
+_LOADER_LIB_VARS = ("LD_PRELOAD", "LD_AUDIT", "DYLD_INSERT_LIBRARIES")
+
+
+def _clean_loader_vars(out: dict[str, str], root: str | os.PathLike | None) -> None:
+    """Make the loader variables of ``out`` absolute against the controller's cwd and drop what is in ``root``.
+
+    A variable left with no entry is removed.
+    """
+    for name in _LOADER_DIR_VARS:
+        if name in out:
+            out[name] = _absolute_entries(out[name], outside=root)
+    for name in _LOADER_LIB_VARS:
+        if name in out:
+            tokens = out[name].replace(os.pathsep, " ").split()
+            paths = [os.path.abspath(t) if os.sep in t else t for t in tokens]
+            kept = [p for p in paths if os.sep not in p or not _inside(p, root)]
+            out[name] = os.pathsep.join(kept)
+    for name in _LOADER_DIR_VARS + _LOADER_LIB_VARS:
+        if name in out and not out[name]:
+            del out[name]
 
 
 def _user_site(root: str | os.PathLike | None = None) -> str:

@@ -487,6 +487,46 @@ def test_a_relative_orca_cli_command_is_resolved_against_the_controllers_cwd(
     assert seen["orca"] == str(mine / "orca")
 
 
+def test_a_relative_loader_variable_cannot_reach_into_the_checkout(
+    where, tmp_path, monkeypatch
+):
+    # the dynamic loader reads these before any Python code runs, with the checkout as cwd
+    seen = tools_seen(
+        where,
+        tmp_path,
+        monkeypatch,
+        LD_LIBRARY_PATH=f"lib{os.pathsep}/opt/lib",
+        LD_PRELOAD="./libpwn.so",
+    )
+
+    assert seen["ld_library_path"] == f"{tmp_path / 'lib'}{os.pathsep}/opt/lib"
+    assert seen["ld_preload"] == str(tmp_path / "libpwn.so")  # not the checkout's
+
+
+def test_worker_env_cleans_the_loader_variables(monkeypatch, tmp_path):
+    root, sep = tmp_path / "root", os.pathsep
+    (root / "lib").mkdir(parents=True)
+    monkeypatch.chdir(root)  # the controller runs from inside the checkout
+
+    out = worker._worker_env(
+        {
+            "LD_LIBRARY_PATH": f"lib{sep}{sep}/opt/lib{sep}{root}/lib",  # relative, empty, ok, absolute inside
+            "LD_PRELOAD": f"libc_ok.so ./pwn.so{sep}/opt/ok.so {root}/lib/x.so",
+            "LD_AUDIT": "./audit.so",
+            "DYLD_INSERT_LIBRARIES": "/usr/lib/x.dylib",
+            "DYLD_LIBRARY_PATH": ".",
+            "LD_DEBUG": "files",  # not a path: left alone
+        },
+        root,
+    )
+
+    assert out["LD_LIBRARY_PATH"] == "/opt/lib"
+    assert out["LD_PRELOAD"] == f"libc_ok.so{sep}/opt/ok.so"
+    assert "LD_AUDIT" not in out and "DYLD_LIBRARY_PATH" not in out
+    assert out["DYLD_INSERT_LIBRARIES"] == "/usr/lib/x.dylib"
+    assert out["LD_DEBUG"] == "files"
+
+
 def test_a_controller_run_from_inside_the_checkout_still_cannot_reach_into_it(
     where, tmp_path, monkeypatch
 ):

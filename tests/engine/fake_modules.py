@@ -74,7 +74,12 @@ class Fake:
         elif b == "tools":
             from superclaude.cli.engine.orca import orca_binary_path
 
-            seen = {"probe": shutil.which("probe"), "orca": orca_binary_path()}
+            seen = {
+                "probe": shutil.which("probe"),
+                "orca": orca_binary_path(),
+                "ld_library_path": os.environ.get("LD_LIBRARY_PATH"),
+                "ld_preload": os.environ.get("LD_PRELOAD"),
+            }
             (Path(ctx.state_dir) / "tools.json").write_text(json.dumps(seen))
         elif b == "where":
             seen = {"root": str(ctx.root), "cwd": os.getcwd()}
