@@ -391,12 +391,14 @@ def _clean_loader_vars(out: dict[str, str], root: str | os.PathLike | None) -> N
     # only after this check, so it is dropped before the path is resolved.
     for name in _LOADER_DIR_VARS:
         if name in out:
-            # glibc splits at ``;`` as well as ``:``, so both are separators here
-            entries = [e for e in re.split(r"[:;]", out[name]) if "$" not in e]
+            # glibc splits only LD_LIBRARY_PATH at ``;`` as well as ``:``; the others split at ``:`` alone
+            sep = r"[:;]" if name == "LD_LIBRARY_PATH" else ":"
+            entries = [e for e in re.split(sep, out[name]) if "$" not in e]
             out[name] = _absolute_entries(os.pathsep.join(entries), outside=root)
     for name in _LOADER_LIB_VARS:
         if name in out:
-            tokens = [t for t in re.split(r"[:;\s]+", out[name]) if t and "$" not in t]
+            # a ``;`` is part of a library path here, not a separator
+            tokens = [t for t in re.split(r"[:\s]+", out[name]) if t and "$" not in t]
             paths = [os.path.abspath(t) if os.sep in t else t for t in tokens]
             kept = [p for p in paths if os.sep not in p or not _inside(p, root)]
             out[name] = os.pathsep.join(kept)

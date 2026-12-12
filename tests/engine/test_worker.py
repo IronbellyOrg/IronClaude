@@ -546,21 +546,31 @@ def test_worker_env_drops_loader_entries_that_the_loader_expands_itself(
     assert "LD_AUDIT" not in out
 
 
-def test_worker_env_splits_loader_lists_at_a_semicolon_too(tmp_path):
+def test_worker_env_splits_ld_library_path_at_a_semicolon_too(tmp_path):
     # glibc splits LD_LIBRARY_PATH at ";" as well as ":"; the root entry must not hide behind a trusted one
     root = tmp_path / "root"
     root.mkdir()
 
-    out = worker._worker_env(
-        {
-            "LD_LIBRARY_PATH": f"/trusted/lib;{root}",
-            "LD_PRELOAD": f"/ok.so;{root}/x.so",
-        },
-        root,
-    )
+    out = worker._worker_env({"LD_LIBRARY_PATH": f"/trusted/lib;{root}"}, root)
 
     assert out["LD_LIBRARY_PATH"] == "/trusted/lib"
-    assert out["LD_PRELOAD"] == "/ok.so"
+
+
+def test_a_semicolon_is_part_of_the_path_in_every_other_loader_variable(tmp_path):
+    # only LD_LIBRARY_PATH treats ";" as a separator: a valid path that holds one stays a single entry
+    root = tmp_path / "root"
+    root.mkdir()
+    odd = {
+        "LD_PRELOAD": "/opt/a;b/x.so",
+        "LD_AUDIT": "/opt/a;b/audit.so",
+        "DYLD_INSERT_LIBRARIES": "/opt/a;b/y.dylib",
+        "LOCPATH": "/opt/a;b/loc",
+        "GCONV_PATH": "/opt/a;b/gconv",
+    }
+
+    out = worker._worker_env(dict(odd), root)
+
+    assert {k: out[k] for k in odd} == odd
 
 
 def test_worker_env_drops_node_options(tmp_path):
