@@ -1,0 +1,43 @@
+# A6 baseline: unscoped `gh` lines (row A6)
+
+Row A6 checks that every `gh` call in the shipped scripts, commands and skills names its repository, so that no call can default onto the public parent of the fork. The test `tests/skills/test_release_testing_baselines.py` scans for it and fails on a line that is not on the list below. It also fails on a listed line that is no longer an unscoped `gh` line, so the list shrinks as lines are fixed or moved.
+
+## The scan
+
+- Scope: every `.sh` and `.md` file under `src/superclaude/`. A `.sh` file is read as command lines (comment lines skipped, backslash continuations joined, the line number is the first physical line). A `.md` file is read only inside fenced code blocks. Prose is not scanned.
+- A line counts when it matches the helper `_GH_CMD` of `tests/pr_submit/test_static_grep.py`, extended with the verbs `issue` and `label`, and `_repo_scoped` of the same file is false for it. `_repo_scoped` is that file's helper, extended to accept `gh api user`.
+- A line is scoped when it has a `--repo` flag, is `gh repo view`, is a `gh api` call with a `repos/` path or `graphql`, or is a `gh api user` call.
+
+Most of the lines below are not calls. They are message strings that quote a command (`die "gh pr view failed"`), a regular expression, a trailing comment, or an example. Two are real unscoped calls: the `gh release create` example in `rules/core/changelog_maintenance.md` and the `gh api "users/$login"` read in `sc-closeout-protocol/scripts/settle.sh`. The scan cannot tell a message from a call, so all of them are listed here instead of being rewritten. When a script is edited and a line number moves, copy the new `path:line` from the failure message of the test into this list and drop the old one.
+
+## Unscoped lines
+
+One `path:line` per line, sorted by path and then by line number. The test reads every line of this file that is exactly `src/...:<number>`.
+
+```text
+src/superclaude/hooks/scripts/launch-level-guard.sh:72
+src/superclaude/hooks/scripts/launch-level-guard.sh:77
+src/superclaude/hooks/scripts/launch-level-guard.sh:84
+src/superclaude/hooks/scripts/launch-level-guard.sh:696
+src/superclaude/rules/core/changelog_maintenance.md:138
+src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
+src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:669
+src/superclaude/skills/sc-issue-protocol/refs/prepare.md:48
+src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh:72
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:177
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:335
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:340
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:664
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:766
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:799
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:802
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1153
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1156
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:331
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:332
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:347
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:348
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:465
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:468
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:558
+```

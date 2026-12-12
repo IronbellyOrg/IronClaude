@@ -1,0 +1,94 @@
+diff --git a/tests/cli/test_cli_registration.py b/tests/cli/test_cli_registration.py
+index 5f38326bb..e3e1065e0 100644
+--- a/tests/cli/test_cli_registration.py
++++ b/tests/cli/test_cli_registration.py
+@@ -20,28 +20,53 @@ The suite uses Click's :class:`CliRunner` so it can exercise the live
+ 
+ from __future__ import annotations
+ 
++import copy
++
++import click
+ import pytest
+ from click.testing import CliRunner
+ 
+ from superclaude.cli.main import main
+ 
+-# Pre-existing top-level commands as of the moment the `eval` group landed.
+-# The set is intentionally a frozen snapshot — adding or removing a top-level
+-# command should force a deliberate test update.
++# Every top-level command registered on `main` (19). The set is intentionally a
++# frozen snapshot: adding, removing or renaming a top-level command must force
++# a deliberate test update, so the roster test asserts equality, not a subset.
+ EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
+     {
++        "asks",
++        "contract",
+         "doctor",
++        "estimate",
+         "eval",
+         "init-lite",
+         "install",
+         "install-skill",
++        "issue-pipeline",
++        "issue-watch",
+         "mcp",
++        "observe",
+         "recommend",
++        "reflect",
++        "review",
++        "swarm",
++        "sweep",
+         "update",
+         "version",
+     }
+ )
+ 
++
++def _assert_top_level_roster(commands: dict[str, click.Command]) -> None:
++    """Assert `commands` equals the expected roster; name what is missing or extra."""
++    actual = frozenset(commands)
++    missing = EXPECTED_TOP_LEVEL_COMMANDS - actual
++    extra = actual - EXPECTED_TOP_LEVEL_COMMANDS
++    assert not missing and not extra, (
++        f"top-level command roster differs: missing {sorted(missing)}, "
++        f"extra (not listed in EXPECTED_TOP_LEVEL_COMMANDS) {sorted(extra)}"
++    )
++
++
+ # M1 subcommands that MUST appear under `superclaude eval` per FR-CLI2/3/4.
+ # Later milestones add `run` (FR-CLI1, M4); the M1 floor is asserted here.
+ EXPECTED_EVAL_SUBCOMMANDS_M1: frozenset[str] = frozenset({"describe", "doctor", "list"})
+@@ -86,6 +111,32 @@ def test_eval_group_registers_m1_subcommands_in_click() -> None:
+     assert not missing, f"missing eval subcommands: {sorted(missing)}"
+ 
+ 
++def test_top_level_commands_equal_expected_roster() -> None:
++    """`main.commands` holds exactly the listed commands: none missing, none extra."""
++    _assert_top_level_roster(main.commands)
++
++
++def test_roster_check_fails_on_unlisted_added_command() -> None:
++    """A command added to the group without being listed must fail the roster check.
++
++    Works on a copy of the group (with its own command dict), never on the real `main`.
++    """
++    clone = copy.copy(main)
++    clone.commands = dict(main.commands)
++    clone.add_command(click.Command("zz-unlisted"))
++    assert "zz-unlisted" not in main.commands
++    with pytest.raises(AssertionError, match=r"extra .*\['zz-unlisted'\]"):
++        _assert_top_level_roster(clone.commands)
++
++
++def test_roster_check_fails_on_removed_command() -> None:
++    """A listed command missing from the group must still fail, and be named."""
++    commands = dict(main.commands)
++    del commands["version"]
++    with pytest.raises(AssertionError, match=r"missing \['version'\]"):
++        _assert_top_level_roster(commands)
++
++
+ def test_pre_existing_command_help_still_invokable(runner: CliRunner) -> None:
+     """Smoke: pre-existing commands still print help with exit 0.
+ 
