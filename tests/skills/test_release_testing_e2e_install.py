@@ -458,7 +458,7 @@ esac
 
 
 @pytest.fixture
-def stub_bin(tmp_path: Path) -> tuple[Path, Path]:
+def stub_bin(tmp_path: Path, repo: Path) -> tuple[Path, Path]:
     flags = tmp_path / "flags"
     flags.mkdir()
     bin_dir = tmp_path / "stub-bin"
@@ -479,11 +479,11 @@ def stub_bin(tmp_path: Path) -> tuple[Path, Path]:
         bin_dir / "git",
         "#!/bin/sh\n"
         'if [ "$1" = ls-remote ]; then\n'
-        f'  echo "$* GH_TOKEN=${{GH_TOKEN-unset}} HOME=$HOME" >> "{lsremote}"\n'
+        f'  echo "$* GH_TOKEN=${{GH_TOKEN-unset}} HOME=$HOME NOSYSTEM=${{GIT_CONFIG_NOSYSTEM-unset}} CWD=$(pwd)" >> "{lsremote}"\n'
         f'  if [ -f "{flags}/unreachable" ]; then echo "fatal: could not read Username" >&2; exit 128; fi\n'
         f"  if [ -f \"{flags}/unpublished\" ]; then printf '%s\\trefs/heads/other\\n' "
         "0000000000000000000000000000000000000000; exit 0; fi\n"
-        f'  "{GIT}" rev-list --all | while read -r c; do printf \'%s\\trefs/heads/dev\\n\' "$c"; done\n'
+        f'  "{GIT}" -C "{repo}" rev-list --all | while read -r c; do printf \'%s\\trefs/heads/dev\\n\' "$c"; done\n'
         "  exit 0\n"
         "fi\n"
         f'exec "{GIT}" "$@"\n',
@@ -703,6 +703,12 @@ def test_a_reachable_origin_installs_from_the_git_url(repo, tmp_path, stub_bin):
         # the credential-free https URL, no token, and the scenario's empty HOME
         assert calls[0].startswith("ls-remote https://github.com/Owner/Repo ")
         assert "GH_TOKEN=unset" in calls[0] and f"HOME={root}/u1/home" in calls[0]
+        # run outside the checkout (its .git/config may hold an auth header) and without
+        # the system git config (a credential helper)
+        assert "NOSYSTEM=1" in calls[0]
+        cwd = calls[0].split("CWD=", 1)[1].strip()
+        assert Path(cwd).resolve() == (root / "u1").resolve()
+        assert not Path(cwd).resolve().is_relative_to(repo.resolve())
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

@@ -234,8 +234,11 @@ export_commit() { mkdir -p "$2" && git archive "$1" | tar -x -C "$2"; }   # $1 =
 # at), the URL cannot be trusted and the commit is installed from a local archive instead.
 SOURCE_KIND=""; SOURCE_REASON=""
 origin_refs() {  # $1 = scenario dir: the ref list of origin, read with no credential
-  env -i HOME="$1/home" PATH="$1/home/.local/bin:$1/shims:/usr/bin:/bin" LANG=C.UTF-8 TERM=dumb \
-    GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote "$HTTPS" 2>/dev/null
+  # Run from the scenario dir, not the checkout: inside the checkout git would read its .git/config,
+  # where an authentication header (http.*.extraheader) can make a private origin look readable.
+  # GIT_CONFIG_NOSYSTEM=1 leaves out the system git config (a credential helper); HOME is empty.
+  (cd "$1" && env -i HOME="$1/home" PATH="$1/home/.local/bin:$1/shims:/usr/bin:/bin" LANG=C.UTF-8 TERM=dumb \
+    GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 timeout 30 git ls-remote "$HTTPS" 2>/dev/null)
 }
 ref_lists() { printf '%s\n' "$1" | awk -v s="$2" '$1 == s { f = 1 } END { exit !f }'; }
 decide_source() {  # $1 = scenario dir
