@@ -59,3 +59,5 @@ T26: complete verdict=compliant ac=T26.AC1,T26.AC2 evidence=T26.AC1@./artifacts/
 T27: complete verdict=compliant ac=T27.AC1 evidence=T27.AC1@./artifacts/retries/T27/review-1.md:10,notes@./artifacts/retries/T27/notes.md:1-7 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/HOW-WE-WORK.md,plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md,tests/core/test_how_we_work_routing_table.py,tests/recommend/test_routing_refresh.py
 T28: blocked verdict=missing ac=T28.AC2 evidence=T28.AC2@./artifacts/retries/T28/notes.md:2 extras=lint:skip,typecheck:skip,test:pass files=CHANGELOG.md,docs/user-guide/commands.md,docs/designs/sc-release-testing.md
 T31: start sha=1b08c14b82c01ef98db6ef5d2fb96cc0e9020566
+T32: start sha=b51b40a5a7108e9d11006d4882479bed4671eaa9
+T31: complete verdict=compliant ac=T31.AC1,T31.AC2 evidence=T31.AC1@./artifacts/t31-pr-b-result.md:3,T31.AC2@./artifacts/t31-environmental-proof.log:1 extras=lint:pass,typecheck:skip,test:unrelated-red files=.dev/issues/1267/progress.md
