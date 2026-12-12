@@ -427,18 +427,19 @@ def test_a_relative_pythonhome_cannot_reach_into_the_checkout(where, tmp_path):
     assert ran_ok(result)
 
 
-def tools_seen(where, tmp_path, monkeypatch, **extra_env: str) -> dict:
+def tools_seen(where, tmp_path, monkeypatch, cwd=None, **extra_env: str) -> dict:
     """One real tick of the ``tools`` fake; its worker reports where ``probe`` and the Orca CLI resolve.
 
-    The checkout holds executable ``bin/probe`` and ``bin/orca``; the controller's cwd is ``tmp_path``
-    (``tmp_path/bin`` holds neither), so a relative name must resolve there and never into the checkout.
+    The checkout holds executable ``bin/probe`` and ``bin/orca``; the controller's cwd is ``cwd``, by
+    default ``tmp_path`` (``tmp_path/bin`` holds neither), so a relative name must resolve there and
+    never into the checkout.
     """
     for name in ("probe", "orca"):
         tool = where.root / "bin" / name
         tool.parent.mkdir(exist_ok=True)
         tool.write_text("#!/bin/sh\n")
         tool.chmod(0o755)
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.chdir(tmp_path if cwd is None else cwd)
     result = worker.run_tick(
         where.root,
         specs=[spec_for("tools")],
@@ -477,6 +478,66 @@ def test_a_relative_orca_cli_command_is_resolved_against_the_controllers_cwd(
     seen = tools_seen(where, tmp_path, monkeypatch, ORCA_CLI_COMMAND="bin/orca")
 
     assert seen["orca"] == str(mine / "orca")
+
+
+def test_a_controller_run_from_inside_the_checkout_still_cannot_reach_into_it(
+    where, tmp_path, monkeypatch
+):
+    # "bin" is then <checkout>/bin once made absolute: it is dropped, not kept
+    seen = tools_seen(
+        where,
+        tmp_path,
+        monkeypatch,
+        cwd=where.root,
+        PATH=f"bin{os.pathsep}{os.defpath}",
+        ORCA_CLI_COMMAND="bin/orca",
+    )
+
+    assert seen["probe"] is None
+    assert seen["orca"] is None or not seen["orca"].startswith(str(where.root))
+
+
+def test_an_absolute_path_entry_or_orca_command_inside_the_checkout_is_not_used(
+    where, tmp_path, monkeypatch
+):
+    inside = where.root / "bin"
+    seen = tools_seen(
+        where,
+        tmp_path,
+        monkeypatch,
+        PATH=f"{inside}{os.pathsep}{os.defpath}",
+        ORCA_CLI_COMMAND=str(inside / "orca"),
+    )
+
+    assert seen["probe"] is None
+    assert seen["orca"] is None or not seen["orca"].startswith(str(where.root))
+
+
+def test_worker_env_drops_what_lies_inside_the_root_and_keeps_the_rest(
+    monkeypatch, tmp_path
+):
+    root, sep = tmp_path / "root", os.pathsep
+    (root / "bin").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(
+        root / "bin"
+    )  # a symlink into the root counts as inside
+    monkeypatch.chdir(root)
+
+    out = worker._worker_env(
+        {
+            "PATH": f"bin{sep}{root}/bin{sep}{tmp_path}/link{sep}{tmp_path}/other{sep}/usr/bin",
+            "ORCA_CLI_COMMAND": "./orca",
+        },
+        root,
+    )
+    assert out["PATH"] == f"{tmp_path}/other{sep}/usr/bin"
+    assert (
+        "ORCA_CLI_COMMAND" not in out
+    )  # <root>/orca; the default is looked up instead
+
+    kept = worker._worker_env({"ORCA_CLI_COMMAND": f"{tmp_path}/o/orca"}, root)
+    assert kept["ORCA_CLI_COMMAND"] == f"{tmp_path}/o/orca"
+    assert worker._worker_env({"PATH": f"{root}/bin"}, root)["PATH"] == os.defpath
 
 
 def test_worker_env_makes_path_entries_absolute_and_keeps_bare_and_absolute_commands(

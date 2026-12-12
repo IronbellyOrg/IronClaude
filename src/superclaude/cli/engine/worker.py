@@ -323,8 +323,10 @@ def plan_tick(
     return due
 
 
-def _worker_env(env: dict[str, str] | None) -> dict[str, str]:
-    """A copy of ``env`` (or of ``os.environ`` for ``None``) for the worker: ``PYTHONPATH`` carried, ``PATH`` and ``ORCA_CLI_COMMAND`` made absolute.
+def _worker_env(
+    env: dict[str, str] | None, root: str | os.PathLike | None = None
+) -> dict[str, str]:
+    """A copy of ``env`` (or of ``os.environ`` for ``None``) for the worker: ``PYTHONPATH`` carried, ``PATH`` and ``ORCA_CLI_COMMAND`` kept out of ``root``.
 
     The worker runs under ``python -I``, which ignores ``PYTHONPATH``; its boot reads ``WORKER_PATH_VAR``
     instead. The entries are resolved here, against the controller's cwd and never the scanned checkout
@@ -335,20 +337,41 @@ def _worker_env(env: dict[str, str] | None) -> dict[str, str]:
     """
     out = dict(os.environ if env is None else env)
     out[WORKER_PATH_VAR] = _absolute_entries(out.get("PYTHONPATH", ""))
-    # The worker's own children (Git, Orca) are found through PATH with the checkout as cwd, so a relative
-    # PATH entry or a relative ORCA_CLI_COMMAND would run a file from the scanned checkout. Both are
-    # resolved here, against the controller's cwd; a bare command name still goes through the absolute PATH.
-    out["PATH"] = _absolute_entries(out.get("PATH", os.defpath)) or os.defpath
+    # The worker's own children (Git, Orca) are found through PATH with the checkout as cwd, so nothing
+    # that lies inside the scanned checkout may be looked up: a relative PATH entry or ORCA_CLI_COMMAND is
+    # resolved here, against the controller's cwd, and every PATH entry (relative or absolute) that then
+    # lies at or under ``root`` is dropped, as is an ORCA_CLI_COMMAND path under it (the sweep's default
+    # ``orca-ide`` is then looked up). A bare command name still goes through the filtered PATH.
+    out["PATH"] = (
+        _absolute_entries(out.get("PATH", os.defpath), outside=root) or os.defpath
+    )
     orca = out.get("ORCA_CLI_COMMAND")
-    if orca and os.sep in orca and not os.path.isabs(orca):
-        out["ORCA_CLI_COMMAND"] = os.path.abspath(orca)
+    if orca and os.sep in orca:
+        orca = os.path.abspath(orca)
+        if _inside(orca, root):
+            del out["ORCA_CLI_COMMAND"]
+        else:
+            out["ORCA_CLI_COMMAND"] = orca
     return out
 
 
-def _absolute_entries(value: str) -> str:
-    """The non-empty entries of a path list made absolute; one that holds the path separator is dropped."""
+def _inside(path: str, root: str | os.PathLike | None) -> bool:
+    """True when ``path`` (symlinks followed) is ``root`` or lies under it."""
+    return root is not None and Path(os.path.realpath(path)).is_relative_to(
+        os.path.realpath(root)
+    )
+
+
+def _absolute_entries(value: str, outside: str | os.PathLike | None = None) -> str:
+    """The non-empty entries of a path list made absolute.
+
+    An entry that holds the path separator is dropped (it would split in two), and so is one inside
+    ``outside`` when that is given.
+    """
     parts = (os.path.abspath(p) for p in value.split(os.pathsep) if p)
-    return os.pathsep.join(p for p in parts if os.pathsep not in p)
+    return os.pathsep.join(
+        p for p in parts if os.pathsep not in p and not _inside(p, outside)
+    )
 
 
 def run_tick(
@@ -391,7 +414,7 @@ def run_tick(
             proc = subprocess.Popen(
                 argv,
                 cwd=resolved,
-                env=_worker_env(env),
+                env=_worker_env(env, resolved),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
