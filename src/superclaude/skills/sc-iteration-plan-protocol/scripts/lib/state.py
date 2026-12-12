@@ -87,10 +87,31 @@ class Run:
         return self.path.is_dir()
 
 
+def tighten(folder: Path) -> None:
+    """Take the group and other bits off every folder and file under `folder`, which an earlier build may have made open.
+
+    A link is never followed or changed. The owner's own bits, the execute bit included, stay.
+    """
+    for dirpath, dirnames, filenames in os.walk(folder):
+        for name in [".", *dirnames, *filenames]:
+            p = os.path.join(dirpath, name)
+            try:
+                if os.path.islink(p):
+                    continue
+                mode = os.stat(p).st_mode
+                if mode & 0o077:
+                    os.chmod(p, mode & ~0o077)
+            except OSError:
+                continue  # gone since the walk began
+
+
 def open_run(path: str | os.PathLike) -> Run:
     run = Run(path)
     if not run.exists() or not run.p("state.json").exists():
         raise StateError("E-ITER-RUN-NOT-FOUND", f"no run folder at {path}", 2)
+    tighten(
+        run.path
+    )  # the run holds issue text: closed to other local users even when an earlier build left it open
     return run
 
 

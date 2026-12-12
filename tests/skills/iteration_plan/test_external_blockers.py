@@ -55,6 +55,35 @@ def test_the_live_projection_takes_an_external_open_blocker():
     )
 
 
+def test_an_external_blocker_written_in_running_text_keeps_its_full_form():
+    inp = SimpleNamespace(
+        keys={}, cfg={"repositories": [{"key": "WEB", "repo": "sample-org/web"}]}
+    )
+    text = planrecord.finish(
+        inp, "story is waiting on WEB-9, other-org/lib#7 and see #5 and PR 6"
+    )
+    assert "other-org/lib #7 (not read in this run)" in text
+    assert "other-org/libnumber" not in text and "number 7" not in text
+    assert "see number 5 and pull request 6" in text  # a bare number is still refused
+    assert planrecord.LEFT not in text and planrecord.RIGHT not in text
+
+
+def test_an_external_blocker_in_a_plan_keeps_its_full_form_through_the_brief_path():
+    from .test_never_overwrite import plan_of
+
+    plan = plan_of(stories={"WEB-1": {"open_blockers": EXTERNAL}})
+    inp = SimpleNamespace(
+        keys={}, cfg={"repositories": [{"key": "WEB", "repo": "sample-org/web"}]}
+    )
+    lines = [ln for ln in plan.start_left + plan.escalations if EXTERNAL in ln]
+    assert lines, "the raw blocker is in the plan text"
+    for ln in lines:
+        done = planrecord.finish(inp, ln)
+        assert (
+            "other-org/lib #7 (not read in this run)" in done and "number 7" not in done
+        )
+
+
 def test_an_external_blocker_is_named_in_full_in_the_owner_facing_text():
     inp = SimpleNamespace(
         keys={}, cfg={"repositories": [{"key": "WEB", "repo": "sample-org/web"}]}

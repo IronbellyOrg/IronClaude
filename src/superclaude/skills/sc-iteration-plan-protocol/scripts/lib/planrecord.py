@@ -61,6 +61,9 @@ MARK = re.compile(
     + r"([A-Z][A-Z0-9]{1,7}-[1-9][0-9]*|[A-Za-z0-9._-]+/[A-Za-z0-9._-]+#[1-9][0-9]*)"
     + RIGHT
 )  # a display key, or a blocker of a repository the team file does not list
+EXTERNAL_INLINE = re.compile(
+    r"(?<![A-Za-z0-9._/-])([A-Za-z0-9._-]+/[A-Za-z0-9._-]+#[1-9][0-9]{0,8})(?![0-9])"
+)  # a blocker of another repository written in running text
 KEYED = re.compile(
     r"(?<![A-Za-z0-9-])([A-Z][A-Z0-9]{1,7})-([1-9][0-9]*)(?![A-Za-z0-9])"
 )
@@ -76,7 +79,7 @@ def finish(inp: Inputs, text: str) -> str:
     configured repository becomes a full reference (`UTF-8` and `REQ-5` stay). Then each marker is expanded and the result is checked."""
     prefixes = {r["key"] for r in inp.cfg["repositories"]}
 
-    def clean(piece: str) -> str:
+    def clean_plain(piece: str) -> str:
         piece = piece.replace(render.EM_DASH, "-").replace(render.EN_DASH, "-")
         piece = re.sub(r"#(\d+)", r"number \1", piece)
         piece = re.sub(r"\bPR (\d+)", r"pull request \1", piece)
@@ -84,6 +87,17 @@ def finish(inp: Inputs, text: str) -> str:
             lambda m: LEFT + m.group() + RIGHT if m.group(1) in prefixes else m.group(),
             piece,
         )
+
+    def clean(
+        piece: str,
+    ) -> (
+        str
+    ):  # a blocker `owner/repo#7` keeps its full form: it is marked, not flattened
+        parts, at = [], 0
+        for m in EXTERNAL_INLINE.finditer(piece):
+            parts += [clean_plain(piece[at : m.start()]), mark(m.group(1))]
+            at = m.end()
+        return "".join(parts) + clean_plain(piece[at:])
 
     out, last = [], 0
     for m in MARK.finditer(text):

@@ -80,9 +80,21 @@ def read_all(run) -> list[dict]:
 
 
 def effective(rows: list[dict]) -> list[dict]:
-    """The rows still in force: those no other row names in `supersedes`. The file keeps every row for the record; a plan reads only these."""
-    replaced = {r.get("supersedes", "") for r in rows} - {""}
-    return [r for r in rows if r["id"] not in replaced]
+    """The rows still in force: those no other row names in `supersedes`. Of two corrections of the same row only the later stays.
+
+    The file keeps every row for the record; a plan reads only these.
+    """
+    last_for: dict[str, str] = {}
+    for r in rows:
+        if r.get("supersedes"):
+            last_for[r["supersedes"]] = r["id"]
+    out = {r["id"] for r in rows if r["id"] in last_for}  # a row that was corrected
+    out |= {  # an earlier correction of a row that a later one also corrects
+        r["id"]
+        for r in rows
+        if r.get("supersedes") and last_for[r["supersedes"]] != r["id"]
+    }
+    return [r for r in rows if r["id"] not in out]
 
 
 def read_effective(run) -> list[dict]:
@@ -249,6 +261,14 @@ def add(
     rows = read_all(run)
     if supersedes and supersedes not in {r["id"] for r in rows}:
         _bad(f"supersedes {supersedes!r} names no earlier ruling")
+    again = next(
+        (r["id"] for r in rows if supersedes and r.get("supersedes") == supersedes),
+        None,
+    )
+    if again:
+        _bad(
+            f"{supersedes} was already corrected by {again}; correct the ruling still in force instead"
+        )
     row = {
         "id": f"R{len(rows) + 1}",
         "time": (now or datetime.now(timezone.utc))

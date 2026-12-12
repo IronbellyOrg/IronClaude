@@ -306,6 +306,28 @@ def test_a_chain_of_corrections_leaves_only_the_last_row_in_force(run, cfg):
     assert [r["id"] for r in rulings.read_effective(run)] == [r3["id"], "R4"]
 
 
+def test_a_ruling_that_was_already_corrected_cannot_be_corrected_again(run, cfg):
+    r1 = add(run, cfg, "launch", value="manual")
+    r2 = add(run, cfg, "launch", value="watcher", supersedes=r1["id"])
+    with pytest.raises(rulings.RulingError) as ei:
+        add(run, cfg, "launch", value="manual", supersedes=r1["id"])
+    assert (
+        ei.value.code == "E-ITER-RULING-INVALID"
+        and r1["id"] in ei.value.message
+        and r2["id"] in ei.value.message
+    )
+    assert len(rulings.read_all(run)) == 2  # nothing was appended
+    add(run, cfg, "launch", value="manual", supersedes=r2["id"])  # the row in force
+
+
+def test_of_two_corrections_of_the_same_row_in_a_hand_edited_file_only_the_later_stays():
+    row = lambda i, s="": {"id": i, "supersedes": s}  # noqa: E731
+    rows = [row("R1"), row("R2", "R1"), row("R3", "R1"), row("R4")]
+    assert [r["id"] for r in rulings.effective(rows)] == ["R3", "R4"]
+    chain = [row("R1"), row("R2", "R1"), row("R3", "R1"), row("R4", "R3")]
+    assert [r["id"] for r in rulings.effective(chain)] == ["R4"]
+
+
 def test_the_plan_loaders_read_only_the_rulings_in_force():
     scripts = (
         Path(__file__).resolve().parents[3]

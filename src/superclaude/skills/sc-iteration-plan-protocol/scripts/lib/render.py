@@ -31,12 +31,22 @@ def one_line(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "")).strip()
 
 
+TITLE_CAP = 100
+_TITLE_DROP = re.compile(r"[`<>\x00-\x1f\x7f]")
+
+
+def untrusted_title(text) -> str:
+    """A title any GitHub writer may have edited: one line, no code fence, tag or control character, at most TITLE_CAP characters."""
+    t = one_line(_TITLE_DROP.sub(" ", str(text if text is not None else "")))
+    return t if len(t) <= TITLE_CAP else t[: TITLE_CAP - 3].rstrip() + "..."
+
+
 def issue_ref(repository: str, number: int, title: str) -> str:
-    return f"{repository} #{int(number)} ({one_line(title)})"
+    return f"{repository} #{int(number)} ({untrusted_title(title)})"
 
 
 def pr_ref(repository: str, number: int, title: str) -> str:
-    return f"{repository} PR {int(number)} ({one_line(title)})"
+    return f"{repository} PR {int(number)} ({untrusted_title(title)})"
 
 
 def time_label(iso_utc: str, tz_name: str) -> str:

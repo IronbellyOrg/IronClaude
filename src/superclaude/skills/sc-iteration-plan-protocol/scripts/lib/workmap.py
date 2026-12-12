@@ -480,7 +480,7 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
                 start = start_info(inp, k, pos, lane, owner_of, sorts)
                 stories[k] = {
                     "key": k,
-                    "title": render.one_line(inp.keys[k]["title"])
+                    "title": render.untrusted_title(inp.keys[k]["title"])
                     if k in inp.keys
                     else "",
                     "owner": person,
