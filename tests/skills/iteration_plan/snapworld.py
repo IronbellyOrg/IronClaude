@@ -190,12 +190,13 @@ class World:
                 0, json.dumps([self.comments.get((m.group(1), int(m.group(2))), [])])
             )
         m = re.match(
-            r"repos/([^/]+/[^/?]+)/issues/(\d+)/dependencies/blocked_by$", path
+            r"repos/([^/]+/[^/?]+)/issues/(\d+)/dependencies/blocked_by(?:\?per_page=100)?$",
+            path,
         )
         if m:
             got = self.blocked.get((m.group(1), int(m.group(2))), [])
             return (
-                gh.Result(0, json.dumps(got))
+                gh.Result(0, json.dumps([got] if paged else got))
                 if got is not None
                 else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
             )

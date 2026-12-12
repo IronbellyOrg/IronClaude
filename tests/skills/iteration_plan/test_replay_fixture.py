@@ -37,7 +37,7 @@ GUARD = (
 )
 BASH = shutil.which("bash") or "/bin/bash"
 SNAP_PATHS = re.compile(
-    r"^repos/[^/]+/[^/?]+/(?:(?:issues|pulls|branches)\?|issues/\d+/(?:comments\?|dependencies/blocked_by$|events\?)|(?:issues|pulls)/\d+$|"
+    r"^repos/[^/]+/[^/?]+/(?:(?:issues|pulls|branches)\?|issues/\d+/(?:comments\?|dependencies/blocked_by(?:\?per_page=100)?$|events\?)|(?:issues|pulls)/\d+$|"
     r"collaborators/[^/]+/permission$)"
 )
 

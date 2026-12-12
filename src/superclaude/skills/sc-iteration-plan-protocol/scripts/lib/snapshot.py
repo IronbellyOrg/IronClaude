@@ -120,11 +120,22 @@ def read_blocked_by(g: ghmod.Gh, repo: str, number: int) -> list[dict] | None:
     """The blockers of one issue, or None when GitHub refuses the read: that is `unknown`, never no blocker."""
     try:
         got = g.api_json_optional(
-            f"repos/{repo}/issues/{int(number)}/dependencies/blocked_by"
-        )
+            f"repos/{repo}/issues/{int(number)}/dependencies/blocked_by?per_page=100",
+            paginate=True,
+        )  # every page: the default page holds 30, and a blocker left out is read as no blocker
     except ghmod.GhError:
         return None
     return got if isinstance(got, list) else None
+
+
+def blocker_repo(blocker: dict, default: str) -> str:
+    """The repository of a blocker: the REST list gives `repository_url`; a nested `repository.full_name` and the blocked issue's own repository follow."""
+    m = re.search(
+        r"/repos/([^/]+/[^/]+)$", str(blocker.get("repository_url") or "").rstrip("/")
+    )
+    if m:
+        return m.group(1).lower()
+    return str((blocker.get("repository") or {}).get("full_name") or default).lower()
 
 
 # ---------------------------------------------------------------- pull
@@ -286,9 +297,7 @@ def pull(g: ghmod.Gh, cfg: dict, facts: dict, stamp: str) -> dict:
                         {"key": key, "blocker": "", "blocker_state": "unknown"}
                     )
                 for blk in got or []:
-                    brepo = str(
-                        (blk.get("repository") or {}).get("full_name") or r["repo"]
-                    ).lower()
+                    brepo = blocker_repo(blk, r["repo"])
                     bkey = (
                         keymod.format_key(repo_keys[brepo], int(blk["number"]))
                         if brepo in repo_keys

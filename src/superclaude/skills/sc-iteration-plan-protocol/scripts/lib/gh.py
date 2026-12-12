@@ -300,10 +300,19 @@ class Gh:
     def api_text(self, path: str, *extra: str) -> str:
         return self.read(["api", path, *extra])
 
-    def api_json_optional(self, path: str):
-        """The JSON at `path`, or None when GitHub answers 404 (no such file, label or branch)."""
-        out = self.read(["api", path], not_found_ok=True)
-        return json.loads(out) if out and out.strip() else None
+    def api_json_optional(self, path: str, paginate: bool = False):
+        """The JSON at `path`, or None when GitHub answers 404 (no such file, label or branch). With `paginate`, every page of a list."""
+        out = self.read(
+            ["api", *(["--paginate", "--slurp"] if paginate else []), path],
+            not_found_ok=True,
+        )
+        data = json.loads(out) if out and out.strip() else None
+        if paginate and isinstance(data, list):  # --slurp gives a list of pages
+            flat: list = []
+            for page in data:
+                flat.extend(page if isinstance(page, list) else [page])
+            return flat
+        return data
 
     def api_json(self, path: str, paginate: bool = False):
         out = self.read(["api", *(["--paginate", "--slurp"] if paginate else []), path])

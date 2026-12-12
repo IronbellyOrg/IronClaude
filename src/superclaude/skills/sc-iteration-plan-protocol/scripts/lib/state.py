@@ -99,15 +99,18 @@ def create_run(
 ) -> Run:
     """Make the run folder and its exclusive lock. A name that exists is refused, never reused."""
     root = Path(os.path.expanduser(str(run_root)))
-    root.mkdir(parents=True, exist_ok=True)
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
     name = f"{slug(iteration_title)}-{now.astimezone(timezone.utc):%Y%m%d-%H%M}"
     folder = safe_join(root, name)
     try:
-        folder.mkdir()
+        folder.mkdir(mode=0o700)
     except FileExistsError:
         raise StateError(
             "E-ITER-RUN-LOCKED", f"the run folder {name} already exists", 4
         ) from None
+    os.chmod(
+        folder, 0o700
+    )  # the run folder holds issue text: closed to other local users whatever the umask and the mode of the root
     run = Run(folder)
     for sub in ("receipts", "tmp", "backup", "guard"):
         run.p(sub).mkdir()

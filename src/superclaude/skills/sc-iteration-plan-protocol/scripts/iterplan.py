@@ -351,6 +351,15 @@ def _loose(argv: list[str]) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Every file this driver writes can hold private issue text, so nothing it creates is readable by another local user (files 0600, folders 0700)."""
+    previous = os.umask(0o077)
+    try:
+        return _main(argv)
+    finally:
+        os.umask(previous)
+
+
+def _main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     name, rest = split_verb(argv)
     if name is None:
