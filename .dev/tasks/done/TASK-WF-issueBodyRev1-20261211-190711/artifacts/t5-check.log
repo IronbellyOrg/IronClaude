@@ -1,0 +1,16 @@
+docs/user-guide/freshness-hooks.md:115:  once. It never blocks, always exits 0 and prints nothing. Registering it is a
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:345:| 5 | The only machine check on Orca worktree creation is a lexical `--agent` test | PreToolUse(Bash) hook `require-orca-worktree-agent.sh` (timeout 3 s, `hooks.json:105-114`). A call is blo
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1096:3. **Launch gates (`cmd_launch`, `:1274`).** In order: usable worktree record; duplicate-launch guard (record or `<git-dir>/sc-issue-launch-<N>.json` mirror, `already_launched` with no Orca
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1469:| Claim preflight (IR-4) to host settings and hooks | Outbound read-only | `enforcement_preflight` (`orca_worktree.py:925-1015`) reads `PATH`, `~/.claude/hooks/launch-level-guard.sh` (must 
+docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1962:| **L14** The gate and the guard recognise the Orca CLI only when a shell word's last path component is exactly `orca` [CHECKOUT; CODE-VERIFIED, probes re-run 2026-11-12; guard side is the 
+grep-done
+`session-init.sh` (21 files in all). The `v6.1.0` tag and `v6.0.0` shipped 17 scripts and
+18 entries across 7 events: the `Stop` event and three scripts
+(`worker-stop-guard.sh`, `run-ledger-record.sh`, `estimate-agent-guard.sh`) came
+after the `v6.1.0` tag.
+
+12
+.......................                                                  [100%]
+
+============================== 43 passed in 0.09s ==============================
+rc=0

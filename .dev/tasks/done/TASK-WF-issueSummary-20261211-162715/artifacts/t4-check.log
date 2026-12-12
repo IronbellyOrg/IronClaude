@@ -1,0 +1,20 @@
+== install styles into isolated home
+rc=0
+pragmatic-helper.md
+pragmatic.md
+== normal run
+node rc=0
+event SubagentStart
+starts True
+len 7607 <10000 True
+has paragraph True
+has MANDATORY heading False
+stderr bytes: 0
+== missing helper (only pragmatic.md)
+node rc=1
+stdout bytes: 0
+Failed to load Pragmatic instructions from /tmp/t4-home2.NUwuUaUv/.claude/output-styles/pragmatic-helper.md: ENOENT: no such file or directory, open '/tmp/t4-home2.NUwuUaUv/.claude/output-styles/pragmatic-helper.md'
+== test_install_hooks
+..............                                                           [100%]
+
+============================== 54 passed in 2.03s ==============================

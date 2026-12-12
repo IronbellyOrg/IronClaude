@@ -1,0 +1,11 @@
+tests/skills/test_review_severity_rule.py .............................. [ 93%]
+.............................                                            [100%]
+
+============================= 462 passed in 7.79s ==============================
+All checks passed!
+3 files already formatted
+gen-check rc=0
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+verify-sync rc=0

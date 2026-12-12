@@ -1,0 +1,30 @@
+# implement ledger — source: ./TASK-WF-designSpec-20261211-194345.md — created: 2026-12-11T19:50:03Z
+PLAN: sha256=e4bd7318323bcd27abb432857ddb43ca052d184d4969ae5f050ad62b4ddffed6 source_sha256=60d07f993c2158fc3b48024e4b5543d97750ce0d381b5b305f87572ed9982686
+T1: start sha=ee4a6eea5567eb61178016c5b559014ef599a936
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=T1.AC1@src/superclaude/cli/issue_watch/cycle.py:2395,T1.AC2@src/superclaude/cli/issue_watch/cycle.py:2304,T1.AC3@src/superclaude/cli/issue_watch/cycle.py:2452,T1.AC4@src/superclaude/cli/issue_watch/cycle.py:2308 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_watch/cycle.py,tests/issue_watch/test_cycle.py
+T2: start sha=64ca5191b5231eb62e74d459b8b52b4168bb7813
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5 evidence=T2.AC1@tests/issue_watch/test_cycle.py:7449,T2.AC2@tests/issue_watch/test_cycle.py:7509,T2.AC3@tests/issue_watch/test_cycle.py:7562,T2.AC4@tests/issue_watch/test_cycle.py:7579,T2.AC5@./artifacts/t2-test.log:954,notes@./artifacts/retries/T2/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_cycle.py
+T3: start sha=a01d95aae3541113fb91599bea2f0ed660029bc4
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4 evidence=T3.AC1@src/superclaude/cli/issue_watch/audit.py:185,T3.AC2@src/superclaude/cli/issue_watch/audit.py:351,T3.AC3@src/superclaude/cli/issue_watch/audit.py:210,T3.AC4@src/superclaude/cli/issue_watch/audit.py:365,notes@./artifacts/retries/T3/notes.md:1-2 extras=lint:pass,typecheck:skip,test:unrelated-red files=src/superclaude/cli/issue_watch/audit.py
+T4: start sha=398b2b479eca920c6026d05fc491195197cc1f76
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@tests/issue_watch/test_audit_reader.py:163,T4.AC2@tests/issue_watch/test_audit_reader.py:395,T4.AC3@./artifacts/t4-test.log:89 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_audit_reader.py
+T5: start sha=b0fde8298ce6be50ae1cb27320401e7dbdf9fe04
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4,T5.AC5,T5.AC6 evidence=T5.AC1@src/superclaude/cli/issue_watch/cycle.py:2455,T5.AC2@src/superclaude/cli/issue_watch/cycle.py:2406,T5.AC3@src/superclaude/cli/issue_watch/cycle.py:2436,T5.AC4@src/superclaude/cli/issue_watch/cycle.py:2432,T5.AC5@src/superclaude/cli/issue_watch/cycle.py:2365,T5.AC6@./artifacts/t5-test.log:97 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/issue_watch/cycle.py
+T6: start sha=2b90d1b344c8ae2414c39c6b37513ac19c7b0741
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3,T6.AC4 evidence=T6.AC1@tests/issue_watch/test_cycle.py:7681,T6.AC2@tests/issue_watch/test_cycle.py:7931,T6.AC3@tests/issue_watch/test_cycle.py:7940,T6.AC4@./artifacts/t6-test.log:1023 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_cycle.py
+T7: start sha=5d56b0b228231a0a88c71dd28d33b1e2f23ce764
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3,T7.AC4 evidence=T7.AC1@src/superclaude/cli/issue_watch/cycle.py:2562,T7.AC2@src/superclaude/cli/issue_watch/cycle.py:2504,T7.AC3@src/superclaude/cli/issue_watch/cli.py:230,T7.AC4@src/superclaude/cli/issue_watch/cycle.py:2561,notes@./artifacts/retries/T7/notes.md:1-2 extras=lint:pass,typecheck:skip,test:unrelated-red files=src/superclaude/cli/issue_watch/cycle.py
+T8: start sha=6dff83189980a10cc2633799edd310b398ced2bf
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2,T8.AC3,T8.AC4 evidence=T8.AC1@src/superclaude/cli/issue_watch/cli.py:195,T8.AC2@src/superclaude/cli/issue_watch/cli.py:206,T8.AC3@src/superclaude/cli/issue_watch/cli.py:167,T8.AC4@src/superclaude/cli/issue_watch/cli.py:261 extras=lint:pass,typecheck:skip,test:unrelated-red files=src/superclaude/cli/issue_watch/cli.py
+T9: start sha=391a8cb2e35b841e2452cc84204754d50524ca5f
+T9: complete verdict=compliant ac=T9.AC1,T9.AC2,T9.AC3,T9.AC4 evidence=T9.AC1@tests/issue_watch/test_cli.py:2170,T9.AC2@tests/issue_watch/test_cli.py:1633,T9.AC3@./artifacts/t9-security.log:117,T9.AC4@./artifacts/t9-test.log:215,notes@./artifacts/retries/T9/notes.md:1-5 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_cli.py
+T10: start sha=1c051dc70e72d634c3e06db323406e8074dff7d4
+T10: complete verdict=compliant ac=T10.AC1,T10.AC2,T10.AC3 evidence=T10.AC1@tests/issue_watch/test_cycle.py:8060,T10.AC2@tests/issue_watch/test_cycle.py:8083,T10.AC3@./artifacts/t10-test.log:1030,notes@./artifacts/retries/T10/notes.md:1-4 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_cycle.py
+T11: start sha=28cc2825842187ea2fb25817513ab4b767962812
+T11: complete verdict=compliant ac=T11.AC1,T11.AC2,T11.AC3 evidence=T11.AC1@tests/issue_watch/test_no_text.py:759,T11.AC2@tests/issue_watch/test_no_text.py:745,T11.AC3@./artifacts/t11-test.log:180 extras=lint:pass,typecheck:skip,test:pass files=tests/issue_watch/test_no_text.py
+T12: start sha=2daaf344941f0e03542fdb2034f6cb1fff2c1af6
+T12: complete verdict=compliant ac=T12.AC1,T12.AC2,T12.AC3,T12.AC4 evidence=T12.AC1@docs/designs/issue-watcher-setup.md:699,T12.AC2@docs/designs/issue-watcher-setup.md:698,T12.AC3@docs/designs/issue-watcher-setup.md:886,T12.AC4@./artifacts/t12-claude-check.log:1,notes@./artifacts/retries/T12/notes.md:1-4 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-setup.md
+T13: start sha=50d6600da153b5fd32ab249b9555006b7fbf1ef6
+T13: complete verdict=compliant ac=T13.AC1,T13.AC2,T13.AC3,T13.AC4 evidence=T13.AC1@docs/designs/issue-watcher.md:759,T13.AC2@docs/designs/issue-watcher.md:744,T13.AC3@docs/designs/issue-watcher.md:758,T13.AC4@./artifacts/t13b-full.log:1317,notes@./artifacts/retries/T13/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=docs/designs/issue-watcher.md
+FINAL: pass evidence=T13.AC4@./artifacts/t13b-full.log:1317,T12.AC3@docs/designs/issue-watcher-setup.md:886,T11.AC3@./artifacts/t11-test.log:180 state=0400d53e201bef8016994bb39531e8e4b0408f3ffc0572d6a67c79e937e58fe5
+ARCHIVE: start id=TASK-WF-designSpec-20261211-194345 token=557671736f4113b9

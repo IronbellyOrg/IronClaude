@@ -104,7 +104,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | `/sc:help` | List installed commands, skills, the process-level table | `help.md` | No |
 | [`/sc:graph`](#scgraph---code-graph-index-status) | Code-graph index status; builds the index only on `init` | `graph.md` | Only with `init` |
 | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
-| [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, then settle the worker's Orca task | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task) |
+| [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, settle the worker's Orca task, then release the finished worker's terminal after a done closeout | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task; releases the terminal) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
 | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
@@ -390,12 +390,12 @@ The task is found by the issue URL in its description or a custom field, or else
 
 ### `/sc:closeout` - Settle a Merged Pull Request
 
-**When to use:** After a pull request merged on the repository that `origin` points at, whether the orchestrator merged it or a person did. The command checks that the pull request really merged, decides whether its issue is done, and settles two items: the issue and the worker's Orca task. Each item ends with a stated final status or an escalation that says why, so nothing is left silently in progress. It starts after a merge and never merges.
+**When to use:** After a pull request merged on the repository that `origin` points at, whether the orchestrator merged it or a person did. The command checks that the pull request really merged, decides whether its issue is done, and settles two items: the issue and the worker's Orca task. Each item ends with a stated final status or an escalation that says why, so nothing is left silently in progress. After a done closeout of a merged pull request it also releases the finished worker's terminal, or keeps the terminal and says why. It starts after a merge and never merges.
 
 **Syntax:**
 
 ```
-/sc:closeout <PR> [--issue <N>] [--dispatch <id>]
+/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]
 ```
 
 **Options:**
@@ -404,19 +404,21 @@ The task is found by the issue URL in its description or a custom field, or else
 |----------|----------|--------------|
 | `<PR>` | yes | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused |
 | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
-| `--dispatch <id>` | no | The worker's Dispatch id; used only to find the worker's task |
+| `--dispatch <id>` | no | The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal |
+| `--handback-clear` | no | Attests that you read the coordinator's run note and found no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order to keep or not release this terminal or issue, and no open terminal ask. Without it closeout keeps the terminal. |
 
-There is no repository option (the repo is always `origin`), no dry-run option and no close option. A bad or missing argument, an unknown, repeated or value-less flag prints the usage and stops with no write.
+There is no repository option (the repo is always `origin`), no dry-run option and no close option. A bad or missing argument, an unknown or repeated flag, or a flag that needs a value and has none (`--handback-clear` takes none) prints the usage and stops with no write.
 
 **What it does:**
 
 1. A script reads the pull request state first. Only a merged pull request goes on; any other state stops the run with nothing written. It also compares the files the pull request held with the files the merge changed, and never uses commit ancestry.
 2. The issue: the skill reads the issue's own criteria (Test plan, acceptance criteria or a "Done when" list; the Fix approach is read for what was planned and is never a criterion) against what the pull request and its linked pull requests delivered, and writes a verdict. `done` closes the issue once, with a note that says why it is done, what merged and who merged it. `not_done` leaves it open with one short note of what remains and hands the unmet criteria back to the orchestrator in the result. A case it still cannot tell after investigating is escalated with one question for a person. The words `Fixes`, `Closes` and `Refs` in the pull request body are shown but decide nothing. An issue that is already closed is left alone, and an issue that a person reopened after the note is not closed again.
 3. The task: the worker's Orca task is set to completed, only after a read. Where the Orca Run is missing, that item says so and is escalated; it is not skipped.
+4. The terminal: when the issue was closed as done, the pull request is merged, no hand-back is pending, the worker's Dispatch reads completed and you passed `--dispatch` and `--handback-clear`, closeout releases the finished worker's terminal through Orca's release operation, once, and reads the worker list again to check. In every other case it keeps the terminal and says why in the `terminal` field of the result. A kept terminal is released later by the coordinator, only after any hand-back round has ended or on the person's own order.
 
-**What it writes:** one note on the issue and, for a done issue, one close; or one not-done note and no close. It updates the worker's Orca task when there is one. The skill's working files (an evidence file and a verdict file) live in a private temporary directory outside the checkout. It never edits or deletes a comment, never reopens an issue, and never stops, releases or messages a worker. It never writes the word "deployed": completed means merged.
+**What it writes:** one note on the issue and, for a done issue, one close; or one not-done note and no close. It updates the worker's Orca task when there is one, and after a done closeout it releases the finished worker's terminal through Orca's release operation. The skill's working files (an evidence file and a verdict file) live in a private temporary directory outside the checkout. It never edits or deletes a comment, never reopens an issue, and never stops, abandons or messages a worker; the release of the terminal is the only action it takes on a worker, and only on the Dispatch you passed. It never writes the word "deployed": completed means merged.
 
-**The result:** one YAML block, printed last and also after a stop. It holds the verdict of the truth check, who merged, `status` (`complete`, `partial` or `stopped`), the status of the issue and the task, the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), and one fixed sentence for each escalation. People are credited by name; the agent and the model are never named.
+**The result:** one YAML block, printed last and also after a stop. It holds the verdict of the truth check, who merged, `status` (`complete`, `partial` or `stopped`), the status of the issue and the task, a `terminal` field (the terminal's status, the reason, the Dispatch id, the terminal handle and its state; a kept or failed terminal never changes `status`), the unmet criteria when the issue is not done, an `audit` field (a merged pull request that names the issue with a closing word while the done-check lists criteria not delivered is flagged; the audit only reports), and one fixed sentence for each escalation. People are credited by name; the agent and the model are never named.
 
 **Who may run it:** a person or the orchestrator. It is never dispatched as a worker, because it writes to GitHub and to the coordinator's task.
 
@@ -426,6 +428,7 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 /sc:closeout 661
 /sc:closeout #661 --issue 651
 /sc:closeout 661 --dispatch <id>
+/sc:closeout 661 --dispatch <id> --handback-clear
 ```
 
 **MCP servers:** none
@@ -534,7 +537,7 @@ PM Agent:
 **Syntax:**
 
 ```
-/sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--output-dir <dir>] [--resume <run-log.jsonl>]
+/sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--output-dir <dir>] [--resume <run-log.jsonl>]
 ```
 
 **Merge conflicts:** `--monitor` defaults to `3`, but `--conflict-max-tier` defaults to `0` (detect and report only). These are independent ceilings: raising the conflict cap does not grant more monitor authority. Monitor 0 skips conflict handling; monitor 1 and above detect conflicts before the first review and report a per-file plan before editing. A branch that is merely behind the base is reported, not automatically rebased.
@@ -547,7 +550,9 @@ PM Agent:
 
 Tier 3 conflicts need human resolution: for example protected/migration paths, binary files, symlinks, mode changes, unsupported lock/generated files or unclear intent. They are reported at monitor 1 or 2 and halt at monitor 3. There is at most one conflict cycle per run; late text conflicts halt rather than triggering continuous repair. A conflict that first appears while the CI wait is running gets one more Tier 1 sync only when no conflict cycle started earlier in the run; it needs `--conflict-max-tier` of at least 1 at every monitor level (with the default cap of 0 it ends with `tier_above_cap`), and with a cap of at least 1 monitor 1 only proposes and monitor 2 only leaves a validated uncommitted merge, both only after a `clean` or `report_only` review, and only monitor 3 pushes; a late text (Tier 2) conflict halts. A Tier 1 sync push uses no review round and sends no reviewer re-trigger, reply or thread resolution; it does not clear a non-clean review outcome. After a merge push, CI follows the new head: expected-but-missing checks keep polling and may time out as `ci_not_started`; unresolved conflicts skip CI as `pr_conflicting`.
 
-**Merge guard:** `--merge-guard` defaults to `draft` and acts only at monitor `3`. When a verified finding of Medium severity or higher is routed to a fix, the PR becomes a draft before any edit, so nobody merges it while the fix exists only locally; it becomes ready again only after the fix push is confirmed on the PR head, before the replies and the re-review request. A PR that was already a draft is never made ready by the run. If the run ends with unpublished or uncertain work, or cannot read the PR's draft and ready history, the PR stays a draft and the output reports `merge_guard: held` with the reason and the clear command, `gh pr ready <N> --repo <REPO>`, which marks it ready by hand. `--merge-guard off` leaves the PR untouched and prints "Remediation is unprotected: --merge-guard off." once. Drafts and ready transitions can change which reviews and workflows run; this behaviour is unverified until the owner runs the disposable-PR gate, so treat the guard as untested until then.
+**Merge guard:** `--merge-guard` defaults to `draft` and acts only at monitor `3`. The PR is a draft from the moment the run creates it or attaches to it until the final decision, so nobody can merge it by mistake while reviews, fixes, pushes and replies are in progress. It becomes ready once, at the final decision, after the reviewers and the CI checks on the final head are all answered; no fix cycle makes it ready. After that call the run watches for late reviews and puts the PR back to a draft when a late review finds something, a check on the final head fails, or the head moves; a check that is not proven green by the end of the window also leaves the PR a draft. A PR that was already a draft is never made ready by the run. If the run ends before the final decision, the final decision holds, or the run cannot read the PR's draft and ready history, the PR stays a draft and the output reports `merge_guard: held` with the reason and the clear command, `gh pr ready <N> --repo <REPO>`, which marks it ready by hand. `--merge-guard off` leaves the PR untouched and prints "Remediation is unprotected: --merge-guard off." once. Limits: the guard has no compare-and-set (a push that lands between its read and the ready call is detected afterwards, not prevented); a same-direction toggle by a person during an uncertain call looks like the run's own; concurrent guard writers are unsupported; and a repository whose workflows skip drafts never reaches a CI proof and always holds, so `--merge-guard off` is its supported path. A draft is a workflow barrier, not a universal lock. Drafts and ready transitions can change which reviews and workflows run; this behaviour is unverified until the owner runs the disposable-PR gate, so treat the guard as untested until then.
+
+**Frozen head:** `--frozen-head` is for a pull request whose head must not change, such as a promotion or release pull request. Type it with `--monitor 3`, as the repo rule requires: `/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>`. Before any step it caps the effective monitor at 1 (0 stays 0), forces `--conflict-max-tier` to 0 and skips the plan gate. The run still waits for the Augment and Codex reviews, verifies findings and records them in the run log (`finding_verified` and `route_decision`), and waits for CI only when the review outcome arms the CI wait (a run that ends proposed with verified findings does not), but it never edits, commits, pushes, replies, resolves, re-triggers a reviewer or toggles draft state. Its report says the head is frozen instead of asking "fix these? y/n". A fix goes in a separate pull request, or the candidate is dropped and a new commit is promoted. This is a rule the model follows, not a mechanical push block, and nothing records the flag for a resumed run, so type `--frozen-head` again with `--resume`. When Augment declines a very large pull request, one fallback review comment may still be posted; the head does not change.
 
 **Examples (run in Claude Code, not a shell):**
 
@@ -664,7 +669,7 @@ Full option list: `~/.claude/commands/sc/release-split.md`.
 - `Safe to close` and `Removable` never say `yes`.
 - Remote hosts are never scanned, so every total is a lower bound.
 - During an Orca outage on an exit 0 run, the report states the outage, but the coordinator's short chat reply prints the counts and the path alone.
-- The size limits (1 MiB for a contract, 4 MiB of a transcript tail, 8 MiB of command output) are proposed values. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
+- The size limits (1 MiB for a contract, 8 MiB of command output) and the transcript read limits below are proposed values. A transcript up to 4 MiB is read whole. A larger one is read back from its end in 1 MiB chunks to the last person's reply, at most 32 MiB per file. A file that reaches that cap without a person's reply is shown as an unscanned ask source (a `claude project ... scan cap` row), and its session is listed in `unknown_rows` when the file is readable, so the scan is not reported as complete. The one exception is an old session that the stale rule (issue 1285) leaves out of ask coverage: its scan-cap row stays in Source coverage but does not count against `ask_coverage.complete`. The 8 MiB output limit is checked after a command exits, and the 10 second per-call timeout stops a runaway.
 
 **MCP servers:** none
 

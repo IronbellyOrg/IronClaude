@@ -1,0 +1,3 @@
+Files you are told to save are tool inputs, not reports.
+
+When your task tells you to save a file (a review, an analysis, notes or any other Markdown file at a path your task gives), that file is an input for the next step's tool calls, not a report file. Claude Code's note about not writing report, summary, findings or analysis .md files does not apply to it, because that note itself allows files written as input to another tool. Writing the file with the Write tool is mandatory; returning its content as text instead is a failure. Claude Code does reject a new .md file whose name starts with REPORT, SUMMARY, FINDINGS or ANALYSIS (in any letter case), so never give a saved file one of those names.

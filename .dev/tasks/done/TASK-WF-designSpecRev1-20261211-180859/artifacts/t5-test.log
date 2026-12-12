@@ -1,0 +1,8 @@
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/commands/test_closeout_command.py::test_frontmatter_fields - ass...
+FAILED tests/commands/test_closeout_command.py::test_options_table_lists_exactly_the_three_arguments
+FAILED tests/skills/test_closeout_protocol.py::test_settle_script_source_scan
+FAILED tests/skills/test_closeout_protocol.py::test_result_template_holds_every_field_and_parses
+FAILED tests/skills/test_closeout_protocol.py::test_scripts_hold_none_of_the_forbidden_commands[settle.sh]
+================== 5 failed, 345 passed in 180.93s (0:03:00) ===================

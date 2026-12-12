@@ -34,7 +34,7 @@ from superclaude.cli.reflect.ensemble import (
     run_tier2_ensemble,
     stub_model_id,
 )
-from superclaude.cli.reflect.models import Verdict
+from superclaude.cli.reflect.models import ReflectConfig, ReflectResult, Verdict
 from superclaude.cli.swarm.models import WorkerResult
 from superclaude.cli.swarm.transports.stub import StubTransport
 
@@ -98,7 +98,7 @@ def _distinct_stub(slot_index: int) -> StubTransport:
     return StubTransport(model_id=stub_model_id(slot_index))
 
 
-def _config(temp_tasklist: Path, *, reviewers: int = 3) -> object:
+def _config(temp_tasklist: Path, *, reviewers: int = 3) -> ReflectConfig:
     return resolve_config(
         str(temp_tasklist),
         depth="deep",
@@ -108,7 +108,7 @@ def _config(temp_tasklist: Path, *, reviewers: int = 3) -> object:
     )
 
 
-def _run(config, transport_for_slot) -> tuple[dict | None, object]:
+def _run(config, transport_for_slot) -> tuple[dict | None, ReflectResult]:
     """Drive the real ensemble + derive_verdict; return (contract, ReflectResult)."""
     run_tier2_ensemble(
         config,

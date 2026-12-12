@@ -92,6 +92,13 @@ INV-001's increment edge is unchanged: the round counter ticks only at
 `S5_AWAITING_REREVIEW → S2_CLASSIFY`, and the round-budget gate is still evaluated at
 `S2_CLASSIFY`; verification merely filters which findings (if any) open the fix cycle.
 
+**Frozen head (`--frozen-head`, issue 1276).** The flag adds no new state, gate or override and
+leaves the gate table above unchanged. Before the three gates are compared, the requested ordinal
+is capped at 1 (0 stays 0) and the conflict tier is forced to 0, so the table is read at L1: the run
+arms, verifies and diagnoses, and makes no edit, commit, push, reply, resolve, re-trigger or draft
+change. The plan gate is skipped. At the L1 ceiling the frozen report replaces the "fix these? y/n"
+offer of `PROPOSED`: it says the head is frozen and that the fixes belong in a separate pull request.
+
 ### 5.2a L2 ceiling behavior — `S3_FIXING → S7_VALIDATING → S4'_HALT_BEFORE_PUSH`
 
 At **L2** (`G-edit` passes, `G-push` does not) the skill **applies the diagnosed edits ITSELF** in
@@ -186,7 +193,7 @@ a non-halted CI-clean path sends `clean` to `transition()`. L0 never enters this
 
 ### 5.2e Merge guard overlay (issue #375)
 
-The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED` and `DISABLED`) are folded values of the run log's `draft_guard` state, read by `fold_draft_guard`. They are not `MonitorState` members: the guard adds no state and no transition, and a guard decision never changes the FSM state. The procedure is `refs/merge-guard.md`.
+The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED` and `DISABLED`) are folded values of the run log's `draft_guard` state, read by `fold_draft_guard`. They are not `MonitorState` members: the guard adds no state and no transition, and a guard decision never changes the FSM state. The post-ready window after the final ready call is SKILL-owned like the CI phase and adds no state or transition. The procedure is `refs/merge-guard.md`.
 
 ## 5.3 G-push — the 5-predicate runtime conjunction (INV-016, verbatim)
 

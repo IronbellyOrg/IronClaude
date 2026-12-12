@@ -6,7 +6,7 @@ category: workflow
 complexity: standard
 mcp-servers: []
 personas: [analyzer]
-argument-hint: "<PR> [--issue <N>] [--dispatch <id>]"
+argument-hint: "<PR> [--issue <N>] [--dispatch <id>] [--handback-clear]"
 ---
 
 # /sc:closeout: Settle a Merged Pull Request
@@ -25,7 +25,7 @@ Explicit only: the user types `/sc:closeout <PR>`, or the orchestrator calls it 
 ## Usage
 
 ```text
-/sc:closeout <PR> [--issue <N>] [--dispatch <id>]
+/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]
 ```
 
 ## Options
@@ -34,11 +34,12 @@ Explicit only: the user types `/sc:closeout <PR>`, or the orchestrator calls it 
 |---|---|---|
 | `<PR>` | yes | A pull request number (`661` or `#661`) or its URL on the origin repo; a URL for another repo is refused |
 | `--issue <N>` | no | The issue to settle, when the pull request names none or more than one |
-| `--dispatch <id>` | no | The worker's Dispatch id; used only to find the worker's task |
+| `--dispatch <id>` | no | The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal |
+| `--handback-clear` | no | Attests that you read the coordinator's run note and found no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order to keep or not release this terminal or issue, and no open terminal ask. Without it closeout keeps the terminal. |
 
 ## STOP rules (checked before Activation)
 
-Print the usage block and stop, with no write, for: no `<PR>`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value; a repeated flag.
+Print the usage block and stop, with no write, for: no `<PR>`; a `<PR>` that is neither a number nor a URL; an unknown flag; a flag with no value, except `--handback-clear`, which takes none; a repeated flag.
 
 ## Examples
 
@@ -62,6 +63,7 @@ One YAML result block, printed last and also after a stop (a stop of the skill, 
 - Leave an issue that is not done open with one short marked note of what remains, and return the unmet criteria in the result for the orchestrator to continue the work.
 - Escalate only a case it still cannot tell after investigating.
 - Settle the task by read-then-write, or escalate with the reason.
+- Release the finished worker's terminal after a done closeout, or keep it and say why, in the `terminal` field of the result.
 - Print the result block last, also after a stop.
 
 **Will Not:**
@@ -72,13 +74,13 @@ One YAML result block, printed last and also after a stop (a stop of the skill, 
 - Close an issue that is already closed or that a person reopened after its note.
 - Write the word "deployed".
 - Edit or delete any comment or text on GitHub, or reopen an issue.
-- Release, stop, abandon or message a worker or its Dispatch.
+- Stop, abandon or message a worker or its Dispatch, or release a worker's terminal in any way other than `settle.sh terminal`. Under the owner's standing order of 2026-12-04 (O9) that step releases only the one Dispatch passed as `--dispatch`, with Orca's release operation, only after a done closeout of a merged pull request with no hand-back pending, and never ends a terminal with the terminal close command.
 - Start the work that a not-done issue still needs (a worker, a plan or a Dispatch) or count rounds of hand-backs.
 - Write a report file by hand.
 - Name the agent or the model, or quote the pull request title.
 - Ask the person a question.
 - Start a worker agent.
-- Pass an Orca link flag, or call `orca` anywhere but in `settle.sh task`.
+- Pass an Orca link flag, or call `orca` anywhere but in `settle.sh task` and `settle.sh terminal`.
 - Print or write a secret.
 
 ## Activation

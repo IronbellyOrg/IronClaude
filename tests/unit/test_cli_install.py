@@ -140,7 +140,7 @@ MODE_Token_Efficiency.md __init__.py
     ),
     "output-styles": _names(
         """
-pragmatic.md
+pragmatic-helper.md pragmatic.md
 """
     ),
     "rules": _names(

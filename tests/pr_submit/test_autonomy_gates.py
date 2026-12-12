@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 
 from superclaude.pr_submit.fsm import (
+    FROZEN_HEAD_REPORT,
     PROPOSE_PROMPT,
     RunConfig,
     run_skill,
@@ -194,3 +195,97 @@ def test_transition_conflicting_edge():
         transition(ms.S2_CLASSIFY, "findings", {"monitor_ordinal": 3, **budget})
         == ms.S2B_VERIFY
     )
+
+
+_SIDE_EFFECT_SEAMS = (
+    "apply_edits",
+    "do_push",
+    "do_reply",
+    "do_resolve",
+    "do_retrigger",
+)
+
+
+class _EditRecorder(_Recorder):
+    """Counts calls and reports one applied edit, as the real edit step does."""
+
+    def __call__(self, *_a, **_k) -> int:
+        super().__call__()
+        return 1
+
+
+def _seams() -> dict[str, _Recorder]:
+    seams = {name: _Recorder() for name in _SIDE_EFFECT_SEAMS}
+    seams["apply_edits"] = _EditRecorder()
+    return seams
+
+
+@pytest.mark.autonomy
+@pytest.mark.p0
+def test_frozen_head_requested_at_l3_never_edits_pushes_or_replies():
+    """Issue 1276: `--frozen-head` with a requested level 3 makes zero edit, push,
+    reply, resolve and re-trigger calls, no fix commit, and push count 0. `RunConfig`
+    has no draft-toggle seam: the draft guard is covered in test_merge_guard.py."""
+    seams = _seams()
+    result = run_skill(
+        RunConfig(monitor_ordinal=3, frozen_head=True, findings=[_verified()], **seams)
+    )
+    assert {name: s.calls for name, s in seams.items()} == dict.fromkeys(seams, 0)
+    assert (result.push_count, result.applied_edits, result.reply_count) == (0, 0, 0)
+    assert result.state == MonitorState.PROPOSED
+
+    # The permitted fallback review: the oversized-PR seam may still run, but the
+    # fallback must not edit, push or reply either (it reads the same clamped level).
+    seams, review = _seams(), _Recorder()
+    result = run_skill(
+        RunConfig(
+            monitor_ordinal=3,
+            frozen_head=True,
+            review_state="declined",
+            fallback_findings=[_verified()],
+            invoke_auggie_review=review,
+            **seams,
+        )
+    )
+    assert review.calls == 1
+    assert {name: s.calls for name, s in seams.items()} == dict.fromkeys(seams, 0)
+    assert (result.push_count, result.applied_edits) == (0, 0)
+    assert result.state == MonitorState.PROPOSED
+
+    # Control: without the flag the same fallback at level 3 does push, so the zero
+    # counts above come from the clamp and not from the fixture.
+    seams = _seams()
+    run_skill(
+        RunConfig(
+            monitor_ordinal=3,
+            review_state="declined",
+            fallback_findings=[_verified()],
+            **seams,
+        )
+    )
+    assert seams["apply_edits"].calls >= 1 and seams["do_push"].calls >= 1
+
+
+@pytest.mark.autonomy
+def test_frozen_head_report_is_not_the_fix_prompt():
+    """Issue 1276: a frozen run reports that the head is frozen and that fixes belong
+    elsewhere; it never offers "fix these? y/n"."""
+    result = run_skill(
+        RunConfig(monitor_ordinal=3, frozen_head=True, findings=[_verified()])
+    )
+    assert result.proposal == FROZEN_HEAD_REPORT != PROPOSE_PROMPT
+    assert "frozen" in result.proposal and "fixes belong" in result.proposal
+    assert "y/n" not in result.proposal
+    # the fallback path sets its proposal at its own site: same report there
+    fallback = run_skill(
+        RunConfig(
+            monitor_ordinal=3,
+            frozen_head=True,
+            review_state="declined",
+            fallback_findings=[_verified()],
+        )
+    )
+    assert fallback.proposal == FROZEN_HEAD_REPORT
+    # without the flag the level-1 proposal is unchanged
+    plain = run_skill(RunConfig(monitor_ordinal=1, findings=[_verified()]))
+    assert plain.proposal == PROPOSE_PROMPT

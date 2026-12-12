@@ -24,6 +24,12 @@ closeout:
     status: <settled | already_final | none_found | escalated | null>
     detail: <how or why token or null>
     dispatch: <state read or null>
+  terminal:
+    status: <released | already_gone | kept | failed | not_applicable | null>
+    detail: <how or why token or null>
+    dispatch_id: <dispatch id or null>
+    handle: <terminal handle or null>
+    state: <terminalState read or null>
   escalations: ["<item>: <one sentence: why not, and the one next step>"]
   stop: <STOP code or null>
 ```

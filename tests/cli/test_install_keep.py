@@ -32,6 +32,7 @@ from superclaude.cli.install_core import (
 from superclaude.cli.install_keep import backup_if_differs, same_content
 
 STYLE = "pragmatic.md"
+HELPER_STYLE = "pragmatic-helper.md"
 
 
 def _style(home: Path) -> Path:
@@ -139,6 +140,32 @@ def test_forced_install_saves_the_differing_style_then_replaces_it(
     assert _style(tmp_path).read_text() == shipped
     baks = _baks(_style(tmp_path).parent)
     assert len(baks) == 1 and baks[0].read_text() == content
+    assert "Saved 1 changed output style" in message
+
+
+def test_install_keeps_an_edited_helper_style_and_names_it(tmp_path: Path):
+    assert setup.install_output_styles(home=tmp_path)[0]
+    helper = _style(tmp_path).with_name(HELPER_STYLE)
+    helper.write_text("my own edit\n")
+    ok, message = setup.install_output_styles(home=tmp_path)
+    assert ok, message
+    assert helper.read_text() == "my own edit\n"  # kept
+    assert "differ from this version" in message
+    assert HELPER_STYLE in message
+    assert not _baks(helper.parent)  # nothing overwritten, nothing saved
+
+
+def test_forced_install_saves_an_edited_helper_style_then_replaces_it(tmp_path: Path):
+    assert setup.install_output_styles(home=tmp_path)[0]
+    helper = _style(tmp_path).with_name(HELPER_STYLE)
+    shipped = helper.read_text()
+    helper.write_text("my own edit\n")
+    ok, message = setup.install_output_styles(home=tmp_path, force=True)
+    assert ok, message
+    assert helper.read_text() == shipped
+    baks = _baks(helper.parent)
+    assert len(baks) == 1 and baks[0].read_text() == "my own edit\n"
+    assert baks[0].name.startswith(f"{HELPER_STYLE}.bak.")
     assert "Saved 1 changed output style" in message
 
 

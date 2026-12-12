@@ -1,0 +1,33 @@
+== constant equals the saved tested paragraph
+equal True 706
+== pytest
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1273/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1273
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 15 items
+
+tests/cli/test_pragmatic_helper.py::test_cap_constant_is_nine_thousand PASSED [  6%]
+tests/cli/test_pragmatic_helper.py::test_checked_in_helper_is_fit_to_ship PASSED [ 13%]
+tests/cli/test_pragmatic_helper.py::test_full_style_carries_the_paragraph_once PASSED [ 20%]
+tests/cli/test_pragmatic_helper.py::test_checked_in_helper_matches_the_generator PASSED [ 26%]
+tests/cli/test_pragmatic_helper.py::test_one_changed_character_in_the_paragraph_is_caught PASSED [ 33%]
+tests/cli/test_pragmatic_helper.py::test_padding_past_the_cap_is_caught PASSED [ 40%]
+tests/cli/test_pragmatic_helper.py::test_build_helper_rejects_bad_markers[no-markers] PASSED [ 46%]
+tests/cli/test_pragmatic_helper.py::test_build_helper_rejects_bad_markers[unclosed-begin] PASSED [ 53%]
+tests/cli/test_pragmatic_helper.py::test_build_helper_rejects_bad_markers[end-before-begin] PASSED [ 60%]
+tests/cli/test_pragmatic_helper.py::test_build_helper_rejects_bad_markers[nested-begin] PASSED [ 66%]
+tests/cli/test_pragmatic_helper.py::test_build_helper_rejects_bad_markers[over-cap] PASSED [ 73%]
+tests/cli/test_pragmatic_helper.py::test_build_helper_joins_blocks_and_drops_frontmatter PASSED [ 80%]
+tests/cli/test_pragmatic_helper.py::test_check_passes_after_write_and_fails_on_drift PASSED [ 86%]
+tests/cli/test_pragmatic_helper.py::test_write_leaves_the_target_byte_identical_on_a_second_run PASSED [ 93%]
+tests/cli/test_pragmatic_helper.py::test_main_reports_a_marker_error_and_exits_one PASSED [100%]
+
+============================== 15 passed in 1.34s ==============================
+== ruff
+All checks passed!
+1 file already formatted
+== real files untouched
+check rc=0

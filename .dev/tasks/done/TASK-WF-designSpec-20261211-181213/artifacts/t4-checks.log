@@ -1,0 +1,15 @@
+--- layout+environment
+tests/lifecycle/test_launch_paths.py ..                                  [100%]
+
+======================= 2 passed, 3 deselected in 1.42s ========================
+--- all of test_launch_paths.py
+tests/lifecycle/test_launch_paths.py .....                               [100%]
+
+============================== 5 passed in 3.73s ===============================
+--- two concurrent processes
+======================= 2 passed, 27 deselected in 1.47s =======================
+======================= 2 passed, 27 deselected in 1.46s =======================
+--- ruff
+All checks passed!
+--- diff --stat
+(end)

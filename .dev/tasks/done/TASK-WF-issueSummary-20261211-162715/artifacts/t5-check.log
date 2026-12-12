@@ -1,0 +1,52 @@
+### 1 sync-dev
+🔄 Syncing src/superclaude/ → .claude/ for local development...
+✅ Sync complete.
+   Skills:   30 directories
+   Agents:    45 files
+   Commands:  38 files
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+rc=0
+### 2 cmp
+cmp pragmatic.md rc=0
+cmp helper rc=0
+### 3 verify-sync clean
+rc=0
+=== Output styles ===
+  ✅ pragmatic-helper.md
+  ✅ pragmatic.md
+
+=== Installer Registration ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+### 4 mirror drift
+rc=2
+200:  ⚠️  DIFFERS: pragmatic-helper.md
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+### 4 undo (make sync-dev)
+rc=0
+cmp rc=0
+### 5 source drift (CI order)
+sync-dev rc=2
+2:/home/coder/workspaces/worktrees/IronClaude/issue-1273/src/superclaude/output-styles/pragmatic-helper.md is out of date or missing; run: uv run python src/superclaude/cli/pragmatic_helper.py --write
+3:❌ src/superclaude/output-styles/pragmatic-helper.md is out of date. Run: uv run python src/superclaude/cli/pragmatic_helper.py --write
+verify-sync rc=2
+=== Output styles ===
+/home/coder/workspaces/worktrees/IronClaude/issue-1273/src/superclaude/output-styles/pragmatic-helper.md is out of date or missing; run: uv run python src/superclaude/cli/pragmatic_helper.py --write
+  ❌ pragmatic-helper.md is out of date (run: uv run python src/superclaude/cli/pragmatic_helper.py --write)
+  ⚠️  DIFFERS: pragmatic-helper.md
+  ✅ pragmatic.md
+
+=== Installer Registration ===
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+### 5 undo
+wrote /home/coder/workspaces/worktrees/IronClaude/issue-1273/src/superclaude/output-styles/pragmatic-helper.md (7734 characters)
+write rc=0
+sync-dev rc=0
+final verify-sync rc=0
+
+✅ All components in sync.

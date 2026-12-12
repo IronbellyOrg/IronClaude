@@ -1,0 +1,3 @@
+d1db65e417359f826c4e127cfd20334a09928e2f
+A1 r1-1 F1.1 note src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:352 ac=scope chk=n,n,n,n The new Will Not Do line sits after "Apply any edit at L1, or push/reply at L2" and not after the Rebase line the task text named by number; no AC or test pins the position.
+A1 r1-1 F1.2 note src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:242 ac=scope chk=n,n,n,n The Required Input row says --monitor 0 "stays 0 (its create path is unchanged)", while the new bullet also skips the plan gate at every level, so a frozen --monitor 0 run skips it too; the task text does not say what happens at --monitor 0.

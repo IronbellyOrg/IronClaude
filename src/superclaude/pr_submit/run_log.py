@@ -21,7 +21,7 @@ import os
 import re
 from pathlib import Path
 
-from .merge_guard import fold_draft_guard
+from .merge_guard import RUN_CYCLE, fold_draft_guard
 from .models import EventType
 
 # The 7 idempotency sets (§11.4 + V1.1 addendum §6.3 + INV-S1).
@@ -175,7 +175,9 @@ class RunLog:
         ``rereview_request_count`` counts re-triggered push cycles: one cycle may
         post an Augment and a Codex re-trigger comment, so ``rereview_requested``
         events are folded by distinct ``cycle_id`` (an event without ``cycle_id``
-        still counts once each, so old logs rebuild to the same number).
+        still counts once each, so old logs rebuild to the same number). An event
+        whose ``cycle_id`` is the reserved run cycle (``run``) is skipped: the
+        whole-run draft guard's triggers are not push cycles.
         ``absent_reviewers`` is the sorted set of reviewers named by
         ``reviewer_absent`` events.
 
@@ -205,7 +207,9 @@ class RunLog:
           over the events, or ``None`` when the log holds no guard record. It is a
           plain dict (``phase``, ``phase_before_request``, ``cycle_id``,
           ``original_is_draft``, ``baseline``, ``run_toggles``, ``unsettled``,
-          ``failed_mutations``, ``owned_draft``, ``disabled_cause``).
+          ``failed_mutations``, ``owned_draft``, ``disabled_cause``,
+          ``release_cause``, ``run_owned``, ``redraft_pending``, ``ready_calls``,
+          ``progress_since_ready``, ``expected_head``).
 
         A log without ``kind`` fields, conflict-cycle events or guard events
         rebuilds every pre-existing key exactly as before, with the four #305 keys
@@ -251,10 +255,11 @@ class RunLog:
             elif et == EventType.REREVIEW_REQUESTED.value:
                 # IDIOM A (count fold) — INV-R1 monotone re-trigger count, by cycle.
                 cycle_id = ev.get("cycle_id")
-                if cycle_id is None or cycle_id not in retriggered_cycles:
-                    state["rereview_request_count"] += 1
-                if cycle_id is not None:
-                    retriggered_cycles.add(cycle_id)
+                if cycle_id != RUN_CYCLE:
+                    if cycle_id is None or cycle_id not in retriggered_cycles:
+                        state["rereview_request_count"] += 1
+                    if cycle_id is not None:
+                        retriggered_cycles.add(cycle_id)
             elif et == EventType.REVIEWER_ABSENT.value and ev.get("reviewer"):
                 absent.add(ev["reviewer"])
             elif (

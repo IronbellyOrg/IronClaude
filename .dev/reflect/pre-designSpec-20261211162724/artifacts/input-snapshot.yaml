@@ -1,0 +1,7 @@
+input_tree_sha256: 9a6f58f8aebd9736b61b026cc15128266d699e76f50a812b9beacf878a631510
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/source.md
+    sha256: 5fa573692de6d99ff81bdb0a079a25d682b53f0a9019a5c3b119a42f9d1d7ef8
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md
+    sha256: e683616fc24dd4bbdfb1863943b6f3203d45e07d9db7f4fa675deb6f2b4440bc
+file_count: 2

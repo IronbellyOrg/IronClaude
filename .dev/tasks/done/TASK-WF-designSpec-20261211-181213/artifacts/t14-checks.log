@@ -1,0 +1,40 @@
+## T14 checks
+lines: 66
+### the seven row names (each count must be at least 1)
+fresh session: 1
+restart: 2
+unbound: 4
+one Run: 2
+several Runs: 2
+several projects: 3
+installed copy older than source: 1
+### the phrase 'no single Run to send to' appears on these lines only (want one line, inside the bound-then-binding-lost paragraph)
+35:The Run-ledger shapes (zero, one, several and pruned-empt
+### absolute path, user name, host or secret words (want none)
+### the page states no expected-failure marks
+2
+### ask-relay named as the only recurring job
+1
+### limits present: restart, installed copy, precheck runner, 1272 handoff, real-host read-only
+1
+1
+1
+2
+3
+### lint
+All checks passed!
+### the ALT-c test id exists in its file
+31:def test_the_sweep_gets_the_project_run_when_no_run_is_bound(tmp_path, monkeypatch):
+### A2 fix pass (review findings: control row added, 1263 wording, crosswalk overstatement, file name of the shipped test)
+control row present: 1
+phrase lines (want 1): 1
+1263 mentions of tests (want 1, the decision paragraph about the fix of issue 1263): 1
+fresh session: 1
+restart: 2
+unbound: 4
+one Run: 2
+several Runs: 2
+several projects: 3
+installed copy older than source: 1
+leak scan (want none):
+All checks passed!

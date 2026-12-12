@@ -41,6 +41,8 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 
 **See also**: [Branch Protection for Other Repos](branch-protection-multi-repo.md) - the same rulesets on other repos of an organization, one repo per run
 
+**Decision record**: [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - the open decision on protecting the private repositories of the organization (issue 839)
+
 ### 🌿 [Git Standards and Repository Protocols](git-standards-protocols.md) (imported, not IronClaude's process)
 
 **Status**: This file was copied from another project and is not IronClaude's process. Its branches, environments and links belong to that project. It is kept until it is rewritten for IronClaude or deleted. Do not follow it.
@@ -119,6 +121,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [Agent Dispositions](agent-dispositions.md) - The keep, refactor or remove decision for each agent file, with the callers found by search
 - [Orchestration CLI Internals](orchestration-cli-internals.md) - How `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
 - [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (on `master`, not in tag `v6.1.0`)
 
 **Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading IronClaude](../getting-started/upgrading.md).
 
@@ -173,6 +176,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 **Test suite**:
 
 - [Paid Real-Model Tests](paid-tests.md) - The one part of the suite that costs money, and how it stays off by default
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - The free check of the ask-relay automation: what it covers, what it does not, and how it was measured
 
 ### 🔧 Development Workflows
 
@@ -192,6 +196,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [Release Procedure](release-procedure.md) - Version bump, release notes, G1-G9 gate, tag and GitHub release
 - [Branch Protection](branch-protection.md) - Rulesets for `master`, `integration` and `v*` tags; apply, check, break glass
 - [Branch Protection for Other Repos](branch-protection-multi-repo.md) - Apply the rulesets to other repos, one repo per run
+- [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - Draft decision record for protecting private repositories (issue 839)
 
 ### 🛠️ MCP Integration
 

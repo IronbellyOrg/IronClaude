@@ -42,7 +42,9 @@ import unicodedata
 from .models import (
     CLASSES,
     JSON_SCHEMA_VERSION,
+    SCAN_CAP_REASON,
     ClassifiedRow,
+    SourceCoverage,
     SweepContext,
     SweepResult,
     WorktreeState,
@@ -898,16 +900,38 @@ def _row_detail(
     }
 
 
+def _cap_source_left_out(
+    source: SourceCoverage, left_out: set[tuple[str, str]]
+) -> bool:
+    """True for the scan-cap source row of a transcript the stale rule left out of ask coverage.
+
+    The row is named ``claude project <key> <file>`` (``probes._read_transcripts``) and its reason
+    starts with ``SCAN_CAP_REASON``; ``left_out`` holds the (project folder, file name) of every
+    excluded row's transcript. The row stays in Source coverage; it only stops counting against
+    ``complete`` (issue 1142, Codex review of PR 1304).
+    """
+    if not (source.unscanned or "").startswith(SCAN_CAP_REASON):
+        return False
+    key, _, file_name = source.name.removeprefix("claude project ").partition(" ")
+    return (key, file_name) in left_out
+
+
 def _ask_coverage(result: SweepResult) -> dict[str, object]:
     """Whether this sweep read every transcript tail an ask could be in (issue 757, decision B).
 
     ``unknown_rows``: sorted ids of the rows whose tail was cut with no human reply in it
     (the rows behind the report's "Ask coverage unknown" line). ``excluded_rows``: sorted ids of
     the rows the stale rule leaves out of ask coverage (issue 1285); they do not count against
-    ``complete``. ``unscanned_sources``: the sanitized names of the transcript sources the sweep
-    did not scan. ``complete`` is True only when ``unknown_rows`` and ``unscanned_sources`` are
-    empty. ``superclaude asks relay`` reads this instead of the report text.
+    ``complete``, and neither does the scan-cap source row of their transcript. ``unscanned_sources``:
+    the sanitized names of the transcript sources the sweep did not scan. ``complete`` is True only
+    when ``unknown_rows`` and ``unscanned_sources`` are empty. ``superclaude asks relay`` reads
+    this instead of the report text.
     """
+    left_out = {
+        (r.row.transcript_path.parent.name, r.row.transcript_path.name)
+        for r in result.rows
+        if r.row.ask_coverage_excluded and r.row.transcript_path is not None
+    }
     unknown = sorted(
         sanitize(r.row.row_id) for r in result.rows if r.row.ask_coverage_unknown
     )
@@ -916,7 +940,11 @@ def _ask_coverage(result: SweepResult) -> dict[str, object]:
     )
     unscanned = [
         name
-        for name in (sanitize(s.name) for s in result.sources if s.unscanned)
+        for name in (
+            sanitize(s.name)
+            for s in result.sources
+            if s.unscanned and not _cap_source_left_out(s, left_out)
+        )
         if name.startswith(ASK_SOURCE_PREFIXES)
     ]
     return {
