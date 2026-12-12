@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import gh as ghmod
 from . import keys as keymod
-from . import state, tables, workers
+from . import render, state, tables, workers
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
 with open(SKILL_BASE / "data" / "vocabulary.json", encoding="utf-8") as _fh:
@@ -24,6 +24,7 @@ with open(SKILL_BASE / "data" / "thresholds.json", encoding="utf-8") as _fh:
 BATCH_SIZE = THRESHOLDS["card_batch_size"]
 COMMENT_CHARS = 2000
 BODY_CHARS = 20000
+WORKER_TEXT_CAP = 500  # one filled line of a card, a theme or a link report
 MACHINE_FIELDS = ("Title", "Repository", "Input", "Input hash")
 FIELD = re.compile(r"^([A-Za-z][A-Za-z -]*?):[ \t]?(.*)$")
 KEY_LIST = re.compile(r"^[A-Z][A-Z0-9]{1,7}-[1-9][0-9]*$")
@@ -45,8 +46,17 @@ def batches(rows: list[dict], size: int = BATCH_SIZE) -> list[list[dict]]:
 
 def _data(label: str, text: str) -> str:
     """One delimited data block: the markers inside the text are broken so the text cannot close its own block."""
-    safe = (text or "").replace("<<<", "< < <").replace(">>>", "> > >")
+    safe = (
+        render.drop_controls(text, keep="\n\t")
+        .replace("<<<", "< < <")
+        .replace(">>>", "> > >")
+    )
     return f"<<<DATA-BEGIN {label}>>>\n{safe}\n<<<DATA-END {label}>>>"
+
+
+def _one(value, cap: int = 300) -> str:
+    """A GitHub-supplied fact on one unfenced line of a worker input file: one neutral line, bounded (the free text goes in data blocks)."""
+    return render.untrusted_title(value, cap)
 
 
 def read_comments(g: ghmod.Gh, repo: str, number: int) -> str:
@@ -57,7 +67,7 @@ def read_comments(g: ghmod.Gh, repo: str, number: int) -> str:
         or []
     )
     text = "\n\n".join(
-        f"{(c.get('user') or {}).get('login', 'someone')} at {c.get('created_at', '')}:\n{c.get('body') or ''}"
+        f"{render.untrusted_title((c.get('user') or {}).get('login', 'someone'))} at {render.untrusted_title(c.get('created_at', ''))}:\n{c.get('body') or ''}"  # the body is fenced by _data where the comments are written
         for c in rows
     )
     return text[:COMMENT_CHARS] + (
@@ -75,19 +85,19 @@ def input_file_text(
         f"Repository: {row['repo']}",
         f"Issue number: {row['number']}",
         "State: open",
-        f"Labels: {','.join(sorted(str(lab.get('name', '')) for lab in issue.get('labels') or []))}",
-        f"Assignees: {row['assignees']}",
-        f"Issue type: {(issue.get('type') or {}).get('name', '')}",
-        f"Milestone: {(issue.get('milestone') or {}).get('title', '')}",
-        f"Board iteration: {row['iteration']}",
-        f"Updated: {issue.get('updated_at', '')}",
+        f"Labels: {_one(','.join(sorted(str(lab.get('name', '')) for lab in issue.get('labels') or [])))}",
+        f"Assignees: {_one(row['assignees'])}",
+        f"Issue type: {_one((issue.get('type') or {}).get('name', ''))}",
+        f"Milestone: {_one((issue.get('milestone') or {}).get('title', ''))}",
+        f"Board iteration: {_one(row['iteration'])}",
+        f"Updated: {_one(issue.get('updated_at', ''))}",
     ]
     if carry:
         lines += [
-            f"Carried over from: {carry['iteration']}",
-            f"Open pull request: {carry['open_pr'] or 'none'}",
-            f"Merged pull request: {carry['merged_pr'] or 'none'}",
-            f"Needs status note: {carry['needs_status_note']}",
+            f"Carried over from: {_one(carry['iteration'])}",
+            f"Open pull request: {_one(carry['open_pr']) or 'none'}",
+            f"Merged pull request: {_one(carry['merged_pr']) or 'none'}",
+            f"Needs status note: {_one(carry['needs_status_note'])}",
         ]
         if carry["remaining"]:
             lines += [
@@ -97,8 +107,8 @@ def input_file_text(
             ]
     if ongoing and ongoing["picked_up"] == "picked-up":
         lines += [
-            f"Picked up: {ongoing['evidence']}",
-            f"Pull requests: {ongoing['pull_requests'] or 'none'}",
+            f"Picked up: {_one(ongoing['evidence'])}",
+            f"Pull requests: {_one(ongoing['pull_requests']) or 'none'}",
         ]
     lines += [
         "",
@@ -159,7 +169,7 @@ def stub_text(template: str, batch_no: int, run_id: str, items: list[dict]) -> s
             block,
             {
                 "m_key": it["key"],
-                "m_title": it["title"],
+                "m_title": render.untrusted_title(it["title"]),
                 "m_repo": it["repo"],
                 "m_input": it["input"],
                 "m_hash": it["hash"],
@@ -196,12 +206,13 @@ def parse_cards(text: str) -> dict[str, dict]:
         if cur is None or line.startswith("<!--") or not line.strip():
             continue
         if (line.startswith("  ") or line.startswith("- ")) and field:
-            cur[field] += "\n" + line.strip()
+            cur[field] += "\n" + render.untrusted_title(line, WORKER_TEXT_CAP)
             continue
         f = FIELD.match(line)
         if f:
             field = f.group(1).strip()
-            cur[field] = f.group(2).strip()
+            # a worker wrote this from issue text: what later files and briefs show of it is one neutral bounded line
+            cur[field] = render.untrusted_title(f.group(2), WORKER_TEXT_CAP)
     return cards
 
 

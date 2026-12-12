@@ -373,7 +373,7 @@ def sections(inp: Inputs, data: dict) -> dict:
         if v == "unknown"
     )
     roles = [
-        f"{key}: {role} is {info['name']} (from {info['source']})"
+        f"{key}: {role} is {render.untrusted_title(info['name'])} (from {info['source']})"
         for key, repo in sorted(inp.facts["repositories"].items())
         for role, info in sorted((repo.get("roles") or {}).items())
     ]

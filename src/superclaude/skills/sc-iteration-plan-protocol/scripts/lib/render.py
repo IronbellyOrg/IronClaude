@@ -8,6 +8,7 @@ No dash that is wider than a hyphen appears in owner-facing text.
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -32,17 +33,36 @@ def one_line(text: str) -> str:
 
 
 TITLE_CAP = 100
-_TITLE_DROP = re.compile(r"[`<>\x00-\x1f\x7f]")
+_DROPPED_CATEGORIES = {
+    "Cc",  # control characters
+    "Cf",  # format characters: bidirectional overrides and isolates, zero width characters, the soft hyphen
+    "Cs",  # surrogates
+    "Co",  # private use: the skill's own marker characters live here, so text from outside must not hold them
+    "Zl",  # line and paragraph separators
+    "Zp",
+}
+_MARKUP = str.maketrans(
+    {"`": " ", "<": " ", ">": " ", "[": "(", "]": ")"}
+)  # no fence, no tag, no Markdown link or image
+
+
+def drop_controls(text, keep: str = "") -> str:
+    """`text` without control, format (bidirectional and zero width), private-use, surrogate and separator characters; `keep` lists the ones to leave."""
+    return "".join(
+        c
+        for c in str(text if text is not None else "")
+        if c in keep or unicodedata.category(c) not in _DROPPED_CATEGORIES
+    )
 
 
 def untrusted_title(text, cap: int = TITLE_CAP) -> str:
-    """A name any GitHub writer may have edited (an issue or pull request title, an iteration or milestone name, a field value).
+    """A name any GitHub writer, or a worker reading GitHub text, may have written (a title, an iteration or milestone name, a field value, a note).
 
-    One line, no code fence, tag or control character, no Markdown link or image (square brackets become round ones), at
-    most TITLE_CAP characters. Every owner-facing place that shows such a name uses this one helper.
+    One line, no code fence, tag, Markdown link or image, no control or format character (a bidirectional override
+    included), at most `cap` characters. Every place that puts such a text in a file an agent reads uses this one helper.
     """
-    t = _TITLE_DROP.sub(" ", str(text if text is not None else ""))
-    t = one_line(t.replace("[", "(").replace("]", ")"))
+    t = one_line(str(text if text is not None else ""))
+    t = one_line(drop_controls(t).translate(_MARKUP))
     return t if len(t) <= cap else t[: cap - 3].rstrip() + "..."
 
 

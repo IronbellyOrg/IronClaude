@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import cards, links, live, snapshot, state, tables
+from . import cards, links, live, render, snapshot, state, tables
 from . import gh as ghmod
 from . import keys as keymod
 
@@ -34,7 +34,8 @@ PR_RX = re.compile(
 
 
 def _one(text: str) -> str:
-    return re.sub(r"\s+", " ", text or "").strip()
+    """A reviewer's claim on one neutral line (the reviewer wrote it from GitHub text)."""
+    return render.untrusted_title(text, 500)
 
 
 class QaRefused(Exception):
@@ -413,7 +414,10 @@ def _issue_state(r: _Reads) -> None:
         row = r.row(key)
         row["state"] = "closed" if payload.get("state") == "closed" else "open"
         row["assignees"] = ",".join(
-            sorted(str(a.get("login", "")) for a in payload.get("assignees") or [])
+            sorted(
+                render.untrusted_title(a.get("login", ""))
+                for a in payload.get("assignees") or []
+            )
         )
         row["_payload"] = payload
 
@@ -518,7 +522,7 @@ def _pulls(r: _Reads) -> None:
                     "repo": repo,
                     "number": str(number),
                     "state": state_,
-                    "title": _one((got or {}).get("title", "")),
+                    "title": render.untrusted_title((got or {}).get("title", "")),
                     "named_by": key,
                 }
             )

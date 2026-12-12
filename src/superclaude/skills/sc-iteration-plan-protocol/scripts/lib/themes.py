@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-from . import cards, state, tables, workers
+from . import cards, render, state, tables, workers
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
 with open(SKILL_BASE / "data" / "vocabulary.json", encoding="utf-8") as _fh:
@@ -92,7 +92,7 @@ def parse_themes(section: str) -> list[dict]:
     for line in section.split("\n"):
         m = re.match(r"^### Theme: (.+?)\s*$", line)
         if m:
-            name = m.group(1)
+            name = render.untrusted_title(m.group(1), cards.WORKER_TEXT_CAP)
             part = PART.match(name)
             cur = {
                 "name": name,
@@ -113,7 +113,7 @@ def parse_themes(section: str) -> list[dict]:
             field = {"feature_reason": "reason"}.get(f.group(1), f.group(1))
             if cur[field]:
                 cur["dupes"].append(f.group(1))
-            cur[field] = f.group(2).strip()
+            cur[field] = render.untrusted_title(f.group(2), cards.WORKER_TEXT_CAP)
         elif line.startswith("- "):
             parts = [p.strip() for p in line[2:].split("|")]
             if (

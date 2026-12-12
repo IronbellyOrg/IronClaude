@@ -273,7 +273,7 @@ def findings_at_cap(r: Read) -> str:
     ledger = review.loop_ledger(r.run, "plan")[1] or {}
     claims = {x["lid"]: x.get("claim", "") for x in ledger.get("rows", [])}
     return "\n".join(
-        f"- plan:{x['lid']} (a Decision row): {claims.get(x['lid'], '')}. Accept it with `accept-findings plan:{x['lid']}` in the approval line."
+        f"- plan:{x['lid']} (a Decision row): {render.untrusted_title(claims.get(x['lid'], ''), 500)}. Accept it with `accept-findings plan:{x['lid']}` in the approval line."
         for x in rows
     )
 

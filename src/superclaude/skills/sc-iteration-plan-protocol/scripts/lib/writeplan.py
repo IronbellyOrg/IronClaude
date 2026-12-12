@@ -432,11 +432,11 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
                     else "is assigned beside or instead of the owner"
                 )
                 blockers.append(
-                    f"{r['observed before']} {who}; ruling `assignee-remove` would clear it"
+                    f"{render.untrusted_title(r['observed before'])} {who}; ruling `assignee-remove` would clear it"
                 )
             else:
                 blockers.append(
-                    f"the {r['kind']} is already set to {r['observed before']}; the plan wanted {r['desired']}; left alone"
+                    f"the {r['kind']} is already set to {render.untrusted_title(r['observed before'])}; the plan wanted {render.untrusted_title(r['desired'])}; left alone"
                 )
     if not on("assignee-add") and [a.lower() for a in remaining] != [
         owner["login"].lower()

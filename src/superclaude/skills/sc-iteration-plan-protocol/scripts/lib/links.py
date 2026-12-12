@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from . import cards, snapshot, state, tables, themes, workers
+from . import cards, render, snapshot, state, tables, themes, workers
 from . import keys as keymod
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
@@ -165,7 +165,7 @@ def report_text(
         },
     )
     issues = "\n".join(
-        _fill(issue_block, {"m_key": k, "m_title": titles[k]})
+        _fill(issue_block, {"m_key": k, "m_title": render.untrusted_title(titles[k])})
         for k in slice_info["keys"]
     )
     pairs = "\n".join(
@@ -217,12 +217,12 @@ def parse_report(text: str) -> tuple[dict, dict]:
         if cur is None or not line.strip() or line.startswith("<!--"):
             continue
         if line.startswith("  ") and field:
-            cur[field] += "\n" + line.strip()
+            cur[field] += "\n" + render.untrusted_title(line, cards.WORKER_TEXT_CAP)
             continue
         f = re.match(r"^([A-Za-z][A-Za-z -]*?):[ \t]?(.*)$", line)
         if f:
             field = f.group(1).strip()
-            cur[field] = f.group(2).strip()
+            cur[field] = render.untrusted_title(f.group(2), cards.WORKER_TEXT_CAP)
     return issues, pairs
 
 
