@@ -46,13 +46,18 @@ def opted_in(environ):
 
 
 class RecordingUrlopen:
-    """The real ``urlopen``, recording the method of every request it sends."""
+    """The real ``urlopen`` for ``GET`` only: it records the method, and refuses any other."""
 
     def __init__(self):
         self.methods = []
 
     def __call__(self, req, timeout=None):
-        self.methods.append(req.get_method())
+        method = req.get_method()
+        self.methods.append(method)
+        if (
+            method != "GET"
+        ):  # fail closed: a non-GET request never reaches the real service
+            raise RuntimeError(f"the live read test refuses a {method} request")
         return urllib.request.urlopen(req, timeout=timeout)
 
 
@@ -98,6 +103,18 @@ def test_the_opt_in_needs_all_three_variables_and_exactly_one(environ):
     assert opted_in(
         {OPT_IN: "1", TOKEN_VARIABLE: "x", CONFIG_VARIABLE: "/some/team.json"}
     )
+
+
+def test_the_live_transport_refuses_a_non_get_request_before_sending_it(monkeypatch):
+    def no_send(*args, **kwargs):
+        raise AssertionError("the request must not be sent")
+
+    monkeypatch.setattr(urllib.request, "urlopen", no_send)
+    transport = RecordingUrlopen()
+    request = urllib.request.Request("https://example.invalid/x", method="PATCH")
+    with pytest.raises(RuntimeError):
+        transport(request, timeout=1)
+    assert transport.methods == ["PATCH"]
 
 
 def test_this_file_holds_no_write_call_and_no_write_half_option():

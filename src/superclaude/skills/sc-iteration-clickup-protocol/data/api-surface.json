@@ -75,9 +75,14 @@
           "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:127-136"
         },
         {
-          "name": "task_fields_creator_status_type_date_closed",
+          "name": "task_fields_status_type_date_closed",
           "status": "verified",
           "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:100-101"
+        },
+        {
+          "name": "task_field_creator",
+          "status": "verified",
+          "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:256"
         },
         {
           "name": "task_fields_parent_top_level_parent",
