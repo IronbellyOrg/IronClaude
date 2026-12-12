@@ -74,3 +74,4 @@ T22: complete verdict=compliant ac=T22.AC1,T22.AC2 evidence=T22.AC1@./artifacts/
 T25: complete verdict=compliant ac=T25.AC1,T25.AC2 evidence=T25.AC1@./artifacts/retries/T25/review-1.md:3,T25.AC2@./artifacts/retries/T25/review-1.md:3,notes@./artifacts/retries/T25/notes.md:1-6 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/test_release_testing_coverage.py,src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md,docs/testing/release/G01-routing-help.md
 T29: start sha=1ee086ba16e726135b5f39da9638f5eadd26233e
 T29: complete verdict=compliant ac=T29.AC1 evidence=T29.AC1@./artifacts/t29-environmental-proof.log:1 extras=lint:pass,typecheck:skip,test:unrelated-red files=.dev/issues/1267/progress.md
+T32: complete verdict=compliant ac=T32.AC1,T32.AC2 evidence=T32.AC1@./artifacts/t32-pr-c-result.md:3,T32.AC2@./artifacts/t29-environmental-proof.log:1 extras=lint:pass,typecheck:skip,test:unrelated-red files=.dev/issues/1267/progress.md
