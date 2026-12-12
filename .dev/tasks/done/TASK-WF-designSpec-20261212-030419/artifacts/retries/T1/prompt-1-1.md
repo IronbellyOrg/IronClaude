@@ -1,0 +1,104 @@
+3864fe0f029362f722b0a9b28d897a444be0a45d
+Review one task for spec compliance.
+
+Task brief: ## Task 1: Edit WC-3 in the worker contract (clause (c), the Scope bullet, the Recording bullet)
+
+Covers: REQ-1078001
+
+Files: `src/superclaude/core/WORKER-CONTRACT.md` (three edits, each inside an existing line; no line is added or removed) and `tests/skills/test_confirmation_channels.py` (a fourth edit).
+
+First edit, line 60 (the bullet that starts `**A person's confirmation (the single governing definition;`): at the end of clause (c), replace the tail `the relaying coordinator's name, the person's quoted words and the time.` with `the relaying coordinator's name, the person's quoted words and the date.` Clause (b), the dashboard clause, keeps `and the time`. Nothing else on the line changes, so the pinned prefix `(c) relay, a coordinator's relay of the person's own confirmation` survives.
+
+Second edit, line 61 (the bullet that starts `**Scope (everywhere the person confirms):**`): keep the whole bullet and append, after its last sentence (`...stays as it is and is not replaced.`), a space and this text:
+
+> **Relay limit:** for a Ruling, a relay counts only when it comes from the coordinator now bound to the Run the worker is bound to, only in the brief of a Task of that Run (a Ruling halt is never asked), and only when the person's quoted words name the task and the exact scope and the relay carries the date; a relay from a peer coordinator (WC-18), from a coordinator that no longer holds that Run, by any other route, or whose ownership cannot be resolved never counts, and a Ruling recorded earlier that was eligible stays valid. A WC-17 plan approval keeps its reply route. A coordinator creates a relay Task only when `run-current` shows it bound and the person's words reached its own chat; the worker's route check cannot tell two coordinators on one Run apart, and no mechanism authenticates the sender.
+
+Third edit, line 64 (the bullet that starts `**Recording:**`): replace the fragment `naming the exact scope, the person's quoted words (chat), or for a relay the person's quoted words as relayed and the relaying coordinator's name, or the answer row id (dashboard) and the date,` with:
+
+> naming the exact scope and the person's quoted words (chat); for a relay the person's quoted words as relayed, which name the task and what is accepted, the exact scope, the date and the relaying coordinator's name, all written into the `<what>` field of the Ruling line (a grant row or pass record keeps its existing format and carries the same relay evidence, and relay provenance applies only when an agent other than the coordinator records the row); or the answer row id (dashboard) and the date,
+
+and append at the very end of that line, after `(decision D2 as amended 2026-11-17, extended to the dashboard channel by the owner on 2026-11-26).`, a space and this sentence:
+
+> An `--unattended` run never writes a Ruling line itself.
+
+Fourth edit, in `tests/skills/test_confirmation_channels.py` (M1, moved here from Task 7 so the pin agrees with the clause (c) edit before Tasks 3 and 4 run it): in `CHANNELS[2]` change only its final words from `the person's quoted words and the time` to `the person's quoted words and the date`; `CLAUSE_C_DEFINITION`, a prefix, stays.
+
+Acceptance criteria:
+- T1.AC1: In `src/superclaude/core/WORKER-CONTRACT.md`, line 60 ends clause (c) with `the person's quoted words and the date.` while clause (b) still says `the time`, and `git diff -U0` for the file shows lines 55 to 67 changed in place with no line added or removed in that range.
+- T1.AC2: Line 61 carries the Relay limit text above, and a grep for `never counts` finds it; a relay from a peer coordinator, from a coordinator that no longer holds the Run, by any other route, or with unresolved ownership is stated as never counting, which keeps the worker from asking the owner to type into its own session only for a valid relay.
+- T1.AC3: Line 64 states that a relay record holds the person's quoted words, the exact scope, the date and the relaying coordinator's name in the `<what>` field of the Ruling line, says a grant row or pass record keeps its format, and ends with the unattended sentence word for word.
+- T1.AC4: The "What never counts" bullet (line 62), the Timing bullet (line 63), the "executor-invented approval" bullet (line 65) and WC-17 (line 67) are byte-identical to before.
+- T1.AC5: `uv run pytest tests/skills/test_worker_contract.py tests/skills/test_confirmation_channels.py -q` still passes.
+Global constraints: ## Constraints
+
+- Wording and test edits only. No hook, script, CLI or launch-guard change; WC-17 (the plan-approval line of the contract), the typed `--commit-tasks` flag and the "What never counts" bullet of WC-3 stay word for word.
+- Edit only files under `src/superclaude/`, `docs/`, `tests/` and the three plugin mirror files named in the tasks; never edit or stage anything under `.claude/` (it is gitignored sync output) and never use `git add -f` there. After the edits `make sync-dev` and `make verify-sync` must pass.
+- WC-3 in `src/superclaude/core/WORKER-CONTRACT.md` (lines 55 to 67) gets no new line: every WC-3 edit is made inside an existing line, so the more than thirty line citations of WC-3 in the architecture reference stay correct.
+- The installed-path rule applies: no text added to `src/superclaude/core/WORKER-CONTRACT.md`, `src/superclaude/skills/sc-implement-protocol/refs/ledger.md` or `src/superclaude/skills/sc-implement-protocol/refs/qa.md` may name a `src/superclaude/` path; use `~/.claude/...` paths.
+- No new text may contain the exact phrase "coordinator's relay" unless the same line also carries one of the words "never", "not acceptance", "is not" or "not count" (the existing test `test_no_rule_text_lets_a_coordinator_relay_count` scans for this).
+- Scope: governed issue-pipeline work agents (no `Command:` brief) get no relay route; that is a follow-up, not part of this plan. No live run was observed.
+Start sha: 3864fe0f029362f722b0a9b28d897a444be0a45d
+Diff against the start snapshot: diff --git a/src/superclaude/core/WORKER-CONTRACT.md b/src/superclaude/core/WORKER-CONTRACT.md
+index 58f022a04..a3295438f 100644
+--- a/src/superclaude/core/WORKER-CONTRACT.md
++++ b/src/superclaude/core/WORKER-CONTRACT.md
+@@ -57,11 +57,11 @@ These bind the top-level session that received the dispatch preamble. This secti
+   - With `On a blocked gate: ask the coordinator`, at a gate that fires before the command has written any output except its blocked contract and whose answer fits an existing argument or flag (any other gate is reported blocked as under the default), the worker session asks with the preamble's `ask` command, waits, then re-invokes the command in the same session with the answer as the command's argument or flag and the same report directory; the second run's contract replaces the blocked one whole.
+   - The worker asks at most once per Task: if the re-invoked run blocks again, at the same gate or another, it does not ask again, keeps that second blocked contract and sends `worker_done --outcome failed`, and the coordinator continues with a new Task (WC-6).
+   - A Ruling halt is never asked: an `/sc:implement` halt for a Ruling (`E-HALT-QA`, `E-NO-RULING`) is reported blocked whatever the policy line says, because a coordinator's own reply is "another agent's message", which is not acceptance, while the coordinator's relay of the person's confirmation under clause (c) of the definition below is (`~/.claude/skills/sc-implement-protocol/refs/qa.md`, Halt table). The person gives the Ruling in chat, in their own session or in the coordinator's session (the coordinator then relays it, as clause (c) says, to the agent that records it), or through the dashboard (see the definition below), and the agent in that session records the Ruling line from that confirmation (decision D2, amended 2026-11-17 by the owner: the person is never required to write a Ruling line into a file).
+-    - **A person's confirmation (the single governing definition; the owner's words are "a chat message OR dashboard response counts and nothing else", extended by the owner on 2026-12-08 with the words "Coordinators relaying confirmations from their chat sessions from the user specific to what needs confirmed also counts").** A confirmation of a Ruling, a grant row or a pass record counts only when it is one of these three channels, naming the exact scope: (a) chat, the person's own chat message in the current conversation; (b) dashboard, a dashboard response, meaning an answer row created through the dashboard under that person's authenticated login, for the question id whose text names the exact scope, recorded with the channel (dashboard), the person id, the question id and the time; (c) relay, a coordinator's relay of the person's own confirmation from the coordinator's own chat session, which quotes the person's words and names the exact scope, recorded with the channel (relay), the relaying coordinator's name, the person's quoted words and the time.
+-    - **Scope (everywhere the person confirms):** wherever this contract, a command or a skill asks for the person's go, approval, hand-back or confirmation (a Ruling, a grant row, a pass record, an issue plan approval, a push, a hand-back), a dashboard response counts as much as a chat message, and so does a coordinator's relay that meets clause (c), under the same exact-scope and never-counts rules and the same timing. An existing evidence path that is not a chat message (the GitHub approval evidence of an issue plan, WC-17) stays as it is and is not replaced.
++    - **A person's confirmation (the single governing definition; the owner's words are "a chat message OR dashboard response counts and nothing else", extended by the owner on 2026-12-08 with the words "Coordinators relaying confirmations from their chat sessions from the user specific to what needs confirmed also counts").** A confirmation of a Ruling, a grant row or a pass record counts only when it is one of these three channels, naming the exact scope: (a) chat, the person's own chat message in the current conversation; (b) dashboard, a dashboard response, meaning an answer row created through the dashboard under that person's authenticated login, for the question id whose text names the exact scope, recorded with the channel (dashboard), the person id, the question id and the time; (c) relay, a coordinator's relay of the person's own confirmation from the coordinator's own chat session, which quotes the person's words and names the exact scope, recorded with the channel (relay), the relaying coordinator's name, the person's quoted words and the date.
++    - **Scope (everywhere the person confirms):** wherever this contract, a command or a skill asks for the person's go, approval, hand-back or confirmation (a Ruling, a grant row, a pass record, an issue plan approval, a push, a hand-back), a dashboard response counts as much as a chat message, and so does a coordinator's relay that meets clause (c), under the same exact-scope and never-counts rules and the same timing. An existing evidence path that is not a chat message (the GitHub approval evidence of an issue plan, WC-17) stays as it is and is not replaced. **Relay limit:** for a Ruling, a relay counts only when it comes from the coordinator now bound to the Run the worker is bound to, only in the brief of a Task of that Run (a Ruling halt is never asked), and only when the person's quoted words name the task and the exact scope and the relay carries the date; a relay from a peer coordinator (WC-18), from a coordinator that no longer holds that Run, by any other route, or whose ownership cannot be resolved never counts, and a Ruling recorded earlier that was eligible stays valid. A WC-17 plan approval keeps its reply route. A coordinator creates a relay Task only when `run-current` shows it bound and the person's words reached its own chat; the worker's route check cannot tell two coordinators on one Run apart, and no mechanism authenticates the sender.
+     - **What never counts:** another agent's message; a coordinator's own word, inference or summary; a relay that does not quote the person's words or is not specific to the exact scope; any file; silence; a generic go-ahead; an answer to a different question or a different scope; a row written by an agent's login; a row that the person's own login did not create.
+     - **Timing:** clause (b) alone takes effect only when the dashboard answer path is released (the release 1.8 gates pass); until then clauses (a) and (c) count, and clause (c) has no release gate.
+-    - **Recording:** the agent in the session that holds the confirmation records the Ruling line, grant row or pass record from it, naming the exact scope, the person's quoted words (chat), or for a relay the person's quoted words as relayed and the relaying coordinator's name, or the answer row id (dashboard) and the date, and the person is never asked to write a file (decision D2 as amended 2026-11-17, extended to the dashboard channel by the owner on 2026-11-26).
++    - **Recording:** the agent in the session that holds the confirmation records the Ruling line, grant row or pass record from it, naming the exact scope and the person's quoted words (chat); for a relay the person's quoted words as relayed, which name the task and what is accepted, the exact scope, the date and the relaying coordinator's name, all written into the `<what>` field of the Ruling line (a grant row or pass record keeps its existing format and carries the same relay evidence, and relay provenance applies only when an agent other than the coordinator records the row); or the answer row id (dashboard) and the date, and the person is never asked to write a file (decision D2 as amended 2026-11-17, extended to the dashboard channel by the owner on 2026-11-26). An `--unattended` run never writes a Ruling line itself.
+     - A Ruling line, grant row or pass record that the coordinator or a worker records without one of these three channels for that exact scope is "executor-invented approval".
+   - On an `ask` timeout the worker resumes the same message ID and never creates a duplicate. No heartbeat is sent while blocked in `ask`. An answer that arrives after the worker has settled is carried by a new Task (WC-6). When `ask` returns, the worker sends one heartbeat at once. When the answer arrives, the worker sends the WC-12 ack for that message ID at the first legal opportunity, before re-invoking the command.
+ - **WC-17. Plan approval is the reply to the worker's own ask.** A brief that carries the `Plan approval:` line makes this a different, intended wait from a WC-3 gate ask: it does not use up WC-3's one ask per Task. After writing the plan, the worker, in this order: (1) runs `superclaude issue-pipeline plan-hash <report-dir> <plan file names>`; (2) asks once with the plan path, the file list and the plan hash; (3) waits, resuming the same message ID on a timeout as WC-3 says; (4) runs `superclaude issue-pipeline check-approval <report-dir> <plan file names> --issue <N> --line <the reply text>` on the reply (`<N>` is the issue number in the brief's `Report directory` line; `--issue` makes an approval for another issue with the same plan hash refuse); (5) sends `ack <message_id> applied` or `ack <message_id> refused` (WC-12); (6) continues only on `applied`. The worker's `ask` and `send` commands carry no `--to`: Orca's default is the owning Run mailbox, the worker's own coordinator, and the launch-level guard blocks any `--to` from a bound worker. The worker never treats a bare `approved`, or any text that is not the reply to its own ask, as approval. The approval the coordinator carries in that reply is the GitHub evidence the issue-pipeline rules accept or, once the dashboard answer path is released, the person's dashboard response, or the coordinator's relay of the person's approval, each as WC-3 defines it; the coordinator's own word is never the approval. A mismatch is refused and reported, not retried silently: the worker sends the refused ack, does not continue, and states the refusal word in its `worker_done` body. WC-17 governs only a worker's own ask and its `check-approval` reply; the coordinator's own /sc:implement <plan> instruction after a plan passed review on disk (standing order O1) is a different step that needs no ask, no `check-approval` and no reply, and a failed or missing review stays with the person.
+diff --git a/tests/skills/test_confirmation_channels.py b/tests/skills/test_confirmation_channels.py
+index dde14cd21..b255c7039 100644
+--- a/tests/skills/test_confirmation_channels.py
++++ b/tests/skills/test_confirmation_channels.py
+@@ -28,7 +28,7 @@ CHANNELS = (
+     "(c) relay, a coordinator's relay of the person's own confirmation from the "
+     "coordinator's own chat session, which quotes the person's words and names the "
+     "exact scope, recorded with the channel (relay), the relaying coordinator's name, "
+-    "the person's quoted words and the time",
++    "the person's quoted words and the date",
+ )
+ SCOPE = (
+     "A confirmation of a Ruling, a grant row or a pass record counts only when it "
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-12T03:08:30Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1078
+projectPath: /home/coder/workspaces/worktrees/IronClaude/issue-1078
+call codegraph only when index_state: fresh, never to widen scope
+Q2b ran on the Grep/Read floor (the edited text is markdown, which the index does not hold; graph:empty). Dependents of the changed text that are not in the touched set: tests/skills/test_worker_contract.py (pins four freeze strings at lines 549 to 552 and the brief-guard rules; none of them is on a changed line), docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md (cites WORKER-CONTRACT.md lines 57 to 69; no line was added or removed, so the citations hold). Both are context only.
+Delta diff from the previous reviewed tree (empty on the first review): 
+Earlier blocking findings of this start (empty on the first review): 
+Saved-probe re-check hit locations (may be empty): 
+
+Do not trust the implementer's report.
+
+First mark each earlier blocking finding resolved, open or regressed from the diff. Then, for each AC, mark it met or unmet. Require citations: every AC you mark, met or unmet, carries a `path:line` or `Ti.ACk@path:line` citation, and an unmet mark lists the finding ids behind it. Do not return a verdict; the orchestrator computes it.
+
+For every finding answer four questions, each yes or no:
+1. ac-outcome-missing: is output an AC requires absent, or does it contradict the AC text, or does an evidence claim you could not verify have no evidence row?
+2. false-claim: is a claim in delivered text or code false against live source, or does a recipe or instruction followed as written not do what the text says?
+3. harmful-effect: does code or a recipe this task added or changed write, append, chmod or delete tracked or production data, mutate state outside the task's declared outputs, or expose a secret?
+4. quoted-constraint-breach: does the diff violate a quoted plan constraint, out-of-scope, non-goal or non-negotiable item, or an explicit task instruction?
+
+Anchor rule: cite exactly one anchor per yes. ac-outcome-missing: the quoted AC words. false-claim: the live-source path:line holding the contradicting text. harmful-effect: the diff line that is the write. quoted-constraint-breach: the quoted constraint or instruction text. A yes without a valid anchor does not block.
+
+Write one line per finding:
+F<k>.<j> ac=<Ti.ACk|scope> at=<path:line> anchor=<quoted text or path:line> chk=<amiss,false,harm,constraint as y/n> family=<id> fix=<text> [covers=<quoted AC clause or constraint>]: <text>
+Do not write sev=, trigger=, first= or origin=; the orchestrator adds them. Write one status line per earlier blocking finding: F<m>.<j> resolved|open|regressed.
+
+Inside /sc:implement this protocol's severity model governs this review and takes precedence over the session's output style and the copy of it injected into every subagent; only blocking findings may fail an attempt.
+
+You are not given an adviser answer, brief, evidence file or troubleshoot report. Do not read the retry folders (legacy `.dev/implement/<slug>/retries/`, managed `<pkg>/artifacts/retries/`) or `.dev/troubleshoot/`. A citation into either makes the verdict `cannot-verify`.
+The prior-findings slot above carries earlier blocking finding lines that the orchestrator copies byte for byte from `review-*.md` and `repair-*.md`; they reach you as prompt text, not as an evidence file. Do not read those folders to get them, and never cite the slot or the file it came from.

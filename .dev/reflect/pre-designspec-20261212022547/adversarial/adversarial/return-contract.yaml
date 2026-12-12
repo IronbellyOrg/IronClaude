@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designspec-20261212022547/adversarial/merged-output.md"
+  convergence_score: 0.917
+  artifacts_dir: ".dev/reflect/pre-designspec-20261212022547/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # no HIGH-severity UNADDRESSED item; 4 MEDIUM warnings are in invariant-probe.md (INV-003, INV-005, INV-008, INV-014)

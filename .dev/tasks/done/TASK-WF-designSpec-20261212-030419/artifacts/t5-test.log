@@ -1,0 +1,7 @@
+$ cmp src/superclaude/core/HOW-WE-WORK.md plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+cmp: identical
+$ uv run pytest tests/core/test_how_we_work_routing_table.py tests/commands/test_routing_plugin_parity.py tests/cli/test_how_we_work_install.py tests/skills/test_sc_recommend_routing_contract.py -q -p no:cacheprovider
+tests/skills/test_sc_recommend_routing_contract.py ..................... [ 96%]
+......                                                                   [100%]
+
+============================= 163 passed in 27.80s =============================

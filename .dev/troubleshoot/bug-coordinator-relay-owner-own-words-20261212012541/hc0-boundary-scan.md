@@ -1,0 +1,13 @@
+# Wave 4.5 HC0: applicability and boundary scan (2026-12-12T01:40:47Z)
+
+`pipeline_hardening_applicable = false`. Reason (one sentence): the diagnosed defect is incomplete wording in contract and skill text that a model reads, and none of the proposed fixes changes a command, parser, hook, gate or ledger check.
+
+| boundary_type | producer / transformers / consumer | evidence_source | risk | decision | rationale |
+|---|---|---|---|---|---|
+| persisted-state | the agent that writes the `T<id>: Ruling:` ledger line / the eligibility rule of `retry.md:504` / the coordinator freeze check at `WORKER-CONTRACT.md:343-362` and `archive_workspace.py:54` | `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:720` ("Nothing checks who wrote the line"); `retry.md:504`; `WORKER-CONTRACT.md:354-356` | A relayed Ruling is not checked for authorship, so a forged relay could pass. | not_applicable | No code or check is diagnosed as defective or changed by F1 or F2: they edit wording, and the ordering rule and the line-shape regex stay as they are. The forged-relay risk is recorded under Risk + Rollback and handed to the design step. |
+| gate-status-enum | `E-HALT-QA` and `E-NO-RULING` halt rows | `qa.md:248-249` | A relay judged ambiguous lands in the `E-NO-RULING` row. | not_applicable | The rows already name the relay as a channel; no status or severity value is added, removed or renamed. |
+| duplicate-evaluator | the same relay rule restated in `WORKER-CONTRACT.md:60,64`, `ledger.md:68`, `qa.md:254,256`, the architecture reference | the Tier 1 and Tier 2 cards, tier1-observation.md obs. 2 | The restatements disagree on date and owner. | not_applicable | They are wording copies read by a model, not two evaluators computing a verdict. The disagreement is the finding itself and is reported in Diagnosis. |
+| sibling-pipeline | WC-17 plan approval and the grant row | `WORKER-CONTRACT.md:67,471` | They inherit WC-3 "as WC-3 defines it". | not_applicable | WC-17 and the typed `--commit-tasks` flag stay unchanged by decision of the story; no sibling evaluator is edited. |
+| file-stdin-prompt | how a relayed message reaches the worker (Orca Run mailbox, `orca terminal send`) | `WORKER-CONTRACT.md:67,79,467` | Delivery route is unobserved. | not_applicable | No delivery code is changed; the unobserved route is a Grounding Gap, not a closure proof owed by this report. |
+
+Mechanism statement (feature-agnostic): the boundary is a human-approval record that a model reads and that a later check orders but never authenticates; the proof substitution it admits is an approval recorded without the person's own words. No escape is claimed: `known_escapes_caught` is none.

@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1078/.dev/brainstorms/20261212-014401-coordinator-relay-owner-decision-gaps/adversarial/merged-output.md"
+  convergence_score: 0.91          # 20 of 22 diff points agreed after Round 2 (0.909); gate status BLOCKED_BY_INVARIANTS
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1078/.dev/brainstorms/20261212-014401-coordinator-relay-owner-decision-gaps/adversarial/adversarial"
+  status: "partial"                # completed with warnings: 6 HIGH-severity UNADDRESSED invariant findings block convergence under the protocol
+  base_variant: "sonnet:analyzer"  # blind label B; selected by the Level 1 tiebreaker (8 of 22 diff points) after A led the combined score 0.9067 to 0.8617
+  unresolved_conflicts: 2          # S-001 (cosmetic) and C-001 (where the owner limit is written)
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:          # HIGH-severity UNADDRESSED items of invariant-probe.md; wording for INV-001, 002, 003, 007 and 009 was added in the merge (not re-debated); INV-015 needs an owner decision (section 9 of the merged output)
+    - {id: INV-001, category: guard_conditions, assumption: "The resume Task can append first and then check conditions (2) to (4); a refused relay leaves a usable Ruling in the ledger.", severity: HIGH}
+    - {id: INV-002, category: state_variables, assumption: "Condition (6) (HEAD and graded tree), checked by the coordinator before dispatch, still holds when the Task appends.", severity: HIGH}
+    - {id: INV-003, category: guard_conditions, assumption: "Adding a Ruling relayed state to the sub-bullet is enough to lift the freeze (the parent sentence at WORKER-CONTRACT.md:349 contradicts it).", severity: HIGH}
+    - {id: INV-007, category: interaction_effects, assumption: "The resume Task can fill the why and cost-if-wrong fields from what it was given.", severity: HIGH}
+    - {id: INV-009, category: interaction_effects, assumption: "The rule that a relay counts only in the Task brief can sit at the end of the Scope bullet at line 61 without forbidding the WC-17 reply route.", severity: HIGH}
+    - {id: INV-015, category: sufficiency_challenge, assumption: "Every halted /sc:implement run has a resume Task brief that can carry the relay (governed issue-pipeline work agents do not).", severity: HIGH}

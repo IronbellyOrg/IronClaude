@@ -1,0 +1,59 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261212-022207
++slug: TASK-WF-designSpec-20261212-030419
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-12"
+@@ -29,7 +29,7 @@
+ 
+ Covers: REQ-1078001
+ 
+-File: `src/superclaude/core/WORKER-CONTRACT.md`. Three edits, each inside an existing line; no line is added or removed.
++Files: `src/superclaude/core/WORKER-CONTRACT.md` (three edits, each inside an existing line; no line is added or removed) and `tests/skills/test_confirmation_channels.py` (a fourth edit).
+ 
+ First edit, line 60 (the bullet that starts `**A person's confirmation (the single governing definition;`): at the end of clause (c), replace the tail `the relaying coordinator's name, the person's quoted words and the time.` with `the relaying coordinator's name, the person's quoted words and the date.` Clause (b), the dashboard clause, keeps `and the time`. Nothing else on the line changes, so the pinned prefix `(c) relay, a coordinator's relay of the person's own confirmation` survives.
+ 
+@@ -45,12 +45,14 @@
+ 
+ > An `--unattended` run never writes a Ruling line itself.
+ 
++Fourth edit, in `tests/skills/test_confirmation_channels.py` (M1, moved here from Task 7 so the pin agrees with the clause (c) edit before Tasks 3 and 4 run it): in `CHANNELS[2]` change only its final words from `the person's quoted words and the time` to `the person's quoted words and the date`; `CLAUSE_C_DEFINITION`, a prefix, stays.
++
+ Acceptance criteria:
+ - In `src/superclaude/core/WORKER-CONTRACT.md`, line 60 ends clause (c) with `the person's quoted words and the date.` while clause (b) still says `the time`, and `git diff -U0` for the file shows lines 55 to 67 changed in place with no line added or removed in that range.
+ - Line 61 carries the Relay limit text above, and a grep for `never counts` finds it; a relay from a peer coordinator, from a coordinator that no longer holds the Run, by any other route, or with unresolved ownership is stated as never counting, which keeps the worker from asking the owner to type into its own session only for a valid relay.
+ - Line 64 states that a relay record holds the person's quoted words, the exact scope, the date and the relaying coordinator's name in the `<what>` field of the Ruling line, says a grant row or pass record keeps its format, and ends with the unattended sentence word for word.
+ - The "What never counts" bullet (line 62), the Timing bullet (line 63), the "executor-invented approval" bullet (line 65) and WC-17 (line 67) are byte-identical to before.
+-- `uv run pytest tests/skills/test_worker_contract.py -q` still passes.
++- `uv run pytest tests/skills/test_worker_contract.py tests/skills/test_confirmation_channels.py -q` still passes.
+ 
+ ## Task 2: Edit the freeze procedure so a relayed Ruling is recorded by the designated resume Task
+ 
+@@ -74,13 +76,11 @@
+ 
+ > A `relay record refused:` body is not a brief-guard refusal: no WC-6 retry, the plan stays frozen, and the coordinator tells the person which check failed. After the designated Task settles, the coordinator reads the contract and the ledger and verifies the Ruling and the resulting continuation against the recorded hand-back; on a mismatch it admits no dependent result. The coordinator never edits the implement ledger of the frozen plan; the Ruling line it records under the Publish-order duty is unchanged.
+ 
+-If that paragraph reads badly directly under the condition list, place it at the end of item 4 (Placement) instead; the words stay.
+-
+ Acceptance criteria:
+ - `src/superclaude/core/WORKER-CONTRACT.md` contains the strings `"Ruling relayed"`, `first step of the resume Task`, `relay record refused:` and `never supplies it`, and the item 2 introduction no longer says that the ledger must always show the matching state.
+ - The coordinator never writes the Ruling line and never edits the implement ledger of the frozen plan in the new text; the designated resume Task records the line as its first step, builds it from the person's quoted words, exact scope, date and the relaying coordinator's name in the `<what>` field, and appends nothing and sends `worker_done --outcome failed` when any check fails, so a worker that is halted for a Ruling no longer needs the owner to type into its own session when the relay is valid.
+ - The item 3 failure sentence keeps the freeze and sends the person to their own session only for conditions (1), (5), (6) or (7) or a relay that does not meet clause (c).
+-- `uv run pytest tests/skills/test_worker_contract.py -q` passes, so the four pinned freeze strings are intact, and `git diff` shows no change to items 1 and 4 of the section.
++- `uv run pytest tests/skills/test_worker_contract.py -q` passes, so the four pinned freeze strings are intact, and the numbered items 1 and 4 (*Freeze.* and *Placement.*) of the section keep their existing text.
+ 
+ ## Phase 2: Skill references and routing guide
+ 
+@@ -167,7 +167,6 @@
+ 
+ File: `tests/skills/test_confirmation_channels.py` (read it fully before editing; constants and helpers: `CHANNELS` (line 22), `SCOPE`, `RELAY_QUOTES`, `NO_RELAY_GATE`, `NEVER_COUNTS`, `TIMING`, `RULING_REGEX`, `RELAY`, `NEGATORS`, `CLAUSE_C_DEFINITION`, `missing_from_contract(text)`, `_contract()`, `_ruling_paragraph(path)`; tests `test_the_checker_fails_when_a_required_piece_is_removed`, `test_no_rule_text_lets_a_coordinator_relay_count`, `test_ledger_ruling_regex_matches_the_chat_and_the_dashboard_example`). Make these changes, keeping every existing assertion and every existing negative case (a file, silence, a generic go-ahead and another agent's own opinion still fail the check):
+ 
+-- `CHANNELS[2]`: change only its final words from `the person's quoted words and the time` to `the person's quoted words and the date`; `CLAUSE_C_DEFINITION` (a prefix) stays.
+ - Add a tuple `RELAY_LIMIT` with these pieces: `the coordinator now bound to the Run the worker is bound to`, `only in the brief of a Task of that Run`, `a peer coordinator (WC-18)`, `never counts`, `A WC-17 plan approval keeps its reply route.`, `no mechanism authenticates the sender`. Add a tuple `FREEZE_RELAY` with: `"Ruling relayed"`, `first step of the resume Task`, `relay record refused:`, `never supplies it`, ``An `--unattended` run never writes a Ruling line itself.``. Make `missing_from_contract` report any piece of either tuple that the contract text lacks, and extend `test_the_checker_fails_when_a_required_piece_is_removed` with a removal case for each new piece (a throwaway copy of the contract text without the piece is reported as missing it).
+ - Add a constant `RELAY_RECORD = "the exact scope, the date and the relaying coordinator's name"` and a test that the contract (the Recording bullet), `ledger.md` and `qa.md` each contain it, with a removal case showing a copy without `the date` is reported.
+ - Add a test that the relay example in `ledger.md` (the line that starts `T2: Ruling:` and contains the word `relay`) matches `RULING_REGEX`, contains an ISO date matching `\d{4}-\d{2}-\d{2}`, and has `T2` inside the quoted words.

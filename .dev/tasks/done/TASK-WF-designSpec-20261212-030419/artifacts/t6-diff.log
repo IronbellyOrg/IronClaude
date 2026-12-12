@@ -1,0 +1,31 @@
+ docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+diff --git a/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md b/docs/architecture/SUPERVISED-ORCHESTRAT
+index cf4de250f..ed2f4bf48 100644
+--- a/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
++++ b/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+@@ -716,13 +716,13 @@ Rows marked "via" in Sections 4.1 to 4.3 rest on a research file and were not re
+ 4. **Worker-session limits.** Questions go to the coordinator via the preamble's `ask`, at most once per Task (WC-3, `:
+ 5. **Never-as-worker list** (`:23`): `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:swarm-wizard`, plu
+ 6. **Ownership wording (three states).** Working tree (uncommitted): "The eligible session that creates a worktree owns
+-7. **Human rulings.** D1 (flag only plus brief guard), D2 (only the person gives a Ruling), D3 (pr-submit never a worke
++7. **Human rulings.** D1 (flag only plus brief guard), D2 (only the person gives a Ruling, through one of the three cha
+ 8. **Ruling rule end to end.** `/sc:implement` stops `E-HALT-QA` and `E-NO-RULING` are never asked (`WORKER-CONTRACT.md
+ 9. **Human-ruling and approval gates.** The coordinator's actions are conditioned on the person's instruction at these 
+ 
+ | Contract line | Gate |
+ |---|---|
+-| `WORKER-CONTRACT.md:60-65` | A Ruling halt (`E-HALT-QA`, `E-NO-RULING`) is never asked. A person's confirmation count
++| `WORKER-CONTRACT.md:60-65` | A Ruling halt (`E-HALT-QA`, `E-NO-RULING`) is never asked. A person's confirmation count
+ | `:108` | A `decision_gate` goes to the person; a `question` is answered with `reply --id` or forwarded to the person;
+ | `:221` | `--setup run`, `make sync-dev` or any other repository target, script or hook only when the user's instructi
+ | `:229` | Every git and GitHub outward action, and every install, VM or paid run, only when the user's instruction nam
+@@ -885,7 +885,7 @@ Table E: `/sc:implement` stop and freeze (decision D2; `:243`, `:248-269`). NORM
+ 
+ | Item | Rule |
+ |---|---|
+-| Decision and exception (`:57`, `:243`) | Only the person gives a Ruling (D2); a Ruling halt (`E-HALT-QA`, `E-NO-RULIN
++| Decision and exception (`:57`, `:243`) | Only the person gives a Ruling (D2), through one of the three channels of WC
+ | Freeze, definition (`:250`) | A plan is frozen when its latest implement contract is `blocked`, or `failed` with any 
+ | Freeze, consequences (`:251-253`) | The coordinator shows the person the contract and the full halt text and dispatch
+ | `E-RESUME-NEEDED` (`:255`) | The one case the coordinator may re-run without the person: the same command in the same
