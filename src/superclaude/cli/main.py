@@ -594,6 +594,10 @@ from superclaude.cli.asks import asks_group  # noqa: E402,I001  # intentional: d
 
 main.add_command(asks_group, name="asks")
 
+from superclaude.cli.engine.cli import engine_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
+
+main.add_command(engine_group, name="engine")
+
 
 from superclaude.cli.review import review_group  # noqa: E402,I001  # intentional: deferred subcommand registration to avoid circular imports
 

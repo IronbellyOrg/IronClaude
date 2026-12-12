@@ -20,12 +20,19 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from superclaude.cli.engine.orca import orca_runner
+from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ledger as run_ledger
-from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
-from superclaude.cli.sweep.report import ASK_SOURCE_PREFIXES
+from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
 
 from . import store
+from .policy import ASK_READ_ORCA, ASK_SEND, checked_runner
+
+# The two checked runners of this file: each checks its argv first, then calls ``orca_runner`` as
+# this module names it at that moment (so a test that patches ``relay.orca_runner`` still lands).
+read_runner = checked_runner(ASK_READ_ORCA, lambda: orca_runner)
+send_runner = checked_runner(ASK_SEND, lambda: orca_runner)
 
 # The sweep's own budget is 90 s. This is its hard cap; ``--check`` passes a smaller ``timeout_s``
 # when the Run lookup before it has used part of the automation's 120 s precheck limit.
@@ -219,7 +226,7 @@ def discover_project_run() -> Discovery:
     if name is None:
         return _unreadable(cause)
     try:
-        code, out = orca_runner(["orchestration", "run-list", "--json"])
+        code, out = read_runner(["orchestration", "run-list", "--json"])
     except FileNotFoundError:
         return _unreadable("the Orca CLI was not found")
     except (OSError, subprocess.SubprocessError) as exc:
@@ -303,7 +310,7 @@ def orca_send(run_id: str, subject: str, body: str) -> tuple[bool, str | None]:
         "--json",
     ]
     try:
-        code, out = orca_runner(args)
+        code, out = send_runner(args)
         data = json.loads(out)
     except (OSError, subprocess.SubprocessError, ValueError):
         return False, None

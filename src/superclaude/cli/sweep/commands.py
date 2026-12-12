@@ -18,8 +18,6 @@ internal error with a ``[sweep <stage>]`` stderr prefix; 2 is a usage error. Onl
 
 from __future__ import annotations
 
-import dataclasses
-import json
 import os
 import re
 import stat
@@ -31,9 +29,12 @@ from pathlib import Path
 import click
 
 from . import ledger, probes
-from .classify import classify_all
+
+# ``classify_all``, ``render`` and ``to_json`` are called from ``sweep/module.py`` through this module
+# (``commands.classify_all`` and so on), so a test that patches them here still lands (issue 1210).
+from .classify import classify_all  # noqa: F401
 from .models import SweepContext
-from .report import render, sanitize, to_json
+from .report import render, sanitize, to_json  # noqa: F401
 from .scope import ledger_entry_in_scope, project_scope
 
 DEFAULT_WINDOW = "6h"  # FR-003, OQ-5
@@ -62,6 +63,19 @@ class _PublishError(Exception):
     def __init__(self, *lines: str) -> None:
         super().__init__(lines[0])
         self.lines = lines
+
+
+class StageError(Exception):
+    """An internal error in one stage of a sweep; ``run`` prints ``[sweep <stage>] <cause>``.
+
+    The stages of ``sweep/module.py`` and ``_build_context`` raise it, so the stage that failed
+    travels with the error to the one handler in ``run`` (issue 1210).
+    """
+
+    def __init__(self, stage: str, cause: BaseException) -> None:
+        super().__init__(stage)
+        self.stage = stage
+        self.cause = cause
 
 
 # --- Argument checks (every failure is a usage error, exit 2, nothing written) ----------
@@ -148,6 +162,17 @@ def _check_output(output: Path | None, root: Path, inputs: tuple[Path, ...]) -> 
                 f"{sanitize(where)}"
             )
     return resolved
+
+
+def _input_folders(checkout: Path) -> tuple[Path, ...]:
+    """The folders the sweep reads, which the output folder may not overlap."""
+    home = Path.home()
+    state = Path(os.environ.get("XDG_STATE_HOME") or (home / ".local" / "state"))
+    return (
+        checkout / ".dev" / "tasks",
+        home / ".claude" / "projects",
+        state / "ccsession" / "orca-tabs",
+    )
 
 
 # --- Publication: the one write (DESIGN 3.2) ---------------------------------------------
@@ -487,6 +512,66 @@ def _trim_history(output_dir: Path, now: datetime, retention: int) -> tuple[str,
 # --- The command -------------------------------------------------------------------------
 
 
+def _build_context(
+    now: datetime,
+    span: timedelta,
+    checkout: Path,
+    scope,
+    runs: tuple[str, ...],
+) -> tuple[SweepContext, probes.Budget]:
+    """The Run binding with its Run-ledger fallback, the ``Budget`` and the ``SweepContext``.
+
+    The lines of ``run`` between the argument checks and ``collect``, kept here so that ``run``
+    and the sweep module's ``gather`` build the same context (issue 1210). A usage error and a
+    ``BindingError`` pass through (exit 2); any other error carries the stage it came from.
+    """
+    stage = "args"
+    try:
+        budget = probes.Budget()
+        run_source = None
+        bound: tuple[
+            str, ...
+        ] = ()  # explicit --run ids and ledger Runs are never bound
+        if not runs:
+            stage = "bind"
+            try:
+                runs = (probes.bind_run(budget),)
+                bound = (runs[0],)
+            except probes.BindingError as exc:
+                # No --run and no bound Run: take the Run ids from the Run ledger (no Orca call).
+                data = ledger.read_ledger(ledger.ledger_path(None))
+                if data is None:
+                    raise probes.BindingError(
+                        f'{exc} run "superclaude sweep ledger" first'
+                    ) from None
+                # Keep a ledger Run unless every worktree id it names lies outside the project.
+                runs = tuple(
+                    entry["id"]
+                    for entry in data["runs"]
+                    if ledger_entry_in_scope(entry, scope)
+                )
+                run_source = ledger.source_line(data, now)
+        last_scan = ledger.last_scan(
+            ledger.ledger_path(None)
+        )  # read only; None if unknown
+        ctx = SweepContext(
+            now,
+            span,
+            now - span,
+            checkout,
+            runs,
+            run_source,
+            last_scan,
+            scope,
+            bound,
+        )
+    except (click.UsageError, probes.BindingError):
+        raise
+    except Exception as exc:
+        raise StageError(stage, exc) from exc
+    return ctx, budget
+
+
 @click.group("sweep")
 def sweep_group() -> None:
     """Read-only sweep of Orca Runs, worktrees and sessions."""
@@ -529,86 +614,25 @@ def run(
         checkout = _check_root(root)
         scope = project_scope(checkout)
         runs = _check_run_ids(tuple(run_ids))
-        home = Path.home()
-        state = Path(os.environ.get("XDG_STATE_HOME") or (home / ".local" / "state"))
         output_dir = _check_output(
             Path(output) if output is not None else None,
             checkout,
-            (
-                checkout / ".dev" / "tasks",
-                home / ".claude" / "projects",
-                state / "ccsession" / "orca-tabs",
-            ),
+            _input_folders(checkout),
         )
-        budget = probes.Budget()
-        run_source = None
-        bound: tuple[
-            str, ...
-        ] = ()  # explicit --run ids and ledger Runs are never bound
-        if not runs:
-            stage = "bind"
-            try:
-                runs = (probes.bind_run(budget),)
-                bound = (runs[0],)
-            except probes.BindingError as exc:
-                # No --run and no bound Run: take the Run ids from the Run ledger (no Orca call).
-                data = ledger.read_ledger(ledger.ledger_path(None))
-                if data is None:
-                    raise probes.BindingError(
-                        f'{exc} run "superclaude sweep ledger" first'
-                    ) from None
-                # Keep a ledger Run unless every worktree id it names lies outside the project.
-                runs = tuple(
-                    entry["id"]
-                    for entry in data["runs"]
-                    if ledger_entry_in_scope(entry, scope)
-                )
-                run_source = ledger.source_line(data, now)
-        last_scan = ledger.last_scan(
-            ledger.ledger_path(None)
-        )  # read only; None if unknown
-        ctx = SweepContext(
-            now,
-            span,
-            now - span,
+        ctx, budget = _build_context(now, span, checkout, scope, runs)
+        # The collect-to-publish block lives in ``sweep/module.py``; imported here, not at the top,
+        # because that module reads this one at call time (issue 1210).
+        from .module import publish_report
+
+        payload, _latest_written = publish_report(
+            ctx,
+            budget,
+            output_dir,
             checkout,
-            runs,
-            run_source,
-            last_scan,
-            scope,
-            bound,
+            now,
+            lambda line: click.echo(line, err=True),
         )
-        stage = "collect"
-        collected = probes.collect(ctx, runs, checkout, budget)
-        if run_source is not None and collected.trusted_runs is not None:
-            # Only the Runs collect trusted are printed (header line and JSON scope.runs).
-            ctx = dataclasses.replace(ctx, runs=collected.trusted_runs)
-        stage = "classify"
-        result = classify_all(collected, ctx)
-        stage = "render"
-        text = render(result, ctx)
-        stage = "publish"
-        report = _publish(text, output_dir, now)
         stage = "output"
-        payload = json.dumps(to_json(result, ctx, str(report)))
-        try:  # the JSON pair is optional: a failure here never fails a good report
-            _publish(payload + "\n", output_dir, now, pair_with=report)
-        except _PublishError as exc:
-            reason = "; ".join(
-                line.removeprefix("[sweep publish] ") for line in exc.lines
-            )
-            click.echo(f"[sweep publish] json file not written: {reason}", err=True)
-        if output_dir == (checkout / ".dev" / "sweeps").resolve():
-            # Only the default folder gets latest.json and the trim: a folder given by --output
-            # below it is a place a person may keep reports, and the observer does not read it.
-            problem = _publish_latest(payload + "\n", output_dir)
-            if problem is not None:
-                click.echo(
-                    f"[sweep publish] latest file not written: {problem}", err=True
-                )
-            else:  # the history never shrinks while the current file is stale
-                for line in _trim_history(output_dir, now, HISTORY_RETENTION_SECONDS):
-                    click.echo(line, err=True)
         click.echo(payload)
     except (click.UsageError, probes.BindingError) as exc:
         click.echo(getattr(exc, "message", None) or str(exc), err=True)
@@ -616,6 +640,9 @@ def run(
     except _PublishError as exc:
         for line in exc.lines:
             click.echo(line, err=True)
+        sys.exit(1)
+    except StageError as exc:
+        click.echo(f"[sweep {exc.stage}] {sanitize(exc.cause)}", err=True)
         sys.exit(1)
     except Exception as exc:  # an allowlist ValueError or any internal error
         click.echo(f"[sweep {stage}] {sanitize(exc)}", err=True)

@@ -10,11 +10,18 @@ from datetime import datetime, timezone
 
 import click
 
+from superclaude.cli.engine.orca import orca_runner
+from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep import probes
-from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
 
+from . import module as ask_module
 from . import net, relay, store
+from .policy import ASK_CONTROL, checked_runner
+
+# The control-plane runner: checks the argv against ``ASK_CONTROL``, then calls ``orca_runner`` as
+# this module names it at that moment (so a test that patches ``commands.orca_runner`` still lands).
+control_runner = checked_runner(ASK_CONTROL, lambda: orca_runner)
 
 # ``probes.bind_run`` raises one error class for two cases; only this message start is a confirmed
 # "no Run bound" (the other starts "Orca unavailable"). A test pins the real wording.
@@ -100,12 +107,16 @@ def relay_command(
     sweep = functools.partial(relay.run_sweep, run_id)
     if mode == "check":
         left = CHECK_BUDGET_S - (_monotonic() - started)
-        sweep = functools.partial(
-            relay.run_sweep,
-            run_id,
-            timeout_s=min(relay.SWEEP_TIMEOUT_S, max(left, MIN_SWEEP_S)),
+        sys.exit(
+            ask_module.run_check(
+                now,
+                started + CHECK_BUDGET_S,
+                ledger_file,
+                run_ledger_file,
+                run_id,
+                min(relay.SWEEP_TIMEOUT_S, max(left, MIN_SWEEP_S)),
+            )
         )
-        sys.exit(relay.check(now, ledger_file, run_ledger_file, sweep))
     try:
         summary = relay.send(now, ledger_file, run_ledger_file, sweep)
     except LockTimeout as exc:
@@ -124,7 +135,7 @@ def relay_command(
 @click.option("--dry-run", is_flag=True, help="Print the Orca command; create nothing.")
 def install_net_command(workspace: str, dry_run: bool) -> None:
     """Create the recurring Orca automation when it is absent. Needs the owner's go in chat first."""
-    result = net.install_net(orca_runner, workspace, dry_run)
+    result = net.install_net(control_runner, workspace, dry_run)
     click.echo(json.dumps(result, indent=1))
     sys.exit(0 if result["status"] != "failed" else 1)
 
@@ -133,7 +144,7 @@ def install_net_command(workspace: str, dry_run: bool) -> None:
 def net_status_command() -> None:
     """Say whether the automation exists and when the last complete scan was; exit 1 on a lapse."""
     result = net.net_status(
-        orca_runner, run_ledger.last_scan(run_ledger.ledger_path(None)), _now()
+        control_runner, run_ledger.last_scan(run_ledger.ledger_path(None)), _now()
     )
     click.echo(json.dumps(result, indent=1))
     healthy = (

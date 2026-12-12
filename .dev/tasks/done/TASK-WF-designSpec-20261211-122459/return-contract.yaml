@@ -1,0 +1,22 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261211-121955
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 0}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 0b1da0d92b83b607ba13fd6e0cce371166e760ec942de733b5d8cffa54fd5040
+status: success
+slug: TASK-WF-designSpec-20261211-122459
+plan_path: ./TASK-WF-designSpec-20261211-122459.md
+source_path: ./source.md
+source_origin: .dev/reflect/pre-designSpec-20261211035902/regenerate/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1210/.dev/reflect/pre-designSpec-20261211050402/rereview/rereview-2.md
+unresolved:
+  - "Re-review scope: changed lines plus prior blockers (scoped PASS, review 3 of 3 of the repair chain). The full review of the regenerated plan is /home/coder/workspaces/worktrees/IronClaude/issue-1210/.dev/reflect/pre-designSpec-20261211050402/REPORT.md; its blockers F1 to F5 were repaired in fix cycle 1 and the blocker N1 of the first re-review in fix cycle 2."
+  - "Medium follow-ups left open: N2 (Task 9 does not say where gather gets the window, output folder and scope on the tick path, nor which stage does the dataclasses.replace of ctx), N3 (Task 1 records whether a failure repeated, not its form, so gate G's same-way-as-recorded rule has nothing to compare), X1 (Task 13 kill-point test wording when the old record is not running); INF-004 (no resident process, no new dependency) and INF-077 (one step is one change set) are not in the Constraints."
+  - "Three rules are pending the owner (retry rule and per-cycle bound at spec lines 211 and 333; size stop at Task 8; a latest file not written counts as degraded, spec line 213); the plan implements the recommended answers. Only Tasks 1 and 3 may start before the owner records the order with the paused plan of issue 1285."

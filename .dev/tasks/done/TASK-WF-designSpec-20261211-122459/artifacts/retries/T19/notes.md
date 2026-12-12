@@ -1,0 +1,3 @@
+9c2eb71432d8dfd237fe6c2c42954b86837ab1a8
+A1 r1-1 F1.1 note docs/developer-guide/sweep-engine.md:85 ac=scope n,y,n,n medium: the guide says each re-export in sweep/ledger.py, sweep/probes.py and sweep/report.py carries an FU-5 comment; report.py has no engine re-export (ASK_SOURCE_PREFIXES is still defined there, per the Task 2 Ruling) and the FU-5 comments exist only in ledger.py and probes.py. The wording follows source.md section 8. Nothing named rests on it.
+A1 r1-1 F1.2 note docs/developer-guide/sweep-engine.md:143 ac=scope n,n,n,n note: the FU-9 task text names RUN_LEDGER_ORCA meeting the cursor shape Orca returns; the clause comes from the Task 15 notes (artifacts/retries/T15/notes.md), not from source.md section 11.

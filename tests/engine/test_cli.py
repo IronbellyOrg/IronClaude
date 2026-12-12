@@ -1,0 +1,367 @@
+"""``engine tick`` and ``engine status`` (issue 1210, Task 14 of the Stage 1 plan).
+
+Every test keeps the engine state under ``tmp_path`` (``XDG_STATE_HOME``) and the Run ledger under
+``tmp_path`` (``SUPERCLAUDE_RUN_LEDGER``). The tick tests swap the registry for a fake module; the
+child process finds it through ``PYTHONPATH``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from click.testing import CliRunner
+
+from superclaude.cli.asks import commands as asks_commands
+from superclaude.cli.asks import relay
+from superclaude.cli.engine import registry, schedule, state, worker
+from superclaude.cli.engine.clock import iso_utc, utc_now
+from superclaude.cli.main import main
+
+from . import fake_modules
+
+HERE = Path(__file__).resolve().parent
+LEDGER_BYTES = b'{"last_scan_at": "2026-01-01T00:00:00Z"}\n'
+
+
+@pytest.fixture
+def where(tmp_path, monkeypatch):
+    root = tmp_path / "checkout"
+    root.mkdir()
+    xdg = tmp_path / "xdg"
+    xdg.mkdir()
+    ledger = tmp_path / "run-ledger.json"
+    ledger.write_bytes(LEDGER_BYTES)
+    monkeypatch.setenv("XDG_STATE_HOME", str(xdg))
+    monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(ledger))
+    monkeypatch.setenv(
+        "PYTHONPATH", os.pathsep.join([str(HERE), os.environ.get("PYTHONPATH", "")])
+    )
+    monkeypatch.syspath_prepend(str(HERE))
+    return SimpleNamespace(root=root.resolve(), xdg=xdg, ledger=ledger)
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    """Put one fake tick module in the registry; ``use("where")`` picks its behavior."""
+
+    def use(behavior: str) -> None:
+        monkeypatch.setattr(registry, "MODULES", (f"fake_modules:S_{behavior}",))
+
+    use("ok")
+    return use
+
+
+def run(*args: str):
+    return CliRunner().invoke(main, ["engine", *args])
+
+
+def tick(where, *extra: str):
+    return run("tick", "--root", str(where.root), *extra)
+
+
+def tree(path: Path):
+    return sorted(
+        (str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in path.rglob("*")
+    )
+
+
+# --- tick ----------------------------------------------------------------------------------------
+
+
+def test_a_tick_prints_exactly_one_json_object(where, fake):
+    result = tick(where)
+
+    assert result.exit_code == 0, result.stderr
+    body = json.loads(result.stdout)  # the whole of stdout is one object
+    assert result.stdout.count("\n") == 1
+    assert body["schema_version"] == 1
+    assert (body["status"], body["root"]) == ("ran", str(where.root))
+    [row] = body["modules"]
+    assert (row["name"], row["status"], row["reason_code"]) == ("fake", "success", None)
+    assert isinstance(row["duration_s"], float)
+
+
+def test_a_failing_module_still_exits_0_and_shows_in_its_record(where, fake):
+    fake("not_ok")
+
+    result = tick(where)
+
+    assert result.exit_code == 0
+    [row] = json.loads(result.stdout)["modules"]
+    assert (row["status"], row["reason_code"]) == ("failed", "bad_input")
+
+
+def test_a_tick_with_nothing_due_is_fast_and_starts_no_worker(where, fake, monkeypatch):
+    assert json.loads(tick(where).stdout)["status"] == "ran"
+
+    def no_worker(*args, **kw):
+        raise AssertionError("a worker was started")
+
+    monkeypatch.setattr(subprocess, "Popen", no_worker)
+    began = time.monotonic()
+    result = tick(where)
+    elapsed = time.monotonic() - began
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(result.stdout)["status"] == "nothing_due"
+    assert json.loads(result.stdout)["modules"] == []
+    assert elapsed < 1.0
+
+
+def test_a_tick_started_from_tmp_scans_the_given_root(where, fake, monkeypatch):
+    fake("where")
+    monkeypatch.chdir("/tmp")
+
+    result = tick(where)
+
+    assert result.exit_code == 0, result.stderr
+    folder = state.module_state_path(
+        state.root_key(where.root), "fake", where.xdg
+    ).parent
+    seen = json.loads((folder / "where.json").read_text())
+    assert seen == {"root": str(where.root), "cwd": str(where.root)}
+
+
+def test_a_held_lock_gives_skipped_overlap_and_reads_nothing(where, fake):
+    key = state.root_key(where.root)
+    with schedule.tick_lock(key, where.xdg):
+        result = tick(where)
+
+    assert result.exit_code == 0
+    assert json.loads(result.stdout)["status"] == "skipped_overlap"
+    assert not state.module_state_path(key, "fake", where.xdg).exists()
+
+
+def test_a_flock_error_that_is_not_contention_exits_1(where, fake, monkeypatch):
+    import errno
+    import fcntl
+
+    def refuse(fd, operation):
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    monkeypatch.setattr(fcntl, "flock", refuse)
+
+    result = tick(where)
+
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert result.stderr == "[engine tick] OSError\n"
+
+
+def test_a_tick_leaves_the_run_ledger_bytes_unchanged(where, fake):
+    assert json.loads(tick(where).stdout)["status"] == "ran"
+
+    assert (
+        where.ledger.read_bytes() == LEDGER_BYTES
+    )  # last_scan_at is written by asks relay
+
+
+@pytest.mark.parametrize("name", ["asks", "nope"])
+def test_an_unregistered_or_non_tick_module_exits_2_and_changes_nothing(where, name):
+    result = tick(where, "--module", name)
+
+    assert result.exit_code == 2
+    assert name in result.stderr
+    assert where.ledger.read_bytes() == LEDGER_BYTES
+    assert not (where.xdg / "superclaude" / "engine").exists()  # no folder, so no lock
+
+
+def test_module_restricts_a_tick_to_that_module(where, fake):
+    result = tick(where, "--module", "fake")
+
+    assert json.loads(result.stdout)["status"] == "ran"
+
+
+def test_a_missing_root_is_a_usage_error(where, fake):
+    result = run("tick", "--root", str(where.root / "absent"))
+
+    assert result.exit_code == 2
+
+
+def test_a_controller_failure_exits_1_with_the_error_kind_only(
+    where, fake, monkeypatch
+):
+    def boom(*args, **kw):
+        raise OSError("secret path /x/y")
+
+    monkeypatch.setattr(worker, "run_tick", boom)
+
+    result = tick(where)
+
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert result.stderr == "[engine tick] OSError\n"
+
+
+# --- status --------------------------------------------------------------------------------------
+
+
+def status_json(where):
+    result = run("status", "--root", str(where.root), "--json")
+    assert result.exit_code == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def test_status_lists_exactly_the_two_modules(where):
+    body = status_json(where)
+
+    sweep, asks = body["modules"]
+    assert (sweep["name"], sweep["trigger"], sweep["cadence_s"]) == (
+        "sweep",
+        "engine-tick",
+        300,
+    )
+    assert (asks["name"], asks["trigger"], asks["cadence_s"]) == (
+        "asks",
+        "orca-automation",
+        300,
+    )
+    assert "health" not in asks and "state" not in asks  # no ask-net health in Stage 1
+    assert len(body["modules"]) == 2
+
+
+def test_status_writes_nothing_and_takes_no_lock(where, monkeypatch):
+    def no_lock(*args, **kw):
+        raise AssertionError("status took the tick lock")
+
+    monkeypatch.setattr(schedule, "tick_lock", no_lock)
+    before = (tree(where.xdg), tree(where.root), where.ledger.read_bytes())
+
+    status_json(where)
+    assert run("status", "--root", str(where.root)).exit_code == 0
+
+    assert (tree(where.xdg), tree(where.root), where.ledger.read_bytes()) == before
+
+
+def sweep_record(where, scan_age_s: float | None):
+    now = utc_now()
+    stamp = None if scan_age_s is None else iso_utc(now - timedelta(seconds=scan_age_s))
+    record = state.ModuleState(
+        module_id="sweep",
+        root_key=state.root_key(where.root),
+        attempt_id="a",
+        started_at=iso_utc(now - timedelta(seconds=5)),
+        cycle_started_at=iso_utc(now - timedelta(seconds=5)),
+        status="success",
+        finished_at=iso_utc(now),
+        last_success_at=stamp,
+        last_complete_scan_at=stamp,
+    )
+    path = state.module_state_path(state.root_key(where.root), "sweep", where.xdg)
+    state.write_module_state(path, record)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("age", "healthy"), [(30, True), (599, True), (601, False), (None, False)]
+)
+def test_the_sweep_is_healthy_only_with_a_recent_complete_scan(where, age, healthy):
+    sweep_record(where, age)
+
+    health = status_json(where)["modules"][0]["health"]
+
+    assert health["healthy"] is healthy
+    assert (health["problem"] == "") is healthy
+
+
+def test_a_missing_state_is_unhealthy_with_its_problem_text(where):
+    row = status_json(where)["modules"][0]
+
+    assert row["state"] is None
+    assert row["health"] == {"healthy": False, "problem": "no state file"}
+
+
+def test_an_unusable_state_is_unhealthy_and_left_as_it_was(where):
+    path = sweep_record(where, 30)
+    path.write_text("[1, 2]")
+
+    row = status_json(where)["modules"][0]
+
+    assert row["health"] == {
+        "healthy": False,
+        "problem": "state file is not a JSON object",
+    }
+    assert path.read_text() == "[1, 2]"  # status never repairs
+
+
+def test_the_text_form_names_each_module(where):
+    out = run("status", "--root", str(where.root)).stdout
+
+    assert "sweep: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
+    assert "asks: trigger=orca-automation cadence_s=300\n" in out
+
+
+# --- the neighbours of the engine ----------------------------------------------------------------
+
+
+def test_asks_relay_check_starts_no_worker_lock_or_state(where, monkeypatch):
+    calls: list[str] = []
+
+    def record(name):
+        def inner(*args, **kw):
+            calls.append(name)
+            raise AssertionError(name)
+
+        return inner
+
+    monkeypatch.setattr(subprocess, "Popen", record("worker"))
+    monkeypatch.setattr(schedule, "tick_lock", record("lock"))
+    monkeypatch.setattr(worker, "run_tick", record("tick"))
+    monkeypatch.setattr(state, "write_module_state", record("state write"))
+    monkeypatch.setattr(state, "read_module_state", record("state read"))
+    report = where.root / "r.md"
+    report.write_text("ok\n")
+    payload = {
+        "asks": [],
+        "ask_coverage": {"complete": True, "unknown_rows": []},
+        "scope": {"runs": ["run_000000000001"], "root": str(where.root)},
+        "sources": [],
+        "report_path": str(report),
+    }
+    monkeypatch.setattr(relay, "run_sweep", lambda *a, **k: (payload, ""))
+    monkeypatch.setattr(
+        asks_commands, "_resolve_run", lambda opt: ("run_000000000001", "")
+    )
+
+    result = CliRunner().invoke(
+        main,
+        ["asks", "relay", "--check", "--ledger", str(where.root / "asks.json")],
+    )
+
+    assert result.exit_code == 1, result.stderr  # a complete empty scan, as before
+    assert calls == []
+    assert not (where.xdg / "superclaude" / "engine").exists()
+
+
+def test_a_module_that_always_degrades_gets_at_most_two_attempts_per_cycle(where):
+    spec = fake_modules.spec_for("degraded")
+    key = state.root_key(where.root)
+    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    attempts: dict[str, int] = {}
+    for minute in range(21):  # a tick every 60 s for 20 minutes of an injected clock
+        stamp = base + timedelta(seconds=60 * minute)
+        for due, retry in worker.plan_tick([spec], key, where.xdg, stamp):
+            final = worker.run_attempt(
+                due,
+                fake_modules.M_degraded,
+                key=key,
+                root=where.root,
+                state_home=where.xdg,
+                retry=retry,
+                deadline_cap=time.monotonic() + 60,
+                clock=lambda stamp=stamp: stamp,
+            )
+            attempts[final.cycle_started_at] = (
+                attempts.get(final.cycle_started_at, 0) + 1
+            )
+            assert final.status == "degraded"
+            assert final.last_complete_scan_at is None  # only success moves it
+    assert len(attempts) >= 4  # a new cycle every 300 s
+    assert max(attempts.values()) == 2  # the first attempt and one retry, never a third

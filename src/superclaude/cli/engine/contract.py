@@ -1,0 +1,91 @@
+"""The module contract of the sweep engine (issue 1210, Stage 1).
+
+A module is a plain object with four stages: ``gather``, ``ingest``, ``process`` and ``output``.
+There is no base class and no decorator registration; ``registry.py`` lists the modules by name.
+This file holds no sweep field name.
+
+How a module's output becomes a status (the worker applies this; section 4.1 of the design):
+
+* ``ok`` false, an exception, or a module that raises past its deadline is ``failed``.
+* A worker or process-group kill writes nothing. ``running`` stays, and the next tick records
+  ``interrupted``.
+* ``ok`` true with ``reason`` not None is ``degraded``, and ``reason`` is the ``reason_code``.
+* Otherwise the status is ``success``. Only ``success`` writes ``last_success_at`` and
+  ``last_complete_scan_at``.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+TRIGGERS = ("engine-tick", "orca-automation")
+
+
+@dataclass(frozen=True)
+class Allowlist:
+    """The argv a module may run: Orca and git templates, each with an optional checker."""
+
+    orca: tuple[tuple[str, ...], ...] = ()
+    git: tuple[tuple[str, ...], ...] = ()
+    check_orca: Callable[..., Any] | None = None
+    check_git: Callable[..., Any] | None = None
+
+
+@dataclass(frozen=True)
+class ModuleSpec:
+    """What the engine knows about one module."""
+
+    name: str
+    module: str
+    trigger: str  # "engine-tick" or "orca-automation"
+    cadence_s: float
+    timeout_s: float
+    allowlist: Allowlist
+
+
+@dataclass(frozen=True)
+class ModuleContext:
+    """What a module gets for one attempt. A module never reads ``Path.cwd()``."""
+
+    now: datetime
+    deadline: float  # a ``time.monotonic()`` value
+    root: Path  # the resolved checkout
+    state_dir: Path
+    params: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ModuleOutput:
+    """The result of ``output``; ``exit_code`` is what the calling command exits with."""
+
+    ok: bool
+    payload: dict[str, Any] | None
+    reason: str | None
+    exit_code: int
+
+
+class Module(Protocol):
+    """The four stages. In Stage 1 ``ingest`` is the identity for both modules."""
+
+    def gather(self, ctx: ModuleContext) -> Any: ...
+
+    def ingest(self, raw: Any, ctx: ModuleContext) -> Any: ...
+
+    def process(self, rows: Any, ctx: ModuleContext) -> Any: ...
+
+    def output(self, result: Any, ctx: ModuleContext) -> ModuleOutput: ...
+
+
+def remaining_s(ctx: ModuleContext) -> float:
+    """Seconds left until ``ctx.deadline`` (never negative)."""
+    return max(0.0, ctx.deadline - time.monotonic())
+
+
+def call_timeout(ctx: ModuleContext, wanted: float) -> float:
+    """The timeout an external call may use: what it wants, capped to the time left."""
+    return min(float(wanted), remaining_s(ctx))

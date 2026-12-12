@@ -1,0 +1,3 @@
+b8f905e875f432983d77cf9eb89b9a5c130599a2
+A1 r1-1 F1.1 note src/superclaude/cli/sweep/ledger.py:25 ac=T4.AC1 n,n,n,n one FU-5 comment covers the two re-exported names iso_utc and utc_now; the plan says one comment per name, so splitting it is optional (form only).
+A1 gate note tests/unit/test_ccsession_tiers.py:2545 ac=scope n,n,n,n the Task 4 whole-suite run failed this one id, which is not in the baseline; it passed on its one rerun in the same session. It is a timing test with real sleeps (a 1 s timer against 2 s replies) in code Task 4 does not touch, so it is recorded as a load flake, not a Task 4 failure.
