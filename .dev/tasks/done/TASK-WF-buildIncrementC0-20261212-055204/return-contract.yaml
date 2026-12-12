@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildIncrementC0-20261212-055204
+plan_path: ./TASK-WF-buildIncrementC0-20261212-055204.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c0/.dev/reflect/pre-buildIncrementC0-20261212052658/REPORT.md
+unresolved: []
+supersedes: TASK-WF-buildIncrementC0-20261212-052411
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 1, "medium": 5, "note": 7}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: fe075ff2cd0241a45bfa4d648f73db99e6eb04efb55a7bc6c602afad78eaa399

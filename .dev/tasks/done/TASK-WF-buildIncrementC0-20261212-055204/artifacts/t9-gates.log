@@ -1,0 +1,95 @@
+# Task 9 gates, run 2026-12-12T06:41:42Z under: env -u CLICKUP_API_TOKEN -u ITERCLICK_LIVE_READ -u ITERCLICK_LIVE_CONFIG
+
+## 1. uv run pytest tests/skills/iteration_clickup -v (tail)
+tests/skills/iteration_clickup/test_request_parity.py::test_work_report_call_sends_a_post_that_failed_once[timeout] PASSED [ 98%]
+tests/skills/iteration_clickup/test_request_parity.py::test_work_report_call_sends_a_post_that_failed_once[5xx] PASSED [ 99%]
+tests/skills/iteration_clickup/test_request_parity.py::test_work_report_call_retries_a_get_429_and_returns_the_body_after_two_calls PASSED [ 99%]
+tests/skills/iteration_clickup/test_request_parity.py::test_a_429_on_a_post_is_retried_by_call_and_never_by_client PASSED [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/skills/iteration_clickup/test_live_smoke.py:59: the live read probe is opt-in: set ITERCLICK_LIVE_READ=1, the ClickUp token variable and ITERCLICK_LIVE_CONFIG (the path of a team file)
+======================== 272 passed, 1 skipped in 1.28s ========================
+rc=0
+
+## 2. uv run pytest tests/skills/test_clickup_claim.py tests/unit/test_cli_install.py -v (tail)
+tests/unit/test_cli_install.py::test_installer_fails_when_source_missing[skill] PASSED [ 99%]
+tests/unit/test_cli_install.py::test_installer_fails_when_source_missing[templates] PASSED [100%]
+
+============================= 135 passed in 1.83s ==============================
+rc=0
+
+## 3. uv run ruff check (skill folder and tests folder)
+All checks passed!
+rc=0
+## 3b. uv run ruff format --check
+14 files already formatted
+rc=0
+
+## 4. make lint (tail; expected to fail at lint-architecture Check 2)
+rc=2
+47:  ✅ [Check 2]: sc-reflect-protocol ← reflect.md
+48:  ✅ [Check 2]: sc-release-split-protocol ← release-split.md
+49:  ✅ [Check 2]: sc-spec-panel-stoprule-protocol ← spec-panel-stoprule.md
+50:  ✅ [Check 2]: sc-swarm-wizard-protocol ← swarm-wizard.md
+51:  ✅ [Check 2]: sc-sweep-protocol ← sweep.md
+52:  ✅ [Check 2]: sc-task-protocol ← task.md
+53:  ✅ [Check 2]: sc-troubleshoot-protocol ← troubleshoot.md
+54:  ✅ [Check 2]: sc-validate-tests-protocol ← validate-tests.md
+55:  ✅ [Check 2]: sc-workflow-protocol ← workflow.md
+156:  Errors:   1
+158:  ❌ FAIL — 1 error(s) found. Fix before proceeding.
+159:make: *** [Makefile:401: lint-architecture] Error 1
+(last 4 lines)
+  Errors:   1
+  Warnings: 5
+  ❌ FAIL — 1 error(s) found. Fix before proceeding.
+make: *** [Makefile:401: lint-architecture] Error 1
+
+## 5. make sync-dev (tail)
+rc=0
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+
+## 5b. make verify-sync (lines naming the new folder, and the tail)
+rc=2
+21:  ❌ MISSING in .claude/skills/: sc-iteration-clickup-protocol
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+
+## 6. does the installer list the new folder
+[]
+rc=0
+
+## 4b. every error line of make lint
+43:  ❌ ERROR [Check 2]: Skill sc-iteration-clickup-protocol has no matching command: src/superclaude/commands/iteration-clickup.md
+158:  ❌ FAIL — 1 error(s) found. Fix before proceeding.
+
+## 5c. every error line of make verify-sync
+21:  ❌ MISSING in .claude/skills/: sc-iteration-clickup-protocol
+210:❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+
+## 7. make test (the full suite), first run, before one docstring of iterclick.py was reworded
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero - A...
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+FAILED tests/skills/test_worker_contract.py::test_every_write_verb_hit_is_classified
+= 5 failed, 35943 passed, 97 skipped, 2 xfailed, 9 warnings in 2198.32s (0:36:38) =
+make: *** [Makefile:15: test] Error 1
+rc=2
+
+## 7b. after the reword (the docstring held the words 'gh api', which tests/skills/test_worker_contract.py reads as a write verb): the failing test, then the folder, ruff and format again
+============================= 1244 passed in 4.44s =============================
+======================== 272 passed, 1 skipped in 1.33s ========================
+All checks passed!
+14 files already formatted
+
+## 7c. the four tests that still fail, and why (the first is the accepted verify-sync failure seen through a test; the other three fail for reasons of this environment and do not read a file of this increment)
+tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero: runs make verify-sync on this tree, which prints MISSING in .claude/skills/: sc-iteration-clickup-protocol (the accepted failure of section 5b)
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module and ::test_ruff_flags_synthetic_anthropic_import_under_cli_eval: python -m ruff in this environment prints 'No module named ruff'
+tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified: 'git add .claude/settings.local.json' exits 1 inside the test's temporary repository

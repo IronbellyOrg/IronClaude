@@ -1,0 +1,818 @@
+{
+ "convergence": 1.0,
+ "points": {
+  "S-001": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "S-002": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "B",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": false
+  },
+  "S-003": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "S-004": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "S-005": {
+   "level": "L3",
+   "votes": [
+    "NONE",
+    "NONE",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "NONE",
+   "unanimous": true
+  },
+  "S-006": {
+   "level": "L1",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "S-007": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "S-008": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "S-009": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "S-010": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-001": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-002": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-003": {
+   "level": "L3",
+   "votes": [
+    "NONE",
+    "NONE",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "NONE",
+   "unanimous": true
+  },
+  "C-004": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-005": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": false
+  },
+  "C-006": {
+   "level": "L3",
+   "votes": [
+    "NONE",
+    "NONE",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "NONE",
+   "unanimous": true
+  },
+  "C-007": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-008": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-009": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-010": {
+   "level": "L3",
+   "votes": [
+    "NONE",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": false
+  },
+  "C-011": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-012": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-013": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-014": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-015": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-016": {
+   "level": "L2",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-017": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-018": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-019": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-020": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": false
+  },
+  "C-021": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-022": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-023": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-024": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-025": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-026": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-027": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-028": {
+   "level": "L2",
+   "votes": [
+    "NONE",
+    "NONE",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "NONE",
+   "unanimous": true
+  },
+  "C-029": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-030": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-031": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": false
+  },
+  "C-032": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-033": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-034": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-035": {
+   "level": "L3",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-036": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-037": {
+   "level": "L1",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-038": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-039": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-040": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-041": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "C-042": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "C-043": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-044": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "C-045": {
+   "level": "L3",
+   "votes": [
+    "NONE",
+    "NONE",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "NONE",
+   "unanimous": true
+  },
+  "X-001": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "X-002": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": false
+  },
+  "X-003": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "X-004": {
+   "level": "L1",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "X-005": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "X-006": {
+   "level": "L3",
+   "votes": [
+    "A",
+    "A",
+    "A"
+   ],
+   "agreed": true,
+   "winner": "A",
+   "unanimous": true
+  },
+  "X-007": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "X-008": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "X-009": {
+   "level": "L2",
+   "votes": [
+    "NONE",
+    "NONE",
+    "NONE"
+   ],
+   "agreed": true,
+   "winner": "NONE",
+   "unanimous": true
+  },
+  "X-010": {
+   "level": "L3",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "X-011": {
+   "level": "L2",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ],
+   "agreed": true,
+   "winner": "B",
+   "unanimous": true
+  },
+  "X-012": {
+   "level": "L2",
+   "votes": [
+    "C",
+    "C",
+    "C"
+   ],
+   "agreed": true,
+   "winner": "C",
+   "unanimous": true
+  },
+  "A-001": {
+   "level": "L3",
+   "votes": [
+    "QUALIFY",
+    "QUALIFY",
+    "QUALIFY"
+   ],
+   "agreed": true,
+   "winner": "QUALIFY",
+   "unanimous": true
+  },
+  "A-002": {
+   "level": "L3",
+   "votes": [
+    "QUALIFY",
+    "QUALIFY",
+    "QUALIFY"
+   ],
+   "agreed": true,
+   "winner": "QUALIFY",
+   "unanimous": true
+  },
+  "A-003": {
+   "level": "L3",
+   "votes": [
+    "QUALIFY",
+    "QUALIFY",
+    "QUALIFY"
+   ],
+   "agreed": true,
+   "winner": "QUALIFY",
+   "unanimous": true
+  },
+  "A-004": {
+   "level": "L3",
+   "votes": [
+    "QUALIFY",
+    "QUALIFY",
+    "QUALIFY"
+   ],
+   "agreed": true,
+   "winner": "QUALIFY",
+   "unanimous": true
+  },
+  "A-005": {
+   "level": "L3",
+   "votes": [
+    "QUALIFY",
+    "QUALIFY",
+    "QUALIFY"
+   ],
+   "agreed": true,
+   "winner": "QUALIFY",
+   "unanimous": true
+  },
+  "A-006": {
+   "level": "L3",
+   "votes": [
+    "REJECT",
+    "REJECT",
+    "REJECT"
+   ],
+   "agreed": true,
+   "winner": "REJECT",
+   "unanimous": true
+  }
+ },
+ "omissions": {
+  "A": [],
+  "B": [],
+  "C": []
+ },
+ "problems": {
+  "A": [],
+  "B": [],
+  "C": []
+ }
+}

@@ -1,0 +1,31 @@
+{
+  "tasks": [
+    {
+      "id": "task0001",
+      "name": "Example open task",
+      "status": {"status": "to do", "type": "open"},
+      "date_closed": null,
+      "creator": {"id": 9000001, "username": "Test User"},
+      "assignees": [{"id": 9000002, "username": "Second Person"}],
+      "parent": null,
+      "top_level_parent": null,
+      "markdown_description": "Tracks the example work.",
+      "url": "https://app.clickup.com/t/task0001",
+      "list": {"id": "list0001"}
+    },
+    {
+      "id": "task0002",
+      "name": "Example done task",
+      "status": {"status": "complete", "type": "done"},
+      "date_closed": "1796000000000",
+      "creator": {"id": 9000001, "username": "Test User"},
+      "assignees": [],
+      "parent": null,
+      "top_level_parent": null,
+      "markdown_description": "",
+      "url": "https://app.clickup.com/t/task0002",
+      "list": {"id": "list0001"}
+    }
+  ],
+  "last_page": false
+}

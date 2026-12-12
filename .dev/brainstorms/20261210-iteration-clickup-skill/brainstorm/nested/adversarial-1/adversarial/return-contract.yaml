@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/nested/adversarial-1/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261210-iteration-clickup-skill/brainstorm/nested/adversarial-1/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: "INV-001", category: "state_variables", assumption: "the journal, mapping and team writer lock are one durable store every writer reaches", severity: "HIGH", note: "cleared by the recorded amendment R-INV-001 (invariant-resolution.md), applied in the merge and checked by the re-scan; status is partial because the gate was cleared by an orchestrator amendment, not by a further debate round (depth standard has no round 3)"}

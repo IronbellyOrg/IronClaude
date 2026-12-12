@@ -1,0 +1,18 @@
+{
+  "tasks": [
+    {
+      "id": "task0003",
+      "name": "Example subtask",
+      "status": {"status": "closed", "type": "closed"},
+      "date_closed": null,
+      "creator": {"id": 9000001, "username": "Test User"},
+      "assignees": [],
+      "parent": "task0001",
+      "top_level_parent": "task0001",
+      "markdown_description": "",
+      "url": "https://app.clickup.com/t/task0003",
+      "list": {"id": "list0001"}
+    }
+  ],
+  "last_page": true
+}

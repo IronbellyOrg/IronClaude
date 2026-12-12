@@ -1,0 +1,10 @@
+{
+  "user": {
+    "id": 9000001,
+    "username": "Test User",
+    "email": "test.user@example.com",
+    "initials": "TU",
+    "week_start_day": 0,
+    "timezone": "UTC"
+  }
+}

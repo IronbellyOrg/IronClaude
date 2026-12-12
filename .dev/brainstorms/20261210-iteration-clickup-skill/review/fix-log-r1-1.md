@@ -1,0 +1,45 @@
+# Fix log r1-1: blocking findings B-1 and B-2 of review-r1-1, plus M-1, M-2, M-3, N-2, N-8
+
+Brief: `review/fix-brief-r1-1.md` (fix cycle 1 of 2). Review: `review/review-r1-1.md`. Editor: the single editor of revision r1.
+Files edited: `design-spec.md` only. `design-checks/added-by-design.json` and the check script are unchanged: no new code, test file, template, library module, data file or flag was added (the new words are field names inside existing files: `yes` in the probe run's `state.json`, `read` in the `intent` event). Backups: `review/design-spec-before-fix-r1-1.md`, `review/added-by-design-before-fix-r1-1.json`. Baseline check before any edit: `Result: PASS`. File length 1,435 to 1,438 lines.
+
+## Blocking findings
+
+- **B-1 (the no-delete scan): applied, with one change.** The review's text replaces the scan clause of `test_no_delete_no_time.py` (section 16): a scan of `scripts/` for the HTTP method `DELETE` as a string literal (`"DELETE"` or `'DELETE'`) finds it in exactly four places (the `METHODS` constant and the transport's method check in `lib/clickup_api.py`, `Client.delete_task` in the same file, and the one allow-list entry built by the `probe --cleanup` function of `iterclick.py`); `data/api-surface.json` holds exactly one row whose `method` is `DELETE` (`delete_task`); the code name `E-CLK-DELETE-REFUSED` and prose in `SKILL.md`, `refs/` and `templates/` are not matched; no time-entry path appears anywhere; and the paired negative "a copy with a second `"DELETE"` literal in any other function fails". Rule 1 of section 14 and the C-0 write-half acceptance (section 18) now say the same. The change: rule 1 now also says that "the transport's method check names `DELETE` itself" (a `DELETE` whose exact entry is not in the allow-list raises `not_allowed`). Why: the review counts the transport's method check as one of the four places holding the literal, but rule 1 before this fix described a generic allow-list check, which a builder could write without the literal; the scan would then find three places and fail. Saying that the check names `DELETE` makes the count of four exact, and adds an explicit guard on the one method that deletes.
+- **B-2 (a sixth condition): applied as given, with the probe's recovery line made exact.** Condition 6 is in DV-R7 (section 2): "read live just before the `DELETE` with its subtasks (`get_task(task_id, subtasks=True)`), the scratch task has no subtask, sits in no list but the scratch list, its name still equals the name the probe sent and its description still carries the probe's recovery line; otherwise `E-CLK-DELETE-REFUSED`, nothing is sent, and the owner removes the task by hand", with the reason (the API's subtask behavior is UNVERIFIED; the help pages say the app takes subtasks and their time entries). The same words are in 10.4, the `E-CLK-DELETE-REFUSED` row of 11.2 and of 11.3, the cleanup's idempotency row of section 7 (now: read first with subtasks; refuse; otherwise the `intent` records the read, then one `DELETE`), rule 1 and rule 2 of section 14, the `probe --cleanup` verb row, 10.6's `Probe delete` row, and the owner's sentence in the probe `results.md` block (10.5: "It is deleted only if, read just before, it has no subtask, sits in no other list, and still has the name and the Sync reference line the probe gave it; otherwise nothing is sent and you remove it by hand."). The read is recorded in the probe journal's `intent` with `op: delete` (section 5.4: `read` with `subtasks`, `lists`, `name_matches`, `recovery_line_found`). The paired negative "a scratch task with a subtask is refused with no request sent" is in `test_no_delete_no_time.py`. Section 19's UNVERIFIED table has a new row: whether the API's `DELETE /task/{id}` also deletes subtasks and their time entries (the help pages say the app does), and which field of `GET /task/{id}` names a task's other lists, with condition 6 as the reason it does not block. The count "five conditions" became six everywhere it was written (sections 1, 2 D8 and DV-R7, 10.4, 10.6, 11.2, 18, 19 Q5 and risk 2). Two additions, both needed for condition 6 to be exact: (a) the probe's recovery line is now defined, `Sync reference: ["<team slug>", "_probe", "probe", "<probe run id>", null]` (section 5.1, DV-R7), holding the probe run id so that each probe run's line is its own; section 7's recovery-line paragraph names this as the one exception to "holds no run id"; (b) "a read that does not show the subtasks or the task's lists fails this condition", so the check fails closed while the field that names a task's other lists is UNVERIFIED.
+
+## Small items applied
+
+- **M-1: applied as given.** Section 7, "The recovery line": "in the place the item templates fix (section 15): just before a task item's time line, and as the last paragraph of a feature item".
+- **M-2: applied as given.** A new 11.2 row "The probe's create gets no answer (no 2xx with an id)": `unknown` in the probe journal; the probe stops with `E-CLK-WRITE-UNKNOWN`, writes `results.md` without an approval line, naming the scratch list and the name searched for; the owner removes any such task by hand. The same sentence is in section 18's C-0 write-half row. Propagated: `E-CLK-WRITE-UNKNOWN`'s steps in 11.3 gain "the C-0 `probe`", and the `probe` verb row of section 14 lists that code.
+- **M-3: applied as given.** The write half's yes is recorded in the probe run's `state.json` (`yes`: quoted words, channel, relayed by, person id, time): section 5.1 ("The probe's record"), the 5.2 row of that `state.json`, the `probe` verb row of section 14, section 18's C-0 write-half row and Q5's overview. "The C-0 `probe` write half's yes" is added to `E-CLK-APPROVAL-REFUSED`'s steps (11.3) and to the `probe` verb row's codes.
+- **N-2: applied.** "no unfilled `{{NAME}}` in a class B rendering" in the protocol test cell (section 16) and in the sentence after the template count (section 4).
+- **N-8: applied.** Line 7: "A second independent review follows." became "The second independent review (`review/review-2.md`) passed with no blocking finding."; the revision's sentence now says that the first review of the revision (`review/review-r1-1.md`) failed on two blocking findings on the one allowed `DELETE`, that one fix cycle applied them and five small items (this log; the text before it `review/design-spec-before-fix-r1-1.md`), and that a second review of the revision follows.
+
+## Not applied
+
+Follow-up candidates, as the brief says, recorded and not changed: N-1 (10.1 says both ids come from the `created` event; the list comes from its `intent`), N-3 (`desired.json` still says "fixed text lines"), N-4 (PLAN-DESIGN line 423's "exclusive `run.lock`" reads as an exclusive create), N-5 (no `-2` rule for the probe run id), N-6 (11.2's "no event" against rule 2's `failed` with `not-sent` for the transport's own refusal), N-7 (how the "task the probe did not create" fixture is built), N-9 (rule 4 "copies" the work report script's wait, with two differences). Also from the review, not in the brief's list: M-1 to M-3 are applied, so no Medium finding is left open.
+
+## Propagation
+
+- Every place that counts the conditions now says six (grep `five conditions`: none left).
+- Every place that describes the cleanup's read now names the read with subtasks: sections 1, 2 (D8, DV-R7), 7 (idempotency row), 10.4, 10.5 (the owner's sentence), 10.6, 11.2, 11.3, 14 (rules 1 and 2, the `probe --cleanup` row), 16 (`test_no_delete_no_time.py`, `test_live_smoke.py`), 18 (C-0 write half), 19 (Q5, the UNVERIFIED table, risk 2).
+- The scan's wording is the same in section 14 rule 1, section 16 and section 18 (grep `finds the word \`DELETE\``: none left).
+- Names: no new error code (the refusals use `E-CLK-DELETE-REFUSED`, `E-CLK-APPROVAL-REFUSED` and `E-CLK-WRITE-UNKNOWN`, all existing), no new test file, template, module or flag; so `added-by-design.json` is unchanged.
+
+## Final check output
+
+`cd D && uv run --no-project python design-checks/check_design_vs_requirements.py "$PWD"` (exit 0): every row PASS, among them
+
+```text
+| codes: every REQ name is in the design and the design adds none unlisted | PASS | REQ 31 design 32; missing []; unlisted additions [] |
+| test_files: every REQ name is in the design and the design adds none unlisted | PASS | REQ 29 design 44; removed on purpose ['test_worker_preflight_parity']; missing []; unlisted additions [] |
+| removed test files: each is a REQ name and none is still a row of section 16's test table | PASS | removed ['test_worker_preflight_parity']; section 16 rows 26; not in REQ []; still a row [] |
+| added templates are rows of section 4's template table | PASS | section 4 template rows 12; added ['item-parent.md', 'item-subtask.md', 'probe-results.md']; missing [] |
+| every name of added-by-design.json appears in the design | PASS | [] |
+| no em or en dash | PASS |  |
+
+Result: PASS
+```
+
+No em or en dash in the design or this log. Epic lines: 8 before this fix and 8 after (`grep -ci epic`).

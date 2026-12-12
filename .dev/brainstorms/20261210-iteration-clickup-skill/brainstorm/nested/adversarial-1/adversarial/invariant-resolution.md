@@ -1,0 +1,13 @@
+Status: complete
+
+# Invariant gate resolution (Round 2.5, finding INV-001)
+
+The invariant probe (`invariant-probe.md`) found 38 invariants: 7 ADDRESSED, 31 UNADDRESSED (1 HIGH, 22 MEDIUM, 8 LOW). The gate of the protocol blocks convergence while a HIGH finding is UNADDRESSED. Depth is standard, so there is no round 3 in which the advocates could be polled again. The orchestrator therefore clears the gate by a recorded amendment, not by silence:
+
+| Finding | Ruling | What the refactoring plan and the merge must contain |
+|---|---|---|
+| INV-001 (HIGH): duplicate safety rests on a state folder that is local by default; a second workspace, or a rebuild that resets the home folder, sees an empty mapping and offers to create every item again | AMENDMENT R-INV-001 adopted into the consensus, mandatory in the merged design | (1) `state_root` is a required, explicit path with no silent per-home default, or the default is refused for a push unless the person confirms it is shared; (2) before any create the push step searches the complete target listing (empty-page rule) for this team's recovery line and for the exact planned name under the planned parent, and REFUSES, with a named code, when an unmapped match exists; the person then runs an import or an explicit adopt; (3) a test named after INV-001 that fails on the old behaviour (empty state, items present in ClickUp) |
+| INV-002, INV-019, INV-032 (MEDIUM, same weakness from other sides) | to be taken in the same change where they change a rule | iteration identity recorded once and a second key for a list that already holds this team's recovery lines refused; the previous iteration named (`--previous <path>` or `none`) and a stop when the previous handoff exists but no mapping or receipt for it does; an unknown create is released only after a recovery-line search that completed over the whole scope with zero matches plus the owner line |
+| INV-009, INV-027, INV-037 (MEDIUM, agreed rows that hide different rules or cannot be implemented) | to be settled explicitly by the merge | the approval code is computed over a canonical projection that excludes the code fields (the circular recipe of C-031 is dropped); the merged flag list is written out; each of X-009, C-010, C-031, C-020 and the NONE points S-005, C-003, C-006, C-028, C-045 gets one stated rule |
+
+Status of the gate: BLOCKED_BY_INVARIANTS is cleared by the amendment above, on the condition that the independent review of the merged design finds it present and consistent. If the review does not, the design is not accepted. The other MEDIUM and LOW findings do not block; they are carried as follow-up candidates and taken by the merge where cheap.
