@@ -237,7 +237,7 @@ GITHUB_KEYS = {
     "updated_at",
 }
 GITHUB_ATTRS = {"iteration", "ending", "target"}
-NEUTRAL_CALLS = {"untrusted_title", "_data", "_one"}
+NEUTRAL_CALLS = {"untrusted_title", "_data", "_one", "fenced"}
 
 THEME = (
     "a theme name, neutralised when the buckets file is parsed (themes.parse_themes)"
@@ -249,9 +249,7 @@ ALLOWED = {
     ("iterplan.py", "f['why']"): FAILURE,
     ("lib/workers.py", "f['why']"): FAILURE,
     ("lib/assignment.py", "row['theme']"): THEME,
-    ("lib/brief.py", "t['theme']"): THEME,
     ("lib/mapcheck.py", "s['theme']"): THEME,
-    ("lib/planrecord.py", "t['theme']"): THEME,
     (
         "lib/cards.py",
         "c.get('body')",
@@ -353,6 +351,113 @@ def scan_skill() -> set:
         for hit in scan_source(path.read_text(encoding="utf-8")):
             found.add((rel, hit))
     return found
+
+
+# Worker text: a value a worker wrote from GitHub text is itself untrusted. In the two modules that write the brief, the plan record and
+# the overviews, a free-text worker field must be shown through `render.fenced` (neutral and between the `<<` and `>>` signs).
+WORKER_KEYS = {
+    "theme",
+    "claim",
+    "evidence",
+    "question",
+    "answer",
+    "remaining",
+    "why",
+    "priority-evidence",
+    "gate",
+    "scope",
+    "condition",
+    "resolver",
+    "predicate",
+    "fit-reason",
+    "open-questions",
+    "unverified",
+    "evidence-read",
+}
+WORKER_FILES = ("lib/brief.py", "lib/planrecord.py")
+WORKER_NEUTRAL = {"fenced", "untrusted_title", "_one", "_data"}
+COMPARED = "compared or tested, not shown"
+WORKER_ALLOWED = {
+    (
+        "lib/brief.py",
+        "x.get('claim', '')",
+    ): "collected into a dict; fenced where the finding line is written",
+    ("lib/planrecord.py", "b['scope']"): COMPARED,
+    ("lib/planrecord.py", "story['gate']"): COMPARED,
+    ("lib/planrecord.py", "q['answer']"): COMPARED,
+    ("lib/planrecord.py", "st[k]['gate']"): COMPARED,
+}
+
+
+class _WorkerScan(_Scan):
+    def _github(self, n):
+        if (
+            isinstance(n, ast.Subscript)
+            and isinstance(n.slice, ast.Constant)
+            and n.slice.value in WORKER_KEYS
+        ):
+            return True
+        return (
+            isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute)
+            and n.func.attr == "get"
+            and bool(n.args)
+            and isinstance(n.args[0], ast.Constant)
+            and n.args[0].value in WORKER_KEYS
+        )
+
+    def _in_string_building(self):
+        return True  # anywhere: a table cell is shown as much as a sentence
+
+    def _neutralised(self):
+        for a in self.stack:
+            if isinstance(a, ast.Call):
+                f = a.func
+                name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+                if name in WORKER_NEUTRAL:
+                    return True
+        return False
+
+
+def scan_worker_source(source: str) -> list:
+    scan = _WorkerScan()
+    scan.visit(ast.parse(source))
+    return scan.hits
+
+
+def test_worker_text_reaches_the_brief_and_the_plan_only_through_the_fence():
+    found = set()
+    for rel in WORKER_FILES:
+        text = (SKILL / "scripts" / rel).read_text(encoding="utf-8")
+        found |= {(rel, hit) for hit in scan_worker_source(text)}
+    new = sorted(found - set(WORKER_ALLOWED))
+    assert not new, f"worker text shown without render.fenced: {new}"
+    stale = sorted(set(WORKER_ALLOWED) - found)
+    assert not stale, f"WORKER_ALLOWED holds entries that match nothing: {stale}"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "x = [t['theme'], 1]",
+        "x = f\"gate {card.get('gate')}\"",
+        "x = row['priority-evidence']",
+    ],
+)
+def test_the_worker_scan_catches_an_unfenced_worker_value(source):
+    assert scan_worker_source(source), source
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "x = [render.fenced(t['theme']), 1]",
+        "x = f\"gate {render.fenced(card.get('gate'))}\"",
+        "x = row['kind']",
+    ],
+)
+def test_the_worker_scan_passes_a_fenced_or_other_value(source):
+    assert not scan_worker_source(source), source
 
 
 def test_no_script_builds_a_string_from_github_text_without_the_neutral_helper():

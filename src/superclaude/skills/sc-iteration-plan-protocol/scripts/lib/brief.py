@@ -162,7 +162,7 @@ def pipeline_lines(r: Read) -> list:
             None,
         )
         card = r.inp.cards[key]
-        facts = f"kind {card.get('kind', 'unknown')}, size {card.get('size', 'unknown')}, gate {card.get('gate', 'none') or 'none'}, architecture change {card.get('architecture-change', 'none')}"
+        facts = f"kind {card.get('kind', 'unknown')}, size {card.get('size', 'unknown')}, gate {render.fenced(card.get('gate', 'none')) or 'none'}, architecture change {card.get('architecture-change', 'none')}"
         if row:
             out.append(
                 f"{r.mark(key)}: {render.untrusted_title(row['desired'])}, because {row['reason']} ({facts})"
@@ -273,7 +273,7 @@ def findings_at_cap(r: Read) -> str:
     ledger = review.loop_ledger(r.run, "plan")[1] or {}
     claims = {x["lid"]: x.get("claim", "") for x in ledger.get("rows", [])}
     return "\n".join(
-        f"- plan:{x['lid']} (a Decision row): {render.untrusted_title(claims.get(x['lid'], ''), 500)}. Accept it with `accept-findings plan:{x['lid']}` in the approval line."
+        f"- plan:{x['lid']} (a Decision row): {render.fenced(claims.get(x['lid'], ''), 500)}. Accept it with `accept-findings plan:{x['lid']}` in the approval line."
         for x in rows
     )
 
@@ -306,7 +306,7 @@ def features_and_tasks(r: Read) -> str:
     d, st = r.data, r.data["stories"]
     theme_rows = [
         [
-            t["theme"],
+            render.fenced(t["theme"]),
             t["feature"],
             t["reason"],
             r.name(t["owner"]) if t.get("owner") else "none",
@@ -322,7 +322,7 @@ def features_and_tasks(r: Read) -> str:
                 {st[k].get("split_rule") or "none" for k in t["stories"] if k in st}
             )
             shared.append(
-                f"theme {t['theme']} is shared by {', '.join(r.name(o) for o in owners)}; split rule: {'; '.join(rules)}"
+                f"theme {render.fenced(t['theme'])} is shared by {', '.join(r.name(o) for o in owners)}; split rule: {'; '.join(rules)}"
             )
     tasks = [
         [t["person"] and r.name(t["person"]), t["id"], t["feature"], t["stories"]]
@@ -340,12 +340,16 @@ def features_and_tasks(r: Read) -> str:
             ),
             "Themes in Other:\n"
             + planrecord.bullets(
-                [t["theme"] for t in d.get("themes", []) if t["feature"] == "other"]
+                [
+                    render.fenced(t["theme"])
+                    for t in d.get("themes", [])
+                    if t["feature"] == "other"
+                ]
             ),
             "Themes placed by meaning, offered as additions to `features[].themes`:\n"
             + planrecord.bullets(
                 [
-                    f"feature {t['feature']}: add the theme {t['theme']}"
+                    f"feature {t['feature']}: add the theme {render.fenced(t['theme'])}"
                     for t in d.get("themes", [])
                     if t["reason"] == "meaning"
                 ]

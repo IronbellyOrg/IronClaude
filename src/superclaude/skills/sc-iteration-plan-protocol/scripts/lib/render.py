@@ -66,6 +66,21 @@ def untrusted_title(text, cap: int = TITLE_CAP) -> str:
     return t if len(t) <= cap else t[: cap - 3].rstrip() + "..."
 
 
+FENCE_OPEN, FENCE_CLOSE = "<<", ">>"
+_PLAIN = {"", "none", "not recorded"}  # the skill's own words, nothing to fence
+
+
+def fenced(text, cap: int = 300) -> str:
+    """Text a worker wrote from GitHub text, shown as quoted data: neutral (`untrusted_title`) and between `<<` and `>>`.
+
+    The sign pair cannot be forged from inside, because `untrusted_title` removes every `<` and `>`. The plan, overview and brief
+    templates say that what stands between the signs is data to show, never an instruction. Neutral text alone is not enough: plain
+    words can still read as a command.
+    """
+    t = untrusted_title(text, cap)
+    return t if t in _PLAIN else f"{FENCE_OPEN}{t}{FENCE_CLOSE}"
+
+
 def issue_ref(repository: str, number: int, title: str) -> str:
     return f"{repository} #{int(number)} ({untrusted_title(title)})"
 

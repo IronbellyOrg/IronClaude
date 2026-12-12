@@ -155,8 +155,8 @@ def test_a_brief_is_built_on_a_current_review_and_live_read_and_is_the_approval_
     assert (
         "Invoices" in text
         and "Themes placed by meaning" in text
-        and "feature billing: add the theme Invoices" in text
-    )
+        and "feature billing: add the theme <<Invoices>>" in text
+    )  # a theme a worker named is shown between the fence signs
     assert (
         "task other-lou would merge into billing-lou" in text
         and "Tasks by person:" in text

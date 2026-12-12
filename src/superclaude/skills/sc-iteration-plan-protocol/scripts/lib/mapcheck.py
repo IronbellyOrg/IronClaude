@@ -11,7 +11,7 @@ import re
 
 from . import assignment, links, planrecord, render, rulings, selection
 from . import keys as keymod
-from .workmap import LANE_KINDS, Inputs, people_by_id, ref
+from .workmap import LANE_KINDS, Inputs, people_by_id, ref, safe
 
 VOCAB = selection.VOCAB
 TIME_FIGURE = re.compile(
@@ -367,9 +367,35 @@ def map_17(inp, data, plan, ov, run):
             )
         ):
             out.append(f"{k} has no repository or number to link")
-    if re.search("…|\\.\\.\\.", all_text(plan, ov)):
+    text = all_text(plan, ov).replace("..." + render.FENCE_CLOSE, render.FENCE_CLOSE)
+    # a fenced worker text is bounded on purpose; no `>` survives inside it, so this cannot hide a real cut-off
+    for form in sorted(bounded_forms(inp, data), key=len, reverse=True):
+        text = text.replace(form, "")
+    if re.search("…|\\.\\.\\.", text):
         out.append("a note is cut off")
     return out
+
+
+def bounded_forms(inp, data) -> set:
+    """The texts the build itself shortened with `...` on purpose (`render.untrusted_title` caps a name at its limit): the references to
+    the issues, the iteration name, the carry-over notes and the left-out details, as they appear in the files. Only these exact strings are
+    exempt from the cut-off check; any other `...` is still a note that was cut off."""
+
+    def shortened(
+        raw, cap=render.TITLE_CAP
+    ) -> str:  # the bounded form, or "" when nothing was cut
+        full = render.untrusted_title(raw, 10**9)
+        return render.untrusted_title(full, cap) if len(full) > cap else ""
+
+    forms = {
+        ref(inp, k) for k, row in inp.keys.items() if shortened(safe(row["title"]))
+    }
+    forms.add(shortened(data.get("iteration", "")))
+    for note in inp.carry.values():
+        forms |= {shortened(note.get(f, ""), 300) for f in ("remaining", "why")}
+    forms |= {shortened(r["detail"]) for r in inp.selection_rows}
+    forms.discard("")
+    return forms | {f.replace("|", "/") for f in forms}  # a table cell has no bar
 
 
 # ---------------------------------------------------------------- MAP-18 to MAP-24

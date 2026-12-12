@@ -124,14 +124,16 @@ def start_text(inp: Inputs, story: dict) -> str:
     if s["after"]:
         parts.append("after " + " and ".join(mark(k) for k in s["after"]))
     for b in s["between_people"]:
-        scope = f", only {b['scope']} waits" if b["scope"] else ""
+        scope = f", only {render.fenced(b['scope'])} waits" if b["scope"] else ""
         parts.append(
             f"after {mark(b['story'])} ({name_of(inp, b['owner'])}'s, {b['kind']}{scope})"
         )
     if s["external"]:
         parts.append("after " + " and ".join(mark(k) for k in s["external"]))
     for a in s["after_state"]:
-        parts.append(f"after {a['predicate']} ({a['resolver']})")
+        parts.append(
+            f"after {render.fenced(a['predicate'])} ({render.fenced(a['resolver'])})"
+        )
     if s["assignee_checks"]:
         remover = name_of(inp, inp.facts["writer"]["person"])
         parts.append(
@@ -144,7 +146,7 @@ def start_text(inp: Inputs, story: dict) -> str:
 
 
 def gate_text(story: dict) -> str:
-    return "none" if story["gate"].strip() == "none" else story["gate"]
+    return "none" if story["gate"].strip() == "none" else render.fenced(story["gate"])
 
 
 def ordered_keys(data: dict, inp: Inputs) -> list:
@@ -190,7 +192,12 @@ def sections(inp: Inputs, data: dict) -> dict:
     s3 = table(
         ["Issue", "Question", "Kind", "Recommended answer"],
         [
-            [mark(q["key"]), q["question"], q["kind"], q["answer"]]
+            [
+                mark(q["key"]),
+                render.fenced(q["question"]),
+                q["kind"],
+                render.fenced(q["answer"]),
+            ]
             for q in inp.questions
             if q["key"] in st and q["answer"] not in ("not-now", "issue-owner-decides")
         ],
@@ -245,8 +252,8 @@ def sections(inp: Inputs, data: dict) -> dict:
         [
             mark(e["from"]),
             e["kind"],
-            mark(e["to"]) if e["to"] else e["condition"],
-            e["evidence"],
+            mark(e["to"]) if e["to"] else render.fenced(e["condition"]),
+            render.fenced(e["evidence"]),
         ]
         for e in inp.edges
         if e["from"] in st
@@ -269,7 +276,7 @@ def sections(inp: Inputs, data: dict) -> dict:
     )
     trows = [
         [
-            t["theme"],
+            render.fenced(t["theme"]),
             t["feature"],
             t["reason"],
             name_of(inp, t["owner"]) if t["owner"] else "none",
@@ -277,10 +284,12 @@ def sections(inp: Inputs, data: dict) -> dict:
         ]
         for t in data["themes"]
     ]
-    other = bullets([t["theme"] for t in data["themes"] if t["feature"] == "other"])
+    other = bullets(
+        [render.fenced(t["theme"]) for t in data["themes"] if t["feature"] == "other"]
+    )
     additions = bullets(
         [
-            f"feature {t['feature']}: add the theme {t['theme']} to `features[].themes`"
+            f"feature {t['feature']}: add the theme {render.fenced(t['theme'])} to `features[].themes`"
             for t in data["themes"]
             if t["reason"] == "meaning"
         ]
@@ -295,7 +304,7 @@ def sections(inp: Inputs, data: dict) -> dict:
         ]
     )
     pairs = [
-        [mark(o["key_a"]), mark(o["key_b"]), o["kind"], o["evidence"]]
+        [mark(o["key_a"]), mark(o["key_b"]), o["kind"], render.fenced(o["evidence"])]
         for o in inp.overlaps
     ]
     s7 = table(["Issue", "Issue", "Kind", "Evidence"], pairs)
@@ -339,7 +348,7 @@ def sections(inp: Inputs, data: dict) -> dict:
                 mark(k),
                 c["priority-proposal"],
                 c["priority-change"],
-                c["priority-evidence"],
+                render.fenced(c["priority-evidence"]),
             ]
             for k, c in sorted(
                 inp.sel.cards.items(), key=lambda kv: keymod.parse_key(kv[0])
@@ -438,7 +447,7 @@ def overview_text(
                 rows.append(
                     [
                         feature_name.get(st[k]["feature"], st[k]["feature"]),
-                        th["theme"],
+                        render.fenced(th["theme"]),
                         mark(k),
                         st[k]["kind"].replace("-", " "),
                         st[k]["size"],

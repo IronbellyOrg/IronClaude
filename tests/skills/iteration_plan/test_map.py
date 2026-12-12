@@ -539,7 +539,7 @@ def test_plan_md_has_the_twelve_sections_and_never_a_bare_issue_number():
         and "sample-org/web #1 (Fix number 12 total - now)" in text
     )
     assert (
-        "add the theme A to `features[].themes`" in text
+        "add the theme <<A>> to `features[].themes`" in text
         and "| sample-org/web #7 (Title of WEB-7) | stale | old |" in text
     )
     assert "Tasks:" in text and "billing-lou" in text and "other" in text
