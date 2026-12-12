@@ -1,0 +1,5 @@
+ce357d716bf5c697fb126e47878bbac2af417325
+superseded A3 r3-1 F3.3 minor tests/skills/test_release_testing_protocol.py:217 ac=scope amiss:n,false:n,harm:n,constraint:n the claim ledger gates missed several mutations; the ledger was removed in attempt 4
+superseded A3 r3-1 F3.4 note src/superclaude/skills/sc-release-testing-protocol/SKILL.md:41 ac=scope amiss:n,false:n,harm:n,constraint:n ask-again on assignee_refused versus any REFUSE ends the wave; settled in attempt 4 by naming assignee_refused as the exception
+superseded A4 r4-1 F4.2 minor tests/skills/test_release_testing_protocol.py:798 ac=scope amiss:n,false:n,harm:n,constraint:n line_words keeps only the first one or two words of each line form so changing key words of a line form in the text survives; carried to Task 17
+superseded A4 r4-1 F4.3 minor src/superclaude/skills/sc-release-testing-protocol/SKILL.md:96 ac=scope amiss:n,false:n,harm:n,constraint:n the VERDICT reaction asks the follow-up question on every run but build prints QUESTION follow_up only when a Medium finding exists; the TEAM missing row has no rule for the parent login line; carried to Task 17

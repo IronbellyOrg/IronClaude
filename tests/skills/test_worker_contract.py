@@ -86,7 +86,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -986,6 +986,7 @@ NEVER_AS_WORKER = (
     "/sc:help",
     "/sc:issue",
     "/sc:pm",
+    "/sc:release-testing",
     "/sc:swarm-wizard",
     "/sc:pr-submit",
     "/sc:sweep",
@@ -2921,6 +2922,32 @@ _GIT_REFS_REASON = (
     "/sc:git is on the never-as-worker list; its safety and commit refs describe the "
     "visible add, commit and update-ref calls that only a person-typed line authorizes"
 )
+_RT_DIR = "src/superclaude/skills/sc-release-testing-protocol/"
+_RT_SKILL = _RT_DIR + "SKILL.md"
+_RT_PROMOTE_MD = _RT_DIR + "refs/promote.md"
+_RT_PROMOTE = _RT_DIR + "scripts/promote.sh"
+_RT_FILE_TESTS = _RT_DIR + "scripts/file-tests.sh"
+_RT_RECORD = _RT_DIR + "scripts/record.sh"
+_RT_REASON = (
+    "/sc:release-testing is on the never-as-worker list; its merge, close, branch push "
+    "and checkout writes run only in the session of the person, never a worker"
+)
+_RT_READ = (
+    "a plain read (gh api user or a GET of a repos/<R>/ path, gh pr view or list, "
+    "no write flag); /sc:release-testing is on the never-as-worker list"
+)
+_RT_COMMENT = (
+    "a script comment that names the call it describes; it runs nothing, and the "
+    "calls it names are read-only"
+)
+_RT_MESSAGE = (
+    "error text or a check on a read result that names the verb; it runs nothing "
+    "and the call it names is classified on its own line"
+)
+_RT_PROSE = (
+    "rule text in SKILL.md that limits the gh api paths to user and repos/<R>/; "
+    "it forbids a wider use and runs nothing"
+)
 
 # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)
 WRITE_VERB_CLASSIFICATION = {
@@ -4323,6 +4350,289 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # /sc:release-testing (issue 1267): every git and gh write-verb line of its skill files.
+    # Real calls are the merge, close, push and checkout writes (never-worker) and plain reads;
+    # the rest are comments, error text and rule text that name a verb and run nothing.
+    (
+        _RT_SKILL,
+        "gh api",
+        "- `<R>` is the owner/repo in the URL of `origin`, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default. Every `gh` call carries `--repo <R>`; a `gh api` path is `user` or starts with `repos/<R>/`. Nothing is pushed to, fetched from or opened against any repo other than `origin`, and the upstream is never touched.",
+    ): ("read-only", _RT_PROSE),
+    (
+        _RT_PROMOTE_MD,
+        "gh api",
+        '3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq \'.[] | select(.state == "open") | .number\'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "gh pr",
+        '1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "git push+git worktree remove",
+        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# is the login that gh api user prints. A stranger's lookalike issue is never in CAND.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        '[[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        "#   'gh pr list --repo <R> --state merged --head promote-<sha7> --base <staging> --json",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        'if out=$(gh pr list --repo "$R" --state merged --head "promote-${X:0:7}" --base "$STG" \\',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh pr+gh api",
+        "#   'gh label list', 'gh pr list', 'gh api repos/<R>/issues/<P>/sub_issues --paginate',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        "#           and one read of a gh api path under repos/<R>/.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: ${out:-no message}" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" --silent </dev/null 2>&1)',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "#           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL, PR_BASE.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        """jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array\"""",
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr list --repo "$R" --head "$BM" --base "$STG" --state all --limit 30 --json number,state,url </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url,baseRefName </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr list failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr view $1 failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin "$X:refs/heads/$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin --delete "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        "#           git worktree add -b (the owner's checkout is never switched), one merge of the",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree remove",
+        'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#                   gh api repos/<R>/git/ref/heads/<staging>).",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   --paginate', 'gh api repos/<R>/issues/<n>/comments --paginate'. It reads no stdin.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   <copy>' and nothing else. Its other gh calls are reads: 'gh api user', 'gh issue list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues --paginate' and",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "# Contract: build's gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: $(clip "$(head -n 1 "$WORK/gh.err")")" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$1/comments" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
+    ): ("read-only", _RT_MESSAGE),
 }
 
 

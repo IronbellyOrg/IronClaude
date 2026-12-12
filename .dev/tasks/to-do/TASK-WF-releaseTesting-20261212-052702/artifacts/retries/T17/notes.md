@@ -1,0 +1,5 @@
+9c2921b5d6b062b361da6185c092a97137f558c5
+A1 r1-1 F1.1 minor tests/skills/test_release_testing_protocol.py:764 ac=scope amiss:n,false:n,harm:n,constraint:n the HANDOFF test is named word for word but pins only line 1, the numbering, the two Exit lines and the last sentence of line 3
+A1 r1-1 F1.2 minor src/superclaude/commands/release-testing.md:86 ac=scope amiss:n,false:n,harm:n,constraint:n the sentence that the skill keeps its working files in a private temporary directory outside the checkout has no source in SKILL.md or the design
+A1 r1-1 F1.3 minor src/superclaude/skills/sc-release-testing-protocol/SKILL.md:56 ac=scope amiss:n,false:n,harm:n,constraint:n the generic REFUSE row says stop for any refusal while refs/run.md gives its own reaction for bad_form, safety_floor, stale_head and pass_cap
+A1 r1-1 F1.4 note src/superclaude/skills/sc-release-testing-protocol/SKILL.md:1 ac=scope amiss:n,false:n,harm:n,constraint:n the skill frontmatter name is the hyphen form and the command names Skill sc:release-testing-protocol; the design prescribes the colon form and another skill does the same

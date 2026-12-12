@@ -1,0 +1,396 @@
+diff --git a/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md b/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+index e4d7d9db6..8da0b182f 100644
+--- a/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
++++ b/docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+@@ -204,7 +204,7 @@ This subsection records what was re-checked against the code at `master` commit
+ |---|---|---|---|
+ | Worker contract size and rule range | 327 lines, rules WC-2 to WC-15 (no WC-1) | 531 lines, rules WC-2 to WC-21 (no WC-1). The rules this document does not describe at all: WC-16 (Coordinator loop), WC-17 (plan approval is the reply to the worker's own ask), WC-18 (peer coordinator question, read-only), WC-19 (project scope of every listing), WC-20 (a worker that needs the owner or the coordinator ends its message with the `DECISION NEEDED:` marker line) and WC-21 (escalation checks before a coordinator acts). The coordinator part also holds a "Run rule" (one Orca Run per project) and an "Issue pipeline duties" section, which this document does not mention either | `src/superclaude/core/WORKER-CONTRACT.md` (`wc -l`; headings "4. Coordinator rules" and "5. Coordinator brief template"; search for `WC-16` to `WC-21`). Every `WORKER-CONTRACT.md:<line>` citation elsewhere in this document is to the old text |
+ | Command files | 35 command files, 24 (or 25) with `## Unattended mode` | 38 command files (39 `.md` files minus `README.md`), 23 with `## Unattended mode`: 13 from phase P1 and 10 from P2. The 15 without it are `agent`, `closeout`, `coordinator`, `git`, `help`, `implement`, `issue`, `pm`, `post-release`, `pr-submit`, `spec-panel-stoprule`, `swarm-wizard`, `sweep`, `validate-tests` and `worktrees` | `grep -l '^## Unattended mode' src/superclaude/commands/*.md`; `P1_COMMANDS`, `P2_COMMANDS` and the 23 keys of `UNATTENDED_EXPECT` in `tests/skills/test_worker_contract.py` |
+-| Never-as-worker list | 8 names | 11 entries: `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, `/sc:swarm-wizard`, `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. Four command files carry no section and are not on the list: `implement`, `post-release`, `validate-tests` and `spec-panel-stoprule` | "Never-as-worker list" term in `WORKER-CONTRACT.md`; `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py` |
++| Never-as-worker list | 8 names | 12 entries: `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard`, `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. Four command files carry no section and are not on the list: `implement`, `post-release`, `validate-tests` and `spec-panel-stoprule` | "Never-as-worker list" term in `WORKER-CONTRACT.md`; `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py` |
+ | Launch-level guard version | `# launch-level-guard-version: 3` | `# launch-level-guard-version: 5`; the claim script's preflight requires exactly that line | `src/superclaude/hooks/scripts/launch-level-guard.sh:10`; `GUARD_VERSION_LINE` in `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py` |
+ | Script sizes | `launch-level-guard.sh` 747 lines, `launch-job-identity.sh` 566, `hooks.json` 192, `orca_worktree.py` 1,473, `install_hooks.py` 611, `issue_watch/launch.py` 370 | `launch-level-guard.sh` 977, `launch-job-identity.sh` 590, `require-orca-worktree-agent.sh` 358, `hooks.json` 203, `orca_worktree.py` 2,292, `install_hooks.py` 622, `issue_watch/launch.py` 602 | `wc -l` of each file |
+ | Hook registrations of the three guards | `hooks.json:63-71`, `:105-114`, `:115-124`, `:125-134` | Unchanged lines | `src/superclaude/hooks/hooks.json` |
+diff --git a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+index a96a2818f..e6cf1440f 100644
+--- a/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
++++ b/docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+@@ -988,7 +988,7 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
+ 
+ #### Deciding whether a new command can be a worker
+ 
+-- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. These commands are never dispatched as workers and get no `--unattended` mode.
++- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. These commands are never dispatched as workers and get no `--unattended` mode.
+ - Per the rollout plan, these are commands whose purpose is orchestration, a conversation with a human, or an outward action that must be authorized, so making them workers would remove their purpose.
+ - Adding a command to the list is a maintainer edit of `src/superclaude/core/WORKER-CONTRACT.md` and of `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py`.
+ - Any other command gets `--unattended` only after each of its gates has an unattended resolution (WC-2).
+diff --git a/docs/user-guide/orchestrator-mode.md b/docs/user-guide/orchestrator-mode.md
+index 1ff1d1564..ed2035aa6 100644
+--- a/docs/user-guide/orchestrator-mode.md
++++ b/docs/user-guide/orchestrator-mode.md
+@@ -25,7 +25,7 @@ This guide covers what each piece does and how to use it. The rules the coordina
+ - **Orca creates the worktrees** at its default location. Do not create them with raw `git worktree add`.
+ - **Workers that edit project files need their own worktree.** Report-only workers may share the feature worktree, because they write only under `.dev/`. A worker that runs `/sc:implement` while anything else may write outside `.dev/` in the same worktree, or whose brief grants a local commit, or that is a parallel experiment to compare or discard, gets its own child worktree (rule WC-11 in the worker contract). The coordinator decides this when it writes the brief.
+ - **PRs go through `/sc:pr-submit --monitor 3`**, on `IronbellyOrg/IronClaude` only.
+-- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
++- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
+ 
+ ## Watching a run
+ 
+diff --git a/src/superclaude/core/WORKER-CONTRACT.md b/src/superclaude/core/WORKER-CONTRACT.md
+index a07695ca5..2fc2907e1 100644
+--- a/src/superclaude/core/WORKER-CONTRACT.md
++++ b/src/superclaude/core/WORKER-CONTRACT.md
+@@ -21,7 +21,7 @@ The dispatch preamble that Orca gives each worker is the authority for Orca verb
+ 
+   A command invoked by another command, through the Skill tool or the Agent tool, is never checked; the nested propagation rule governs it. The guard checks once, before the first run: a WC-3 re-invocation keeps every token of the brief's `Command:` line, `--unattended` included, and only adds the answer. A refusal is report-only: the worker never installs or refreshes a command copy and never rewrites its own brief; the coordinator repairs the cause and creates a new Task (WC-6).
+ - **Governed work agent**: an agent the coordinator started with `worker-start` in an issue worktree, with a launch-level nonce from `pending` and a `launch` brief row, as the Handoff duty (section 4) describes. It runs the chain of its rendered launch prompt. The brief has no `Command:` lines, so the brief guard has nothing to check. The commands inside the launch prompt are not forced to carry `--unattended`; this contract states that openly and does not claim otherwise. It asks only through the preamble's `ask`, ends with `worker_done` carrying `--report-path .dev/issues/<N>/result.md`, and keeps every outward action off (WC-9). At level `full-submit` only, it also commits, pushes its own feature branch and opens its pull request through `/sc:pr-submit --monitor 3`, under the Full Submit go of the Git and GitHub ownership rules (amendment A5, approved 2026-12-03). That go does not cover a plan package whose review failed: the agent runs the plan gate (the `gate` subcommand of the workflow skill's remediation script, given the issue number) after its commit and before its push, and pushes only when the gate passes (Git and GitHub ownership rules). Other mentions of a governed work agent in this contract refer to this definition. After /sc:implement and the scope check, the coordinator's instruction under standing order O2 lets it run `/sc:pr-submit --monitor 3` in its own top-level session at any level; this adds no other outward action.
+-- **Never-as-worker list**: `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers. These are never dispatched as workers and get no `--unattended` mode. The list changes only when the coordinator-only command set or D3 changes, never per phase. If D3 adds a worker route for pr-submit, D3 also states how that route passes the brief guard. The one exception is a governed work agent at level `full-submit`, which runs `/sc:pr-submit --monitor 3` in its own session under the Full Submit go; every other worker still never runs it, and the coordinator runs it only under standing order O3. A governed work agent that finished /sc:implement and that the coordinator told to run it under standing order O2 is the same kind of exception; the coordinator never runs it as a worker.
++- **Never-as-worker list**: `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers. These are never dispatched as workers and get no `--unattended` mode. The list changes only when the coordinator-only command set or D3 changes, never per phase. If D3 adds a worker route for pr-submit, D3 also states how that route passes the brief guard. The one exception is a governed work agent at level `full-submit`, which runs `/sc:pr-submit --monitor 3` in its own session under the Full Submit go; every other worker still never runs it, and the coordinator runs it only under standing order O3. A governed work agent that finished /sc:implement and that the coordinator told to run it under standing order O2 is the same kind of exception; the coordinator never runs it as a worker.
+ - **Nested propagation rule**: under `--unattended`, a command that invokes another `/sc:` command or protocol skill, through the Skill tool or the Agent tool, passes `--unattended` when the invoked command accepts it at this phase, together with its own report directory `<caller report-dir>/nested/<command>-<n>/` (WC-4, WC-11). The caller lists the nested contract in its `artifacts`; only the top-level contract drives WC-5. When the invoked command does not accept the flag yet, that step must be gate-free, or the caller skips it under `--unattended` and records the skip in its contract. Each command's `## Unattended mode` section names its nested invocations.
+   Reading a nested result: when the nested worker contract says `blocked`, the caller stops at that step and writes its own contract with `worker_status: blocked`, `blocked_question` set to the nested question prefixed with the nested command's name, and the nested contract in `artifacts`; when it says `failed`, or no nested contract exists, the caller takes its own documented failure path for that step (fallback, skip and record, or stop), and if that ends the run it writes `worker_status: failed` with the nested command and its reason in `reason`; `succeeded` and `partial` count as the step completing.
+ 
+diff --git a/tests/skills/test_worker_contract.py b/tests/skills/test_worker_contract.py
+index 2c3a75ebd..3c697e5cb 100644
+--- a/tests/skills/test_worker_contract.py
++++ b/tests/skills/test_worker_contract.py
+@@ -86,7 +86,7 @@ RULE_PHRASES = {
+     "never-as-worker": (
+         "**Never-as-worker list**",
+         [
+-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, "
++            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing`, `/sc:sweep`, "
+             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
+         ],
+     ),
+@@ -986,6 +986,7 @@ NEVER_AS_WORKER = (
+     "/sc:help",
+     "/sc:issue",
+     "/sc:pm",
++    "/sc:release-testing",
+     "/sc:swarm-wizard",
+     "/sc:pr-submit",
+     "/sc:sweep",
+@@ -2921,6 +2922,32 @@ _GIT_REFS_REASON = (
+     "/sc:git is on the never-as-worker list; its safety and commit refs describe the "
+     "visible add, commit and update-ref calls that only a person-typed line authorizes"
+ )
++_RT_DIR = "src/superclaude/skills/sc-release-testing-protocol/"
++_RT_SKILL = _RT_DIR + "SKILL.md"
++_RT_PROMOTE_MD = _RT_DIR + "refs/promote.md"
++_RT_PROMOTE = _RT_DIR + "scripts/promote.sh"
++_RT_FILE_TESTS = _RT_DIR + "scripts/file-tests.sh"
++_RT_RECORD = _RT_DIR + "scripts/record.sh"
++_RT_REASON = (
++    "/sc:release-testing is on the never-as-worker list; its merge, close, branch push "
++    "and checkout writes run only in the session of the person, never a worker"
++)
++_RT_READ = (
++    "a plain read (gh api user or a GET of a repos/<R>/ path, gh pr view or list, "
++    "no write flag); /sc:release-testing is on the never-as-worker list"
++)
++_RT_COMMENT = (
++    "a script comment that names the call it describes; it runs nothing, and the "
++    "calls it names are read-only"
++)
++_RT_MESSAGE = (
++    "error text or a check on a read result that names the verb; it runs nothing "
++    "and the call it names is classified on its own line"
++)
++_RT_PROSE = (
++    "rule text in SKILL.md that limits the gh api paths to user and repos/<R>/; "
++    "it forbids a wider use and runs nothing"
++)
+ 
+ # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)
+ WRITE_VERB_CLASSIFICATION = {
+@@ -4323,6 +4350,289 @@ WRITE_VERB_CLASSIFICATION = {
+         "gh pr",
+         'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed',
+     ): ("never-worker", _CLOSEOUT_REASON),
++    # /sc:release-testing (issue 1267): every git and gh write-verb line of its skill files.
++    # Real calls are the merge, close, push and checkout writes (never-worker) and plain reads;
++    # the rest are comments, error text and rule text that name a verb and run nothing.
++    (
++        _RT_SKILL,
++        "gh api",
++        "- `<R>` is the owner/repo in the URL of `origin`, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default. Every `gh` call carries `--repo <R>`; a `gh api` path is `user` or starts with `repos/<R>/`. Nothing is pushed to, fetched from or opened against any repo other than `origin`, and the upstream is never touched.",
++    ): ("read-only", _RT_PROSE),
++    (
++        _RT_PROMOTE_MD,
++        "gh api",
++        '3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq \'.[] | select(.state == "open") | .number\'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE_MD,
++        "gh pr",
++        '1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE_MD,
++        "git push+git worktree remove",
++        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.",
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        "# is the login that gh api user prints. A stranger's lookalike issue is never in CAND.",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        '[[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_FILE_TESTS,
++        "gh api",
++        'refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_FILE_TESTS,
++        "gh pr",
++        "#   'gh pr list --repo <R> --state merged --head promote-<sha7> --base <staging> --json",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_FILE_TESTS,
++        "gh pr",
++        'if out=$(gh pr list --repo "$R" --state merged --head "promote-${X:0:7}" --base "$STG" \\',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_FILE_TESTS,
++        "gh pr+gh api",
++        "#   'gh label list', 'gh pr list', 'gh api repos/<R>/issues/<P>/sub_issues --paginate',",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_PROMOTE,
++        "gh api",
++        "#           and one read of a gh api path under repos/<R>/.",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_PROMOTE,
++        "gh api",
++        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: ${out:-no message}" ;;',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "gh api",
++        'out=$(gh api "repos/$R/git/ref/heads/$STG" --silent </dev/null 2>&1)',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        "#           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),",
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        "# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL, PR_BASE.",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        """jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array\"""",
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'json=$(gh pr list --repo "$R" --head "$BM" --base "$STG" --state all --limit 30 --json number,state,url </dev/null 2>&1) ||',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url,baseRefName </dev/null 2>&1) ||',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'refuse gh_failed "gh pr list failed: ${json:-no message}"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "gh pr",
++        'refuse gh_failed "gh pr view $1 failed: ${json:-no message}"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "git push",
++        'git push origin "$X:refs/heads/$BM" </dev/null >/dev/null 2>&1 ||',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "git push",
++        'git push origin --delete "$BM" </dev/null >/dev/null 2>&1 ||',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "git worktree add",
++        "#           git worktree add -b (the owner's checkout is never switched), one merge of the",
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "git worktree add",
++        'git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "git worktree add",
++        'git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_PROMOTE,
++        "git worktree add",
++        '{ rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "git worktree add",
++        '{ rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_PROMOTE,
++        "git worktree remove",
++        'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
++    ): ("never-worker", _RT_REASON),
++    (
++        _RT_RECORD,
++        "gh api",
++        "#                   gh api repos/<R>/git/ref/heads/<staging>).",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        "#   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        "#   --paginate', 'gh api repos/<R>/issues/<n>/comments --paginate'. It reads no stdin.",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        "#   <copy>' and nothing else. Its other gh calls are reads: 'gh api user', 'gh issue list',",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        "#   repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues --paginate' and",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        "# Contract: build's gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
++    ): ("read-only", _RT_COMMENT),
++    (
++        _RT_RECORD,
++        "gh api",
++        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: $(clip "$(head -n 1 "$WORK/gh.err")")" ;;',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_RECORD,
++        "gh api",
++        '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
++    ): ("read-only", _RT_MESSAGE),
++    (
++        _RT_RECORD,
++        "gh api",
++        'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_RECORD,
++        "gh api",
++        'out=$(gh api "repos/$R/issues/$1/comments" --paginate </dev/null 2>"$WORK/gh.err") ||',
++    ): ("read-only", _RT_READ),
++    (
++        _RT_RECORD,
++        "gh api",
++        'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
++    ): ("read-only", _RT_MESSAGE),
+ }
+ 
+ 

@@ -1,0 +1,5 @@
+b9c772ef287673c204e0934153594309c626613c
+A1 r1-1 F1.3 minor src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:160 ac=scope amiss:n,false:n,harm:n,constraint:n more environment-dump forms get through (plus and numbered bullets, nested bullets, backticks, typeset -x, env NAME=, table pipes, no-break-space indent); carried to Task 15
+A1 r1-1 F1.4 note src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:676 ac=scope amiss:n,false:n,harm:n,constraint:n a row with no paths (R1) skips the ancestor check, which follows D6.4 (keeps its PASS for good)
+A1 r1-1 F1.5 minor src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:596 ac=scope amiss:n,false:n,harm:n,constraint:n read_fixes silently skips a first-parent merge without a Merge pull request #n subject; WARN carried to Task 15
+A2 r2-1 F2.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:470 ac=scope amiss:n,false:n,harm:n,constraint:n the cleaner removes U+200D inside emoji sequences and U+200C in Persian text; cosmetic only; U+2060 and tag characters are not removed

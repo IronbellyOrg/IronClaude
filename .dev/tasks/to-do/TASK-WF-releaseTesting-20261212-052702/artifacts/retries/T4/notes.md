@@ -1,0 +1,2 @@
+b303be2e7a1824c6eec2a545b4a74647a38b1a22
+A1 r1-1 F1.1 note src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md:30 ac=scope amiss:n,false:n,harm:n,constraint:n plan text "Complex for every Tier C row" means the GnnC rows that file-tests.sh rows expands (design D4.5 and D5.3), not a catalogue line; file follows D4.5; Task 25 coverage test must pin complexity per D4.5, not per the plan wording

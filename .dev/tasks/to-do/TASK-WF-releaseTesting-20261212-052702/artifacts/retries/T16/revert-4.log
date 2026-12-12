@@ -1,0 +1,6 @@
+SWEEP refs/superclaude/implement/TASK-WF-releaseTesting-20261212-052702/retry/T16/sweep-4-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/skills/sc-release-testing-protocol/SKILL.md
+DELETED src/superclaude/skills/sc-release-testing-protocol/refs/promote.md
+DELETED tests/skills/test_release_testing_protocol.py
+DONE
