@@ -66,7 +66,7 @@ cp "$T/src/tests/unit/test_cli_install.py" "$T/run/"
 
 Runner: agent. Where: a throwaway HOME. Safety: yes. Evidence: transcript, exit codes, `REAL_HOME_UNCHANGED`.
 
-Fresh install of exactly the candidate: install from the git URL of `origin` at `<head>`, run `superclaude install`, run `superclaude doctor` (it must pass), compare the `install --list` counts with the counts of the repo (38 commands, 30 skills, 45 agents on 10 Dec; the script reads the live numbers), and prove the real HOME did not change. `doctor` alone proves little (it passes with zero agents or skills installed), so the count comparison is the assertion. The script is the shared one of the README. CI already runs an editable install plus `doctor`; this row adds the packaged path, the second-run no-change check and the real-HOME proof.
+Fresh install of exactly the candidate: install from the git URL of `origin` at `<head>` (or, when origin cannot serve that commit without a credential, from a `git archive` of it; the script prints a `SOURCE:` line saying which), run `superclaude install`, run `superclaude doctor` (it must pass), compare the `install --list` counts with the counts of the repo (38 commands, 30 skills, 45 agents on 10 Dec; the script reads the live numbers), and prove the real HOME did not change. `doctor` alone proves little (it passes with zero agents or skills installed), so the count comparison is the assertion. The script is the shared one of the README. CI already runs an editable install plus `doctor`; this row adds the packaged path, the second-run no-change check and the real-HOME proof.
 
 **Do:**
 
@@ -75,10 +75,10 @@ SHA=<head>
 T=$(mktemp -d /tmp/rt-u1.XXXXXXXX); echo "T=$T"
 bash docs/testing/release/e2e-install.sh --scenario U1 --candidate "$SHA" --dry-run; echo "dry exit=$?"
 bash docs/testing/release/e2e-install.sh --scenario U1 --candidate "$SHA" > "$T/u1.txt" 2>&1; echo "exit=$?"
-grep -E '^(ROOT=|pinned claude:|REAL_HOME_|RESULT:)' "$T/u1.txt"
+grep -E '^(ROOT=|pinned claude:|SOURCE:|REAL_HOME_|RESULT:)' "$T/u1.txt"
 ```
 
-**Expected result:** `dry exit=0` and `exit=0`, and the grep prints `ROOT=<dir>`, `pinned claude: <version>`, `REAL_HOME_UNCHANGED` and `RESULT: GREEN`.
+**Expected result:** `dry exit=0` and `exit=0`, and the grep prints `ROOT=<dir>`, `pinned claude: <version>`, one `SOURCE:` line (`git-url` or `local-archive`; write which in the Result), `REAL_HOME_UNCHANGED` and `RESULT: GREEN`.
 
 Any `REAL_HOME_CHANGED` line is read before it is believed (see the README). A failed codegraph download is written in the Result as it happened. `RESULT: RED:<checks>` names the failing check: copy it into the finding. Keep `$T/u1.txt` as the evidence.
 

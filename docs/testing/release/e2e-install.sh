@@ -4,7 +4,9 @@
 # docs/testing/v6.0.0/c-e2e-run.sh (that file is the record of a finished run and stays as it is).
 # What differs from the old script:
 #   - the candidate and the baseline are arguments (a commit or a tag), so no version is typed here;
-#   - the package comes from the git URL of `origin`, so no virtualenv of the checkout is needed;
+#   - the package comes from the git URL of `origin` when origin lists the commit without any credential,
+#     and otherwise from a `git archive` of the commit made in the throwaway root (a private origin, or a
+#     commit that was never pushed); a `SOURCE:` line says which. No virtualenv of the checkout is needed;
 #   - the `install --list` counts are asserted against the counts of the candidate's own tree;
 #   - the second-run no-change check, the real-HOME proof and the saved-copy checks are assertions;
 #   - it adds the read-only home, the symlink, the foreign-hook, the malformed-file and fake-token cases.
@@ -24,9 +26,10 @@
 #   - It refuses to run as root (root ignores file modes, so the read-only case could not fail).
 #   - It removes only its own throwaway root, after a GREEN run (not for A4, whose row greps the root).
 #
-# Output lines the rows read: ROOT=, pinned claude:, REAL_HOME_UNCHANGED or REAL_HOME_CHANGED,
+# Output lines the rows read: ROOT=, pinned claude:, SOURCE:, REAL_HOME_UNCHANGED or REAL_HOME_CHANGED,
 # HOOK before / HOOK after (U2), "A4: injected ..." (A4) and RESULT: GREEN or RESULT: RED:<checks>.
-# --dry-run prints the plan and the same line forms (marked as a dry run) and runs nothing.
+# --dry-run prints the plan and the same line forms (marked as a dry run) and runs nothing: it makes no
+# network call, so it only says that the source is decided at run time.
 set -u -o pipefail
 set +x
 umask 077
@@ -220,10 +223,49 @@ second_run() {  # $1 = scenario dir: a second plain install must change nothing
   chk second_run_unchanged nochange "$1"
 }
 
+export_commit() { mkdir -p "$2" && git archive "$1" | tar -x -C "$2"; }   # $1 = commit, $2 = new folder
+
+# Where the package comes from, decided once per script run before the first install. `git ls-remote
+# <origin>` lists every ref origin shows (branch heads, tags with their peeled commit, pull refs) and sends
+# no credential: it runs under the same `env -i` as the install, with the scenario's empty HOME and
+# GIT_TERMINAL_PROMPT=0, and the fake A4 values are not added. A commit that is the target of one of those
+# refs is one that pip's clone of the same URL receives, so the URL works. When origin cannot be read like
+# that (private, unreachable) or does not list a commit (never pushed, or an ancestor that no ref points
+# at), the URL cannot be trusted and the commit is installed from a local archive instead.
+SOURCE_KIND=""; SOURCE_REASON=""
+origin_refs() {  # $1 = scenario dir: the ref list of origin, read with no credential
+  env -i HOME="$1/home" PATH="$1/home/.local/bin:$1/shims:/usr/bin:/bin" LANG=C.UTF-8 TERM=dumb \
+    GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote "$HTTPS" 2>/dev/null
+}
+ref_lists() { printf '%s\n' "$1" | awk -v s="$2" '$1 == s { f = 1 } END { exit !f }'; }
+decide_source() {  # $1 = scenario dir
+  local refs c
+  [ -z "$SOURCE_KIND" ] || return 0
+  if [ "$DRY" = 1 ]; then
+    SOURCE_KIND=dry
+    echo "PLAN? source: decided at run time (git-url when origin lists each commit with no credential, else local-archive); the plan below shows the URL form"
+    return 0
+  fi
+  SOURCE_KIND=git-url
+  if ! refs=$(origin_refs "$1"); then
+    SOURCE_KIND=local-archive; SOURCE_REASON="origin cannot be read without a credential"
+  else
+    for c in "$COMMIT" ${BASE_COMMIT:+"$BASE_COMMIT"}; do
+      ref_lists "$refs" "$c" || { SOURCE_KIND=local-archive; SOURCE_REASON="origin lists no ref at commit ${c:0:12}"; break; }
+    done
+  fi
+  if [ "$SOURCE_KIND" = git-url ]; then echo "SOURCE: git-url"; else echo "SOURCE: local-archive ($SOURCE_REASON)"; fi
+}
 install_from() {  # $1 = scenario dir, $2 = commit, $3 = first or upgrade
-  local f=()
+  local f=() pkg
   [ "$3" = upgrade ] && f=(--force)
-  run "$1" pipx install ${f[@]+"${f[@]}"} "git+$HTTPS@$2"
+  decide_source "$1"
+  pkg="git+$HTTPS@$2"
+  if [ "$SOURCE_KIND" = local-archive ]; then
+    pkg=$1/pkg-${2:0:12}
+    act "export commit $2 with git archive into $pkg" export_commit "$2" "$pkg"
+  fi
+  run "$1" pipx install ${f[@]+"${f[@]}"} "$pkg"
   run "$1" superclaude --version
 }
 do_install() {  # $1 = scenario dir, rest = extra arguments of `superclaude install`; output saved and printed
@@ -313,7 +355,7 @@ sc_u3() {  # update.sh from an export of the candidate, over an existing install
   chk second_update_unchanged nochange "$S"
   runcap "$S" "$S/doctor.out" superclaude doctor --verbose
 }
-u3_export() { mkdir -p "$1/clone" && git archive "$COMMIT" | tar -x -C "$1/clone"; }
+u3_export() { export_commit "$COMMIT" "$1/clone"; }
 
 find_retired() {  # a command the baseline installed and the candidate no longer ships
   local H=$1/home/.claude
@@ -442,7 +484,7 @@ if [ "$DRY" = 1 ]; then
   echo "ROOT=$ROOT"
   echo "pinned claude: (dry run: not pinned)"
 else
-  for t in claude node uv git pipx make jq tar sha256sum; do command -v "$t" >/dev/null 2>&1 || red "tool-missing:$t"; done
+  for t in claude node uv git pipx make jq tar sha256sum timeout awk; do command -v "$t" >/dev/null 2>&1 || red "tool-missing:$t"; done
   ROOT=$(mktemp -d /tmp/rt-install.XXXXXXXX) || red "mktemp"
   [ -n "$ROOT" ] && [ -d "$ROOT" ] || red "root-not-a-directory"
   echo "ROOT=$ROOT"

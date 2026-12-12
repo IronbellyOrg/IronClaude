@@ -113,10 +113,13 @@ bash docs/testing/release/e2e-install.sh --scenario <U1|U2|U3|A1|A2|A3|A4> --can
 |---|---|
 | `ROOT=<dir>` | the throwaway root; all homes are under it |
 | `pinned claude: <version>` | the private copy of `claude` it pinned |
+| `SOURCE: git-url` or `SOURCE: local-archive (<reason>)` | where the package came from, decided once per run before the first install (see below); a dry run prints a `PLAN? source:` line instead |
 | `REAL_HOME_UNCHANGED` or `REAL_HOME_CHANGED` | the real-HOME proof |
 | `HOOK before <command>` and `HOOK after <command>` | one line per hook command of the throwaway `settings.json` before and after an upgrade (U2) |
 | `A4: injected GH_TOKEN len=<n> ANTHROPIC_API_KEY len=<n>` | scenario A4 only: proof that the script received the two fake values, as lengths only (never the values) |
 | `RESULT: GREEN` or `RESULT: RED:<failed checks>` | the verdict; exit 0 only for GREEN |
+
+The package comes from the git URL of `origin` when `git ls-remote` of that URL (run under the same `env -i`, with an empty HOME and no credential) shows a ref at each commit the scenario installs. Otherwise (a private origin, an unreachable one, or a commit no ref points at, such as one never pushed) the script exports the commit with `git archive` into the throwaway root and installs that folder; the `SOURCE:` line says which happened and why. It never forwards a credential to either path. A commit that is only an ancestor of a branch head, not a head or tag itself, takes the archive path too, which installs the same code.
 
 It keeps `env -i` for every command except the deliberate fake-token injection of A4. The rule for the two values, which `e2e-install.sh` (Task 19) must follow:
 

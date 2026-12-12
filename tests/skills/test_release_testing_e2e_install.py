@@ -203,6 +203,8 @@ def test_readme_contract_lines_appear_in_the_script_code():
     contract = [
         "ROOT=",
         "pinned claude:",
+        "SOURCE: git-url",
+        "SOURCE: local-archive (",
         "REAL_HOME_UNCHANGED",
         "REAL_HOME_CHANGED",
         "RESULT: GREEN",
@@ -219,6 +221,8 @@ def test_readme_contract_lines_appear_in_the_script_code():
     for line in [
         "ROOT=<dir>",
         "pinned claude: <version>",
+        "SOURCE: git-url",
+        "SOURCE: local-archive (<reason>)",
         "REAL_HOME_UNCHANGED",
         "HOOK before",
         "A4: injected GH_TOKEN len=<n>",
@@ -462,15 +466,34 @@ def stub_bin(tmp_path: Path) -> tuple[Path, Path]:
     template = tmp_path / "superclaude.template"
     _write_exec(template, STUB_SUPERCLAUDE.replace("__FLAGS__", str(flags)))
     calls = tmp_path / "pipx-calls.log"
+    listing = tmp_path / "pipx-archive-listing.log"
+    lsremote = tmp_path / "git-ls-remote.log"
     _write_exec(bin_dir / "claude", '#!/bin/sh\necho "9.9.9 (Claude Code stub)"\n')
     for name in ["node", "uv", "make"]:
         _write_exec(bin_dir / name, "#!/bin/sh\nexit 0\n")
+    # A git stand-in: `ls-remote` is the one network verb, answered from the flag files
+    # (default: origin lists every commit of the scratch clone; `unreachable` fails like a
+    # private origin asked without a credential; `unpublished` lists only another commit).
+    # Everything else goes to the real git.
+    _write_exec(
+        bin_dir / "git",
+        "#!/bin/sh\n"
+        'if [ "$1" = ls-remote ]; then\n'
+        f'  echo "$* GH_TOKEN=${{GH_TOKEN-unset}} HOME=$HOME" >> "{lsremote}"\n'
+        f'  if [ -f "{flags}/unreachable" ]; then echo "fatal: could not read Username" >&2; exit 128; fi\n'
+        f"  if [ -f \"{flags}/unpublished\" ]; then printf '%s\\trefs/heads/other\\n' "
+        "0000000000000000000000000000000000000000; exit 0; fi\n"
+        f'  "{GIT}" rev-list --all | while read -r c; do printf \'%s\\trefs/heads/dev\\n\' "$c"; done\n'
+        "  exit 0\n"
+        "fi\n"
+        f'exec "{GIT}" "$@"\n',
+    )
     _write_exec(
         bin_dir / "pipx",
         "#!/bin/sh\n"
         'case "$1" in\n'
         "  install)\n"
-        f'    for a in "$@"; do case "$a" in git+*) echo "$a" >> "{calls}" ;; esac; done\n'
+        f'    for a in "$@"; do case "$a" in git+*) echo "$a" >> "{calls}" ;; /*) echo "$a" >> "{calls}"; ls -A "$a" >> "{listing}" ;; esac; done\n'
         '    mkdir -p "$PIPX_BIN_DIR" && cp "'
         + str(template)
         + '" "$PIPX_BIN_DIR/superclaude" && chmod +x "$PIPX_BIN_DIR/superclaude" ;;\n'
@@ -625,5 +648,156 @@ def test_other_scenario_real_path_never_forwards_the_callers_tokens(
         assert result.returncode == 0, result.stdout
         assert "token=\n" in result.stdout
         assert "Zx9" not in result.stdout
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# Where the package comes from: the git URL, or a local archive of the commit
+# ---------------------------------------------------------------------------
+
+
+def _source_lines(out: str) -> list[str]:
+    return [line for line in out.splitlines() if line.startswith("SOURCE:")]
+
+
+def _pipx_args(tmp_path: Path) -> list[str]:
+    log = tmp_path / "pipx-calls.log"
+    return log.read_text().split() if log.exists() else []
+
+
+def _ls_remote_calls(tmp_path: Path) -> list[str]:
+    log = tmp_path / "git-ls-remote.log"
+    return log.read_text().splitlines() if log.exists() else []
+
+
+@not_root
+def test_dry_run_leaves_the_source_to_run_time_and_makes_no_call(
+    repo, tmp_path, guard_bin
+):
+    for scenario in ["U1", "U2"]:
+        out = _dry(repo, tmp_path, guard_bin, scenario).stdout
+        assert _source_lines(out) == []
+        plan = [line for line in out.splitlines() if line.startswith("PLAN? source:")]
+        assert len(plan) == 1 and "decided at run time" in plan[0]
+        assert f"{PACKAGE_URL}{_git(repo, 'rev-parse', 'HEAD')}" in out
+        assert "pkg-" not in out
+    assert _guard_calls(tmp_path) == ""
+
+
+@not_root
+def test_a_reachable_origin_installs_from_the_git_url(repo, tmp_path, stub_bin):
+    bin_dir, _flags = stub_bin
+    result = run_script(
+        repo, _env(tmp_path, bin_dir), "--scenario", "U1", "--candidate", "HEAD"
+    )
+    root = _root_of(result.stdout)
+    try:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert _source_lines(result.stdout) == ["SOURCE: git-url"]
+        assert _pipx_args(tmp_path) == [
+            f"{PACKAGE_URL}{_git(repo, 'rev-parse', 'HEAD')}"
+        ]
+        calls = _ls_remote_calls(tmp_path)
+        assert len(calls) == 1
+        # the credential-free https URL, no token, and the scenario's empty HOME
+        assert calls[0].startswith("ls-remote https://github.com/Owner/Repo ")
+        assert "GH_TOKEN=unset" in calls[0] and f"HOME={root}/u1/home" in calls[0]
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+@not_root
+def test_the_source_is_decided_once_for_a_run_with_two_installs(
+    repo, tmp_path, stub_bin
+):
+    bin_dir, _flags = stub_bin
+    # U2 installs the baseline and then the candidate; the stand-in settings.json holds no hook,
+    # so the verdict is RED, which is not what is checked here.
+    result = run_script(
+        repo,
+        _env(tmp_path, bin_dir),
+        "--scenario",
+        "U2",
+        "--candidate",
+        "HEAD",
+        "--baseline",
+        "HEAD",
+    )
+    root = _root_of(result.stdout)
+    try:
+        assert len(_pipx_args(tmp_path)) == 2
+        assert _source_lines(result.stdout) == ["SOURCE: git-url"]
+        assert len(_ls_remote_calls(tmp_path)) == 1
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+@not_root
+@pytest.mark.parametrize(
+    "flag,reason",
+    [
+        ("unreachable", "origin cannot be read without a credential"),
+        ("unpublished", "origin lists no ref at commit "),
+    ],
+)
+def test_an_origin_that_cannot_serve_the_commit_installs_from_a_local_archive(
+    repo, tmp_path, stub_bin, flag, reason
+):
+    bin_dir, flags = stub_bin
+    (flags / flag).write_text("")
+    (flags / "leak").write_text("")
+    env = _env(
+        tmp_path,
+        bin_dir,
+        {"GH_TOKEN": "ghp_" + "Zx9" * 12, "ANTHROPIC_API_KEY": FAKE_AK},
+    )
+    result = run_script(repo, env, "--scenario", "U1", "--candidate", "HEAD")
+    out = result.stdout
+    root = _root_of(out)
+    try:
+        assert result.returncode == 0, out + result.stderr
+        assert re.search(r"^RESULT: GREEN$", out, re.M)
+        source = _source_lines(out)
+        assert len(source) == 1
+        assert source[0].startswith(f"SOURCE: local-archive ({reason}")
+        # the install step got a folder of the candidate, never a git URL
+        sha = _git(repo, "rev-parse", "HEAD")
+        assert _pipx_args(tmp_path) == [f"{root}/u1/pkg-{sha[:12]}"]
+        assert "src" in (tmp_path / "pipx-archive-listing.log").read_text().split()
+        # no credential reached the ls-remote or the install, and none was printed
+        assert "GH_TOKEN=unset" in _ls_remote_calls(tmp_path)[0]
+        assert "token=\n" in out
+        assert "Zx9" not in out + result.stderr
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+@not_root
+def test_a4_with_a_private_origin_keeps_its_injection_and_goes_green(
+    repo, tmp_path, stub_bin
+):
+    bin_dir, flags = stub_bin
+    (flags / "unreachable").write_text("")
+    env = _env(tmp_path, bin_dir, {"GH_TOKEN": FAKE_GH, "ANTHROPIC_API_KEY": FAKE_AK})
+    result = run_script(repo, env, "--scenario", "A4", "--candidate", "HEAD")
+    out = result.stdout
+    root = _root_of(out)
+    try:
+        assert result.returncode == 0, out + result.stderr
+        assert len(_source_lines(out)) == 1 and "local-archive" in out
+        assert (
+            out.splitlines().count(
+                "A4: injected GH_TOKEN len=36 ANTHROPIC_API_KEY len=36"
+            )
+            == 1
+        )
+        assert (
+            "A4 leak scan: files under the throwaway root holding either value: 0"
+            in out
+        )
+        assert FAKE_GH not in out + result.stderr and FAKE_AK not in out + result.stderr
+        # the fake values stay out of the ls-remote call; only the install steps carry them
+        assert "GH_TOKEN=unset" in _ls_remote_calls(tmp_path)[0]
     finally:
         shutil.rmtree(root, ignore_errors=True)
