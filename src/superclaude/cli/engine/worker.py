@@ -23,6 +23,7 @@ import contextlib
 import importlib
 import os
 import signal
+import site
 import subprocess
 import sys
 import threading
@@ -329,14 +330,15 @@ def _worker_env(
     """A copy of ``env`` (or of ``os.environ`` for ``None``) for the worker: ``PYTHONPATH`` carried, ``PATH`` and ``ORCA_CLI_COMMAND`` kept out of ``root``.
 
     The worker runs under ``python -I``, which ignores ``PYTHONPATH``; its boot reads ``WORKER_PATH_VAR``
-    instead. The entries are resolved here, against the controller's cwd and never the scanned checkout
+    instead (and ``-I`` also drops the user site, so the controller's own is carried the same way). The entries are resolved here, against the controller's cwd and never the scanned checkout
     (the worker's cwd): empty elements are dropped, and a resolved entry that holds the path separator is
     dropped (it would split in two). ``WORKER_PATH_VAR`` is always set, to an empty string when there is
     nothing to carry, so a value inherited from the caller's shell is never trusted. The argument is
     never changed.
     """
     out = dict(os.environ if env is None else env)
-    out[WORKER_PATH_VAR] = _absolute_entries(out.get("PYTHONPATH", ""))
+    carried = [_absolute_entries(out.get("PYTHONPATH", "")), _user_site()]
+    out[WORKER_PATH_VAR] = os.pathsep.join(p for p in carried if p)
     # The worker's own children (Git, Orca) are found through PATH with the checkout as cwd, so nothing
     # that lies inside the scanned checkout may be looked up: a relative PATH entry or ORCA_CLI_COMMAND is
     # resolved here, against the controller's cwd, and every PATH entry (relative or absolute) that then
@@ -357,6 +359,19 @@ def _worker_env(
         else:
             out["ORCA_CLI_COMMAND"] = orca
     return out
+
+
+def _user_site() -> str:
+    """The controller's own user site directory (``pip install --user``), which ``python -I`` leaves out.
+
+    It is the controller's, never the checkout's: the controller imported SuperClaude through it, so the
+    worker may too. Empty when the controller runs without a user site or the directory is not there.
+    """
+    if not site.ENABLE_USER_SITE:
+        return ""
+    path = site.getusersitepackages()
+    ok = os.path.isabs(path) and os.pathsep not in path and os.path.isdir(path)
+    return path if ok else ""
 
 
 def _inside(path: str, root: str | os.PathLike | None) -> bool:

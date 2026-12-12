@@ -10,6 +10,7 @@ import ast
 import json
 import os
 import signal
+import site
 import stat
 import subprocess
 import sys
@@ -36,6 +37,12 @@ ENV = {
 TERM, GRACE = 1.0, 0.5  # shortened controller constants
 LONG_AGO = "2026-01-01T00:00:00Z"
 OLD_STAMP = "2026-01-01T00:05:00Z"
+
+
+@pytest.fixture(autouse=True)
+def no_user_site(monkeypatch):
+    """The controller's user site is carried to the worker; most tests expect nothing carried."""
+    monkeypatch.setattr(site, "ENABLE_USER_SITE", False)
 
 
 @pytest.fixture
@@ -538,6 +545,38 @@ def test_worker_env_drops_what_lies_inside_the_root_and_keeps_the_rest(
     kept = worker._worker_env({"ORCA_CLI_COMMAND": f"{tmp_path}/o/orca"}, root)
     assert kept["ORCA_CLI_COMMAND"] == f"{tmp_path}/o/orca"
     assert worker._worker_env({"PATH": f"{root}/bin"}, root)["PATH"] == os.defpath
+
+
+def use_user_site(monkeypatch, folder: Path) -> None:
+    monkeypatch.setattr(site, "ENABLE_USER_SITE", True)
+    monkeypatch.setattr(site, "getusersitepackages", lambda: str(folder))
+
+
+def test_a_worker_can_import_from_the_controllers_user_site(
+    where, tmp_path, monkeypatch
+):
+    # ``pip install --user``: python -I leaves the user site out, so the controller carries it
+    usersite = tmp_path / "usersite"
+    usersite.mkdir()
+    (usersite / "fake_modules.py").write_text((HERE / "fake_modules.py").read_text())
+    use_user_site(monkeypatch, usersite)
+
+    assert ran_ok(tick_with(where, ""))
+
+
+def test_worker_env_carries_the_user_site_after_pythonpath_and_only_when_it_exists(
+    monkeypatch, tmp_path
+):
+    usersite = tmp_path / "usersite"
+    use_user_site(monkeypatch, usersite)  # not created yet
+    assert worker._worker_env({})[worker.WORKER_PATH_VAR] == ""
+
+    usersite.mkdir()
+    out = worker._worker_env({"PYTHONPATH": "/a"})
+    assert out[worker.WORKER_PATH_VAR] == f"/a{os.pathsep}{usersite}"
+
+    monkeypatch.setattr(site, "ENABLE_USER_SITE", None)  # disabled for this process
+    assert worker._worker_env({})[worker.WORKER_PATH_VAR] == ""
 
 
 def test_worker_env_filters_the_default_path_too_and_never_leaves_it_empty():
