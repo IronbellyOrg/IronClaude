@@ -6,10 +6,15 @@
 #                            --staging <role value> --release <role value>
 #           record.sh build [--parent <P>] [--commit <X>] --development <role value>
 #                           --staging <role value> --release <role value>
+#           record.sh post --decision GO|NO-GO [--parent <P>] [--commit <X>] [--follow-up <url>]
+#                          --development <role value> --staging <role value> --release <role value>
+#           record.sh check --staging <role value> --repo <R> --head <40-hex>
 # Roles   : the three role arguments have no default and no file path; a missing one is a
-#           usage error. The values come from the caller (SKILL.md Wave 0 reads the identity
-#           file); this script never reads it and types no branch name. The remote is the
-#           typed word origin; <R> (owner/repo) is read from the URL of origin.
+#           usage error (check takes only --staging). The values come from the caller
+#           (SKILL.md Wave 0 reads the identity file); this script never reads it and types
+#           no branch name. The remote is the typed word origin; <R> (owner/repo) is read
+#           from the URL of origin (check also takes it as --repo and requires the two to
+#           agree).
 #
 # RESULT (D6.1, D6.3): the session writes the evidence into <f> and this script posts it as
 #   ONE comment on the issue of the row, only after every check passed. The file is copied
@@ -32,8 +37,10 @@
 #     secret_found  comment_scan.py --file <copy> (the issue skill's scan, run through
 #                   'uv run --no-project python') finds secret-like text, or this script's own
 #                   test finds an environment dump: three or more NAME=value lines of usual
-#                   variable names (also indented, tab-indented, quoted with '> ', bulleted
-#                   with '- ' or '* ', or written 'export NAME=...' or 'declare -x NAME=...'),
+#                   variable names (also indented with spaces, tabs or a Unicode space, quoted
+#                   with '> ', bulleted with '- ', '* ', '+ ' or 'N. ' (also nested), in a
+#                   table row '| NAME=value |', wrapped in backticks, or written 'export
+#                   NAME=...', 'declare -x NAME=...', 'typeset -x NAME=...' or 'env NAME=...'),
 #                   or any ANTHROPIC_API_KEY or GH_TOKEN followed by = or : (also a quoted
 #                   JSON key). Only the kind is printed, never the text.
 #     stale_head    the commit is not the live head of the staging branch (read with
@@ -88,7 +95,8 @@
 #   or no row is still waiting for a rerun and a row is FAIL.
 # Output  : build prints, one stdout line each, in this order:
 #   BUILD parent=#<P> head=<sha> version=<v> passes=<n> of 3 fix_cycles=<n> of 2
-#   WARN fixes: ...                                  only when the promotion merge is not found
+#   WARN fixes: ...                                  the promotion merge is not found, or a merge
+#                                                    after it has no 'Merge pull request #n' subject
 #   ROW <id> <PASS|FAIL|WAIVED|MISSING> <CURRENT|RERUN> evidence=<sha7|-> issue=<#n|->
 #   never_waived <id>: ...                           zero or more
 #   not_waived <id>: ...                             a Blocking Safety finding is never waived
@@ -103,6 +111,7 @@
 #   VERDICT <PASS|FAIL>, then one REASON <text> per cause
 #   RECORD, then the filled record of templates/record.md (the owner fields say pending)
 #   Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE; REFUSE <token>: <reason> exit 1; usage 2.
+#   (The computation is the function compute_build; post runs the same one.)
 #   Text of comments and issues (findings, waiver words and reasons) is cleaned (the C0 and C1
 #   control characters, U+2028, U+2029, the bidi controls, the zero-width characters and U+FEFF
 #   removed, 200 characters, no backtick, no slot, no comment marker) before it is printed, so
@@ -113,6 +122,51 @@
 #   repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues --paginate' and
 #   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags
 #   origin' and reads. It reads no stdin.
+#
+# POST (D9.1): the owner has read the printed record and said go or no-go in chat; only then
+#   post --decision GO|NO-GO. It runs compute_build (the function of build, no copy), then:
+#     not_pass   GO and the computed verdict is not PASS: refused, nothing is posted. NO-GO is
+#                always allowed.
+#     secret_found  the record text fails the secret scan of result (check_secrets).
+#   It posts the record of templates/record.md as ONE comment on the candidate parent (first
+#   line '<!-- sc:release-testing record commit=<40-hex> decision=GO|NO-GO -->', the owner
+#   fields GO|NO-GO, the running login and the UTC time 'YYYY-MM-DDTHH:MM:SSZ'). Once: only the
+#   NEWEST record comment of the parent's author counts (newest_record, the one function check
+#   reads too); when that comment is unedited and its first line is the same (the same head and
+#   the same decision), nothing is posted and the existing record is printed. In every other
+#   case a new record is posted: an older record never makes a post final, so the last decision
+#   the owner gave is always the newest record, the one check reads.
+#   --follow-up <url> (optional) is the URL of the follow-up issue of the Medium findings (D6.8):
+#   exactly https://github.com/<R>/issues/<n> with <R> read from origin and <n> digits, nothing
+#   else (a bad one is a usage error, exit 2); it is the follow_up value of the record, default
+#   none. The already_final test compares nothing about follow_up.
+# Output  : POSTED record #<P> <GO|NO-GO> <40-hex commit>               exit 0
+#           already_final record parent=#<P> commit=<sha> decision=<d>   exit 0, then the
+#                existing record text (control characters removed)
+#           REFUSE <token>: <reason> (not_pass, secret_found, and the tokens of build)  exit 1
+#           usage text on stderr only                                    exit 2
+# Contract: post writes one comment through 'gh issue comment <P> --repo <R> --body-file
+#   <file>' and nothing else; its other gh calls are the reads of build plus one more read of
+#   the comments of the parent.
+#
+# CHECK (D9.2, the HANDOFF block): the one read-only call release makes. Reads the running
+#   login, the single open candidate parent of that login, the newest record comment of the
+#   parent's author and the live head of the staging branch. Prints exactly one line on stdout:
+#     RECORD ok commit=<sha> version=X.Y.Z parent=<n>             exit 0
+#     RECORD refuse why=<none|head_moved|not_go|unreadable>       exit 1
+#   with the detail of a refusal on stderr. none: no open candidate parent, or the parent holds
+#   no record comment of its author. unreadable: two open parents (the detail names both), a
+#   record comment that was edited (updated_at differs from created_at), a record that is not
+#   exactly the template (keys, order, nothing before or after the fence; at most ONE carriage
+#   return is tolerated and only at the end of a line, and then every line of the record ends
+#   with one: a CRLF record is read, a carriage return anywhere else is refused), a version that
+#   is not digits and dots (major.minor.patch, with an optional suffix such as -rc1, 7.0.0rc1 or
+#   +build), a marker that disagrees with the block, or any read that fails (gh, origin, the
+#   staging branch).
+#   head_moved: the live staging head differs from the commit of the record or from --head.
+#   not_go: the verdict is not PASS or owner_decision is not GO. The line is built from the
+#   validated fields, never copied from a comment. check does not recompute the verdict and
+#   writes nothing on GitHub. Any other exit code or output means refuse to the caller.
 #
 # Reuse   : file-tests.sh is sourced (it runs its dispatcher only when executed): this script
 #           takes from it usage_error's convention, refuse, origin_repo, need_set, clip,
@@ -152,15 +206,30 @@ ROWSX='[]'        # the rows of build with their issue numbers
 ROWSR='[]'        # the same rows with their valid results
 WAIVERS='[]'      # the valid waivers for the live head
 CARRY=0           # carry_decision: 1 when older evidence still holds
+DECISION=""       # --decision of post: GO or NO-GO
+FOLLOW_ARG=""     # --follow-up of post: the URL of the follow-up issue ('' = none)
+REPO_ARG=""       # --repo of check
+HEAD_ARG=""       # --head of check
+F=""              # the result object of compute_build (statuses, coverage, verdict)
+EXISTING=""       # post: the newest record comment, when unedited and for this head and decision
+NEWEST=""         # post and check: the newest record comment of the parent's author (newest_record)
+declare -A REC=() # check: the key: value pairs of the record block
 declare -A DIFF_FILE=()
 declare -A DIFF_OK=()
 
 FIRST_RE='^RESULT ([A-Z][0-9A-Za-z]*) ([0-9a-f]{40}) (PASS|FAIL|SKIP)$'
 FINDING_RE='^FINDING ([^ ]+) ([^ ]+) ([^:]+): (.+)$'
-# One line of an environment dump: an optional indent, quote marks ('> '), bullet ('- ' or
-# '* ') and 'export ' or 'declare -x ' (the form of 'export -p'), then NAME=. The names are
-# the usual names of an environment dump and names that end like a credential.
-ENV_PREFIX='^[[:space:]]*(>[[:space:]]*)*([-*][[:space:]]+)?((export|declare[[:space:]]+-[A-Za-z]+)[[:space:]]+)?'
+# A version of the record: major.minor.patch with an optional suffix (-rc1, 7.0.0rc1, +build, .post1).
+VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+([-+.]?[0-9A-Za-z][0-9A-Za-z.+-]*)?$'
+# One line of an environment dump: any run of indent (a space, a tab or a Unicode space),
+# quote marks ('>'), table pipes, backticks and bullets ('- ', '* ', '+ ', 'N. ', 'N) ', also
+# nested), then an optional 'export ', 'declare -x ', 'typeset -x ' or 'env ', then NAME=. The
+# names are the usual names of an environment dump and names that end like a credential.
+# The grep runs in the C locale, on bytes: ENV_UNI lists the UTF-8 bytes of the Unicode spaces
+# the space class misses (U+00A0, U+1680, U+2000 to U+200A, U+202F, U+205F, U+3000).
+ENV_UNI=$'\xc2\xa0|\xe1\x9a\x80|\xe2\x80[\x80-\x8a]|\xe2\x80\xaf|\xe2\x81\x9f|\xe3\x80\x80'
+ENV_SP="([[:space:]]|${ENV_UNI})"
+ENV_PREFIX="^(${ENV_SP}|>|[|\`]|[-*+]${ENV_SP}+|[0-9]+[.)]${ENV_SP}+)*((export|(declare|typeset)${ENV_SP}+-[A-Za-z]+|env)${ENV_SP}+)?"
 ENV_NAMES='(PATH|HOME|USER|LOGNAME|SHELL|PWD|OLDPWD|LANG|LC_[A-Z_]+|TERM|HOSTNAME|EDITOR|VISUAL|TMPDIR|SHLVL|DISPLAY|XDG_[A-Z_]+|[A-Z][A-Z0-9_]*(_KEY|_TOKEN|_SECRET|_PASSWORD))='
 ENV_RE="${ENV_PREFIX}${ENV_NAMES}"
 # ANTHROPIC_API_KEY or GH_TOKEN followed by = or : (a YAML or JSON style line, a quoted key).
@@ -176,17 +245,20 @@ usage_error() {
     printf 'record.sh: %s\n' "$1" >&2
     printf '%s\n' \
         'usage: record.sh result --row <id> --file <f> --commit <sha> --development <role value> --staging <role value> --release <role value>' \
-        '       record.sh build [--parent <P>] [--commit <X>] --development <role value> --staging <role value> --release <role value>' >&2
+        '       record.sh build [--parent <P>] [--commit <X>] --development <role value> --staging <role value> --release <role value>' \
+        '       record.sh post --decision GO|NO-GO [--parent <P>] [--commit <X>] [--follow-up <url>] --development <role value> --staging <role value> --release <role value>' \
+        '       record.sh check --staging <role value> --repo <R> --head <40-hex>' >&2
     exit 2
 }
 
-# parse_flags <allowed names, space separated> <args...>: fills ROW_ARG FILE_ARG PARENT_ARG COMMIT DEV STG REL.
+# parse_flags <allowed names, space separated> <args...>: fills ROW_ARG FILE_ARG PARENT_ARG COMMIT
+# DEV STG REL DECISION REPO_ARG HEAD_ARG.
 parse_flags() {
     local allowed=" $1 " name value
     shift
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --commit | --row | --file | --parent) ;;
+            --development | --staging | --release | --commit | --row | --file | --parent | --decision | --repo | --head | --follow-up) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -215,8 +287,21 @@ parse_flags() {
             parent)
                 [[ "$value" =~ ^[0-9]+$ ]] || usage_error "--parent needs an issue number"
                 ;;
+            decision)
+                [[ "$value" == GO || "$value" == NO-GO ]] || usage_error "--decision needs GO or NO-GO"
+                ;;
+            repo)
+                [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "--repo needs owner/repo"
+                ;;
+            head)
+                [[ "$value" =~ ^[0-9a-f]{40}$ ]] || usage_error "--head needs a 40-digit lowercase hex commit sha"
+                ;;
         esac
         case "$name" in
+            decision) DECISION=$value ;;
+            follow-up) FOLLOW_ARG=$value ;;
+            repo) REPO_ARG=$value ;;
+            head) HEAD_ARG=$value ;;
             development) DEV=$value ;;
             staging) STG=$value ;;
             release) REL=$value ;;
@@ -351,9 +436,9 @@ check_secrets() {
     if grep -qE "$SECRET_RE" "$COMMENT"; then
         refuse secret_found "the comment holds an ANTHROPIC_API_KEY or GH_TOKEN assignment (= or :): remove it and run again; nothing was posted."
     fi
-    count=$(grep -cE "$ENV_RE" "$COMMENT") || count=0
+    count=$(LC_ALL=C grep -cE "$ENV_RE" "$COMMENT") || count=0
     if [ "$count" -ge 3 ]; then
-        refuse secret_found "the comment looks like an environment dump ($count NAME=value lines of usual variable names, also indented, quoted or bulleted): quote only the lines you need; nothing was posted."
+        refuse secret_found "the comment looks like an environment dump ($count NAME=value lines of usual variable names, also indented, quoted, bulleted or in a table): quote only the lines you need; nothing was posted."
     fi
     return 0
 }
@@ -404,16 +489,29 @@ find_row_issue() {
 }
 
 # read_comments <issue>: COMMENTS = the comments of the parent's author on the issue as
-# [{body}], oldest first. Call it directly, never in a $(...), so that its refusal ends the script.
+# [{body, created_at, updated_at}], oldest first (the two times are '' when the API gave none).
+# Call it directly, never in a $(...), so that its refusal ends the script.
 read_comments() {
     local out
     out=$(gh api "repos/$R/issues/$1/comments" --paginate </dev/null 2>"$WORK/gh.err") ||
         refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
     COMMENTS=$(jq -s -c --arg me "$PARENT_AUTHOR" '
+        def s: if type == "string" then . else "" end;
         [ .[] | if type == "array" then .[] else empty end
           | select(type == "object" and ((.user.login // "") == $me))
-          | {body: ((.body // "") | if type == "string" then . else "" end)} ]' <<<"$out" 2>/dev/null) ||
+          | {body: ((.body // "") | s), created_at: ((.created_at // "") | s),
+             updated_at: ((.updated_at // "") | s)} ]' <<<"$out" 2>/dev/null) ||
         refuse gh_failed "the comments of #$1 are not JSON"
+}
+
+# newest_record: NEWEST = the newest record comment of COMMENTS (the parent's author): a comment
+# whose first line starts with the record marker, the newest by created_at (a tie keeps the
+# order of the API). '' when there is none. The one definition of "the newest record": post
+# (already_final) and check both read it here, so they cannot disagree. Returns 1 when jq fails.
+newest_record() {
+    NEWEST=$(jq -c '
+        [ .[] | select((.body | split("\n") | .[0] // "" | rtrimstr("\r")) | startswith("<!-- sc:release-testing record")) ]
+        | sort_by(.created_at) | last // empty' <<<"$COMMENTS" 2>/dev/null)
 }
 
 # check_pass_cap: three other heads with a PASS or FAIL result already: this one would be a fourth.
@@ -437,9 +535,14 @@ check_pass_cap() {
     return 0
 }
 
+# gh_comment <issue> <file>: the one write of this script (a comment with the text of the file).
+gh_comment() {
+    gh issue comment "$1" --repo "$R" --body-file "$2" </dev/null >/dev/null 2>"$WORK/gh.err" ||
+        refuse gh_failed "gh issue comment on #$1 failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
+}
+
 post_comment() {
-    gh issue comment "$ROW_N" --repo "$R" --body-file "$COMMENT" </dev/null >/dev/null 2>"$WORK/gh.err" ||
-        refuse gh_failed "gh issue comment on #$ROW_N failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
+    gh_comment "$ROW_N" "$COMMENT"
     printf 'POSTED %s #%s %s %s\n' "$ROW_ARG" "$ROW_N" "$RES_VERDICT" "$RES_SHA"
 }
 
@@ -580,7 +683,7 @@ read -r -d '' PRINT_JQ <<'JQEOF' || true
 "FINDINGS blocking_open=\(.findings.blocking_open) medium=\(.findings.medium) note=\(.findings.note)",
 (.blocking[] | "BLOCKING \(.id) \(if .stale then "stale" else "current" end) \(.basis) \(.ref): \(.text)"),
 (.mediums[] | "MEDIUM \(.id) \(.ref): \(.text)"),
-(if (.mediums | length) > 0 then "QUESTION follow_up: ask the owner once whether to open one issue for the \(.mediums | length) Medium findings above (/sc:issue --create, standard depth, written by the session); yes: its URL goes in the record as follow_up, no: they stay in the record only" else empty end),
+(if (.mediums | length) > 0 then "QUESTION follow_up: ask the owner once whether to open one issue for the \(.mediums | length) Medium findings above (/sc:issue --create, standard depth, written by the session); yes: its URL goes in the record as follow_up (post --follow-up <url>), no: they stay in the record only" else empty end),
 (if .escalate then "ESCALATE \($cap)" else empty end),
 "VERDICT \(.verdict)",
 (.reasons[] | "REASON \(.)")
@@ -597,15 +700,16 @@ fetch_origin() {
 read_version() {
     REC_VERSION=$(git show "$HEAD_SHA:pyproject.toml" </dev/null 2>/dev/null |
         awk '/^version[ \t]*=[ \t]*"/ { split($0, a, "\""); print a[2]; exit }')
-    [[ "$REC_VERSION" =~ ^[0-9A-Za-z.+-]+$ ]] ||
+    [[ "$REC_VERSION" =~ $VERSION_RE ]] ||
         refuse gh_failed "cannot read a version from pyproject.toml at ${HEAD_SHA:0:7}"
 }
 
 # read_fixes: FIXES = the fix pull requests merged into the staging branch after the promotion
 # merge (the first-parent merge whose second parent is X), oldest first; the number is read from
-# the subject 'Merge pull request #<n> ...'. Not found: [] and a WARN line.
+# the subject 'Merge pull request #<n> ...'. Not found: [] and a WARN line. A merge after the
+# promotion merge with another subject is not a fix of the list: one WARN line names it.
 read_fixes() {
-    local shas subj sha second n found=0 list=""
+    local shas subj sha second n found=0 list="" odd=""
     local -a parts
     while IFS=$'\037' read -r shas subj; do
         read -r -a parts <<<"$shas"
@@ -615,9 +719,12 @@ read_fixes() {
             found=1
             break
         fi
-        if [ -n "$second" ] && [[ "$subj" =~ ^Merge\ pull\ request\ \#([0-9]{1,9})([^0-9]|$) ]]; then
+        [ -n "$second" ] || continue
+        if [[ "$subj" =~ ^Merge\ pull\ request\ \#([0-9]{1,9})([^0-9]|$) ]]; then
             n=${BASH_REMATCH[1]}
             list+="$n $sha"$'\n'
+        else
+            odd+="${sha:0:7} "
         fi
     done < <(git log --first-parent -n 500 --format='%H %P%x1f%s' "$HEAD_SHA" </dev/null 2>/dev/null)
     FIXES='[]'
@@ -625,6 +732,9 @@ read_fixes() {
         FIXES=$(printf '%s' "$list" | jq -R -s -c \
             'split("\n") | map(select(length > 0) | split(" ") | {pr: (.[0] | tonumber), merge_commit: .[1]}) | reverse') ||
             refuse gh_failed "jq failed while reading the fixes"
+        if [ -n "$odd" ]; then
+            WARNS+="WARN fixes: ${odd% } merged after the promotion merge of ${X:0:7} without a 'Merge pull request #n' subject, so not in fixes"$'\n'
+        fi
     else
         WARNS+="WARN fixes: the promotion merge of ${X:0:7} was not found on the first-parent history of the head, so fixes is empty"$'\n'
     fi
@@ -764,7 +874,7 @@ render_record() {
     body=${body//'{{COVERAGE}}'/"$v_cov"}
     body=${body//'{{PASSES}}'/"$v_pass"}
     body=${body//'{{FINDINGS}}'/"$v_find"}
-    body=${body//'{{FOLLOW_UP}}'/none}
+    body=${body//'{{FOLLOW_UP}}'/"${FOLLOW_ARG:-none}"}
     body=${body//'{{WAIVERS}}'/"$v_wv"}
     body=${body//'{{FIXES}}'/"$v_fix"}
     body=${body//'{{VERDICT}}'/"$v_verdict"}
@@ -778,10 +888,10 @@ render_record() {
     printf '%s' "$body"
 }
 
-cmd_build() {
-    local f rc
-    parse_flags "parent commit development staging release" "$@"
-    need_set development staging release
+# compute_build: everything build and post read and compute, in one place. Sets F (the result
+# object of FINAL_JQ) and the globals the report and the record are made from (P ME X HEAD_SHA
+# REC_VERSION FIXES WARNS). Reads only; the refusals end the script.
+compute_build() {
     origin_repo
     make_work
     find_parent
@@ -804,19 +914,192 @@ cmd_build() {
     read_results
     read_waivers
     compute_carry
-    f=$(jq -n -c --arg H "$HEAD_SHA" --argjson rows "$ROWSR" --argjson carry "$CARRY_JSON" --argjson w "$WAIVERS" \
+    F=$(jq -n -c --arg H "$HEAD_SHA" --argjson rows "$ROWSR" --argjson carry "$CARRY_JSON" --argjson w "$WAIVERS" \
         "$FINAL_JQ") || refuse gh_failed "jq failed while computing the statuses"
+}
+
+cmd_build() {
+    local rc
+    parse_flags "parent commit development staging release" "$@"
+    need_set development staging release
+    compute_build
     jq -r --arg P "$P" --arg H "$HEAD_SHA" --arg V "$REC_VERSION" --arg cap "$CAP_SENTENCE" --arg warns "$WARNS" \
-        "$PRINT_JQ" <<<"$f" || refuse gh_failed "jq failed while printing the report"
+        "$PRINT_JQ" <<<"$F" || refuse gh_failed "jq failed while printing the report"
     printf 'RECORD\n'
-    render_record "$f" pending pending pending
+    render_record "$F" pending pending pending
     rc=10
-    if [ "$(jq -r '.verdict' <<<"$f")" = PASS ]; then
+    if [ "$(jq -r '.verdict' <<<"$F")" = PASS ]; then
         rc=0
-    elif [ "$(jq -r '.escalate' <<<"$f")" = true ]; then
+    elif [ "$(jq -r '.escalate' <<<"$F")" = true ]; then
         rc=11
     fi
     exit "$rc"
+}
+
+# ---------------------------------------------------------------------------
+# post (D9.1): the owner's decision, written once as one comment on the parent.
+# ---------------------------------------------------------------------------
+
+# find_existing_record: EXISTING = the newest record comment of the parent's author (newest_record,
+# the record check reads) when it is unedited (both times given and equal) and its first line is
+# the record marker of this head and this decision; '' otherwise (an older record never counts).
+find_existing_record() {
+    newest_record || refuse gh_failed "the comments of #$P are not JSON"
+    EXISTING=""
+    [ -n "$NEWEST" ] || return 0
+    EXISTING=$(jq -c --arg m "<!-- sc:release-testing record commit=$HEAD_SHA decision=$DECISION -->" '
+        select((.body | split("\n") | .[0] // "" | rtrimstr("\r")) == $m
+               and .created_at != "" and .updated_at == .created_at)' \
+        <<<"$NEWEST" 2>/dev/null) || refuse gh_failed "the comments of #$P are not JSON"
+}
+
+# check_follow_up: FOLLOW_ARG is '' or exactly https://github.com/<R>/issues/<n> (R from origin,
+# n digits, no control character, query, fragment or path part); else a usage error.
+check_follow_up() {
+    local prefix rest
+    [ -n "$FOLLOW_ARG" ] || return 0
+    origin_repo
+    prefix="https://github.com/$R/issues/"
+    [[ "$FOLLOW_ARG" != *[[:cntrl:]]* ]] || usage_error "--follow-up holds a control character"
+    [[ "$FOLLOW_ARG" == "$prefix"* ]] || usage_error "--follow-up must be an issue of this repository: $prefix<number>"
+    rest=${FOLLOW_ARG#"$prefix"}
+    [[ "$rest" =~ ^[1-9][0-9]*$ ]] || usage_error "--follow-up must end in the issue number only: $prefix<number>"
+}
+
+cmd_post() {
+    local verdict rec when
+    parse_flags "decision parent commit follow-up development staging release" "$@"
+    need_set development staging release
+    [ -n "$DECISION" ] || usage_error "missing --decision"
+    check_follow_up
+    compute_build
+    verdict=$(jq -r '.verdict' <<<"$F") || refuse gh_failed "jq failed while reading the verdict"
+    if [ "$DECISION" = GO ] && [ "$verdict" != PASS ]; then
+        refuse not_pass "the verdict is $verdict, so GO is refused (NO-GO is always allowed); nothing was posted."
+    fi
+    read_comments "$P"
+    find_existing_record
+    if [ -n "$EXISTING" ]; then
+        printf 'already_final record parent=#%s commit=%s decision=%s\n' "$P" "$HEAD_SHA" "$DECISION"
+        jq -r "$JQ_DEFS"'.body | sub("\n+$"; "") | split("\n") | map(rtrimstr("\r") | clean)[]' <<<"$EXISTING" ||
+            refuse gh_failed "jq failed while printing the existing record"
+        exit 0
+    fi
+    when=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    # a refusal inside render_record prints its REFUSE line into rec and exits the subshell
+    rec=$(render_record "$F" "$DECISION" "$ME" "$when") || {
+        printf '%s\n' "$rec"
+        exit 1
+    }
+    COMMENT="$WORK/record.md"
+    printf '%s\n' "$rec" >"$COMMENT"
+    check_secrets
+    gh_comment "$P" "$COMMENT"
+    printf 'POSTED record #%s %s %s\n' "$P" "$DECISION" "$HEAD_SHA"
+}
+
+# ---------------------------------------------------------------------------
+# check (D9.2): the one read-only call of release. One stdout line, exit 0 or 1.
+# ---------------------------------------------------------------------------
+
+# check_refuse <why> <detail>: the refusal line of the contract; the detail goes to stderr.
+check_refuse() {
+    printf 'RECORD refuse why=%s\n' "$1"
+    printf 'record.sh check: %s\n' "$(clip "$2")" >&2
+    exit 1
+}
+
+# record_keys: the keys of the fenced block of templates/record.md, in order.
+record_keys() {
+    awk '/^```/ { n++; next } n == 1 && /^[a-z_]+:/ { sub(/:.*/, ""); print }' "$SELF_DIR/../templates/record.md"
+}
+
+# parse_record <file>: REC = key: value of the record comment, which must be exactly the
+# template: the marker line, an empty line, the fence, every key once in the order of the
+# template, the fence, and nothing but empty lines after it. Anything else is unreadable.
+# A carriage return is tolerated only as the LAST character of a line and then on every line
+# of the record up to its closing fence (a CRLF record); one anywhere else is unreadable.
+parse_record() {
+    local i line key crlf=0
+    local -a keys lines raw cr
+    mapfile -t keys < <(record_keys)
+    [ "${#keys[@]}" -gt 0 ] || check_refuse unreadable "cannot read the keys of templates/record.md"
+    mapfile -t raw <"$1"
+    [[ "${raw[0]:-}" != *$'\r' ]] || crlf=1
+    for i in "${!raw[@]}"; do
+        line=${raw[$i]}
+        cr[i]=0
+        if [[ "$line" == *$'\r' ]]; then
+            cr[i]=1
+            line=${line%$'\r'}
+        fi
+        [[ "$line" != *$'\r'* ]] || check_refuse unreadable "the record holds a carriage return that does not end a line (line $((i + 1)))"
+        lines[i]=$line
+    done
+    [ "${lines[1]-x}" = "" ] && [ "${lines[2]:-}" = '```' ] ||
+        check_refuse unreadable "the record does not open with an empty line and a fence"
+    for i in "${!keys[@]}"; do
+        key=${keys[$i]}
+        line=${lines[$((3 + i))]:-}
+        [[ "$line" == "$key: "* ]] || check_refuse unreadable "the record has no line '$key:' at line $((4 + i))"
+        REC[$key]=${line#"$key: "}
+    done
+    [ "${lines[$((3 + ${#keys[@]}))]:-}" = '```' ] ||
+        check_refuse unreadable "the record does not close with a fence after its last key"
+    for ((i = 0; i <= 3 + ${#keys[@]}; i++)); do
+        [ "${cr[$i]}" = "$crlf" ] || check_refuse unreadable "the line ends of the record differ (line $((i + 1)))"
+    done
+    for ((i = 4 + ${#keys[@]}; i < ${#lines[@]}; i++)); do
+        [ -z "${lines[$i]}" ] || check_refuse unreadable "the record holds text after its fence"
+    done
+}
+
+cmd_check() {
+    local created updated first mc md body_file
+    parse_flags "staging repo head" "$@"
+    need_set staging
+    [ -n "$REPO_ARG" ] || usage_error "missing --repo"
+    [ -n "$HEAD_ARG" ] || usage_error "missing --head"
+    # Every refusal of the shared helpers (gh, origin, the staging branch) is an unreadable here.
+    refuse() { check_refuse unreadable "$1: $2"; }
+    make_work
+    origin_repo
+    [ "${R,,}" = "${REPO_ARG,,}" ] || check_refuse unreadable "--repo $REPO_ARG is not the repository of origin"
+    find_candidates
+    case "$(jq 'length' <<<"$CAND")" in
+        0) check_refuse none "there is no open candidate parent issue of $ME" ;;
+        1) ;;
+        *) check_refuse unreadable "two open candidate parent issues of $ME (#$(jq -r '[.[].number] | join(", #")' <<<"$CAND"))" ;;
+    esac
+    P=$(jq -r '.[0].number' <<<"$CAND")
+    PARENT_AUTHOR=$(jq -r '.[0].author.login' <<<"$CAND")
+    read_comments "$P"
+    newest_record || check_refuse unreadable "the comments of #$P are not JSON"
+    [ -n "$NEWEST" ] || check_refuse none "the candidate parent #$P holds no record comment of $PARENT_AUTHOR"
+    created=$(jq -r '.created_at' <<<"$NEWEST")
+    updated=$(jq -r '.updated_at' <<<"$NEWEST")
+    [ -n "$created" ] && [ -n "$updated" ] || check_refuse unreadable "the record comment has no created_at or updated_at"
+    [ "$created" = "$updated" ] || check_refuse unreadable "edited: the record comment was changed after it was posted"
+    first=$(jq -r '.body | split("\n") | .[0] | rtrimstr("\r")' <<<"$NEWEST")
+    [[ "$first" =~ ^'<!-- sc:release-testing record commit='([0-9a-f]{40})' decision='(GO|NO-GO)' -->'$ ]] ||
+        check_refuse unreadable "the first line of the record comment is not a record marker"
+    mc=${BASH_REMATCH[1]}
+    md=${BASH_REMATCH[2]}
+    body_file="$WORK/record.txt"
+    jq -r '.body' <<<"$NEWEST" >"$body_file"
+    parse_record "$body_file"
+    [ "${REC[commit]}" = "$mc" ] && [ "${REC[owner_decision]}" = "$md" ] ||
+        check_refuse unreadable "the marker of the record disagrees with its block"
+    [[ "${REC[commit]}" =~ ^[0-9a-f]{40}$ ]] || check_refuse unreadable "the commit of the record is not a 40-digit sha"
+    [[ "${REC[version]}" =~ $VERSION_RE ]] || check_refuse unreadable "the version of the record is not readable"
+    read_live_head
+    if [ "$HEAD_SHA" != "${REC[commit]}" ] || [ "$HEAD_SHA" != "$HEAD_ARG" ]; then
+        check_refuse head_moved "the staging head is ${HEAD_SHA:0:7}, the record is for ${REC[commit]:0:7}, --head is ${HEAD_ARG:0:7}"
+    fi
+    if [ "${REC[verdict]}" != PASS ] || [ "${REC[owner_decision]}" != GO ]; then
+        check_refuse not_go "the record says verdict ${REC[verdict]:0:20} and owner_decision ${REC[owner_decision]:0:20}"
+    fi
+    printf 'RECORD ok commit=%s version=%s parent=%s\n' "${REC[commit]}" "${REC[version]}" "$P"
 }
 
 # ---------------------------------------------------------------------------
@@ -825,13 +1108,15 @@ cmd_build() {
 
 dispatch() {
     if [ $# -eq 0 ]; then
-        usage_error "a subcommand is needed (result, build)"
+        usage_error "a subcommand is needed (result, build, post, check)"
     fi
     SUBCMD=$1
     shift
     case "$SUBCMD" in
         result) cmd_result "$@" ;;
         build) cmd_build "$@" ;;
+        post) cmd_post "$@" ;;
+        check) cmd_check "$@" ;;
         *) usage_error "unknown subcommand: $SUBCMD" ;;
     esac
 }

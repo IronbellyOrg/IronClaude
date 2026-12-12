@@ -1,8 +1,9 @@
 """Tests for ``scripts/record.sh result`` of the sc-release-testing-protocol skill.
 
 Task 13 covers ``result``: one test per refusal token, the posted comment, the secret
-tests, the usage errors and the text checks on the scripts. Later tasks append the
-``build`` tests to this file.
+tests, the usage errors and the text checks on the scripts. Task 14 appends the ``build``
+tests and Task 15 the ``post`` and ``check`` tests (and the second round of the
+environment-dump forms of ``result``).
 
 Each test builds a real scratch git repository under random role names and runs the real
 script with a fake ``gh``, a fake ``uv`` (it runs the python of the test run) and a thin
@@ -808,6 +809,20 @@ def dump(form: str, count: int = 3) -> str:
                 "export": f"export {name}='{value}'",
                 "declare -x": f'declare -x {name}="{value}"',
                 "indented declare": f'  declare -x {name}="{value}"',
+                "plus": f"+ {name}={value}",
+                "numbered": f"1. {name}={value}",
+                "numbered paren": f"2) {name}={value}",
+                "nested bullet": f"* - {name}={value}",
+                "deep nested": f"  - * + {name}={value}",
+                "backticks": f"`{name}={value}`",
+                "typeset": f"typeset -x {name}={value}",
+                "env": f"env {name}={value}",
+                "table": f"| {name}={value} |",
+                "no-break space": f"  {name}={value}",
+                "ideographic space": f"　{name}={value}",
+                "en space": f" {name}={value}",
+                "narrow no-break space": f" {name}={value}",
+                "unicode space bullet": f" - {name}={value}",
             }[form]
         )
     return "\n".join(lines) + "\n"
@@ -824,6 +839,21 @@ DUMP_FORMS = [
     "export",
     "declare -x",
     "indented declare",
+    # round two (the review of Task 14)
+    "plus",
+    "numbered",
+    "numbered paren",
+    "nested bullet",
+    "deep nested",
+    "backticks",
+    "typeset",
+    "env",
+    "table",
+    "no-break space",
+    "ideographic space",
+    "en space",
+    "narrow no-break space",
+    "unicode space bullet",
 ]
 
 
@@ -2176,3 +2206,1258 @@ def test_the_record_script_names_no_branch_in_its_build_part_either() -> None:
     assert "origin/" not in text and "refs/remotes" not in text
     assert text.count("git fetch --quiet") == 1  # the one fetch, no push anywhere
     assert not re.search(r"git (push|commit|add|tag|branch|checkout|reset)", text)
+
+
+# ---------------------------------------------------------------------------
+# result: the forms of an environment dump, in another locale; read_fixes warning
+# ---------------------------------------------------------------------------
+
+
+def test_the_forms_of_round_two_count_together(repo: ScratchRepo) -> None:
+    mixed = "+ PATH=/usr/bin\n1. HOME=/home/someone\n| USER=someone |\n"
+    refused(run_result(repo, result_text(extra=mixed)), "secret_found", repo)
+    two_and_prose = "+ PATH=/usr/bin\n| HOME=/home/someone |\nUSER is someone\n"
+    assert run_result(repo, result_text(extra=two_and_prose)).code == 0
+
+
+@pytest.mark.parametrize("form", ["no-break space", "ideographic space", "en space"])
+@pytest.mark.parametrize("locale", ["C", "C.UTF-8"])
+def test_a_unicode_space_indent_is_found_in_every_locale(
+    repo: ScratchRepo, form: str, locale: str
+) -> None:
+    res = run_result(repo, result_text(extra=dump(form)), env={"LC_ALL": locale})
+    refused(res, "secret_found", repo)
+    assert "environment dump" in res.line
+
+
+def test_a_merge_without_a_pull_request_subject_after_the_promotion_is_warned(
+    repo: ScratchRepo, world: World
+) -> None:
+    promotion = repo.make_merge(second=world.x)
+    repo.land(promotion)
+    side = repo.commit("side1", {"src/b/f1.py": "x"}, "fix", start=promotion)
+    odd = repo.make_merge(second=side, message="Merge branch 'side1' into staging")
+    repo.land(odd)
+    side2 = repo.commit("side2", {"src/b/f2.py": "x"}, "fix", start=odd)
+    tip = repo.make_merge(second=side2, message="Merge pull request #14 from acme/f")
+    repo.land(tip)
+    arm_build(repo, world, tip, all_pass(tip))
+    res = run_build(repo, world)
+    assert res.code == 0, (res.stdout, res.stderr)
+    warn = [ln for ln in res.lines if ln.startswith("WARN fixes: ")]
+    assert len(warn) == 1 and odd[:7] in warn[0] and tip[:7] not in warn[0], warn
+    assert res.lines[1] == warn[0]
+    assert json.loads(record_of(res)[1]["fixes"]) == [{"pr": 14, "merge_commit": tip}]
+
+
+def test_a_merge_before_the_promotion_merge_is_not_warned(
+    repo: ScratchRepo, world: World
+) -> None:
+    old = repo.commit("side0", {"src/b/f0.py": "x"}, "old", start=repo.base)
+    older = repo.make_merge(second=old, message="Merge branch 'side0' into staging")
+    repo.land(older)
+    promotion = repo.make_merge(second=world.x)
+    repo.land(promotion)
+    arm_build(repo, world, promotion, all_pass(promotion))
+    res = run_build(repo, world)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert not [ln for ln in res.lines if ln.startswith("WARN")]
+    assert json.loads(record_of(res)[1]["fixes"]) == []
+
+
+# ---------------------------------------------------------------------------
+# post and check (Task 15: D9.1, D9.2, the HANDOFF block)
+# ---------------------------------------------------------------------------
+
+T0, T1, T2 = ("2026-12-12T05:00:00Z", "2026-12-12T06:00:00Z", "2026-12-12T07:00:00Z")
+TIME_RE = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+OWNER_KEYS = ("owner_decision", "decided_by", "decided_at")
+RUN_MD = SKILL_DIR / "refs" / "run.md"
+
+
+def make_record(
+    commit: str,
+    decision: str = "GO",
+    verdict: str = "PASS",
+    *,
+    version: str = "6.2.0",
+    marker_commit: str | None = None,
+    marker_decision: str | None = None,
+    pairs: dict[str, str] | None = None,
+    tail: str = "",
+) -> str:
+    """A record comment as ``post`` writes it (the keys of the template, in order)."""
+    values = {
+        "scorecard": "v1",
+        "commit": commit,
+        "version": version,
+        "rows": "[]",
+        "coverage": "[]",
+        "passes": "1",
+        "findings": '{"blocking_open":0,"medium":0,"note":0}',
+        "follow_up": "none",
+        "waivers": "[]",
+        "fixes": "[]",
+        "verdict": verdict,
+        "reasons": "[]",
+        "owner_decision": decision,
+        "decided_by": ME,
+        "decided_at": T0,
+        **(pairs or {}),
+    }
+    lines = [
+        f"<!-- sc:release-testing record commit={marker_commit or commit} "
+        f"decision={marker_decision or decision} -->",
+        "",
+        "```",
+        *[f"{key}: {values[key]}" for key in template_keys()],
+        "```",
+    ]
+    return "\n".join(lines) + "\n" + tail
+
+
+def rec_comment(
+    body: str, author: str = ME, created: str = T0, updated: str | None = None
+) -> dict:
+    return {
+        "user": {"login": author},
+        "body": body,
+        "created_at": created,
+        "updated_at": updated or created,
+    }
+
+
+def arm_check(
+    repo: ScratchRepo,
+    comments: list[dict],
+    *,
+    head: str = H1,
+    parents: list[dict] | None = None,
+) -> None:
+    arm(repo, head=head, parents=parents, comments={PARENT_N: comments})
+
+
+def run_check(
+    repo: ScratchRepo,
+    *,
+    head: str = H1,
+    repo_arg: str = REPO_SLUG,
+    drop: str | None = None,
+    env: dict[str, str] | None = None,
+) -> Result:
+    args = [
+        "check",
+        "--staging",
+        repo.roles.staging,
+        "--repo",
+        repo_arg,
+        "--head",
+        head,
+    ]
+    if drop is not None:
+        i = args.index(drop)
+        del args[i : i + 2]
+    return repo.run(RECORD, *args, env=env)
+
+
+def check_refused(res: Result, why: str) -> None:
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.stdout == f"RECORD refuse why={why}\n", (res.stdout, res.stderr)
+    assert res.stderr.startswith("record.sh check: ") and len(res.stderr) > 20
+
+
+def ok_line(commit: str = H1, version: str = "6.2.0") -> str:
+    return f"RECORD ok commit={commit} version={version} parent={PARENT_N}\n"
+
+
+# -- check: the success line -----------------------------------------------------
+
+
+def test_check_prints_the_ok_line_byte_for_byte(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))])
+    res = run_check(repo)
+    assert res.code == 0 and res.stderr == ""
+    assert res.stdout == ok_line()
+    assert res.stdout.encode() == (
+        b"RECORD ok commit=" + H1.encode() + b" version=6.2.0 parent=41\n"
+    )
+
+
+def test_check_takes_the_version_from_the_record(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1, version="7.0.0rc1"))])
+    assert run_check(repo).stdout == ok_line(version="7.0.0rc1")
+
+
+def test_check_reads_a_record_with_windows_line_ends(repo: ScratchRepo) -> None:
+    body = make_record(H1).replace("\n", "\r\n")
+    arm_check(repo, [rec_comment(body)])
+    assert run_check(repo).stdout == ok_line()
+
+
+def test_check_reads_a_version_with_a_suffix(repo: ScratchRepo) -> None:
+    for version in ("6.2.0", "7.0.0-rc1", "7.0.0rc1", "7.0.0+build.5", "7.0.0-rc.1"):
+        arm_check(repo, [rec_comment(make_record(H1, version=version))])
+        res = run_check(repo)
+        assert res.stdout == ok_line(version=version), (version, res.stdout)
+
+
+@pytest.mark.parametrize(
+    "version", ["abc", "6.2", "6", "v6.2.0", "6.2.0 ", ".6.2.0", "6..2.0", "6.2.0-"]
+)
+def test_check_refuses_a_version_that_is_not_digits_and_dots(
+    repo: ScratchRepo, version: str
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1, version=version))])
+    check_refused(run_check(repo), "unreadable")
+
+
+def test_check_accepts_a_carriage_return_only_at_the_end_of_every_line(
+    repo: ScratchRepo,
+) -> None:
+    body = make_record(H1).replace("\n", "\r\n")
+    arm_check(repo, [rec_comment(body)])
+    assert run_check(repo).stdout == ok_line()
+    arm_check(repo, [rec_comment(body + "\r\n")])  # empty CRLF lines after the fence
+    assert run_check(repo).stdout == ok_line()
+
+
+CR_RECORDS = {
+    "a carriage return inside the verdict value": lambda: make_record(H1).replace(
+        "verdict: PASS", "verdict: PA\rSS"
+    ),
+    "a carriage return inside a key": lambda: make_record(H1).replace(
+        "verdict:", "ver\rdict:"
+    ),
+    "two trailing carriage returns": lambda: make_record(H1).replace(
+        "verdict: PASS\n", "verdict: PASS\r\r\n"
+    ),
+    "two trailing carriage returns in a crlf record": lambda: (
+        make_record(H1)
+        .replace("\n", "\r\n")
+        .replace("verdict: PASS\r\n", "verdict: PASS\r\r\n")
+    ),
+    "a carriage return in the middle of the version": lambda: make_record(
+        H1, version="6.2\r.0"
+    ),
+    "a bare carriage return line": lambda: make_record(H1).replace(
+        "-->\n\n```", "-->\n\r\n```"
+    ),
+    "a carriage return before the fence": lambda: make_record(H1).replace(
+        "\n```\n", "\n\r```\n", 1
+    ),
+    "one line only with a trailing carriage return": lambda: make_record(H1).replace(
+        "verdict: PASS\n", "verdict: PASS\r\n"
+    ),
+    "a crlf record with one lf line": lambda: (
+        make_record(H1)
+        .replace("\n", "\r\n")
+        .replace("verdict: PASS\r\n", "verdict: PASS\n")
+    ),
+    "a carriage return after the fence": lambda: make_record(H1, tail="\r\r\n"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(CR_RECORDS))
+def test_check_refuses_a_carriage_return_that_is_not_the_line_end_of_a_crlf_record(
+    repo: ScratchRepo, case: str
+) -> None:
+    arm_check(repo, [rec_comment(CR_RECORDS[case]())])
+    check_refused(run_check(repo), "unreadable")
+
+
+def test_check_accepts_the_repository_in_any_case(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))])
+    assert run_check(repo, repo_arg=REPO_SLUG.upper()).stdout == ok_line()
+
+
+# -- check: why=none -----------------------------------------------------------
+
+
+def test_check_without_a_parent_is_none(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))], parents=[])
+    check_refused(run_check(repo), "none")
+
+
+def test_check_ignores_a_parent_of_another_author(repo: ScratchRepo) -> None:
+    arm_check(
+        repo,
+        [rec_comment(make_record(H1), author="eve")],
+        parents=[parent_issue(author="eve")],
+    )
+    check_refused(run_check(repo), "none")
+
+
+def test_check_with_no_record_comment_is_none(repo: ScratchRepo) -> None:
+    arm_check(repo, [comment("RESULT G03 " + H1 + " PASS"), comment("hello")])
+    check_refused(run_check(repo), "none")
+
+
+def test_check_ignores_a_record_of_a_stranger(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1), author="eve")])
+    check_refused(run_check(repo), "none")
+
+
+def test_check_ignores_a_record_that_is_not_the_first_line_of_a_comment(
+    repo: ScratchRepo,
+) -> None:
+    body = "see below\n" + make_record(H1)
+    arm_check(repo, [rec_comment(body)])
+    check_refused(run_check(repo), "none")
+
+
+def test_a_stranger_cannot_supersede_or_undo_the_record_of_the_author(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(
+        repo,
+        [
+            rec_comment(make_record(H1), created=T0),
+            rec_comment(make_record(H1, "NO-GO", "FAIL"), author="eve", created=T1),
+        ],
+    )
+    assert run_check(repo).stdout == ok_line()
+    arm_check(
+        repo,
+        [
+            rec_comment(make_record(H1, "NO-GO", "FAIL"), created=T0),
+            rec_comment(make_record(H1), author="eve", created=T1),
+        ],
+    )
+    check_refused(run_check(repo), "not_go")
+
+
+# -- check: why=head_moved -------------------------------------------------------
+
+
+def test_check_refuses_when_the_live_head_is_not_the_head_of_the_record(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))], head=H2)
+    check_refused(run_check(repo, head=H2), "head_moved")
+    check_refused(run_check(repo, head=H1), "head_moved")
+
+
+def test_check_refuses_when_head_is_not_the_head_of_the_record(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))], head=H1)
+    check_refused(run_check(repo, head=H2), "head_moved")
+
+
+def test_check_needs_the_head_of_the_record_the_live_head_and_head_all_equal(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))], head=H2)
+    check_refused(run_check(repo, head=H3), "head_moved")
+
+
+# -- check: why=not_go -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "decision,verdict",
+    [("NO-GO", "FAIL"), ("NO-GO", "PASS"), ("GO", "FAIL"), ("GO", "MAYBE")],
+)
+def test_check_refuses_a_record_that_is_not_a_pass_and_a_go(
+    repo: ScratchRepo, decision: str, verdict: str
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1, decision, verdict))])
+    check_refused(run_check(repo), "not_go")
+
+
+def test_the_newest_record_decides(repo: ScratchRepo) -> None:
+    go, no_go = make_record(H1), make_record(H1, "NO-GO", "FAIL")
+    arm_check(repo, [rec_comment(go, created=T0), rec_comment(no_go, created=T1)])
+    check_refused(run_check(repo), "not_go")
+    arm_check(repo, [rec_comment(no_go, created=T0), rec_comment(go, created=T1)])
+    assert run_check(repo).stdout == ok_line()
+    # the order of the comments is the order of the times, whatever order they come in
+    arm_check(repo, [rec_comment(go, created=T1), rec_comment(no_go, created=T0)])
+    assert run_check(repo).stdout == ok_line()
+
+
+def test_a_newer_record_for_another_head_is_the_one_that_counts(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(
+        repo,
+        [
+            rec_comment(make_record(H1), created=T0),
+            rec_comment(make_record(H2, "NO-GO", "FAIL"), created=T1),
+        ],
+        head=H1,
+    )
+    check_refused(run_check(repo, head=H1), "head_moved")
+
+
+# -- check: why=unreadable ---------------------------------------------------------
+
+
+def test_check_refuses_an_edited_record(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1), created=T0, updated=T1)])
+    res = run_check(repo)
+    check_refused(res, "unreadable")
+    assert "edited" in res.stderr
+
+
+def test_an_edited_newest_record_is_not_replaced_by_an_older_unedited_one(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(
+        repo,
+        [
+            rec_comment(make_record(H1), created=T0),
+            rec_comment(make_record(H1), created=T1, updated=T2),
+        ],
+    )
+    check_refused(run_check(repo), "unreadable")
+
+
+def test_a_comment_with_no_times_is_unreadable(repo: ScratchRepo) -> None:
+    item = rec_comment(make_record(H1))
+    del item["created_at"], item["updated_at"]
+    arm_check(repo, [item])
+    check_refused(run_check(repo), "unreadable")
+
+
+def test_check_refuses_two_open_parents_and_names_both(repo: ScratchRepo) -> None:
+    arm_check(
+        repo,
+        [rec_comment(make_record(H1))],
+        parents=[parent_issue(), parent_issue(number=77)],
+    )
+    res = run_check(repo)
+    check_refused(res, "unreadable")
+    assert "#41" in res.stderr and "#77" in res.stderr
+
+
+MALFORMED_RECORDS = {
+    "a key missing": lambda: make_record(H1).replace("follow_up: none\n", ""),
+    "two keys swapped": lambda: make_record(H1).replace(
+        "passes: 1\nfindings:", "findings:", 1
+    ),
+    "a key twice": lambda: make_record(H1).replace(
+        "verdict: PASS\n", "verdict: PASS\nverdict: PASS\n"
+    ),
+    "a key renamed": lambda: make_record(H1).replace("verdict:", "verdicts:"),
+    "no space after a colon": lambda: make_record(H1).replace(
+        "verdict: PASS", "verdict:PASS"
+    ),
+    "text after the fence": lambda: make_record(H1, tail="more text\n"),
+    "a second record block": lambda: make_record(H1, tail=make_record(H1)),
+    "no empty line": lambda: make_record(H1).replace("-->\n\n```", "-->\n```"),
+    "no opening fence": lambda: make_record(H1).replace("\n```\n", "\n", 1),
+    "no closing fence": lambda: make_record(H1).rstrip("\n").rstrip("`").rstrip("\n"),
+    "marker commit differs": lambda: make_record(H1, marker_commit=H2),
+    "marker decision differs": lambda: make_record(
+        H1, "NO-GO", "PASS", marker_decision="GO"
+    ),
+    "marker says pending": lambda: make_record(H1, marker_decision="pending"),
+    "marker with a short sha": lambda: make_record(H1, marker_commit=H1[:12]),
+    "version with a space": lambda: make_record(H1, version="6.2 0"),
+    "version empty": lambda: make_record(H1, version=""),
+    "commit in the block is short": lambda: make_record(H1, pairs={"commit": H1[:12]}),
+}
+
+
+@pytest.mark.parametrize("case", sorted(MALFORMED_RECORDS))
+def test_check_refuses_a_record_that_is_not_exactly_the_template(
+    repo: ScratchRepo, case: str
+) -> None:
+    arm_check(repo, [rec_comment(MALFORMED_RECORDS[case]())])
+    check_refused(run_check(repo), "unreadable")
+
+
+def test_check_fails_closed_when_a_read_fails(repo: ScratchRepo) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))])
+    repo.gh.on(
+        rf"^api repos/{REPO_SLUG}/issues/{PARENT_N}/comments", stderr="x", code=1
+    )
+    check_refused(run_check(repo), "unreadable")
+    arm_check(repo, [rec_comment(make_record(H1))])
+    repo.gh.on(r"^api user", stderr="x", code=1)
+    check_refused(run_check(repo), "unreadable")
+    arm_check(repo, [rec_comment(make_record(H1))])
+    repo.gh.on(r"^issue list ", stderr="x", code=1)
+    check_refused(run_check(repo), "unreadable")
+    arm_check(repo, [rec_comment(make_record(H1))])
+    repo.gh_staging_exists(False)
+    check_refused(run_check(repo), "unreadable")
+
+
+def test_check_fails_closed_without_an_origin_or_for_another_repository(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))])
+    check_refused(run_check(repo, env={"FAKE_ORIGIN_URL": "none"}), "unreadable")
+    res = run_check(repo, repo_arg="other/place")
+    check_refused(res, "unreadable")
+    assert repo.gh.calls() == []
+
+
+# -- check: usage, no write, no forgery -------------------------------------------
+
+
+@pytest.mark.parametrize("drop", ["--staging", "--repo", "--head"])
+def test_check_needs_staging_repo_and_head(repo: ScratchRepo, drop: str) -> None:
+    res = run_check(repo, drop=drop)
+    assert res.code == 2 and res.stdout == "", (res.stdout, res.stderr)
+    assert f"missing {drop}" in res.stderr or f"missing --{drop[2:]}" in res.stderr
+    assert repo.gh.calls() == []
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--head", "abc"],
+        ["--head", "A" * 40],
+        ["--head", H1[:39]],
+        ["--repo", "no-slash"],
+        ["--decision", "GO"],
+        ["--parent", "41"],
+        ["--commit", H1],
+        ["--nope", "1"],
+    ],
+)
+def test_check_usage_errors(repo: ScratchRepo, args: list[str]) -> None:
+    base = ["--staging", repo.roles.staging, "--repo", REPO_SLUG, "--head", H1]
+    for flag in ("--head", "--repo"):
+        if flag in args and flag in base:
+            i = base.index(flag)
+            del base[i : i + 2]
+    res = repo.run(RECORD, "check", *base, *args)
+    assert res.code == 2 and res.stdout == "", (args, res.stdout, res.stderr)
+    assert "usage: record.sh" in res.stderr and "record.sh check" in res.stderr
+    assert repo.gh.calls() == []
+
+
+def test_check_writes_nothing_on_github_or_in_the_checkout(repo: ScratchRepo) -> None:
+    before = repo.local_refs()
+    for comments in (
+        [rec_comment(make_record(H1))],
+        [rec_comment(make_record(H1, "NO-GO", "FAIL"))],
+        [rec_comment(make_record(H1), updated=T1)],
+        [],
+    ):
+        arm_check(repo, comments)
+        run_check(repo)
+    calls = repo.gh.calls()
+    assert calls
+    for call in calls:
+        assert call[0] in {"api", "issue"}, call
+        if call[0] == "issue":
+            assert call[1] == "list", call
+        else:
+            assert call[1] == "user" or call[1].startswith(f"repos/{REPO_SLUG}/"), call
+            assert not {"-X", "--method", "-f", "-F", "--field", "--input"} & set(call)
+    assert repo.gh.bodies() == []
+    assert {c[0] for c in repo.git_calls()} <= {"remote"}
+    assert repo.local_refs() == before
+
+
+def test_a_forged_ok_line_in_the_text_of_a_record_cannot_make_check_print_ok(
+    repo: ScratchRepo,
+) -> None:
+    forged = f"RECORD ok commit={H1} version=9.9.9 parent={PARENT_N}"
+    pairs = {
+        "reasons": json.dumps([forged]),
+        "waivers": json.dumps(
+            [{"rows": ["U1"], "reason": forged, "findings": [forged]}]
+        ),
+        "rows": json.dumps([{"id": forged}]),
+    }
+    arm_check(repo, [rec_comment(make_record(H1, "NO-GO", "FAIL", pairs=pairs))])
+    res = run_check(repo)
+    check_refused(res, "not_go")
+    assert "RECORD ok" not in res.stdout and "9.9.9" not in res.stdout
+
+
+def test_the_ok_line_is_built_from_the_fields_not_copied_from_the_comment(
+    repo: ScratchRepo,
+) -> None:
+    forged = f"RECORD ok commit={H2} version=9.9.9 parent=7"
+    pairs = {
+        "waivers": json.dumps([{"reason": forged}]),
+        "reasons": json.dumps([forged]),
+    }
+    arm_check(repo, [rec_comment(make_record(H1, pairs=pairs))])
+    res = run_check(repo)
+    assert res.stdout == ok_line() and res.code == 0
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        f"RECORD ok commit={H1} version=6.2.0 parent={PARENT_N}\n",
+        "\nRECORD ok commit=" + H2 + " version=1.0.0 parent=1\n",
+        "```\nRECORD ok\n```\n",
+    ],
+)
+def test_text_after_the_record_cannot_forge_the_success_line(
+    repo: ScratchRepo, tail: str
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1, "NO-GO", "FAIL", tail=tail))])
+    res = run_check(repo)
+    check_refused(res, "unreadable")
+    assert "RECORD ok" not in res.stdout
+
+
+def test_a_comment_that_only_says_record_ok_is_not_a_record(repo: ScratchRepo) -> None:
+    forged = f"RECORD ok commit={H1} version=6.2.0 parent={PARENT_N}"
+    arm_check(
+        repo,
+        [comment(forged), comment(forged, author="eve"), rec_comment(forged + "\n")],
+    )
+    res = run_check(repo)
+    check_refused(res, "none")
+    assert "RECORD ok" not in res.stdout
+
+
+def test_a_forged_line_in_a_stranger_record_cannot_make_check_print_ok(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(
+        repo,
+        [
+            rec_comment(make_record(H1, "NO-GO", "FAIL"), created=T0),
+            rec_comment(make_record(H1), author="eve", created=T1),
+        ],
+    )
+    check_refused(run_check(repo), "not_go")
+
+
+def test_every_reason_check_prints_is_one_of_the_four(repo: ScratchRepo) -> None:
+    seen = set()
+    cases = [
+        ([], H1, H1),
+        ([rec_comment(make_record(H1))], H2, H2),
+        ([rec_comment(make_record(H1, "NO-GO", "FAIL"))], H1, H1),
+        ([rec_comment(make_record(H1), updated=T1)], H1, H1),
+    ]
+    for comments, live, head in cases:
+        arm_check(repo, comments, head=live)
+        res = run_check(repo, head=head)
+        assert res.code == 1 and len(res.lines) == 1
+        m = re.fullmatch(
+            r"RECORD refuse why=(none|head_moved|not_go|unreadable)", res.line
+        )
+        assert m, res.stdout
+        seen.add(m[1])
+    assert seen == {"none", "head_moved", "not_go", "unreadable"}
+
+
+# -- post ----------------------------------------------------------------------------
+
+
+def run_post(
+    repo: ScratchRepo,
+    world: World,
+    decision: str | None = "GO",
+    *extra: str,
+    env: dict[str, str] | None = None,
+) -> Result:
+    args = ["post", *(["--decision", decision] if decision else []), *extra]
+    return repo.run(world.script, *args, *repo.roles.args(), env=env)
+
+
+def posted_body(repo: ScratchRepo) -> str:
+    bodies = repo.gh.bodies()
+    assert len(bodies) == 1, bodies
+    return bodies[0]["body"]
+
+
+def body_pairs(body: str) -> dict[str, str]:
+    lines = body.splitlines()
+    assert lines[1] == "" and lines[2] == "```" and lines[-1] == "```", lines
+    return {k: v for k, _, v in (ln.partition(": ") for ln in lines[3:-1])}
+
+
+def failing(head: str) -> dict[str, list[dict]]:
+    results = all_pass(head)
+    results["U1"] = [rcomment("U1", head, "FAIL", BLOCKING)]
+    return results
+
+
+def test_post_go_writes_one_record_comment_on_the_parent(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    res = run_post(repo, world, "GO")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"POSTED record #{PARENT_N} GO {head}\n"
+    calls = comment_calls(repo)
+    assert len(calls) == 1
+    assert calls[0][:5] == ["issue", "comment", str(PARENT_N), "--repo", REPO_SLUG]
+    assert calls[0][5] == "--body-file" and len(calls[0]) == 7
+    body = posted_body(repo)
+    assert body.splitlines()[0] == (
+        f"<!-- sc:release-testing record commit={head} decision=GO -->"
+    )
+    pairs = body_pairs(body)
+    assert list(pairs) == template_keys()
+    assert pairs["owner_decision"] == "GO" and pairs["decided_by"] == ME
+    assert TIME_RE.match(pairs["decided_at"]) and pairs["verdict"] == "PASS"
+    assert pairs["commit"] == head and pairs["version"] == "6.1.0"
+    assert "{{" not in body and body.count("```") == 2
+
+
+def test_post_runs_the_same_computation_as_build(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head), on_parent=[waive("U1", head)])
+    built = run_build(repo, world)
+    _, built_pairs = record_of(built)
+    assert run_post(repo, world, "GO").code == 0
+    pairs = body_pairs(posted_body(repo))
+    assert {k: v for k, v in pairs.items() if k not in OWNER_KEYS} == {
+        k: v for k, v in built_pairs.items() if k not in OWNER_KEYS
+    }
+    assert [built_pairs[k] for k in OWNER_KEYS] == ["pending"] * 3
+    text = RECORD.read_text(encoding="utf-8")
+    assert text.count('"$FINAL_JQ"') == 1 and text.count("compute_build\n") == 2
+
+
+def test_post_refuses_go_over_a_failed_verdict(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    arm_build(repo, world, head, failing(head))
+    res = run_post(repo, world, "GO")
+    refused(res, "not_pass", repo)
+    assert "FAIL" in res.line and repo.gh.bodies() == []
+
+
+def test_post_refuses_go_when_a_row_is_missing_or_no_row_was_filed(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    results = all_pass(head)
+    del results["G02"]
+    arm_build(repo, world, head, results)
+    refused(run_post(repo, world, "GO"), "not_pass", repo)
+    arm_build(repo, world, head, {}, subs=[])
+    refused(run_post(repo, world, "GO"), "not_pass", repo)
+
+
+def test_post_refuses_go_when_the_third_pass_escalates(
+    repo: ScratchRepo, world: World
+) -> None:
+    heads = [repo.base, advance(repo, "one"), advance(repo, "two")]
+    results = {row: [rcomment(row, h) for h in heads[:2]] for row in ROW_NUMS}
+    results["U1"].append(rcomment("U1", heads[2], "FAIL", BLOCKING))
+    for row in ROW_NUMS:
+        if row != "U1":
+            results[row].append(rcomment(row, heads[2]))
+    arm_build(repo, world, heads[2], results)
+    built = run_build(repo, world)
+    assert built.code == 11, (built.stdout, built.stderr)
+    refused(run_post(repo, world, "GO"), "not_pass", repo)
+    no_go = run_post(repo, world, "NO-GO")
+    assert no_go.code == 0 and len(comment_calls(repo)) == 1
+
+
+def test_post_no_go_is_posted_over_a_failed_verdict(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, failing(head))
+    res = run_post(repo, world, "NO-GO")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"POSTED record #{PARENT_N} NO-GO {head}\n"
+    body = posted_body(repo)
+    assert body.splitlines()[0] == (
+        f"<!-- sc:release-testing record commit={head} decision=NO-GO -->"
+    )
+    pairs = body_pairs(body)
+    assert pairs["owner_decision"] == "NO-GO" and pairs["verdict"] == "FAIL"
+    assert pairs["decided_by"] == ME
+
+
+def test_post_no_go_is_posted_over_a_pass_verdict_too(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    res = run_post(repo, world, "NO-GO")
+    assert res.code == 0 and res.line.startswith("POSTED record #41 NO-GO ")
+    assert body_pairs(posted_body(repo))["verdict"] == "PASS"
+
+
+def test_a_second_post_prints_the_existing_record_and_posts_nothing(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    assert run_post(repo, world, "GO").code == 0
+    body = posted_body(repo)
+    arm_build(repo, world, head, all_pass(head), on_parent=[rec_comment(body)])
+    res = run_post(repo, world, "GO")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines[0] == (
+        f"already_final record parent=#{PARENT_N} commit={head} decision=GO"
+    )
+    assert res.lines[1:] == body.splitlines()
+    assert len(comment_calls(repo)) == 1  # the first post only: no duplicate
+    # a third post finds the same record
+    assert run_post(repo, world, "GO").lines[0].startswith("already_final record ")
+    assert len(comment_calls(repo)) == 1
+
+
+def test_a_second_no_go_post_is_final_too(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    arm_build(repo, world, head, failing(head))
+    assert run_post(repo, world, "NO-GO").code == 0
+    body = posted_body(repo)
+    arm_build(repo, world, head, failing(head), on_parent=[rec_comment(body)])
+    res = run_post(repo, world, "NO-GO")
+    assert res.code == 0 and res.lines[0].startswith("already_final record parent=#41 ")
+    assert len(comment_calls(repo)) == 1
+
+
+def test_a_go_is_still_refused_when_the_verdict_is_no_longer_a_pass(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    go = make_record(head)
+    arm_build(repo, world, head, failing(head), on_parent=[rec_comment(go)])
+    refused(run_post(repo, world, "GO"), "not_pass", repo)
+
+
+def test_a_no_go_is_posted_after_a_go_and_check_reads_the_newest(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    go = rec_comment(make_record(head, version="6.1.0"))
+    arm_build(repo, world, head, all_pass(head), on_parent=[go])
+    res = run_post(repo, world, "NO-GO")
+    assert res.line == f"POSTED record #{PARENT_N} NO-GO {head}"
+    no_go = rec_comment(posted_body(repo), created=T1)
+    arm(
+        repo, head=head, parents=[parent_for(world.x)], comments={PARENT_N: [go, no_go]}
+    )
+    check_refused(run_check(repo, head=head), "not_go")
+
+
+@pytest.mark.parametrize(
+    "case", ["edited", "a stranger", "another head", "another decision"]
+)
+def test_only_an_unedited_record_of_the_author_for_this_head_and_decision_is_final(
+    repo: ScratchRepo, world: World, case: str
+) -> None:
+    head = repo.base
+    body = make_record(head)
+    other = {
+        "edited": rec_comment(body, updated=T1),
+        "a stranger": rec_comment(body, author="eve"),
+        "another head": rec_comment(make_record(H2)),
+        "another decision": rec_comment(make_record(head, "NO-GO", "FAIL")),
+    }[case]
+    arm_build(repo, world, head, all_pass(head), on_parent=[other])
+    res = run_post(repo, world, "GO")
+    assert res.code == 0 and res.line.startswith("POSTED record #41 GO "), res.stdout
+    assert len(comment_calls(repo)) == 1
+
+
+def test_post_then_check_round_trip_prints_the_ok_line(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    assert run_post(repo, world, "GO").code == 0
+    body = posted_body(repo)
+    arm(
+        repo,
+        head=head,
+        parents=[parent_for(world.x)],
+        comments={PARENT_N: [rec_comment(body)]},
+    )
+    res = run_check(repo, head=head)
+    assert res.code == 0 and res.stderr == ""
+    assert res.stdout == ok_line(head, "6.1.0")
+
+
+def test_a_posted_no_go_is_not_go_for_check(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    arm_build(repo, world, head, failing(head))
+    assert run_post(repo, world, "NO-GO").code == 0
+    body = posted_body(repo)
+    arm(
+        repo,
+        head=head,
+        parents=[parent_for(world.x)],
+        comments={PARENT_N: [rec_comment(body)]},
+    )
+    check_refused(run_check(repo, head=head), "not_go")
+
+
+# -- post: only the newest record can be final ----------------------------------------
+
+
+def arm_after(repo: ScratchRepo, world: World, head: str, posted: list[dict]) -> None:
+    """Arm a passing candidate whose parent already holds the comments ``posted``."""
+    arm_build(repo, world, head, all_pass(head), on_parent=posted)
+
+
+def arm_for_check(
+    repo: ScratchRepo, world: World, head: str, posted: list[dict]
+) -> None:
+    arm(
+        repo,
+        head=head,
+        parents=[parent_for(world.x)],
+        comments={PARENT_N: posted},
+    )
+
+
+def test_no_go_go_no_go_posts_the_third_and_check_refuses(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    no_go = rec_comment(make_record(head, "NO-GO", version="6.1.0"), created=T0)
+    go = rec_comment(make_record(head, version="6.1.0"), created=T1)
+    arm_for_check(repo, world, head, [no_go, go])
+    assert run_check(repo, head=head).stdout == ok_line(
+        head, "6.1.0"
+    )  # the GO is newest
+    arm_after(repo, world, head, [no_go, go])
+    res = run_post(repo, world, "NO-GO")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.line == f"POSTED record #{PARENT_N} NO-GO {head}"
+    assert len(comment_calls(repo)) == 1
+    third = rec_comment(posted_body(repo), created=T2)
+    arm_for_check(repo, world, head, [no_go, go, third])
+    check_refused(run_check(repo, head=head), "not_go")
+
+
+def test_go_no_go_go_posts_the_third_and_check_prints_ok(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    go = rec_comment(make_record(head, version="6.1.0"), created=T0)
+    no_go = rec_comment(make_record(head, "NO-GO", version="6.1.0"), created=T1)
+    arm_for_check(repo, world, head, [go, no_go])
+    check_refused(run_check(repo, head=head), "not_go")
+    arm_after(repo, world, head, [go, no_go])
+    res = run_post(repo, world, "GO")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.line == f"POSTED record #{PARENT_N} GO {head}"
+    assert len(comment_calls(repo)) == 1
+    third = rec_comment(posted_body(repo), created=T2)
+    arm_for_check(repo, world, head, [go, no_go, third])
+    res = run_check(repo, head=head)
+    assert res.code == 0 and res.stdout == ok_line(head, "6.1.0")
+
+
+def test_go_go_the_second_post_is_final(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    go = rec_comment(make_record(head, version="6.1.0"), created=T0)
+    arm_after(repo, world, head, [go])
+    res = run_post(repo, world, "GO")
+    assert res.code == 0 and res.lines[0] == (
+        f"already_final record parent=#{PARENT_N} commit={head} decision=GO"
+    )
+    assert comment_calls(repo) == []
+
+
+def test_an_older_record_never_makes_the_post_final(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    go = rec_comment(make_record(head, version="6.1.0"), created=T0)
+    other_head = rec_comment(make_record(H2, version="6.1.0"), created=T1)
+    arm_after(repo, world, head, [go, other_head])
+    res = run_post(repo, world, "GO")
+    assert res.line == f"POSTED record #{PARENT_N} GO {head}"
+    assert len(comment_calls(repo)) == 1
+
+
+def test_an_edited_newest_record_is_replaced_by_a_new_post(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    old = rec_comment(make_record(head, version="6.1.0"), created=T0)
+    edited = rec_comment(make_record(head, version="6.1.0"), created=T1, updated=T2)
+    arm_after(repo, world, head, [old, edited])
+    res = run_post(repo, world, "GO")
+    assert res.line == f"POSTED record #{PARENT_N} GO {head}"
+    assert len(comment_calls(repo)) == 1
+
+
+def test_a_go_after_a_no_go_is_still_refused_over_a_failed_verdict(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    no_go = rec_comment(make_record(head, "NO-GO", "FAIL"), created=T0)
+    arm_build(repo, world, head, failing(head), on_parent=[no_go])
+    refused(run_post(repo, world, "GO"), "not_pass", repo)
+
+
+# -- post: --follow-up -----------------------------------------------------------------
+
+FOLLOW = f"https://github.com/{REPO_SLUG}/issues/57"
+
+
+def test_a_follow_up_url_goes_in_the_record_and_check_still_prints_ok(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    res = run_post(repo, world, "GO", "--follow-up", FOLLOW)
+    assert res.code == 0, (res.stdout, res.stderr)
+    body = posted_body(repo)
+    pairs = body_pairs(body)
+    assert pairs["follow_up"] == FOLLOW and list(pairs) == template_keys()
+    arm_for_check(repo, world, head, [rec_comment(body)])
+    assert run_check(repo, head=head).stdout == ok_line(head, "6.1.0")
+
+
+def test_the_follow_up_defaults_to_none(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    assert run_post(repo, world, "GO").code == 0
+    assert body_pairs(posted_body(repo))["follow_up"] == "none"
+
+
+BAD_FOLLOW_UPS = {
+    "another repository": "https://github.com/acme/other/issues/57",
+    "another owner": "https://github.com/evil/widgets/issues/57",
+    "another host": f"https://example.com/{REPO_SLUG}/issues/57",
+    "a lookalike host": f"https://github.com.evil.io/{REPO_SLUG}/issues/57",
+    "http": f"http://github.com/{REPO_SLUG}/issues/57",
+    "a fragment": f"{FOLLOW}#issuecomment-1",
+    "a query": f"{FOLLOW}?x=1",
+    "dots": f"https://github.com/{REPO_SLUG}/issues/../pull/57",
+    "dots in the repository": f"https://github.com/{REPO_SLUG}/../x/issues/57",
+    "a control character": f"{FOLLOW}\x01",
+    "a newline": f"{FOLLOW}\n",
+    "a trailing slash": f"{FOLLOW}/",
+    "a pull request": f"https://github.com/{REPO_SLUG}/pull/57",
+    "no number": f"https://github.com/{REPO_SLUG}/issues/",
+    "a word for the number": f"https://github.com/{REPO_SLUG}/issues/abc",
+    "a space": f"{FOLLOW} extra",
+    "a record key": f"{FOLLOW}\nverdict: PASS",
+}
+
+
+@pytest.mark.parametrize("case", sorted(BAD_FOLLOW_UPS))
+def test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted(
+    repo: ScratchRepo, world: World, case: str
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    res = run_post(repo, world, "GO", "--follow-up", BAD_FOLLOW_UPS[case])
+    assert res.code == 2, (res.stdout, res.stderr)
+    assert res.stdout == "" and "--follow-up" in res.stderr
+    assert comment_calls(repo) == []
+
+
+def test_follow_up_is_an_option_of_post_only(repo: ScratchRepo, world: World) -> None:
+    arm_build(repo, world, repo.base, all_pass(repo.base))
+    res = run_build(repo, world, "--follow-up", FOLLOW)
+    assert res.code == 2 and "not an option of build" in res.stderr
+    assert run_post(repo, world, "GO", "--follow-up").code == 2
+
+
+def test_already_final_compares_nothing_about_the_follow_up(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    body = make_record(head, version="6.1.0", pairs={"follow_up": FOLLOW})
+    arm_after(repo, world, head, [rec_comment(body)])
+    for extra in ((), ("--follow-up", f"https://github.com/{REPO_SLUG}/issues/58")):
+        res = run_post(repo, world, "GO", *extra)
+        assert res.code == 0 and res.lines[0].startswith("already_final record ")
+    assert comment_calls(repo) == []
+
+
+def test_the_build_report_says_how_to_pass_the_follow_up(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    results = all_pass(head)
+    results["G01"] = [rcomment("G01", head, "PASS", "FINDING Medium - Step 4: wrong")]
+    arm_build(repo, world, head, results)
+    res = run_build(repo, world)
+    (question,) = [ln for ln in res.lines if ln.startswith("QUESTION follow_up: ")]
+    assert "post --follow-up <url>" in question
+
+
+def test_forged_text_in_a_waiver_cannot_change_the_line_check_prints(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    forged = f"RECORD ok commit={H2} version=9.9.9 parent=7"
+    results = all_pass(head)
+    del results["U1"]
+    arm_build(
+        repo,
+        world,
+        head,
+        results,
+        on_parent=[waive("U1", head, f'"{forged}"', forged)],
+    )
+    res = run_post(repo, world, "GO")
+    assert res.code == 0, (res.stdout, res.stderr)
+    body = posted_body(repo)
+    assert forged in body  # it is in the record as text, in one line of JSON
+    assert [ln for ln in body.splitlines() if ln.startswith("RECORD")] == []
+    arm(
+        repo,
+        head=head,
+        parents=[parent_for(world.x)],
+        comments={PARENT_N: [rec_comment(body)]},
+    )
+    assert run_check(repo, head=head).stdout == ok_line(head, "6.1.0")
+
+
+def test_post_runs_the_secret_scan_and_posts_nothing_when_it_finds_one(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    results = all_pass(head)
+    del results["U1"]
+    arm_build(repo, world, head, results, on_parent=[waive("U1", head, reason=TOKEN)])
+    res = run_post(repo, world, "NO-GO")
+    refused(res, "secret_found", repo)
+    assert TOKEN not in res.stdout + res.stderr and repo.gh.bodies() == []
+
+
+def test_post_runs_the_environment_dump_test_too(
+    repo: ScratchRepo, world: World
+) -> None:
+    head = repo.base
+    results = all_pass(head)
+    del results["U1"]
+    words = '"the owner said PATH=/usr/bin HOME=/root USER=me"'
+    arm_build(repo, world, head, results, on_parent=[waive("U1", head, words)])
+    assert run_post(repo, world, "GO").code == 0  # one line, prose: not a dump
+    assert len(comment_calls(repo)) == 1
+
+
+def test_a_failed_record_post_is_gh_failed(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    repo.gh.on(r"^issue comment ", stderr="boom", code=1)
+    res = run_post(repo, world, "GO")
+    assert res.code == 1 and res.line.startswith("REFUSE gh_failed: ")
+    assert "POSTED" not in res.stdout
+
+
+def test_post_refuses_without_a_candidate_parent_or_with_two(
+    repo: ScratchRepo, world: World
+) -> None:
+    arm_build(repo, world, repo.base)
+    repo.gh.on(r"^issue list ", stdout=[])
+    refused(run_post(repo, world, "NO-GO"), "no_parent", repo)
+    repo.gh.on(
+        r"^issue list ", stdout=[parent_for(world.x), parent_for(world.x, number=77)]
+    )
+    refused(run_post(repo, world, "NO-GO"), "candidate_open", repo)
+
+
+def test_post_makes_no_other_write_call(repo: ScratchRepo, world: World) -> None:
+    head = repo.base
+    arm_build(repo, world, head, failing(head), on_parent=[waive("U1", head)])
+    assert run_post(repo, world, "NO-GO").code == 0
+    calls = repo.gh.calls()
+    writes = [c for c in calls if c[:2] == ["issue", "comment"]]
+    assert len(writes) == 1
+    for call in calls:
+        assert call[0] in {"api", "issue"}, call
+        if call[0] == "issue" and call not in writes:
+            assert call[1] == "list", call
+        if call[0] == "api":
+            assert call[1] == "user" or call[1].startswith(f"repos/{REPO_SLUG}/"), call
+            assert not {"-X", "--method", "-f", "-F", "--field", "--input"} & set(call)
+    assert {c[0] for c in repo.git_calls()} <= READ_GIT
+    assert "push" not in {c[0] for c in repo.git_calls()}
+
+
+@pytest.mark.parametrize(
+    "args,message",
+    [
+        ([None], "missing --decision"),
+        (["go"], "--decision needs GO or NO-GO"),
+        (["PASS"], "--decision needs GO or NO-GO"),
+        (["GO", "--parent", "x"], "--parent needs an issue number"),
+        (["GO", "--commit", "zz"], "--commit needs a commit sha"),
+        (["GO", "--head", H1], "--head is not an option of post"),
+        (["GO", "--repo", REPO_SLUG], "--repo is not an option of post"),
+    ],
+)
+def test_post_usage_errors(repo: ScratchRepo, args: list, message: str) -> None:
+    res = repo.run(
+        RECORD,
+        "post",
+        *([] if args[0] is None else ["--decision", args[0]]),
+        *args[1:],
+        *repo.roles.args(),
+    )
+    assert res.code == 2 and res.stdout == "", (res.stdout, res.stderr)
+    assert message in res.stderr and "record.sh post" in res.stderr
+    assert repo.gh.calls() == []
+
+
+@pytest.mark.parametrize("flag", ["--development", "--staging", "--release"])
+def test_post_needs_the_three_roles(repo: ScratchRepo, flag: str) -> None:
+    args = list(repo.roles.args())
+    i = args.index(flag)
+    del args[i : i + 2]
+    res = repo.run(RECORD, "post", "--decision", "GO", *args)
+    assert res.code == 2 and res.stdout == "" and f"missing {flag}" in res.stderr
+
+
+def test_build_and_result_do_not_take_the_decision_flag(repo: ScratchRepo) -> None:
+    res = repo.run(RECORD, "build", "--decision", "GO", *repo.roles.args())
+    assert res.code == 2 and "--decision is not an option of build" in res.stderr
+
+
+def test_check_does_not_take_the_three_roles_but_staging(repo: ScratchRepo) -> None:
+    res = repo.run(
+        RECORD,
+        "check",
+        "--development",
+        repo.roles.development,
+        "--staging",
+        repo.roles.staging,
+        "--repo",
+        REPO_SLUG,
+        "--head",
+        H1,
+    )
+    assert res.code == 2 and "--development is not an option of check" in res.stderr
+
+
+def test_the_dispatcher_names_the_four_subcommands(repo: ScratchRepo) -> None:
+    res = repo.run(RECORD)
+    assert res.code == 2 and "result, build, post, check" in res.stderr
+
+
+def test_the_record_script_posts_and_checks_with_the_exact_words_of_the_handoff() -> (
+    None
+):
+    text = RECORD.read_text(encoding="utf-8")
+    assert "'RECORD ok commit=%s version=%s parent=%s\\n'" in text
+    assert "'RECORD refuse why=%s\\n'" in text
+    for why in ("none", "head_moved", "not_go", "unreadable"):
+        assert f"check_refuse {why} " in text, why
+
+
+# -- the HANDOFF block of D9.2 in refs/run.md -----------------------------------
+
+
+@pytest.mark.skipif(
+    not RUN_MD.exists(),
+    reason="refs/run.md is written by Task 17; Task 17 turns this check on",
+)
+def test_the_handoff_block_in_run_md_names_the_command_the_line_and_the_exit_codes() -> (
+    None
+):
+    text = RUN_MD.read_text(encoding="utf-8")
+    assert "record.sh check" in text
+    for flag in ("--staging", "--repo", "--head"):
+        assert flag in text, flag
+    assert "RECORD ok commit=" in text and "RECORD refuse why=" in text
+    assert "none|head_moved|not_go|unreadable" in text
+    assert re.search(r"Exit 0:\s+RECORD ok commit=", text)
+    assert re.search(r"Exit 1:\s+RECORD refuse why=", text)
