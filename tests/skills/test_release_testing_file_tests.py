@@ -1,8 +1,8 @@
 """Tests for ``scripts/file-tests.sh`` of the sc-release-testing-protocol skill.
 
-Task 10 covers ``propose`` (read-only). Tasks 11 and 12 append the ``open`` and ``rows``
-tests to this file (the plan keeps one test file for the three subcommands) and reuse the
-helpers and the assignee-block text below.
+Task 10 covers ``propose`` (read-only), Task 11 ``open`` (the section at the end of this
+file); Task 12 appends the ``rows`` tests (the plan keeps one test file for the three
+subcommands) and reuses the helpers and the assignee-block text below.
 
 Each test builds a real scratch git repository under random role names, a team file in the
 temporary home folder (the real ``~/.config`` is never read: ``HOME`` is the temporary
@@ -23,7 +23,9 @@ from tests.skills.release_testing_fakes import (
     BASH,
     GIT,
     JQ,
+    PREPARE_COMPLETE,
     REPO_SLUG,
+    FakePrepare,
     Result,
     ScratchRepo,
     random_roles,
@@ -1027,3 +1029,791 @@ def test_render_then_read_gives_the_same_table(tmp_path: Path, table: str) -> No
     again = tmp_path / "again.txt"
     again.write_text(back.stdout, encoding="utf-8")
     assert _bash('render_assignee_block "$1"', str(again)).stdout == shown.stdout
+
+
+# ---------------------------------------------------------------------------
+# open (Task 11: D4.2, D4.5 parent column, D4.6 assignee block, D13 item 3a)
+# ---------------------------------------------------------------------------
+
+PARENT_TEMPLATE = SKILL_DIR / "templates" / "parent-body.md"
+NEW_P = 57
+TABLE = "parent kim-login\nG01 lou-login\nG09 -\n"
+COLLABORATORS_OF_REPO = [
+    {"login": "kim-login", "permissions": {"push": True}},
+    {"login": "lou-login", "permissions": {"push": True, "admin": False}},
+    {"login": "reader", "permissions": {"push": False, "pull": True}},
+]
+TRIGGER = "issue-watch:trigger"
+CLOSING = "<!-- sc:issue:create template=issue-feature-simple -->"
+
+
+@pytest.fixture()
+def prep(repo: ScratchRepo) -> FakePrepare:
+    p = FakePrepare(repo.bin_dir, repo.root)
+    repo.extra_env.update(p.env())
+    return p
+
+
+def created_body(repo: ScratchRepo, x: str) -> str:
+    """The body the script must create: the template with its three slots filled."""
+    text = PARENT_TEMPLATE.read_text(encoding="utf-8")
+    filled = block({"G01": "lou-login", "G09": "-"})
+    return (
+        text.replace("{{COMMIT}}", x)
+        .replace("{{STAGING}}", repo.roles.staging)
+        .replace("{{ASSIGNEES}}", filled)
+    )
+
+
+def view_json(
+    body: str,
+    type_name: str | None = "Task",
+    labels: tuple[str, ...] = ("enhancement",),
+) -> dict:
+    return {
+        "issueType": {"name": type_name} if type_name else None,
+        "labels": [{"name": name} for name in labels],
+        "body": body,
+    }
+
+
+def existing(
+    repo: ScratchRepo,
+    number: int,
+    x: str,
+    *,
+    author: str = ME,
+    body: str | None = None,
+) -> dict:
+    return {
+        "number": number,
+        "title": CANDIDATE_TITLE,
+        "body": created_body(repo, x) if body is None else body,
+        "author": {"login": author},
+    }
+
+
+def arm(repo: ScratchRepo, *, view: dict | None = None) -> None:
+    """The answers of a repository where the parent can be created and read back."""
+    repo.gh.on(r"^api repos/acme/widgets/collaborators", stdout=COLLABORATORS_OF_REPO)
+    repo.gh.on(
+        r"^api repos/acme/widgets/issue-types",
+        stdout=[{"name": "Task"}, {"name": "Test"}],
+    )
+    repo.gh.on(r"^label list ", stdout=[{"name": "enhancement"}, {"name": "bug"}])
+    repo.gh.on(
+        r"^issue create ", stdout=f"https://github.com/{REPO_SLUG}/issues/{NEW_P}\n"
+    )
+    repo.gh.on(
+        rf"^issue view {NEW_P} ",
+        stdout=view if view is not None else view_json(created_body(repo, repo.x)),
+    )
+
+
+def assignees_file(repo: ScratchRepo, text: str = TABLE) -> Path:
+    path = repo.root / "assignees.txt"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def run_open(
+    repo: ScratchRepo,
+    *extra: str,
+    commit: str | bool | None = True,
+    table: str | None = TABLE,
+) -> Result:
+    args = ["open", *repo.roles.args()]
+    if commit is True:
+        commit = repo.x
+    if commit:
+        args += ["--commit", str(commit)]
+    if table is not None:
+        args += ["--assignees", str(assignees_file(repo, table))]
+    return repo.run(FILE_TESTS, *args, *extra)
+
+
+def creates(repo: ScratchRepo) -> list[list[str]]:
+    return [c for c in repo.gh.calls() if c[:2] == ["issue", "create"]]
+
+
+OPEN_GH_READS = (
+    ["issue", "list"],
+    ["issue", "view"],
+    ["label", "list"],
+)
+
+
+def assert_open_writes_at_most_the_parent(repo: ScratchRepo, n_create: int) -> None:
+    """Every gh call is a read, except the counted 'issue create'; no git ref moved."""
+    for call in repo.gh.calls():
+        assert not WRITE_FLAGS & set(call), call
+        if call[0] == "api":
+            assert call[1] == "user" or call[1].startswith(f"repos/{REPO_SLUG}/"), call
+        else:
+            assert call[:2] in [*OPEN_GH_READS, ["issue", "create"]], call
+            assert call[call.index("--repo") + 1] == REPO_SLUG, call
+    assert len(creates(repo)) == n_create
+    git_verbs = {c[0] for c in repo.git_calls() if c}
+    assert not git_verbs & {"push", "commit", "tag", "branch", "worktree", "update-ref"}
+
+
+def unset_lines(res: Result) -> list[str]:
+    return [line for line in res.lines if line.startswith("UNSET parent ")]
+
+
+# -- state=new -----------------------------------------------------------------
+
+
+def test_open_creates_the_parent_and_prints_state_new(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    res = run_open(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"PARENT {NEW_P} X={repo.x} state=new\n"
+    assert res.stderr == ""
+    # the exact argument vector of the one write
+    (create,) = creates(repo)
+    assert create[:-1] == [
+        "issue",
+        "create",
+        "--repo",
+        REPO_SLUG,
+        "--type",
+        "Task",
+        "--label",
+        "enhancement",
+        "--title",
+        f"[RELEASE TEST] candidate {repo.x[:7]}",
+        "--body-file",
+    ]
+    # the body: the template with the three slots filled, the candidate marker and the block
+    (sent,) = repo.gh.bodies()
+    assert sent["argv"] == create
+    assert sent["body"] == created_body(repo, repo.x)
+    assert "{{" not in sent["body"]
+    assert f"<!-- sc:release-testing candidate X={repo.x} -->\n" in sent["body"]
+    assert block({"G01": "lou-login", "G09": "-"}) in sent["body"]
+    assert f"promoted to {repo.roles.staging} for testing" in sent["body"]
+    assert_open_writes_at_most_the_parent(repo, 1)
+
+
+def test_open_runs_the_settings_pass_with_the_call_line_of_d45(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    assert run_open(repo).code == 0
+    (call,) = prep.calls()
+    assert call[:-1] == [
+        str(prep.script),
+        "--repo",
+        REPO_SLUG,
+        "--issue",
+        str(NEW_P),
+        "--no-label",
+        "--assignee",
+        "kim-login",
+        "--priority",
+        "high",
+        "--complexity",
+        "complex",
+        "--status",
+        "backlog",
+        "--iteration",
+        "current",
+        "--membership-reads",
+        "3",
+        "--out",
+    ]
+    assert call[-1].endswith(f"prepare-{NEW_P}.json")
+    (uv,) = prep.uv_calls()
+    assert uv[:3] == ["run", "--no-project", "python"]
+    # the helper ran after the parent was created, and the read-back came last
+    names = [c[:2] for c in repo.gh.calls()]
+    assert names.index(["issue", "create"]) < names.index(["issue", "view"])
+
+
+def test_open_filling_the_body_never_interprets_a_value(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    # the role value of --staging is plain text in the body, whatever characters it holds
+    roles = repo.roles
+    assert roles.staging in created_body(repo, repo.x)
+    arm(repo)
+    assert run_open(repo).code == 0
+    (sent,) = repo.gh.bodies()
+    assert roles.staging in sent["body"]
+
+
+# -- state=open, the rerun, the lock ---------------------------------------------
+
+
+@pytest.mark.parametrize("commit", [True, None])
+def test_open_with_an_open_parent_of_the_same_x_runs_the_pass_again(
+    repo: ScratchRepo, prep: FakePrepare, commit: bool | None
+) -> None:
+    arm(repo)
+    list_issues(repo, existing(repo, 41, repo.x))
+    repo.gh.on(r"^issue view 41 ", stdout=view_json(created_body(repo, repo.x)))
+    res = run_open(repo, commit=commit, table=None)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"PARENT 41 X={repo.x} state=open\n"
+    (call,) = prep.calls()
+    assert call[call.index("--issue") + 1] == "41"
+    assert call[call.index("--assignee") + 1] == "kim-login"  # from the parent's block
+    assert_open_writes_at_most_the_parent(repo, 0)
+    flat = [" ".join(c) for c in repo.gh.calls()]
+    assert not any("git/ref/heads" in c for c in flat)  # check not run
+    assert not any("collaborators" in c for c in flat)
+
+
+def test_open_finishes_a_parent_whose_first_settings_pass_failed(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    prep.reply(
+        "prepared: assignee @kim-login\n"
+        "not set: Iteration current: no iteration covers today\n"
+        "prepare: partial\n"
+    )
+    first = run_open(repo)
+    assert first.code == 1
+    assert first.lines == [
+        "UNSET parent Iteration current: no iteration covers today",
+        f"PARENT {NEW_P} X={repo.x} state=new",
+    ]
+    # the parent exists now: a rerun finds it, runs the pass again, and still fails
+    list_issues(repo, existing(repo, NEW_P, repo.x))
+    second = run_open(repo, table=None)
+    assert second.code == 1
+    assert second.lines == [
+        "UNSET parent Iteration current: no iteration covers today",
+        f"PARENT {NEW_P} X={repo.x} state=open",
+    ]
+    assert len(prep.calls()) == 2
+    # and once the setting can be made, the third run is clean
+    prep.reply(PREPARE_COMPLETE)
+    third = run_open(repo, table=None)
+    assert third.code == 0 and third.stdout == f"PARENT {NEW_P} X={repo.x} state=open\n"
+    assert len(prep.calls()) == 3
+    assert_open_writes_at_most_the_parent(repo, 1)  # one create over the three runs
+
+
+def test_open_refuses_another_x_naming_the_open_parent(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    other = "b" * 40
+    list_issues(repo, existing(repo, 41, other))
+    res = run_open(repo)
+    assert res.code == 1
+    assert res.stdout == f"REFUSE candidate_open P=41 X={other}\n"
+    assert prep.calls() == []
+    assert_open_writes_at_most_the_parent(repo, 0)
+    assert not [c for c in repo.gh.calls() if c[:2] == ["issue", "view"]]
+
+
+def test_open_accepts_a_short_commit_that_starts_the_parents_x(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    list_issues(repo, existing(repo, 41, repo.x))
+    repo.gh.on(r"^issue view 41 ", stdout=view_json(created_body(repo, repo.x)))
+    res = run_open(repo, commit=repo.x[:9].upper(), table=None)
+    assert res.stdout == f"PARENT 41 X={repo.x} state=open\n"
+
+
+def test_open_with_two_parents_refuses_naming_both(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    list_issues(repo, existing(repo, 41, repo.x), existing(repo, 42, "c" * 40))
+    res = run_open(repo)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE candidate_open: ")
+    assert f"P=41 X={repo.x}" in res.line and f"P=42 X={'c' * 40}" in res.line
+    assert prep.calls() == []
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+def test_open_ignores_a_parent_of_another_author(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    # a stranger's lookalike (same title, same marker) neither locks nor becomes the state
+    list_issues(repo, existing(repo, 41, "b" * 40, author="mallory"))
+    res = run_open(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stdout == f"PARENT {NEW_P} X={repo.x} state=new\n"
+    assert_open_writes_at_most_the_parent(repo, 1)
+
+
+def test_open_refuses_an_open_parent_without_the_assignee_block(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    bare = created_body(repo, repo.x).replace(
+        block({"G01": "lou-login", "G09": "-"}), ""
+    )
+    list_issues(repo, existing(repo, 41, repo.x, body=bare))
+    res = run_open(repo, table=None)
+    assert res.code == 1 and res.line.startswith("REFUSE no_assignees: ")
+    assert prep.calls() == []
+
+
+# -- the check, the assignee table ------------------------------------------------
+
+
+def test_open_stops_at_a_refusal_of_check_and_writes_nothing(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    repo.push_branch(repo.roles.staging, repo.x)
+    res = run_open(repo)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE already_on_staging: ")
+    assert prep.calls() == []
+    assert_open_writes_at_most_the_parent(repo, 0)
+    assert not any("collaborators" in " ".join(c) for c in repo.gh.calls())
+
+
+def test_open_without_assignees_is_no_assignees(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    res = run_open(repo, table=None)
+    assert res.code == 1 and res.line.startswith("REFUSE no_assignees: ")
+    assert prep.calls() == []
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "G01 lou-login\n",  # no parent line
+        "parent -\nG01 lou-login\n",
+        "parent kim-login\nG01 lou login\n",  # not a well-formed line
+        "parent kim-login\nG01 lou-login\nG01 -\n",  # a row twice
+        "parent kim-login\n-->\nG02 lou-login\n",  # a closing line inside
+        "",
+    ],
+)
+def test_open_with_a_table_that_is_not_well_formed_is_no_assignees(
+    repo: ScratchRepo, prep: FakePrepare, table: str
+) -> None:
+    arm(repo)
+    res = run_open(repo, table=table)
+    assert res.code == 1 and res.line.startswith("REFUSE no_assignees: "), res.stdout
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+def test_open_with_a_missing_assignees_file_is_no_assignees(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    res = run_open(repo, "--assignees", str(repo.root / "nope.txt"), table=None)
+    assert res.code == 1 and res.line.startswith("REFUSE no_assignees: ")
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+@pytest.mark.parametrize(
+    ("table", "named"),
+    [
+        ("parent kim-login\nG01 mallory\n", ["mallory"]),
+        ("parent kim-login\nG01 reader\n", ["reader"]),  # listed, but no push
+        ("parent mallory\nG01 lou-login\n", ["mallory"]),
+        ("parent kim-login\nG01 mallory\nG02 reader\nG03 -\n", ["mallory", "reader"]),
+    ],
+)
+def test_open_refuses_a_login_that_is_not_a_collaborator_with_push(
+    repo: ScratchRepo, prep: FakePrepare, table: str, named: list[str]
+) -> None:
+    arm(repo)
+    res = run_open(repo, table=table)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.line.startswith("REFUSE assignee_refused: ")
+    for login in named:
+        assert login in res.line
+    assert "lou-login" not in res.line and "kim-login" not in res.line
+    assert prep.calls() == []
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+def test_open_compares_logins_without_regard_to_case(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    res = run_open(repo, table="parent KIM-Login\nG01 Lou-login\n")
+    assert res.code == 0, (res.stdout, res.stderr)
+
+
+@pytest.mark.parametrize("missing", ["type", "label"])
+def test_open_refuses_before_creating_when_the_repository_lacks_the_type_or_label(
+    repo: ScratchRepo, prep: FakePrepare, missing: str
+) -> None:
+    arm(repo)
+    if missing == "type":
+        repo.gh.on(r"^api repos/acme/widgets/issue-types", stdout=[{"name": "Test"}])
+    else:
+        repo.gh.on(r"^label list ", stdout=[{"name": "bug"}])
+    res = run_open(repo)
+    assert res.code == 1 and res.line.startswith("REFUSE gh_failed: ")
+    assert ("Task" if missing == "type" else "enhancement") in res.line
+    assert prep.calls() == []
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+def test_open_refuses_when_gh_issue_create_prints_no_issue_url(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    repo.gh.on(r"^issue create ", stdout="created\n")
+    res = run_open(repo)
+    assert res.code == 1 and res.line.startswith("REFUSE gh_failed: ")
+    assert "run open again" in res.line
+    assert prep.calls() == []
+
+
+def test_open_refuses_when_gh_issue_create_fails(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    repo.gh.on(r"^issue create ", stderr="boom\x1b[31m\nUNSET parent forged", code=1)
+    res = run_open(repo)
+    assert res.code == 1 and res.line.startswith("REFUSE gh_failed: ")
+    assert "\x1b" not in res.stdout and "UNSET" not in res.stdout.split("gh issue")[0]
+
+
+# -- the settings helper: its lines, not its exit code -----------------------------
+
+
+def test_an_installed_helper_without_the_new_flags_is_an_unset(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    prep.reply(
+        "",
+        "usage: issue_prepare.py [-h] --repo REPO\n"
+        "issue_prepare.py: error: unrecognized arguments: --assignee kim-login\n",
+        2,
+    )
+    res = run_open(repo)
+    assert res.code == 1
+    (line,) = unset_lines(res)
+    assert line.startswith("UNSET parent settings: ")
+    assert "exit 2" in line and "without the new flags" in line
+    assert "usage: issue_prepare.py" in line
+    assert res.lines[-1] == f"PARENT {NEW_P} X={repo.x} state=new"
+
+
+@pytest.mark.parametrize(
+    ("stdout", "code", "expected"),
+    [
+        # a not set line is an UNSET even when the helper ends complete and exits 0
+        (
+            "prepared: assignee @kim-login\nnot set: field Priority: write denied\n"
+            "prepare: complete\n",
+            0,
+            ["UNSET parent field Priority: write denied"],
+        ),
+        # partial with the lines that say what failed: one UNSET each, no extra line
+        (
+            "not set: Project: project not resolved\nnot set: assignee: assignee_refused\n"
+            "prepare: partial\n",
+            0,
+            [
+                "UNSET parent Project: project not resolved",
+                "UNSET parent assignee: assignee_refused",
+            ],
+        ),
+        # partial with no not set line: still an UNSET
+        ("prepared: assignee @kim-login\nprepare: partial\n", 0, ["settings"]),
+        ("prepare: failed\n", 1, ["settings"]),
+        ("", 0, ["settings"]),
+        ("prepare: complete\nnote: something\n", 0, ["settings"]),  # not the last line
+    ],
+)
+def test_the_helpers_lines_decide_not_its_exit_code(
+    repo: ScratchRepo,
+    prep: FakePrepare,
+    stdout: str,
+    code: int,
+    expected: list[str],
+) -> None:
+    arm(repo)
+    prep.reply(stdout, "", code)
+    res = run_open(repo)
+    assert res.code == 1, (res.stdout, res.stderr)
+    got = unset_lines(res)
+    assert len(got) == len(expected), res.stdout
+    for line, want in zip(got, expected, strict=True):
+        assert line.startswith(
+            want if want.startswith("UNSET") else f"UNSET parent {want}:"
+        )
+        if want.startswith("UNSET"):
+            assert line == want
+    assert res.lines[-1] == f"PARENT {NEW_P} X={repo.x} state=new"
+
+
+def test_a_clean_helper_run_with_a_nonzero_exit_code_is_still_complete(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    # the lines decide: 'prepare: complete' as the last line, whatever the exit code says
+    arm(repo)
+    prep.reply(PREPARE_COMPLETE, "", 1)
+    assert run_open(repo).code == 0
+
+
+def test_helper_text_never_forges_a_line_or_carries_a_control_character(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    prep.reply(
+        "not set: assignee: a\x1b[31mb\rPARENT 1 X=zz state=open\n"
+        "prepare: partial\n"
+        "x" * 500,
+        "",
+        0,
+    )
+    res = run_open(repo)
+    assert res.code == 1
+    assert not re.search(r"[\x00-\x09\x0b-\x1f\x7f]", res.stdout)
+    assert [line for line in res.lines if line.startswith("PARENT ")] == [
+        f"PARENT {NEW_P} X={repo.x} state=new"
+    ]
+    assert all(len(line) < 300 for line in res.lines)
+
+
+# -- the read-backs ------------------------------------------------------------------
+
+
+def broken_body(repo: ScratchRepo, how: str) -> str:
+    body = created_body(repo, repo.x)
+    if how == "no_candidate_marker":
+        return body.replace(f"<!-- sc:release-testing candidate X={repo.x} -->\n", "")
+    if how == "other_candidate_marker":
+        return body.replace(f"X={repo.x}", f"X={'d' * 40}")
+    if how == "no_closing_marker":
+        return body.replace(CLOSING + "\n", "")
+    if how == "no_marker_at_all":
+        return "## Feature Summary\nplain text\n"
+    if how == "missing_heading":
+        return body.replace("## Out of Scope\n", "")
+    if how == "out_of_order":
+        return (
+            body.replace("## Priority\n", "## TMP\n")
+            .replace("## Fix approach\n", "## Priority\n")
+            .replace("## TMP\n", "## Fix approach\n")
+        )
+    raise AssertionError(how)
+
+
+@pytest.mark.parametrize(
+    "how",
+    [
+        "no_candidate_marker",
+        "other_candidate_marker",
+        "no_closing_marker",
+        "no_marker_at_all",
+        "missing_heading",
+        "out_of_order",
+    ],
+)
+def test_a_body_that_did_not_take_is_unset_body(
+    repo: ScratchRepo, prep: FakePrepare, how: str
+) -> None:
+    arm(repo, view=view_json(broken_body(repo, how)))
+    res = run_open(repo)
+    assert res.code == 1, (res.stdout, res.stderr)
+    (line,) = unset_lines(res)
+    assert line.startswith("UNSET parent body: ")
+    assert res.lines[-1] == f"PARENT {NEW_P} X={repo.x} state=new"
+
+
+def test_a_body_with_windows_line_endings_is_accepted(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    body = created_body(repo, repo.x).replace("\n", "\r\n")
+    arm(repo, view=view_json(body))
+    assert run_open(repo).code == 0
+
+
+def test_a_parent_without_a_type_is_unset_type(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo, view=view_json(created_body(repo, repo.x), type_name=None))
+    res = run_open(repo)
+    assert res.code == 1
+    (line,) = unset_lines(res)
+    assert line.startswith("UNSET parent type: ")
+
+
+def test_a_parent_of_another_type_is_unset_type(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo, view=view_json(created_body(repo, repo.x), type_name="Bug"))
+    res = run_open(repo)
+    assert res.code == 1
+    (line,) = unset_lines(res)
+    assert line.startswith("UNSET parent type: ")
+
+
+def test_a_parent_without_the_label_is_unset_label(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo, view=view_json(created_body(repo, repo.x), labels=()))
+    res = run_open(repo)
+    assert res.code == 1
+    (line,) = unset_lines(res)
+    assert line.startswith("UNSET parent label: ") and "enhancement" in line
+
+
+def test_a_present_trigger_label_is_an_unset(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(
+        repo,
+        view=view_json(created_body(repo, repo.x), labels=("enhancement", TRIGGER)),
+    )
+    res = run_open(repo)
+    assert res.code == 1
+    (line,) = unset_lines(res)
+    assert line.startswith("UNSET parent label: ") and TRIGGER in line
+
+
+def test_a_failed_read_back_is_an_unset_for_type_label_and_body(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    repo.gh.fail(rf"^issue view {NEW_P} ", stderr="HTTP 502")
+    res = run_open(repo)
+    assert res.code == 1
+    assert [line.split(":")[0] for line in unset_lines(res)] == [
+        "UNSET parent type",
+        "UNSET parent label",
+        "UNSET parent body",
+    ]
+
+
+def test_a_rerun_repeats_an_unset_that_the_pass_cannot_repair(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    list_issues(repo, existing(repo, 41, repo.x))
+    repo.gh.on(
+        r"^issue view 41 ",
+        stdout=view_json(created_body(repo, repo.x), type_name=None),
+    )
+    for _ in range(2):
+        res = run_open(repo, table=None)
+        assert res.code == 1
+        assert res.lines[0].startswith("UNSET parent type: ")
+        assert res.lines[-1] == f"PARENT 41 X={repo.x} state=open"
+
+
+# -- finding the helper ------------------------------------------------------------------
+
+
+def test_helper_is_not_found_refuses_before_anything_is_written(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    del repo.extra_env["RELEASE_TESTING_PREPARE_SCRIPT"]
+    res = run_open(repo)
+    assert res.code == 1 and res.line.startswith(
+        "REFUSE gh_failed: cannot find issue_prepare.py"
+    )
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+def test_helper_is_found_in_the_home_copy_first_then_the_project_copy(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    del repo.extra_env["RELEASE_TESTING_PREPARE_SCRIPT"]
+    rel = Path(".claude/skills/sc-issue-protocol/scripts/issue_prepare.py")
+    project = prep.install_at(repo.work.resolve() / rel)
+    res = run_open(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert prep.calls()[-1][0] == str(project)  # only the project copy exists
+    home = prep.install_at(repo.home / rel)
+    res = run_open(repo)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert prep.calls()[-1][0] == str(home)  # both exist: the installed copy wins
+
+
+# -- usage and text --------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("drop", ["--development", "--staging", "--release"])
+def test_open_with_a_missing_role_is_a_usage_error(
+    repo: ScratchRepo, prep: FakePrepare, drop: str
+) -> None:
+    args = ["open", "--commit", repo.x, *repo.roles.args()]
+    i = args.index(drop)
+    del args[i : i + 2]
+    res = repo.run(FILE_TESTS, *args)
+    assert res.code == 2 and res.stdout == ""
+    assert f"missing {drop}" in res.stderr
+    assert repo.gh.calls() == []
+
+
+def test_open_without_a_commit_and_without_a_parent_is_a_usage_error(
+    repo: ScratchRepo, prep: FakePrepare
+) -> None:
+    arm(repo)
+    res = run_open(repo, commit=None)
+    assert res.code == 2 and res.stdout == ""
+    assert "missing --commit" in res.stderr
+    assert_open_writes_at_most_the_parent(repo, 0)
+
+
+def test_flags_of_one_subcommand_are_refused_by_the_other(repo: ScratchRepo) -> None:
+    res = repo.run(FILE_TESTS, "open", *repo.roles.args(), "--team", "x")
+    assert res.code == 2 and "--team is not an option of open" in res.stderr
+    res = repo.run(
+        FILE_TESTS,
+        "propose",
+        "--commit",
+        repo.x,
+        *repo.roles.args(),
+        "--assignees",
+        "x",
+    )
+    assert res.code == 2 and "--assignees is not an option of propose" in res.stderr
+    for bad in ("-x", "a\nb"):
+        res = repo.run(FILE_TESTS, "open", *repo.roles.args(), "--assignees", bad)
+        assert res.code == 2 and res.stdout == ""
+
+
+def test_the_script_names_the_trigger_label_once_and_runs_the_helper_through_uv() -> (
+    None
+):
+    text = FILE_TESTS.read_text(encoding="utf-8")
+    assert text.count(TRIGGER) == 1
+    assert "uv run --no-project python" in text
+    assert text.count("RELEASE_TESTING_PREPARE_SCRIPT") >= 2  # documented, then read
+    # nothing untrusted reaches a sed or awk program: the one awk program of the block
+    # reader takes constants, and no sed program is used at all
+    assert not re.search(r"\bsed\b", text.split("set -u -o pipefail")[1])
+    assert "~/.claude/skills/sc-issue-protocol/scripts/" in text
+
+
+def test_read_consumes_all_of_its_input_so_a_long_body_never_breaks_the_pipe() -> None:
+    # An awk that exited at the closing line would let the writer of a long body die of
+    # SIGPIPE, which pipefail turns into "no block" (seen as a rare failure of open).
+    body = block({"G01": "lou-login"}) + "\n" + "filler line\n" * 40000
+    res = _bash("read_assignee_block", stdin=body)
+    assert res.returncode == 0, res.stderr
+    assert res.stdout == "parent kim-login\nG01 lou-login\n"
+    # the same for a second block after the first: only the first one counts
+    twice = block({"G01": "lou-login"}) + "\n" + block({"G01": "max"}) + "\n"
+    assert _bash("read_assignee_block", stdin=twice).stdout == res.stdout
+
+
+def test_parent_login_reads_the_whole_table() -> None:
+    res = _bash(
+        "parent_login", stdin="G01 lou-login\nparent kim-login\n" + "G02 -\n" * 30000
+    )
+    assert res.returncode == 0 and res.stdout == "kim-login\n"
+    assert _bash("parent_login", stdin="G01 lou-login\n").returncode == 1

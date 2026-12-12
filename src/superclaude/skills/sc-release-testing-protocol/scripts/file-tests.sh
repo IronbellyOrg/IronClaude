@@ -3,7 +3,9 @@
 #
 # Usage   : file-tests.sh propose --commit <X> --development <role value> --staging <role value>
 #                                 --release <role value> [--team <file>]
-#           (later subcommands, one cmd_<name> function each: open, rows)
+#           file-tests.sh open [--commit <X>] [--assignees <file>] --development <role value>
+#                              --staging <role value> --release <role value>
+#           (a later subcommand, one cmd_<name> function each: rows)
 # Roles   : the three role arguments have no default and no file path; a missing one is a
 #           usage error. The values come from the caller (SKILL.md Wave 0 reads the identity
 #           file); this script never reads it and types no branch name. The remote is the
@@ -25,6 +27,51 @@
 #           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls
 #           are 'git remote get-url origin', 'git show <X>:<step file>' and what promote.sh
 #           check does (a fetch of the remote-tracking copies). It reads no stdin.
+#
+# OPEN (D4.2, D4.5, D4.6): the lock and the state of a run, one open candidate parent issue.
+#   It reads the running login, lists the open issues and keeps the candidate parents of that
+#   login (title '[RELEASE TEST] candidate ', the candidate marker, author = the login).
+#   - one parent, the same X (or no --commit): the settings pass runs on it again (a first pass
+#     that failed is finished here), the read-backs run, and PARENT <P> X=<X> state=open is
+#     printed. The assignee block of the parent body is the only source of the parent's
+#     assignee; --assignees is not read. No block: REFUSE no_assignees.
+#   - one parent, another X: REFUSE candidate_open P=<P> X=<X> (the open parent's X), exit 1.
+#   - two parents: REFUSE candidate_open: <both, with their X>, exit 1.
+#   - no parent: --commit is needed (usage error otherwise); promote.sh check runs first (its
+#     refusal is printed and stops here, nothing written); --assignees is needed (REFUSE
+#     no_assignees, also for a file that is not a well-formed table); every login of the file
+#     must be a collaborator with push permission (REFUSE assignee_refused naming the logins);
+#     the issue type Task and the label enhancement must exist in the repository (REFUSE
+#     gh_failed otherwise, before anything is written); then the one write of this script,
+#       gh issue create --repo <R> --type Task --label enhancement --title
+#           "[RELEASE TEST] candidate <sha7>" --body-file <templates/parent-body.md filled>
+#     the settings pass, the read-backs and PARENT <P> X=<X> state=new.
+# Output  : open prints, one stdout line each, in this order:
+#   UNSET parent <item>: <reason>             a setting or read-back that failed (zero or more)
+#   PARENT <P> X=<X> state=new|open           always the last line once the parent is known
+#   REFUSE <token>: <what to do>              exit 1 (candidate_open prints the form above)
+#   usage text on stderr only                 exit 2
+#   Exit 0 only with no UNSET line. UNSET items: type, label (also the watcher's trigger label
+#   being present), body (the candidate marker, the closing marker, a heading), the helper's
+#   own items (assignee, Complexity, Priority, Status, Project, Iteration current ...) and
+#   settings (the helper ended without 'prepare: complete': e.g. an installed helper without the
+#   new flags, which exits 2).
+# Settings: one call of issue_prepare.py per issue (D4.5), made with
+#       uv run --no-project python <issue_prepare.py> --repo <R> --issue <P> --no-label
+#           --assignee <login> --priority high --complexity complex --status backlog
+#           --iteration current --membership-reads 3 --out <file>
+#           (the parent is High and Complex, assigned to the 'parent' line of the block).
+#   The helper is found at ~/.claude/skills/sc-issue-protocol/scripts/ first, then at the
+#   project .claude/skills/sc-issue-protocol/scripts/ copy. The script reads the helper's
+#   lines and not its exit code: every 'not set:' line, and a last line other than
+#   'prepare: complete', is an UNSET.
+# Test-only: the environment variable RELEASE_TESTING_PREPARE_SCRIPT replaces the search for
+#   issue_prepare.py. It is read from the environment only and exists for the tests.
+# Contract: open writes nothing but the one issue (gh issue create) and what the helper writes
+#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api
+#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',
+#   'gh issue view'. Values reach the issue body through bash, never through a sed or awk
+#   program.
 #
 # THE ASSIGNEE BLOCK (D4.6): the one text form that open (Task 11) writes into the parent
 # body and that rows (Task 12) and propose read back. It is the only copy of that form;
@@ -69,6 +116,21 @@ TEAM_PATH=""
 TEAM_STATE=""
 TEAM_WHY=""
 CAND=""     # JSON array of the open candidate parents of the running login
+ASSIGNEES_ARG=""
+WORK=""     # private temporary folder of open (removed on exit)
+PREPARE=""  # the settings helper issue_prepare.py
+UNSETS=0    # the number of UNSET lines printed by open
+COLLAB_LOGINS=""  # newline-separated logins of the collaborators with push permission
+P=""        # the number of the candidate parent issue
+TEMPLATE=""     # the text of templates/parent-body.md
+ASSIGN_BLOCK="" # the assignee block rendered from --assignees
+ASSIGN_TABLE="" # the lines '<row> <login|->' of that block
+
+PARENT_TYPE='Task'
+PARENT_LABEL='enhancement'
+# The watcher's trigger label (the built-in name of issue_prepare.py): never on a candidate issue.
+TRIGGER_LABEL='issue-watch:trigger'
+CLOSING_MARKER='<!-- sc:issue:create template=issue-feature-simple -->'
 
 BLOCK_OPEN='<!-- sc:release-testing assignees confirmed'
 BLOCK_CLOSE='-->'
@@ -81,7 +143,8 @@ BLOCK_LINE_RE='^(parent|[A-Z][A-Za-z0-9]*) ([A-Za-z0-9][A-Za-z0-9-]*|-)$'
 usage_error() {
     printf 'file-tests.sh: %s\n' "$1" >&2
     printf '%s\n' \
-        'usage: file-tests.sh propose --commit <X> --development <role value> --staging <role value> --release <role value> [--team <file>]' >&2
+        'usage: file-tests.sh propose --commit <X> --development <role value> --staging <role value> --release <role value> [--team <file>]' \
+        '       file-tests.sh open [--commit <X>] [--assignees <file>] --development <role value> --staging <role value> --release <role value>' >&2
     exit 2
 }
 
@@ -96,7 +159,7 @@ parse_flags() {
     shift
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --commit | --team) ;;
+            --development | --staging | --release | --commit | --team | --assignees) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -115,9 +178,9 @@ parse_flags() {
             commit)
                 [[ "$value" =~ ^[0-9a-fA-F]{7,40}$ ]] || usage_error "--commit needs a commit sha (7 to 40 hex digits)"
                 ;;
-            team)
-                [[ "$value" != -* ]] || usage_error "--team needs a file path"
-                [[ "$value" != *[[:cntrl:]]* ]] || usage_error "--team holds a control character"
+            team | assignees)
+                [[ "$value" != -* ]] || usage_error "--$name needs a file path"
+                [[ "$value" != *[[:cntrl:]]* ]] || usage_error "--$name holds a control character"
                 ;;
         esac
         case "$name" in
@@ -126,6 +189,7 @@ parse_flags() {
             release) REL=$value ;;
             commit) COMMIT=$value ;;
             team) TEAM_ARG=$value ;;
+            assignees) ASSIGNEES_ARG=$value ;;
         esac
         shift 2
     done
@@ -166,9 +230,11 @@ origin_repo() {
 # nothing, when there is no confirmed, closed and well-formed block with a parent line.
 read_assignee_block() {
     local lines line has_parent=0 seen=" "
+    # The awk program reads to the end of its input (no exit at the closing line): an early exit
+    # would make the writer of the pipe (jq, printf) die of SIGPIPE, which pipefail reports.
     lines=$(tr -d '\r' | awk -v first="$BLOCK_OPEN" -v last="$BLOCK_CLOSE" '
-        !inb && $0 == first { inb = 1; next }
-        inb && $0 == last { done = 1; exit }
+        !done && !inb && $0 == first { inb = 1; next }
+        inb && $0 == last { done = 1; inb = 0; next }
         inb { buf = buf $0 "\n" }
         END { if (done) printf "%s", buf }') || return 1
     [ -n "$lines" ] || return 1
@@ -363,15 +429,25 @@ $team[0] as $t
         end
     ) | .out[] )'
 
-# print_collaborators: COLLAB <login> for each collaborator with push permission.
-print_collaborators() {
+# collaborator_logins: COLLAB_LOGINS = the logins (one per line) of the collaborators with push
+# permission. Call it directly, never in a $(...), so that its refusal ends the script.
+collaborator_logins() {
     local out
     out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||
         refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"
     # the login test is in jq (\A and \z): a login with a newline in it is skipped, never split
-    jq -r '.[]? | select((.permissions.push == true or .permissions.admin == true)
+    COLLAB_LOGINS=$(jq -r '.[]? | select((.permissions.push == true or .permissions.admin == true)
                          and (.login | type == "string" and test("\\A[A-Za-z0-9][A-Za-z0-9-]*\\z")))
-                | "COLLAB " + .login' <<<"$out" 2>/dev/null
+                | .login' <<<"$out" 2>/dev/null)
+}
+
+# print_collaborators: COLLAB <login> for each collaborator with push permission.
+print_collaborators() {
+    local login
+    collaborator_logins
+    while IFS= read -r login; do
+        [ -z "$login" ] || printf 'COLLAB %s\n' "$login"
+    done <<<"$COLLAB_LOGINS"
     return 0
 }
 
@@ -430,17 +506,304 @@ cmd_propose() {
 }
 
 # ---------------------------------------------------------------------------
+# open
+# ---------------------------------------------------------------------------
+
+# clip <text>: the text without control characters, at most 200 characters (for text of gh and
+# of the helper that is printed in a line of ours: it can never forge a line).
+clip() {
+    printf '%s' "$1" | tr -d '\000-\037\177' | cut -c1-200
+}
+
+# unset_line <item>: <reason>: one UNSET line of the parent (the text is one argument).
+unset_line() {
+    printf 'UNSET parent %s\n' "$1"
+    UNSETS=$((UNSETS + 1))
+}
+
+make_work() {
+    WORK=$(mktemp -d "${TMPDIR:-/tmp}/release-testing-open.XXXXXXXX" 2>/dev/null) ||
+        refuse gh_failed "cannot make a temporary folder"
+    trap 'rm -rf -- "$WORK"' EXIT
+}
+
+# find_prepare_script: PREPARE = the settings helper of the issue skill: the installed copy
+# first, then the project copy. RELEASE_TESTING_PREPARE_SCRIPT replaces the search and exists
+# for the tests only.
+find_prepare_script() {
+    local cand top
+    PREPARE=${RELEASE_TESTING_PREPARE_SCRIPT:-}
+    if [ -z "$PREPARE" ]; then
+        top=$(git rev-parse --show-toplevel </dev/null 2>/dev/null) || top=""
+        for cand in \
+            "$HOME/.claude/skills/sc-issue-protocol/scripts/issue_prepare.py" \
+            "${top:+$top/.claude/skills/sc-issue-protocol/scripts/issue_prepare.py}"; do
+            if [ -n "$cand" ] && [ -f "$cand" ]; then
+                PREPARE=$cand
+                break
+            fi
+        done
+    fi
+    [ -n "$PREPARE" ] && [ -f "$PREPARE" ] ||
+        refuse gh_failed "cannot find issue_prepare.py under ~/.claude/skills/sc-issue-protocol/scripts/ or the project .claude/skills/sc-issue-protocol/scripts/; nothing was written"
+}
+
+# parent_login: stdin = the lines '<row> <login|->'; prints the login of the 'parent' line.
+parent_login() {
+    local key value found=""
+    # reads to the end of its input: an early return would make the writer die of SIGPIPE
+    while read -r key value; do
+        if [ "$key" = parent ] && [ -z "$found" ]; then
+            found=$value
+        fi
+    done
+    [ -n "$found" ] || return 1
+    printf '%s\n' "$found"
+}
+
+# settings_pass <issue> <login>: the one helper call of D4.5 for the parent, then its lines
+# are read (its exit code is not): each 'not set:' line is an UNSET, and so is a last line
+# other than 'prepare: complete' when no 'not set:' line already says what failed.
+settings_pass() {
+    local n=$1 login=$2 out rc line last="" found=0 err why
+    out=$(uv run --no-project python "$PREPARE" --repo "$R" --issue "$n" --no-label \
+        --assignee "$login" --priority high --complexity complex --status backlog \
+        --iteration current --membership-reads 3 --out "$WORK/prepare-$n.json" \
+        </dev/null 2>"$WORK/prepare.err")
+    rc=$?
+    while IFS= read -r line; do
+        line=$(clip "$line")
+        [ -n "$line" ] || continue
+        last=$line
+        case "$line" in
+            "not set: "*)
+                unset_line "${line#not set: }"
+                found=1
+                ;;
+        esac
+    done <<<"$out"
+    if [ "$last" != "prepare: complete" ] && [ "$found" -eq 0 ]; then
+        err=$(clip "$(head -n 1 "$WORK/prepare.err" 2>/dev/null)")
+        why="the helper (exit $rc) did not end with 'prepare: complete'"
+        [ -z "$last" ] || why="$why, its last line was '$last'"
+        [ "$rc" -ne 2 ] || why="$why (an installed helper without the new flags exits 2)"
+        [ -z "$err" ] || why="$why: $err"
+        unset_line "settings: $why"
+    fi
+}
+
+# readback_parent <issue> <X>: the type, the label, the absence of the trigger label and the
+# body of the issue, read with one gh issue view. Each failure is an UNSET line.
+readback_parent() {
+    local n=$1 x=$2 view type labels body item
+    if ! view=$(gh issue view "$n" --repo "$R" --json issueType,labels,body </dev/null 2>"$WORK/view.err") ||
+        ! jq -e 'type == "object"' <<<"$view" >/dev/null 2>&1; then
+        for item in type label body; do
+            unset_line "$item: gh issue view $n failed, so the $item was not read back"
+        done
+        return 0
+    fi
+    type=$(jq -r '(.issueType.name // "") | if type == "string" then . else "" end' <<<"$view" 2>/dev/null)
+    [ "$type" = "$PARENT_TYPE" ] ||
+        unset_line "type: the issue does not have the type $PARENT_TYPE (not applied at create)"
+    labels=$(jq -r '[.labels[]? | .name? | select(type == "string")] | .[]' <<<"$view" 2>/dev/null)
+    if ! grep -qxF -e "$PARENT_LABEL" <<<"$labels"; then
+        unset_line "label: the label $PARENT_LABEL is not on the issue"
+    fi
+    if grep -qxF -e "$TRIGGER_LABEL" <<<"$labels"; then
+        unset_line "label: the watcher's trigger label $TRIGGER_LABEL is on the issue; a person removes it"
+    fi
+    body=$(jq -r '.body // "" | if type == "string" then . else "" end' <<<"$view" 2>/dev/null)
+    body_problem "$body" "$x"
+    [ -z "$BODY_WHY" ] || unset_line "body: $BODY_WHY"
+}
+
+# body_problem <body> <X>: BODY_WHY = what the body lacks (empty when it is whole): the
+# headings of templates/parent-body.md in order, the candidate marker of X and the closing
+# marker, each as a whole line.
+BODY_WHY=""
+body_problem() {
+    local line i=0 has_cand=0 has_close=0 head
+    local -a heads=()
+    local tpl="$SELF_DIR/../templates/parent-body.md"
+    BODY_WHY=""
+    while IFS= read -r head; do
+        heads+=("$head")
+    done < <(grep '^## ' "$tpl")
+    if [ "${#heads[@]}" -eq 0 ]; then
+        BODY_WHY="the template has no headings to compare with"
+        return 0
+    fi
+    while IFS= read -r line; do
+        line=${line%$'\r'}
+        if [ "$i" -lt "${#heads[@]}" ] && [ "$line" = "${heads[$i]}" ]; then
+            i=$((i + 1))
+        fi
+        [ "$line" != "<!-- sc:release-testing candidate X=$x -->" ] || has_cand=1
+        [ "$line" != "$CLOSING_MARKER" ] || has_close=1
+    done <<<"$1"
+    if [ "$i" -lt "${#heads[@]}" ]; then
+        BODY_WHY="the heading '${heads[$i]}' is missing or out of order"
+    elif [ "$has_cand" -eq 0 ]; then
+        BODY_WHY="the candidate marker for X=$x is missing"
+    elif [ "$has_close" -eq 0 ]; then
+        BODY_WHY="the closing marker is missing"
+    fi
+}
+
+# read_template: TEMPLATE = the text of templates/parent-body.md, trailing newline kept.
+read_template() {
+    local file="$SELF_DIR/../templates/parent-body.md"
+    [ -f "$file" ] || refuse gh_failed "cannot find the parent body template next to the scripts folder ($file)"
+    TEMPLATE=$(cat "$file"; printf x)
+    TEMPLATE=${TEMPLATE%x}
+}
+
+# check_assignees: ASSIGN_BLOCK = the block rendered from the --assignees file, after it was
+# validated through the one reader and every login (and the parent's) was found among the
+# collaborators with push permission.
+check_assignees() {
+    local table login bad=""
+    [ -n "$ASSIGNEES_ARG" ] ||
+        refuse no_assignees "no confirmed assignee table: pass --assignees <file> (one '<row> <login|->' line per row and a 'parent <login>' line); ask the owner (propose) first."
+    [ -f "$ASSIGNEES_ARG" ] && [ "$(wc -c <"$ASSIGNEES_ARG" 2>/dev/null)" -le 65536 ] 2>/dev/null ||
+        refuse no_assignees "the assignee table is not a readable file of at most 64 KB"
+    ASSIGN_BLOCK=$(render_assignee_block "$ASSIGNEES_ARG") ||
+        refuse no_assignees "the assignee table is not well formed: a 'parent <login>' line (not '-'), then '<row> <login|->' lines, each line once"
+    table=$(printf '%s\n' "$ASSIGN_BLOCK" | read_assignee_block) ||
+        refuse no_assignees "the assignee table does not read back"
+    collaborator_logins
+    while read -r _ login; do
+        [ "$login" != "-" ] || continue
+        grep -qixF -e "$login" <<<"$COLLAB_LOGINS" || bad="$bad $login"
+    done <<<"$table"
+    [ -z "$bad" ] || {
+        # shellcheck disable=SC2086 # the logins passed the login rule: no space, no glob character
+        bad=$(printf '%s\n' $bad | sort -u | tr '\n' ' ')
+        refuse assignee_refused "not a collaborator with push permission:${bad% }. Ask the owner for another person."
+    }
+    ASSIGN_TABLE=$table
+}
+
+# check_repo_has: the issue type and the label the parent is created with must exist.
+check_repo_has() {
+    local out
+    out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||
+        refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"
+    jq -e --arg t "$PARENT_TYPE" 'type == "array" and any(.[]; type == "object" and .name == $t)' \
+        <<<"$out" >/dev/null 2>&1 ||
+        refuse gh_failed "the repository does not list the issue type $PARENT_TYPE; nothing was created"
+    out=$(gh label list --repo "$R" --limit 1000 --json name </dev/null 2>"$WORK/gh.err") ||
+        refuse gh_failed "gh label list failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"
+    jq -e --arg l "$PARENT_LABEL" 'type == "array" and any(.[]; type == "object" and .name == $l)' \
+        <<<"$out" >/dev/null 2>&1 ||
+        refuse gh_failed "the repository does not have the label $PARENT_LABEL; nothing was created"
+}
+
+# create_parent: fills the template and creates the issue; P = its number.
+create_parent() {
+    local body url rest
+    read_template
+    shopt -u patsub_replacement 2>/dev/null
+    body=${TEMPLATE//'{{COMMIT}}'/"$X"}
+    body=${body//'{{STAGING}}'/"$STG"}
+    body=${body//'{{ASSIGNEES}}'/"$ASSIGN_BLOCK"}
+    case "$body" in
+        *'{{'*) refuse gh_failed "the parent body template has a slot this script does not fill" ;;
+    esac
+    printf '%s' "$body" >"$WORK/parent-body.md"
+    url=$(gh issue create --repo "$R" --type "$PARENT_TYPE" --label "$PARENT_LABEL" \
+        --title "[RELEASE TEST] candidate ${X:0:7}" --body-file "$WORK/parent-body.md" \
+        </dev/null 2>"$WORK/gh.err") ||
+        refuse gh_failed "gh issue create failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
+    url=${url##*$'\n'}
+    rest=${url#https://github.com/}
+    P=${rest##*/}
+    if [ "$rest" = "$url" ] || [[ ! "$P" =~ ^[0-9]+$ ]] ||
+        [ "$(printf '%s' "${rest%/issues/*}" | tr 'A-Z' 'a-z')" != "$(printf '%s' "$R" | tr 'A-Z' 'a-z')" ]; then
+        refuse gh_failed "gh issue create printed no issue URL of $R, so the number is unknown; run open again, it finds the parent by its marker"
+    fi
+}
+
+cmd_open() {
+    local n XP lc table login out rc line
+    parse_flags "commit development staging release assignees" "$@"
+    need_set development staging release
+    origin_repo
+    make_work
+
+    find_candidates
+    n=$(jq 'length' <<<"$CAND")
+    if [ "$n" -gt 1 ]; then
+        refuse candidate_open "two open candidate parents of $ME: $(jq -r '[.[] | "P=\(.number) X=\(.body | capture("<!-- sc:release-testing candidate X=(?<x>[0-9a-f]{40}) -->").x)"] | join(" and ")' <<<"$CAND"); a person closes the extra one."
+    fi
+
+    if [ "$n" -eq 1 ]; then
+        P=$(jq -r '.[0].number' <<<"$CAND")
+        XP=$(jq -r '.[0].body | capture("<!-- sc:release-testing candidate X=(?<x>[0-9a-f]{40}) -->").x' <<<"$CAND")
+        [[ "$P" =~ ^[0-9]+$ ]] && [[ "$XP" =~ ^[0-9a-f]{40}$ ]] ||
+            refuse gh_failed "the open candidate parent could not be read"
+        if [ -n "$COMMIT" ]; then
+            lc=$(printf '%s' "$COMMIT" | tr 'A-F' 'a-f')
+            case "$XP" in
+                "$lc"*) ;;
+                *)
+                    printf 'REFUSE candidate_open P=%s X=%s\n' "$P" "$XP"
+                    exit 1
+                    ;;
+            esac
+        fi
+        table=$(jq -r '.[0].body // ""' <<<"$CAND" | read_assignee_block) ||
+            refuse no_assignees "the open parent #$P has no confirmed assignee block: a person adds it, or drops the candidate."
+        login=$(printf '%s\n' "$table" | parent_login) ||
+            refuse no_assignees "the assignee block of #$P has no parent line"
+        find_prepare_script
+        settings_pass "$P" "$login"
+        readback_parent "$P" "$XP"
+        printf 'PARENT %s X=%s state=open\n' "$P" "$XP"
+        [ "$UNSETS" -eq 0 ] || exit 1
+        return 0
+    fi
+
+    # No parent: the check first (a refusal stops here, nothing is written).
+    need_set commit
+    out=$(bash "$SELF_DIR/promote.sh" check --commit "$COMMIT" --development "$DEV" --staging "$STG" --release "$REL" </dev/null)
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        printf '%s\n' "$out"
+        exit "$rc"
+    fi
+    line=${out##*$'\n'}
+    X=${line#CHECK_OK commit=}
+    X=${X%% *}
+    [[ "$X" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "promote.sh check printed no CHECK_OK line"
+
+    check_assignees
+    login=$(printf '%s\n' "$ASSIGN_TABLE" | parent_login) ||
+        refuse no_assignees "the assignee table has no parent line"
+    check_repo_has
+    find_prepare_script
+    create_parent
+    settings_pass "$P" "$login"
+    readback_parent "$P" "$X"
+    printf 'PARENT %s X=%s state=new\n' "$P" "$X"
+    [ "$UNSETS" -eq 0 ] || exit 1
+    return 0
+}
+
+# ---------------------------------------------------------------------------
 # Dispatcher: one function per subcommand.
 # ---------------------------------------------------------------------------
 
 dispatch() {
     if [ $# -eq 0 ]; then
-        usage_error "a subcommand is needed (propose)"
+        usage_error "a subcommand is needed (propose, open)"
     fi
     SUBCMD=$1
     shift
     case "$SUBCMD" in
         propose) cmd_propose "$@" ;;
+        open) cmd_open "$@" ;;
         *) usage_error "unknown subcommand: $SUBCMD" ;;
     esac
 }

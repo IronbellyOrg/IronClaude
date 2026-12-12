@@ -98,6 +98,18 @@ with open(CALLS, encoding="utf-8") as fh:
 with open(CALLS, "a", encoding="utf-8") as fh:
     fh.write(json.dumps(argv) + "\n")
 
+BODIES = os.environ.get("FAKE_GH_BODIES")
+if BODIES and "--body-file" in argv:
+    # the body file is a temporary file of the script: keep its text for the test
+    path = argv[argv.index("--body-file") + 1]
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        text = None
+    with open(BODIES, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"argv": argv, "body": text}) + "\n")
+
 with open(STATE, encoding="utf-8") as fh:
     state = json.load(fh)
 
@@ -180,6 +192,7 @@ class FakeGh:
         self.bin_dir = bin_dir
         self.state_path = root / "gh-state.json"
         self.calls_path = root / "gh-calls.jsonl"
+        self.bodies_path = root / "gh-bodies.jsonl"
         self.state: dict = {"rules": [], "fail_all": None}
         bin_dir.mkdir(parents=True, exist_ok=True)
         exe = bin_dir / "gh"
@@ -195,6 +208,7 @@ class FakeGh:
         return {
             "FAKE_GH_STATE": str(self.state_path),
             "FAKE_GH_CALLS": str(self.calls_path),
+            "FAKE_GH_BODIES": str(self.bodies_path),
         }
 
     def on(
@@ -232,6 +246,110 @@ class FakeGh:
     def calls(self) -> list[list[str]]:
         text = self.calls_path.read_text(encoding="utf-8")
         return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    def bodies(self) -> list[dict]:
+        """Every call that passed ``--body-file``: ``{"argv": [...], "body": <file text>}``."""
+        if not self.bodies_path.exists():
+            return []
+        text = self.bodies_path.read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+# ---------------------------------------------------------------------------
+# The fake settings helper (issue_prepare.py) and the uv that runs it
+# ---------------------------------------------------------------------------
+
+FAKE_PREPARE = r"""
+import json
+import os
+import sys
+
+with open(os.environ["FAKE_PREPARE_CALLS"], "a", encoding="utf-8") as fh:
+    fh.write(json.dumps([__file__, *sys.argv[1:]]) + "\n")
+with open(os.environ["FAKE_PREPARE_STATE"], encoding="utf-8") as fh:
+    reply = json.load(fh)
+sys.stdout.write(reply["stdout"])
+sys.stderr.write(reply["stderr"])
+sys.exit(reply["code"])
+"""
+
+FAKE_UV = """#!/bin/bash
+# Records the arguments and runs the python of the test run: only 'run --no-project python'
+# is accepted, as the skills' scripts call their helpers.
+{ printf '%s\\037' "$@"; printf '\\n'; } >> "$FAKE_UV_LOG"
+if [ "${1:-}" != run ] || [ "${2:-}" != --no-project ] || [ "${3:-}" != python ]; then
+    echo "fake uv: unexpected arguments" >&2
+    exit 97
+fi
+shift 3
+exec "$REAL_PYTHON" "$@"
+"""
+
+PREPARE_COMPLETE = (
+    "prepared: assignee @kim-login\n"
+    "prepared: field Complexity Complex\n"
+    "prepared: field Priority High\n"
+    "prepared: Status Backlog\n"
+    "prepared: Iteration current (Iteration 4)\n"
+    "prepare: complete\n"
+)
+
+
+class FakePrepare:
+    """A fake settings helper and a fake ``uv`` first on ``PATH``.
+
+    The script finds the helper through ``RELEASE_TESTING_PREPARE_SCRIPT`` (``env()``);
+    ``install_at`` also copies it where the script looks without that variable. The helper
+    prints the reply set with ``reply`` and records ``[its own path, *arguments]`` in
+    ``calls()``; the fake ``uv`` records its arguments in ``uv_calls()``.
+    """
+
+    def __init__(self, bin_dir: Path, root: Path) -> None:
+        self.script = root / "fake_issue_prepare.py"
+        self.script.write_text(FAKE_PREPARE, encoding="utf-8")
+        self.state_path = root / "prepare-state.json"
+        self.calls_path = root / "prepare-calls.jsonl"
+        self.uv_log = root / "uv-calls.log"
+        for path in (self.calls_path, self.uv_log):
+            path.write_text("", encoding="utf-8")
+        uv = bin_dir / "uv"
+        uv.write_text(FAKE_UV, encoding="utf-8")
+        uv.chmod(0o755)
+        self.reply()
+
+    def reply(
+        self, stdout: str = PREPARE_COMPLETE, stderr: str = "", code: int = 0
+    ) -> None:
+        self.state_path.write_text(
+            json.dumps({"stdout": stdout, "stderr": stderr, "code": code}),
+            encoding="utf-8",
+        )
+
+    def env(self) -> dict[str, str]:
+        return {
+            "RELEASE_TESTING_PREPARE_SCRIPT": str(self.script),
+            "FAKE_PREPARE_STATE": str(self.state_path),
+            "FAKE_PREPARE_CALLS": str(self.calls_path),
+            "FAKE_UV_LOG": str(self.uv_log),
+            "REAL_PYTHON": sys.executable,
+        }
+
+    def install_at(self, path: Path) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(FAKE_PREPARE, encoding="utf-8")
+        return path
+
+    def calls(self) -> list[list[str]]:
+        text = self.calls_path.read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    def uv_calls(self) -> list[list[str]]:
+        text = self.uv_log.read_text(encoding="utf-8")
+        return [
+            [a for a in line.split("\x1f") if a != ""]
+            for line in text.splitlines()
+            if line
+        ]
 
 
 # ---------------------------------------------------------------------------
