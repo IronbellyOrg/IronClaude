@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import keys as keymod
+from . import render, selection, state, tables
 from . import rulings as rulings_mod
-from . import selection, state, tables
 from .live import NO_ITERATION, NOT_ON_BOARD
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
@@ -267,7 +267,7 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
             "reason"
         ] in ("carried-over", "owner-added"):
             plan.escalations.append(
-                f"{key}: move {key} to {inp.iteration} on the board; otherwise the next plan selects it out as `other-iteration`"
+                f"{key}: move {key} to {render.untrusted_title(inp.iteration)} on the board; otherwise the next plan selects it out as `other-iteration`"
             )
     rows += board_rows + iter_rows
 

@@ -22,7 +22,7 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from . import branches, config, rulings, state, tables
+from . import branches, config, render, rulings, state, tables
 from . import gh as ghmod
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
@@ -607,7 +607,7 @@ def record_stub(facts: dict, run_id: str, session_model: str, now: datetime) -> 
         {
             "built_at": state.iso(now),
             "run_id": run_id,
-            "iteration": facts["iteration"]["title"],
+            "iteration": render.untrusted_title(facts["iteration"]["title"]),
             "config_path": facts["config"]["path"],
             "config_sha": facts["config"]["sha256"],
             "models": f"session={session_model}; workers=none started; reviewers=none started",

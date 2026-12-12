@@ -308,7 +308,10 @@ def sections(inp: Inputs, data: dict) -> dict:
             table(["Reason", "Count"], [[k, v] for k, v in sorted(reasons.items())]),
             table(
                 ["Issue", "Reason", "Detail"],
-                [[mark(r["key"]), r["reason"], r["detail"]] for r in out_rows],
+                [
+                    [mark(r["key"]), r["reason"], render.untrusted_title(r["detail"])]
+                    for r in out_rows
+                ],
             ),
         ]
     )
@@ -319,8 +322,12 @@ def sections(inp: Inputs, data: dict) -> dict:
             [
                 mark(r["key"]),
                 "yes" if r["in_out"] == "in" else "no",
-                inp.carry.get(r["key"], {}).get("remaining", "") or "not recorded",
-                inp.carry.get(r["key"], {}).get("why", "") or "not recorded",
+                render.untrusted_title(
+                    inp.carry.get(r["key"], {}).get("remaining", ""), 300
+                )
+                or "not recorded",
+                render.untrusted_title(inp.carry.get(r["key"], {}).get("why", ""), 300)
+                or "not recorded",
             ]
             for r in carried
         ],
@@ -410,7 +417,9 @@ def sections(inp: Inputs, data: dict) -> dict:
 
 def plan_text(inp: Inputs, data: dict, template: str, run_id: str) -> str:
     values = sections(inp, data)
-    values.update({"ITERATION": data["iteration"], "RUN_ID": run_id})
+    values.update(
+        {"ITERATION": render.untrusted_title(data["iteration"]), "RUN_ID": run_id}
+    )
     return finish(inp, fill(template, values))
 
 
@@ -450,7 +459,7 @@ def overview_text(
         template,
         {
             "PERSON": name_of(inp, person),
-            "ITERATION": data["iteration"],
+            "ITERATION": render.untrusted_title(data["iteration"]),
             "RUN_ID": run_id,
             "TABLE": table(
                 ["Feature", "Theme", "Issue", "What", "Size", "Starts"], rows

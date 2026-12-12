@@ -2,6 +2,10 @@
 
 Status: built, reviewed and archived; the pull request is open, held as a draft and NOT merged, not marked ready. Round 5 (the last the hard cap allows) fixed the four threads that were open; both reviewers were asked to look again (see "Pull request review and CI" below). Lint is green on the lint-fix head; CI of the round 5 head is not yet observed.
 
+PR description updated, threads replied. Two functional Codex P2 threads (selection rebuild after drift must read `live/plan-facts.tsv`; `ruling approve` must reject a stale write plan) got the reply "Real; deferred to increment I-2, where an approval first takes effect. Recorded in the PR description." and stay open; the PR description has "Known follow-ups for increment I-2".
+
+Security round 6 (the one extra round the coordinator allowed for the security class): the Codex P1 on iteration names in the approval brief heading and the Augment Medium on Markdown links in `untrusted_title` are fixed together in one push, both threads replied to and resolved. Details under "Round 6" below. After this round there are no more fix rounds.
+
 ## Summary
 
 - Pull request: https://github.com/IronbellyOrg/IronClaude/pull/1326 (fork `IronbellyOrg/IronClaude`, base resolved from the repository config at pull-request time; not merged, a maintainer approves).
@@ -22,6 +26,16 @@ Status: built, reviewed and archived; the pull request is open, held as a draft 
   4. Augment Low, `lib/live.py:85`, external blockers. `planrecord.finish` now recognises `owner/repo#N` in running text and expands it to the full reference (`owner/repo #N (not read in this run)`) instead of `owner/reponumber N`.
 - Checks for round 5: `make sync-dev`, `make verify-sync` clean; ruff 0.15.20 `check` and `format --check` on `src/ tests/` pass; wide suites (`tests/skills tests/commands tests/agents tests/recommend` and the two guard tests): 7159 passed, 5 skipped, 2 xfailed (the known `test_ws_tracked_settings_file_is_not_modified` deselected, it fails the same on the base commit).
 - After the push: each of the four threads was replied to and resolved, and `auggie review` and `@codex review` were posted once. The PR was NOT marked ready and NOT merged. Whatever the reviewers say about the round 5 head is not in this file; read the PR threads.
+- **Round 6 (security class only, one push).** One rule for every name written on GitHub that reaches text the privileged coordinator reads: it goes through `render.untrusted_title`, now also turning `[` and `]` into `(` and `)` so a Markdown link or image cannot form (the second argument sets a longer cap, 300, for closeout notes). The places, each with a test that fails without the fix (`tests/skills/iteration_plan/test_untrusted_names.py`, plus one case in `test_intake.py`; 11 tests fail before, all pass after):
+  1. the approval brief heading (`lib/brief.py`, the Codex P1);
+  2. the plan record heading and every overview heading (`lib/planrecord.py`);
+  3. the detail column of the left-out table and the "remaining" and "why" closeout notes of the carry-over table (`lib/planrecord.py`; the notes come from comments on pull requests);
+  4. the "left alone" lines of the brief and the Pipeline line (`lib/brief.py`: current and wanted field values);
+  5. the "move it to <iteration> on the board" escalation (`lib/writeplan.py`; the data row keeps the real name, because a later increment writes it);
+  6. the "on the board in another iteration" check message (`lib/mapcheck.py`);
+  7. the Iteration line of `record.md` and the iteration shown in the `intake` line (`lib/intake.py`, `iterplan.py`; `facts.json` keeps the real name, which it needs for matching);
+  8. issue and pull request references and the map title (round 5), now also free of links.
+  Not covered, said plainly: text the workers write themselves from issue bodies (card facts, theme names, question and overlap evidence) is not passed through this helper, and the worker input files already fence GitHub text in data blocks; the project title is stored in `facts.json` but never shown. Checks for round 6: ruff 0.15.20 `check` and `format --check` on `src/ tests/` pass, `make verify-sync` clean, wide suites 7170 passed, 5 skipped, 2 xfailed (the known orca test deselected).
 - Deviations: the installed `/sc:pr-submit` protocol under `~/.claude` is older than the repository's (it opens the PR ready and calls `release_decision`, which the checked-out code no longer has), so I followed the repository version (draft hold, `checkpoint_decision`) and converted the PR to a draft before any edit. I did not run the optional impact step, did not dispatch `/sc:troubleshoot` (I applied the validated diagnosis myself), and verified the round 3 findings by reading the code, not with the evidence validator. `~/.claude` was not modified.
 
 ## Test and lint output

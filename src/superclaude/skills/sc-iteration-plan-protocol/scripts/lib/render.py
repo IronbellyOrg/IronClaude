@@ -35,10 +35,15 @@ TITLE_CAP = 100
 _TITLE_DROP = re.compile(r"[`<>\x00-\x1f\x7f]")
 
 
-def untrusted_title(text) -> str:
-    """A title any GitHub writer may have edited: one line, no code fence, tag or control character, at most TITLE_CAP characters."""
-    t = one_line(_TITLE_DROP.sub(" ", str(text if text is not None else "")))
-    return t if len(t) <= TITLE_CAP else t[: TITLE_CAP - 3].rstrip() + "..."
+def untrusted_title(text, cap: int = TITLE_CAP) -> str:
+    """A name any GitHub writer may have edited (an issue or pull request title, an iteration or milestone name, a field value).
+
+    One line, no code fence, tag or control character, no Markdown link or image (square brackets become round ones), at
+    most TITLE_CAP characters. Every owner-facing place that shows such a name uses this one helper.
+    """
+    t = _TITLE_DROP.sub(" ", str(text if text is not None else ""))
+    t = one_line(t.replace("[", "(").replace("]", ")"))
+    return t if len(t) <= cap else t[: cap - 3].rstrip() + "..."
 
 
 def issue_ref(repository: str, number: int, title: str) -> str:

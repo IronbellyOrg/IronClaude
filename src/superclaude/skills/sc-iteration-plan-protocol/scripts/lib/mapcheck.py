@@ -60,7 +60,9 @@ def map_2(inp, data, plan, ov, run):
             out.append(f"{k} is not open")
         board = inp.sel.board.get(k, "")
         if board and board not in (data["iteration"], ending):
-            out.append(f"{k} is on the board in another iteration ({board})")
+            out.append(
+                f"{k} is on the board in another iteration ({render.untrusted_title(board)})"
+            )
     return out
 
 

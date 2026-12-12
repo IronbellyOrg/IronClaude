@@ -12,7 +12,17 @@ import re
 from collections import Counter
 from types import SimpleNamespace
 
-from . import config, live, planrecord, review, state, tables, workers, writeplan
+from . import (
+    config,
+    live,
+    planrecord,
+    render,
+    review,
+    state,
+    tables,
+    workers,
+    writeplan,
+)
 from . import keys as keymod
 
 SKILL_BASE = state.SKILL_BASE
@@ -155,7 +165,7 @@ def pipeline_lines(r: Read) -> list:
         facts = f"kind {card.get('kind', 'unknown')}, size {card.get('size', 'unknown')}, gate {card.get('gate', 'none') or 'none'}, architecture change {card.get('architecture-change', 'none')}"
         if row:
             out.append(
-                f"{r.mark(key)}: {row['desired']}, because {row['reason']} ({facts})"
+                f"{r.mark(key)}: {render.untrusted_title(row['desired'])}, because {row['reason']} ({facts})"
             )
         else:
             out.append(f"{r.mark(key)}: no Pipeline row is planned ({facts})")
@@ -287,7 +297,7 @@ def left_alone_section(r: Read) -> str:
             ]
         else:
             lines.append(
-                f"{who}: the {x['kind']} is already set to {x['observed before']}; the plan wanted {x['desired']}; left alone (blocks Approved: {x['blocks approved']})"
+                f"{who}: the {x['kind']} is already set to {render.untrusted_title(x['observed before'])}; the plan wanted {render.untrusted_title(x['desired'])}; left alone (blocks Approved: {x['blocks approved']})"
             )
     return f"\n{LEFT_ALONE_HEADING}\n\n" + planrecord.bullets(lines) + "\n"
 
@@ -370,7 +380,9 @@ def build(r: Read) -> str:
     code = state.plan_code(r.run)
     values = {
         "FIRST_LINE": first_line(code, r.models),
-        "ITERATION": r.data.get("iteration") or r.facts["iteration"]["title"],
+        "ITERATION": render.untrusted_title(
+            r.data.get("iteration") or r.facts["iteration"]["title"]
+        ),
         "RUN_ID": r.run.id,
         "WHAT_YES_WRITES": what_yes_writes(r),
         "DECISIONS": decisions(r, code),

@@ -610,7 +610,7 @@ def _intake(ctx: Ctx) -> Result:
         return res
     watched = [k for k, r in facts["repositories"].items() if r["watcher_ready"]]
     kv = {
-        "iteration": facts["iteration"]["title"],
+        "iteration": render.untrusted_title(facts["iteration"]["title"]),
         "repositories": len(facts["repositories"]),
         "watcher_ready": ",".join(watched) or "none",
         "approver_rule": ",".join(
