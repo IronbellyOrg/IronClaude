@@ -1,0 +1,325 @@
+"""The call-site inventory (issue 1210, Task 16 of the Stage 1 plan), with the runtime checks off.
+
+It lists every place the two modules and their shared helpers start a process or hand out the Orca
+runner, and ties each to the policy of its caller. It fails on a path that is not in the table (a
+call that bypasses a policy) and on a ``send`` outside the send policy. Then it runs each real
+caller against a recording runner and checks that every argv it sends fits its policy, and does the
+same for every ``orca`` call of ``tests/paid/harness.py``.
+
+Settled here: ``sweep ledger --add`` makes no Orca call (``add_run`` has no runner; the dynamic
+test below runs the command with every starter patched to fail).
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+from click.testing import CliRunner
+
+from superclaude.cli.asks import module as ask_module
+from superclaude.cli.asks import net, relay
+from superclaude.cli.engine.allowlist import check
+from superclaude.cli.sweep import ledger
+from superclaude.cli.sweep import module as sweep_module
+from tests.asks.test_sentinel_pins import harness_orca_argvs
+
+from .callsites import CLI, ROOT, Site, shape_ok, sites_in
+
+RUN = "run_0123456789ab"
+READ, GIT = ask_module.ASK_READ_ORCA, ask_module.ASK_READ_GIT
+CONTROL, SEND = ask_module.ASK_CONTROL, ask_module.ASK_SEND
+RUN_LEDGER = sweep_module.RUN_LEDGER_ORCA
+POLICIES = {
+    "read": READ,
+    "git": GIT,
+    "control": CONTROL,
+    "send": SEND,
+    "ledger": RUN_LEDGER,
+}
+
+FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
+FILES.append(CLI / "engine" / "orca.py")
+
+# (file, function, callee, number of sites): the policy that function's argv must fit
+CALLS = {
+    ("asks/net.py", "list_automations", "runner", 1): "control",
+    ("asks/net.py", "install_net", "runner", 1): "control",
+    ("asks/relay.py", "discover_project_run", "read_runner", 1): "read",
+    ("asks/relay.py", "orca_send", "send_runner", 1): "send",
+    ("asks/relay.py", "origin_repo_name", "subprocess.run", 1): "git",
+    ("sweep/ledger.py", "_fetch_workers", "_call", 1): "ledger",
+    ("sweep/ledger.py", "build_ledger", "_call", 3): "ledger",
+}
+# Starters that run neither an Orca nor a git read: each is named, with the reason it has no policy.
+OTHER = {
+    (
+        "asks/relay.py",
+        "run_sweep",
+        "subprocess.run",
+        1,
+    ),  # ``superclaude sweep run`` as a child
+    (
+        "sweep/ledger.py",
+        "_call",
+        "runner",
+        1,
+    ),  # the dispatcher: its argv comes from its callers
+    (
+        "engine/orca.py",
+        "orca_runner",
+        "subprocess.run",
+        1,
+    ),  # the shared, unchecked runner
+}
+# The runner handed to a caller: the two ``net`` commands get the checked control-plane runner, and
+# ``sweep ledger`` keeps the unchecked one (its policy is checked by the static test only).
+REFS = {
+    ("asks/commands.py", "install_net_command", "ref:control_runner"),
+    ("asks/commands.py", "net_status_command", "ref:control_runner"),
+    ("sweep/ledger.py", "ledger_command", "ref:orca_runner"),
+}
+PAID_REFS = {("harness.py", "__init__"), ("harness.py", "remove_net")}
+
+
+def collect(files, base) -> list[Site]:
+    return [s for f in files for s in sites_in(f, str(f.relative_to(base)))]
+
+
+def problems(sites: list[Site]) -> list[str]:
+    """What is wrong with the inventory of ``sites``: an unlisted path, a misfit argv, a stray send."""
+    found: list[str] = []
+    seen = Counter(
+        (s.path, s.func, s.kind) for s in sites if not s.kind.startswith("ref")
+    )
+    want = Counter({k[:3]: k[3] for k in CALLS}) + Counter({k[:3]: k[3] for k in OTHER})
+    for key in sorted(set(seen) | set(want)):
+        if seen[key] != want[key]:
+            found.append(f"{key}: {seen[key]} sites, the table lists {want[key]}")
+    refs = {(s.path, s.func, s.kind) for s in sites if s.kind.startswith("ref")}
+    if refs != REFS:
+        found.append(f"runner references {sorted(refs)} differ from the table")
+    for s in sites:
+        policy = next(
+            (p for k, p in CALLS.items() if k[:3] == (s.path, s.func, s.kind)), None
+        )
+        for argv in s.variants:
+            if "send" in argv and (s.path, s.func) != ("asks/relay.py", "orca_send"):
+                found.append(f"{s.path}:{s.line} sends outside the send policy")
+            elif policy is not None:
+                words = argv[1:] if policy == "git" else argv
+                if not shape_ok(POLICIES[policy], words):
+                    found.append(
+                        f"{s.path}:{s.line} {s.func} {argv} is outside the {policy} policy"
+                    )
+        if policy is not None and not s.variants:
+            found.append(f"{s.path}:{s.line} has an argv the test cannot read")
+    return found
+
+
+def test_the_inventory_matches_the_code_and_every_argv_fits_its_policy():
+    assert problems(collect(FILES, CLI)) == []
+
+
+def test_a_new_path_or_a_send_outside_its_policy_fails_the_inventory(tmp_path):
+    base = collect(FILES, CLI)
+    rogue = tmp_path / "rogue.py"
+    rogue.write_text(
+        "def discover_project_run():\n"
+        "    read_runner(['worktree', 'rm', '--force'])\n"  # a literal outside the read policy
+        "    return orca_runner(['orchestration', 'run-list', '--json'])\n"  # skips the check
+        "def elsewhere():\n"
+        "    return send_runner(['orchestration', 'send', '--to', 'x'])\n"
+    )
+    shown = sites_in(rogue, "asks/relay.py")  # as if it were part of relay.py
+    out = problems([*base, *shown])
+    assert any(
+        "discover_project_run" in line and "outside the read policy" in line
+        for line in out
+    )
+    assert any("sends outside the send policy" in line for line in out)
+    assert any("elsewhere" in line for line in out)  # a path the table does not list
+    # a raw ``orca_runner`` call in a checked caller skips its check: the table does not list it
+    assert any("'discover_project_run', 'orca_runner'" in line for line in out)
+
+
+def test_the_checked_runners_are_built_over_their_policies_and_the_shared_runner_has_none():
+    import ast
+
+    def built(path):
+        tree = ast.parse((CLI / path).read_text(encoding="utf-8"))
+        return {
+            node.targets[0].id: node.value.args[0].id
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and getattr(node.value.func, "id", "") == "checked_runner"
+        }
+
+    assert built("asks/relay.py") == {
+        "read_runner": "ASK_READ_ORCA",
+        "send_runner": "ASK_SEND",
+    }
+    assert built("asks/commands.py") == {"control_runner": "ASK_CONTROL"}
+    # no check sits inside the shared runner or the ledger code that hands it out
+    for path in ("engine/orca.py", "sweep/ledger.py"):
+        assert "allowlist" not in (CLI / path).read_text(encoding="utf-8"), path
+
+
+# --- the real callers send what their policy says -------------------------------------------------
+
+
+def recorder(replies):
+    seen: list[list[str]] = []
+
+    def runner(argv):
+        seen.append(list(argv))
+        return 0, json.dumps(replies(argv))
+
+    return seen, runner
+
+
+def test_the_project_run_lookup_and_the_origin_read_fit_the_read_policies(monkeypatch):
+    seen, runner = recorder(
+        lambda argv: {
+            "ok": True,
+            "result": {"runs": [{"id": RUN, "objective": "COORD-IronClaude"}]},
+        }
+    )
+    git: list[list[str]] = []
+
+    def fake_git(argv, **kw):
+        git.append(list(argv))
+        return SimpleNamespace(
+            returncode=0, stdout="https://github.com/IronbellyOrg/IronClaude.git\n"
+        )
+
+    monkeypatch.setattr(relay, "orca_runner", runner)
+    monkeypatch.setattr(relay.subprocess, "run", fake_git)
+
+    assert relay.discover_project_run().run_id == RUN
+
+    assert seen == [["orchestration", "run-list", "--json"]] and git == [
+        ["git", "remote", "get-url", "origin"]
+    ]
+    check(READ, seen[0])
+    check(GIT, git[0][1:])
+
+
+def test_the_send_fits_the_send_policy(monkeypatch):
+    seen, runner = recorder(lambda argv: {"ok": True, "result": {"id": "m1"}})
+    monkeypatch.setattr(relay, "orca_runner", runner)
+    body = relay.format_body(
+        {"ask_id": "ask_1", "question": "Which?\nWhy?", "options": [{"label": "A"}]}
+    )
+
+    assert relay.orca_send(RUN, relay.SUBJECT, body) == (True, "m1")
+
+    [argv] = seen
+    check(SEND, argv)
+    assert argv[argv.index("--to") + 1] == f"run:{RUN}"
+    assert argv[argv.index("--body") + 1] == body
+
+
+def test_the_net_calls_fit_the_control_policy():
+    def reply(argv):
+        return {"ok": True, "result": {"automations": []}}
+
+    seen, runner = recorder(reply)
+
+    assert net.install_net(runner, "path:/x/coordinator")["status"] == "created"
+    net.net_status(runner, None, datetime.now(timezone.utc))
+
+    assert [a[1] for a in seen] == ["list", "create", "list"]
+    for argv in seen:
+        check(CONTROL, argv)
+
+
+def test_the_run_ledger_calls_fit_the_run_ledger_policy():
+    def reply(argv):
+        verb = argv[1] if argv[0] == "orchestration" else "worktree"
+        if verb == "run-list":
+            return {"ok": True, "result": {"runs": [{"id": RUN, "objective": "o"}]}}
+        if verb == "worktree":
+            return {
+                "ok": True,
+                "result": {"worktrees": [{"path": "/x", "branch": "b"}]},
+            }
+        if verb == "task-list":
+            return {"ok": True, "result": {"tasks": []}}
+        paged = "--cursor" not in argv
+        page = {"hasMore": True, "nextCursor": "c1"} if paged else {"hasMore": False}
+        return {"ok": True, "result": {"workers": [], "page": page}}
+
+    seen, runner = recorder(reply)
+    try:
+        ledger.build_ledger(runner, None)
+    except (ledger.OrcaFailure, ledger.Implausible):
+        pass  # a thin fake may be refused after the calls of interest; the argv are what count
+    assert ledger._fetch_workers(runner, RUN) == []
+
+    verbs = {(a[0], a[1]) for a in seen}
+    assert {
+        ("orchestration", "run-list"),
+        ("worktree", "list"),
+        ("orchestration", "worker-list"),
+    } <= verbs
+    assert any("--cursor" in a for a in seen)
+    for argv in seen:
+        check(RUN_LEDGER, argv)
+
+
+def test_sweep_ledger_add_makes_no_orca_call(tmp_path, monkeypatch):
+    def fail(*args, **kw):
+        raise AssertionError("an Orca or process call was made")
+
+    monkeypatch.setattr(ledger, "orca_runner", fail)
+    monkeypatch.setattr(ledger.subprocess, "run", fail)
+    monkeypatch.setattr(ledger.subprocess, "Popen", fail)
+    path = tmp_path / "run-ledger.json"
+
+    missing = CliRunner().invoke(
+        ledger.ledger_command, ["--ledger", str(path), "--add", RUN]
+    )
+    bad_id = CliRunner().invoke(
+        ledger.ledger_command, ["--ledger", str(path), "--add", "nope"]
+    )
+
+    assert missing.exit_code == 1 and "no readable ledger" in missing.stderr
+    assert bad_id.exit_code == 2
+
+
+# --- the paid harness -----------------------------------------------------------------------------
+
+
+def test_the_paid_harness_hands_out_the_unchecked_runner_only_where_the_table_says():
+    paid = sorted((ROOT / "tests" / "paid").glob("*.py"))
+    refs = {
+        (s.path, s.func)
+        for s in collect(paid, ROOT / "tests" / "paid")
+        if s.kind.startswith("ref")
+    }
+    assert refs == PAID_REFS
+
+
+def test_every_harness_orca_argv_is_known_and_none_fits_a_checked_ask_policy():
+    argvs = harness_orca_argvs()
+    heads = {a[:2] for a in argvs}
+    for expected in (
+        ("worktree", "create"),
+        ("terminal", "send"),
+        ("automations", "remove"),
+        ("automations", "runs"),
+        ("worktree", "rm"),
+    ):
+        assert expected in heads, expected
+    assert any(a[:2] == ("worktree", "rm") and "--force" in a for a in argvs)
+    # a check inside the shared runner would break the harness: no ask policy admits these argv
+    # (except the one read the harness shares with ``net``), which is why none is placed there
+    for argv in sorted(argvs):
+        admitted = [n for n, p in POLICIES.items() if shape_ok(p, argv)]
+        assert admitted in ([], ["control"]), (argv, admitted)
+        if admitted:
+            assert argv == ("automations", "list", "--json")

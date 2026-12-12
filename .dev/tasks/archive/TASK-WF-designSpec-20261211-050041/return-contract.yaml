@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpec-20261211-050041
+supersedes: TASK-WF-designSpec-20261211-035025
+remediation_route: regenerate
+finding_counts: {"blocking": 5, "label_high": 0, "medium": 3, "note": 2}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["F1", "F2", "F3", "F4", "F5"]
+fix_cycles: 0
+reviewed_plan_sha256: 55e98b1ea232c2bf98bb017d3b9aba78272085c02290a84167fe2406e04a9400
+plan_path: ./TASK-WF-designSpec-20261211-050041.md
+source_path: ./source.md
+source_origin: .dev/reflect/pre-designSpec-20261211035902/regenerate/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1210/.dev/reflect/pre-designSpec-20261211050402/REPORT.md
+unresolved:
+  - "Review verdict FAIL after the second review: 5 open blockers F1 to F5 (no builder of the sweep inputs on the tick path; status after a deadline kill; baseline rerun rule in gate G; Task 9 moved block breaks existing patches; new CliRunner tests write the real ledgers). Repair texts: .dev/reflect/pre-designSpec-20261211050402/adversarial/merged-output.md section (c). /sc:implement refuses this package until the blockers are closed."
+  - "Three rules are pending the owner (retry rule and per-cycle bound at spec lines 211 and 333; size stop at Task 8; a latest file not written counts as degraded, spec line 213); the plan implements the recommended answers."
+  - "SUPERSEDED by TASK-WF-designSpec-20261211-121955: do not run /sc:implement on this package."
+superseded_by: TASK-WF-designSpec-20261211-121955

@@ -1,0 +1,89 @@
+"""The sweep module's policy objects (issue 1210, Task 15 of the Stage 1 plan).
+
+The sweep keeps ``probes.ALLOWED_ORCA`` and ``probes.ALLOWED_GIT`` and their matchers; the module
+only refers to them. ``RUN_LEDGER_ORCA`` is data for the ``sweep ledger`` command and is not part of
+the sweep read policy.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from superclaude.cli.engine.allowlist import ArgvRejected, check
+from superclaude.cli.sweep import ledger, probes
+from superclaude.cli.sweep import module as sweep_module
+
+RUN = "run_0123456789ab"
+CURSOR = "abc.DEF-123"
+
+
+def test_the_sweep_spec_names_the_probes_objects_themselves():
+    assert sweep_module.SPEC.allowlist.orca is probes.ALLOWED_ORCA
+    assert sweep_module.SPEC.allowlist.git is probes.ALLOWED_GIT
+    assert len(probes.ALLOWED_ORCA) == 12  # not widened by this task
+    assert len(probes.ALLOWED_GIT) == 4
+
+
+RUN_LEDGER_ACCEPTED = [
+    ("orchestration", "run-list", "--json"),
+    ("worktree", "list", "--json"),
+    ("orchestration", "task-list", "--run", RUN, "--json"),
+    ("orchestration", "worker-list", "--run", RUN, "--json", "--limit", "50"),
+    (
+        *("orchestration", "worker-list", "--run", RUN, "--json"),
+        *("--limit", "50", "--cursor", CURSOR),
+    ),
+]
+
+
+@pytest.mark.parametrize("argv", RUN_LEDGER_ACCEPTED)
+def test_the_run_ledger_policy_accepts_its_calls(argv):
+    check(sweep_module.RUN_LEDGER_ORCA, argv)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ("orchestration", "run-list", "--json", "--x"),  # an extra token
+        ("--json", "orchestration", "run-list"),  # reordered
+        (
+            "orchestration",
+            "task-list",
+            "--run",
+            "run_XYZ",
+            "--json",
+        ),  # a malformed Run id
+        ("orchestration", "worker-list", "--run", RUN, "--json", "--limit", "0"),
+        (
+            "orchestration",
+            "worker-list",
+            "--run",
+            RUN,
+            "--json",
+            "--limit",
+            "5",
+            "--cursor",
+        ),
+        ("worktree", "list", "--json", "--include-remote"),
+        ("orchestration", "run-current"),  # not a ledger call
+        ("orchestration", "send", "--to", f"run:{RUN}"),
+    ],
+)
+def test_the_run_ledger_policy_refuses_the_rest(argv):
+    with pytest.raises(ArgvRejected):
+        check(sweep_module.RUN_LEDGER_ORCA, argv)
+
+
+def test_run_list_is_not_in_the_sweep_read_policy():
+    # the Run-ledger ``run-list`` is declared apart: the sweep's own check still refuses it
+    with pytest.raises(ValueError):
+        probes.check_orca_argv(("orchestration", "run-list", "--json"))
+    assert ("orchestration", "run-list", "--json") not in probes.ALLOWED_ORCA
+
+
+def test_the_page_size_ledger_sends_fits_the_policy():
+    argv = (
+        *("orchestration", "worker-list", "--run", RUN, "--json"),
+        *("--limit", str(ledger.WORKER_PAGE_LIMIT)),
+    )
+    check(sweep_module.RUN_LEDGER_ORCA, argv)

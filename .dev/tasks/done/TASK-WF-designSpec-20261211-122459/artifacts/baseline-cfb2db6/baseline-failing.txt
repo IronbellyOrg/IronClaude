@@ -1,0 +1,49 @@
+# Baseline failing test ids (Task 1) at HEAD cfb2db6333b4ae05d137c466311ef6362b8e99cf
+# Full run: 17 failed, 35103 passed, 71 skipped, 2 xfailed, 11 errors in 1904.03s; 28 failing ids.
+# Each id was rerun once (single command, all ids together). Result per id: whether it failed the same way again, and the recorded failure form (kind and message of the first run, then of the rerun).
+# Gate G compares a later failure of the same id with the recorded form here.
+
+tests/audit/test_axis_column_populated.py::TestAxisColumnCanonicalVocabulary::test_canonical_set_in_mirror | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_files_byte_identical | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_axis_column_populated.py::TestAxisColumnSourceMirrorParity::test_header_line_number_matches | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationRulePresent::test_annotation_token_in_mirror | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_drift_axis_inactive_when_no_goal_baseline.py::TestDriftAnnotationSourceMirrorParity::test_files_byte_identical | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_dynamic_enumeration_inv_010.py::TestCanonicalFileUntouched::test_mirror_rf_qa_byte_identical_post_fixture | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_five_axes_overlay.py::TestFiveAxesCanonicalAxes::test_all_five_axes_appear_in_mirror | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderOrdering::test_ordering_in_mirror | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_agent_mirror_exists | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_five_axes_overlay.py::TestFiveAxesHeaderPresent::test_axes_header_present_in_mirror | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_five_axes_overlay.py::TestFiveAxesSourceMirrorParity::test_byte_identical_files | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_fail_bullet_present_in_mirror | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_pass_bullet_present_in_mirror | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_nfr_conv_9_zero_trust.py::TestPassFailBulletsByteIdentical::test_source_and_mirror_byte_identical | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_agent_mirror_exists | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_self_audit_inv_019.py::TestSelfAuditHeadingPresent::test_self_audit_heading_at_or_after_line_794_mirror | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_self_audit_inv_019.py::TestSelfAuditMirrorParity::test_source_and_mirror_byte_identical | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_sequencing_PR06_before_PR04.py::TestCanonicalRfQaUntouched::test_mirror_rf_qa_byte_identical_post_fixture | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_block_hash_matches_baseline_mirror | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_severity_floor_unweakened.py::TestCriticalRulesBlockHash::test_byte_diff_block_source_vs_mirror_is_zero | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/audit/test_severity_floor_unweakened.py::TestRule6Verbatim::test_rule_6_present_in_mirror | rerun: failed the same way again | first run: ERROR (no message) | rerun: ERROR (no message)
+tests/audit/test_severity_floor_unweakened.py::TestSeverityFloorSliceHash::test_slice_hash_matches_baseline_mirror | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero | rerun: failed the same way again | first run: FAILED A... | rerun: FAILED A...
+tests/cli/test_verify_sync_hooks.py::test_V2_missing_claude_hook_detected | rerun: failed the same way again | first run: FAILED (no message) | rerun: FAILED (no message)
+tests/cli/test_verify_sync_hooks.py::test_V7_regression_to_master | rerun: failed the same way again | first run: FAILED as... | rerun: FAILED as...
+
+# Failure forms from the rerun (pytest --tb=line, body lines starting with 'E', counts of identical lines)
+     16 E   FileNotFoundError: [Errno 2] No such file or directory: '.claude/agents/rf-qa-qualitative.md'
+      5 E   FileNotFoundError: [Errno 2] No such file or directory: '.claude/agents/rf-qa.md'
+      2 E   AssertionError: missing mirror rf-qa-qualitative.md at .claude/agents/rf-qa-qualitative.md
+      1 E   assert ('DRIFT' in "🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ❌ MISSING in .claude/skills/: ccsession-tag\n  ❌...ase body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claud
+      1 E   FileNotFoundError: [Errno 2] No such file or directory: '.claude/hooks/auggie-flag-clear.sh' -> '.claude/hooks/auggie-flag-clear.sh.pytestbak'
+      1 E   AssertionError: 🔍 Verifying src/superclaude/ ↔ .claude/ sync...
+      1 E   AssertionError: adapter module trips its own ban rule: '' '.venv/bin/python: No module named ruff\n'
+      1 E   AssertionError: Expected TID251 ban-api violation in ruff output; got: ''
+
+# Reading: the missing .claude/agents mirror files (rf-qa.md, rf-qa-qualitative.md) and the tests of hooks, ruff and verify-sync fail at the base commit in this worktree; none touches code Stage 1 changes.
+
+# Gate commands at the base commit (run once each, in this worktree, before any change)
+make lint: rc=0 (All checks passed!)
+make verify-sync: rc=2 | "Drift detected! Run make sync-dev to fix" | the dot-claude mirror folder of this worktree is not synced (for example MISSING in skills: ccsession-tag), the same cause as the agents-file not-found failures above. Later gates compare verify-sync with this recorded failure; a task must not add drift. The gate does not run make sync-dev: it writes the gitignored mirror folder, which no task of Stage 1 asks for.

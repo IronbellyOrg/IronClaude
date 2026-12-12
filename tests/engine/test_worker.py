@@ -1,0 +1,533 @@
+"""The tick controller and the process-group worker (issue 1210, Task 13 of the Stage 1 plan).
+
+The kill-point tests run the real worker as a child process with the fake modules of
+``fake_modules.py`` and end it at a chosen point; the status tests run ``run_attempt`` in process.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import signal
+import stat
+import subprocess
+import sys
+import textwrap
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from superclaude.cli.engine import schedule, state, worker
+from superclaude.cli.engine.clock import iso_utc
+from superclaude.cli.observe import sweepfile
+
+from . import fake_modules
+from .fake_modules import spec_for
+
+HERE = Path(__file__).resolve().parent
+ENV = {
+    **os.environ,
+    "PYTHONPATH": os.pathsep.join([str(HERE), os.environ.get("PYTHONPATH", "")]),
+}
+TERM, GRACE = 1.0, 0.5  # shortened controller constants
+LONG_AGO = "2026-01-01T00:00:00Z"
+OLD_STAMP = "2026-01-01T00:05:00Z"
+
+
+@pytest.fixture
+def where(tmp_path):
+    root = tmp_path / "checkout"
+    root.mkdir()
+    home = tmp_path / "xdg"
+    home.mkdir()
+    key = state.root_key(root)
+    path = state.module_state_path(key, "fake", home)
+    return type("W", (), {"root": root, "home": home, "key": key, "path": path})()
+
+
+def old_success(**changes) -> state.ModuleState:
+    base = state.ModuleState(
+        module_id="fake",
+        root_key="k" * 64,
+        attempt_id="old",
+        started_at=LONG_AGO,
+        cycle_started_at=LONG_AGO,
+        status="success",
+        finished_at=OLD_STAMP,
+        last_success_at=OLD_STAMP,
+        last_complete_scan_at=OLD_STAMP,
+    )
+    import dataclasses
+
+    return dataclasses.replace(base, **changes)
+
+
+def put(where, record: state.ModuleState) -> None:
+    state.write_module_state(where.path, record)
+
+
+def read(where) -> state.ModuleState | None:
+    return state.read_module_state(where.path)[0]
+
+
+def tick(where, behavior="ok", *, spec=None, **kw):
+    return worker.run_tick(
+        where.root,
+        specs=[spec or spec_for(behavior)],
+        refs=[f"fake_modules:S_{behavior}"],
+        state_home=where.home,
+        env=ENV,
+        **kw,
+    )
+
+
+def run_worker(where, behavior, *, deadline_s=30.0, retry=False, script=None):
+    argv = [sys.executable, *([str(script)] if script else ["-m", worker.WORKER_ENTRY])]
+    argv += ["--root", str(where.root), "--deadline-s", str(deadline_s)]
+    argv += ["--state-home", str(where.home), "--spec", f"fake_modules:S_{behavior}"]
+    argv += ["--due", f"fake:{int(retry)}"]
+    return subprocess.run(argv, env=ENV, capture_output=True, timeout=60)
+
+
+def plan(where, behavior="ok"):
+    return worker.plan_tick(
+        [spec_for(behavior)], where.key, where.home, datetime.now(timezone.utc)
+    )
+
+
+def alive(pid: int) -> bool:
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except OSError:
+        return False
+    return (
+        fields[0] != "Z"
+    )  # a zombie holds no descriptors: it is gone for our purposes
+
+
+def wait_for(path: Path, seconds: float = 20.0) -> str:
+    stop = time.monotonic() + seconds
+    while time.monotonic() < stop:
+        if path.exists() and path.read_text():
+            return path.read_text()
+        time.sleep(0.02)
+    raise AssertionError(f"{path} did not appear")
+
+
+# --- the worker command line ---------------------------------------------------------------------------
+
+
+def test_the_worker_is_started_as_python_dash_m_with_the_module_name():
+    argv = worker.worker_argv(
+        Path("/r"),
+        [("sweep", False), ("other", True)],
+        deadline_s=245.0,
+        state_home="/s",
+        refs=["a:b"],
+    )
+
+    assert argv == [
+        sys.executable,
+        "-m",
+        "superclaude.cli.engine.worker",
+        "--root",
+        "/r",
+        "--deadline-s",
+        "245.0",
+        "--state-home",
+        "/s",
+        "--spec",
+        "a:b",
+        "--due",
+        "sweep:0",
+        "--due",
+        "other:1",
+    ]
+
+
+def test_the_worker_adds_no_click_command():
+    tree = ast.parse(Path(worker.__file__).read_text(encoding="utf-8"))
+    imported = {
+        a.name.split(".")[0]
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Import)
+        for a in n.names
+    } | {
+        n.module.split(".")[0]
+        for n in ast.walk(tree)
+        if isinstance(n, ast.ImportFrom) and n.module
+    }
+    assert "click" not in imported
+
+
+def test_the_default_constants_are_240_and_5_seconds():
+    assert (worker.TERM_AFTER_S, worker.KILL_GRACE_S) == (240.0, 5.0)
+
+
+# --- a normal tick ----------------------------------------------------------------------------------------
+
+
+def test_a_due_module_runs_in_a_worker_and_leaves_a_private_success_record(where):
+    result = tick(where)
+
+    assert result.status == "ran" and result.worker_exit == 0
+    assert [m["status"] for m in result.modules] == ["success"]
+    assert read(where).last_complete_scan_at is not None
+    assert stat.S_IMODE(where.path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(where.path.parent.stat().st_mode) == 0o700
+
+
+def test_nothing_due_starts_no_worker(where, monkeypatch):
+    now = datetime.now(timezone.utc)
+    put(where, old_success(started_at=iso_utc(now), cycle_started_at=iso_utc(now)))
+
+    def forbidden(*a, **k):
+        raise AssertionError("a worker was started")
+
+    monkeypatch.setattr(worker.subprocess, "Popen", forbidden)
+
+    assert tick(where).status == "nothing_due"
+
+
+# --- kill points (design 6.4) -------------------------------------------------------------------------------
+
+KILLER = textwrap.dedent(
+    """
+    import os, signal, sys
+    from superclaude.cli.engine import state, worker
+
+    n, when = int(sys.argv[1]), sys.argv[2]
+    calls = {"n": 0}
+    real = state.write_atomic
+
+    def patched(path, data):
+        calls["n"] += 1
+        if calls["n"] == n and when == "before":
+            os.kill(os.getpid(), signal.SIGKILL)
+        real(path, data)
+        if calls["n"] == n and when == "after":
+            os.kill(os.getpid(), signal.SIGKILL)
+
+    state.write_atomic = patched
+    sys.exit(worker.main(sys.argv[3:]))
+    """
+)
+
+
+def killer(tmp_path, n, when) -> Path:
+    path = tmp_path / f"killer_{n}_{when}.py"
+    path.write_text(KILLER)
+    return path
+
+
+def run_killed(where, tmp_path, n, when, retry=False):
+    script = killer(tmp_path, n, when)
+    argv = [sys.executable, str(script), str(n), when]
+    argv += [
+        "--root",
+        str(where.root),
+        "--deadline-s",
+        "30",
+        "--state-home",
+        str(where.home),
+    ]
+    argv += ["--spec", "fake_modules:S_ok", "--due", f"fake:{int(retry)}"]
+    return subprocess.run(argv, env=ENV, capture_output=True, timeout=60)
+
+
+def test_a_kill_before_the_state_replacement_leaves_the_old_record_whole(
+    where, tmp_path
+):
+    old = old_success(failure_count=2)
+    put(where, old)
+
+    done = run_killed(where, tmp_path, 2, "before")  # the 2nd write is the final commit
+
+    assert done.returncode == -signal.SIGKILL
+    kept = read(where)
+    assert kept is not None and kept.status == "running"  # whole: it reads back
+    assert kept.last_success_at == old.last_success_at
+    assert kept.last_complete_scan_at == old.last_complete_scan_at
+    assert kept.failure_count == 2  # the running record copies it unchanged
+    assert kept.last_attempt_was_retry is False
+    assert kept.cycle_started_at != old.cycle_started_at  # a non-retry starts a cycle
+    assert not [p for p in where.path.parent.iterdir() if ".tmp" in p.name]
+    # the next tick marks it interrupted, keeping the stamps and adding 1
+    due = plan(where)
+    after = read(where)
+    assert after.status == "interrupted" and after.failure_count == 3
+    assert after.last_success_at == old.last_success_at
+    assert after.last_complete_scan_at == old.last_complete_scan_at
+    assert [(s.name, retry) for s, retry in due] == [("fake", True)]
+
+
+def test_a_kill_after_the_state_replacement_leaves_the_new_record_whole(
+    where, tmp_path
+):
+    put(where, old_success(failure_count=2))
+
+    run_killed(where, tmp_path, 2, "after")
+
+    kept = read(where)
+    assert kept.status == "success" and kept.failure_count == 0
+    assert kept.last_success_at != OLD_STAMP  # the new stamps are in
+    assert plan(where) == []  # a fresh success is not due
+
+
+def test_a_retry_attempt_copies_its_cycle_start_into_the_running_record(
+    where, tmp_path
+):
+    put(where, old_success(status="failed", cycle_started_at="2026-12-11T12:00:00Z"))
+
+    run_killed(where, tmp_path, 2, "before", retry=True)
+
+    kept = read(where)
+    assert kept.last_attempt_was_retry is True
+    assert kept.cycle_started_at == "2026-12-11T12:00:00Z"
+
+
+def test_a_kill_during_a_latest_json_rewrite_gives_unavailable_data_and_no_new_stamps(
+    where,
+):
+    old = old_success()
+    put(where, old)
+
+    result = tick(where, "torn_latest", term_after_s=1.5, kill_grace_s=GRACE)
+
+    assert result.status == "ran" and result.modules[0]["status"] == "running"
+    kept = read(where)
+    assert kept.status == "running"
+    assert kept.last_success_at == old.last_success_at  # never a new success timestamp
+    assert kept.last_complete_scan_at == old.last_complete_scan_at
+    torn = (where.root / ".dev" / "sweeps" / "latest.json").read_bytes()
+    assert sweepfile.parse_sweep(torn).state == sweepfile.UNAVAILABLE
+    plan(where, "torn_latest")
+    assert read(where).status == "interrupted"
+    assert read(where).last_complete_scan_at == old.last_complete_scan_at
+
+
+def test_a_kill_before_the_final_state_commit_is_interrupted_on_the_next_tick(where):
+    result = tick(where, "hang", term_after_s=TERM, kill_grace_s=GRACE)
+
+    assert result.status == "ran" and result.modules[0]["status"] == "running"
+    assert read(where).status == "running"
+    assert not [p for p in where.path.parent.iterdir() if ".tmp" in p.name]
+    plan(where, "hang")
+    assert read(where).status == "interrupted"
+
+
+def test_a_module_that_ignores_its_deadline_is_ended_by_the_group_kill(where):
+    slow = spec_for("hang", timeout_s=0.3)  # the module sleeps far past it
+
+    began = time.monotonic()
+    result = tick(where, "hang", spec=slow, term_after_s=TERM, kill_grace_s=GRACE)
+
+    assert time.monotonic() - began < TERM + GRACE + 5
+    assert result.modules[0]["status"] == "running"
+    worker_pid = int((where.path.parent / "pid").read_text())
+    assert not alive(worker_pid)  # the whole group is gone
+    worker.plan_tick([slow], where.key, where.home, datetime.now(timezone.utc))
+    assert read(where).status == "interrupted"
+
+
+def test_the_worker_ends_itself_at_its_own_deadline(where):
+    began = time.monotonic()
+
+    done = run_worker(where, "hang", deadline_s=1.5)
+
+    assert done.returncode == 124
+    assert time.monotonic() - began < 15
+    assert read(where).status == "running"  # it wrote nothing at the end
+
+
+def test_a_killed_controller_leaves_a_worker_that_holds_the_lock_and_ends_in_the_grace(
+    where,
+):
+    code = textwrap.dedent(
+        f"""
+        import fake_modules
+        from superclaude.cli.engine import worker
+        worker.run_tick(
+            {str(where.root)!r}, specs=[fake_modules.S_hang],
+            refs=["fake_modules:S_hang"], state_home={str(where.home)!r},
+            term_after_s=2.0, kill_grace_s=1.0,
+        )
+        """
+    )
+    controller = subprocess.Popen([sys.executable, "-c", code], env=ENV)
+    try:
+        worker_pid = int(wait_for(where.path.parent / "pid"))
+        os.kill(controller.pid, signal.SIGKILL)
+        controller.wait()
+
+        assert alive(worker_pid)  # the worker is its own group, so it lives
+        with pytest.raises(schedule.TickBusy):  # the lock descriptor is inherited
+            with schedule.tick_lock(where.key, where.home):
+                pass
+        stop = time.monotonic() + 3.0 + 4.0  # its deadline is term + grace = 3 s
+        while alive(worker_pid) and time.monotonic() < stop:
+            time.sleep(0.05)
+        assert not alive(worker_pid)
+        with schedule.tick_lock(where.key, where.home):  # the lock is free again
+            pass
+    finally:
+        controller.kill()
+        if (where.path.parent / "pid").exists():
+            try:
+                os.kill(int((where.path.parent / "pid").read_text()), signal.SIGKILL)
+            except (OSError, ValueError):
+                pass
+
+
+def test_two_ticks_at_once_admit_one_and_the_loser_reads_nothing(where, monkeypatch):
+    reads: list[int] = []
+    real = worker.read_module_state
+
+    def spy(path):
+        reads.append(threading.get_ident())
+        return real(path)
+
+    monkeypatch.setattr(worker, "read_module_state", spy)
+    results = {}
+
+    def winner():
+        results["a"] = tick(where, "sleepy")
+        results["a_thread"] = threading.get_ident()
+
+    first = threading.Thread(target=winner)
+    first.start()
+    wait_for(where.path.parent / "pid")  # the winner's worker is running
+    loser_ident = threading.get_ident()
+    loser = tick(where, "sleepy")
+    first.join(30)
+
+    assert loser.status == "skipped_overlap" and loser.modules == ()
+    assert results["a"].status == "ran"
+    assert loser_ident not in reads  # zero reads by the loser
+
+
+# --- status mapping and the failure count --------------------------------------------------------------------
+
+
+def attempt(where, behavior, *, spec=None, cap=60.0, retry=False):
+    spec = spec or spec_for(behavior)
+    return worker.run_attempt(
+        spec,
+        getattr(fake_modules, f"M_{behavior}"),
+        key=where.key,
+        root=where.root,
+        state_home=where.home,
+        retry=retry,
+        deadline_cap=time.monotonic() + cap,
+    )
+
+
+def test_ok_false_gives_failed_with_the_modules_token(where):
+    final = attempt(where, "not_ok")
+
+    assert (final.status, final.reason_code) == ("failed", "bad_input")
+    assert (final.last_success_at, final.last_complete_scan_at) == (None, None)
+
+
+def test_an_exception_gives_failed_and_none_of_its_text(where):
+    final = attempt(where, "raises")
+
+    assert (final.status, final.reason_code) == ("failed", "exception")
+    assert "secret" not in json.dumps(state.dataclasses.asdict(final))
+
+
+def test_an_exception_past_the_deadline_gives_failed_deadline_exceeded(where):
+    final = attempt(where, "slow_raise", spec=fake_modules.S_slow_raise)
+
+    assert (final.status, final.reason_code) == ("failed", "deadline_exceeded")
+
+
+def test_a_reason_gives_degraded_and_the_reason_is_the_code(where):
+    final = attempt(where, "degraded")
+
+    assert (final.status, final.reason_code) == ("degraded", "coverage_incomplete")
+    assert final.last_complete_scan_at is None
+
+
+def test_a_reason_that_is_raw_text_never_reaches_the_reason_code(where):
+    final = attempt(where, "raw_reason")
+
+    assert (final.status, final.reason_code) == ("degraded", "degraded")
+
+
+def test_only_success_moves_the_two_stamps(where):
+    first = attempt(where, "ok")
+    assert first.status == "success"
+    assert first.last_success_at == first.last_complete_scan_at == first.finished_at
+
+    for behavior in ("degraded", "not_ok", "raises"):
+        later = attempt(where, behavior)
+        assert later.status in ("degraded", "failed")
+        assert later.last_success_at == first.last_success_at
+        assert later.last_complete_scan_at == first.last_complete_scan_at
+
+
+def test_the_failure_count_follows_the_n1_rule(where):
+    class Scripted:
+        def __init__(self, outcome: str) -> None:
+            self.outcome, self.seen = outcome, None
+
+        def gather(self, ctx):
+            self.seen = read(where)  # the running record of this very attempt
+            if self.outcome == "failed":
+                raise RuntimeError("x")
+
+        def ingest(self, raw, ctx):
+            return raw
+
+        def process(self, rows, ctx):
+            return rows
+
+        def output(self, result, ctx):
+            reason = "x_reason" if self.outcome == "degraded" else None
+            return fake_modules.ModuleOutput(True, None, reason, 0)
+
+    counts = []
+    for outcome in ("failed", "degraded", "success", "failed"):
+        before = read(where).failure_count if read(where) else 0
+        module = Scripted(outcome)
+        final = worker.run_attempt(
+            spec_for("ok"), module, key=where.key, root=where.root,
+            state_home=where.home, retry=False, deadline_cap=time.monotonic() + 60,
+        )  # fmt: skip
+        assert module.seen.status == "running"
+        assert module.seen.failure_count == before  # unchanged in the running record
+        counts.append(final.failure_count)
+
+    assert counts == [1, 2, 0, 1]  # previous + 1 on failed and degraded, 0 on success
+    leftover = state.start_attempt(
+        read(where), module_id="fake", key=where.key, attempt_id="z",
+        started_at="2026-12-11T12:00:00Z", retry=False,
+    )  # fmt: skip
+    interrupted = state.interrupt_leftover(leftover, datetime.now(timezone.utc))
+    assert interrupted.failure_count == 2  # previous + 1 on interrupted
+
+
+def test_external_calls_get_a_timeout_no_larger_than_the_time_left(where):
+    attempt(where, "caps", spec=spec_for("caps", timeout_s=5.0))
+    seen = json.loads((where.path.parent / "caps.json").read_text())
+
+    assert 0 < seen["granted"] <= 5.0 and seen["granted"] <= seen["wanted"]
+    assert seen["granted"] <= seen["remaining"] + 0.05
+
+    attempt(
+        where, "caps", spec=spec_for("caps", timeout_s=5.0), cap=0.5
+    )  # the worker cap
+    assert json.loads((where.path.parent / "caps.json").read_text())["granted"] <= 0.5
+
+
+def test_a_module_that_prints_leaves_the_worker_stdout_empty(where):
+    done = run_worker(where, "prints")
+
+    assert done.returncode == 0
+    assert done.stdout == b""
+    assert read(where).status == "success"

@@ -26,6 +26,9 @@ from typing import BinaryIO
 
 import yaml
 
+# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import parse_time
+
 from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
@@ -143,10 +146,6 @@ _PLACEHOLDERS = {
 }
 _MIB = 1024 * 1024
 _NO_BINDING = "No Run is bound to this terminal."  # captured no-binding sentence
-# The two accepted time forms (DESIGN 7.2): SQLite, or ISO 8601 with seconds.
-_TIME_RE = re.compile(
-    r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|z|[+-]\d{2}:\d{2})?"
-)
 
 
 class GitCallFailed(Exception):
@@ -489,33 +488,6 @@ def bind_run(budget: Budget) -> str:
 
 
 # --- Parsing helpers --------------------------------------------------------------------
-
-
-def parse_time(value: object) -> datetime | None:
-    """Aware UTC ``datetime`` from the two accepted forms (DESIGN 7.2); never raises.
-
-    Accepted: SQLite ``YYYY-MM-DD HH:MM:SS`` (no zone, read as UTC) and ISO 8601 with
-    ``Z`` or an offset. Anything else, including a non-string, is None.
-    """
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if _TIME_RE.fullmatch(text) is None:  # date-only, no seconds or basic format
-        return None
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        if "T" in text:  # a naive ISO form is neither accepted form
-            return None
-        return parsed.replace(tzinfo=timezone.utc)
-    try:
-        return parsed.astimezone(timezone.utc)
-    except (OverflowError, ValueError):
-        return None
 
 
 def _get(obj: object, *path: str) -> object | None:

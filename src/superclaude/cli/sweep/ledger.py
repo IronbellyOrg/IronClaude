@@ -12,15 +12,29 @@ import contextlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import time
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import click
+
+# Moved to the engine, same objects; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import iso_utc, utc_now
+from superclaude.cli.engine.orca import (
+    ORCA_TIMEOUT_SECONDS,
+    orca_binary_path,  # noqa: F401  (a re-export)
+    orca_runner,
+)
+
+# Moved to the engine, same objects; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.state import (
+    LOCK_TIMEOUT_SECONDS,
+    LockTimeout,
+    write_atomic,
+)
+from superclaude.cli.engine.state import locked as _locked
 
 from .probes import RUN_ID_RE, parse_time
 
@@ -45,11 +59,6 @@ _STALE_STATUSES = frozenset({"ready", "blocked"})
 # Task timestamp: a real ``orca orchestration task-list --run <id> --json`` row has the keys
 # id, run_id, status, created_at, completed_at, dispatch_id, ... and no ``updated_at``, so
 # the stale test below uses the Task's own ``created_at`` (SQLite form).
-
-
-def iso_utc(value: datetime) -> str:
-    """``YYYY-MM-DDTHH:MM:SSZ`` for an aware datetime."""
-    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _as_dt(value: object) -> datetime | None:
@@ -173,7 +182,6 @@ def compute_counts(entries: list[dict]) -> dict:
 
 # --- Orca reader and implausible-result guards ------------------------------------------
 
-ORCA_TIMEOUT_SECONDS = 30
 WORKER_PAGE_LIMIT = 100
 MAX_WORKER_PAGES = 50
 _ORCA_HINT = "orca not found or Orca app not running"
@@ -188,41 +196,6 @@ class OrcaFailure(Exception):
 
 class Implausible(Exception):
     """The result looks like a broken read; the message starts ``implausible:``."""
-
-
-def orca_binary_path() -> str | None:
-    """Absolute path of the Orca CLI, resolved the way the sweep does, or None.
-
-    ``ORCA_CLI_COMMAND`` when set (that one only), else ``orca-ide`` (the sweep's default,
-    ``probes.orca_binary``), else ``orca``. Probes is not imported for this: ledger.py may take
-    only ``RUN_ID_RE`` and ``parse_time`` from it.
-    """
-    configured = os.environ.get("ORCA_CLI_COMMAND")
-    for name in (configured,) if configured else ("orca-ide", "orca"):
-        found = shutil.which(name)
-        if found:
-            return found
-    return None
-
-
-def orca_runner(args: list[str]) -> tuple[int, str]:
-    """Run the Orca CLI with a fixed argv, no shell and a 30 s timeout.
-
-    The executable comes from ``orca_binary_path`` (an absolute path only). ``find_orca`` of
-    ``cli/issue_watch/launch.py`` is not reused: it needs that package's Runner object and
-    an extra ``orca skills list --json`` probe.
-    """
-    binary = orca_binary_path()
-    if binary is None:
-        raise FileNotFoundError("orca")
-    proc = subprocess.run(
-        [binary, *args],
-        capture_output=True,
-        text=True,
-        timeout=ORCA_TIMEOUT_SECONDS,
-        check=False,
-    )
-    return proc.returncode, proc.stdout
 
 
 def _call(runner: Runner, args: list[str]) -> dict:
@@ -301,10 +274,6 @@ def _recent_non_legacy(runs: list, generated: datetime) -> bool:
             if stamp is not None and stamp >= cutoff:
                 return True
     return False
-
-
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def build_ledger(
@@ -388,11 +357,6 @@ def build_ledger(
 LEDGER_ENV = "SUPERCLAUDE_RUN_LEDGER"
 LEDGER_NAME = "run-ledger.json"
 LOCK_NAME = "run-ledger.lock"
-LOCK_TIMEOUT_SECONDS = 10
-
-
-class LockTimeout(Exception):
-    """The ledger lock was not free within the timeout."""
 
 
 class LedgerUnavailable(Exception):
@@ -440,47 +404,11 @@ def locked(
     """Exclusive ``flock`` on the sidecar ``run-ledger.lock``; ``LockTimeout`` after ``timeout`` s.
 
     ``lock_name`` picks another sidecar in the same folder: the ask ledger of issue 980 takes
-    its own lock (``asks.lock``) and so never waits on this ledger's.
+    its own lock (``asks.lock``) and so never waits on this ledger's. A thin wrapper over
+    ``engine.state.locked`` that keeps this ledger's own lock name as the default.
     """
-    # Imported here, not at module level: ``main`` imports this module for every command, so a
-    # platform without fcntl must still import the CLI.
-    import fcntl  # shortcut: fcntl is Linux and macOS only, add msvcrt locking if Windows is ever needed
-
-    lock_file = Path(path).parent / lock_name
-    lock_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(lock_file, "a") as handle:
-        deadline = time.monotonic() + timeout
-        while True:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    raise LockTimeout(
-                        f"lock {lock_file} not free within {timeout} s"
-                    ) from None
-                time.sleep(0.05)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
-
-
-def write_atomic(path: Path, data: dict) -> None:
-    """Temp file in the same folder, ``fsync``, ``os.replace``; the temp file never survives a failure."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
-    try:
-        with open(tmp, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=1)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    with _locked(path, lock_name=lock_name, timeout=timeout):
+        yield
 
 
 def merge_hook_entries(

@@ -1,0 +1,357 @@
+"""The tick controller and the process-group worker (issue 1210, Stage 1).
+
+``run_tick`` is the controller. It takes the tick lock, reads each tick module's state, marks a
+leftover ``running`` as ``interrupted``, picks the due modules and, only when one is due, starts the
+worker as a child in its own process group with the lock descriptor passed through ``pass_fds``. At
+``TERM_AFTER_S`` it terminates the group, waits ``KILL_GRACE_S``, kills survivors, and keeps the lock
+until the group is gone. A tick that finds the lock held returns ``skipped_overlap`` and reads
+nothing.
+
+The worker (``main``, run as ``python -m superclaude.cli.engine.worker``) runs every due module in
+process through gather, ingest, process and output. It writes ``state.json`` with status ``running``
+before module work and the final status after output, enforces its own monotonic deadline so a
+killed controller cannot leave it unbounded, and forwards no module stdout. A kill writes nothing:
+``running`` stays and the next tick records ``interrupted``. Nothing here starts a tick by itself.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import importlib
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from .clock import iso_utc, parse_time, utc_now
+from .contract import ModuleContext, ModuleOutput, ModuleSpec
+from .schedule import TickBusy, is_due, tick_lock
+from .state import (
+    ModuleState,
+    finish_attempt,
+    interrupt_leftover,
+    module_state_path,
+    read_module_state,
+    root_key,
+    start_attempt,
+    write_module_state,
+)
+
+TERM_AFTER_S = (
+    240.0  # the controller terminates the group at this age (tests shorten it)
+)
+KILL_GRACE_S = (
+    5.0  # then waits this long before it kills what is left (tests shorten it)
+)
+WORKER_ENTRY = "superclaude.cli.engine.worker"
+_TOKEN_OK = "abcdefghijklmnopqrstuvwxyz0123456789_"
+
+
+@dataclass(frozen=True)
+class TickResult:
+    """What a tick did: ``status`` is ``skipped_overlap``, ``nothing_due`` or ``ran``."""
+
+    status: str
+    modules: tuple[dict[str, Any], ...] = ()
+    worker_exit: int | None = None
+
+
+def load_object(ref: str) -> Any:
+    """``"package.module:attr"`` to the object; the attribute defaults to ``MODULE``."""
+    module_name, _, attr = ref.partition(":")
+    return getattr(importlib.import_module(module_name), attr or "MODULE")
+
+
+def _token(value: object, default: str) -> str:
+    """A module's reason as a bounded token; anything else (raw text) becomes ``default``."""
+    if (
+        isinstance(value, str)
+        and 0 < len(value) <= 64
+        and value[0].isalpha()
+        and all(c in _TOKEN_OK for c in value)
+    ):
+        return value
+    return default
+
+
+def run_stages(module: Any, ctx: ModuleContext) -> ModuleOutput:
+    """Gather, ingest, process, output in order."""
+    raw = module.gather(ctx)
+    return module.output(module.process(module.ingest(raw, ctx), ctx), ctx)
+
+
+# --- the worker ---------------------------------------------------------------------------------------
+
+
+def run_attempt(
+    spec: ModuleSpec,
+    module: Any,
+    *,
+    key: str,
+    root: Path,
+    state_home: str | os.PathLike | None,
+    retry: bool,
+    deadline_cap: float,
+    clock: Callable[[], datetime] = utc_now,
+    monotonic: Callable[[], float] = time.monotonic,
+) -> ModuleState:
+    """One attempt of one module; returns the final record it wrote.
+
+    ``running`` is written before module work. ``ok`` false, an exception, or an exception past the
+    module's deadline gives ``failed``; ``ok`` true with a ``reason`` gives ``degraded`` (the reason
+    is the ``reason_code``); otherwise ``success``. A module's stdout is discarded and its text never
+    reaches ``reason_code``. An error that is not an ``Exception`` (a kill, ``SystemExit``) writes
+    nothing, so ``running`` stays.
+    """
+    path = module_state_path(key, spec.name, state_home)
+    previous, _ = read_module_state(path)
+    started = clock()
+    running = start_attempt(
+        previous,
+        module_id=spec.name,
+        key=key,
+        attempt_id=uuid.uuid4().hex,
+        started_at=iso_utc(started),
+        retry=retry,
+    )
+    write_module_state(path, running)
+    deadline = min(monotonic() + spec.timeout_s, deadline_cap)
+    ctx = ModuleContext(
+        now=started, deadline=deadline, root=root, state_dir=path.parent, params={}
+    )
+    status: str
+    reason: str | None
+    try:
+        with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink):
+            out = run_stages(module, ctx)
+        if not out.ok:
+            status, reason = "failed", _token(out.reason, "not_ok")
+        elif out.reason is not None:
+            status, reason = "degraded", _token(out.reason, "degraded")
+        else:
+            status, reason = "success", None
+    except Exception:
+        status = "failed"
+        reason = "deadline_exceeded" if monotonic() > deadline else "exception"
+    final = finish_attempt(running, status, reason, clock())
+    write_module_state(path, final)
+    return final
+
+
+def main(argv: list[str] | None = None) -> int:
+    """The worker entry: run every due module named on the command line."""
+    parser = argparse.ArgumentParser(prog=WORKER_ENTRY)
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--deadline-s", type=float, required=True)
+    parser.add_argument("--state-home", default=None)
+    parser.add_argument("--spec", action="append", default=None)
+    parser.add_argument("--due", action="append", required=True)  # NAME:RETRY (0 or 1)
+    args = parser.parse_args(argv)
+
+    cap = time.monotonic() + args.deadline_s
+    # Its own deadline: a killed controller cannot leave this process unbounded.
+    watchdog = threading.Timer(args.deadline_s, os._exit, args=(124,))
+    watchdog.daemon = True
+    watchdog.start()
+
+    from . import registry
+
+    specs = {
+        s.name: s for s in (load_object(r) for r in (args.spec or registry.MODULES))
+    }
+    root = Path(args.root)
+    key = root_key(root)
+    for item in args.due:
+        name, _, flag = item.partition(":")
+        spec = specs[name]
+        run_attempt(
+            spec,
+            load_object(spec.module),
+            key=key,
+            root=root,
+            state_home=args.state_home,
+            retry=flag == "1",
+            deadline_cap=cap,
+        )
+    return 0
+
+
+# --- the controller -----------------------------------------------------------------------------------
+
+
+def _group_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(pgid, sig)
+
+
+def end_group(proc: subprocess.Popen, term_after_s: float, grace_s: float) -> None:
+    """Wait for the worker; at ``term_after_s`` terminate its group, then kill what is left.
+
+    Returns only when no process of the group is left, so the caller can keep the lock until then.
+    """
+    pgid = proc.pid
+    try:
+        proc.wait(timeout=term_after_s)
+    except subprocess.TimeoutExpired:
+        _signal_group(pgid, signal.SIGTERM)
+        try:
+            proc.wait(timeout=grace_s)
+        except subprocess.TimeoutExpired:
+            _signal_group(pgid, signal.SIGKILL)
+            proc.wait()
+    stop = time.monotonic() + grace_s
+    while _group_alive(pgid) and time.monotonic() < stop:
+        time.sleep(0.02)
+    if _group_alive(pgid):
+        _signal_group(pgid, signal.SIGKILL)
+        stop = time.monotonic() + grace_s
+        while _group_alive(pgid) and time.monotonic() < stop:
+            time.sleep(0.02)
+
+
+def worker_argv(
+    root: Path,
+    due: list[tuple[str, bool]],
+    *,
+    deadline_s: float,
+    state_home: str | os.PathLike | None = None,
+    refs: list[str] | None = None,
+) -> list[str]:
+    """The command line of the worker: ``python -m superclaude.cli.engine.worker ...``."""
+    argv = [sys.executable, "-m", WORKER_ENTRY, "--root", str(root)]
+    argv += ["--deadline-s", str(deadline_s)]
+    if state_home is not None:
+        argv += ["--state-home", str(state_home)]
+    for ref in refs or []:
+        argv += ["--spec", ref]
+    for name, retry in due:
+        argv += ["--due", f"{name}:{int(retry)}"]
+    return argv
+
+
+def _summary(spec: ModuleSpec, path: Path) -> dict[str, Any]:
+    state, problem = read_module_state(path)
+    if state is None:
+        return {
+            "name": spec.name,
+            "status": None,
+            "reason_code": None,
+            "duration_s": None,
+        }
+    start, end = parse_time(state.started_at), parse_time(state.finished_at or "")
+    seconds = (end - start).total_seconds() if start and end else None
+    return {
+        "name": spec.name,
+        "status": state.status,
+        "reason_code": state.reason_code,
+        "duration_s": seconds,
+    }
+
+
+def plan_tick(
+    specs: list[ModuleSpec],
+    key: str,
+    state_home: str | os.PathLike | None,
+    stamp: datetime,
+    *,
+    only: str | None = None,
+) -> list[tuple[ModuleSpec, bool]]:
+    """Read each tick module's state, mark a leftover ``running`` as ``interrupted``, pick the due.
+
+    Call it only while the tick lock is held: it writes the ``interrupted`` rewrite. Returns
+    ``(spec, retry)`` for each due module; ``retry`` is True when the ``retry`` clause alone made it
+    due. An unreadable state counts as absent (due) and never stops another module.
+    """
+    due: list[tuple[ModuleSpec, bool]] = []
+    for spec in specs:
+        if spec.trigger != "engine-tick" or (only is not None and spec.name != only):
+            continue
+        path = module_state_path(key, spec.name, state_home)
+        state, _problem = read_module_state(path)
+        fixed = interrupt_leftover(state, stamp)
+        if fixed is not state and fixed is not None:
+            write_module_state(path, fixed)
+        clause = is_due(spec, fixed, stamp)
+        if clause is not None:
+            due.append((spec, clause == "retry"))
+    return due
+
+
+def run_tick(
+    root: str | os.PathLike,
+    *,
+    specs: list[ModuleSpec] | None = None,
+    refs: list[str] | None = None,
+    only: str | None = None,
+    state_home: str | os.PathLike | None = None,
+    now: Callable[[], datetime] = utc_now,
+    env: dict[str, str] | None = None,
+    term_after_s: float | None = None,
+    kill_grace_s: float | None = None,
+) -> TickResult:
+    """One tick of the checkout at ``root``; never waits for the lock.
+
+    ``specs`` and ``refs`` default to the registry (``refs`` is what the worker is told to load);
+    ``only`` restricts the tick to one module. The caller prints the result.
+    """
+    term = TERM_AFTER_S if term_after_s is None else term_after_s
+    grace = KILL_GRACE_S if kill_grace_s is None else kill_grace_s
+    resolved = Path(root).resolve()
+    key = root_key(resolved)
+    try:
+        with tick_lock(key, state_home) as lock_fd:
+            if specs is None:
+                from . import registry
+
+                specs = list(registry.modules())
+            due = plan_tick(specs, key, state_home, now(), only=only)
+            if not due:
+                return TickResult("nothing_due")
+            argv = worker_argv(
+                resolved,
+                [(s.name, retry) for s, retry in due],
+                deadline_s=term + grace,
+                state_home=state_home,
+                refs=refs,
+            )
+            proc = subprocess.Popen(
+                argv,
+                cwd=resolved,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,  # its own process group
+                pass_fds=(lock_fd,),  # the lock outlives a killed controller
+            )
+            end_group(proc, term, grace)
+            modules = tuple(
+                _summary(spec, module_state_path(key, spec.name, state_home))
+                for spec, _retry in due
+            )
+            return TickResult("ran", modules, proc.returncode)
+    except TickBusy:
+        return TickResult("skipped_overlap")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
