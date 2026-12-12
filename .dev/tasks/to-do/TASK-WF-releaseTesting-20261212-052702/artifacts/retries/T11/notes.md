@@ -1,0 +1,2 @@
+33ee88526c209adaa7ba06c3bd76ca3b8440f469
+A1 r1-1 F1.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:132 ac=scope amiss:n,false:n,harm:n,constraint:n the trigger label name issue-watch:trigger is the built-in name and what D4.5 names; the watcher can use another name through its defaults file or per-repo labels.trigger; hard-coded in one variable, acceptable because the helper call passes --no-label

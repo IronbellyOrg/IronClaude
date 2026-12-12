@@ -1,0 +1,10 @@
+b9c772ef287673c204e0934153594309c626613c tree=00379328f63acf5a5c4cae5f57c96561b7ae1cb4
+T14.AC1 met @tests/skills/test_release_testing_record.py:1143
+T14.AC2 met @tests/skills/test_release_testing_record.py:1947
+F1.1 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:688 anchor=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:688 chk=n,y,n,n family=rerun-rename fix=run git diff --no-renames --name-only -z so the old path of a moved file is listed, and add a test that moves a file out of a row's paths first=A1 origin=new: with git's default rename detection a file moved out of a row's paths shows only its new path, so the row stays PASS CURRENT and the carried PASS goes into the record; the result also depends on diff.renames
+F1.2 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:470 anchor=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:470 chk=n,y,n,n family=text-sanitiser fix=also drop U+0080-U+009F, U+2028, U+2029 and the bidi controls in clean and add them to the forge test first=A1 origin=new: the header says control characters are removed so text cannot start a line of its own but clean removes only codepoints below 32 and 127; U+0085 and U+2028 pass through
+F1.3 sev=minor ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:160 chk=n,n,n,n family=env-dump: more forms get through (plus and numbered bullets, nested bullets, backticks, typeset -x, env NAME=, table pipes, no-break-space indent)
+F1.4 sev=note ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:676 chk=n,n,n,n family=rerun-ancestor: a row with no paths skips the ancestor check; follows D6.4
+F1.5 sev=minor ac=scope at=src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:596 chk=n,n,n,n family=fixes: read_fixes silently skips a first-parent merge whose subject has no Merge pull request #n form; add a WARN
+F1.1 resolved
+F1.2 resolved

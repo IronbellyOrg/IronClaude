@@ -1,0 +1,67 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-releaseTesting-20261212-051957
++slug: TASK-WF-releaseTesting-20261212-052702
+ version: "1"
+ priority: High
+ created_date: "2026-12-12"
+@@ -22,7 +22,7 @@
+ - Never stage or commit anything under `.claude/`. After editing under `src/superclaude/` run `make sync-dev` and `make verify-sync`. `.dev/tasks/` is staged.
+ - Script tests put a fake `gh` and a thin `git` first on `PATH` (the way `tests/skills/test_closeout_protocol.py` does) and run no network call and no real push.
+ - Nothing is merged and no GitHub issue or pull request is written except the three pull requests of Phase 7. The rehearsal on a scratch repository, a real promotion and any live session are not part of this build and must not be claimed as run.
+-- Branches: pull request A uses `<login>/issue-1267-flags` cut from `origin/integration`; pull request B uses `<login>/issue-1267` cut from A's branch and is opened with A's branch as its base; pull request C uses `<login>/issue-1267-steps` cut from B's branch and is based on it. Each is retargeted to the development branch after the one below it merges. The executor commits the tasks of a phase on the branch that phase belongs to.
++- Branches: pull request A uses `<login>/issue-1267-flags` cut from `origin/integration`; pull request B uses `<login>/issue-1267-skill` cut from A's branch and is opened with A's branch as its base; pull request C uses `<login>/issue-1267-steps` cut from B's branch and is based on it. Each is retargeted to the development branch after the one below it merges. All work is done on the one build branch `<login>/issue-1267`, one commit per task with the prefix `[A]` (Tasks 1 to 3), `[B]` (Tasks 4 to 17 and 26 to 28) or `[C]` (Tasks 18 to 25). Tasks 30 to 32 create the three stacked branches from those commits by cherry-pick in task order (A first, B on A, C on B), and each runs `uv run pytest -q` and `make verify-sync` on its own tip.
+ - At the end of every phase append one line to `.dev/issues/1267/progress.md` saying what finished and what was not run.
+ 
+ ## Phase 1: Settings helper (pull request A)
+@@ -98,11 +98,11 @@
+ 
+ Depends on: Task 4
+ 
+-Covers D3.1, D3.2, D11 and the `check` part of D12 item 1. Create `src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh` with subcommand `check --commit <X> --development <role value> --staging <role value> --release <role value>`: the arguments have no default and no file path (a missing one is a usage error); the remote is the typed word `origin`. It implements the six lines of D3.2 (the staging branch exists on the remote; `X` is an ancestor of the development role; `X` is not already an ancestor of staging; the three version files and the newest versioned changelog section agree, `## [Unreleased]` holds no entries and the tag is not listed by `git ls-remote --tags origin`; `git merge-tree --write-tree` prints the tree of `X`, testing the exit code first and then comparing the printed tree; the release role is an ancestor of `X`), the refusal tokens `no_staging`, `not_on_development`, `already_on_staging`, `version_not_ready`, `staging_differs`, `release_not_contained` and the generic `git_old`, `gh_failed`, and the three-case `version_not_ready` text exactly as D3.2 gives it (entries, tag and file-disagreement cases, each naming `/sc:release-prep V` and `--commit <sha>`). Derive `<R>` from the URL of `origin`. Also create the harness `tests/skills/release_testing_fakes.py` (a fake `gh` and thin `git` first on `PATH`, builders for a scratch repository with a development, staging and release branch under fixture role names passed as arguments) and `tests/skills/test_release_testing_promote.py` with a test per refusal token and one for the pass case.
++Covers D3.1, D3.2, D11 and the `check` part of D12 item 1. Create `src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh` with subcommand `check --commit <X> --development <role value> --staging <role value> --release <role value>`: the arguments have no default and no file path (a missing one is a usage error); the remote is the typed word `origin`. It implements the six lines of D3.2 (the staging branch exists on the remote; `X` is an ancestor of the development role; `X` is not already an ancestor of staging; the three version files and the newest versioned changelog section agree, `## [Unreleased]` holds no entries and the tag is not listed by `git ls-remote --tags origin`; `git merge-tree --write-tree` prints the tree of `X`, testing the exit code first and then comparing the printed tree; the release role is an ancestor of `X`), the refusal tokens `no_staging`, `not_on_development`, `already_on_staging`, `version_not_ready`, `staging_differs`, `release_not_contained` and the generic `git_old`, `gh_failed`, and the three-case `version_not_ready` text exactly as D3.2 gives it: the entries case names `/sc:release-prep V` and `--commit <sha>`; the tag case names `/sc:release-prep` with no version and no `--commit`; the file case names the disagreeing file and `/sc:release-prep V`. Derive `<R>` from the URL of `origin`. Also create the harness `tests/skills/release_testing_fakes.py` (a fake `gh` and thin `git` first on `PATH`, builders for a scratch repository with a development, staging and release branch under fixture role names passed as arguments) and `tests/skills/test_release_testing_promote.py` with a test per refusal token and one for the pass case.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_release_testing_promote.py -q` passes with a test for each refusal token and the pass case on a real scratch git repository built in a pytest temporary directory.
+-- The three `version_not_ready` texts appear verbatim and each contains `/sc:release-prep` and `--commit`.
++- The three `version_not_ready` texts appear verbatim, and a test asserts each case's own strings: the entries case holds `/sc:release-prep V` and `--commit <sha>`, the tag case holds `/sc:release-prep` and no `--commit`, the file case holds the disagreeing file name and `/sc:release-prep V`.
+ - A test shows `check` creates or moves no local branch, no tag and no remote ref (`git for-each-ref` outside `refs/remotes/` is identical before and after, and the fixture clone is fetched first so the fetch inside `check` changes nothing it compares).
+ - A text test shows no script of the skill contains the strings `integration` or `master` or a literal role value as a branch name (refusal tokens such as `no_staging` and the words development, staging and release as role words are allowed), and none contains `--admin`, `--squash`, `--rebase`, `--auto` or `--delete-branch`.
+ - A missing role argument is a usage error, and no script reads `.github/branch-roles.conf` (asserted by a text test).
+@@ -338,26 +338,29 @@
+ 
+ Depends on: Task 3
+ 
+-Covers the source requirement that every pull request goes through pr-submit, and the A branch rule of Constraints. Commit Tasks 1 to 3 on branch `<login>/issue-1267-flags` cut from `origin/integration`, then run `/sc:pr-submit --monitor 3 --head <branch> --base <development branch> --title "feat(issue): settings helper flags for release-testing (issue 1267)" --body "..."`. The body states what the helper gains, ends with the Claude Code attribution line, carries a `## Generator-Constraint Considered` section when a gate or validator file is touched, and has a "Not run" paragraph (no live session, no real promotion, no rehearsal). Verify the returned URL points at `IronbellyOrg/IronClaude`. Merge nothing.
++Covers the source requirement that every pull request goes through pr-submit, and the A branch rule of Constraints. Create branch `<login>/issue-1267-flags` from `origin/integration`, cherry-pick the `[A]` commits (Tasks 1 to 3) onto it, then run `/sc:pr-submit --monitor 3 --head <branch> --base <development branch> --title "feat(issue): settings helper flags for release-testing (issue 1267)" --body "..."`. The body states what the helper gains, ends with the Claude Code attribution line, carries a `## Generator-Constraint Considered` section when a gate or validator file is touched, and has a "Not run" paragraph (no live session, no real promotion, no rehearsal). Verify the returned URL points at `IronbellyOrg/IronClaude`. Merge nothing.
+ 
+ Acceptance criteria:
+ - The pull request URL printed by the run is `https://github.com/IronbellyOrg/IronClaude/pull/<n>` and the pull request is not merged.
+ - `.dev/issues/1267/progress.md` records the URL and pr-submit's final status.
++- `uv run pytest -q` and `make verify-sync` pass on the tip of this branch, shown in `./artifacts/t30-tip-suite.log`.
+ 
+ ## Task 31: Open pull request B (the skill, scripts, command and registration), stacked on A
+ 
+ Depends on: Task 29, Task 30
+ 
+-Covers the same source requirement for B. Commit Tasks 4 to 17 and 26 to 28 (and the `.dev/tasks` package) on branch `<login>/issue-1267` cut from A's branch, and run `/sc:pr-submit --monitor 3 --base <branch of pull request A>` with the title `feat(release): /sc:release-testing command and skill (issue 1267)`. The body names pull request A as its prerequisite and says it is based on A's branch until A merges, states that the identity file, the staging branch and the Coder template are not built by it, ends with the Claude Code attribution line, carries the `## Generator-Constraint Considered` section (the pull request touches `record.sh` and `tests/skills/test_worker_contract.py`) and has a "Not run" paragraph. Merge nothing.
++Covers the same source requirement for B. Create branch `<login>/issue-1267-skill` from A's branch, cherry-pick the `[B]` commits (Tasks 4 to 17 and 26 to 28) onto it and add the `.dev/tasks` package, and run `/sc:pr-submit --monitor 3 --base <branch of pull request A>` with the title `feat(release): /sc:release-testing command and skill (issue 1267)`. The body names pull request A as its prerequisite and says it is based on A's branch until A merges, states that the identity file, the staging branch and the Coder template are not built by it, ends with the Claude Code attribution line, carries the `## Generator-Constraint Considered` section (the pull request touches `record.sh` and `tests/skills/test_worker_contract.py`) and has a "Not run" paragraph. Merge nothing.
+ 
+ Acceptance criteria:
+ - The pull request URL points at `IronbellyOrg/IronClaude`, its base is the branch of pull request A, and it is not merged; progress.md records it and the final pr-submit status.
++- `uv run pytest -q` and `make verify-sync` pass on the tip of this branch without the files of pull request C, shown in `./artifacts/t31-tip-suite.log`.
+ 
+ ## Task 32: Open pull request C (step files and coverage test), stacked on B
+ 
+ Depends on: Task 31
+ 
+-Covers the same source requirement for C. Commit Tasks 18 to 25 on branch `<login>/issue-1267-steps` cut from B's branch and open it with `/sc:pr-submit --monitor 3 --base <branch of pull request B>` titled `test(release): step files, install script and coverage test for release-testing (issue 1267)`. The body says it must be retargeted to the development branch after B lands, ends with the Claude Code attribution line, carries the `## Generator-Constraint Considered` section when it touches a validator file, and has a "Not run" paragraph. Merge nothing.
++Covers the same source requirement for C. Create branch `<login>/issue-1267-steps` from B's branch, cherry-pick the `[C]` commits (Tasks 18 to 25) onto it and open it with `/sc:pr-submit --monitor 3 --base <branch of pull request B>` titled `test(release): step files, install script and coverage test for release-testing (issue 1267)`. The body says it must be retargeted to the development branch after B lands, ends with the Claude Code attribution line, carries the `## Generator-Constraint Considered` section when it touches a validator file, and has a "Not run" paragraph. Merge nothing.
+ 
+ Acceptance criteria:
+ - The pull request URL points at `IronbellyOrg/IronClaude`, the base is the branch of pull request B, and it is not merged; progress.md records it.
++- `uv run pytest -q` and `make verify-sync` pass on the tip of this branch, shown in `./artifacts/t32-tip-suite.log`.

@@ -1,0 +1,16 @@
+# Task 4 covers check (throwaway scripts /tmp/t4/names.py and /tmp/t4/check.py, run 2026-12-12)
+# installer names (kind, count, distinct): cmd 38 38;skill 30 30;agent 45 45;hook 23 23;cli 19 19;
+rows: 31
+safety set: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'C1', 'U1', 'U2', 'U3']
+complexity counts: {'Medium': 23, 'Simple': 8}
+installer-listed entries: 155 covers entries: 155
+per kind (installer count / covers count):
+  cmd: 38 / 38
+  skill: 30 / 30
+  agent: 45 / 45
+  hook: 23 / 23
+  cli: 19 / 19
+per group covers counts: {'G01': 4, 'G02': 8, 'G03': 10, 'G04': 7, 'G05': 14, 'G06': 9, 'G07': 12, 'G08': 13, 'G09': 3, 'G10': 8, 'G11': 11, 'G12': 8, 'G13': 3, 'G14': 15, 'G15': 8, 'G16': 10, 'G17': 6, 'G18': 6}
+globs checked: 206
+RESULT OK
+exit=0
