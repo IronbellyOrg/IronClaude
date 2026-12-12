@@ -42,9 +42,9 @@ The command (`~/.claude/commands/sc/release-testing.md`) has validated the argum
    - (b) Skip on `ASSIGNEES confirmed`. Otherwise ask the owner the ONE question: a table of group or row, proposed person and why, one line on where the proposals came from, and three answers (Yes: file as shown; Change: the owner names rows and people; Unassigned: a row with no person is filed unassigned and listed). Write the confirmed answer to a file of lines `parent <login>` and `<row> <login|->`.
    - (c) `scripts/file-tests.sh open [--commit <C>] [--assignees <file>] ROLES`. Pass `--commit` when the owner typed it, or when no `ASSIGNEES confirmed` line appeared; pass `--assignees` only when (b) was asked.
    - (d) `scripts/promote.sh run --parent <P> --commit <X> ROLES`, with `P` and `X` taken only from the last `PARENT <P> X=<X> state=new|open` line of (c).
-- **Wave 2, file and run.** `scripts/file-tests.sh rows --parent <P> --commit <X> ROLES`. Then follow `refs/run.md`: run every `agent` and `live` row by its step file, post each result with `scripts/record.sh result --row <id> --file <file> --commit <sha> ROLES` (`<sha>` is the full sha of the staging head the row ran on), and list the open `human` rows in the result block.
+- **Wave 2, file and run.** `scripts/file-tests.sh rows --parent <P> --commit <X> ROLES`. Then follow `refs/run.md`: run every `agent` and `live` row by its step file, post each result with `scripts/record.sh result --row <id> --file <file> --commit <sha> ROLES` (`<sha>` is the live head of the staging branch, in full (`<40-hex>`), never `X`), and list the open `human` rows in the result block.
 - **Wave 3, fix loop.** A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3 --base <staging>`). Merge it with `scripts/promote.sh merge --pr <n> ROLES`, then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`. Rows rerun by the rule of `refs/run.md`; at most 2 fix cycles (3 passes), never a fourth pass.
-- **Wave 4, record.** `scripts/record.sh build ROLES`. After the owner's answer: `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES` (GO only over `VERDICT PASS`; NO-GO is always allowed). Then follow the rows `POSTED record`, `RECORD ok` and `RECORD refuse` below.
+- **Wave 4, record.** `scripts/record.sh build ROLES` (Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE: read its lines on each of the three). After the owner's answer: `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES` (GO only over `VERDICT PASS`; NO-GO is always allowed). Then follow the rows `POSTED record`, `RECORD ok` and `RECORD refuse` below. Before any drop of the candidate, when fixes were merged into staging, open the pull request from staging into development (flow-back in `refs/promote.md`).
 
 ## Reactions to a script line
 
@@ -55,15 +55,16 @@ Run the command, then look at its lines. Each row is a command to this session, 
 | `REFUSE <token>` | Stop: show the advice in plain words, `status: stopped`, the token in `stop`. On `candidate_open P=<P> X=<X>` tell the owner that parent `<P>` holds `<X>`: to resume it, run the same script again with `--commit <X>`, or drop it (`refs/promote.md`). On `assignee_refused` ask the owner again, naming only the logins of the line, rewrite the file and rerun `open` |
 | `ASSIGNEES confirmed` | Ask no question; run `open` with no `--assignees` |
 | `TEAM ok` | Use the `ASSIGN` lines as the table: write `none` as `-`, and give the `parent` line a login (ask the owner when its line says `none`) |
-| `TEAM missing` or `TEAM invalid` | Ask the owner to name a person for each group, or one person for all, and offer the `COLLAB` logins; write one line per row id of `templates/catalogue.md` |
+| `TEAM missing` or `TEAM invalid` | Ask the owner to name a person for each group, or one person for all, and offer the `COLLAB` logins; write one line per row id of `templates/catalogue.md`, and a `parent <login>` line that names a person (the parent line is never `-`) |
 | `UNSET` or `orphan` | Stop: report every such line; rerun only after a person has fixed it |
 | `NEXT open_pr` | Run the `cd` line and the `/sc:pr-submit` line that follow it, then run (d) again |
 | `WAITING needs_approval` | Name the pull request to the owner (a person approves or merges it by hand), then run the same command again |
 | `PROMOTED` | Go to Wave 2 |
 | `ROWS` | When `orphan` or `unset` is not 0, stop as for `UNSET`; otherwise run the rows |
 | `ESCALATE` | Stop the loop and show the open Blocking findings: the owner drops the candidate (`refs/promote.md`) or waives non-safety rows one by one (`refs/run.md`) |
-| `VERDICT` | Show the record in plain words, every Blocking, waived and Medium item first; ask once whether to file one follow-up issue for the Medium findings; then ask the owner for go or no-go in chat |
-| `POSTED record` | Run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>` with the full sha that ends that line (on `already_final record`, its `commit=` value) |
+| `QUESTION follow_up:` | Ask the owner once the follow-up question of `refs/run.md`, before go or no-go; ask it on no other line |
+| `VERDICT` | Show the record in plain words, every Blocking, waived and Medium item first; ask the owner for go or no-go in chat, on every `VERDICT` |
+| `POSTED record` | Run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`; `<40-hex>` is the commit that ends that line (on `already_final record`, its `commit=` value) |
 | `RECORD ok` | `record_check` is that line; `next` is `/sc:release X.Y.Z` with its `version=` value |
 | `RECORD refuse` | `next` is `none`; say its `why=` value in plain words |
 
@@ -76,7 +77,7 @@ Print the block of `templates/result.md` last, also after a stop; every key stay
 | Scenario | Behavior |
 |---|---|
 | Identity file or role key missing | STOP `E-NO-ROLE` (Wave 0); say what to add; nothing else is done |
-| `gh auth status` fails | STOP `E-GH-AUTH`; make no other `gh` call |
+| `gh auth status` fails | STOP `E-GH-AUTH`; it runs before any other `gh` call (the role lookups of Wave 0 come first) |
 | `jq` missing | STOP `E-NO-JQ` |
 | A `REFUSE <token>` line | Not a STOP code: end the wave as the table above says; do nothing by hand |
 | Generic tokens | `gh_failed`, `no_origin`, `git_old` |
@@ -97,7 +98,7 @@ Print the block of `templates/result.md` last, also after a stop; every key stay
 
 - Merge anything by hand, approve a pull request, bypass a rule, or push anywhere but `origin`.
 - Type a branch name, or use the identity file anywhere but Wave 0.
-- Run a `human` row, waive a `safety` row, or record a `PASS` over an open Blocking finding.
+- Run a `human` row, waive a `safety` row, waive any row without the owner's own quoted words, or record a `PASS` over an open Blocking finding.
 - Type the verdict, edit a posted record, or post GO over a `FAIL` verdict.
 - Set the watcher's trigger label, `Approved` or Pipeline on a test issue.
 - Start a fourth pass on one candidate, or write to the Coder repo.

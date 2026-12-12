@@ -1,0 +1,79 @@
+# Waves 2 to 4: running rows, evidence, the fix loop, waivers, the record
+
+Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<sha>` is the live head of the staging branch, in full (`<40-hex>`), never `X`.
+
+## Who runs a row
+
+- The `Runner:` line of the row issue says `agent`, `live` or `human`. Open the step file the `Test plan` names and run its tiers in order, one shell per tier, in a throwaway HOME and never the real one.
+- Tier A and B run in this session or in a helper agent that hands back a result file; only this session posts. Tier C runs in an interactive live Claude Code session with the candidate installed, never by `claude -p` or `claude --print`. A step marked `[NOT RUN: 16 Nov ruling]` is not run.
+- A step marked `[PERSON]` is done by a person: post the evidence they paste. The row stays `MISSING` until it is posted. A `human` row is never run by this session: list it in `human_open`.
+- Before the Coder test template exists a `live` row runs in a stand-in session: the evidence line says `where=stand-in` and says the pin check was skipped. With no interactive session every `live` row stays `MISSING`, and only the owner's waiver covers it.
+
+## Evidence and grading
+
+- The evidence file starts with `RESULT <id> <40-hex> PASS|FAIL|SKIP`, then who ran it and where, each command with its exit code and a path or link to its output, then one line per finding: `FINDING <Blocking|Medium|Note> <Decision|Missing|Safety|-> <step ref>: <one line>`. The step ref has no colon. Post it with `scripts/record.sh result --row <id> --file <file> --commit <sha> ROLES`.
+- A PASS may carry Medium and Note findings. A FAIL carries at least one Blocking finding, and a Blocking finding names its basis, never `-`. A SKIP says why the row could not run and counts as no result. A row with no result is a failure of the run, never a pass.
+- Grade by consequence. Blocking, naming which: Decision (it changes what the owner decides: a documented command, skill, agent, hook or CLI path is broken or differs from its documented result), Missing (a catalogue surface is absent, or a required step cannot be shown to work), Safety (data loss, an exposed secret, a write outside the scratch area, a guard that fails open). Medium: a real weakness that blocks nothing above (a workaround exists, a rare path, a wrong message). Note: form only (wording, a stale line number).
+- Unknown is not no: when it is unclear whether a finding is Blocking or Medium, grade it Blocking and say why. Rows `C1`, `U1` to `U3` and `A1` to `A6` are safety rows: a failure of one is always Blocking, and it is never waived.
+- Row `R1` is the review of the frozen promotion pull request: take `status` and the run log path from the result block of `/sc:pr-submit --monitor 3 --frozen-head`. `terminal_clean`, or `proposed` with no verified Medium or higher finding, is PASS; `terminal_timeout` and `terminal_augment_no_response` are PASS with a Note; `terminal_halted` and `terminal_failed` are SKIP (find the cause); each verified Medium or higher finding is a FINDING. A failed `R1` cannot rerun: a waiver clears it, or the candidate is dropped.
+
+## Reactions of waves 2 to 4
+
+| On the line | Do |
+|---|---|
+| `REFUSE bad_form` | Correct the file to the form above and post again |
+| `REFUSE safety_floor` | Grade every finding of that failed safety row Blocking, then post again |
+| `REFUSE stale_head` | The staging head moved: run the row again on the live head and post that |
+| `REFUSE pass_cap` | Do not run the row: this is a fourth head. Tell the owner (the cap below) |
+| `ROW <id> MISSING RERUN` | Run that row again on the live head and post its result |
+| `never_waived <id>:` | A safety row: tell the owner it cannot be waived; it must pass, or the candidate is dropped |
+| `not_waived <id>:` | A Blocking finding with the basis Safety is never waived, on any row: tell the owner as above |
+| `MERGED pr=<n> commit=<M2> head=<sha>` and `already_final merge pr=<n> commit=<M2>` | Show the owner `gh workflow run <workflow> --repo <coder-repo> -f sha=<M2>` and `coder update <workspace>`, and run neither: a person runs the first, merges the pin pull request it opens, then runs the second. No path of this skill changes the Coder repo |
+
+## The rerun rule
+
+After a fix pull request merges the staging head moves. A row keeps its PASS only when its evidence commit is an ancestor of the new head and no file changed since matches its `paths`; a failed row, and a row whose `paths` is `**`, runs again. Run `scripts/record.sh build ROLES` after each merge: until a rerun row has its new result it is a to-do item, not a failure.
+
+## The fix loop and its cap
+
+- Each Blocking failure becomes one bug issue (`/sc:issue --create --mode bug`, never with `--prepare`: it would add the watcher's trigger label); two findings with one cause are one issue. Its fix is a pull request into the staging branch, `/sc:pr-submit --monitor 3 --base <staging>`, whose changelog line is placed as `refs/promote.md` says.
+- Merge it with `scripts/promote.sh merge --pr <n> ROLES` (as `refs/promote.md` says: in the background, rerun after a timeout); a person approves it. Then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`, never a bare issue close; the issue line of its result is the one that counts.
+- At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a PASS over an open Blocking finding.
+- On `ESCALATE` show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written reason.
+
+## Waivers: the owner only
+
+- A waiver covers a non-safety row and rests on the owner's own words in this chat. Post one comment on the parent with `gh issue comment <P> --repo <R> --body-file <file>`; its first line is `WAIVE <id>[,<id>...] <40-hex> "<the owner's own words>" <reason>`. The words stay inside the quotes, with no double quote among them; the head is the live staging head; a new head needs a new waiver.
+- A waiver with no quoted words, or no reason, does not count: do not post one. Never ask the owner to waive a safety row.
+- The go prompt shows every waiver first, with its reason and the findings it covers.
+
+## Medium findings: one follow-up question
+
+On `QUESTION follow_up:` ask the owner once whether to open one issue for the Medium findings (`/sc:issue --create`, standard depth, written by this session). Yes: file it and give its URL as `--follow-up <url>` to `post`. No: the findings stay in the record only. Ask again only after an `ESCALATE`.
+
+## The record and the check
+
+Run `scripts/record.sh build ROLES`, show it, ask the owner for go or no-go in chat, then `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES`. Never type the verdict, post GO over `VERDICT FAIL`, or edit a posted record. After `POSTED record` run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`: the line of the HANDOFF block below, which `release` runs before it merges.
+
+## HANDOFF to release (verbatim)
+
+```
+HANDOFF: release-testing -> release (the release design cites this block)
+
+1. Before any merge, run from the repo root of the session's folder:
+     ~/.claude/skills/sc-release-testing-protocol/scripts/record.sh check \
+       --staging <staging> --repo <R> --head <40-hex>
+   (the project .claude/ copy in a dev checkout). <staging> comes from
+   the identity HANDOFF line; <40-hex> is the sha you will pin your merge with.
+2. It prints one line. Exit 0:  RECORD ok commit=<sha> version=X.Y.Z parent=<n>
+   Exit 1:  RECORD refuse why=<none|head_moved|not_go|unreadable>
+3. A missing script, any other exit code, and output without a "RECORD ok" line
+   all mean refuse. Merge only the sha you passed as --head.
+4. The record is a comment on the open candidate parent issue. You never parse it.
+5. Release-prep (`/sc:release-prep`: version, changelog, release notes) runs on
+   development BEFORE testing, so the tested commit is the shipped commit. You close the parent with the tag
+   link and close its open row issues with it as "not planned" (they are test
+   evidence for a candidate that shipped, and an open one could be claimed as work;
+   list them with D4.3's call, fallback `gh issue view <P> --repo <R> --json
+   subIssues`), and you keep the merge-back that brings staging into development.
+```

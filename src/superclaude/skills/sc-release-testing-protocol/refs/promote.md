@@ -17,6 +17,8 @@ In this order. Say the advice of the refusal line in plain words.
 
 ## Reactions of `run` and `merge`
 
+Run `scripts/promote.sh run --parent <P> --commit <X> ROLES` and `scripts/promote.sh merge --pr <n> ROLES` in the background: the checks of a pull request can take a long time. After a tool timeout run the same command again: a rerun is safe (read first, write once).
+
 | On the line | Do |
 |---|---|
 | `REFUSE checks_not_green` | Stop; tell the owner the checks of the pull request are not green; run the same command again when they are |

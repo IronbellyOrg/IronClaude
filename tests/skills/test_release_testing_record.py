@@ -3446,14 +3446,13 @@ def test_the_record_script_posts_and_checks_with_the_exact_words_of_the_handoff(
 # -- the HANDOFF block of D9.2 in refs/run.md -----------------------------------
 
 
-@pytest.mark.skipif(
-    not RUN_MD.exists(),
-    reason="refs/run.md is written by Task 17; Task 17 turns this check on",
-)
 def test_the_handoff_block_in_run_md_names_the_command_the_line_and_the_exit_codes() -> (
     None
 ):
     text = RUN_MD.read_text(encoding="utf-8")
+    assert (
+        "~/.claude/skills/sc-release-testing-protocol/scripts/record.sh check" in text
+    )
     assert "record.sh check" in text
     for flag in ("--staging", "--repo", "--head"):
         assert flag in text, flag
