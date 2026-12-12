@@ -9,6 +9,14 @@
 #           typed word origin; <R> (owner/repo) is read from the URL of origin.
 #           promote.sh run --parent <P> --commit <X> --development <role value>
 #                          --staging <role value> --release <role value>
+#           promote.sh merge --pr <n> --development <role value> --staging <role value>
+#                            --release <role value>
+#           merge is steps 3 and 4 of run (the same wait_and_merge function) for a fix pull
+#           request into the staging branch: it waits for the checks, then prints
+#           WAITING needs_approval pr=<n> (exit 1) or merges pinned to the head and prints
+#           MERGED pr=<n> commit=<M> head=<sha>, or already_final merge pr=<n> commit=<M>
+#           for a pull request a person merged. It refuses gh_failed when the pull request
+#           does not go into the staging branch. It makes no bookmark and no checkout.
 # Output  : check prints one stdout line.
 #   CHECK_OK commit=<40 hex> version=<V> tree=<40 hex>        exit 0
 #   REFUSE <token>: <what to do>                              exit 1
@@ -62,6 +70,7 @@ PR_HEAD=""
 PR_REVIEW=""
 PR_MERGE_SHA=""
 PR_URL=""
+PR_BASE=""
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -72,7 +81,8 @@ usage_error() {
     printf 'promote.sh: %s\n' "$1" >&2
     printf '%s\n' \
         'usage: promote.sh check --commit <X> --development <role value> --staging <role value> --release <role value>' \
-        '       promote.sh run --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>' >&2
+        '       promote.sh run --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>' \
+        '       promote.sh merge --pr <n> --development <role value> --staging <role value> --release <role value>' >&2
     exit 2
 }
 
@@ -314,10 +324,10 @@ cmd_check() {
 # Pull request helpers (shared by run and, later, merge)
 # ---------------------------------------------------------------------------
 
-# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL.
+# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL, PR_BASE.
 read_pr() {
     local json
-    json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url </dev/null 2>&1) ||
+    json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url,baseRefName </dev/null 2>&1) ||
         refuse gh_failed "gh pr view $1 failed: ${json:-no message}"
     jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"
     PR_STATE=$(jq -r '.state // ""' <<<"$json")
@@ -325,6 +335,7 @@ read_pr() {
     PR_REVIEW=$(jq -r '.reviewDecision // ""' <<<"$json")
     PR_MERGE_SHA=$(jq -r '.mergeCommit.oid // ""' <<<"$json")
     PR_URL=$(jq -r '.url // ""' <<<"$json")
+    PR_BASE=$(jq -r '.baseRefName // ""' <<<"$json")
 }
 
 # find_pr: the pull request from the bookmark into the staging branch that is MERGED or OPEN
@@ -374,13 +385,15 @@ now_s() {
 
 # wait_and_merge <pr> <expected head or empty>: steps 3 and 4 of D3.3, shared by run and merge.
 #   - merged already: prints already_final and sets MERGE_SHA (no wait, no write);
-#   - waits for the checks of the head (stops once the wall time since the first poll reaches
-#     RELEASE_TESTING_POLL_BOUND seconds, default 1800, so the run time of a poll counts and
-#     the wait ends at most one poll after the bound; at least one poll always happens; a
-#     sleep of RELEASE_TESTING_POLL_INTERVAL seconds, default 30, follows each poll; both settings
-#     exist so the tests can shorten them): a red check, or no run of the Tests workflow in
-#     time, refuses checks_not_green; a head that is not the expected one (or, with no
-#     expected head, not the head first read) refuses pr_head_moved;
+#   - waits for the checks of the head. After each poll that is not green it measures the wall
+#     time since the first poll (so the run time of a poll counts) and stops when that time has
+#     reached RELEASE_TESTING_POLL_BOUND seconds (default 1800); otherwise it sleeps
+#     RELEASE_TESTING_POLL_INTERVAL seconds (default 30) and polls again. The bound is only
+#     tested after a poll, so the wait can pass it by up to one interval plus one poll; at
+#     least one poll always happens. Both settings exist so the tests can shorten them.
+#     A red check, or no run of the Tests workflow in time, refuses checks_not_green; a head
+#     that is not the expected one (or, with no expected head, not the head first read)
+#     refuses pr_head_moved;
 #   - repeats check first when PRE_MERGE_CHECK is 1 (run does, merge does not);
 #   - a pull request without an approving review prints WAITING needs_approval and exits 1;
 #   - otherwise merges pinned to the head and sets MERGE_SHA. It never approves anything.
@@ -607,18 +620,37 @@ cmd_run() {
 }
 
 # ---------------------------------------------------------------------------
+# merge
+# ---------------------------------------------------------------------------
+
+# cmd_merge: steps 3 and 4 of run as one command, for a fix pull request into the staging
+# branch. It calls the same wait_and_merge as run (with no expected head and no repeated
+# check) and adds one safety read: the number comes from the caller, so the pull request
+# must go into the staging branch (run finds its pull request by that base).
+cmd_merge() {
+    parse_flags "pr development staging release" "$@"
+    need_set pr development staging release
+    origin_repo
+    read_pr "$PR"
+    [ "$PR_BASE" = "$STG" ] ||
+        refuse gh_failed "pull request $PR goes into ${PR_BASE:-an unknown branch}, not into the staging branch ($STG): this command merges only fix pull requests into staging. Check the number."
+    wait_and_merge "$PR" ""
+}
+
+# ---------------------------------------------------------------------------
 # Dispatcher: one function per subcommand.
 # ---------------------------------------------------------------------------
 
 dispatch() {
     if [ $# -eq 0 ]; then
-        usage_error "a subcommand is needed (check or run)"
+        usage_error "a subcommand is needed (check, run or merge)"
     fi
     SUBCMD=$1
     shift
     case "$SUBCMD" in
         check) cmd_check "$@" ;;
         run) cmd_run "$@" ;;
+        merge) cmd_merge "$@" ;;
         *) usage_error "unknown subcommand: $SUBCMD" ;;
     esac
 }

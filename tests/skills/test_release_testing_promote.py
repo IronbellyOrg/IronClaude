@@ -556,13 +556,17 @@ class Poll:
         return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
 
-def view_json(state: str, head: str, review: str, merge: str | None) -> dict:
+def view_json(
+    state: str, head: str, review: str, merge: str | None, base: str = ""
+) -> dict:
+    """One ``gh pr view`` answer; ``base`` (the pull request's base branch) is optional."""
     return {
         "state": state,
         "headRefOid": head,
         "reviewDecision": review,
         "mergeCommit": {"oid": merge} if merge else None,
         "url": PR_URL,
+        **({"baseRefName": base} if base else {}),
     }
 
 
@@ -1034,3 +1038,241 @@ def test_the_wait_and_merge_steps_live_in_one_function() -> None:
     assert text.count("wait_and_merge() {") == 1
     assert text.count("gh pr merge") >= 1
     assert len(re.findall(r"^\s*out=\$\(gh pr merge ", text, flags=re.M)) == 1
+
+
+# ---------------------------------------------------------------------------
+# merge (Task 9)
+# ---------------------------------------------------------------------------
+
+
+def merge_cmd(
+    repo: ScratchRepo,
+    poll: Poll | None = None,
+    *,
+    drop: str | None = None,
+    env: dict[str, str] | None = None,
+    script: Path = PROMOTE,
+) -> Result:
+    args = ["merge", "--pr", str(PR_NUMBER), *repo.roles.args()]
+    if drop is not None:
+        i = args.index(drop)
+        del args[i : i + 2]
+    return repo.run(script, *args, env={**(poll.env() if poll else {}), **(env or {})})
+
+
+def gh_fix_pr(
+    repo: ScratchRepo,
+    *,
+    state: str = "OPEN",
+    head: str | None = None,
+    review: str = "APPROVED",
+    merge: str | None = None,
+    base: str | None = None,
+    merges: bool = False,
+) -> str:
+    """Teach the fake gh a fix pull request (base: the staging branch unless given).
+
+    With ``merges`` the fake ``gh pr merge`` succeeds and later reads answer MERGED.
+    Returns the head sha of the pull request.
+    """
+    head = head or repo.base
+    base = base or repo.roles.staging
+    repo.gh.on(
+        rf"^pr view {PR_NUMBER} ",
+        stdout=view_json(state, head, review, merge, base),
+    )
+    if merges:
+        fix_merge = merge or "f" * 40
+        repo.gh.on(MERGE_CALL)
+        repo.gh.on(
+            rf"^pr view {PR_NUMBER} ",
+            stdout=view_json("MERGED", head, review, fix_merge, base),
+            after=MERGE_CALL,
+        )
+    return head
+
+
+def test_merge_waits_for_the_checks_and_merges_pinned_to_the_head(
+    repo: ScratchRepo,
+) -> None:
+    head = gh_fix_pr(repo, merges=True, merge="a" * 40)
+    poll = Poll(repo, [poll_json(head, "polling"), poll_json(head)])
+    # A long bound: the second poll is clean, so the bound is never reached (no flake on a slow host).
+    res = merge_cmd(repo, poll, env={"RELEASE_TESTING_POLL_BOUND": "60"})
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stderr == ""
+    assert res.lines[-1] == f"MERGED pr={PR_NUMBER} commit={'a' * 40} head={head}"
+    assert merge_calls(repo) == [
+        [
+            "pr",
+            "merge",
+            str(PR_NUMBER),
+            "--repo",
+            REPO_SLUG,
+            "--merge",
+            "--match-head-commit",
+            head,
+        ]
+    ]
+    used = {arg for call in repo.gh.calls() for arg in call}
+    assert not used & set(BANNED_FLAGS)
+    assert poll.count == 2
+    assert poll.args == [f"--pr {PR_NUMBER} --repo {REPO_SLUG}"] * 2
+    # merge reads the pull request by its number: no search, no bookmark, no checkout.
+    assert [c for c in repo.gh.calls() if c[:2] == ["pr", "list"]] == []
+    assert [c for c in repo.git_calls() if c[0] in ("push", "worktree")] == []
+    assert not [r for r in repo.local_refs() if "promote-" in r]
+
+
+def test_merge_waits_for_an_approval_and_never_merges(repo: ScratchRepo) -> None:
+    head = gh_fix_pr(repo, review="REVIEW_REQUIRED")
+    poll = Poll(repo, [poll_json(head)])
+    res = merge_cmd(repo, poll)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.lines[0] == f"WAITING needs_approval pr={PR_NUMBER}"
+    assert not any(line.startswith(("REFUSE", "MERGED")) for line in res.lines)
+    assert merge_calls(repo) == []
+    for call in repo.gh.calls():
+        assert call[:2] == ["pr", "view"], call
+
+
+def test_merge_prints_already_final_for_a_pull_request_merged_by_hand(
+    repo: ScratchRepo,
+) -> None:
+    m = "b" * 40
+    gh_fix_pr(repo, state="MERGED", merge=m)
+    poll = Poll(repo, [poll_json(repo.base)])
+    res = merge_cmd(repo, poll)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines == [f"already_final merge pr={PR_NUMBER} commit={m}"]
+    assert poll.count == 0
+    assert merge_calls(repo) == []
+
+
+def test_merge_refuses_red_checks(repo: ScratchRepo) -> None:
+    head = gh_fix_pr(repo)
+    poll = Poll(repo, [poll_json(head, "findings", bucket="fail")])
+    line = run_refused(merge_cmd(repo, poll), "checks_not_green")
+    assert "red" in line and "(unit)" in line
+    assert merge_calls(repo) == []
+
+
+def test_merge_refuses_when_no_tests_run_is_listed(repo: ScratchRepo) -> None:
+    head = gh_fix_pr(repo)
+    poll = Poll(repo, [poll_json(head, "clean", workflows=("Lint",))])
+    line = run_refused(merge_cmd(repo, poll), "checks_not_green")
+    assert "Tests" in line
+    assert poll.count > 1
+    assert merge_calls(repo) == []
+
+
+def test_merge_refuses_when_the_checks_ran_on_another_head(repo: ScratchRepo) -> None:
+    gh_fix_pr(repo)
+    poll = Poll(repo, [poll_json(repo.x)])
+    line = run_refused(merge_cmd(repo, poll), "pr_head_moved")
+    assert repo.x[:7] in line
+    assert merge_calls(repo) == []
+
+
+@pytest.mark.parametrize("state", ["OPEN", "MERGED"])
+def test_merge_refuses_a_pull_request_that_does_not_go_into_staging(
+    repo: ScratchRepo, state: str
+) -> None:
+    """A wrong number must not be waited on, merged, or reported as already final."""
+    gh_fix_pr(repo, state=state, merge="c" * 40, base=repo.roles.development)
+    poll = Poll(repo, [poll_json(repo.base)])
+    line = run_refused(merge_cmd(repo, poll), "gh_failed")
+    assert f"goes into {repo.roles.development}, not into the staging branch" in line
+    assert poll.count == 0
+    assert merge_calls(repo) == []
+    assert "already_final" not in line
+
+
+def test_merge_refuses_when_gh_prints_no_base(repo: ScratchRepo) -> None:
+    repo.gh.on(
+        rf"^pr view {PR_NUMBER} ",
+        stdout=view_json("OPEN", repo.base, "APPROVED", None),
+    )
+    line = run_refused(merge_cmd(repo, Poll(repo, [poll_json(repo.base)])), "gh_failed")
+    assert "unknown branch" in line
+
+
+def test_merge_without_a_required_argument_is_a_usage_error(repo: ScratchRepo) -> None:
+    for drop in ["--pr", "--development", "--staging", "--release"]:
+        res = merge_cmd(repo, drop=drop)
+        assert res.code == 2, drop
+        assert f"missing {drop}" in res.stderr
+    assert repo.git_calls() == []
+    assert repo.gh.calls() == []
+
+
+def test_merge_takes_no_commit_or_parent_argument(repo: ScratchRepo) -> None:
+    for extra in (["--commit", repo.x], ["--parent", PARENT]):
+        res = repo.run(
+            PROMOTE, "merge", "--pr", str(PR_NUMBER), *extra, *repo.roles.args()
+        )
+        assert res.code == 2
+        assert "not an option of merge" in res.stderr
+
+
+def stubbed_copy(repo: ScratchRepo, merge_sha: str) -> Path:
+    """A copy of promote.sh whose ``wait_and_merge`` is replaced by a recording stub.
+
+    The stub is defined just before the final ``dispatch`` line, so it wins over the real
+    function (bash resolves a function name at call time). It prints its arguments and the
+    PRE_MERGE_CHECK flag, sets MERGE_SHA as the real function would, and returns.
+    """
+    text = PROMOTE.read_text(encoding="utf-8")
+    tail = 'dispatch "$@"\n'
+    assert text.endswith(tail)
+    stub = (
+        "wait_and_merge() {\n"
+        '    printf "STUB wait_and_merge pr=%s expect=%s precheck=%s\\n"'
+        ' "$1" "$2" "$PRE_MERGE_CHECK"\n'
+        f"    MERGE_SHA={merge_sha}\n"
+        "}\n"
+    )
+    copy = repo.root / "promote-stubbed.sh"
+    copy.write_text(text[: -len(tail)] + stub + tail, encoding="utf-8")
+    copy.chmod(0o755)
+    return copy
+
+
+def test_merge_and_run_call_the_one_shared_wait_and_merge_function(
+    repo: ScratchRepo,
+) -> None:
+    """Both commands reach the steps 3 and 4 only through ``wait_and_merge``."""
+    m = repo.make_merge()
+    repo.land(m)  # the stub merges nothing, but run's step 5 reads the merge commit
+    copy = stubbed_copy(repo, m)
+    # merge: no expected head, no repeated check, and no merge call of its own.
+    gh_fix_pr(repo)
+    res = merge_cmd(repo, script=copy)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines == [f"STUB wait_and_merge pr={PR_NUMBER} expect= precheck=0"]
+    assert merge_calls(repo) == []
+    # run: the expected head is the candidate and the repeated check is on.
+    gh_pr(repo)
+    res = repo.run(
+        copy, "run", "--parent", PARENT, "--commit", repo.x, *repo.roles.args()
+    )
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert f"STUB wait_and_merge pr={PR_NUMBER} expect={repo.x} precheck=1" in res.lines
+    assert res.lines[-1] == f"PROMOTED commit={m} source={repo.x} pr={PR_NUMBER}"
+    assert merge_calls(repo) == []
+
+
+def test_the_merge_line_exists_once_and_both_commands_call_the_shared_function() -> (
+    None
+):
+    text = PROMOTE.read_text(encoding="utf-8")
+
+    def body(name: str) -> str:
+        m = re.search(rf"^{name}\(\) \{{\n(.*?)^\}}\n", text, flags=re.M | re.S)
+        assert m, name
+        return m.group(1)
+
+    assert len(re.findall(r"^\s*out=\$\(gh pr merge ", text, flags=re.M)) == 1
+    assert "gh pr merge" not in body("cmd_run") + body("cmd_merge")
+    assert 'wait_and_merge "$PR"' in body("cmd_run")
+    assert 'wait_and_merge "$PR"' in body("cmd_merge")
