@@ -255,16 +255,17 @@ at `--poll-interval` until the persisted deadline:
    `findings_fixable`, `findings_capped`) end the window at once; `pending` is decided only at the
    deadline; `clean` needs every in-scope stream answered, CI classified `clean` (or proven vacuous)
    on the final head, no findings, no auto-merge and the head equal to `expected_head`.
-6. `clean`: send `clean`. Any other outcome: decide with
-   `post_ready_decision(guard=..., read=..., outcome=...)`:
+6. Decide every outcome, `clean` included, with
+   `post_ready_decision(guard=..., read=..., outcome=...)`; send `clean` only on its `NOOP` answer with
+   reason `clean`:
 
    | Action | What to do |
    |---|---|
-   | `ENGAGE` | Reason `post_ready_<outcome>`: request `draft` (`purpose` `post_ready`), run `--to draft`, settle. A failure keeps the re-draft pending and is retried once; after that the report says "ready, not clean". A live draft whose re-draft is still pending (the call landed but its settle failed) is engaged too: the idempotent `--to draft` answers `changed: false`, and its confirmed settle (cycle `run`) clears the pending re-draft. |
+   | `ENGAGE` | Reason `post_ready_<outcome>`: request `draft` (`purpose` `post_ready`), run `--to draft`, settle. A failure keeps the re-draft pending and is retried once; after that the report says "ready, not clean". A live draft whose re-draft is still pending (the call landed but its settle failed) is engaged too, also when the outcome is `clean` (reason `post_ready_clean`): the idempotent `--to draft` answers `changed: false`, and its confirmed settle (cycle `run`) clears the pending re-draft. The run does not send `clean` then: the PR is a draft. |
    | `HOLD` | Reason `timeline_unreadable`: retry the read with backoff (5, 10, 20 seconds) inside the persisted deadline; if it stays unreadable the run ends `terminal_halted` with "ready, not clean, not re-drafted: timeline_unreadable" and the live read, never clean. Reason `redraft_failed` (two failed draft calls and the live PR is still ready): report "ready, not clean". |
    | `SKIP_USER_OVERRIDE` | The guard stands down; the window continues without any further draft or ready call; report `user_override`. |
    | `HALT_PR_NOT_OPEN` | Halt `terminal_halted` with reason `pr_not_open`; report the live state. |
-   | `NOOP` | `clean`, `not_final`, `not_owned` or `already_draft` (a live draft with no pending re-draft): nothing to re-draft. |
+   | `NOOP` | `clean` (send `clean`), `not_final`, `not_owned` or `already_draft` (a live draft with no pending re-draft): nothing to re-draft. |
 
 7. After a re-draft, `findings_fixable` re-enters the classify step with the window's findings (the
    machine never left S2_CLASSIFY) and the run later reaches the Final release again; the other

@@ -1689,6 +1689,99 @@ def test_a_landed_redraft_whose_settle_failed_is_settled_by_the_next_decision(
     assert run.final_release().reason == "redraft_without_progress"
 
 
+def test_a_clean_window_confirms_a_landed_redraft_instead_of_sending_clean(
+    fake_gh, tmp_path
+):
+    """PR 1320 finding: a resumed window that reads ``clean`` must still settle a re-draft
+    that landed (its settle failed), or the guard stays unavailable and the next final
+    release is blocked as ``ownership_unproven``."""
+    run = created(tmp_path, fake_gh)
+    assert run.final_release().action == A.RELEASE
+    key = run.request(mg.RUN_CYCLE, "draft", purpose=mg.PURPOSE_POST_READY)
+    run.settle(mg.RUN_CYCLE, "draft", key, "failed", changed=False)
+    run.transitions += 1
+    run.sync(is_draft=True)
+    before = run.guard()
+    assert before["redraft_pending"] is True and before["owned_draft"] is False
+    assert run.window_outcome() == "clean"
+    d = run.window_exit("clean")
+    assert (d.action, d.reason, d.cause) == (A.ENGAGE, "post_ready_clean", "post_ready")
+    assert fake_gh.is_draft() is True
+    after = run.guard()
+    assert after["phase"] == "held" and after["owned_draft"] is True
+    assert after["redraft_pending"] is False
+    assert run.status() == "held"
+    # The PR is a draft, so the run never ends clean.
+    assert run.last_terminal() is None
+    # The settled guard is no longer blocked on ownership.
+    assert run.final_release().reason != "ownership_unproven"
+
+
+def _window_ci(run, checks):
+    """The post-ready CI step (merge-guard ref, Post-ready window step 3): classify the poll
+    of the final head; a failing check is one finding, a polling check is pending."""
+    payload = {"pr": PR, "head_sha": run.guard()["expected_head"], "checks": checks}
+    state = classify_checks(
+        payload, wait_sha=run.guard()["expected_head"], expect_checks=True
+    )
+    return run.window_outcome(
+        findings=1 if state == "findings" else 0, pending=state == "polling"
+    )
+
+
+@pytest.mark.parametrize(
+    "check",
+    [
+        {"name": "unit", "state": "FAILURE", "bucket": "fail"},
+        {"name": "unit", "state": "CANCELLED", "bucket": "cancel"},
+        {"name": "deploy", "state": "ACTION_REQUIRED", "bucket": "skipping"},
+    ],
+)
+def test_a_failing_ci_result_in_the_window_re_drafts_and_never_ends_clean(
+    fake_gh, tmp_path, check
+):
+    run = created(tmp_path, fake_gh)
+    assert run.final_release().action == A.RELEASE
+    assert fake_gh.is_draft() is False
+    outcome = _window_ci(
+        run, [{"name": "lint", "state": "SUCCESS", "bucket": "pass"}, check]
+    )
+    assert outcome == "findings_fixable"
+    d = run.window_exit(outcome)
+    assert (d.action, d.reason) == (A.ENGAGE, "post_ready_findings_fixable")
+    assert fake_gh.is_draft() is True
+    guard = run.guard()
+    assert guard["phase"] == "held" and guard["owned_draft"] is True
+    assert run.status() == "held"
+    assert run.last_terminal() is None and not run.of_type("terminal_clean")
+    # The fix cycle that follows must push before the guard may release again.
+    assert run.final_release().reason == "redraft_without_progress"
+    assert fake_gh.is_draft() is True
+
+
+def test_a_pending_or_clean_ci_result_in_the_window_does_not_re_draft(
+    fake_gh, tmp_path
+):
+    run = created(tmp_path, fake_gh)
+    assert run.final_release().action == A.RELEASE
+    passed = {"name": "unit", "state": "SUCCESS", "bucket": "pass"}
+    assert _window_ci(run, [passed, {"name": "x", "bucket": "pending"}]) == "pending"
+    assert _window_ci(run, [passed]) == "clean"
+    before = mutations(run)
+    d = run.window_exit("clean")
+    assert (d.action, d.reason) == (A.NOOP, "clean")
+    assert mutations(run) == before and fake_gh.is_draft() is False
+    assert run.last_terminal() == ("terminal_clean", None)
+
+
+def test_a_clean_window_without_a_pending_redraft_still_sends_clean(fake_gh, tmp_path):
+    run = created(tmp_path, fake_gh)
+    run.final_release()
+    d = run.window_exit("clean")
+    assert (d.action, d.reason) == (A.NOOP, "clean")
+    assert run.last_terminal() == ("terminal_clean", None)
+
+
 def test_a_resumed_pending_redraft_on_a_live_draft_does_not_loop(fake_gh, tmp_path):
     run = created(tmp_path, fake_gh)
     assert run.final_release().action == A.RELEASE

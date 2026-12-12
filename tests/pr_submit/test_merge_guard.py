@@ -1791,6 +1791,21 @@ def test_post_ready_decision_never_releases():
         assert window(outcome=value).action is not A.RELEASE
 
 
+def test_post_ready_clean_confirms_only_a_landed_pending_redraft():
+    # A clean window on a live draft with a pending (landed) re-draft engages to settle it.
+    live = rd(is_draft=True, transitions=5)
+    d = window(outcome="clean", guard=redraft_window_guard(), read=live)
+    assert (d.action, d.reason, d.cause) == (A.ENGAGE, "post_ready_clean", "post_ready")
+    # Without a pending re-draft, on a ready PR, or without a final-owned guard it sends clean.
+    for overrides in (
+        {"guard": window_guard(), "read": live},
+        {"guard": redraft_window_guard(), "read": rd(is_draft=False, transitions=4)},
+        {"guard": redraft_window_guard(run_owned=False), "read": live},
+        {"guard": redraft_window_guard(release_cause="pushed"), "read": live},
+    ):
+        check(window(outcome="clean", **overrides), A.NOOP, "clean")
+
+
 # --- the single release site ----------------------------------------------------
 
 

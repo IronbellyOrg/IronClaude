@@ -707,10 +707,19 @@ def post_ready_outcome(
 def post_ready_decision(
     *, guard: dict | None, read: GuardRead, outcome: object
 ) -> GuardDecision:
-    """Decide what a non-clean post-ready outcome does: an owned re-draft, else report."""
-    if outcome == "clean":  # row 1
-        return GuardDecision(GuardAction.NOOP, "clean")
+    """Decide what a post-ready outcome does: an owned re-draft, else report."""
     state = guard or {}
+    # Row 1: a clean window sends clean, unless an earlier re-draft landed on the live
+    # draft and its settle failed. That one still needs its confirming call (row 10), or
+    # the fold keeps the guard unavailable and the next final release is blocked.
+    landed_redraft = (
+        state.get("release_cause") == PURPOSE_FINAL
+        and bool(state.get("run_owned"))
+        and bool(state.get("redraft_pending"))
+        and read.is_draft is True
+    )
+    if outcome == "clean" and not landed_redraft:  # row 1
+        return GuardDecision(GuardAction.NOOP, "clean")
     if state.get("release_cause") != PURPOSE_FINAL:  # row 2
         return GuardDecision(GuardAction.NOOP, "not_final")
     if not state.get("run_owned"):  # row 3
