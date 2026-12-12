@@ -31,6 +31,7 @@ _spec.loader.exec_module(ip)
 REPO = "IronbellyOrg/IronClaude"
 OWNER, NAME = REPO.split("/")
 NUMBER = 773
+FIELD_VALUES_PATH = f"repos/{REPO}/issues/{NUMBER}/issue-field-values"
 LOGIN = "octocat"
 TRIGGER = "issue-watch:trigger"
 PROJECT = "PVT_kwDOtest0001"
@@ -59,6 +60,18 @@ WRITE_METHODS = ("PUT", "PATCH", "DELETE", "-X")
 
 def option_id(prefix: str, name: str) -> str:
     return prefix + name.replace(" ", "_")
+
+
+def org_field(field_id: int, name: str, options: list[str]) -> dict:
+    """One organization issue field; option ids are numbers, as the read-back's ``value``."""
+    return {
+        "id": field_id,
+        "name": name,
+        "data_type": "single_select",
+        "options": [
+            {"id": field_id * 10 + i, "name": o} for i, o in enumerate(options, 1)
+        ],
+    }
 
 
 class World:
@@ -102,6 +115,14 @@ class World:
         self.runs = 0
         self.canary = None
         self.canary_served = False
+        # the organization's issue fields (shape assumed, see issue_prepare.read_org_fields)
+        self.org_fields = [
+            org_field(101, "Complexity", ["Simple", "Medium", "Complex"]),
+            org_field(102, "Priority", ["Urgent", "High", "Medium", "Low"]),
+        ]
+        self.org_lookup_ok = True
+        self.field_values: dict[int, str] = {}  # field id -> selected option name
+        self.field_posts: list[tuple[list[str], dict]] = []  # argv, body of each POST
         WORLDS.append(self)
 
     # --- the fake gh -----------------------------------------------------------
@@ -145,6 +166,14 @@ class World:
         if head == ["gh", "issue", "edit"]:
             return self._edit(argv)
         if head == ["gh", "api", "--method"]:
+            if argv[3] == "POST":
+                return self._post_field_values(argv)
+            if argv[4].startswith("orgs/"):
+                if not self.org_lookup_ok:
+                    return 1, "", "HTTP 404: Not Found"
+                return 0, json.dumps(self.org_fields), ""
+            if argv[4].endswith("/issue-field-values"):
+                return 0, json.dumps(self._field_rows()), ""
             if "/collaborators/" in argv[4]:
                 permission = self.permissions.get(argv[4].split("/")[-2])
                 if permission is None:
@@ -187,6 +216,40 @@ class World:
         if "label" not in self.ignore:
             self.labels.append(name)
         return 0, "", ""
+
+    def _field_rows(self):
+        """The issue's values as GitHub lists them: ``value`` is the option id."""
+        rows = []
+        for field in self.org_fields:
+            chosen = self.field_values.get(field["id"])
+            for option in field["options"]:
+                if option["name"] == chosen:
+                    rows.append(
+                        {
+                            "issue_field_id": field["id"],
+                            "issue_field_name": field["name"],
+                            "value": option["id"],
+                            "single_select_option": {
+                                "id": option["id"],
+                                "name": chosen,
+                            },
+                        }
+                    )
+        return rows
+
+    def _post_field_values(self, argv):
+        # the body is in the file named after --input; it is read while the call runs
+        body = json.loads(Path(argv[argv.index("--input") + 1]).read_text())
+        self.field_posts.append((argv, body))
+        if "field_write" in self.deny:
+            return 1, "", "HTTP 403: Resource not accessible\nsecond line"
+        if "field_write" not in self.ignore:
+            for row in body["issue_field_values"]:
+                self.field_values[row["field_id"]] = row["value"]
+        return 0, "[]", ""
+
+    def field_calls(self):
+        return [c for c in self.calls if any("issue-field" in a for a in c)]
 
     def _graphql(self, argv):
         query = next(a for a in argv if a.startswith("query="))[len("query=") :]
@@ -260,11 +323,18 @@ def check_argv(argv):
     for index, arg in enumerate(argv):
         assert arg not in WRITE_METHODS, argv
         if arg == "--method":
-            assert argv[index + 1] == "GET", argv
+            if argv[index + 1] == "POST":
+                # the one allowed write over the REST API: the issue-field values POST
+                assert argv[index + 2] == FIELD_VALUES_PATH, argv
+                assert argv[index + 3] == "--input", argv
+            else:
+                assert argv[index + 1] == "GET", argv
         if arg == "--repo":
             assert argv[index + 1] == REPO, argv
         if arg.startswith("repos/"):
             assert arg.startswith(f"repos/{REPO}/"), argv
+        if arg.startswith("orgs/"):  # the one allowed organization read
+            assert arg == f"orgs/{OWNER}/issue-fields", argv
         if arg.startswith("owner="):
             assert arg == f"owner={OWNER}", argv
         if arg.startswith("name="):
@@ -919,6 +989,176 @@ def test_a_closed_issue_gets_no_write_under_the_new_flags(tmp_path):
     code, lines = run(world, tmp_path, "--no-assign", "--no-label")
     assert lines == ["prepare: complete"]
     assert world.issue_edits() == []
+
+
+# --- --complexity and --priority (issue 1267) ----------------------------------------------
+
+BOTH = ("--no-assign", "--no-label", "--complexity", "medium", "--priority", "high")
+
+
+def test_both_fields_go_in_one_post_and_are_read_back_by_option_name(tmp_path):
+    world = World()
+    code, lines = run(world, tmp_path, *BOTH)
+    assert code == 0
+    assert lines == [
+        "prepared: field Complexity Medium",
+        "prepared: field Priority High",
+        "prepare: complete",
+    ]
+    (argv, body) = world.field_posts[0]
+    assert len(world.field_posts) == 1
+    assert argv[:5] == ["gh", "api", "--method", "POST", FIELD_VALUES_PATH]
+    assert argv[5] == "--input"
+    assert argv[4].startswith("repos/")
+    assert "PUT" not in argv and "-X" not in argv
+    assert body == {
+        "issue_field_values": [
+            {"field_id": 101, "value": "Medium"},
+            {"field_id": 102, "value": "High"},
+        ]
+    }
+    assert world.field_values == {101: "Medium", 102: "High"}
+    # org read, issue read, one POST, one read back; nothing else for the fields
+    assert len(world.field_calls()) == 4
+    assert [c for c in world.calls if c[4:5] == ["orgs/IronbellyOrg/issue-fields"]]
+
+
+def test_a_second_run_finds_the_values_in_place_and_posts_nothing(tmp_path):
+    world = World()
+    run(world, tmp_path, *BOTH)
+    world.calls.clear()
+    world.field_posts.clear()
+    code, lines = run(world, tmp_path, *BOTH)
+    assert lines == [
+        "already: field Complexity Medium",
+        "already: field Priority High",
+        "prepare: complete",
+    ]
+    assert world.field_posts == []
+
+
+def test_only_the_value_that_differs_is_posted(tmp_path):
+    world = World()
+    world.field_values = {101: "Medium"}
+    code, lines = run(world, tmp_path, *BOTH)
+    assert lines[:2] == [
+        "already: field Complexity Medium",
+        "prepared: field Priority High",
+    ]
+    assert world.field_posts[0][1] == {
+        "issue_field_values": [{"field_id": 102, "value": "High"}]
+    }
+
+
+def test_a_field_the_organization_lacks_is_reported_and_the_other_is_still_set(
+    tmp_path,
+):
+    world = World()
+    world.org_fields = [f for f in world.org_fields if f["name"] != "Priority"]
+    code, lines = run(world, tmp_path, *BOTH)
+    assert lines == [
+        "prepared: field Complexity Medium",
+        "not set: field Priority High: field not found in org",
+        "prepare: partial",
+    ]
+    assert world.field_posts[0][1]["issue_field_values"] == [
+        {"field_id": 101, "value": "Medium"}
+    ]
+
+
+def test_a_missing_option_is_reported_and_nothing_is_posted(tmp_path):
+    world = World()
+    world.org_fields = [org_field(101, "Complexity", ["Simple", "Complex"])]
+    code, lines = run(
+        world, tmp_path, "--no-assign", "--no-label", "--complexity", "medium"
+    )
+    assert lines == [
+        "not set: field Complexity Medium: option not found",
+        "prepare: partial",
+    ]
+    assert world.field_posts == []
+
+
+def test_a_failed_organization_lookup_writes_nothing(tmp_path):
+    world = World()
+    world.org_lookup_ok = False
+    code, lines = run(world, tmp_path, *BOTH)
+    assert "not set: field Complexity Medium: lookup failed" in lines
+    assert "not set: field Priority High: lookup failed" in lines
+    assert world.field_posts == []
+
+
+def test_a_refused_write_is_reported_and_does_not_stop_the_other_items(tmp_path):
+    world = World()
+    world.deny = {"field_write"}
+    code, lines = run(world, tmp_path, "--complexity", "simple", "--status", "research")
+    denied = "write denied (HTTP 403: Resource not accessible)"
+    assert f"not set: field Complexity Simple: {denied}" in lines
+    assert f"prepared: assignee @{LOGIN}" in lines
+    assert "prepared: Status Research" in lines
+    assert lines[-1] == "prepare: partial"
+    assert len(world.field_posts) == 1  # one try, no retry
+    assert world.field_values == {}
+
+
+def test_a_write_that_reads_back_different_is_not_applied(tmp_path):
+    world = World()
+    world.ignore = {"field_write"}
+    code, lines = run(world, tmp_path, *BOTH)
+    assert "not set: field Complexity Medium: not applied after write" in lines
+    assert "not set: field Priority High: not applied after write" in lines
+    assert lines[-1] == "prepare: partial"
+    assert len(world.field_posts) == 1
+
+
+def test_the_read_back_compares_the_option_name_not_the_numeric_value(tmp_path):
+    world = World()
+    world.field_values = {
+        101: "Simple"
+    }  # the row's numeric value is 1011, not "Simple"
+    code, lines = run(
+        world, tmp_path, "--no-assign", "--no-label", "--complexity", "simple"
+    )
+    assert lines == ["already: field Complexity Simple", "prepare: complete"]
+    assert world.field_posts == []
+
+
+def test_a_closed_issue_gets_no_field_read_or_write(tmp_path):
+    world = World(state="CLOSED")
+    code, lines = run(world, tmp_path, *BOTH)
+    assert lines == [
+        "not set: field Complexity Medium: issue is closed",
+        "not set: field Priority High: issue is closed",
+        "prepare: partial",
+    ]
+    assert world.field_calls() == []
+    assert not [c for c in world.calls if c[4:5] == ["orgs/IronbellyOrg/issue-fields"]]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [("--complexity", "huge"), ("--complexity", "Simple"), ("--priority", "critical")],
+)
+def test_a_bad_field_word_is_a_usage_error_with_no_gh_call(capsys, extra):
+    world = World()
+    code = ip.main(
+        ["--repo", REPO, "--issue", str(NUMBER), *extra],
+        runner=world,
+        sleep=lambda seconds: None,
+    )
+    assert code == 2
+    assert world.calls == []
+    assert capsys.readouterr().out == ""
+
+
+def test_a_run_with_every_item_stays_inside_the_call_budget(tmp_path):
+    world = World()
+    world.permissions[LEAD] = "write"
+    every = ("--assignee", LEAD, "--status", "research", "--level", "worktree")
+    code, lines = run_with_budget(world, tmp_path, ip.MAX_CALLS, *every, *BOTH[2:])
+    assert lines[-1] == "prepare: complete"
+    assert len(world.calls) <= ip.MAX_CALLS
+    assert "prepared: field Priority High" in lines
 
 
 # --- output hygiene --------------------------------------------------------------------
