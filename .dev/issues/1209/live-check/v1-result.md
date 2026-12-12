@@ -39,7 +39,7 @@ After the release:
 
 ## Step 4
 
-Recorded during V-2 (the `dispatch=` value of closeout's `TASK` line before closeout's own write), in the V-2 record.
+Not recorded yet, because V-2 has not run. It is to be recorded in the V-2 record: the `dispatch=` value of closeout's `TASK` line before closeout's own write.
 
 ## Side observation (issue 1305)
 
