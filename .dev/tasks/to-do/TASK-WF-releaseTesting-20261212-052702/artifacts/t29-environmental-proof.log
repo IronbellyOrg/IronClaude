@@ -1,0 +1,9 @@
+== settings test with GIT_CONFIG_GLOBAL=/dev/null and empty XDG_CONFIG_HOME
+============================== 1 passed in 1.00s ===============================
+== ruff module in venv
+/home/coder/workspaces/worktrees/IronClaude/release-testing-skill/.venv/bin/python3: No module named ruff
+== the new failure: claude binary the wrapper execs
+lrwxrwxrwx 1 coder coder 60 Dec 12 19:49 /opt/nvm/versions/node/v24.24.0/bin/claude -> ../lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe
+== test_api_error_recovery_run.py alone: 15 passed (see run above)
+== files of this branch touching cli/eval or the recovery test (count)
+0
