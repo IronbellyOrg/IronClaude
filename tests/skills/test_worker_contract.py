@@ -782,7 +782,9 @@ RULE_PHRASES = {
     ),
     "peer-human-fallback-no-coordinator": (
         None,
-        ["MUST ask the human only when no open coordinator exists for that project"],
+        [
+            "MUST ask the human only when no open coordinator exists for that project or none can be identified"
+        ],
     ),
     "peer-human-fallback-no-reply": (
         None,
