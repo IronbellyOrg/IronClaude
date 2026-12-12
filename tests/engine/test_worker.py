@@ -540,6 +540,13 @@ def test_worker_env_drops_what_lies_inside_the_root_and_keeps_the_rest(
     assert worker._worker_env({"PATH": f"{root}/bin"}, root)["PATH"] == os.defpath
 
 
+def test_worker_env_filters_the_default_path_too_and_never_leaves_it_empty():
+    # a root of "/" holds /bin and /usr/bin: nothing may be left, and an empty PATH would mean the cwd
+    out = worker._worker_env({"PATH": "/usr/local/bin"}, "/")
+
+    assert out["PATH"] == os.devnull
+
+
 def test_worker_env_makes_path_entries_absolute_and_keeps_bare_and_absolute_commands(
     monkeypatch,
 ):

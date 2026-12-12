@@ -342,8 +342,12 @@ def _worker_env(
     # resolved here, against the controller's cwd, and every PATH entry (relative or absolute) that then
     # lies at or under ``root`` is dropped, as is an ORCA_CLI_COMMAND path under it (the sweep's default
     # ``orca-ide`` is then looked up). A bare command name still goes through the filtered PATH.
+    # With nothing left the default path is used, filtered the same way (a root of ``/`` holds ``/bin``);
+    # with still nothing, PATH names one entry that is no directory, since an empty PATH means the cwd.
     out["PATH"] = (
-        _absolute_entries(out.get("PATH", os.defpath), outside=root) or os.defpath
+        _absolute_entries(out.get("PATH", ""), outside=root)
+        or _absolute_entries(os.defpath, outside=root)
+        or os.devnull
     )
     orca = out.get("ORCA_CLI_COMMAND")
     if orca and os.sep in orca:
