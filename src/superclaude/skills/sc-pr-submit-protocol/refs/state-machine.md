@@ -186,7 +186,7 @@ a non-halted CI-clean path sends `clean` to `transition()`. L0 never enters this
 
 ### 5.2e Merge guard overlay (issue #375)
 
-The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED` and `DISABLED`) are folded values of the run log's `draft_guard` state, read by `fold_draft_guard`. They are not `MonitorState` members: the guard adds no state and no transition, and a guard decision never changes the FSM state. The procedure is `refs/merge-guard.md`.
+The merge guard's phases (`ENGAGE_PENDING`, `HELD`, `RELEASE_PENDING`, `RELEASED` and `DISABLED`) are folded values of the run log's `draft_guard` state, read by `fold_draft_guard`. They are not `MonitorState` members: the guard adds no state and no transition, and a guard decision never changes the FSM state. The post-ready window after the final ready call is SKILL-owned like the CI phase and adds no state or transition. The procedure is `refs/merge-guard.md`.
 
 ## 5.3 G-push — the 5-predicate runtime conjunction (INV-016, verbatim)
 

@@ -39,7 +39,8 @@ AFTER the S5a re-trigger). The two counters below are INDEPENDENT and neither ca
 > `RESOLVING → S5a_RETRIGGER_REVIEW` edge, and only when `applied_edits > 0`.
 > `rereview_request_count` counts re-triggered push cycles (distinct `cycle_id`), is monotonic and
 > `rereview_request_count <= max_rounds`. The re-trigger does **not** itself increment
-> `round_counter`; INV-001's edge and gate are unchanged.
+> `round_counter`; INV-001's edge and gate are unchanged. The initial review triggers of the
+> draft guard carry the reserved cycle `run`, which is excluded from `rereview_request_count`.
 >
 > **INV-R2 (auggie strict-once + total-push bound).** `/sc:auggie-review` is invoked **at
 > most once per PR**, guarded by the durable `auggie_review_invoked` idempotency set
@@ -126,7 +127,8 @@ a fix cycle's `cycle_id` never starts with either.
 
 **Folds.** `rebuild_state()` folds `rereview_requested` into `rereview_request_count` by **distinct
 `cycle_id`**: one push cycle counts once however many reviewers were re-triggered in it (an event
-without `cycle_id` still counts once each, so older logs rebuild to the same number). It folds
+without `cycle_id` still counts once each, so older logs rebuild to the same number; an event whose
+`cycle_id` is the reserved cycle `run` is skipped). It folds
 `reviewer_absent` into `absent_reviewers`, the sorted set of reviewers named by those events; a
 resumed run reads that list and keeps those reviewers absent.
 

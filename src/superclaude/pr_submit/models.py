@@ -35,9 +35,9 @@ class EventType(str, Enum):
     reviewer did not complete within ``--timeout``) PLUS the two conflict-cycle
     events ``sync_started`` and ``sync_concluded`` (issue #305, both tiers) PLUS
     the two merge-guard events ``draft_guard_requested`` and
-    ``draft_guard_settled`` (issue #375: a PR is held as a draft while a fix
-    cycle runs; a request is written before the change, a settle records its
-    outcome).
+    ``draft_guard_settled`` (issues #375 and #1047: a PR is held as a draft from
+    create or attach until the final decision; a request is written before the
+    change, a settle records its outcome).
     The run-log writer validates every appended event against this closed set;
     an event outside it is a programming error.
     """

@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpecR1-20261212-012405
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 16, "note": 7}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: d96b3fb7d0139f7ffd72cafdfffd42050d7ad7f9da9da68126f7b4a12a629391
+status: success
+slug: TASK-WF-designSpecR1-20261212-013003
+plan_path: ./TASK-WF-designSpecR1-20261212-013003.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1047/.dev/brainstorms/20261211T154429-pr-submit-whole-run-draft-guard/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1047/.dev/tasks/to-do/TASK-WF-designSpecR1-20261212-013003/artifacts/review2/re-review-3.md
+unresolved: []

@@ -1,8 +1,11 @@
-"""Pure decision core for the ``sc:pr-submit`` merge guard (issue #375).
+"""Pure decision core for the ``sc:pr-submit`` merge guard (issues #375 and #1047).
 
-The guard turns a pull request into a draft when a verified Medium-or-higher
-review finding is routed to a fix, and marks it ready again only once that
-cycle's fix push is confirmed on the PR head (or a zero-edit cycle is proven).
+The guard holds a pull request as a draft from the moment the run creates it or
+attaches to it until one final decision. Checkpoints along the way confirm the PR is
+still an open draft that nobody else toggled and never mark it ready;
+:func:`final_release_decision` is the only function that can answer ``RELEASE``,
+once, after every review and check on the final head is answered. A post-ready
+window then decides whether the PR stays ready or goes back to a draft.
 
 This module only DECIDES. It does no I/O: the protocol (``SKILL.md`` and
 ``refs/merge-guard.md``) reads the PR through ``scripts/set-draft-state.sh``,
@@ -40,6 +43,23 @@ BRANCH_AMBIGUOUS = "ambiguous"
 
 _CYCLE_KINDS = ("fix", "ci")
 _MIN_ORDINAL = 3  # the guard acts only at --monitor 3
+_PUSH_COMPLETED = "push_completed"
+
+# The whole-run guard: one reserved cycle id, the request purposes the fold reads,
+# and the closed list of post-ready window outcomes. ``fix_cycle_id`` never mints
+# ``run``, so no caller can mistake it for a fix or CI cycle.
+RUN_CYCLE = "run"
+PURPOSE_CREATED_DRAFT = "created_draft"
+PURPOSE_FINAL = "final"
+PURPOSE_POST_READY = "post_ready"
+POST_READY_OUTCOMES = (
+    "clean",
+    "findings_fixable",
+    "findings_capped",
+    "pending",
+    "head_moved",
+    "auto_merge_armed",
+)
 
 
 class GuardMode(str, Enum):
@@ -81,6 +101,7 @@ class GuardAction(str, Enum):
     RECONCILE = "reconcile"
     HALT_PR_NOT_OPEN = "halt_pr_not_open"
     HALT_UNAVAILABLE = "halt_unavailable"
+    POST_READY_WINDOW = "post_ready_window"
 
 
 @dataclass(frozen=True)
@@ -168,6 +189,12 @@ def _new_record(cycle_id: object, baseline: object, original_is_draft: object) -
         "failed_mutations": 0,
         "owned_draft": False,
         "disabled_cause": None,
+        "release_cause": None,
+        "run_owned": False,
+        "redraft_pending": False,
+        "ready_calls": 0,
+        "progress_since_ready": False,
+        "expected_head": None,
     }
 
 
@@ -176,7 +203,9 @@ def fold_draft_guard(events: object) -> dict | None:
 
     Fields: ``phase``, ``phase_before_request``, ``cycle_id``,
     ``original_is_draft``, ``baseline``, ``run_toggles``, ``unsettled``,
-    ``failed_mutations``, ``owned_draft``, ``disabled_cause``.
+    ``failed_mutations``, ``owned_draft``, ``disabled_cause``, ``release_cause``,
+    ``run_owned``, ``redraft_pending``, ``ready_calls``, ``progress_since_ready``
+    and ``expected_head``.
 
     ``original_is_draft`` and ``baseline`` come only from the first guard record
     (a first request, or a first skip), never from a later read. A settled
@@ -184,23 +213,45 @@ def fold_draft_guard(events: object) -> dict | None:
     phase to the one before the request; when that request was the first guard
     record the whole record is erased, so the next request is a first request
     again. Every other ``skipped`` settle copies the event's ``cause`` into
-    ``disabled_cause``.
+    ``disabled_cause`` and clears ``run_owned``.
+
+    ``expected_head`` is the first request's ``expected_head``, then the
+    ``target_sha`` of every later completed push of any kind; a push without a
+    non-empty ``target_sha`` leaves it unchanged. ``release_cause`` is the
+    ``purpose`` of the request a confirmed ready settle answers (else the settle's
+    own ``cause``), so a settle that resume reconciled keeps the request's purpose.
+    ``ready_calls`` counts confirmed ready calls that landed; ``progress_since_ready``
+    is false after each of them and true after a completed push that is not a
+    sync push.
     """
     record: dict | None = None
     pending: dict[str, str | None] = {}  # key -> phase before that request
+    purposes: dict[str, object] = {}  # key -> purpose of that request
     failed_open: dict[tuple, int] = {}  # (cycle, direction) -> failed, not yet resolved
     for event in _iter_events(events):
         event_type = event.get("event_type")
         if event_type == REQUESTED:
-            record = _fold_requested(record, pending, event)
+            record = _fold_requested(record, pending, event, purposes)
         elif event_type == SETTLED:
-            record = _fold_settled(record, pending, event, failed_open)
+            record = _fold_settled(record, pending, event, failed_open, purposes)
+        elif event_type == _PUSH_COMPLETED and record is not None:
+            _fold_push(record, event)
     if record is not None:
         record["unsettled"] = len(pending)
     return record
 
 
-def _fold_requested(record: dict | None, pending: dict, event: dict) -> dict:
+def _fold_push(record: dict, event: dict) -> None:
+    target_sha = event.get("target_sha")
+    if isinstance(target_sha, str) and target_sha:
+        record["expected_head"] = target_sha
+    if (event.get("kind") or "fix") != "sync":
+        record["progress_since_ready"] = True
+
+
+def _fold_requested(
+    record: dict | None, pending: dict, event: dict, purposes: dict
+) -> dict:
     to = event.get("to")
     key = event.get("idempotency_key")
     if record is None:
@@ -209,6 +260,9 @@ def _fold_requested(record: dict | None, pending: dict, event: dict) -> dict:
             event.get("timeline_baseline"),
             event.get("original_is_draft"),
         )
+        head = event.get("expected_head")
+        if isinstance(head, str) and head:
+            record["expected_head"] = head
         before = None
     else:
         before = record["phase"]
@@ -223,15 +277,21 @@ def _fold_requested(record: dict | None, pending: dict, event: dict) -> dict:
         record["phase_before_request"] = None
     if isinstance(key, str):
         pending[key] = before
+        purposes[key] = event.get("purpose")
     return record
 
 
 def _fold_settled(
-    record: dict | None, pending: dict, event: dict, failed_open: dict
+    record: dict | None,
+    pending: dict,
+    event: dict,
+    failed_open: dict,
+    purposes: dict,
 ) -> dict | None:
     key = event.get("idempotency_key")
     had_request = isinstance(key, str) and key in pending
     before = pending.pop(key, None) if had_request else None
+    purpose = purposes.pop(key, None) if isinstance(key, str) else None
     outcome = event.get("outcome")
     cause = event.get("cause")
     to = event.get("to")
@@ -253,6 +313,7 @@ def _fold_settled(
             )
         record["phase"] = Phase.DISABLED.value
         record["owned_draft"] = False
+        record["run_owned"] = False
         record["disabled_cause"] = cause
         return record
 
@@ -263,18 +324,29 @@ def _fold_settled(
         record["phase"] = Phase.RELEASE_PENDING.value
         record["failed_mutations"] += 1
         failed_open[scope] = failed_open.get(scope, 0) + 1
+        if (
+            to == Direction.DRAFT.value
+            and record["run_owned"]
+            and record["release_cause"] == PURPOSE_FINAL
+        ):
+            record["redraft_pending"] = True
         return record
     if outcome == "confirmed":
         if to == Direction.DRAFT.value:
             record["phase"] = Phase.HELD.value
             record["owned_draft"] = True
+            record["run_owned"] = True
+            record["redraft_pending"] = False
         else:
             record["phase"] = Phase.RELEASED.value
             record["owned_draft"] = False
+            record["release_cause"] = purpose if purpose is not None else cause
         if isinstance(event.get("cycle_id"), str):
             record["cycle_id"] = event["cycle_id"]  # a re-bound held guard follows it
         if changed:
             record["run_toggles"] += 1
+            if to == Direction.READY.value:
+                _count_ready(record)
         # A later confirmed settle of the same cycle and direction resolves the earlier
         # failed attempts: `changed` true means they changed nothing; `changed` false
         # means the PR was already in the target state, so one of them landed.
@@ -283,7 +355,15 @@ def _fold_settled(
             record["failed_mutations"] -= resolved
             if not changed:
                 record["run_toggles"] += 1
+                if to == Direction.READY.value:
+                    _count_ready(record)
     return record
+
+
+def _count_ready(record: dict) -> None:
+    """One ready call that landed: count it and start a new progress window."""
+    record["ready_calls"] += 1
+    record["progress_since_ready"] = False
 
 
 def pending_requests(events: object) -> list[dict]:
@@ -339,12 +419,13 @@ def _is_off(mode: object, ordinal: object) -> bool:
 def guard_status(guard: dict | None, mode: object, ordinal: object) -> str:
     """The ``merge_guard`` output field: first match wins.
 
-    ``off``, ``released``, ``held``, ``user_override`` or ``unavailable``.
+    ``off``, ``released``, ``held``, ``user_override`` or ``unavailable``. A run
+    with the guard on that never engaged has no record and reports ``unavailable``.
     """
     if guard is None and _is_off(mode, ordinal):
         return "off"
     if guard is None:
-        return "released"
+        return "unavailable"
     phase = _phase(guard)
     if phase == Phase.HELD.value:
         return "held"
@@ -433,9 +514,17 @@ def engage_decision(
     if phase == Phase.RELEASE_PENDING.value:
         if guard.get("owned_draft"):  # row 5
             return GuardDecision(GuardAction.RETRY_RELEASE, "release_pending")
+        if guard.get("run_owned") and guard.get("redraft_pending"):  # row 6
+            # The post-ready flow owns the retry of a failed re-draft.
+            return GuardDecision(GuardAction.HOLD, "redraft_pending")
         return GuardDecision(GuardAction.HOLD, "ownership_unproven")  # row 6
+    if phase == Phase.RELEASED.value and guard.get("release_cause") == PURPOSE_FINAL:
+        return GuardDecision(GuardAction.NOOP, "finalized")  # row 6a
     if phase == Phase.HELD.value:  # row 7
         held_cycle = guard.get("cycle_id")
+        if held_cycle == RUN_CYCLE:
+            # The whole-run guard is held from create or attach to the final decision.
+            return GuardDecision(GuardAction.NOOP, "already_held")
         if held_cycle not in (None, cycle_id):
             # A later cycle reuses the held draft: the guard must follow it, or resume
             # would judge the release against the earlier cycle's push.
@@ -455,51 +544,211 @@ def engage_decision(
     return GuardDecision(GuardAction.ENGAGE, "engage", notes=notes)
 
 
-def release_decision(
-    *,
-    mode: object,
-    ordinal: object,
-    cycle_id: object,
-    guard: dict | None,
-    read: GuardRead,
-    applied_edits: int,
-    target_sha: str | None,
-    push_completed: bool,
-) -> GuardDecision:
-    """Decide whether to mark the PR ready again: first matching row wins.
+@dataclass(frozen=True)
+class FinalEvidence:
+    """The facts the skill computes for the one final release decision.
 
-    ``applied_edits`` is THIS cycle's count of applied edits, not the run-wide
-    output field, so a zero-edit cycle after a fixing cycle still releases with
-    cause ``no_edits``.
+    ``None`` means unknown, and an unknown required fact holds the release. The last
+    two fields are disclosure only: they are printed in the exit report and never
+    gate anything.
     """
-    inert = _inert(mode, ordinal, cycle_id)
-    if inert:  # row 1
-        return GuardDecision(GuardAction.NOOP, inert)
-    phase = _phase(guard)
-    if phase not in (Phase.HELD.value, Phase.RELEASE_PENDING.value):  # row 2
-        return GuardDecision(GuardAction.NOOP, "not_held")
-    if not read.ok:  # row 3
+
+    reviews_unanswered: int | None = None  # started reviews with no attributed answer
+    rereview_pending: bool | None = None
+    threads_blocking: int | None = None  # fix-routed bot threads not resolved
+    threads_unanswered: int | None = None  # bot threads with no disposition reply
+    pushes_unconfirmed: int | None = None  # initiated pushes with no completed record
+    security_review: str | None = None  # answered | pending | unobservable | absent
+    ci_green_sha: str | None = None  # the head the CI wait proved green
+    ci_vacuous: bool | None = None  # proven repository without CI workflows
+    final_head_reviewed: bool | None = None  # disclosure only
+    unverified_medium_plus_count: int | None = None  # disclosure only
+
+
+def _read_gate(guard: dict | None, read: GuardRead) -> GuardDecision | None:
+    """The read, open-state and foreign-toggle rows shared by the whole-run decisions."""
+    if not read.ok:
         return GuardDecision(GuardAction.HOLD, "read_failed")
-    if read.state != "OPEN":  # row 4
+    if read.state != "OPEN":
         return GuardDecision(GuardAction.HALT_PR_NOT_OPEN, "pr_not_open")
     verdict = classify_toggles(guard, read)
-    if verdict == "unreadable":  # row 5
+    if verdict == "unreadable":
         return GuardDecision(GuardAction.HOLD, "timeline_unreadable")
-    if verdict == "foreign":  # row 6
+    if verdict == "foreign":
         return GuardDecision(
             GuardAction.SKIP_USER_OVERRIDE, "user_override", cause="user_override"
         )
-    if applied_edits == 0:  # row 7
-        return GuardDecision(GuardAction.RELEASE, "no_edits", cause="no_edits")
-    if push_completed and target_sha is not None and read.head_sha == target_sha:
-        return GuardDecision(GuardAction.RELEASE, "pushed", cause="pushed")  # row 8
-    reason = "head_mismatch" if push_completed else "push_not_completed"
-    return GuardDecision(GuardAction.HOLD, reason)  # row 9
+    return None
+
+
+def final_release_decision(
+    *,
+    mode: object,
+    ordinal: object,
+    guard: dict | None,
+    read: GuardRead,
+    evidence: FinalEvidence,
+) -> GuardDecision:
+    """Decide the one final ready call of a guarded run: first matching row wins.
+
+    This is the only function that returns ``GuardAction.RELEASE``. It takes no
+    cycle id and no round or cap input: a run that is clean at the last round
+    releases, and a run that halts at the cap never reaches it. A required fact that
+    is unknown (``None``) holds with ``<field>_unknown``.
+    """
+    inert = _inert(mode, ordinal, RUN_CYCLE)
+    if inert:  # row 1
+        return GuardDecision(GuardAction.NOOP, inert)
+    phase = _phase(guard)
+    if phase == Phase.RELEASED.value:  # row 2
+        return GuardDecision(GuardAction.NOOP, "finalized")
+    if phase == Phase.DISABLED.value:
+        return GuardDecision(GuardAction.NOOP, "off")
+    if phase == Phase.ENGAGE_PENDING.value or (guard or {}).get("unsettled", 0) > 0:
+        return GuardDecision(GuardAction.HOLD, "guard_unsettled")
+    if phase not in (Phase.HELD.value, Phase.RELEASE_PENDING.value):
+        return GuardDecision(GuardAction.NOOP, "not_held")
+    if guard.get("owned_draft") is not True:  # row 3
+        return GuardDecision(GuardAction.HOLD, "ownership_unproven")
+    gated = _read_gate(guard, read)  # rows 4 to 7
+    if gated:
+        return gated
+    if read.auto_merge_armed:  # row 8
+        return GuardDecision(GuardAction.HOLD, "auto_merge_armed")
+    if evidence.reviews_unanswered is None:  # row 9
+        return GuardDecision(GuardAction.HOLD, "reviews_unanswered_unknown")
+    if evidence.rereview_pending is None:
+        return GuardDecision(GuardAction.HOLD, "rereview_pending_unknown")
+    if evidence.threads_blocking is None:
+        return GuardDecision(GuardAction.HOLD, "threads_blocking_unknown")
+    if evidence.threads_unanswered is None:
+        return GuardDecision(GuardAction.HOLD, "threads_unanswered_unknown")
+    if evidence.pushes_unconfirmed is None:
+        return GuardDecision(GuardAction.HOLD, "pushes_unconfirmed_unknown")
+    if evidence.security_review is None:
+        return GuardDecision(GuardAction.HOLD, "security_review_unknown")
+    expected = guard.get("expected_head")
+    if expected is None:
+        return GuardDecision(GuardAction.HOLD, "expected_head_unknown")
+    vacuous = evidence.ci_vacuous is True
+    if evidence.ci_green_sha is None and not vacuous:
+        return GuardDecision(GuardAction.HOLD, "ci_green_sha_unknown")
+    if evidence.pushes_unconfirmed > 0:  # row 10
+        return GuardDecision(GuardAction.HOLD, "push_unconfirmed")
+    if guard.get("ready_calls", 0) >= 1 and not guard.get("progress_since_ready"):
+        return GuardDecision(GuardAction.HOLD, "redraft_without_progress")
+    if evidence.reviews_unanswered > 0:  # row 11
+        return GuardDecision(GuardAction.HOLD, "review_pending")
+    if evidence.security_review in ("pending", "unobservable"):
+        return GuardDecision(
+            GuardAction.HOLD,
+            "review_pending",
+            notes=(f"security_review_{evidence.security_review}",),
+        )
+    if evidence.rereview_pending:  # row 12
+        return GuardDecision(GuardAction.HOLD, "rereview_pending")
+    if evidence.threads_blocking > 0:  # row 13
+        return GuardDecision(GuardAction.HOLD, "threads_blocking")
+    if evidence.threads_unanswered > 0:  # row 14
+        return GuardDecision(GuardAction.HOLD, "threads_unanswered")
+    if read.head_sha != expected or (
+        not vacuous and evidence.ci_green_sha != expected
+    ):  # row 15
+        return GuardDecision(GuardAction.HOLD, "head_mismatch")
+    return GuardDecision(GuardAction.RELEASE, "final", cause=PURPOSE_FINAL)  # row 16
+
+
+def checkpoint_decision(
+    *, mode: object, ordinal: object, guard: dict | None, read: GuardRead
+) -> GuardDecision:
+    """Confirm the PR is still an open draft nobody else toggled; never releases."""
+    inert = _inert(mode, ordinal, RUN_CYCLE)
+    if inert:  # row 1
+        return GuardDecision(GuardAction.NOOP, inert)
+    phase = _phase(guard)
+    if not guard or phase in (Phase.RELEASED.value, Phase.DISABLED.value):  # row 2
+        return GuardDecision(GuardAction.NOOP, "not_held")
+    if phase == Phase.ENGAGE_PENDING.value or guard.get("unsettled", 0) > 0:
+        return GuardDecision(GuardAction.HOLD, "guard_unsettled")  # never NOOP
+    gated = _read_gate(guard, read)  # rows 3 to 6
+    if gated:
+        return gated
+    return GuardDecision(GuardAction.NOOP, "held_ok")  # row 7
+
+
+def post_ready_outcome(
+    *,
+    auto_merge_armed: object,
+    head_moved: object,
+    findings: object,
+    rounds_left: object,
+    pending: object,
+) -> str:
+    """Reduce the post-ready window facts to one outcome; an unknown fact is pending."""
+    facts = (auto_merge_armed, head_moved, findings, rounds_left, pending)
+    if any(fact is None for fact in facts):
+        return "pending"
+    if auto_merge_armed:
+        return "auto_merge_armed"
+    if head_moved:
+        return "head_moved"
+    if findings > 0:
+        return "findings_fixable" if rounds_left else "findings_capped"
+    if pending:
+        return "pending"
+    return "clean"
+
+
+def post_ready_decision(
+    *, guard: dict | None, read: GuardRead, outcome: object
+) -> GuardDecision:
+    """Decide what a non-clean post-ready outcome does: an owned re-draft, else report."""
+    if outcome == "clean":  # row 1
+        return GuardDecision(GuardAction.NOOP, "clean")
+    state = guard or {}
+    if state.get("release_cause") != PURPOSE_FINAL:  # row 2
+        return GuardDecision(GuardAction.NOOP, "not_final")
+    if not state.get("run_owned"):  # row 3
+        return GuardDecision(GuardAction.NOOP, "not_owned")
+    gated = _read_gate(guard, read)  # rows 4 to 7
+    if gated:
+        return gated
+    if read.is_draft is True:  # row 8
+        return GuardDecision(GuardAction.NOOP, "already_draft")
+    if state.get("failed_mutations", 0) >= 2:  # row 9
+        return GuardDecision(GuardAction.HOLD, "redraft_failed")
+    return GuardDecision(  # row 10
+        GuardAction.ENGAGE, f"post_ready_{outcome}", cause=PURPOSE_POST_READY
+    )
+
+
+def _created_draft_confirmed(
+    guard: dict, request: dict, read: GuardRead | None
+) -> bool:
+    """A dangling create-time request whose PR is a draft with no toggle since the baseline."""
+    baseline = guard.get("baseline")
+    return (
+        request.get("purpose") == PURPOSE_CREATED_DRAFT
+        and request.get("original_is_draft") is False
+        and read is not None
+        and read.ok
+        and read.complete
+        and read.is_draft is True
+        and _is_int(read.transitions)
+        and _is_int(baseline)
+        and read.transitions - baseline == guard.get("run_toggles", 0)
+    )
 
 
 def _reconcile(guard: dict, read: GuardRead | None, pending: list) -> GuardDecision:
     """Resume row 3: settle the last unsettled request from the live state."""
     request = pending[-1]
+    if _created_draft_confirmed(guard, request, read):
+        return GuardDecision(
+            GuardAction.RECONCILE,
+            "created_draft_confirmed",
+            cause=PURPOSE_CREATED_DRAFT,
+        )
     if (
         read is None
         or classify_toggles(guard, read) in ("unreadable", "foreign")
@@ -534,18 +783,14 @@ def resume_decision(
     pending: list,
     dangling_branch: str | None,
     published: bool,
-    applied_edits: int = 1,
-    target_sha: str | None = None,
-    cycle_id: object = None,
 ) -> GuardDecision:
     """Decide what ``--resume`` does about the guard: first matching row wins.
 
     ``dangling_branch`` is ``None`` or a ``BRANCH_*`` constant; ``published`` is
     :func:`held_cycle_published` (a push that completed normally before the
-    crash leaves no dangling window). Row 4 re-enters :func:`release_decision`
-    with ``push_completed=True``; the held cycle has pushed, so at least one edit
-    counts, and with no ``target_sha`` the head proof cannot succeed and the
-    guard holds.
+    crash leaves no dangling window, for a log written by the per-cycle guard).
+    Row 4 runs :func:`checkpoint_decision`: a resume never marks the PR ready, the
+    final decision does.
     """
     if not guard:  # row 1
         return GuardDecision(GuardAction.NOOP, "no_guard")
@@ -557,19 +802,26 @@ def resume_decision(
         return GuardDecision(GuardAction.REPORT_HELD, "held_report")
     if pending:  # row 3
         return _reconcile(guard, read, pending)
+    if _inert(mode, ordinal, RUN_CYCLE) is None:
+        if (
+            phase == Phase.RELEASED.value
+            and guard.get("release_cause") == PURPOSE_FINAL
+        ):
+            return GuardDecision(
+                GuardAction.POST_READY_WINDOW, "finalized_resume"
+            )  # row 3a
+        if (
+            phase == Phase.RELEASE_PENDING.value
+            and guard.get("run_owned")
+            and guard.get("redraft_pending")
+        ):
+            return GuardDecision(
+                GuardAction.POST_READY_WINDOW, "redraft_resume"
+            )  # row 3b
     if phase == Phase.HELD.value and (dangling_branch == BRANCH_LANDED or published):
         if read is None:  # row 4
             return GuardDecision(GuardAction.HOLD, "read_failed")
-        return release_decision(
-            mode=mode,
-            ordinal=ordinal,
-            cycle_id=cycle_id if cycle_id is not None else guard.get("cycle_id"),
-            guard=guard,
-            read=read,
-            applied_edits=max(1, applied_edits),
-            target_sha=target_sha,
-            push_completed=True,
-        )
+        return checkpoint_decision(mode=mode, ordinal=ordinal, guard=guard, read=read)
     if dangling_branch == BRANCH_NOT_LANDED and phase == Phase.HELD.value:  # row 5
         return GuardDecision(GuardAction.NOOP, "held_through_redrive")
     if dangling_branch == BRANCH_AMBIGUOUS:  # row 6
@@ -586,20 +838,29 @@ __all__ = [
     "BRANCH_AMBIGUOUS",
     "BRANCH_LANDED",
     "BRANCH_NOT_LANDED",
+    "POST_READY_OUTCOMES",
+    "PURPOSE_CREATED_DRAFT",
+    "PURPOSE_FINAL",
+    "PURPOSE_POST_READY",
+    "RUN_CYCLE",
     "Direction",
+    "FinalEvidence",
     "GuardAction",
     "GuardDecision",
     "GuardMode",
     "GuardRead",
     "Phase",
+    "checkpoint_decision",
     "classify_toggles",
     "engage_decision",
+    "final_release_decision",
     "fix_cycle_id",
     "fold_draft_guard",
     "guard_status",
     "held_cycle_published",
     "next_cycle_number",
     "pending_requests",
-    "release_decision",
+    "post_ready_decision",
+    "post_ready_outcome",
     "resume_decision",
 ]

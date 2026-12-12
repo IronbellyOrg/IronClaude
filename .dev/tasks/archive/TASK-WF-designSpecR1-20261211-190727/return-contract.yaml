@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-designSpecR1-20261211-190727
+supersedes: TASK-WF-designSpec-20261211-171521
+remediation_route: regenerate
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 16, "note": 7}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["M1", "M2", "M3"]
+fix_cycles: 0
+reviewed_plan_sha256: 3c4ef2a63b1647baaf48de2c3233fe86ccee875c01449e9d1d75a601b74d518b
+plan_path: ./TASK-WF-designSpecR1-20261211-190727.md
+source_path: ./source.md
+source_origin: /home/coder/workspaces/worktrees/IronClaude/issue-1047/.dev/brainstorms/20261211T154429-pr-submit-whole-run-draft-guard/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1047/.dev/reflect/pre-designSpecR1-20261211191346/REPORT.md
+unresolved: ["review verdict FAIL after regeneration 1: open blockers M1 (Task 1 pre-flight path), M2 (post_ready_outcome precedence tests), M3 (Task 7 'three paths'); route escalate because 16 Medium findings force a regenerate and one regenerate already ran; repairs are in adversarial/merged-output.md of the reflect run", "SUPERSEDED by TASK-WF-designSpecR1-20261212-012405: do not run /sc:implement on this package."]
+superseded_by: TASK-WF-designSpecR1-20261212-012405

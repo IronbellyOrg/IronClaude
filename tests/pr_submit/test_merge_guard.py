@@ -21,7 +21,16 @@ def _key(cycle: str, to: str, attempt: int = 1) -> str:
     return f"guard:r1:{cycle}:{to}:a{attempt}"
 
 
-def req(to, *, cycle="fix-1", attempt=1, baseline=None, original=None):
+def req(
+    to,
+    *,
+    cycle="fix-1",
+    attempt=1,
+    baseline=None,
+    original=None,
+    purpose=None,
+    expected_head=None,
+):
     event = {
         "event_type": "draft_guard_requested",
         "run_id": "r1",
@@ -33,6 +42,10 @@ def req(to, *, cycle="fix-1", attempt=1, baseline=None, original=None):
         event["timeline_baseline"] = baseline
     if original is not None:
         event["original_is_draft"] = original
+    if purpose is not None:
+        event["purpose"] = purpose
+    if expected_head is not None:
+        event["expected_head"] = expected_head
     return event
 
 
@@ -470,7 +483,188 @@ def test_fold_state_is_plain_data():
         "failed_mutations",
         "owned_draft",
         "disabled_cause",
+        "release_cause",
+        "run_owned",
+        "redraft_pending",
+        "ready_calls",
+        "progress_since_ready",
+        "expected_head",
     }
+
+
+# --- whole-run guard fold fields ------------------------------------------------
+
+HEAD1 = "1" * 40
+HEAD2 = "2" * 40
+HEAD3 = "3" * 40
+
+
+def created_run(head=HEAD1):
+    """A run that created its PR as a draft: ownership request and settle, cycle `run`."""
+    return [
+        req(
+            "draft",
+            cycle=mg.RUN_CYCLE,
+            baseline=0,
+            original=False,
+            purpose=mg.PURPOSE_CREATED_DRAFT,
+            expected_head=head,
+        ),
+        settled("draft", "confirmed", cycle=mg.RUN_CYCLE, cause="created_draft"),
+    ]
+
+
+def final_ready(*, attempt=1, changed=True, cause=None, purpose=mg.PURPOSE_FINAL):
+    return [
+        req("ready", cycle=mg.RUN_CYCLE, attempt=attempt, purpose=purpose),
+        settled(
+            "ready",
+            "confirmed",
+            cycle=mg.RUN_CYCLE,
+            attempt=attempt,
+            changed=changed,
+            cause=cause,
+        ),
+    ]
+
+
+def test_the_run_cycle_is_reserved_and_never_minted():
+    assert mg.RUN_CYCLE == "run"
+    for kind in ("run", "sync", "conflict", "fix-1"):
+        with pytest.raises(ValueError):
+            mg.fix_cycle_id(kind, 1)
+    assert not conflicts.is_conflict_cycle(mg.RUN_CYCLE)
+    assert mg.GuardAction.POST_READY_WINDOW.value == "post_ready_window"
+    assert mg.POST_READY_OUTCOMES == (
+        "clean",
+        "findings_fixable",
+        "findings_capped",
+        "pending",
+        "head_moved",
+        "auto_merge_armed",
+    )
+
+
+def test_a_created_draft_folds_to_held_and_owned_with_the_expected_head():
+    state = mg.fold_draft_guard(created_run())
+    assert state["phase"] == "held"
+    assert state["owned_draft"] is True
+    assert state["run_owned"] is True
+    assert state["expected_head"] == HEAD1
+    assert state["cycle_id"] == mg.RUN_CYCLE
+    assert (state["ready_calls"], state["release_cause"]) == (0, None)
+    assert state["redraft_pending"] is False
+
+
+def test_the_final_ready_reads_its_cause_from_the_request_purpose():
+    state = mg.fold_draft_guard(created_run() + final_ready(cause="resume_reconciled"))
+    assert state["phase"] == "released"
+    assert state["release_cause"] == "final"  # the settle's own cause is not read
+    assert state["ready_calls"] == 1
+    assert state["progress_since_ready"] is False
+    assert state["owned_draft"] is False and state["run_owned"] is True
+
+
+def test_a_ready_without_a_request_purpose_takes_the_settle_cause():
+    events = created_run() + final_ready(purpose=None, cause="pushed")
+    assert mg.fold_draft_guard(events)["release_cause"] == "pushed"
+
+
+def test_a_ready_settle_that_changed_nothing_is_not_a_ready_call():
+    events = created_run() + final_ready(changed=False)
+    assert mg.fold_draft_guard(events)["ready_calls"] == 0
+
+
+def test_a_failed_ready_that_landed_is_one_call_after_its_retry():
+    events = created_run() + [
+        req("ready", cycle="run", purpose="final"),
+        settled("ready", "failed", cycle="run"),
+        req("ready", cycle="run", attempt=2, purpose="final"),
+        settled("ready", "confirmed", cycle="run", attempt=2, changed=False),
+    ]
+    state = mg.fold_draft_guard(events)
+    assert (state["ready_calls"], state["failed_mutations"]) == (1, 0)
+    assert state["release_cause"] == "final"
+
+
+def test_expected_head_follows_every_completed_push_and_ignores_a_blank_target():
+    events = created_run() + [
+        push_completed("fix-1", target_sha=HEAD2),
+        push_completed("sync-1", kind="sync", target_sha=HEAD3),
+    ]
+    assert mg.fold_draft_guard(events)["expected_head"] == HEAD3
+    no_target = created_run() + [
+        push_completed("fix-1"),
+        push_completed("fix-2", target_sha=""),
+        push_completed("fix-3", target_sha=None),
+    ]
+    assert mg.fold_draft_guard(no_target)["expected_head"] == HEAD1
+
+
+def test_an_upgraded_guard_without_an_expected_head_stays_unknown():
+    events = [
+        req("draft", baseline=2, original=False),
+        settled("draft", "confirmed", changed=True),
+        push_completed("fix-1"),
+    ]
+    assert mg.fold_draft_guard(events)["expected_head"] is None
+
+
+def test_progress_since_ready_ignores_sync_pushes_and_defaults_kind_to_fix():
+    ready = created_run() + final_ready()
+    assert mg.fold_draft_guard(ready)["progress_since_ready"] is False
+    after_sync = ready + [push_completed("sync-1", kind="sync", target_sha=HEAD2)]
+    assert mg.fold_draft_guard(after_sync)["progress_since_ready"] is False
+    after_fix = ready + [push_completed("fix-1", target_sha=HEAD2)]
+    assert mg.fold_draft_guard(after_fix)["progress_since_ready"] is True
+    after_ci = ready + [push_completed("ci-1", kind="ci", target_sha=HEAD2)]
+    assert mg.fold_draft_guard(after_ci)["progress_since_ready"] is True
+    second = after_fix + final_ready(attempt=2)
+    state = mg.fold_draft_guard(second)
+    assert (state["ready_calls"], state["progress_since_ready"]) == (2, False)
+
+
+def test_run_owned_is_set_by_a_confirmed_draft_and_cleared_by_a_skip():
+    owned = mg.fold_draft_guard(created_run())
+    assert owned["run_owned"] is True
+    overridden = mg.fold_draft_guard(
+        created_run()
+        + [settled("ready", "skipped", cause="user_override", with_key=False)]
+    )
+    assert (overridden["run_owned"], overridden["phase"]) == (False, "disabled")
+    # A not_applied skip of a later request leaves the earlier ownership alone.
+    later = mg.fold_draft_guard(
+        created_run()
+        + [req("ready", cycle="run", purpose="final")]
+        + [settled("ready", "skipped", cause="not_applied", cycle="run")]
+    )
+    assert later["run_owned"] is True and later["phase"] == "held"
+
+
+def test_a_failed_redraft_after_a_final_ready_sets_redraft_pending_until_it_lands():
+    ready = created_run() + final_ready()
+    failed = ready + [
+        req("draft", cycle="run", attempt=2, purpose=mg.PURPOSE_POST_READY),
+        settled("draft", "failed", cycle="run", attempt=2),
+    ]
+    state = mg.fold_draft_guard(failed)
+    assert state["redraft_pending"] is True and state["phase"] == "release_pending"
+    assert mg.guard_status(state, "draft", 3) == "unavailable"
+    landed = failed + [
+        req("draft", cycle="run", attempt=3, purpose=mg.PURPOSE_POST_READY),
+        settled("draft", "confirmed", cycle="run", attempt=3, changed=True),
+    ]
+    state = mg.fold_draft_guard(landed)
+    assert (state["redraft_pending"], state["phase"]) == (False, "held")
+    assert state["release_cause"] == "final"  # kept: only a later ready replaces it
+
+
+def test_a_failed_draft_before_any_final_ready_does_not_set_redraft_pending():
+    events = created_run() + [
+        req("draft", cycle="run", attempt=2),
+        settled("draft", "failed", cycle="run", attempt=2),
+    ]
+    assert mg.fold_draft_guard(events)["redraft_pending"] is False
 
 
 # --- guard_status ---------------------------------------------------------------
@@ -483,7 +677,9 @@ def _guard(phase, owned=False, cause=None):
 STATUS_CASES = [
     (None, "off", 3, "off"),
     (None, "draft", 2, "off"),
-    (None, "draft", 3, "released"),
+    (None, "draft", 3, "unavailable"),
+    (None, "draft", 4, "unavailable"),
+    (None, "off", 4, "off"),
     (_guard("held", True), "draft", 3, "held"),
     (_guard("held", True), "off", 3, "held"),
     (_guard("engage_pending", True), "draft", 3, "held"),
@@ -507,6 +703,8 @@ def test_failed_engage_reports_unavailable():
         [req("draft", baseline=1, original=False), settled("draft", "failed")]
     )
     assert mg.guard_status(state, "draft", 3) == "unavailable"
+    # A run that never engaged has no record at all and reports the same.
+    assert mg.guard_status(mg.fold_draft_guard([]), "draft", 3) == "unavailable"
 
 
 # --- pending_requests and held_cycle_published ----------------------------------
@@ -593,7 +791,7 @@ def test_module_imports_only_the_allowed_modules():
 
 
 # =============================================================================
-# classify_toggles, engage_decision, release_decision, resume_decision
+# classify_toggles, engage_decision, checkpoint, final release, resume_decision
 # =============================================================================
 
 H = "a" * 40  # head sha
@@ -773,8 +971,58 @@ def test_engage_row_6_hold_when_ownership_unproven():
     )
 
 
+def test_engage_row_6_hold_when_a_failed_redraft_is_pending():
+    state = guard(
+        "release_pending",
+        owned_draft=False,
+        run_owned=True,
+        redraft_pending=True,
+        release_cause="final",
+    )
+    check(engage(guard=state), A.HOLD, "redraft_pending")
+    # Without the redraft flag, or without run ownership, the old reason stands.
+    no_flag = guard("release_pending", owned_draft=False, run_owned=True)
+    check(engage(guard=no_flag), A.HOLD, "ownership_unproven")
+    not_run_owned = guard("release_pending", owned_draft=False, redraft_pending=True)
+    check(engage(guard=not_run_owned), A.HOLD, "ownership_unproven")
+    # An owned draft with a pending release still retries (row 5 wins).
+    owned = guard("release_pending", run_owned=True, redraft_pending=True)
+    check(engage(guard=owned), A.RETRY_RELEASE, "release_pending")
+
+
+def test_engage_row_6a_a_finalized_guard_is_never_engaged_again():
+    state = guard("released", release_cause="final", owned_draft=False)
+    for caller in ("run", "fix-1", "ci-1"):
+        check(engage(guard=state, cycle_id=caller), A.NOOP, "finalized")
+    # A release by an older per-cycle rule still engages the next cycle.
+    old = guard("released", release_cause="pushed", run_toggles=2, owned_draft=False)
+    check(
+        engage(guard=old, cycle_id="fix-2", read=rd(transitions=4, is_draft=False)),
+        A.ENGAGE,
+        "engage",
+    )
+
+
 def test_engage_row_7_already_held():
     check(engage(guard=guard("held")), A.NOOP, "already_held")
+
+
+@pytest.mark.parametrize("caller", ["run", "fix-1", "ci-1"])
+def test_engage_row_7_a_guard_held_under_run_never_rebinds(caller):
+    check(
+        engage(guard=guard("held", cycle_id=mg.RUN_CYCLE), cycle_id=caller),
+        A.NOOP,
+        "already_held",
+    )
+
+
+@pytest.mark.parametrize("held", ["fix-1", "ci-2"])
+def test_engage_row_7_a_guard_held_under_another_id_still_rebinds(held):
+    check(
+        engage(guard=guard("held", cycle_id=held), cycle_id="run"),
+        A.REBIND,
+        "cycle_rebound",
+    )
 
 
 @pytest.mark.parametrize(
@@ -822,116 +1070,647 @@ def test_engage_second_cycle_after_a_release_engages_again():
     )
 
 
-# --- release_decision -----------------------------------------------------------
+# --- the old per-cycle release is gone ---------------------------------------------
 
 
-def release(**overrides):
-    kwargs = {
-        "mode": "draft",
-        "ordinal": 3,
-        "cycle_id": "fix-1",
-        "guard": guard(),
-        "read": rd(),
-        "applied_edits": 2,
-        "target_sha": H,
-        "push_completed": True,
-    }
-    kwargs.update(overrides)
-    return mg.release_decision(**kwargs)
+def test_the_per_cycle_release_is_removed_from_the_module_and_the_package():
+    import superclaude.pr_submit as package
 
-
-@pytest.mark.parametrize(
-    ("overrides", "reason"),
-    [
-        ({"mode": "off"}, "mode_off"),
-        ({"ordinal": 1}, "ordinal"),
-        ({"cycle_id": "sync-2"}, "conflict_cycle"),
-    ],
-)
-def test_release_row_1_inert(overrides, reason):
-    check(release(**overrides), A.NOOP, reason)
-
-
-@pytest.mark.parametrize(
-    "state",
-    [
-        None,
-        guard("released"),
-        guard("disabled", disabled_cause="already_draft"),
-        guard("engage_pending"),
-    ],
-)
-def test_release_row_2_not_held(state):
-    check(release(guard=state), A.NOOP, "not_held")
-
-
-def test_release_row_3_read_failed():
-    check(release(read=rd(ok=False)), A.HOLD, "read_failed")
-
-
-def test_release_row_4_pr_not_open():
-    check(release(read=rd(state="MERGED")), A.HALT_PR_NOT_OPEN, "pr_not_open")
-
-
-def test_release_row_5_timeline_unreadable():
-    check(release(read=rd(transitions=None)), A.HOLD, "timeline_unreadable")
-
-
-def test_release_row_6_foreign_toggle():
-    check(
-        release(read=rd(is_draft=False)),
-        A.SKIP_USER_OVERRIDE,
-        "user_override",
-        cause="user_override",
-    )
-
-
-def test_release_row_7_zero_edits_releases_without_a_push():
-    check(
-        release(applied_edits=0, push_completed=False, target_sha=None),
-        A.RELEASE,
-        "no_edits",
-        cause="no_edits",
-    )
-
-
-def test_release_row_7_applies_to_a_zero_edit_cycle_after_a_fixing_cycle():
-    earlier = guard(cycle_id="fix-2", run_toggles=3, baseline=2)
-    read = rd(transitions=5)
-    check(
-        release(
-            guard=earlier,
-            cycle_id="fix-2",
-            read=read,
-            applied_edits=0,
-            push_completed=False,
-        ),
-        A.RELEASE,
-        "no_edits",
-        cause="no_edits",
-    )
-
-
-def test_release_row_8_published_head_releases():
-    check(release(), A.RELEASE, "pushed", cause="pushed")
-    check(
-        release(guard=guard("release_pending", unsettled=0, failed_mutations=1)),
-        A.RELEASE,
-        "pushed",
-        cause="pushed",
-    )
-
-
-def test_release_row_9_holds_on_moved_head_or_missing_push():
-    check(release(read=rd(head_sha=T)), A.HOLD, "head_mismatch")
-    check(release(push_completed=False), A.HOLD, "push_not_completed")
-    check(release(target_sha=None), A.HOLD, "head_mismatch")
+    old = "release" + "_decision"  # split so a search for the name finds live uses only
+    assert not hasattr(mg, old)
+    assert old not in mg.__all__
+    assert not hasattr(package, old)
+    assert old not in package.__all__
 
 
 def test_disabled_guard_never_engages_or_releases():
     state = guard("disabled", disabled_cause="already_draft")
     assert engage(guard=state).action == A.NOOP
-    assert release(guard=state).action == A.NOOP
+    checkpoint = mg.checkpoint_decision(mode="draft", ordinal=3, guard=state, read=rd())
+    check(checkpoint, A.NOOP, "not_held")
+    final_decision = mg.final_release_decision(
+        mode="draft",
+        ordinal=3,
+        guard=state,
+        read=rd(),
+        evidence=mg.FinalEvidence(),
+    )
+    check(final_decision, A.NOOP, "off")
+
+
+# --- final_release_decision -----------------------------------------------------
+
+REQUIRED_FACTS = (
+    "reviews_unanswered",
+    "rereview_pending",
+    "threads_blocking",
+    "threads_unanswered",
+    "pushes_unconfirmed",
+    "security_review",
+)
+
+
+def run_guard(phase="held", **overrides):
+    """A guard held under the reserved run cycle, as a created PR folds."""
+    fields = {
+        "cycle_id": mg.RUN_CYCLE,
+        "run_owned": True,
+        "redraft_pending": False,
+        "release_cause": None,
+        "ready_calls": 0,
+        "progress_since_ready": False,
+        "expected_head": H,
+    }
+    fields.update(overrides)
+    return guard(phase, **fields)
+
+
+def clean_evidence(**overrides):
+    fields = {
+        "reviews_unanswered": 0,
+        "rereview_pending": False,
+        "threads_blocking": 0,
+        "threads_unanswered": 0,
+        "pushes_unconfirmed": 0,
+        "security_review": "absent",
+        "ci_green_sha": H,
+        "ci_vacuous": False,
+        "final_head_reviewed": True,
+        "unverified_medium_plus_count": 0,
+    }
+    fields.update(overrides)
+    return mg.FinalEvidence(**fields)
+
+
+def final(**overrides):
+    kwargs = {
+        "mode": "draft",
+        "ordinal": 3,
+        "guard": run_guard(),
+        "read": rd(),
+        "evidence": clean_evidence(),
+    }
+    kwargs.update(overrides)
+    return mg.final_release_decision(**kwargs)
+
+
+def test_final_evidence_defaults_to_unknown_and_is_frozen():
+    evidence = mg.FinalEvidence()
+    assert [getattr(evidence, name) for name in REQUIRED_FACTS] == [None] * 6
+    assert (evidence.ci_green_sha, evidence.ci_vacuous) == (None, None)
+    assert (evidence.final_head_reviewed, evidence.unverified_medium_plus_count) == (
+        None,
+        None,
+    )
+    with pytest.raises(AttributeError):
+        evidence.reviews_unanswered = 1
+
+
+# One test per condition line of the table in the design (20 lines, 16 rows).
+FINAL_ROW_CASES = {
+    "row_1_mode_off": ({"mode": "off"}, A.NOOP, "mode_off", None),
+    "row_1_ordinal": ({"ordinal": 2}, A.NOOP, "ordinal", None),
+    "row_2_released": (
+        {"guard": run_guard("released", owned_draft=False)},
+        A.NOOP,
+        "finalized",
+        None,
+    ),
+    "row_2_disabled": (
+        {"guard": run_guard("disabled", owned_draft=False)},
+        A.NOOP,
+        "off",
+        None,
+    ),
+    "row_2_engage_pending": (
+        {"guard": run_guard("engage_pending", unsettled=1)},
+        A.HOLD,
+        "guard_unsettled",
+        None,
+    ),
+    "row_2_unsettled_request": (
+        {"guard": run_guard("held", unsettled=1)},
+        A.HOLD,
+        "guard_unsettled",
+        None,
+    ),
+    "row_2_no_guard": ({"guard": None}, A.NOOP, "not_held", None),
+    "row_3_ownership_unproven": (
+        {"guard": run_guard(owned_draft=False)},
+        A.HOLD,
+        "ownership_unproven",
+        None,
+    ),
+    "row_4_read_failed": (
+        {"read": rd(ok=False, state=None)},
+        A.HOLD,
+        "read_failed",
+        None,
+    ),
+    "row_5_pr_not_open": (
+        {"read": rd(state="MERGED")},
+        A.HALT_PR_NOT_OPEN,
+        "pr_not_open",
+        None,
+    ),
+    "row_6_timeline_unreadable": (
+        {"read": rd(complete=False)},
+        A.HOLD,
+        "timeline_unreadable",
+        None,
+    ),
+    "row_7_foreign_toggle": (
+        {"read": rd(transitions=4)},
+        A.SKIP_USER_OVERRIDE,
+        "user_override",
+        "user_override",
+    ),
+    "row_8_auto_merge_armed": (
+        {"read": rd(auto_merge_armed=True)},
+        A.HOLD,
+        "auto_merge_armed",
+        None,
+    ),
+    "row_9_expected_head_unknown": (
+        {"guard": run_guard(expected_head=None)},
+        A.HOLD,
+        "expected_head_unknown",
+        None,
+    ),
+    "row_10_push_unconfirmed": (
+        {"evidence": clean_evidence(pushes_unconfirmed=1)},
+        A.HOLD,
+        "push_unconfirmed",
+        None,
+    ),
+    "row_10_redraft_without_progress": (
+        {"guard": run_guard(ready_calls=1, progress_since_ready=False)},
+        A.HOLD,
+        "redraft_without_progress",
+        None,
+    ),
+    "row_11_review_pending": (
+        {"evidence": clean_evidence(reviews_unanswered=1)},
+        A.HOLD,
+        "review_pending",
+        None,
+    ),
+    "row_12_rereview_pending": (
+        {"evidence": clean_evidence(rereview_pending=True)},
+        A.HOLD,
+        "rereview_pending",
+        None,
+    ),
+    "row_13_threads_blocking": (
+        {"evidence": clean_evidence(threads_blocking=2)},
+        A.HOLD,
+        "threads_blocking",
+        None,
+    ),
+    "row_14_threads_unanswered": (
+        {"evidence": clean_evidence(threads_unanswered=1)},
+        A.HOLD,
+        "threads_unanswered",
+        None,
+    ),
+    "row_15_head_moved": ({"read": rd(head_sha=T)}, A.HOLD, "head_mismatch", None),
+    "row_15_ci_proof_other_head": (
+        {"evidence": clean_evidence(ci_green_sha=T)},
+        A.HOLD,
+        "head_mismatch",
+        None,
+    ),
+    "row_16_release": ({}, A.RELEASE, "final", "final"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(FINAL_ROW_CASES))
+def test_final_release_rows(name):
+    overrides, action, reason, cause = FINAL_ROW_CASES[name]
+    check(final(**overrides), action, reason, cause=cause)
+
+
+def test_final_release_row_9_every_unknown_required_fact_holds_with_its_reason():
+    for name in REQUIRED_FACTS:
+        decision = final(evidence=clean_evidence(**{name: None}))
+        check(decision, A.HOLD, f"{name}_unknown")
+    check(
+        final(evidence=clean_evidence(ci_green_sha=None, ci_vacuous=None)),
+        A.HOLD,
+        "ci_green_sha_unknown",
+    )
+    check(
+        final(evidence=clean_evidence(ci_green_sha=None, ci_vacuous=False)),
+        A.HOLD,
+        "ci_green_sha_unknown",
+    )
+
+
+def test_final_release_row_9_reports_the_first_unknown_in_the_documented_order():
+    everything_unknown = mg.FinalEvidence()
+    for position, name in enumerate(REQUIRED_FACTS):
+        known = {n: getattr(clean_evidence(), n) for n in REQUIRED_FACTS[:position]}
+        evidence = mg.FinalEvidence(**known)
+        check(final(evidence=evidence), A.HOLD, f"{name}_unknown")
+    check(final(evidence=everything_unknown), A.HOLD, "reviews_unanswered_unknown")
+    # expected_head comes after the six facts and before CI.
+    both = final(
+        guard=run_guard(expected_head=None),
+        evidence=clean_evidence(ci_green_sha=None),
+    )
+    check(both, A.HOLD, "expected_head_unknown")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "reason"),
+    [
+        ({"reviews_unanswered": 3}, "review_pending"),
+        ({"security_review": "pending"}, "review_pending"),
+        ({"security_review": "unobservable"}, "review_pending"),
+        ({"rereview_pending": True}, "rereview_pending"),
+        ({"threads_blocking": 1}, "threads_blocking"),
+        ({"threads_unanswered": 4}, "threads_unanswered"),
+        ({"pushes_unconfirmed": 2}, "push_unconfirmed"),
+    ],
+)
+def test_final_release_each_failing_value_holds(overrides, reason):
+    decision = final(evidence=clean_evidence(**overrides))
+    assert (decision.action, decision.reason, decision.cause) == (A.HOLD, reason, None)
+
+
+def test_final_release_security_streams_note_their_value():
+    for value in ("pending", "unobservable"):
+        decision = final(evidence=clean_evidence(security_review=value))
+        assert decision.notes == (f"security_review_{value}",)
+    # An unanswered review is named without the security note.
+    both = final(
+        evidence=clean_evidence(reviews_unanswered=1, security_review="pending")
+    )
+    assert both.notes == ()
+    for value in ("answered", "absent"):
+        check(
+            final(evidence=clean_evidence(security_review=value)),
+            A.RELEASE,
+            "final",
+            cause="final",
+        )
+
+
+@pytest.mark.parametrize(
+    ("evidence", "expected_action", "reason"),
+    [
+        (clean_evidence(ci_green_sha=""), A.HOLD, "head_mismatch"),
+        (clean_evidence(ci_green_sha=T), A.HOLD, "head_mismatch"),
+        (clean_evidence(ci_green_sha=None, ci_vacuous=True), A.RELEASE, "final"),
+        (clean_evidence(ci_green_sha=T, ci_vacuous=True), A.RELEASE, "final"),
+        (clean_evidence(ci_green_sha=H, ci_vacuous=None), A.RELEASE, "final"),
+        (clean_evidence(ci_green_sha=H, ci_vacuous=False), A.RELEASE, "final"),
+    ],
+)
+def test_final_release_ci_proof_corners(evidence, expected_action, reason):
+    decision = final(evidence=evidence)
+    assert (decision.action, decision.reason) == (expected_action, reason)
+
+
+def test_final_release_ignores_the_two_disclosure_fields():
+    for fields in (
+        {"final_head_reviewed": None},
+        {"unverified_medium_plus_count": None},
+        {"final_head_reviewed": False, "unverified_medium_plus_count": 5},
+    ):
+        check(
+            final(evidence=clean_evidence(**fields)),
+            A.RELEASE,
+            "final",
+            cause="final",
+        )
+
+
+def test_final_release_has_no_round_input_so_a_clean_last_round_releases():
+    state = run_guard(round_counter=6, max_rounds=6)  # extra keys are never read
+    check(final(guard=state), A.RELEASE, "final", cause="final")
+
+
+def test_final_release_second_release_needs_progress_since_the_last_ready():
+    stuck = run_guard("held", ready_calls=1, progress_since_ready=False)
+    check(final(guard=stuck), A.HOLD, "redraft_without_progress")
+    moved = run_guard("held", ready_calls=1, progress_since_ready=True)
+    check(final(guard=moved), A.RELEASE, "final", cause="final")
+
+
+def test_final_release_retries_from_release_pending_when_owned():
+    state = run_guard("release_pending")
+    check(final(guard=state), A.RELEASE, "final", cause="final")
+
+
+# --- checkpoint_decision --------------------------------------------------------
+
+
+def checkpoint(**overrides):
+    kwargs = {"mode": "draft", "ordinal": 3, "guard": run_guard(), "read": rd()}
+    kwargs.update(overrides)
+    return mg.checkpoint_decision(**kwargs)
+
+
+CHECKPOINT_CASES = {
+    "row_1_mode_off": ({"mode": "off"}, A.NOOP, "mode_off", None),
+    "row_1_ordinal": ({"ordinal": 1}, A.NOOP, "ordinal", None),
+    "row_2_no_guard": ({"guard": None}, A.NOOP, "not_held", None),
+    "row_2_released": ({"guard": run_guard("released")}, A.NOOP, "not_held", None),
+    "row_2_disabled": ({"guard": run_guard("disabled")}, A.NOOP, "not_held", None),
+    "row_2_engage_pending": (
+        {"guard": run_guard("engage_pending", unsettled=1)},
+        A.HOLD,
+        "guard_unsettled",
+        None,
+    ),
+    "row_2_unsettled": (
+        {"guard": run_guard("held", unsettled=2)},
+        A.HOLD,
+        "guard_unsettled",
+        None,
+    ),
+    "row_3_read_failed": (
+        {"read": rd(ok=False, state=None)},
+        A.HOLD,
+        "read_failed",
+        None,
+    ),
+    "row_4_not_open": (
+        {"read": rd(state="CLOSED")},
+        A.HALT_PR_NOT_OPEN,
+        "pr_not_open",
+        None,
+    ),
+    "row_5_timeline_unreadable": (
+        {"read": rd(transitions=None)},
+        A.HOLD,
+        "timeline_unreadable",
+        None,
+    ),
+    "row_6_foreign": (
+        {"read": rd(transitions=5)},
+        A.SKIP_USER_OVERRIDE,
+        "user_override",
+        "user_override",
+    ),
+    "row_7_held_ok": ({}, A.NOOP, "held_ok", None),
+}
+
+
+@pytest.mark.parametrize("name", sorted(CHECKPOINT_CASES))
+def test_checkpoint_rows(name):
+    overrides, action, reason, cause = CHECKPOINT_CASES[name]
+    check(checkpoint(**overrides), action, reason, cause=cause)
+
+
+def test_checkpoint_never_releases_for_any_guard_or_read():
+    phases = ("engage_pending", "held", "release_pending", "released", "disabled")
+    reads = (
+        rd(),
+        rd(ok=False),
+        rd(state="MERGED"),
+        rd(transitions=9),
+        rd(is_draft=False),
+    )
+    for phase in phases:
+        for read in reads:
+            for state in (run_guard(phase), None):
+                decision = checkpoint(guard=state, read=read)
+                assert decision.action is not A.RELEASE
+                assert decision.action in {
+                    A.NOOP,
+                    A.HOLD,
+                    A.SKIP_USER_OVERRIDE,
+                    A.HALT_PR_NOT_OPEN,
+                }
+
+
+def test_checkpoint_never_answers_noop_for_an_unsettled_guard():
+    for phase in ("engage_pending", "held", "release_pending"):
+        decision = checkpoint(guard=run_guard(phase, unsettled=1))
+        check(decision, A.HOLD, "guard_unsettled")
+
+
+# --- post_ready_outcome and post_ready_decision ---------------------------------
+
+OUTCOME_FACTS = ("auto_merge_armed", "head_moved", "findings", "rounds_left", "pending")
+
+
+def outcome(**overrides):
+    facts = {
+        "auto_merge_armed": False,
+        "head_moved": False,
+        "findings": 0,
+        "rounds_left": True,
+        "pending": False,
+    }
+    facts.update(overrides)
+    return mg.post_ready_outcome(**facts)
+
+
+def test_post_ready_outcome_clean_and_each_single_fact():
+    assert outcome() == "clean"
+    assert outcome(auto_merge_armed=True) == "auto_merge_armed"
+    assert outcome(head_moved=True) == "head_moved"
+    assert outcome(findings=2) == "findings_fixable"
+    assert outcome(findings=2, rounds_left=False) == "findings_capped"
+    assert outcome(pending=True) == "pending"
+
+
+@pytest.mark.parametrize("name", OUTCOME_FACTS)
+def test_post_ready_outcome_any_unknown_input_is_pending(name):
+    assert outcome(**{name: None}) == "pending"
+    if name != "auto_merge_armed":
+        # An unknown input outranks even a known top-priority fact.
+        assert outcome(**{name: None, "auto_merge_armed": True}) == "pending"
+
+
+# The five priorities in order; a higher one wins over every lower one that is also true.
+PRIORITY_FACTS = [
+    ({"auto_merge_armed": True}, "auto_merge_armed"),
+    ({"head_moved": True}, "head_moved"),
+    ({"findings": 3}, "findings_fixable"),
+    ({"pending": True}, "pending"),
+]
+
+
+@pytest.mark.parametrize("rounds_left", [True, False])
+@pytest.mark.parametrize("high", range(len(PRIORITY_FACTS) - 1))
+def test_post_ready_outcome_precedence_holds_for_each_adjacent_pair(high, rounds_left):
+    """Swapping two adjacent priorities in the function makes one of these fail."""
+    for low in range(high + 1, len(PRIORITY_FACTS)):
+        facts = {"rounds_left": rounds_left}
+        facts.update(PRIORITY_FACTS[high][0])
+        facts.update(PRIORITY_FACTS[low][0])
+        expected = PRIORITY_FACTS[high][1]
+        if expected == "findings_fixable" and not rounds_left:
+            expected = "findings_capped"
+        assert outcome(**facts) == expected, (high, low, rounds_left)
+
+
+def test_post_ready_outcome_everything_true_is_the_top_priority_and_clean_is_last():
+    everything = {
+        "auto_merge_armed": True,
+        "head_moved": True,
+        "findings": 4,
+        "pending": True,
+    }
+    assert outcome(**everything) == "auto_merge_armed"
+    del everything["auto_merge_armed"]
+    assert outcome(**everything) == "head_moved"
+    del everything["head_moved"]
+    assert outcome(**everything) == "findings_fixable"
+    assert outcome(rounds_left=False, **everything) == "findings_capped"
+    del everything["findings"]
+    assert outcome(**everything) == "pending"
+    del everything["pending"]
+    assert outcome(**everything) == "clean"
+
+
+def test_post_ready_outcomes_are_members_of_the_closed_list():
+    reachable = {
+        outcome(),
+        outcome(auto_merge_armed=True),
+        outcome(head_moved=True),
+        outcome(findings=1),
+        outcome(findings=1, rounds_left=False),
+        outcome(pending=True),
+        outcome(findings=None),
+    }
+    assert reachable == set(mg.POST_READY_OUTCOMES)
+
+
+def window_guard(**overrides):
+    fields = {"release_cause": "final", "owned_draft": False, "run_toggles": 2}
+    fields.update(overrides)
+    return run_guard("released", **fields)
+
+
+def window(**overrides):
+    kwargs = {
+        "guard": window_guard(),
+        "read": rd(is_draft=False, transitions=4),
+        "outcome": "findings_fixable",
+    }
+    kwargs.update(overrides)
+    return mg.post_ready_decision(**kwargs)
+
+
+POST_READY_CASES = {
+    "row_1_clean": ({"outcome": "clean"}, A.NOOP, "clean", None),
+    "row_2_not_final": (
+        {"guard": window_guard(release_cause="pushed")},
+        A.NOOP,
+        "not_final",
+        None,
+    ),
+    "row_2_no_guard": ({"guard": None}, A.NOOP, "not_final", None),
+    "row_3_not_owned": (
+        {"guard": window_guard(run_owned=False)},
+        A.NOOP,
+        "not_owned",
+        None,
+    ),
+    "row_4_read_failed": (
+        {"read": rd(ok=False, state=None)},
+        A.HOLD,
+        "read_failed",
+        None,
+    ),
+    "row_5_not_open": (
+        {"read": rd(state="MERGED", is_draft=False, transitions=4)},
+        A.HALT_PR_NOT_OPEN,
+        "pr_not_open",
+        None,
+    ),
+    "row_6_timeline_unreadable": (
+        {"read": rd(is_draft=False, transitions=None)},
+        A.HOLD,
+        "timeline_unreadable",
+        None,
+    ),
+    "row_7_foreign": (
+        {"read": rd(is_draft=False, transitions=6)},
+        A.SKIP_USER_OVERRIDE,
+        "user_override",
+        "user_override",
+    ),
+    "row_9_redraft_failed": (
+        {"guard": window_guard(failed_mutations=2)},
+        A.HOLD,
+        "redraft_failed",
+        None,
+    ),
+    "row_10_findings": ({}, A.ENGAGE, "post_ready_findings_fixable", "post_ready"),
+    "row_10_head_moved": (
+        {"outcome": "head_moved"},
+        A.ENGAGE,
+        "post_ready_head_moved",
+        "post_ready",
+    ),
+    "row_10_unknown_outcome": (
+        {"outcome": "something_new"},
+        A.ENGAGE,
+        "post_ready_something_new",
+        "post_ready",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", sorted(POST_READY_CASES))
+def test_post_ready_decision_rows(name):
+    overrides, action, reason, cause = POST_READY_CASES[name]
+    check(window(**overrides), action, reason, cause=cause)
+
+
+def test_post_ready_row_8_a_live_draft_is_already_redrafted():
+    # classify_toggles accepts the released guard only for a ready PR, so row 8 is
+    # reached with a guard whose phase does not pin the live state.
+    state = window_guard()
+    state["phase"] = "held"
+    decision = window(guard=state, read=rd(is_draft=True, transitions=4))
+    check(decision, A.NOOP, "already_draft")
+
+
+def test_post_ready_decision_never_releases():
+    for name in sorted(POST_READY_CASES):
+        overrides = POST_READY_CASES[name][0]
+        assert window(**overrides).action is not A.RELEASE
+    for value in mg.POST_READY_OUTCOMES + ("x",):
+        assert window(outcome=value).action is not A.RELEASE
+
+
+# --- the single release site ----------------------------------------------------
+
+
+def _function_sources():
+    import ast
+
+    tree = ast.parse(MODULE.read_text(encoding="utf-8"))
+    return {
+        node.name: ast.get_source_segment(MODULE.read_text(encoding="utf-8"), node)
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+    }
+
+
+def test_guard_action_release_is_returned_only_from_the_release_functions():
+    sources = _function_sources()
+    returning = {
+        name for name, source in sources.items() if "GuardAction.RELEASE" in source
+    }
+    # The one release site: no other function of the module names the action.
+    assert returning == {"final_release_decision"}, returning
+    returns = [
+        line.strip()
+        for line in sources["final_release_decision"].splitlines()
+        if "GuardAction.RELEASE" in line and line.strip().startswith("return ")
+    ]
+    # Exactly one return line names the action (the docstring may mention it).
+    assert len(returns) == 1 and returns[0].startswith("return GuardDecision("), returns
+    assert "GuardAction.RELEASE" not in sources["checkpoint_decision"]
+    assert "GuardAction.RELEASE" not in sources["post_ready_decision"]
 
 
 # --- resume_decision ------------------------------------------------------------
@@ -946,8 +1725,6 @@ def resume(**overrides):
         "pending": [],
         "dangling_branch": None,
         "published": False,
-        "applied_edits": 1,
-        "target_sha": H,
     }
     kwargs.update(overrides)
     return mg.resume_decision(**kwargs)
@@ -1035,28 +1812,113 @@ def test_resume_row_3_reconcile_reasons(state, to, read, reason, cause):
     )
 
 
-def test_resume_row_4_release_after_a_landed_recovered_push():
-    check(resume(dangling_branch="landed"), A.RELEASE, "pushed", cause="pushed")
+CREATED_PENDING = guard(
+    "engage_pending",
+    cycle_id=mg.RUN_CYCLE,
+    baseline=0,
+    run_toggles=0,
+    unsettled=1,
+    owned_draft=False,
+)
+
+
+def created_draft_request(**fields):
+    request = req(
+        "draft",
+        cycle=mg.RUN_CYCLE,
+        baseline=0,
+        original=False,
+        purpose=mg.PURPOSE_CREATED_DRAFT,
+        expected_head=H,
+    )
+    request.update(fields)
+    return request
+
+
+def test_reconcile_a_dangling_created_draft_request_is_confirmed_unchanged():
     check(
-        resume(dangling_branch=recovery.BRANCH_A_LANDED),
-        A.RELEASE,
-        "pushed",
-        cause="pushed",
+        resume(
+            guard=CREATED_PENDING,
+            pending=[created_draft_request()],
+            read=rd(is_draft=True, transitions=0),
+        ),
+        A.RECONCILE,
+        "created_draft_confirmed",
+        cause="created_draft",
     )
 
 
-def test_resume_row_4_release_after_a_normal_completed_push():
-    check(resume(published=True), A.RELEASE, "pushed", cause="pushed")
+@pytest.mark.parametrize(
+    ("request_fields", "read"),
+    [
+        ({"original_is_draft": True}, rd(is_draft=True, transitions=0)),
+        ({"purpose": "other"}, rd(is_draft=True, transitions=1)),
+        ({}, rd(is_draft=True, transitions=1)),
+        ({}, rd(is_draft=False, transitions=1)),
+        ({}, rd(is_draft=True, transitions=None)),
+        ({}, rd(is_draft=True, transitions=0, complete=False)),
+        ({}, rd(ok=False, state=None)),
+    ],
+)
+def test_reconcile_a_created_draft_request_falls_through_when_the_read_does_not_fit(
+    request_fields, read
+):
+    decision = resume(
+        guard=CREATED_PENDING,
+        pending=[created_draft_request(**request_fields)],
+        read=read,
+    )
+    assert decision.action == A.RECONCILE
+    assert decision.reason != "created_draft_confirmed"
+    assert decision.reason in {"ambiguous", "not_applied", "resume_reconciled"}
 
 
-def test_resume_row_4_holds_on_a_moved_head_or_unknown_target():
-    check(resume(published=True, read=rd(head_sha=T)), A.HOLD, "head_mismatch")
-    check(resume(published=True, target_sha=None), A.HOLD, "head_mismatch")
+def test_reconcile_created_draft_with_no_read_is_ambiguous():
+    decision = resume(
+        guard=CREATED_PENDING, pending=[created_draft_request()], read=None
+    )
+    check(decision, A.RECONCILE, "ambiguous")
+
+
+def test_resume_row_4_a_landed_push_gets_the_checkpoint_answer_never_a_release():
+    check(resume(dangling_branch="landed"), A.NOOP, "held_ok")
+    check(resume(dangling_branch=recovery.BRANCH_A_LANDED), A.NOOP, "held_ok")
+    # A guard held under `run` that pushed normally and crashed is not "published":
+    # published is keyed on the held cycle id, so the resume answers row 9.
+    check(resume(guard=run_guard(), published=False), A.NOOP, "nothing_to_do")
+
+
+def test_resume_row_4_the_published_leg_stays_on_an_old_style_guard():
+    check(resume(published=True), A.NOOP, "held_ok")
+    check(resume(published=True, read=rd(head_sha=T)), A.NOOP, "held_ok")
+
+
+def test_resume_row_4_holds_when_the_read_failed_and_follows_the_checkpoint_rows():
     check(resume(published=True, read=None), A.HOLD, "read_failed")
+    check(
+        resume(dangling_branch="landed", read=rd(state="MERGED")),
+        A.HALT_PR_NOT_OPEN,
+        "pr_not_open",
+    )
+    check(
+        resume(dangling_branch="landed", read=rd(transitions=None)),
+        A.HOLD,
+        "timeline_unreadable",
+    )
+    check(
+        resume(dangling_branch="landed", read=rd(is_draft=False)),
+        A.SKIP_USER_OVERRIDE,
+        "user_override",
+        cause="user_override",
+    )
 
 
-def test_resume_row_4_published_with_zero_counter_still_counts_one_edit():
-    check(resume(published=True, applied_edits=0), A.RELEASE, "pushed", cause="pushed")
+def test_resume_no_longer_takes_the_per_cycle_release_inputs():
+    import inspect
+
+    parameters = inspect.signature(mg.resume_decision).parameters
+    for removed in ("applied_edits", "target_sha", "cycle_id"):
+        assert removed not in parameters, removed
 
 
 def test_resume_row_9_held_without_publication_is_a_noop():
@@ -1084,6 +1946,105 @@ def test_resume_row_8_ownership_unproven_when_live_draft():
     unowned = guard("release_pending", owned_draft=False)
     check(resume(guard=unowned, read=rd(is_draft=True)), A.HOLD, "ownership_unproven")
     check(resume(guard=unowned, read=rd(is_draft=False)), A.NOOP, "nothing_to_do")
+
+
+# --- resume rows 3a and 3b: the post-ready window -------------------------------
+
+
+def finalized_guard(**overrides):
+    return run_guard("released", release_cause="final", owned_draft=False, **overrides)
+
+
+def redraft_guard(**overrides):
+    fields = {"redraft_pending": True, "release_cause": "post_ready"}
+    fields.update(overrides)
+    return run_guard("release_pending", **fields)
+
+
+def test_resume_row_3a_a_finalized_run_reopens_the_post_ready_window():
+    check(
+        resume(guard=finalized_guard()),
+        A.POST_READY_WINDOW,
+        "finalized_resume",
+    )
+
+
+def test_resume_row_3b_a_pending_owned_redraft_reopens_the_window():
+    check(resume(guard=redraft_guard()), A.POST_READY_WINDOW, "redraft_resume")
+
+
+def test_resume_rows_3a_and_3b_need_the_matching_guard():
+    check(
+        resume(guard=run_guard("released", release_cause="pushed")),
+        A.NOOP,
+        "nothing_to_do",
+    )
+    check(
+        resume(guard=run_guard("released", release_cause=None)),
+        A.NOOP,
+        "nothing_to_do",
+    )
+    # A pending release that is not a redraft keeps the retry row; so does an unowned one.
+    check(
+        resume(guard=run_guard("release_pending")),
+        A.RETRY_RELEASE,
+        "release_pending",
+    )
+    check(
+        resume(guard=redraft_guard(run_owned=False)),
+        A.RETRY_RELEASE,
+        "release_pending",
+    )
+    check(
+        resume(guard=redraft_guard(redraft_pending=False)),
+        A.RETRY_RELEASE,
+        "release_pending",
+    )
+
+
+@pytest.mark.parametrize(("mode", "ordinal"), [("draft", 2), ("off", 3), ("off", 1)])
+def test_resume_rows_3a_and_3b_make_no_window_when_inert(mode, ordinal):
+    for state in (finalized_guard(), redraft_guard()):
+        decision = resume(mode=mode, ordinal=ordinal, guard=state)
+        assert decision.action is not A.POST_READY_WINDOW, decision
+        assert decision.action in {A.NOOP, A.REPORT_HELD}, decision
+
+
+def test_resume_rows_1_2_and_3_still_win_before_rows_3a_and_3b():
+    check(resume(guard=None), A.NOOP, "no_guard")
+    check(
+        resume(guard=redraft_guard(), ordinal=2),
+        A.REPORT_HELD,
+        "held_report",
+    )
+    unsettled = finalized_guard(unsettled=1)
+    decision = resume(guard=unsettled, pending=[pending_request("ready")])
+    assert decision.action is A.RECONCILE, decision
+
+
+# --- the package exports --------------------------------------------------------
+
+NEW_EXPORTS = (
+    "RUN_CYCLE",
+    "FinalEvidence",
+    "final_release_decision",
+    "checkpoint_decision",
+    "post_ready_decision",
+    "post_ready_outcome",
+    "PURPOSE_CREATED_DRAFT",
+    "PURPOSE_FINAL",
+    "PURPOSE_POST_READY",
+    "POST_READY_OUTCOMES",
+)
+
+
+@pytest.mark.parametrize("name", NEW_EXPORTS)
+def test_new_names_are_exported_from_the_module_and_the_package(name):
+    import superclaude.pr_submit as package
+
+    assert name in mg.__all__
+    assert name in package.__all__
+    assert getattr(package, name) is getattr(mg, name)
 
 
 # --- failed mutations, reconcile and held-cycle re-binding (review findings on PR 428) --
@@ -1137,7 +2098,6 @@ def _resume_after(events, *, is_draft: bool, transitions: int):
         pending=mg.pending_requests(events),
         dangling_branch=None,
         published=True,
-        target_sha="a" * 40,
     )
 
 
