@@ -727,7 +727,7 @@ RULE_PHRASES = {
     "peer-first-discovery": (
         None,
         [
-            "MUST list sessions (Orca or ListAgents), find the open coordinator session of that project, and MUST ask that coordinator before it asks a human"
+            "MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human"
         ],
     ),
     "peer-read-only-question": (
@@ -782,11 +782,13 @@ RULE_PHRASES = {
     ),
     "peer-human-fallback-no-coordinator": (
         None,
-        ["MUST ask the human only when no open coordinator exists for that project"],
+        [
+            "MUST ask the human only when no open coordinator exists for that project or none can be identified"
+        ],
     ),
     "peer-human-fallback-no-reply": (
         None,
-        ["no reply arrives after a reasonable wait"],
+        ["no reply arrives within a wait the coordinator judges reasonable"],
     ),
     "peer-human-fallback-decision": (
         None,
@@ -1714,6 +1716,14 @@ def test_peer_rule_section_never_says_may():
     start = text.index("### WC-18. Peer coordinator question (read-only)")
     section = text[start : text.index("### Issue pipeline duties", start)]
     assert not re.search(r"\bmay\b", section), "WC-18 must use MUST, never 'may'"
+
+
+def test_peer_rule_section_rejects_the_unsupported_discovery_and_wait_wording():
+    text = _contract()
+    start = text.index("### WC-18. Peer coordinator question (read-only)")
+    section = text[start : text.index("### Issue pipeline duties", start)]
+    for old in ("Orca or ListAgents", "MUST list sessions", "after a reasonable wait"):
+        assert old not in section, f"WC-18 states unsupported wording {old!r}"
 
 
 _SCOPE_HEADING = "### WC-19. Project scope of every listing"

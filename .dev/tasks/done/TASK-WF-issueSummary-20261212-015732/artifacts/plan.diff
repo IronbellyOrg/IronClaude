@@ -1,0 +1,40 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261212-012816
++slug: TASK-WF-issueSummary-20261212-015732
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-12"
+@@ -30,11 +30,12 @@
+ 
+ ## Task 1: Update the contract-side pins and add a rejection test for the old wording
+ 
+-Edit `tests/skills/test_worker_contract.py`. In the `RULE_PHRASES` mapping, replace the single phrase of the entry `peer-first-discovery` (line 727 onward) with phrase A and the single phrase of the entry `peer-human-fallback-no-reply` (line 787 onward) with phrase B, both exactly as the Constraints give them. Add one new test function near `test_peer_rule_section_never_says_may` (around line 1712) that reads the contract text with the file's existing `_contract()` helper, takes the WC-18 section the way that neighbouring test does, and asserts that none of these old strings appear in it: `Orca or ListAgents`, `MUST list sessions`, `after a reasonable wait`. Keep every other entry and test in the file, including the unrelated terminal-settlement additions.
++Edit `tests/skills/test_worker_contract.py`. In the `RULE_PHRASES` mapping, replace the single phrase of the entry `peer-first-discovery` (line 727 onward) with phrase A and the single phrase of the entry `peer-human-fallback-no-reply` (line 787 onward) with phrase B, both exactly as the Constraints give them. Add one new test function near `test_peer_rule_section_never_says_may` (around line 1712) that reads the contract text with the file's existing `_contract()` helper, takes the WC-18 section the way that neighbouring test does, and asserts that none of these old strings appear in it: `Orca or ListAgents`, `MUST list sessions`, `after a reasonable wait`. Keep every other entry and test in the file, including the unrelated terminal-settlement additions. Before changing anything, run `make install`, then `make sync-dev`, then the full `uv run pytest` in the background with its output going to `./artifacts/t1-baseline.log`, and read that log when the run ends.
+ 
+ Covers: REQ-1302003, REQ-1302004
+ 
+ Acceptance criteria:
++- `./artifacts/t1-baseline.log` holds the full-suite run taken before any edit, after `make install` and `make sync-dev`, with its exact summary line.
+ - The `peer-first-discovery` and `peer-human-fallback-no-reply` entries hold phrase A and phrase B exactly; no other `RULE_PHRASES` entry changed.
+ - The new rejection test exists in `tests/skills/test_worker_contract.py` and names the three old strings above.
+ - Before the contract text is corrected, running `uv run pytest tests/skills/test_worker_contract.py -k "peer" -q` fails for the two updated entries (through `test_rule_check_fails_when_rule_removed`-style checks that read the real contract) and for the new rejection test; the captured output is saved to `./artifacts/t1-red.log`. This is the failing-against-today's-wording proof.
+@@ -89,12 +90,12 @@
+ 
+ Depends on: Task 4
+ 
+-Make `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` byte-identical to the corrected `src/superclaude/core/HOW-WE-WORK.md` (copy the file; its lines 387 and 391 change the same way). Then run the whole-change checks, one command per call, from the repository root, and save each output under `./artifacts/`: `uv run pytest tests/skills/test_worker_contract.py tests/core/test_how_we_work_routing_table.py -q` (`./artifacts/t5-focused.log`), `make lint` (`./artifacts/t5-lint.log`), `make sync-dev` followed by `make verify-sync` (`./artifacts/t5-sync.log`) and the full regression suite `uv run pytest` (`./artifacts/t5-regression.log`). Any failure that the change did not cause is reported with its output and is not reclassified as a pass.
++Make `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` byte-identical to the corrected `src/superclaude/core/HOW-WE-WORK.md` (copy the file; its lines 387 and 391 change the same way). Then run the whole-change checks, one command per call, from the repository root, and save each output under `./artifacts/`: `uv run pytest tests/skills/test_worker_contract.py tests/core/test_how_we_work_routing_table.py -q` (`./artifacts/t5-focused.log`), `make lint` (`./artifacts/t5-lint.log`), `make sync-dev` followed by `make verify-sync` (`./artifacts/t5-sync.log`) and the full regression suite `uv run pytest` (`./artifacts/t5-regression.log`), run in the background and its log read afterwards, because a foreground call stops at 600 seconds and a full run takes about 33 minutes. A run that is not green is a blocker, reported with its output and compared with `./artifacts/t1-baseline.log`; it is not reclassified as a pass.
+ 
+ Covers: REQ-1302001, REQ-1302004
+ 
+ Acceptance criteria:
+ - `cmp` of the source guide and the plugin guide reports no difference, and the existing mirror-equality assertion at `tests/skills/test_worker_contract.py` line 4700 passes.
+-- The focused run, `make lint` and `make verify-sync` all exit 0; the full `uv run pytest` run is recorded with its exact summary line, and every failure in it is shown to be unrelated to the five files (or fixed).
++- The focused run, `make lint` and `make verify-sync` all exit 0; the full `uv run pytest` run is green and recorded with its exact summary line; a run that is not green is a blocker, not an accepted result.
+ - `git status --short` and `git diff --name-only` list only the five tracked files of the Constraints plus untracked package and issue-folder material; no path under a `.claude/` folder is staged, and no commit, push or pull request was made.
+ - A final read of the three rule copies shows the same two reworded clauses, the unchanged disclaimer and every other peer-question safeguard intact.
