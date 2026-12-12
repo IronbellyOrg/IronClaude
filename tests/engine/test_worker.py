@@ -427,6 +427,77 @@ def test_a_relative_pythonhome_cannot_reach_into_the_checkout(where, tmp_path):
     assert ran_ok(result)
 
 
+def tools_seen(where, tmp_path, monkeypatch, **extra_env: str) -> dict:
+    """One real tick of the ``tools`` fake; its worker reports where ``probe`` and the Orca CLI resolve.
+
+    The checkout holds executable ``bin/probe`` and ``bin/orca``; the controller's cwd is ``tmp_path``
+    (``tmp_path/bin`` holds neither), so a relative name must resolve there and never into the checkout.
+    """
+    for name in ("probe", "orca"):
+        tool = where.root / "bin" / name
+        tool.parent.mkdir(exist_ok=True)
+        tool.write_text("#!/bin/sh\n")
+        tool.chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("tools")],
+        refs=["fake_modules:S_tools"],
+        state_home=where.home,
+        env={**ENV, **extra_env},
+    )
+    assert ran_ok(result)
+    return json.loads((where.path.parent / "tools.json").read_text())
+
+
+def test_a_relative_path_entry_cannot_reach_into_the_checkout(
+    where, tmp_path, monkeypatch
+):
+    seen = tools_seen(where, tmp_path, monkeypatch, PATH=f"bin{os.pathsep}{os.defpath}")
+
+    assert seen["probe"] is None
+
+
+def test_a_relative_orca_cli_command_cannot_reach_into_the_checkout(
+    where, tmp_path, monkeypatch
+):
+    seen = tools_seen(where, tmp_path, monkeypatch, ORCA_CLI_COMMAND="bin/orca")
+
+    assert seen["orca"] is None
+
+
+def test_a_relative_orca_cli_command_is_resolved_against_the_controllers_cwd(
+    where, tmp_path, monkeypatch
+):
+    mine = tmp_path / "bin"
+    mine.mkdir()
+    (mine / "orca").write_text("#!/bin/sh\n")
+    (mine / "orca").chmod(0o755)
+
+    seen = tools_seen(where, tmp_path, monkeypatch, ORCA_CLI_COMMAND="bin/orca")
+
+    assert seen["orca"] == str(mine / "orca")
+
+
+def test_worker_env_makes_path_entries_absolute_and_keeps_bare_and_absolute_commands(
+    monkeypatch,
+):
+    monkeypatch.chdir(HERE)
+    sep = os.pathsep
+
+    out = worker._worker_env(
+        {"PATH": f"bin{sep}{sep}/usr/bin", "ORCA_CLI_COMMAND": "x"}
+    )
+    assert out["PATH"] == f"{HERE / 'bin'}{sep}/usr/bin"  # empty entry dropped
+    assert out["ORCA_CLI_COMMAND"] == "x"  # a bare name goes through the absolute PATH
+
+    absolute = worker._worker_env({"ORCA_CLI_COMMAND": "/opt/orca"})
+    assert absolute["ORCA_CLI_COMMAND"] == "/opt/orca"
+    assert worker._worker_env({"PATH": "bin"})["PATH"] == str(HERE / "bin")
+    assert worker._worker_env({"PATH": sep})["PATH"] == os.defpath
+    assert worker._worker_env({})["PATH"] == os.defpath
+
+
 def test_worker_env_carries_the_resolved_pythonpath_and_never_changes_its_argument(
     monkeypatch,
 ):

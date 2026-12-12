@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -36,6 +37,7 @@ BEHAVIORS = (
     "raw_reason",
     "where",
     "spawns",
+    "tools",
 )
 HANG_S = 600.0
 
@@ -69,6 +71,11 @@ class Fake:
             latest.parent.mkdir(parents=True, exist_ok=True)
             latest.write_text('{"schema_version": 1, "rows": [')  # half a rewrite
             time.sleep(HANG_S)
+        elif b == "tools":
+            from superclaude.cli.engine.orca import orca_binary_path
+
+            seen = {"probe": shutil.which("probe"), "orca": orca_binary_path()}
+            (Path(ctx.state_dir) / "tools.json").write_text(json.dumps(seen))
         elif b == "where":
             seen = {"root": str(ctx.root), "cwd": os.getcwd()}
             (Path(ctx.state_dir) / "where.json").write_text(json.dumps(seen))

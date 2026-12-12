@@ -324,7 +324,7 @@ def plan_tick(
 
 
 def _worker_env(env: dict[str, str] | None) -> dict[str, str]:
-    """A copy of ``env`` (or of ``os.environ`` for ``None``) that carries the caller's ``PYTHONPATH`` to the worker.
+    """A copy of ``env`` (or of ``os.environ`` for ``None``) for the worker: ``PYTHONPATH`` carried, ``PATH`` and ``ORCA_CLI_COMMAND`` made absolute.
 
     The worker runs under ``python -I``, which ignores ``PYTHONPATH``; its boot reads ``WORKER_PATH_VAR``
     instead. The entries are resolved here, against the controller's cwd and never the scanned checkout
@@ -334,11 +334,21 @@ def _worker_env(env: dict[str, str] | None) -> dict[str, str]:
     never changed.
     """
     out = dict(os.environ if env is None else env)
-    parts = (
-        os.path.abspath(p) for p in out.get("PYTHONPATH", "").split(os.pathsep) if p
-    )
-    out[WORKER_PATH_VAR] = os.pathsep.join(p for p in parts if os.pathsep not in p)
+    out[WORKER_PATH_VAR] = _absolute_entries(out.get("PYTHONPATH", ""))
+    # The worker's own children (Git, Orca) are found through PATH with the checkout as cwd, so a relative
+    # PATH entry or a relative ORCA_CLI_COMMAND would run a file from the scanned checkout. Both are
+    # resolved here, against the controller's cwd; a bare command name still goes through the absolute PATH.
+    out["PATH"] = _absolute_entries(out.get("PATH", os.defpath)) or os.defpath
+    orca = out.get("ORCA_CLI_COMMAND")
+    if orca and os.sep in orca and not os.path.isabs(orca):
+        out["ORCA_CLI_COMMAND"] = os.path.abspath(orca)
     return out
+
+
+def _absolute_entries(value: str) -> str:
+    """The non-empty entries of a path list made absolute; one that holds the path separator is dropped."""
+    parts = (os.path.abspath(p) for p in value.split(os.pathsep) if p)
+    return os.pathsep.join(p for p in parts if os.pathsep not in p)
 
 
 def run_tick(
