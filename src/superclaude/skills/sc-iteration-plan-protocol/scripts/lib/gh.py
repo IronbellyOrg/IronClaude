@@ -5,6 +5,7 @@ configured organization and Project number. A read is tried three times, then E-
 A token is never printed. No Orca call. The transport is injectable, so tests use a fake and never reach GitHub.
 There is no write call of any kind in this module; the one guarded `Approved` write arrives in increment I-2.
 """
+
 from __future__ import annotations
 
 import json
@@ -17,7 +18,9 @@ from dataclasses import dataclass
 
 TRIES = 3
 TIMEOUT_SECONDS = 60
-_TOKEN = re.compile(r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?i:bearer)\s+[A-Za-z0-9._-]{20,})")
+_TOKEN = re.compile(
+    r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?i:bearer)\s+[A-Za-z0-9._-]{20,})"
+)
 _PLACEHOLDER = re.compile(r"\{owner\}|\{repo\}|:owner|:repo")
 _QUERY_WRITE = re.compile(r"\bmutation\b", re.IGNORECASE)
 _NOT_FOUND = re.compile(r"\b404\b|Not Found", re.IGNORECASE)
@@ -52,7 +55,14 @@ class SubprocessTransport:
             return Result(127, "", "gh is not installed")
         env = {**os.environ, "GH_PROMPT_DISABLED": "1", "NO_COLOR": "1"}
         try:
-            p = subprocess.run([exe, *args], capture_output=True, text=True, timeout=TIMEOUT_SECONDS, env=env, check=False)
+            p = subprocess.run(
+                [exe, *args],
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT_SECONDS,
+                env=env,
+                check=False,
+            )
         except subprocess.TimeoutExpired:
             return Result(124, "", "gh timed out")
         return Result(p.returncode, p.stdout, p.stderr)
@@ -81,32 +91,60 @@ class Gh:
             raise GhError("E-ITER-CONFIG-INVALID", "an empty or non-text gh call", 2)
         joined = " ".join(args)
         if _PLACEHOLDER.search(joined):
-            raise GhError("E-ITER-REPO-REFUSED", "a gh call uses the {owner}/{repo} placeholder form", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a gh call uses the {owner}/{repo} placeholder form",
+                4,
+            )
         if "://" in joined or "--hostname" in joined or "GH_HOST" in joined:
-            raise GhError("E-ITER-REPO-REFUSED", "a gh call names a host; only the default GitHub host is used", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a gh call names a host; only the default GitHub host is used",
+                4,
+            )
         if "orca" in joined.lower():
-            raise GhError("E-ITER-REPO-REFUSED", "a gh call names Orca; this skill makes no Orca call", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a gh call names Orca; this skill makes no Orca call",
+                4,
+            )
         cmd = args[0]
         rest = args[1:]
         if cmd == "api":
             self._validate_api(rest)
         elif cmd == "auth":
             if rest[:1] != ["status"]:
-                raise GhError("E-ITER-REPO-REFUSED", "only `gh auth status` is allowed", 4)
+                raise GhError(
+                    "E-ITER-REPO-REFUSED", "only `gh auth status` is allowed", 4
+                )
         elif cmd in ("issue", "pr"):
             if not rest or rest[0] not in ("list", "view"):
-                raise GhError("E-ITER-REPO-REFUSED", f"gh {cmd} {rest[:1]} is not a read this skill makes", 4)
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    f"gh {cmd} {rest[:1]} is not a read this skill makes",
+                    4,
+                )
             self._need_repo_flag(args)
         elif cmd == "repo":
             if rest[:1] != ["view"]:
-                raise GhError("E-ITER-REPO-REFUSED", "only `gh repo view` is allowed (never set-default)", 4)
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    "only `gh repo view` is allowed (never set-default)",
+                    4,
+                )
             self._need_repo_flag(args, positional_ok=True)
         elif cmd == "project":
             if not rest or rest[0] not in ("view", "field-list", "item-list"):
-                raise GhError("E-ITER-REPO-REFUSED", "only the project read commands are allowed", 4)
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    "only the project read commands are allowed",
+                    4,
+                )
             self._need_org_and_number(rest)
         else:
-            raise GhError("E-ITER-REPO-REFUSED", f"gh {cmd} is not a command this skill uses", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED", f"gh {cmd} is not a command this skill uses", 4
+            )
 
     def _repo_values(self, args: list[str]) -> list[str]:
         vals = []
@@ -119,23 +157,59 @@ class Gh:
 
     def _need_repo_flag(self, args: list[str], positional_ok: bool = False) -> None:
         vals = self._repo_values(args)
-        if positional_ok and not vals and len(args) >= 3 and "/" in args[2] and not args[2].startswith("-"):
+        if (
+            positional_ok
+            and not vals
+            and len(args) >= 3
+            and "/" in args[2]
+            and not args[2].startswith("-")
+        ):
             vals = [args[2]]
         if len(vals) != 1:
-            raise GhError("E-ITER-REPO-REFUSED", "a gh call must carry exactly one --repo <configured repository>", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a gh call must carry exactly one --repo <configured repository>",
+                4,
+            )
         if vals[0] not in self.repos.values():
-            raise GhError("E-ITER-REPO-REFUSED", f"{vals[0]} is not a configured repository", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED", f"{vals[0]} is not a configured repository", 4
+            )
 
     def _need_org_and_number(self, rest: list[str]) -> None:
-        owners = [rest[i + 1] for i, a in enumerate(rest) if a == "--owner" and i + 1 < len(rest)]
+        owners = [
+            rest[i + 1]
+            for i, a in enumerate(rest)
+            if a == "--owner" and i + 1 < len(rest)
+        ]
         if owners != [self.org]:
-            raise GhError("E-ITER-REPO-REFUSED", "a Project call must carry --owner <configured organization>", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a Project call must carry --owner <configured organization>",
+                4,
+            )
         # the Project number is the argument right after the subcommand; other numbers (`--limit 200`) are not it
         if rest[1:2] != [str(self.project)]:
-            raise GhError("E-ITER-REPO-REFUSED", "a Project call must name the configured Project number", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "a Project call must name the configured Project number",
+                4,
+            )
 
     def _validate_api(self, rest: list[str]) -> None:
-        takes_value = {"-f", "-F", "--field", "--raw-field", "-H", "--header", "--jq", "-q", "-t", "--template", "--cache"}
+        takes_value = {
+            "-f",
+            "-F",
+            "--field",
+            "--raw-field",
+            "-H",
+            "--header",
+            "--jq",
+            "-q",
+            "-t",
+            "--template",
+            "--cache",
+        }
         path, skip = None, False
         for a in rest:
             if skip:
@@ -149,27 +223,49 @@ class Gh:
             raise GhError("E-ITER-REPO-REFUSED", "a gh api call has no path", 4)
         for flag in ("-X", "--method", "--input"):
             if flag in rest or any(a.startswith(flag + "=") for a in rest):
-                raise GhError("E-ITER-REPO-REFUSED", f"gh api {flag} is refused: this skill reads only", 4)
-        has_fields = any(a in ("-f", "-F", "--field", "--raw-field") or a.startswith(("-f", "-F", "--field=", "--raw-field=")) for a in rest)
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    f"gh api {flag} is refused: this skill reads only",
+                    4,
+                )
+        has_fields = any(
+            a in ("-f", "-F", "--field", "--raw-field")
+            or a.startswith(("-f", "-F", "--field=", "--raw-field="))
+            for a in rest
+        )
         bare = path.split("?", 1)[0].strip("/")
         if bare == "graphql":
             for a in rest:
                 if _QUERY_WRITE.search(a):
-                    raise GhError("E-ITER-REPO-REFUSED", "a GraphQL query that writes is refused: this skill reads only", 4)
+                    raise GhError(
+                        "E-ITER-REPO-REFUSED",
+                        "a GraphQL query that writes is refused: this skill reads only",
+                        4,
+                    )
             return
         if has_fields:
-            raise GhError("E-ITER-REPO-REFUSED", "field flags turn a gh api call into a write; only graphql reads use them", 4)
+            raise GhError(
+                "E-ITER-REPO-REFUSED",
+                "field flags turn a gh api call into a write; only graphql reads use them",
+                4,
+            )
         if any(p.match(bare) for p in _API_OK):
             return
         m = re.match(r"^repos/([^/]+)/([^/?]+)(/|$)", bare)
         if m:
             if f"{m.group(1)}/{m.group(2)}" not in self.repos.values():
-                raise GhError("E-ITER-REPO-REFUSED", f"{m.group(1)}/{m.group(2)} is not a configured repository", 4)
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    f"{m.group(1)}/{m.group(2)} is not a configured repository",
+                    4,
+                )
             return
         m = re.match(r"^orgs/([^/]+)(/|$)", bare)
         if m and m.group(1) == self.org:
             return
-        raise GhError("E-ITER-REPO-REFUSED", f"gh api {bare} is not a path this skill reads", 4)
+        raise GhError(
+            "E-ITER-REPO-REFUSED", f"gh api {bare} is not a path this skill reads", 4
+        )
 
     # ------------------------------------------------------------ reads
     def read(self, args: list[str], not_found_ok: bool = False) -> str | None:
@@ -188,10 +284,18 @@ class Gh:
                     return res.out
                 if not_found_ok and _NOT_FOUND.search(res.err):
                     return None
-                last = scrub(res.err.strip().splitlines()[-1] if res.err.strip() else f"exit {res.rc}")
+                last = scrub(
+                    res.err.strip().splitlines()[-1]
+                    if res.err.strip()
+                    else f"exit {res.rc}"
+                )
             if attempt + 1 < self.tries:
-                self.sleep(min(2 ** attempt, 4))
-        raise GhError("E-ITER-GH-READ", f"a GitHub read failed {self.tries} times: gh {args[0]} ({last})", 3)
+                self.sleep(min(2**attempt, 4))
+        raise GhError(
+            "E-ITER-GH-READ",
+            f"a GitHub read failed {self.tries} times: gh {args[0]} ({last})",
+            3,
+        )
 
     def api_text(self, path: str, *extra: str) -> str:
         return self.read(["api", path, *extra])

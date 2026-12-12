@@ -1,4 +1,5 @@
 """state.py: run folder, lock, hashes, receipts, stale waves, wave end checks, install hashes, backups, quiet."""
+
 import json
 import os
 import sys
@@ -7,7 +8,13 @@ from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
+SKILL = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-iteration-plan-protocol"
+)
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import review, state, tables  # noqa: E402
 
@@ -36,8 +43,12 @@ def raises(code, exit_code):
         def __exit__(self, *a):
             ok = self.cm.__exit__(*a)
             if ok:
-                assert self.info.value.code == code and self.info.value.exit_code == exit_code, self.info.value
+                assert (
+                    self.info.value.code == code
+                    and self.info.value.exit_code == exit_code
+                ), self.info.value
             return ok
+
     return _Ctx()
 
 
@@ -45,7 +56,11 @@ def raises(code, exit_code):
 def test_slug_is_ascii_hyphenated_capped_and_never_empty():
     assert state.slug("Iteration 4: Ship it!") == "iteration-4-ship-it"
     assert state.slug("  --Ünï cödé--  ") == "n-c-d"
-    assert state.slug("") == "iteration" and state.slug("!!!") == "iteration" and state.slug(None) == "iteration"
+    assert (
+        state.slug("") == "iteration"
+        and state.slug("!!!") == "iteration"
+        and state.slug(None) == "iteration"
+    )
     assert len(state.slug("a" * 200)) == 64
 
 
@@ -76,7 +91,9 @@ def test_create_run_names_the_folder_and_refuses_a_second_one(tmp_path):
 
 
 # ---------------------------------------------------------------- the lock
-def test_lock_is_exclusive_held_by_session_moved_only_by_take_over_and_released_last(tmp_path):
+def test_lock_is_exclusive_held_by_session_moved_only_by_take_over_and_released_last(
+    tmp_path,
+):
     run = make_run(tmp_path)
     state.hold(run, "s1")
     with raises("E-ITER-RUN-LOCKED", 4):
@@ -96,18 +113,28 @@ def test_lock_is_exclusive_held_by_session_moved_only_by_take_over_and_released_
 
 
 # ---------------------------------------------------------------- receipts, generation, plan hash
-def test_state_is_rebuilt_from_receipts_and_generation_rises_only_when_the_map_changes(tmp_path):
+def test_state_is_rebuilt_from_receipts_and_generation_rises_only_when_the_map_changes(
+    tmp_path,
+):
     run = make_run(tmp_path)
     state.write_receipt(run, "intake", 0, "ok", {"config": "h"}, {"facts": "h2"})
     st = state.load_state(run)
-    assert st["waves"]["0"]["status"] == "ok" and len(list(run.p("receipts").glob("*-intake.json"))) == 1
-    (run.path / "state.json").write_text(json.dumps({**st, "waves": {}}))  # a hand edit is undone by the next rebuild
+    assert (
+        st["waves"]["0"]["status"] == "ok"
+        and len(list(run.p("receipts").glob("*-intake.json"))) == 1
+    )
+    (run.path / "state.json").write_text(
+        json.dumps({**st, "waves": {}})
+    )  # a hand edit is undone by the next rebuild
     state.write_receipt(run, "pull", 1, "ok")
     assert set(state.load_state(run)["waves"]) == {"0", "1"}
     assert state.note_map_written(run, b"map one") == 1
     assert state.note_map_written(run, b"map one") == 1
     assert state.note_map_written(run, b"map two") == 2
-    assert state.latest(run, "pull", 1)["generation"] == 0 and state.latest(run, "intake")["verb"] == "intake"
+    assert (
+        state.latest(run, "pull", 1)["generation"] == 0
+        and state.latest(run, "intake")["verb"] == "intake"
+    )
 
 
 def test_plan_hash_covers_the_named_inputs_only(tmp_path):
@@ -117,19 +144,35 @@ def test_plan_hash_covers_the_named_inputs_only(tmp_path):
     put(run, "record.md", "not in the hash")
     assert state.plan_hash(run) == base
     run.p("handoff").mkdir()
-    assert state.plan_hash(run) == base  # an empty handoff folder is covered and changes nothing
-    for rel in ("rulings.tsv", "keys.tsv", "apply-plan.tsv", "config.lock.json", "cards/batch-01.md", "plan/map.json"):
+    assert (
+        state.plan_hash(run) == base
+    )  # an empty handoff folder is covered and changes nothing
+    for rel in (
+        "rulings.tsv",
+        "keys.tsv",
+        "apply-plan.tsv",
+        "config.lock.json",
+        "cards/batch-01.md",
+        "plan/map.json",
+    ):
         before = state.plan_hash(run)
         put(run, rel, "v1")
         assert state.plan_hash(run) != before, rel
-    assert state.plan_code(run) == state.plan_hash(run)[:12] and len(state.plan_code(run)) == 12
+    assert (
+        state.plan_code(run) == state.plan_hash(run)[:12]
+        and len(state.plan_code(run)) == 12
+    )
 
 
 def test_plan_hash_reads_only_the_fenced_body_of_handoff_files(tmp_path):
     run = make_run(tmp_path)
     put(run, "handoff/stories/a.md", "head\nBUILT-START\nbody\nBUILT-END\ntail")
     h = state.plan_hash(run)
-    put(run, "handoff/stories/a.md", "other head\nBUILT-START\nbody\nBUILT-END\nhand edited tail")
+    put(
+        run,
+        "handoff/stories/a.md",
+        "other head\nBUILT-START\nbody\nBUILT-END\nhand edited tail",
+    )
     assert state.plan_hash(run) == h
     put(run, "handoff/stories/a.md", "head\nBUILT-START\nchanged body\nBUILT-END\ntail")
     assert state.plan_hash(run) != h
@@ -138,26 +181,52 @@ def test_plan_hash_reads_only_the_fenced_body_of_handoff_files(tmp_path):
 # ---------------------------------------------------------------- stale waves and resume
 def run_with_every_wave_recorded(tmp_path):
     run = make_run(tmp_path)
-    for rel in ("config.lock.json", "keys.tsv", "carryover.tsv", "ongoing.tsv", "plan/buckets.md", "plan/selection.tsv",
-                "plan/assignment.tsv", "plan/themes.tsv", "plan/map.json", "issues.tsv", "cards/batch-01.md",
-                "apply-plan.tsv", "live/plan-facts.tsv"):
+    for rel in (
+        "config.lock.json",
+        "keys.tsv",
+        "carryover.tsv",
+        "ongoing.tsv",
+        "plan/buckets.md",
+        "plan/selection.tsv",
+        "plan/assignment.tsv",
+        "plan/themes.tsv",
+        "plan/map.json",
+        "issues.tsv",
+        "cards/batch-01.md",
+        "apply-plan.tsv",
+        "live/plan-facts.tsv",
+    ):
         put(run, rel, rel)
     tables.write(run.path / "rulings.tsv", [])  # a valid, empty rulings file
-    verbs = {0: "intake", 1: "pull", 2: "check cards", 3: "check buckets", 4: "check links", 5: "select", 6: "assign",
-             7: "check map", 9: "check qa", 10: "brief"}
+    verbs = {
+        0: "intake",
+        1: "pull",
+        2: "check cards",
+        3: "check buckets",
+        4: "check links",
+        5: "select",
+        6: "assign",
+        7: "check map",
+        9: "check qa",
+        10: "brief",
+    }
     for w, v in verbs.items():
         state.write_receipt(run, v, w, "ok")
     return run
 
 
-def test_a_changed_apply_plan_marks_waves_9_and_10_stale_and_leaves_0_to_8_current(tmp_path, monkeypatch):
+def test_a_changed_apply_plan_marks_waves_9_and_10_stale_and_leaves_0_to_8_current(
+    tmp_path, monkeypatch
+):
     run = run_with_every_wave_recorded(tmp_path)
     assert state.stale_waves(run) == []
     put(run, "apply-plan.tsv", "changed")
     stale = state.stale_waves(run)
     assert stale == [9, 10]
     assert all(w not in stale for w in range(0, 9))
-    monkeypatch.setattr(state, "ENDS", {w: (lambda r: True) for w in range(14)})  # every wave ended: only staleness decides
+    monkeypatch.setattr(
+        state, "ENDS", {w: (lambda r: True) for w in range(14)}
+    )  # every wave ended: only staleness decides
     wave, reason = state.next_wave(run)
     assert wave == 9 and reason.startswith("stale:")
 
@@ -169,21 +238,44 @@ def test_a_changed_input_marks_that_wave_and_every_later_wave_stale(tmp_path):
 
 
 def ruling(rid, kind):
-    return {"id": rid, "time": "t", "kind": kind, "key": "k", "before": "", "value": "v", "reason": "r", "source": "s", "by": "kim", "supersedes": ""}
+    return {
+        "id": rid,
+        "time": "t",
+        "kind": kind,
+        "key": "k",
+        "before": "",
+        "value": "v",
+        "reason": "r",
+        "source": "s",
+        "by": "kim",
+        "supersedes": "",
+    }
 
 
 def test_a_ruling_marks_only_the_waves_that_read_its_kind_stale(tmp_path, monkeypatch):
-    for kind, first in (("include", 5), ("person", 6), ("feature", 7), ("task-merge", 7)):
+    for kind, first in (
+        ("include", 5),
+        ("person", 6),
+        ("feature", 7),
+        ("task-merge", 7),
+    ):
         run = run_with_every_wave_recorded(tmp_path / kind)
         tables.append(run.path / "rulings.tsv", ruling("R1", kind))
         stale = state.stale_waves(run)
-        assert stale[0] == first and all(w not in stale for w in range(0, first)), (kind, stale)
+        assert stale[0] == first and all(w not in stale for w in range(0, first)), (
+            kind,
+            stale,
+        )
         assert 9 in stale and 10 in stale  # the plan hash covers rulings.tsv whole
     monkeypatch.setattr(state, "ENDS", {w: (lambda r: True) for w in range(14)})
     run = run_with_every_wave_recorded(tmp_path / "resume")
     tables.append(run.path / "rulings.tsv", ruling("R1", "feature"))
-    assert state.next_wave(run)[0] == 7  # a feature or task-merge ruling resumes at wave 7
-    tables.append(run.path / "rulings.tsv", ruling("R2", "note"))  # a kind no wave 5 or 6 reads: still wave 7
+    assert (
+        state.next_wave(run)[0] == 7
+    )  # a feature or task-merge ruling resumes at wave 7
+    tables.append(
+        run.path / "rulings.tsv", ruling("R2", "note")
+    )  # a kind no wave 5 or 6 reads: still wave 7
     assert state.next_wave(run)[0] == 7
 
 
@@ -192,16 +284,30 @@ def test_resume_continues_at_the_first_unfinished_or_stale_wave(tmp_path, monkey
     assert state.next_wave(run) == (0, "unfinished")
     run = run_with_every_wave_recorded(tmp_path / "again")
     ended = set(range(0, 5))
-    monkeypatch.setattr(state, "ENDS", {w: (lambda r, w=w: w in ended) for w in range(14)})
-    assert state.next_wave(run) == (5, "unfinished")  # waves 0 to 4 ended, nothing stale
-    put(run, "cards/batch-01.md", "a card changed")  # wave 3 and later are stale, wave 5 is also unfinished
+    monkeypatch.setattr(
+        state, "ENDS", {w: (lambda r, w=w: w in ended) for w in range(14)}
+    )
+    assert state.next_wave(run) == (
+        5,
+        "unfinished",
+    )  # waves 0 to 4 ended, nothing stale
+    put(
+        run, "cards/batch-01.md", "a card changed"
+    )  # wave 3 and later are stale, wave 5 is also unfinished
     wave, reason = state.next_wave(run)
     assert wave == 3 and reason.startswith("stale:")
     monkeypatch.setattr(state, "ENDS", {w: (lambda r: True) for w in range(14)})
-    put(run, "plan/selection.tsv", "back to the recorded inputs is not possible: still stale")
+    put(
+        run,
+        "plan/selection.tsv",
+        "back to the recorded inputs is not possible: still stale",
+    )
     assert state.next_wave(run)[0] == 3
     run2 = make_run(tmp_path / "third")
-    assert state.next_wave(run2) == (None, "none")  # everything ended and nothing recorded as stale
+    assert state.next_wave(run2) == (
+        None,
+        "none",
+    )  # everything ended and nothing recorded as stale
 
 
 # ---------------------------------------------------------------- wave end checks
@@ -231,7 +337,7 @@ def test_ends_check_files_and_receipts(tmp_path):
     state.write_receipt(run, "check buckets", 3, "ok")
     assert not state.ends_3(run)
     put(run, "plan/buckets.md", "Status: incomplete\nx")
-    assert not state.ends_3(run)                                                   # the checker has not flipped it yet
+    assert not state.ends_3(run)  # the checker has not flipped it yet
     put(run, "plan/buckets.md", "Status: complete\nx")
     assert state.ends_3(run)
 
@@ -242,8 +348,12 @@ def test_ends_check_files_and_receipts(tmp_path):
     assert state.ends_5(run)
 
 
-def test_wave_4_ends_on_a_no_pairs_record_with_no_ledger_and_otherwise_needs_the_ledger_when_slices_exist(tmp_path, monkeypatch):
-    monkeypatch.setattr(state, "links_repeat_safe", None)  # the repeat-safe probe of lib/links.py is tested with real reports
+def test_wave_4_ends_on_a_no_pairs_record_with_no_ledger_and_otherwise_needs_the_ledger_when_slices_exist(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        state, "links_repeat_safe", None
+    )  # the repeat-safe probe of lib/links.py is tested with real reports
     run = make_run(tmp_path)
     assert not state.ends_4(run)
     state.append_record(run, "no-pairs")
@@ -256,13 +366,19 @@ def test_wave_4_ends_on_a_no_pairs_record_with_no_ledger_and_otherwise_needs_the
     state.write_receipt(run2, "apply links", 4, "ok")
     assert state.ends_4(run2)  # no slices, so no ledger is read
     put(run2, "plan/links/slices.tsv", "x")
-    monkeypatch.setattr(state, "ledger_gate", review.ledger_gate)  # the review loop module installs this on import
-    assert not state.ends_4(run2)  # slices exist and the review loop (lib/review.py) has no merged round: the ledger decides
+    monkeypatch.setattr(
+        state, "ledger_gate", review.ledger_gate
+    )  # the review loop module installs this on import
+    assert not state.ends_4(
+        run2
+    )  # slices exist and the review loop (lib/review.py) has no merged round: the ledger decides
     monkeypatch.setattr(state, "ledger_gate", lambda r, target: False)
     assert not state.ends_4(run2)
     monkeypatch.setattr(state, "ledger_gate", lambda r, target: target == "links")
     assert state.ends_4(run2)
-    monkeypatch.setattr(state, "ledger_gate", None)  # no review loop installed: every slice passing and apply links repeat-safe is enough
+    monkeypatch.setattr(
+        state, "ledger_gate", None
+    )  # no review loop installed: every slice passing and apply links repeat-safe is enough
     assert state.ends_4(run2)
 
 
@@ -291,14 +407,28 @@ def test_unbuilt_waves_end_only_with_their_record_line(tmp_path):
     assert not state.ends_11(run2)  # the line must be exact
 
 
-def test_wave_10_needs_an_approval_row_for_the_current_plan_hash_and_wave_13_a_complete_record(tmp_path):
+def test_wave_10_needs_an_approval_row_for_the_current_plan_hash_and_wave_13_a_complete_record(
+    tmp_path,
+):
     run = make_run(tmp_path)
     assert not state.ends_10(run)
     row = {c: "" for c in tables.schema("approvals.tsv")["columns"]}
-    row.update(id="a1", time="t", approver="kim", plan_code="x", plan_hash="nope", line="l", channel="chat", no_publish="no")
+    row.update(
+        id="a1",
+        time="t",
+        approver="kim",
+        plan_code="x",
+        plan_hash="nope",
+        line="l",
+        channel="chat",
+        no_publish="no",
+    )
     tables.append(run.path / "approvals.tsv", row)
     assert not state.ends_10(run)
-    tables.append(run.path / "approvals.tsv", {**row, "id": "a2", "plan_hash": state.plan_hash(run)})
+    tables.append(
+        run.path / "approvals.tsv",
+        {**row, "id": "a2", "plan_hash": state.plan_hash(run)},
+    )
     assert state.ends_10(run)
     put(run, "rulings.tsv", "a ruling after approval")
     assert not state.ends_10(run)
@@ -315,7 +445,9 @@ def test_backup_before_copies_and_logs_and_numbers(tmp_path):
     run = make_run(tmp_path)
     put(run, "cards/batch-01.md", "v1")
     d1 = state.backup_before(run, "prepare", ["cards/batch-01.md", "cards/missing.md"])
-    assert (d1 / "cards" / "batch-01.md").read_text() == "v1" and d1.name == "before-prepare-1"
+    assert (
+        d1 / "cards" / "batch-01.md"
+    ).read_text() == "v1" and d1.name == "before-prepare-1"
     d2 = state.backup_before(run, "prepare", ["cards/batch-01.md"])
     assert d2.name == "before-prepare-2"
     assert "backup/before-prepare-1/" in state.record_text(run)
@@ -324,16 +456,32 @@ def test_backup_before_copies_and_logs_and_numbers(tmp_path):
 def test_a_file_a_worker_started_is_not_overwritten_without_rebuild(tmp_path):
     run = make_run(tmp_path)
     put(run, "cards/batch-01.md", "started")
-    state.check_overwrite(run, "prepare", "cards/batch-01.md", False)  # no worker row yet
-    row = {"worker_id": "w1", "wave": "2", "stub": "cards/batch-01.md", "session_id": "s1", "started_at": "t", "state": "started"}
+    state.check_overwrite(
+        run, "prepare", "cards/batch-01.md", False
+    )  # no worker row yet
+    row = {
+        "worker_id": "w1",
+        "wave": "2",
+        "stub": "cards/batch-01.md",
+        "session_id": "s1",
+        "started_at": "t",
+        "state": "started",
+    }
     tables.append(run.path / "workers.tsv", row)
     with raises("E-ITER-OVERWRITE-REFUSED", 4):
         state.check_overwrite(run, "prepare", "cards/batch-01.md", False)
     state.check_overwrite(run, "prepare", "cards/batch-01.md", True)
-    assert (run.path / "backup" / "before-prepare-1" / "cards" / "batch-01.md").read_text() == "started"
-    tables.append(run.path / "workers.tsv", {**row, "worker_id": "w2", "stub": "cards/batch-02.md", "state": "abandoned"})
+    assert (
+        run.path / "backup" / "before-prepare-1" / "cards" / "batch-01.md"
+    ).read_text() == "started"
+    tables.append(
+        run.path / "workers.tsv",
+        {**row, "worker_id": "w2", "stub": "cards/batch-02.md", "state": "abandoned"},
+    )
     put(run, "cards/batch-02.md", "x")
-    state.check_overwrite(run, "prepare", "cards/batch-02.md", False)  # an abandoned stub may be rebuilt
+    state.check_overwrite(
+        run, "prepare", "cards/batch-02.md", False
+    )  # an abandoned stub may be rebuilt
 
 
 # ---------------------------------------------------------------- install-folder hashes
@@ -344,23 +492,41 @@ def make_install(tmp_path):
         (base / d / f).write_text(f)
     (base / "scripts" / "__pycache__").mkdir()
     (base / "scripts" / "__pycache__" / "x.pyc").write_bytes(b"cache")
-    agent, guard, cfg = tmp_path / "agent.md", tmp_path / "guard.sh", tmp_path / "team.json"
+    agent, guard, cfg = (
+        tmp_path / "agent.md",
+        tmp_path / "guard.sh",
+        tmp_path / "team.json",
+    )
     for f in (agent, guard, cfg):
         f.write_text(f.name)
     return base, agent, guard, cfg
 
 
-@pytest.mark.parametrize("what", ["scripts", "data", "templates", "agent", "guard", "config"])
-def test_a_changed_installed_file_stops_the_run_and_every_later_verb_refuses(tmp_path, what):
+@pytest.mark.parametrize(
+    "what", ["scripts", "data", "templates", "agent", "guard", "config"]
+)
+def test_a_changed_installed_file_stops_the_run_and_every_later_verb_refuses(
+    tmp_path, what
+):
     base, agent, guard, cfg = make_install(tmp_path)
     run = make_run(tmp_path)
     state.record_install(run, state.install_hashes(base, agent, guard, cfg))
-    state.check_install(run, state.install_hashes(base, agent, guard, cfg))  # unchanged: fine
+    state.check_install(
+        run, state.install_hashes(base, agent, guard, cfg)
+    )  # unchanged: fine
     (base / "scripts" / "__pycache__" / "y.pyc").write_bytes(b"more cache")
-    state.check_install(run, state.install_hashes(base, agent, guard, cfg))  # byte-code caches do not count
+    state.check_install(
+        run, state.install_hashes(base, agent, guard, cfg)
+    )  # byte-code caches do not count
     state.hold(run, "s1")
-    target = {"scripts": base / "scripts" / "iterplan.py", "data": base / "data" / "x.json", "templates": base / "templates" / "t.md",
-              "agent": agent, "guard": guard, "config": cfg}[what]
+    target = {
+        "scripts": base / "scripts" / "iterplan.py",
+        "data": base / "data" / "x.json",
+        "templates": base / "templates" / "t.md",
+        "agent": agent,
+        "guard": guard,
+        "config": cfg,
+    }[what]
     target.write_text("changed")
     with raises("E-ITER-OVERWRITE-REFUSED", 4):
         state.check_install(run, state.install_hashes(base, agent, guard, cfg))
@@ -390,8 +556,18 @@ def test_a_waves_pointers_and_bindings_are_removed_at_its_end(tmp_path):
         (d / f"{name}.json").write_text(json.dumps({"wave": wave}))
         (d / f"{name}.binding").write_text("agent")
     removed = state.remove_wave_pointers(d, "run1", 2)
-    assert sorted(removed) == ["run1-w1.binding", "run1-w1.json", "run1-w2.binding", "run1-w2.json"]
-    assert sorted(p.name for p in d.iterdir()) == ["run1-w3.binding", "run1-w3.json", "run2-w1.binding", "run2-w1.json"]
+    assert sorted(removed) == [
+        "run1-w1.binding",
+        "run1-w1.json",
+        "run1-w2.binding",
+        "run1-w2.json",
+    ]
+    assert sorted(p.name for p in d.iterdir()) == [
+        "run1-w3.binding",
+        "run1-w3.json",
+        "run2-w1.binding",
+        "run2-w1.json",
+    ]
 
 
 def test_quiet_timing_comes_from_thresholds_json(tmp_path):
@@ -414,4 +590,7 @@ def test_quiet_timing_comes_from_thresholds_json(tmp_path):
     assert state.quiet_status(f, now, started_at=now - 1260) == (1, "deadline")
     assert state.quiet_status(f, now, started_at=now - 1300 - 1) == (0, "quiet") or True
     os.utime(f, (now - 100, now - 100))
-    assert state.quiet_status(f, now, started_at=now - 1260) == (0, "quiet")  # it changed after the worker started
+    assert state.quiet_status(f, now, started_at=now - 1260) == (
+        0,
+        "quiet",
+    )  # it changed after the worker started

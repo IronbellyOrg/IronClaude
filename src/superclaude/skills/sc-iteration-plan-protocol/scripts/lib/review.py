@@ -6,6 +6,7 @@ the files they write (the ledger JSON and the reviewers' reports) and answers fo
 `state.ends_4` and `state.ends_9` call) and does anything block the later steps (`refuse_while_blocking`, which `brief`,
 `ruling approve`, `apply` and `publish-prep` share). Standard library only.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -19,8 +20,14 @@ CATEGORIES = ("safety", "data-loss", "missing-requirement", "other")
 ALWAYS_BLOCKING = ("safety", "data-loss", "missing-requirement")
 SEVERITIES = ("CRITICAL", "MAJOR", "MINOR")
 PRIOR_STATUSES = ("resolved", "open", "regressed")
-UNREADABLE = "unreadable"                       # a member whose report cannot be read back counts as the strictest kind: unknown is not no
-STRICTNESS = {"safety": 0, "data-loss": 1, "missing-requirement": 2, UNREADABLE: 3, "other": 9}
+UNREADABLE = "unreadable"  # a member whose report cannot be read back counts as the strictest kind: unknown is not no
+STRICTNESS = {
+    "safety": 0,
+    "data-loss": 1,
+    "missing-requirement": 2,
+    UNREADABLE: 3,
+    "other": 9,
+}
 FILL = re.compile(r"\{\{RF_PLACEHOLDER:[^{}]*\}\}|<!-- fill -->")
 HEADING = re.compile(r"^#{1,6}\s+Findings block\s*$", re.M | re.I)
 FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})\s*([^`\s]*)\s*$")
@@ -30,12 +37,18 @@ TARGETS = ("links", "plan")
 # ---------------------------------------------------------------- the findings block of a report
 def parse_block(text: str) -> dict:
     """{"found", "closed", "findings", "priors", "errors"} of the `## Findings block` heading and its first fenced `findings-v1` block."""
-    out: dict = {"found": False, "closed": False, "findings": [], "priors": [], "errors": []}
+    out: dict = {
+        "found": False,
+        "closed": False,
+        "findings": [],
+        "priors": [],
+        "errors": [],
+    }
     m = HEADING.search(text)
     if not m:
         out["errors"].append("the heading '## Findings block' is missing")
         return out
-    lines = text[m.end():].splitlines()
+    lines = text[m.end() :].splitlines()
     start = fence = None
     for i, line in enumerate(lines):
         f = FENCE.match(line)
@@ -43,28 +56,41 @@ def parse_block(text: str) -> dict:
             start, fence = i, f.group(1)
             break
     if start is None:
-        out["errors"].append("no fenced block with the info string findings-v1 follows the heading")
+        out["errors"].append(
+            "no fenced block with the info string findings-v1 follows the heading"
+        )
         return out
     out["found"] = True
     body = []
-    for line in lines[start + 1:]:
+    for line in lines[start + 1 :]:
         f = FENCE.match(line)
-        if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not f.group(2):
+        if (
+            f
+            and f.group(1)[0] == fence[0]
+            and len(f.group(1)) >= len(fence)
+            and not f.group(2)
+        ):
             out["closed"] = True
             break
         body.append(line)
     if not out["closed"]:
-        out["errors"].append("the findings-v1 block is not closed: the report ends inside it")
+        out["errors"].append(
+            "the findings-v1 block is not closed: the report ends inside it"
+        )
     for raw in body:
         if not raw.strip():
             continue
         try:
             obj = json.loads(raw)
         except ValueError:
-            out["errors"].append(f"a line of the block is not valid JSON: {raw.strip()[:60]}")
+            out["errors"].append(
+                f"a line of the block is not valid JSON: {raw.strip()[:60]}"
+            )
             continue
         if not isinstance(obj, dict):
-            out["errors"].append(f"a line of the block is not a JSON object: {raw.strip()[:60]}")
+            out["errors"].append(
+                f"a line of the block is not a JSON object: {raw.strip()[:60]}"
+            )
         elif "prior" in obj:
             out["priors"].append(obj)
         else:
@@ -79,7 +105,9 @@ def _flat(text: str) -> str:
 def check_finding(f: dict, candidate: str, seen: set) -> list[str]:
     """The reasons one finding line is refused (empty when it is fit to merge)."""
     fid = f.get("id")
-    if not isinstance(fid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,15}", fid):
+    if not isinstance(fid, str) or not re.fullmatch(
+        r"[A-Za-z0-9][A-Za-z0-9._-]{0,15}", fid
+    ):
         return [f"a finding has no usable id ({fid!r})"]
     if fid in seen:
         return [f"{fid}: the id is used twice in the report"]
@@ -90,17 +118,25 @@ def check_finding(f: dict, candidate: str, seen: set) -> list[str]:
     if not isinstance(f.get("blocking"), bool):
         out.append(f"{fid}: blocking must be true or false")
     if f.get("category") not in CATEGORIES:
-        out.append(f"{fid}: category {f.get('category')!r} is not one of {', '.join(CATEGORIES)}")
+        out.append(
+            f"{fid}: category {f.get('category')!r} is not one of {', '.join(CATEGORIES)}"
+        )
     elif f["category"] in ALWAYS_BLOCKING and f.get("blocking") is not True:
         out.append(f"{fid}: a {f['category']} finding is always blocking")
-    if not isinstance(f.get("claim"), str) or not f["claim"].strip() or len(f["claim"]) > 300:
+    if (
+        not isinstance(f.get("claim"), str)
+        or not f["claim"].strip()
+        or len(f["claim"]) > 300
+    ):
         out.append(f"{fid}: claim must be one line of at most 300 characters")
     for name in ("anchor", "anchor2"):
         if name == "anchor2" and f.get("anchor2") is None:
             continue
         a = f.get(name)
         if not isinstance(a, str) or not 12 <= len(a) <= 200 or "\n" in a:
-            out.append(f"{fid}: {name} must be one line of 12 to 200 characters copied from the candidate")
+            out.append(
+                f"{fid}: {name} must be one line of 12 to 200 characters copied from the candidate"
+            )
         elif a not in candidate:
             out.append(f"{fid}: {name} is not in the round's candidate: {a[:60]!r}")
     return out
@@ -113,7 +149,9 @@ def span_of(text: str, quote: str | None) -> tuple[int, int] | None:
     return (i, i + len(quote)) if i >= 0 else None
 
 
-def check_report(report: str, candidate: str, ledger: dict | None) -> tuple[list[str], dict]:
+def check_report(
+    report: str, candidate: str, ledger: dict | None
+) -> tuple[list[str], dict]:
     """(problems, the parsed block) of one reviewer report for `candidate` against the ledger of the loop (None in round 1)."""
     problems: list[str] = []
     if FILL.search(report):
@@ -124,17 +162,38 @@ def check_report(report: str, candidate: str, ledger: dict | None) -> tuple[list
     seen: set = set()
     for f in block["findings"]:
         problems += check_finding(f, candidate, seen)
-    spans = [s for f in block["findings"] for s in (span_of(candidate, f.get("anchor")), span_of(candidate, f.get("anchor2"))) if s]
+    spans = [
+        s
+        for f in block["findings"]
+        for s in (
+            span_of(candidate, f.get("anchor")),
+            span_of(candidate, f.get("anchor2")),
+        )
+        if s
+    ]
     for p in block["priors"]:
         pid, status = p.get("prior"), p.get("status")
         if pid not in rows:
-            problems.append(f"a prior line names {pid!r}, which is not a row of the ledger")
+            problems.append(
+                f"a prior line names {pid!r}, which is not a row of the ledger"
+            )
         elif status not in PRIOR_STATUSES:
-            problems.append(f"the prior line of {pid} has status {status!r}: resolved, open or regressed")
+            problems.append(
+                f"the prior line of {pid} has status {status!r}: resolved, open or regressed"
+            )
         elif status in ("open", "regressed"):
-            row_spans = [s for s in (span_of(candidate, rows[pid].get("anchor")), span_of(candidate, rows[pid].get("anchor2"))) if s]
+            row_spans = [
+                s
+                for s in (
+                    span_of(candidate, rows[pid].get("anchor")),
+                    span_of(candidate, rows[pid].get("anchor2")),
+                )
+                if s
+            ]
             if not any(a < d and c < b for a, b in row_spans for c, d in spans):
-                problems.append(f"the prior line of {pid} says {status}, but no finding is anchored in that row's text in the candidate: file the finding again")
+                problems.append(
+                    f"the prior line of {pid} says {status}, but no finding is anchored in that row's text in the candidate: file the finding again"
+                )
     return problems, block
 
 
@@ -147,13 +206,19 @@ def sha_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def stub_hash_problems(run: state.Run, target: str, report: str, cand_rel: str) -> list[str]:
+def stub_hash_problems(
+    run: state.Run, target: str, report: str, cand_rel: str
+) -> list[str]:
     """The hashes recorded in the stub must equal the current ones: the candidate file and, for the plan, the plan hash."""
     out = []
     if recorded(report, "Candidate hash") != state.sha256_file(run.p(cand_rel)):
-        out.append(f"the candidate hash recorded in the stub differs from {cand_rel} now")
+        out.append(
+            f"the candidate hash recorded in the stub differs from {cand_rel} now"
+        )
     if target == "plan" and recorded(report, "Plan hash") != state.plan_hash(run):
-        out.append("the plan hash recorded in the stub differs from the plan now: the plan changed after the round was prepared")
+        out.append(
+            "the plan hash recorded in the stub differs from the plan now: the plan changed after the round was prepared"
+        )
     return out
 
 
@@ -167,9 +232,22 @@ def read_report_text(run: state.Run, path: str) -> str | None:
 
 def member_category(run: state.Run, ledger: dict, member: dict) -> str:
     """The category a member filed under, read from that member's own report (the ledger keeps only the first member's)."""
-    rnd = next((r for r in ledger.get("rounds", []) if r.get("n") == member.get("round")), None)
-    entry = next((e for e in (rnd or {}).get("reviewers", []) if e.get("reviewer_id") == member.get("reviewer_id")), None)
-    text = read_report_text(run, entry["report"]) if entry and entry.get("report") else None
+    rnd = next(
+        (r for r in ledger.get("rounds", []) if r.get("n") == member.get("round")), None
+    )
+    entry = next(
+        (
+            e
+            for e in (rnd or {}).get("reviewers", [])
+            if e.get("reviewer_id") == member.get("reviewer_id")
+        ),
+        None,
+    )
+    text = (
+        read_report_text(run, entry["report"])
+        if entry and entry.get("report")
+        else None
+    )
     if text is None or sha_text(text) != entry.get("report_sha256"):
         return UNREADABLE
     for f in parse_block(text)["findings"]:
@@ -180,7 +258,9 @@ def member_category(run: state.Run, ledger: dict, member: dict) -> str:
 
 def strictest(run: state.Run, ledger: dict, row: dict) -> str:
     """A row counts at the strictest category of any member (the engine keeps the first member's and never changes it)."""
-    cats = [member_category(run, ledger, m) for m in row.get("members", [])] or [row.get("category", "other")]
+    cats = [member_category(run, ledger, m) for m in row.get("members", [])] or [
+        row.get("category", "other")
+    ]
     return min(cats, key=lambda c: STRICTNESS.get(c, STRICTNESS[UNREADABLE]))
 
 
@@ -204,7 +284,9 @@ def subject_current(run: state.Run, target: str, ledger: dict) -> bool:
         return False
     if target == "plan":
         stub = run.p("qa", f"plan-r{last['n']}.md")
-        if not stub.is_file() or recorded(stub.read_text(encoding="utf-8"), "Plan hash") != state.plan_hash(run):
+        if not stub.is_file() or recorded(
+            stub.read_text(encoding="utf-8"), "Plan hash"
+        ) != state.plan_hash(run):
             return False
     return True
 
@@ -220,8 +302,11 @@ def loop_state(run: state.Run, target: str) -> dict:
         return base
     last = ledger["rounds"][-1]
     rows = ledger.get("rows", [])
-    blocking = [{"lid": r["lid"], "category": c, "status": r.get("status", "")} for r in rows
-                if is_strict(c := strictest(run, ledger, r)) and r.get("status") != "resolved"]
+    blocking = [
+        {"lid": r["lid"], "category": c, "status": r.get("status", "")}
+        for r in rows
+        if is_strict(c := strictest(run, ledger, r)) and r.get("status") != "resolved"
+    ]
     deferred = [r["lid"] for r in rows if r.get("status") == "deferred"]
     base.update(rounds=len(ledger["rounds"]), deferred=deferred, blocking=blocking)
     if last.get("verdict") != "PASS":
@@ -268,8 +353,13 @@ def open_decision_rows(run: state.Run, target: str) -> list[dict]:
     _, ledger = loop_ledger(run, target)
     if not ledger:
         return []
-    return [{"target": target, "lid": r["lid"], "status": r["status"]} for r in ledger.get("rows", [])
-            if r.get("blocking") and r.get("status") in ("open", "regressed") and not is_strict(strictest(run, ledger, r))]
+    return [
+        {"target": target, "lid": r["lid"], "status": r["status"]}
+        for r in ledger.get("rows", [])
+        if r.get("blocking")
+        and r.get("status") in ("open", "regressed")
+        and not is_strict(strictest(run, ledger, r))
+    ]
 
 
 def acceptance_problems(run: state.Run, tokens: list[str]) -> list[str]:
@@ -290,7 +380,9 @@ def acceptance_problems(run: state.Run, tokens: list[str]) -> list[str]:
         elif is_strict(cat := strictest(run, ledger, row)):
             out.append(f"{token} counts as {cat}: only a Decision row can be accepted")
         elif loop_state(run, target)["state"] != "escalate":
-            out.append(f"{token}: the {target} review is not at its cap, so a Decision row is fixed, not accepted")
+            out.append(
+                f"{token}: the {target} review is not at its cap, so a Decision row is fixed, not accepted"
+            )
     return out
 
 
@@ -308,7 +400,12 @@ def refuse_while_blocking(run: state.Run) -> None:
     """The one helper `brief`, `ruling approve`, `apply` and `publish-prep` call: refuse (E-ITER-REVIEW-CAP, exit 5) while such a row stands."""
     rows = blocking_rows(run)
     if rows:
-        names = ", ".join(f"{r['target']}:{r['lid']} ({r['category']}, {r['status']})" for r in rows)
+        names = ", ".join(
+            f"{r['target']}:{r['lid']} ({r['category']}, {r['status']})" for r in rows
+        )
         raise qa.QaRefused(
-            "E-ITER-REVIEW-CAP", f"review rows that are not resolved and count as missing, safety or data-loss: {names}", 5,
-            f"DECISION NEEDED: fix {names} with rulings and a rebuild, then run a new review round; such a row can never be accepted at the cap.")
+            "E-ITER-REVIEW-CAP",
+            f"review rows that are not resolved and count as missing, safety or data-loss: {names}",
+            5,
+            f"DECISION NEEDED: fix {names} with rulings and a rebuild, then run a new review round; such a row can never be accepted at the cap.",
+        )

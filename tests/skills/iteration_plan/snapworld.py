@@ -1,4 +1,5 @@
 """A scripted GitHub for the snapshot verbs, and a run folder built straight from fixtures (no intake)."""
+
 import copy
 import json
 import re
@@ -6,39 +7,85 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
+SKILL = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-iteration-plan-protocol"
+)
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import gh, state  # noqa: E402
 
-SAMPLE = json.loads((Path(__file__).parent / "fixtures" / "team-sample.json").read_text())
+SAMPLE = json.loads(
+    (Path(__file__).parent / "fixtures" / "team-sample.json").read_text()
+)
 NOW = datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc)
 ENDING = {"title": "Iteration 3", "start": "2026-11-30"}
 
 
 def issue(number, assignees=(), title=None, parent=None):
-    return {"number": number, "node_id": f"I_{number}", "title": title or f"Issue {number}", "state": "open",
-            "labels": [{"name": "bug"}], "assignees": [{"login": a} for a in assignees], "body": f"body of {number}",
-            "created_at": "2026-11-01T00:00:00Z", "updated_at": "2026-12-01T00:00:00Z", "milestone": None,
-            "parent_issue_url": f"https://api.github.com/repos/{parent}" if parent else None}
+    return {
+        "number": number,
+        "node_id": f"I_{number}",
+        "title": title or f"Issue {number}",
+        "state": "open",
+        "labels": [{"name": "bug"}],
+        "assignees": [{"login": a} for a in assignees],
+        "body": f"body of {number}",
+        "created_at": "2026-11-01T00:00:00Z",
+        "updated_at": "2026-12-01T00:00:00Z",
+        "milestone": None,
+        "parent_issue_url": f"https://api.github.com/repos/{parent}"
+        if parent
+        else None,
+    }
 
 
-BASE = SAMPLE["repositories"][0]["branches"]["daily"]   # a branch value of the fixture config, never typed again
+BASE = SAMPLE["repositories"][0]["branches"][
+    "daily"
+]  # a branch value of the fixture config, never typed again
 HEAD = BASE + "-topic"
 
 
 def pr(number, title="", body="", head=HEAD, base=BASE, merged=False, state_="open"):
-    return {"number": number, "title": title, "body": body, "state": "closed" if merged else state_,
-            "merged_at": "2026-12-05T10:00:00Z" if merged else None, "head": {"ref": head}, "base": {"ref": base}}
+    return {
+        "number": number,
+        "title": title,
+        "body": body,
+        "state": "closed" if merged else state_,
+        "merged_at": "2026-12-05T10:00:00Z" if merged else None,
+        "head": {"ref": head},
+        "base": {"ref": base},
+    }
 
 
 def item(number, repo, iteration, extra=()):
-    nodes = [{"__typename": "ProjectV2ItemFieldIterationValue", "title": iteration, "field": {"name": "Iteration"}}, *extra]
-    return {"id": f"PVTI_{repo}_{number}", "content": {"__typename": "Issue", "number": number, "repository": {"nameWithOwner": repo}},
-            "fieldValues": {"nodes": nodes}}
+    nodes = [
+        {
+            "__typename": "ProjectV2ItemFieldIterationValue",
+            "title": iteration,
+            "field": {"name": "Iteration"},
+        },
+        *extra,
+    ]
+    return {
+        "id": f"PVTI_{repo}_{number}",
+        "content": {
+            "__typename": "Issue",
+            "number": number,
+            "repository": {"nameWithOwner": repo},
+        },
+        "fieldValues": {"nodes": nodes},
+    }
 
 
 def single(field, value):
-    return {"__typename": "ProjectV2ItemFieldSingleSelectValue", "name": value, "field": {"name": field}}
+    return {
+        "__typename": "ProjectV2ItemFieldSingleSelectValue",
+        "name": value,
+        "field": {"name": field},
+    }
 
 
 class World:
@@ -51,12 +98,12 @@ class World:
         self.pulls = {"sample-org/web": [], "sample-org/docs": []}
         self.comments = {}
         self.branches = {"sample-org/web": [], "sample-org/docs": []}
-        self.blocked = {}       # (repo, number) -> list, or None for a refused read
-        self.events = {}        # (repo, number) -> issue events, or None for a refused read
-        self.permissions = {}   # (repo, login) -> the collaborator permission word; `write` when absent
+        self.blocked = {}  # (repo, number) -> list, or None for a refused read
+        self.events = {}  # (repo, number) -> issue events, or None for a refused read
+        self.permissions = {}  # (repo, login) -> the collaborator permission word; `write` when absent
         self.board = []
         self.board_total = None
-        self.counts = {}        # name -> int or [int, ...]
+        self.counts = {}  # name -> int or [int, ...]
 
     def _count(self, name):
         v = self.counts.get(name)
@@ -75,38 +122,120 @@ class World:
         if "graphql" in args:
             if "issues(states:OPEN)" in text:
                 name = re.search(r"name=(\S+)", text).group(1)
-                return gh.Result(0, json.dumps({"data": {"repository": {"issues": {"totalCount": self._count(name)}}}}))
-            total = self.board_total if self.board_total is not None else len(self.board)
-            return gh.Result(0, json.dumps({"data": {"organization": {"projectV2": {"items": {
-                "totalCount": total, "pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": self.board}}}}}))
+                return gh.Result(
+                    0,
+                    json.dumps(
+                        {
+                            "data": {
+                                "repository": {
+                                    "issues": {"totalCount": self._count(name)}
+                                }
+                            }
+                        }
+                    ),
+                )
+            total = (
+                self.board_total if self.board_total is not None else len(self.board)
+            )
+            return gh.Result(
+                0,
+                json.dumps(
+                    {
+                        "data": {
+                            "organization": {
+                                "projectV2": {
+                                    "items": {
+                                        "totalCount": total,
+                                        "pageInfo": {
+                                            "hasNextPage": False,
+                                            "endCursor": None,
+                                        },
+                                        "nodes": self.board,
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ),
+            )
         path = next(a for a in args[1:] if not a.startswith("-"))
         paged = "--paginate" in args
         m = re.match(r"repos/([^/]+/[^/?]+)/(issues|pulls|branches)\?", path)
         if m and paged:
             repo, kind = m.groups()
-            data = {"issues": self.issues, "pulls": self.pulls, "branches": self.branches}[kind][repo]
-            payload = [{"name": b} for b in data] if kind == "branches" else copy.deepcopy(data)
-            if kind == "issues":  # the issues endpoint also lists pull requests; they must be dropped
-                payload += [{"number": 900, "title": "a pull request listed as an issue", "pull_request": {}}]
+            data = {
+                "issues": self.issues,
+                "pulls": self.pulls,
+                "branches": self.branches,
+            }[kind][repo]
+            payload = (
+                [{"name": b} for b in data]
+                if kind == "branches"
+                else copy.deepcopy(data)
+            )
+            if (
+                kind == "issues"
+            ):  # the issues endpoint also lists pull requests; they must be dropped
+                payload += [
+                    {
+                        "number": 900,
+                        "title": "a pull request listed as an issue",
+                        "pull_request": {},
+                    }
+                ]
             return gh.Result(0, json.dumps([payload]))
         m = re.match(r"repos/([^/]+/[^/?]+)/issues/(\d+)/comments\?", path)
         if m and paged:
-            return gh.Result(0, json.dumps([self.comments.get((m.group(1), int(m.group(2))), [])]))
-        m = re.match(r"repos/([^/]+/[^/?]+)/issues/(\d+)/dependencies/blocked_by$", path)
+            return gh.Result(
+                0, json.dumps([self.comments.get((m.group(1), int(m.group(2))), [])])
+            )
+        m = re.match(
+            r"repos/([^/]+/[^/?]+)/issues/(\d+)/dependencies/blocked_by$", path
+        )
         if m:
             got = self.blocked.get((m.group(1), int(m.group(2))), [])
-            return gh.Result(0, json.dumps(got)) if got is not None else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
+            return (
+                gh.Result(0, json.dumps(got))
+                if got is not None
+                else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
+            )
         m = re.match(r"repos/([^/]+/[^/?]+)/issues/(\d+)/events\?", path)
         if m and paged:
             got = self.events.get((m.group(1), int(m.group(2))), [])
-            return gh.Result(0, json.dumps([got])) if got is not None else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
+            return (
+                gh.Result(0, json.dumps([got]))
+                if got is not None
+                else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
+            )
         m = re.match(r"repos/([^/]+/[^/?]+)/(issues|pulls)/(\d+)$", path)
-        if m:                                                                              # one issue or pull request by number
-            found = next((i for i in (self.issues if m.group(2) == "issues" else self.pulls)[m.group(1)] if i["number"] == int(m.group(3))), None)
-            return gh.Result(0, json.dumps(found)) if found else gh.Result(1, "", "gh: Not Found (HTTP 404)")
+        if m:  # one issue or pull request by number
+            found = next(
+                (
+                    i
+                    for i in (self.issues if m.group(2) == "issues" else self.pulls)[
+                        m.group(1)
+                    ]
+                    if i["number"] == int(m.group(3))
+                ),
+                None,
+            )
+            return (
+                gh.Result(0, json.dumps(found))
+                if found
+                else gh.Result(1, "", "gh: Not Found (HTTP 404)")
+            )
         m = re.match(r"repos/([^/]+/[^/?]+)/collaborators/([^/]+)/permission$", path)
         if m:
-            return gh.Result(0, json.dumps({"permission": self.permissions.get((m.group(1), m.group(2)), "write")}))
+            return gh.Result(
+                0,
+                json.dumps(
+                    {
+                        "permission": self.permissions.get(
+                            (m.group(1), m.group(2)), "write"
+                        )
+                    }
+                ),
+            )
         return gh.Result(1, "", f"fake: no answer for {path}")
 
     def branch_calls(self):
@@ -120,16 +249,33 @@ def make_run(tmp_path, world, monkeypatch, config_edit=None, identity_pattern=No
         config_edit(raw)
     run = state.create_run(tmp_path / "runs", "Iteration 4", NOW, "s1")
     run.p("config.lock.json").write_text(json.dumps(raw))
-    ident = {"ref": "x", "commit": "c", "path": "p", "branch_issue_pattern": identity_pattern} if identity_pattern else None
+    ident = (
+        {
+            "ref": "x",
+            "commit": "c",
+            "path": "p",
+            "branch_issue_pattern": identity_pattern,
+        }
+        if identity_pattern
+        else None
+    )
     team = tmp_path / "team.json"
     team.write_text(json.dumps(raw))
-    facts = {"repositories": {"WEB": {"node_id": "R_web", "identity_file": ident}, "DOCS": {"node_id": "R_docs", "identity_file": None}},
-             "iteration": {"title": "Iteration 4", "start": "2026-12-14"}, "ending_iteration": ENDING,
-             "config": {"path": str(team), "pointer": None}}
+    facts = {
+        "repositories": {
+            "WEB": {"node_id": "R_web", "identity_file": ident},
+            "DOCS": {"node_id": "R_docs", "identity_file": None},
+        },
+        "iteration": {"title": "Iteration 4", "start": "2026-12-14"},
+        "ending_iteration": ENDING,
+        "config": {"path": str(team), "pointer": None},
+    }
     run.p("facts.json").write_text(json.dumps(facts))
     monkeypatch.setattr(gh, "default_transport", lambda: world)
     real = gh.Gh
-    monkeypatch.setattr("iterplan.ghmod.Gh", lambda cfg: real(cfg, sleep=lambda s: None))
+    monkeypatch.setattr(
+        "iterplan.ghmod.Gh", lambda cfg: real(cfg, sleep=lambda s: None)
+    )
     monkeypatch.setattr(state, "utc_now", lambda: NOW)
     return run
 
@@ -137,14 +283,21 @@ def make_run(tmp_path, world, monkeypatch, config_edit=None, identity_pattern=No
 def install_home(base, monkeypatch):
     """A temporary HOME holding the installed guard and the user-level worker agent, as `worker` and `prepare` need them."""
     import shutil
+
     repo = Path(__file__).resolve().parents[3]
     home = base / "home"
     (home / ".claude" / "hooks").mkdir(parents=True)
     (home / ".claude" / "agents").mkdir(parents=True)
     guard = home / ".claude" / "hooks" / "iterplan-worker-guard.sh"
-    shutil.copy(repo / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh", guard)
+    shutil.copy(
+        repo / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh",
+        guard,
+    )
     guard.chmod(0o755)
-    shutil.copy(repo / "src" / "superclaude" / "agents" / "iterplan-worker.md", home / ".claude" / "agents" / "iterplan-worker.md")
+    shutil.copy(
+        repo / "src" / "superclaude" / "agents" / "iterplan-worker.md",
+        home / ".claude" / "agents" / "iterplan-worker.md",
+    )
     root = base / "checkout"
     root.mkdir()
     monkeypatch.setenv("HOME", str(home))

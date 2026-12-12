@@ -4,6 +4,7 @@ Every refusal is a ConfigError that carries the error code and the key path of t
 E-ITER-CONFIG-MISSING (a file or a pointer target does not exist) or E-ITER-CONFIG-INVALID (any other rule).
 There are no built-in team values: a missing file is an error, never a default team.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -40,16 +41,50 @@ RE_PERSON_ID = re.compile(r"^[a-z][a-z0-9-]{0,23}$")
 RE_FEATURE_ID = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
 RE_SKILL = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-RE_TOKEN = re.compile(r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})")
-RE_PLACEHOLDER = re.compile(r"(<[^<>\s][^<>]*>|CHANGE[-_ ]?ME|REPLACE[-_ ]?ME|\bTODO\b)", re.IGNORECASE)
+RE_TOKEN = re.compile(
+    r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})"
+)
+RE_PLACEHOLDER = re.compile(
+    r"(<[^<>\s][^<>]*>|CHANGE[-_ ]?ME|REPLACE[-_ ]?ME|\bTODO\b)", re.IGNORECASE
+)
 
 TOP_KEYS = {
-    "schema", "organization", "project_number", "iteration_field", "time_zone", "repositories", "people", "writer",
-    "capability_tags", "areas", "features", "tasks", "light_profile", "minimum_stories", "handoff", "writes", "release",
-    "run_root", "branch_issue_pattern", "clickup_skill", "publish_skill", "publish_monitor",
+    "schema",
+    "organization",
+    "project_number",
+    "iteration_field",
+    "time_zone",
+    "repositories",
+    "people",
+    "writer",
+    "capability_tags",
+    "areas",
+    "features",
+    "tasks",
+    "light_profile",
+    "minimum_stories",
+    "handoff",
+    "writes",
+    "release",
+    "run_root",
+    "branch_issue_pattern",
+    "clickup_skill",
+    "publish_skill",
+    "publish_monitor",
 }
-REQUIRED_TOP = ["schema", "organization", "project_number", "iteration_field", "time_zone", "repositories", "people",
-                "writer", "capability_tags", "areas", "handoff"]
+REQUIRED_TOP = [
+    "schema",
+    "organization",
+    "project_number",
+    "iteration_field",
+    "time_zone",
+    "repositories",
+    "people",
+    "writer",
+    "capability_tags",
+    "areas",
+    "handoff",
+]
 
 
 class ConfigError(Exception):
@@ -58,7 +93,9 @@ class ConfigError(Exception):
         self.key_path = key_path
         self.message = message
         self.exit_code = 2
-        super().__init__(f"{code}: {key_path}: {message}" if key_path else f"{code}: {message}")
+        super().__init__(
+            f"{code}: {key_path}: {message}" if key_path else f"{code}: {message}"
+        )
 
 
 def _bad(path: str, msg: str):
@@ -96,7 +133,9 @@ def load(path: str | None = None) -> dict:
         if set(obj) != {"schema", "config_path"}:
             _bad("config", "a pointer file holds only schema and config_path")
         target = obj["config_path"]
-        if not isinstance(target, str) or not (target.startswith("/") or target.startswith("~/")):
+        if not isinstance(target, str) or not (
+            target.startswith("/") or target.startswith("~/")
+        ):
             _bad("config_path", "must be an absolute path or begin with ~/")
         pointer = first
         resolved = os.path.expanduser(target)
@@ -106,7 +145,12 @@ def load(path: str | None = None) -> dict:
         if obj.get("schema") != SCHEMA:
             _bad("config_path", "the target is not a team file")
     sha = hashlib.sha256(Path(resolved).read_bytes()).hexdigest()
-    return {"config": validate(obj), "path": resolved, "pointer": pointer, "sha256": sha}
+    return {
+        "config": validate(obj),
+        "path": resolved,
+        "pointer": pointer,
+        "sha256": sha,
+    }
 
 
 # ---------------------------------------------------------------- validation
@@ -143,7 +187,12 @@ def _int(v, path, lo=None, hi=None):
     if isinstance(v, bool) or not isinstance(v, int):
         _bad(path, "must be an integer")
     if (lo is not None and v < lo) or (hi is not None and v > hi):
-        _bad(path, f"must be an integer from {lo} to {hi}" if hi is not None else f"must be an integer of {lo} or more")
+        _bad(
+            path,
+            f"must be an integer from {lo} to {hi}"
+            if hi is not None
+            else f"must be an integer of {lo} or more",
+        )
     return v
 
 
@@ -196,8 +245,18 @@ def validate(raw: dict) -> dict:
     out_repos = []
     for i, r in enumerate(repos):
         p = f"repositories[{i}]"
-        _obj(r, p, {"key", "repo", "in_scope", "handoff_home", "branches", "watched"}, ("key", "repo", "in_scope", "handoff_home"))
-        key = _pat(r["key"], f"{p}.key", RE_REPO_KEY, "an upper-case key of 2 to 8 letters or digits that starts with a letter")
+        _obj(
+            r,
+            p,
+            {"key", "repo", "in_scope", "handoff_home", "branches", "watched"},
+            ("key", "repo", "in_scope", "handoff_home"),
+        )
+        key = _pat(
+            r["key"],
+            f"{p}.key",
+            RE_REPO_KEY,
+            "an upper-case key of 2 to 8 letters or digits that starts with a letter",
+        )
         if key in keys:
             _bad(f"{p}.key", "is not unique")
         keys.add(key)
@@ -238,9 +297,27 @@ def validate(raw: dict) -> dict:
     out_people = []
     for i, pr in enumerate(people):
         p = f"people[{i}]"
-        _obj(pr, p, {"id", "name", "login", "role", "status", "since", "load", "share", "access", "capabilities", "launch"},
-             ("id", "name", "login", "role", "status", "access", "capabilities"))
-        pid = _pat(pr["id"], f"{p}.id", RE_PERSON_ID, "a lower-case id of up to 24 characters")
+        _obj(
+            pr,
+            p,
+            {
+                "id",
+                "name",
+                "login",
+                "role",
+                "status",
+                "since",
+                "load",
+                "share",
+                "access",
+                "capabilities",
+                "launch",
+            },
+            ("id", "name", "login", "role", "status", "access", "capabilities"),
+        )
+        pid = _pat(
+            pr["id"], f"{p}.id", RE_PERSON_ID, "a lower-case id of up to 24 characters"
+        )
         if pid in ids:
             _bad(f"{p}.id", "is not unique")
         ids.add(pid)
@@ -255,7 +332,10 @@ def validate(raw: dict) -> dict:
             _bad(f"{p}.status", "must be active, leaving or left")
         if pr["status"] in ("leaving", "left"):
             if "since" not in pr:
-                _bad(f"{p}.since", "a date is required for a person who is leaving or left")
+                _bad(
+                    f"{p}.since",
+                    "a date is required for a person who is leaving or left",
+                )
             if not RE_DATE.match(str(pr["since"])):
                 _bad(f"{p}.since", "must be a date as YYYY-MM-DD")
         load = pr.get("load", "normal")
@@ -290,7 +370,9 @@ def validate(raw: dict) -> dict:
         _bad("writer", "must be a person id")
     if by_id[writer]["role"] != "approver":
         _bad("writer", "the writer must be the approver")
-    held = {cap for p in out_people if p["status"] == "active" for cap in p["capabilities"]}
+    held = {
+        cap for p in out_people if p["status"] == "active" for cap in p["capabilities"]
+    }
     for i, t in enumerate(tags):
         if t["tag"] not in held:
             _bad(f"capability_tags[{i}].tag", "no active person holds this capability")
@@ -300,7 +382,12 @@ def validate(raw: dict) -> dict:
     area_ids = set()
     for i, a in enumerate(areas):
         p = f"areas[{i}]"
-        _obj(a, p, {"id", "owner", "meaning", "title_words"}, ("id", "owner", "meaning", "title_words"))
+        _obj(
+            a,
+            p,
+            {"id", "owner", "meaning", "title_words"},
+            ("id", "owner", "meaning", "title_words"),
+        )
         _str(a["id"], f"{p}.id")
         if a["id"] in area_ids:
             _bad(f"{p}.id", "is not unique")
@@ -316,7 +403,12 @@ def validate(raw: dict) -> dict:
     feature_ids, theme_owner = [], {}
     for i, f in enumerate(features):
         p = f"features[{i}]"
-        _obj(f, p, {"id", "name", "meaning", "themes"}, ("id", "name", "meaning", "themes"))
+        _obj(
+            f,
+            p,
+            {"id", "name", "meaning", "themes"},
+            ("id", "name", "meaning", "themes"),
+        )
         fid = _pat(f["id"], f"{p}.id", RE_FEATURE_ID, "a lower-case id")
         if fid == VOCAB["feature_other_id"]:
             _bad(f"{p}.id", "the id other is reserved for the fixed Other feature")
@@ -328,7 +420,10 @@ def validate(raw: dict) -> dict:
         for j, th in enumerate(_list(f["themes"], f"{p}.themes")):
             _str(th, f"{p}.themes[{j}]")
             if th in theme_owner and theme_owner[th] != fid:
-                _bad(f"{p}.themes[{j}]", f"the theme is already listed in feature {theme_owner[th]}")
+                _bad(
+                    f"{p}.themes[{j}]",
+                    f"the theme is already listed in feature {theme_owner[th]}",
+                )
             theme_owner[th] = fid
     tasks = _obj(c.get("tasks", {}), "tasks", {"min_stories"})
     min_stories = _int(tasks.get("min_stories", 0), "tasks.min_stories", 0)
@@ -337,7 +432,10 @@ def validate(raw: dict) -> dict:
         for pid in by_id:
             joined = f"{fid}-{pid}"
             if joined in seen and seen[joined] != (fid, pid):
-                _bad("features", f"task id {joined} would be made by two different (feature, person) pairs: {seen[joined]} and {(fid, pid)}")
+                _bad(
+                    "features",
+                    f"task id {joined} would be made by two different (feature, person) pairs: {seen[joined]} and {(fid, pid)}",
+                )
             seen[joined] = (fid, pid)
 
     # light profile
@@ -346,8 +444,12 @@ def validate(raw: dict) -> dict:
         if "light_profile" not in c:
             _bad("light_profile", "required when anyone has load light")
     if "light_profile" in c:
-        lp = _obj(c["light_profile"], "light_profile", {"sizes", "max_share_percent", "max_stories", "exclude"},
-                  ("sizes", "max_share_percent", "max_stories", "exclude"))
+        lp = _obj(
+            c["light_profile"],
+            "light_profile",
+            {"sizes", "max_share_percent", "max_stories", "exclude"},
+            ("sizes", "max_share_percent", "max_stories", "exclude"),
+        )
         for j, s in enumerate(_list(lp["sizes"], "light_profile.sizes", 1)):
             if s not in CARD_SIZES:
                 _bad(f"light_profile.sizes[{j}]", "must be XS, S, M, L or XL")
@@ -360,7 +462,12 @@ def validate(raw: dict) -> dict:
         _int(minimum, "minimum_stories", 0)
 
     # handoff
-    h = _obj(c["handoff"], "handoff", {"folder", "pr_role", "read_role"}, ("folder", "pr_role", "read_role"))
+    h = _obj(
+        c["handoff"],
+        "handoff",
+        {"folder", "pr_role", "read_role"},
+        ("folder", "pr_role", "read_role"),
+    )
     if "{iteration}" not in _str(h["folder"], "handoff.folder"):
         _bad("handoff.folder", "must hold {iteration}")
     for k in ("pr_role", "read_role"):
@@ -373,7 +480,9 @@ def validate(raw: dict) -> dict:
     for k in WRITE_KINDS:
         v = _bool(wr_in.get(k, k not in LINK_KINDS), f"writes.{k}")
         if k in LINK_KINDS and v:
-            _bad(f"writes.{k}", "link writes cannot be switched on before increment I-3")
+            _bad(
+                f"writes.{k}", "link writes cannot be switched on before increment I-3"
+            )
         writes[k] = v
 
     # release
@@ -381,33 +490,87 @@ def validate(raw: dict) -> dict:
     if any_watched and "release" not in c:
         _bad("release", "required when any repository has watched true")
     if "release" in c:
-        rel = _obj(c["release"], "release", {"trigger_label", "status_field", "status_word", "pipeline_field", "approved_field", "approved_option"},
-                   ("trigger_label", "status_field", "pipeline_field", "approved_field", "approved_option"))
-        for k in ("trigger_label", "status_field", "pipeline_field", "approved_field", "approved_option"):
+        rel = _obj(
+            c["release"],
+            "release",
+            {
+                "trigger_label",
+                "status_field",
+                "status_word",
+                "pipeline_field",
+                "approved_field",
+                "approved_option",
+            },
+            (
+                "trigger_label",
+                "status_field",
+                "pipeline_field",
+                "approved_field",
+                "approved_option",
+            ),
+        )
+        for k in (
+            "trigger_label",
+            "status_field",
+            "pipeline_field",
+            "approved_field",
+            "approved_option",
+        ):
             _str(rel[k], f"release.{k}")
         word = rel.get("status_word", "ready")
         if word not in STATUS_WORDS:
-            _bad("release.status_word", "must be backlog, research, spec, plan, debug or ready")
+            _bad(
+                "release.status_word",
+                "must be backlog, research, spec, plan, debug or ready",
+            )
         release = {**rel, "status_word": word}
 
     run_root = _str(c.get("run_root", DEFAULT_RUN_ROOT), "run_root")
     pattern = c.get("branch_issue_pattern")
-    if pattern is not None and ("{number}" not in _str(pattern, "branch_issue_pattern")):
+    if pattern is not None and (
+        "{number}" not in _str(pattern, "branch_issue_pattern")
+    ):
         _bad("branch_issue_pattern", "must hold {number}")
     skills = {}
-    for k, default in (("clickup_skill", DEFAULT_CLICKUP_SKILL), ("publish_skill", DEFAULT_PUBLISH_SKILL)):
+    for k, default in (
+        ("clickup_skill", DEFAULT_CLICKUP_SKILL),
+        ("publish_skill", DEFAULT_PUBLISH_SKILL),
+    ):
         v = c.get(k, default)
         if v != "none":
-            _pat(v, k, RE_SKILL, "none or a skill name of lower-case letters, digits and hyphens")
+            _pat(
+                v,
+                k,
+                RE_SKILL,
+                "none or a skill name of lower-case letters, digits and hyphens",
+            )
         skills[k] = v
-    monitor = _int(c.get("publish_monitor", DEFAULT_PUBLISH_MONITOR), "publish_monitor", 0, 3)
+    monitor = _int(
+        c.get("publish_monitor", DEFAULT_PUBLISH_MONITOR), "publish_monitor", 0, 3
+    )
 
     return {
-        "schema": SCHEMA, "organization": org, "project_number": c["project_number"], "iteration_field": c["iteration_field"],
-        "time_zone": tz, "repositories": out_repos, "people": out_people, "writer": writer, "capability_tags": tags,
-        "areas": areas, "features": features, "tasks": {"min_stories": min_stories}, "light_profile": lp,
-        "minimum_stories": minimum, "handoff": h, "writes": writes, "release": release, "run_root": run_root,
-        "branch_issue_pattern": pattern, "clickup_skill": skills["clickup_skill"], "publish_skill": skills["publish_skill"],
+        "schema": SCHEMA,
+        "organization": org,
+        "project_number": c["project_number"],
+        "iteration_field": c["iteration_field"],
+        "time_zone": tz,
+        "repositories": out_repos,
+        "people": out_people,
+        "writer": writer,
+        "capability_tags": tags,
+        "areas": areas,
+        "features": features,
+        "tasks": {"min_stories": min_stories},
+        "light_profile": lp,
+        "minimum_stories": minimum,
+        "handoff": h,
+        "writes": writes,
+        "release": release,
+        "run_root": run_root,
+        "branch_issue_pattern": pattern,
+        "clickup_skill": skills["clickup_skill"],
+        "publish_skill": skills["publish_skill"],
         "publish_monitor": monitor,
     }
 

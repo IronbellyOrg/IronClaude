@@ -5,6 +5,7 @@ correction is a new row that names the one it supersedes. An approver-only kind 
 as its source and the approver's id as `by`. Every ruling changes the plan hash (rulings.tsv is a plan input) and marks
 the waves that read its kind stale (state.WAVE_INPUTS).
 """
+
 from __future__ import annotations
 
 import json
@@ -15,7 +16,9 @@ from pathlib import Path
 from . import keys as keymod
 from . import tables
 
-with open(Path(__file__).resolve().parents[2] / "data" / "vocabulary.json", encoding="utf-8") as _fh:
+with open(
+    Path(__file__).resolve().parents[2] / "data" / "vocabulary.json", encoding="utf-8"
+) as _fh:
     VOCAB = json.load(_fh)
 
 KINDS = VOCAB["ruling_kinds"]
@@ -27,8 +30,24 @@ RE_QUOTE = re.compile(r'["“][^"”]{3,}["”]')
 FILE = "rulings.tsv"
 
 PIPELINE_RULABLE = VOCAB["pipeline_levels_rulable"]
-STORY_KEY_KINDS = {"include", "exclude", "move", "umbrella-real-work", "dependency", "gate", "route", "scope", "note", "start",
-                   "answer", "pipeline", "release-status", "launch", "assignee-remove", "person"}
+STORY_KEY_KINDS = {
+    "include",
+    "exclude",
+    "move",
+    "umbrella-real-work",
+    "dependency",
+    "gate",
+    "route",
+    "scope",
+    "note",
+    "start",
+    "answer",
+    "pipeline",
+    "release-status",
+    "launch",
+    "assignee-remove",
+    "person",
+}
 
 
 class RulingError(Exception):
@@ -72,7 +91,9 @@ def latest(run, kind: str, key: str) -> dict | None:
     return hit
 
 
-def _check_value(cfg: dict, kind: str, key: str, value: str, reason: str, ctx: dict) -> None:
+def _check_value(
+    cfg: dict, kind: str, key: str, value: str, reason: str, ctx: dict
+) -> None:
     people = {p["id"]: p for p in cfg["people"]}
     if kind in STORY_KEY_KINDS:
         try:
@@ -81,7 +102,9 @@ def _check_value(cfg: dict, kind: str, key: str, value: str, reason: str, ctx: d
             _bad(f"{kind}: key {key!r} is not a story key ({exc.message})")
     if kind == "pipeline":
         if value == "None":
-            _bad("pipeline: the level None is refused: a Ready item with no level never starts")
+            _bad(
+                "pipeline: the level None is refused: a Ready item with no level never starts"
+            )
         if value not in PIPELINE_RULABLE:
             _bad(f"pipeline: {value!r} is not one of {PIPELINE_RULABLE}")
     elif kind == "release-status":
@@ -93,7 +116,9 @@ def _check_value(cfg: dict, kind: str, key: str, value: str, reason: str, ctx: d
     elif kind == "assignee-remove":
         assigned = [a.lower() for a in ctx.get("assignees", {}).get(key, [])]
         if value.lower() not in assigned:
-            _bad(f"assignee-remove: {value!r} is not a login assigned to the issue {key} names")
+            _bad(
+                f"assignee-remove: {value!r} is not a login assigned to the issue {key} names"
+            )
     elif kind == "feature":
         ids = [f["id"] for f in cfg["features"]] + [VOCAB["feature_other_id"]]
         if not key.strip():
@@ -105,7 +130,9 @@ def _check_value(cfg: dict, kind: str, key: str, value: str, reason: str, ctx: d
     elif kind == "task-merge":
         hosts = ctx.get("proposed_merges", {})
         if hosts.get(key) != value:
-            _bad(f"task-merge: {value!r} is not the host the brief proposed for task {key}")
+            _bad(
+                f"task-merge: {value!r} is not the host the brief proposed for task {key}"
+            )
         if reason != "small-task":
             _bad("task-merge: the one closed reason of this ruling is small-task")
     elif kind == "person":
@@ -127,7 +154,10 @@ def _check_value(cfg: dict, kind: str, key: str, value: str, reason: str, ctx: d
             _bad("goal: the value is the goal text")
     elif kind == "branch-role":
         repo_key, _, role = key.partition(":")
-        if repo_key not in {r["key"] for r in cfg["repositories"]} or role not in VOCAB["branch_roles"]:
+        if (
+            repo_key not in {r["key"] for r in cfg["repositories"]}
+            or role not in VOCAB["branch_roles"]
+        ):
             _bad("branch-role: the key is <repository key>:<daily|staging|release>")
         if not value.strip():
             _bad("branch-role: the value is the branch name")
@@ -142,13 +172,46 @@ def _check_value(cfg: dict, kind: str, key: str, value: str, reason: str, ctx: d
     elif kind == "move":
         if not value.strip():
             _bad("move: the value names the iteration or person the story moves to")
-    elif kind in ("dependency", "route", "scope", "note", "start", "answer", "config-change", "include", "exclude"):
-        if kind in ("dependency", "route", "scope", "note", "start", "answer", "config-change") and not value.strip():
+    elif kind in (
+        "dependency",
+        "route",
+        "scope",
+        "note",
+        "start",
+        "answer",
+        "config-change",
+        "include",
+        "exclude",
+    ):
+        if (
+            kind
+            in (
+                "dependency",
+                "route",
+                "scope",
+                "note",
+                "start",
+                "answer",
+                "config-change",
+            )
+            and not value.strip()
+        ):
             _bad(f"{kind}: a value is required")
 
 
-def add(run, cfg: dict, kind: str, key: str, value: str, reason: str, source: str, by: str | None = None, ctx: dict | None = None,
-        supersedes: str = "", now: datetime | None = None) -> dict:
+def add(
+    run,
+    cfg: dict,
+    kind: str,
+    key: str,
+    value: str,
+    reason: str,
+    source: str,
+    by: str | None = None,
+    ctx: dict | None = None,
+    supersedes: str = "",
+    now: datetime | None = None,
+) -> dict:
     """Append one ruling; returns the row. Refuses with E-ITER-RULING-INVALID (exit 2; exit 4 for a missing approver quote)."""
     ctx = ctx or {}
     if kind in RETIRED:
@@ -168,15 +231,27 @@ def add(run, cfg: dict, kind: str, key: str, value: str, reason: str, source: st
         if not RE_QUOTE.search(source):
             _bad(f"{kind} needs the approver's quoted words as its source", exit_code=4)
     elif kind in APPROVER_OR_CITED and who == approver and not RE_QUOTE.search(source):
-        _bad(f"{kind} recorded as the approver's needs the approver's quoted words as its source", exit_code=4)
+        _bad(
+            f"{kind} recorded as the approver's needs the approver's quoted words as its source",
+            exit_code=4,
+        )
     _check_value(cfg, kind, key, value or "", reason, ctx)
     rows = read_all(run)
     if supersedes and supersedes not in {r["id"] for r in rows}:
         _bad(f"supersedes {supersedes!r} names no earlier ruling")
     row = {
-        "id": f"R{len(rows) + 1}", "time": (now or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "kind": kind, "key": key, "before": ctx.get("before", ""), "value": value or "", "reason": reason, "source": source,
-        "by": who, "supersedes": supersedes,
+        "id": f"R{len(rows) + 1}",
+        "time": (now or datetime.now(timezone.utc))
+        .astimezone(timezone.utc)
+        .strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "kind": kind,
+        "key": key,
+        "before": ctx.get("before", ""),
+        "value": value or "",
+        "reason": reason,
+        "source": source,
+        "by": who,
+        "supersedes": supersedes,
     }
     tables.append(run.p(FILE), row)
     return row

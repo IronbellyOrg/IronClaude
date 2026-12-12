@@ -4,6 +4,7 @@ Skipped unless ITERPLAN_LIVE_CONFIG names a team file (the same file `intake --c
 It only reads GitHub (intake, pull, carryover, ongoing) and writes only a run folder under a temporary run_root; nothing in the
 checkout, the home folder or any board changes. A subprocess is used so the fake transport of conftest.py does not apply.
 """
+
 import json
 import os
 import shutil
@@ -14,15 +15,34 @@ from pathlib import Path
 import pytest
 
 ENV_VAR = "ITERPLAN_LIVE_CONFIG"
-DRIVER = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol" / "scripts" / "iterplan.py"
+DRIVER = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-iteration-plan-protocol"
+    / "scripts"
+    / "iterplan.py"
+)
 
-pytestmark = pytest.mark.skipif(not os.environ.get(ENV_VAR), reason=f"opt-in: set {ENV_VAR} to a team file to read the real GitHub")
+pytestmark = pytest.mark.skipif(
+    not os.environ.get(ENV_VAR),
+    reason=f"opt-in: set {ENV_VAR} to a team file to read the real GitHub",
+)
 
 
 def _driver(*argv, cwd):
-    res = subprocess.run([sys.executable, "-I", str(DRIVER), *argv, "--session", "live-smoke"], cwd=cwd, capture_output=True, text=True, timeout=300)
+    res = subprocess.run(
+        [sys.executable, "-I", str(DRIVER), *argv, "--session", "live-smoke"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
     lines = [ln for ln in res.stdout.splitlines() if ln.startswith("ITERPLAN ")]
-    assert res.returncode == 0 and len(lines) == 1, f"{argv[0]} exited {res.returncode}\n{res.stdout[-1500:]}\n{res.stderr[-1500:]}"
+    assert res.returncode == 0 and len(lines) == 1, (
+        f"{argv[0]} exited {res.returncode}\n{res.stdout[-1500:]}\n{res.stderr[-1500:]}"
+    )
     return lines[0]
 
 

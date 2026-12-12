@@ -3,6 +3,7 @@
 The fake transport is the only transport any test in this folder uses by default: `lib.gh.default_transport` is replaced
 for every test, so a test that forgets to pass a transport still never reaches GitHub.
 """
+
 import copy
 import json
 import sys
@@ -10,7 +11,13 @@ from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
+SKILL = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-iteration-plan-protocol"
+)
 FIXTURES = Path(__file__).parent / "fixtures"
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import config, gh  # noqa: E402
@@ -47,9 +54,16 @@ class FakeGh:
         out = []
         for c in self.calls:
             text = " ".join(c)
-            if any(f in c for f in ("-X", "--method", "--input")) or "mutation" in text.lower():
+            if (
+                any(f in c for f in ("-X", "--method", "--input"))
+                or "mutation" in text.lower()
+            ):
                 out.append(c)
-            elif c[:1] == ["api"] and "graphql" not in c and any(a in ("-f", "-F", "--field", "--raw-field") for a in c):
+            elif (
+                c[:1] == ["api"]
+                and "graphql" not in c
+                and any(a in ("-f", "-F", "--field", "--raw-field") for a in c)
+            ):
                 out.append(c)
         return out
 
@@ -72,7 +86,13 @@ def _fake_is_the_default_transport(monkeypatch):
     """Every Gh built without a transport gets an empty fake that answers every call with a failure."""
     default = FakeGh()
     monkeypatch.setattr(gh, "default_transport", lambda: default)
-    monkeypatch.setattr(gh.SubprocessTransport, "run", lambda self, args: (_ for _ in ()).throw(AssertionError("a test reached the real gh")))
+    monkeypatch.setattr(
+        gh.SubprocessTransport,
+        "run",
+        lambda self, args: (_ for _ in ()).throw(
+            AssertionError("a test reached the real gh")
+        ),
+    )
     return default
 
 
@@ -86,8 +106,10 @@ def team_config():
 @pytest.fixture
 def recorded():
     """Load a recorded, scrubbed fixture from fixtures/recorded/<name>.json; it must carry a provenance line."""
+
     def load(name):
         data = json.loads((FIXTURES / "recorded" / f"{name}.json").read_text())
         assert data.get("_provenance"), f"{name}.json has no provenance line"
         return data
+
     return load

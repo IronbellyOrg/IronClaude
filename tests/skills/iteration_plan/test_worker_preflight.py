@@ -1,5 +1,6 @@
 """The worker verb and its guard preflight (design section 8): the preflight stops, the pointer files, the wave-start snapshot,
 the wave-end filled-stub check, replacement once, install-folder hashes and take-over. HOME points at a temporary home."""
+
 import json
 import os
 import re
@@ -14,7 +15,9 @@ from lib import state, tables, workers  # noqa: E402
 REPO = Path(__file__).resolve().parents[3]
 SKILL = REPO / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
 AGENT_SRC = REPO / "src" / "superclaude" / "agents" / "iterplan-worker.md"
-GUARD_SRC = REPO / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
+GUARD_SRC = (
+    REPO / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
+)
 NOW = datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc)
 STUB = "Status: incomplete\n# Cards, batch 1\n\n## WEB-12\nfit: {{RF_PLACEHOLDER:fit}}\nwhy: <!-- fill -->\n\nend of batch\n"
 FILLED = "Status: incomplete\n# Cards, batch 1\n\n## WEB-12\nfit: small\nwhy: one line\nin two\n\nend of batch\n"
@@ -28,16 +31,26 @@ class Setup:
         self.root.mkdir()
         (self.home / ".claude" / "hooks").mkdir(parents=True)
         (self.home / ".claude" / "agents").mkdir(parents=True)
-        shutil.copy(GUARD_SRC, self.home / ".claude" / "hooks" / "iterplan-worker-guard.sh")
+        shutil.copy(
+            GUARD_SRC, self.home / ".claude" / "hooks" / "iterplan-worker-guard.sh"
+        )
         (self.home / ".claude" / "hooks" / "iterplan-worker-guard.sh").chmod(0o755)
         shutil.copy(AGENT_SRC, self.user_agent)
         self.team = base / "team.json"
         self.team.write_text('{"organization": "sample-org"}\n')
         self.run = state.create_run(base / "runs", "Iteration 4", NOW, "s1")
         self.run.p("config.lock.json").write_text(self.team.read_text())
-        self.run.p("facts.json").write_text(json.dumps({"config": {"path": str(self.team), "pointer": None}}))
-        for rel, text in (("cards/batch-01.md", STUB), ("cards/batch-02.md", STUB), ("inputs/WEB-12.md", "# issue\n"),
-                          ("prompts/p1.md", "prompt one\n"), ("prompts/p2.md", "prompt two\n"), ("prompts/p1b.md", "prompt one again\n")):
+        self.run.p("facts.json").write_text(
+            json.dumps({"config": {"path": str(self.team), "pointer": None}})
+        )
+        for rel, text in (
+            ("cards/batch-01.md", STUB),
+            ("cards/batch-02.md", STUB),
+            ("inputs/WEB-12.md", "# issue\n"),
+            ("prompts/p1.md", "prompt one\n"),
+            ("prompts/p2.md", "prompt two\n"),
+            ("prompts/p1b.md", "prompt one again\n"),
+        ):
             self.write(rel, text)
 
     @property
@@ -56,8 +69,26 @@ class Setup:
         assert len(lines) == 1, out
         return code, lines[0]
 
-    def start(self, capsys, wid="w1", wave="2", prompt="prompts/p1.md", stubs=("cards/batch-01.md",), inputs=("inputs/WEB-12.md",)):
-        argv = ["worker", "--id", wid, "--wave", wave, "--prompt", prompt, "--root", str(self.root)]
+    def start(
+        self,
+        capsys,
+        wid="w1",
+        wave="2",
+        prompt="prompts/p1.md",
+        stubs=("cards/batch-01.md",),
+        inputs=("inputs/WEB-12.md",),
+    ):
+        argv = [
+            "worker",
+            "--id",
+            wid,
+            "--wave",
+            wave,
+            "--prompt",
+            prompt,
+            "--root",
+            str(self.root),
+        ]
         for s in stubs:
             argv += ["--stub", s]
         for i in inputs:
@@ -65,10 +96,19 @@ class Setup:
         return self.drive(capsys, *argv)
 
     def pointer_dir(self):
-        return self.home / ".local" / "state" / "superclaude" / "iteration-plan" / "pointers"
+        return (
+            self.home
+            / ".local"
+            / "state"
+            / "superclaude"
+            / "iteration-plan"
+            / "pointers"
+        )
 
     def guard_log(self, wid="w1"):
-        self.write(f"guard/{wid}.log", "2026-12-12T06:00:00Z Read allow x ok agent=A1\n")
+        self.write(
+            f"guard/{wid}.log", "2026-12-12T06:00:00Z Read allow x ok agent=A1\n"
+        )
 
 
 @pytest.fixture
@@ -92,7 +132,12 @@ def stops(box, cause_part):
 # ---------------------------------------------------------------- the preflight: each stop beside a passing case
 def test_a_user_level_copy_with_no_project_copy_passes(box):
     res = pre(box)
-    assert res["run"] is True and res["copy"] == "user" and res["cause"] is None and res["agent"] == str(box.user_agent)
+    assert (
+        res["run"] is True
+        and res["copy"] == "user"
+        and res["cause"] is None
+        and res["agent"] == str(box.user_agent)
+    )
 
 
 def test_a_byte_identical_project_copy_passes_and_a_differing_one_stops(box):
@@ -104,11 +149,15 @@ def test_a_byte_identical_project_copy_passes_and_a_differing_one_stops(box):
     stops(box, "differs from the user-level file")
 
 
-def test_a_project_copy_equal_to_the_shipped_source_passes_in_a_checkout_of_this_project(box):
+def test_a_project_copy_equal_to_the_shipped_source_passes_in_a_checkout_of_this_project(
+    box,
+):
     shipped = box.root / "src" / ("super" + "claude") / "agents"
     shipped.mkdir(parents=True)
     shutil.copy(AGENT_SRC, shipped / "iterplan-worker.md")
-    box.user_agent.write_text(box.user_agent.read_text() + "\nuser edit\n")          # the user-level file differs
+    box.user_agent.write_text(
+        box.user_agent.read_text() + "\nuser edit\n"
+    )  # the user-level file differs
     project = box.root / ".claude" / "agents" / "iterplan-worker.md"
     project.parent.mkdir(parents=True)
     shutil.copy(AGENT_SRC, project)
@@ -131,7 +180,9 @@ def test_a_missing_tool_stops_and_names_it(box, tmp_path, monkeypatch):
         (bindir / tool).symlink_to(shutil.which(tool))
     monkeypatch.setenv("PATH", str(bindir))
     stops(box, "jq is not on the PATH")
-    (bindir / "jq").symlink_to(shutil.which("jq", path=os.environ.get("ORIG_PATH")) or "/usr/bin/jq")
+    (bindir / "jq").symlink_to(
+        shutil.which("jq", path=os.environ.get("ORIG_PATH")) or "/usr/bin/jq"
+    )
     assert pre(box)["run"] is True
     (bindir / "timeout").unlink()
     stops(box, "timeout is not on the PATH")
@@ -146,16 +197,48 @@ def test_a_plugin_only_copy_or_no_copy_stops(box):
     stops(box, "only a plugin copy")
 
 
-@pytest.mark.parametrize("edit,label", [
-    (lambda t: t.replace("tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob, Edit, Bash"), "Bash added"),
-    (lambda t: t.replace("tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob, Edit, Write"), "Write added"),
-    (lambda t: t.replace("tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob"), "Edit removed"),
-    (lambda t: re.sub(r"hooks:\n.*?\n---", "---", t, count=1, flags=re.S), "hook block removed"),
-    (lambda t: t.replace("model: sonnet\n", "model: sonnet\npermissionMode: bypassPermissions\n"), "permissionMode added"),
-    (lambda t: t.replace("model: sonnet\n", "model: sonnet\nmcpServers: x\n"), "mcpServers added"),
-    (lambda t: t.replace("          onFailure: block\n", ""), "onFailure removed"),
-    (lambda t: t.replace("model: sonnet\n", "model: sonnet\nmodel: opus\n"), "a key twice"),
-])
+@pytest.mark.parametrize(
+    "edit,label",
+    [
+        (
+            lambda t: t.replace(
+                "tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob, Edit, Bash"
+            ),
+            "Bash added",
+        ),
+        (
+            lambda t: t.replace(
+                "tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob, Edit, Write"
+            ),
+            "Write added",
+        ),
+        (
+            lambda t: t.replace(
+                "tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob"
+            ),
+            "Edit removed",
+        ),
+        (
+            lambda t: re.sub(r"hooks:\n.*?\n---", "---", t, count=1, flags=re.S),
+            "hook block removed",
+        ),
+        (
+            lambda t: t.replace(
+                "model: sonnet\n", "model: sonnet\npermissionMode: bypassPermissions\n"
+            ),
+            "permissionMode added",
+        ),
+        (
+            lambda t: t.replace("model: sonnet\n", "model: sonnet\nmcpServers: x\n"),
+            "mcpServers added",
+        ),
+        (lambda t: t.replace("          onFailure: block\n", ""), "onFailure removed"),
+        (
+            lambda t: t.replace("model: sonnet\n", "model: sonnet\nmodel: opus\n"),
+            "a key twice",
+        ),
+    ],
+)
 def test_a_copy_that_does_not_declare_the_guard_stops(box, edit, label):
     assert pre(box)["run"] is True
     box.user_agent.write_text(edit(box.user_agent.read_text()))
@@ -168,7 +251,9 @@ def test_the_shipped_agent_declares_the_guard_and_the_hook_block_matches_the_fil
     assert workers.declares_guard(text)
     head = text.split("---\n")[1].splitlines()
     start = head.index("hooks:")
-    assert [ln.rstrip() for ln in head[start:] if ln.strip()] == workers.GUARD_HOOKS_BLOCK
+    assert [
+        ln.rstrip() for ln in head[start:] if ln.strip()
+    ] == workers.GUARD_HOOKS_BLOCK
 
 
 # ---------------------------------------------------------------- the worker verb
@@ -184,24 +269,52 @@ def test_a_worker_gets_a_pointer_file_a_row_and_a_wave_snapshot(box, capsys):
     code, line = box.start(capsys)
     assert code == 0 and "agent_copy=user" in line
     ptr = json.loads((box.pointer_dir() / f"{box.run.id}-w1.json").read_text())
-    assert ptr == {"run_id": box.run.id, "worker_id": "w1", "wave": 2, "run_dir": str(box.run.path), "prompt": "prompts/p1.md",
-                   "inputs": ["inputs/WEB-12.md"], "stubs": ["cards/batch-01.md"], "skill_base": str(state.SKILL_BASE), "started_at": "2026-12-12T06:00:00Z"}
+    assert ptr == {
+        "run_id": box.run.id,
+        "worker_id": "w1",
+        "wave": 2,
+        "run_dir": str(box.run.path),
+        "prompt": "prompts/p1.md",
+        "inputs": ["inputs/WEB-12.md"],
+        "stubs": ["cards/batch-01.md"],
+        "skill_base": str(state.SKILL_BASE),
+        "started_at": "2026-12-12T06:00:00Z",
+    }
     (row,) = tables.read(box.run.p("workers.tsv"))
-    assert row["stub"] == "cards/batch-01.md" and row["state"] == "started" and row["session_id"] == "s1"
+    assert (
+        row["stub"] == "cards/batch-01.md"
+        and row["state"] == "started"
+        and row["session_id"] == "s1"
+    )
     snap = state.load_state(box.run)["wave_snapshots"]["2"]
-    assert "cards/batch-01.md" in snap["files"] and "workers.tsv" not in snap["files"] and "record.md" not in snap["files"]
+    assert (
+        "cards/batch-01.md" in snap["files"]
+        and "workers.tsv" not in snap["files"]
+        and "record.md" not in snap["files"]
+    )
     assert state.load_state(box.run)["install"]["baseline"]["agent"]
     assert state.worker_started(box.run, "cards/batch-01.md")
 
 
-def test_only_worker_waves_stubs_that_exist_and_unique_worker_ids_are_accepted(box, capsys):
+def test_only_worker_waves_stubs_that_exist_and_unique_worker_ids_are_accepted(
+    box, capsys
+):
     assert box.start(capsys, wave="5")[0] == 2
     assert box.start(capsys, stubs=("cards/missing.md",))[0] == 2
     assert box.start(capsys, wid="bad id")[0] == 2
     assert box.start(capsys, wid="../x")[0] == 2
     assert box.start(capsys, stubs=("../outside.md",))[0] == 2
     assert box.start(capsys)[0] == 0
-    assert box.start(capsys, wid="w2", prompt="prompts/p2.md", stubs=("cards/batch-02.md",), inputs=())[0] == 0   # another worker, another stub
+    assert (
+        box.start(
+            capsys,
+            wid="w2",
+            prompt="prompts/p2.md",
+            stubs=("cards/batch-02.md",),
+            inputs=(),
+        )[0]
+        == 0
+    )  # another worker, another stub
 
 
 def test_a_second_worker_with_the_same_id_is_refused(box, capsys):
@@ -210,10 +323,23 @@ def test_a_second_worker_with_the_same_id_is_refused(box, capsys):
     assert code == 2 and "already has a pointer" in line
 
 
-def test_a_filled_stub_passes_and_pointers_and_bindings_are_removed_at_the_wave_end(box, capsys):
+def test_a_filled_stub_passes_and_pointers_and_bindings_are_removed_at_the_wave_end(
+    box, capsys
+):
     assert box.start(capsys)[0] == 0
-    assert box.start(capsys, wid="w2", prompt="prompts/p2.md", stubs=("cards/batch-02.md",), inputs=())[0] == 0
-    (box.pointer_dir() / f"{box.run.id}-w1.binding").write_text("A1\n")            # the guard's binding
+    assert (
+        box.start(
+            capsys,
+            wid="w2",
+            prompt="prompts/p2.md",
+            stubs=("cards/batch-02.md",),
+            inputs=(),
+        )[0]
+        == 0
+    )
+    (box.pointer_dir() / f"{box.run.id}-w1.binding").write_text(
+        "A1\n"
+    )  # the guard's binding
     box.write("cards/batch-01.md", FILLED)
     box.write("cards/batch-02.md", FILLED)
     box.guard_log("w1")
@@ -226,13 +352,17 @@ def test_a_filled_stub_passes_and_pointers_and_bindings_are_removed_at_the_wave_
 
 def test_text_outside_the_fill_markers_changed_fails_the_check(box, capsys):
     box.start(capsys)
-    box.write("cards/batch-01.md", FILLED.replace("# Cards, batch 1", "# Cards, batch ONE"))
+    box.write(
+        "cards/batch-01.md", FILLED.replace("# Cards, batch 1", "# Cards, batch ONE")
+    )
     box.guard_log()
     code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
     assert code == 1 and "text outside the fill markers changed" in line
 
 
-def test_a_stub_still_holding_a_marker_is_replaced_once_then_the_wave_stalls(box, capsys):
+def test_a_stub_still_holding_a_marker_is_replaced_once_then_the_wave_stalls(
+    box, capsys
+):
     box.start(capsys)
     (box.pointer_dir() / f"{box.run.id}-w1.binding").write_text("A1\n")
     box.write("cards/batch-01.md", STUB.replace("{{RF_PLACEHOLDER:fit}}", "small"))
@@ -242,12 +372,19 @@ def test_a_stub_still_holding_a_marker_is_replaced_once_then_the_wave_stalls(box
     # the replacement needs a new prompt name; the old pointer and binding go, the stub goes back to what the driver wrote
     assert box.start(capsys, wid="w1b", prompt="prompts/p1.md")[0] == 2
     assert box.start(capsys, wid="w1b", prompt="prompts/p1b.md")[0] == 0
-    assert not (box.pointer_dir() / f"{box.run.id}-w1.json").exists() and not (box.pointer_dir() / f"{box.run.id}-w1.binding").exists()
+    assert (
+        not (box.pointer_dir() / f"{box.run.id}-w1.json").exists()
+        and not (box.pointer_dir() / f"{box.run.id}-w1.binding").exists()
+    )
     assert box.run.p("cards/batch-01.md").read_text() == STUB
-    states = {(r["worker_id"], r["state"]) for r in tables.read(box.run.p("workers.tsv"))}
+    states = {
+        (r["worker_id"], r["state"]) for r in tables.read(box.run.p("workers.tsv"))
+    }
     assert states == {("w1", "replaced"), ("w1b", "started")}
     box.guard_log("w1b")
-    code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")                   # the replacement also failed
+    code, line = box.drive(
+        capsys, "worker", "--end-check", "--wave", "2"
+    )  # the replacement also failed
     assert code == 4 and "E-ITER-WORKER-STALLED" in line and "also failed" in line
     # a second replacement of the same stub is refused
     box.write("prompts/p1c.md", "prompt three\n")
@@ -266,14 +403,18 @@ def test_a_worker_whose_calls_left_no_guard_log_line_fails(box, capsys):
     assert box.drive(capsys, "worker", "--end-check", "--wave", "2")[0] == 0
 
 
-def test_a_foreign_change_or_a_new_file_stops_the_wave_and_the_file_is_restored(box, capsys):
+def test_a_foreign_change_or_a_new_file_stops_the_wave_and_the_file_is_restored(
+    box, capsys
+):
     box.start(capsys)
     box.write("cards/batch-01.md", FILLED)
     box.guard_log()
     original = box.run.p("config.lock.json").read_text()
     box.run.p("config.lock.json").write_text('{"organization": "other-org"}\n')
     code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
-    assert code == 4 and "E-ITER-OVERWRITE-REFUSED" in line and "config.lock.json" in line
+    assert (
+        code == 4 and "E-ITER-OVERWRITE-REFUSED" in line and "config.lock.json" in line
+    )
     assert box.run.p("config.lock.json").read_text() == original
     assert "STOP E-ITER-OVERWRITE-REFUSED" in state.record_text(box.run)
     assert not list(box.pointer_dir().glob(f"{box.run.id}-*"))
@@ -297,14 +438,18 @@ def test_a_changed_install_folder_stops_the_run(box, capsys, tmp_path, monkeypat
     code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
     assert code == 4 and "E-ITER-OVERWRITE-REFUSED" in line and "scripts" in line
     assert state.load_state(box.run)["stopped"]["code"] == "E-ITER-OVERWRITE-REFUSED"
-    assert not list(box.pointer_dir().glob(f"{box.run.id}-*"))                        # no pointer or binding outlives the stop
+    assert not list(
+        box.pointer_dir().glob(f"{box.run.id}-*")
+    )  # no pointer or binding outlives the stop
     code, line = box.drive(capsys, "ruling", "list")
-    assert code == 4 and "E-ITER-OVERWRITE-REFUSED" in line                          # every later verb refuses
+    assert code == 4 and "E-ITER-OVERWRITE-REFUSED" in line  # every later verb refuses
 
 
-def test_take_over_restubs_unfinished_jobs_abandons_them_and_moves_the_lock(box, capsys):
+def test_take_over_restubs_unfinished_jobs_abandons_them_and_moves_the_lock(
+    box, capsys
+):
     box.start(capsys)
-    box.write("cards/batch-01.md", FILLED)                                        # a half done job of the lost session
+    box.write("cards/batch-01.md", FILLED)  # a half done job of the lost session
     code, line = box.drive(capsys, "ruling", "list", session="s2")
     assert code == 4
     code, line = box.drive(capsys, "worker", "--take-over", session="s2")
@@ -314,7 +459,9 @@ def test_take_over_restubs_unfinished_jobs_abandons_them_and_moves_the_lock(box,
     assert [r["state"] for r in tables.read(box.run.p("workers.tsv"))] == ["abandoned"]
     assert not list(box.pointer_dir().glob(f"{box.run.id}-*"))
     assert box.drive(capsys, "ruling", "list", session="s2")[0] == 0
-    assert box.drive(capsys, "ruling", "list", session="s1")[0] == 4                 # the first session no longer holds it
+    assert (
+        box.drive(capsys, "ruling", "list", session="s1")[0] == 4
+    )  # the first session no longer holds it
 
 
 def test_take_over_of_a_run_with_no_lock_is_refused(box, capsys):
@@ -324,19 +471,28 @@ def test_take_over_of_a_run_with_no_lock_is_refused(box, capsys):
 
 
 # ---------------------------------------------------------------- the stub matcher
-@pytest.mark.parametrize("filled,expected", [
-    (FILLED, True),
-    (STUB.replace("{{RF_PLACEHOLDER:fit}}", "x").replace("<!-- fill -->", "y"), True),
-    (STUB.replace("{{RF_PLACEHOLDER:fit}}", "").replace("<!-- fill -->", ""), True),
-    (FILLED.replace("Status: incomplete", "Status: complete"), False),                       # only the checker flips the first line
-    (FILLED.replace("Status: incomplete", "Status: done"), False),
-    (FILLED.replace("Status: incomplete\n", ""), False),
-    (FILLED.replace("end of batch", "end of batches"), False),
-    (FILLED.replace("# Cards", "## Cards"), False),
-    (FILLED.replace("fit: ", "fit:"), False),
-    (FILLED.replace("\nwhy: ", "\nbecause: "), False),
-    ("", False),
-])
+@pytest.mark.parametrize(
+    "filled,expected",
+    [
+        (FILLED, True),
+        (
+            STUB.replace("{{RF_PLACEHOLDER:fit}}", "x").replace("<!-- fill -->", "y"),
+            True,
+        ),
+        (STUB.replace("{{RF_PLACEHOLDER:fit}}", "").replace("<!-- fill -->", ""), True),
+        (
+            FILLED.replace("Status: incomplete", "Status: complete"),
+            False,
+        ),  # only the checker flips the first line
+        (FILLED.replace("Status: incomplete", "Status: done"), False),
+        (FILLED.replace("Status: incomplete\n", ""), False),
+        (FILLED.replace("end of batch", "end of batches"), False),
+        (FILLED.replace("# Cards", "## Cards"), False),
+        (FILLED.replace("fit: ", "fit:"), False),
+        (FILLED.replace("\nwhy: ", "\nbecause: "), False),
+        ("", False),
+    ],
+)
 def test_matches_stub(filled, expected):
     assert workers.matches_stub(STUB, filled) is expected
 
@@ -344,13 +500,19 @@ def test_matches_stub(filled, expected):
 def test_a_job_already_filled_may_carry_the_checkers_flipped_first_line():
     flipped = FILLED.replace("Status: incomplete", "Status: complete")
     assert workers.matches_stub(STUB, flipped, flipped_ok=True)
-    assert not workers.matches_stub(STUB, FILLED.replace("Status: incomplete", "Status: finished"), flipped_ok=True)
-    assert not workers.matches_stub(STUB.replace("Status: incomplete", "Status: other"), flipped, flipped_ok=True)
+    assert not workers.matches_stub(
+        STUB, FILLED.replace("Status: incomplete", "Status: finished"), flipped_ok=True
+    )
+    assert not workers.matches_stub(
+        STUB.replace("Status: incomplete", "Status: other"), flipped, flipped_ok=True
+    )
 
 
 def test_a_worker_that_flips_its_own_first_line_fails_the_check(box, capsys):
     box.start(capsys)
-    box.write("cards/batch-01.md", FILLED.replace("Status: incomplete", "Status: complete"))
+    box.write(
+        "cards/batch-01.md", FILLED.replace("Status: incomplete", "Status: complete")
+    )
     box.guard_log()
     code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
     assert code == 1 and "text outside the fill markers changed" in line
@@ -358,7 +520,11 @@ def test_a_worker_that_flips_its_own_first_line_fails_the_check(box, capsys):
 
 
 def test_matches_stub_is_linear_on_many_markers():
-    stub = "Status: incomplete\n" + "".join(f"## {i}\nfit: {{{{RF_PLACEHOLDER:f{i}}}}}\n" for i in range(400)) + "end\n"
+    stub = (
+        "Status: incomplete\n"
+        + "".join(f"## {i}\nfit: {{{{RF_PLACEHOLDER:f{i}}}}}\n" for i in range(400))
+        + "end\n"
+    )
     filled = stub
     for i in range(400):
         filled = filled.replace("{{RF_PLACEHOLDER:f%d}}" % i, "value " * 5, 1)
@@ -367,5 +533,7 @@ def test_matches_stub_is_linear_on_many_markers():
 
 
 def test_the_worker_verb_is_registered_and_its_pointer_names_the_skill_it_runs_from():
-    assert "worker" in iterplan.VERBS and iterplan.VERBS["worker"].lock_skip == "take_over"
+    assert (
+        "worker" in iterplan.VERBS and iterplan.VERBS["worker"].lock_skip == "take_over"
+    )
     assert state.SKILL_BASE == SKILL

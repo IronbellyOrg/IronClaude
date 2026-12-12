@@ -6,6 +6,7 @@ on a payload for each worker read and edit (so each `guard/<worker id>.log` line
 stub, which keeps its text outside the fill markers, so the end-of-wave check passes for real. The review rounds run the real `superclaude review` engine. Everything
 lives in temporary folders (the run folder, the home that holds the installed guard and agent file, the checkout folder).
 """
+
 import json
 import os
 import re
@@ -26,10 +27,19 @@ from .snapworld import install_home
 from .test_intake import World as IntakeWorld
 from .test_intake import team
 
-GUARD = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
+GUARD = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "hooks"
+    / "scripts"
+    / "iterplan-worker-guard.sh"
+)
 BASH = shutil.which("bash") or "/bin/bash"
-SNAP_PATHS = re.compile(r"^repos/[^/]+/[^/?]+/(?:(?:issues|pulls|branches)\?|issues/\d+/(?:comments\?|dependencies/blocked_by$|events\?)|(?:issues|pulls)/\d+$|"
-                        r"collaborators/[^/]+/permission$)")
+SNAP_PATHS = re.compile(
+    r"^repos/[^/]+/[^/?]+/(?:(?:issues|pulls|branches)\?|issues/\d+/(?:comments\?|dependencies/blocked_by$|events\?)|(?:issues|pulls)/\d+$|"
+    r"collaborators/[^/]+/permission$)"
+)
 
 
 class ReplayWorld:
@@ -38,7 +48,9 @@ class ReplayWorld:
     def __init__(self):
         self.calls = []
         self.intake = IntakeWorld()
-        self.intake.answers["user"] = gh.Result(0, json.dumps({"login": "ceri-sample", "id": 4242, "type": "User"}))
+        self.intake.answers["user"] = gh.Result(
+            0, json.dumps({"login": "ceri-sample", "id": 4242, "type": "User"})
+        )
         self.snap = SnapWorld()
         self.snap.issues["sample-org/web"] = data.issue_payloads()
         self.snap.board = data.board_items()
@@ -48,11 +60,21 @@ class ReplayWorld:
         text = " ".join(args)
         if "graphql" in args:
             return self.intake.run(args) if "fields(" in text else self.snap.run(args)
-        path = next((a for a in args[1:] if not a.startswith("-")), "") if args[0] == "api" else ""
+        path = (
+            next((a for a in args[1:] if not a.startswith("-")), "")
+            if args[0] == "api"
+            else ""
+        )
         return self.snap.run(args) if SNAP_PATHS.match(path) else self.intake.run(args)
 
     def write_calls(self):
-        return [c for c in self.calls if any(f in c for f in ("-X", "--method", "--input", "-f", "-F")) and "graphql" not in c or "mutation" in " ".join(c).lower()]
+        return [
+            c
+            for c in self.calls
+            if any(f in c for f in ("-X", "--method", "--input", "-f", "-F"))
+            and "graphql" not in c
+            or "mutation" in " ".join(c).lower()
+        ]
 
 
 class Replay:
@@ -63,7 +85,9 @@ class Replay:
         self.world = ReplayWorld()
         monkeypatch.setattr(gh, "default_transport", lambda: self.world)
         real = gh.Gh
-        monkeypatch.setattr(iterplan.ghmod, "Gh", lambda cfg: real(cfg, sleep=lambda s: None))
+        monkeypatch.setattr(
+            iterplan.ghmod, "Gh", lambda cfg: real(cfg, sleep=lambda s: None)
+        )
         self.home, self.root = install_home(tmp_path, monkeypatch)
         self.team = team(tmp_path, data.team_edit)
         self.run = None
@@ -78,7 +102,9 @@ class Replay:
         out = self.capsys.readouterr().out
         lines = [ln for ln in out.splitlines() if ln.startswith("ITERPLAN ")]
         assert len(lines) == 1, out
-        assert got == code, f"{' '.join(argv)} exited {got}, wanted {code}: {out[-1500:]}"
+        assert got == code, (
+            f"{' '.join(argv)} exited {got}, wanted {code}: {out[-1500:]}"
+        )
         return lines[0], out
 
     def intake(self):
@@ -88,18 +114,38 @@ class Replay:
 
     # ---- the guard and the workers
     def pointer(self, worker_id):
-        return json.loads((workers.pointer_dir() / f"{self.run.id}-{worker_id}.json").read_text(encoding="utf-8"))
+        return json.loads(
+            (workers.pointer_dir() / f"{self.run.id}-{worker_id}.json").read_text(
+                encoding="utf-8"
+            )
+        )
 
     def guard(self, agent, tool, tool_input):
-        payload = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": str(self.tmp), "agent_id": agent}
+        payload = {
+            "hook_event_name": "PreToolUse",
+            "tool_name": tool,
+            "tool_input": tool_input,
+            "cwd": str(self.tmp),
+            "agent_id": agent,
+        }
         env = {**os.environ, "HOME": str(self.home)}
-        res = subprocess.run([BASH, str(GUARD)], input=json.dumps(payload).encode(), capture_output=True, env=env, timeout=30)
+        res = subprocess.run(
+            [BASH, str(GUARD)],
+            input=json.dumps(payload).encode(),
+            capture_output=True,
+            env=env,
+            timeout=30,
+        )
         assert res.returncode == 0, res.stderr.decode()
 
     def play_workers(self, wave, fill):
         """Every started worker of the wave: the guard sees its prompt read (which binds it), its reads and its edit; the answer is written into its stub; then the
         wave-end check runs and the stubs are left quiet."""
-        started = [r for r in workers._workers(self.run) if r["wave"] == str(wave) and r["state"] == "started"]
+        started = [
+            r
+            for r in workers._workers(self.run)
+            if r["wave"] == str(wave) and r["state"] == "started"
+        ]
         assert started, f"no worker is started in wave {wave}"
         for wid in sorted({r["worker_id"] for r in started}):
             ptr = self.pointer(wid)
@@ -112,9 +158,19 @@ class Replay:
                 self.guard(agent, "Read", {"file_path": str(self.run.p(rel))})
                 stub = self.run.p(rel)
                 filled = fill(stub.read_text(encoding="utf-8"))
-                self.guard(agent, "Edit", {"file_path": str(stub), "old_string": "{{RF_PLACEHOLDER", "new_string": "filled"})
+                self.guard(
+                    agent,
+                    "Edit",
+                    {
+                        "file_path": str(stub),
+                        "old_string": "{{RF_PLACEHOLDER",
+                        "new_string": "filled",
+                    },
+                )
                 stub.write_text(filled, encoding="utf-8")
-        self.drive("worker", "--wave", str(wave), "--end-check", "--root", str(self.root))
+        self.drive(
+            "worker", "--wave", str(wave), "--end-check", "--root", str(self.root)
+        )
         for r in started:
             old = time.time() - 600
             os.utime(self.run.p(r["stub"]), (old, old))
@@ -129,19 +185,40 @@ class Replay:
     def review_round(self, target, fill):
         """`prepare qa`, the reviewer's answer, `check qa`, then merge and verdict with the engine; returns the verdict text."""
         if target == "plan":
-            self.drive("live")                                                  # a plan round needs a live read and a write plan that are current
+            self.drive(
+                "live"
+            )  # a plan round needs a live read and a write plan that are current
             self.drive("plan-writes")
-        line, _ = self.drive("prepare", "qa", "--target", target, "--root", str(self.root))
-        ledger, n = re.search(r"ledger=(\S+)", line).group(1), int(re.search(r"round=(\d+)", line).group(1))
+        line, _ = self.drive(
+            "prepare", "qa", "--target", target, "--root", str(self.root)
+        )
+        ledger, n = (
+            re.search(r"ledger=(\S+)", line).group(1),
+            int(re.search(r"round=(\d+)", line).group(1)),
+        )
         self.play_workers(4 if target == "links" else 9, fill)
         self.drive("check", "qa", "--target", target)
-        self.engine(merge_cmd.command, "--ledger", ledger, "--doc", f"qa/candidate-{target}-r{n}.md", "--round", str(n), "--report", f"qa=qa/{target}-r{n}.md",
-                    "--out", f"qa/{target}-r{n}-merged.md")
-        return json.loads(self.engine(ledger_cmd.command, "verdict", "--ledger", ledger)), ledger
+        self.engine(
+            merge_cmd.command,
+            "--ledger",
+            ledger,
+            "--doc",
+            f"qa/candidate-{target}-r{n}.md",
+            "--round",
+            str(n),
+            "--report",
+            f"qa=qa/{target}-r{n}.md",
+            "--out",
+            f"qa/{target}-r{n}-merged.md",
+        )
+        return json.loads(
+            self.engine(ledger_cmd.command, "verdict", "--ledger", ledger)
+        ), ledger
 
 
 def test_the_replay_reaches_the_approval_brief_offline(tmp_path, monkeypatch, capsys):
     from . import replay_data as d
+
     rp = Replay(tmp_path, monkeypatch, capsys)
     assert " intake ok " in rp.intake()
     # wave 1
@@ -177,22 +254,55 @@ def test_the_replay_reaches_the_approval_brief_offline(tmp_path, monkeypatch, ca
     assert rp.run.p("approval-brief.md").is_file() and "DECISION NEEDED:" in out
     _, final = rp.drive("status", "--final")
     run = rp.run
-    assert state.ENDS[13](run) and "iteration_plan_return:" in final and final.rstrip().endswith("```")
+    assert (
+        state.ENDS[13](run)
+        and "iteration_plan_return:" in final
+        and final.rstrip().endswith("```")
+    )
     # what the replay derived: the totals of design section 7.3
     plan = json.loads(run.p("plan", "map.json").read_text(encoding="utf-8"))
-    assert len(plan["stories"]) == 129 and len(plan["themes"]) == 19 and len({s["feature"] for s in plan["stories"].values()}) == 5 and len(plan["tasks"]) == 12
-    assert {p: sum(1 for s in plan["stories"].values() if s["owner"] == p) for p in ("rhea", "ceri", "wren")} == {"rhea": 45, "ceri": 60, "wren": 24}
-    assert {p: sum(1 for t in plan["tasks"] if t["person"] == p) for p in ("rhea", "ceri", "wren")} == {"rhea": 4, "ceri": 5, "wren": 3}
-    assert sorted(t["id"] for t in plan["tasks"]) == sorted({f"{s['feature']}-{s['owner']}" for s in plan["stories"].values()})
+    assert (
+        len(plan["stories"]) == 129
+        and len(plan["themes"]) == 19
+        and len({s["feature"] for s in plan["stories"].values()}) == 5
+        and len(plan["tasks"]) == 12
+    )
+    assert {
+        p: sum(1 for s in plan["stories"].values() if s["owner"] == p)
+        for p in ("rhea", "ceri", "wren")
+    } == {"rhea": 45, "ceri": 60, "wren": 24}
+    assert {
+        p: sum(1 for t in plan["tasks"] if t["person"] == p)
+        for p in ("rhea", "ceri", "wren")
+    } == {"rhea": 4, "ceri": 5, "wren": 3}
+    assert sorted(t["id"] for t in plan["tasks"]) == sorted(
+        {f"{s['feature']}-{s['owner']}" for s in plan["stories"].values()}
+    )
     # both ledgers hold PASS with no deferred row, and the write plan is planned only
     for target in ("links", "plan"):
-        ledger_file = json.loads(run.p(state.load_state(run)["qa"][target]["ledger"]).read_text(encoding="utf-8"))
-        assert ledger_file["rounds"][-1]["verdict"] == "PASS" and not [r for r in ledger_file["rows"] if r["status"] == "deferred"]
+        ledger_file = json.loads(
+            run.p(state.load_state(run)["qa"][target]["ledger"]).read_text(
+                encoding="utf-8"
+            )
+        )
+        assert ledger_file["rounds"][-1]["verdict"] == "PASS" and not [
+            r for r in ledger_file["rows"] if r["status"] == "deferred"
+        ]
     rows = tables.read(run.p("apply-plan.tsv"))
-    assert rows and not run.p("apply-journal.tsv").exists() and rp.world.write_calls() == []
+    assert (
+        rows
+        and not run.p("apply-journal.tsv").exists()
+        and rp.world.write_calls() == []
+    )
     # the record, the guard logs and the folders
     record = run.p("record.md").read_text(encoding="utf-8").splitlines()
-    assert record[0] == "Status: complete" and all(f"wave {w} not built in this version" in record for w in (8, 11, 12))
+    assert record[0] == "Status: complete" and all(
+        f"wave {w} not built in this version" in record for w in (8, 11, 12)
+    )
     logs = sorted(run.p("guard").glob("*.log"))
-    assert len(logs) >= 14 and all("agent=A" in ln for f in logs for ln in f.read_text(encoding="utf-8").splitlines())
+    assert len(logs) >= 14 and all(
+        "agent=A" in ln
+        for f in logs
+        for ln in f.read_text(encoding="utf-8").splitlines()
+    )
     assert tmp_path in run.path.parents and tmp_path in rp.home.parents

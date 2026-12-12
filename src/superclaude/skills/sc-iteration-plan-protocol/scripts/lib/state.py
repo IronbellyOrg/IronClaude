@@ -5,6 +5,7 @@ receipt; `state.json` is rebuilt from the receipts, so no verb edits another ver
 function. A wave is stale when the hash of its inputs differs from the hash recorded when it ended, and every later wave
 is stale with it.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -56,7 +57,9 @@ def safe_join(base: str | os.PathLike, *parts: str) -> Path:
     root = Path(base).resolve()
     for part in parts:
         if os.path.isabs(part) or ".." in Path(part).parts:
-            raise StateError("E-ITER-RUN-NOT-FOUND", f"path part {part!r} leaves the folder", 2)
+            raise StateError(
+                "E-ITER-RUN-NOT-FOUND", f"path part {part!r} leaves the folder", 2
+            )
     target = root.joinpath(*parts)
     real = Path(os.path.realpath(target))
     if real != root and root not in real.parents:
@@ -91,7 +94,9 @@ def open_run(path: str | os.PathLike) -> Run:
     return run
 
 
-def create_run(run_root: str | os.PathLike, iteration_title: str, now: datetime, session: str) -> Run:
+def create_run(
+    run_root: str | os.PathLike, iteration_title: str, now: datetime, session: str
+) -> Run:
     """Make the run folder and its exclusive lock. A name that exists is refused, never reused."""
     root = Path(os.path.expanduser(str(run_root)))
     root.mkdir(parents=True, exist_ok=True)
@@ -100,18 +105,36 @@ def create_run(run_root: str | os.PathLike, iteration_title: str, now: datetime,
     try:
         folder.mkdir()
     except FileExistsError:
-        raise StateError("E-ITER-RUN-LOCKED", f"the run folder {name} already exists", 4) from None
+        raise StateError(
+            "E-ITER-RUN-LOCKED", f"the run folder {name} already exists", 4
+        ) from None
     run = Run(folder)
     for sub in ("receipts", "tmp", "backup", "guard"):
         run.p(sub).mkdir()
     create_lock(run, session, now)
-    save_state(run, {"run_id": run.id, "generation": 0, "map_sha": None, "waves": {}, "install": None, "stopped": None})
+    save_state(
+        run,
+        {
+            "run_id": run.id,
+            "generation": 0,
+            "map_sha": None,
+            "waves": {},
+            "install": None,
+            "stopped": None,
+        },
+    )
     return run
 
 
 # ---------------------------------------------------------------- lock
 def _lock_body(session: str, now: datetime) -> str:
-    return json.dumps({"session": session, "host": socket.gethostname(), "created": iso(now)}, sort_keys=True) + "\n"
+    return (
+        json.dumps(
+            {"session": session, "host": socket.gethostname(), "created": iso(now)},
+            sort_keys=True,
+        )
+        + "\n"
+    )
 
 
 def create_lock(run: Run, session: str, now: datetime | None = None) -> None:
@@ -132,9 +155,15 @@ def hold(run: Run, session: str) -> None:
     """Every verb after intake: the lock must exist and belong to this session, else E-ITER-RUN-LOCKED (exit 4)."""
     holder = lock_holder(run)
     if holder is None:
-        raise StateError("E-ITER-RUN-LOCKED", "the run has no lock (released or never made)", 4)
+        raise StateError(
+            "E-ITER-RUN-LOCKED", "the run has no lock (released or never made)", 4
+        )
     if holder["session"] != session:
-        raise StateError("E-ITER-RUN-LOCKED", "another session holds this run; resume with --take-over", 4)
+        raise StateError(
+            "E-ITER-RUN-LOCKED",
+            "another session holds this run; resume with --take-over",
+            4,
+        )
     refuse_if_stopped(run)
 
 
@@ -195,7 +224,13 @@ def _fenced_body(text: str) -> str:
 
 def _files_under(run: Run, sub: str) -> list[Path]:
     base = run.p(sub)
-    return sorted(f for f in base.rglob("*") if f.is_file() and not f.name.startswith(".tmp-")) if base.is_dir() else []
+    return (
+        sorted(
+            f for f in base.rglob("*") if f.is_file() and not f.name.startswith(".tmp-")
+        )
+        if base.is_dir()
+        else []
+    )
 
 
 PLAN_FILES = ["config.lock.json", "rulings.tsv", "keys.tsv", "apply-plan.tsv"]
@@ -205,7 +240,11 @@ def _config_leaves(obj, path: str = "", rule_path: str = ""):
     """(full path, rule path, value) for every leaf of the config; a list item is `[i]` in the full path and `[]` in the rule path."""
     if isinstance(obj, dict) and obj:
         for k in sorted(obj):
-            yield from _config_leaves(obj[k], f"{path}.{k}" if path else k, f"{rule_path}.{k}" if rule_path else k)
+            yield from _config_leaves(
+                obj[k],
+                f"{path}.{k}" if path else k,
+                f"{rule_path}.{k}" if rule_path else k,
+            )
     elif isinstance(obj, list) and obj:
         for i, item in enumerate(obj):
             yield from _config_leaves(item, f"{path}[{i}]", f"{rule_path}[]")
@@ -220,7 +259,11 @@ def config_first_wave(rule_path: str) -> int:
     for rule, wave in rules.items():
         if rule == "*":
             continue
-        if (rule_path == rule or rule_path.startswith(rule + ".") or rule_path.startswith(rule + "[")) and len(rule) > best_len:
+        if (
+            rule_path == rule
+            or rule_path.startswith(rule + ".")
+            or rule_path.startswith(rule + "[")
+        ) and len(rule) > best_len:
             best, best_len = wave, len(rule)
     return best
 
@@ -238,7 +281,11 @@ def config_slice(run: Run, wave: int) -> bytes:
         return raw
     if not isinstance(obj, dict):
         return raw
-    kept = [[full, val] for full, rule, val in _config_leaves(obj) if config_first_wave(rule) <= wave]
+    kept = [
+        [full, val]
+        for full, rule, val in _config_leaves(obj)
+        if config_first_wave(rule) <= wave
+    ]
     return json.dumps(kept, sort_keys=True).encode()
 
 
@@ -248,8 +295,12 @@ PLAN_CONFIG_WAVE = 10  # the plan hash covers the config keys that feed waves up
 def _rulings_bytes(run: Run) -> bytes | None:
     """rulings.tsv without its `config-change` rows: those record an edit of config.lock.json, which the config slice already covers
     (and which must not void an approval when the key changed feeds only a later wave). None when only the header is left."""
-    lines = run.p("rulings.tsv").read_text(encoding="utf-8", errors="replace").split("\n")
-    kept = [ln for ln in lines if ln.split("\t")[2:3] != ["config-change"] and ln.strip()]
+    lines = (
+        run.p("rulings.tsv").read_text(encoding="utf-8", errors="replace").split("\n")
+    )
+    kept = [
+        ln for ln in lines if ln.split("\t")[2:3] != ["config-change"] and ln.strip()
+    ]
     if len(kept) == 1 and kept[0].startswith("id\t"):
         return None
     return "\n".join(kept).encode()
@@ -264,7 +315,15 @@ def plan_inputs(run: Run, config_wave: int | None = None) -> list[tuple[str, byt
     for name in PLAN_FILES:
         if run.p(name).is_file():
             if name == "config.lock.json":
-                pairs.append((name, config_slice(run, PLAN_CONFIG_WAVE if config_wave is None else config_wave)))
+                pairs.append(
+                    (
+                        name,
+                        config_slice(
+                            run,
+                            PLAN_CONFIG_WAVE if config_wave is None else config_wave,
+                        ),
+                    )
+                )
             elif name == "rulings.tsv":
                 data = _rulings_bytes(run)
                 if data is not None:
@@ -275,7 +334,12 @@ def plan_inputs(run: Run, config_wave: int | None = None) -> list[tuple[str, byt
         for f in _files_under(run, sub):
             pairs.append((f.relative_to(run.path).as_posix(), f.read_bytes()))
     for f in _files_under(run, "handoff"):
-        pairs.append((f.relative_to(run.path).as_posix(), _fenced_body(f.read_text(encoding="utf-8", errors="replace")).encode()))
+        pairs.append(
+            (
+                f.relative_to(run.path).as_posix(),
+                _fenced_body(f.read_text(encoding="utf-8", errors="replace")).encode(),
+            )
+        )
     return pairs
 
 
@@ -290,21 +354,68 @@ def plan_code(run: Run) -> str:
 # ---------------------------------------------------------------- the inputs of each wave
 CONFIG = ["@config"]  # the slice of the config the wave reads (config_slice)
 _CARDS = ["cards/batch-*.md"]
-_PLAN_SET = ["plan/selection.tsv", "plan/assignment.tsv", "plan/themes.tsv", "plan/link-dependencies.tsv", "plan/overlaps.tsv",
-             "plan/same-owner.tsv", "plan/questions.tsv", "plan/connected.tsv"]
+_PLAN_SET = [
+    "plan/selection.tsv",
+    "plan/assignment.tsv",
+    "plan/themes.tsv",
+    "plan/link-dependencies.tsv",
+    "plan/overlaps.tsv",
+    "plan/same-owner.tsv",
+    "plan/questions.tsv",
+    "plan/connected.tsv",
+]
 WAVE_INPUTS: dict[int, list[str]] = {
     0: [],
     1: CONFIG,
     2: CONFIG + ["keys.tsv", "carryover.tsv", "ongoing.tsv"],
     3: CONFIG + _CARDS,
     4: _CARDS + ["plan/buckets.md", "plan/theme-additions/*"],
-    5: CONFIG + _CARDS + ["plan/buckets.md", "plan/link-dependencies.tsv", "plan/overlaps.tsv", "plan/same-owner.tsv",
-                          "plan/questions.tsv", "plan/connected.tsv", "carryover.tsv", "ongoing.tsv", "live/plan-facts.tsv", "@rulings:5",
-                          "keys.tsv", "manifest.tsv", "parents.tsv", "blocked-by.tsv", "board.tsv", "issues.tsv"],
-    6: CONFIG + _CARDS + ["plan/selection.tsv", "plan/same-owner.tsv", "plan/overlaps.tsv", "plan/link-dependencies.tsv", "plan/buckets.md",
-                          "keys.tsv", "issues.tsv", "blocked-by.tsv", "ongoing.tsv", "@rulings:6"],
-    7: CONFIG + ["plan/selection.tsv", "plan/assignment.tsv", "plan/themes.tsv", "plan/link-dependencies.tsv", "plan/overlaps.tsv",
-                 "plan/questions.tsv", "plan/connected.tsv", "issues.tsv", "@rulings:7"],
+    5: CONFIG
+    + _CARDS
+    + [
+        "plan/buckets.md",
+        "plan/link-dependencies.tsv",
+        "plan/overlaps.tsv",
+        "plan/same-owner.tsv",
+        "plan/questions.tsv",
+        "plan/connected.tsv",
+        "carryover.tsv",
+        "ongoing.tsv",
+        "live/plan-facts.tsv",
+        "@rulings:5",
+        "keys.tsv",
+        "manifest.tsv",
+        "parents.tsv",
+        "blocked-by.tsv",
+        "board.tsv",
+        "issues.tsv",
+    ],
+    6: CONFIG
+    + _CARDS
+    + [
+        "plan/selection.tsv",
+        "plan/same-owner.tsv",
+        "plan/overlaps.tsv",
+        "plan/link-dependencies.tsv",
+        "plan/buckets.md",
+        "keys.tsv",
+        "issues.tsv",
+        "blocked-by.tsv",
+        "ongoing.tsv",
+        "@rulings:6",
+    ],
+    7: CONFIG
+    + [
+        "plan/selection.tsv",
+        "plan/assignment.tsv",
+        "plan/themes.tsv",
+        "plan/link-dependencies.tsv",
+        "plan/overlaps.tsv",
+        "plan/questions.tsv",
+        "plan/connected.tsv",
+        "issues.tsv",
+        "@rulings:7",
+    ],
     8: CONFIG,
     # waves 9 and 10 read the plan hash inputs, apply-plan.tsv among them, so a later change to that file marks both stale
     9: ["@plan"],
@@ -332,7 +443,12 @@ def wave_input_hash(run: Run, wave: int) -> str:
             if p.is_file():
                 for row in tables.read(p):
                     if row["kind"] in kinds:
-                        pairs.append((f"rulings:{row['id']}", json.dumps(row, sort_keys=True).encode()))
+                        pairs.append(
+                            (
+                                f"rulings:{row['id']}",
+                                json.dumps(row, sort_keys=True).encode(),
+                            )
+                        )
             continue
         for f in sorted(run.path.glob(pat)):
             if f.is_file():
@@ -356,16 +472,31 @@ def load_state(run: Run) -> dict:
 _counter = [0]
 
 
-def write_receipt(run: Run, verb: str, wave: int | None, status: str, input_hashes: dict | None = None,
-                  output_hashes: dict | None = None, errors: list | None = None, extra: dict | None = None) -> Path:
+def write_receipt(
+    run: Run,
+    verb: str,
+    wave: int | None,
+    status: str,
+    input_hashes: dict | None = None,
+    output_hashes: dict | None = None,
+    errors: list | None = None,
+    extra: dict | None = None,
+) -> Path:
     """One receipt per verb call, written by that verb only. A wave's own input hash is recorded in it."""
     state = load_state(run)
     _counter[0] += 1
     stamp = utc_now().strftime("%Y%m%dT%H%M%S%fZ") + f"{_counter[0]:04d}"
     body = {
-        "verb": verb, "wave": wave, "generation": state["generation"], "status": status,
-        "input_hashes": input_hashes or {}, "output_hashes": output_hashes or {}, "errors": errors or [], "extra": extra or {},
-        "wave_input_hash": wave_input_hash(run, wave) if wave is not None else None, "time": iso(utc_now()),
+        "verb": verb,
+        "wave": wave,
+        "generation": state["generation"],
+        "status": status,
+        "input_hashes": input_hashes or {},
+        "output_hashes": output_hashes or {},
+        "errors": errors or [],
+        "extra": extra or {},
+        "wave_input_hash": wave_input_hash(run, wave) if wave is not None else None,
+        "time": iso(utc_now()),
     }
     path = run.p("receipts", f"{stamp}-{verb.replace(' ', '-')}.json")
     path.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n")
@@ -393,9 +524,15 @@ def rebuild_state(run: Run) -> dict:
         if r["wave"] is None:
             continue
         w = waves.setdefault(str(r["wave"]), {"verbs": {}})
-        w["verbs"][r["verb"]] = {"status": r["status"], "input_hash": r["wave_input_hash"], "time": r["time"]}
+        w["verbs"][r["verb"]] = {
+            "status": r["status"],
+            "input_hash": r["wave_input_hash"],
+            "time": r["time"],
+        }
         w["status"], w["input_hash"] = r["status"], r["wave_input_hash"]
-        w["output_hash"] = sha256_bytes(json.dumps(r["output_hashes"], sort_keys=True).encode())
+        w["output_hash"] = sha256_bytes(
+            json.dumps(r["output_hashes"], sort_keys=True).encode()
+        )
     old["waves"] = waves
     save_state(run, old)
     return old
@@ -419,7 +556,11 @@ def stale_waves(run: Run) -> list[int]:
     first = None
     for w in WAVES:
         rec = state["waves"].get(str(w))
-        if rec and rec.get("input_hash") is not None and rec["input_hash"] != wave_input_hash(run, w):
+        if (
+            rec
+            and rec.get("input_hash") is not None
+            and rec["input_hash"] != wave_input_hash(run, w)
+        ):
             first = w
             break
     if first is None:
@@ -464,7 +605,10 @@ def backup_before(run: Run, verb: str, relpaths: list[str]) -> Path:
         if src.is_file():
             (dest / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest / rel)
-    append_record(run, f"backup: {len(relpaths)} path(s) copied to backup/before-{slug_verb}-{n}/ before {verb} --rebuild")
+    append_record(
+        run,
+        f"backup: {len(relpaths)} path(s) copied to backup/before-{slug_verb}-{n}/ before {verb} --rebuild",
+    )
     return dest
 
 
@@ -472,25 +616,40 @@ def worker_started(run: Run, relpath: str) -> bool:
     p = run.p("workers.tsv")
     if not p.exists():
         return False
-    return any(r["stub"] == relpath and r["state"] in ("started", "filled") for r in tables.read(p))
+    return any(
+        r["stub"] == relpath and r["state"] in ("started", "filled")
+        for r in tables.read(p)
+    )
 
 
 def check_overwrite(run: Run, verb: str, relpath: str, rebuild: bool) -> None:
     """A file a worker has started is never overwritten without --rebuild; with it, the old file is backed up first."""
     if run.p(relpath).exists() and worker_started(run, relpath):
         if not rebuild:
-            raise StateError("E-ITER-OVERWRITE-REFUSED", f"{relpath} was started by a worker; use --rebuild", 4)
+            raise StateError(
+                "E-ITER-OVERWRITE-REFUSED",
+                f"{relpath} was started by a worker; use --rebuild",
+                4,
+            )
         backup_before(run, verb, [relpath])
 
 
 # ---------------------------------------------------------------- install-folder hashes
-def install_hashes(skill_base: str | os.PathLike, agent_path: str | os.PathLike, guard_path: str | os.PathLike,
-                   config_path: str | os.PathLike) -> dict:
+def install_hashes(
+    skill_base: str | os.PathLike,
+    agent_path: str | os.PathLike,
+    guard_path: str | os.PathLike,
+    config_path: str | os.PathLike,
+) -> dict:
     """SHA-256 of the installed skill's scripts/, data/ and templates/, the agent copy, the guard script and the config file."""
     base = Path(skill_base)
     return {
-        "scripts": tree_hash(base / "scripts"), "data": tree_hash(base / "data"), "templates": tree_hash(base / "templates"),
-        "agent": sha256_file(agent_path), "guard": sha256_file(guard_path), "config": sha256_file(config_path),
+        "scripts": tree_hash(base / "scripts"),
+        "data": tree_hash(base / "data"),
+        "templates": tree_hash(base / "templates"),
+        "agent": sha256_file(agent_path),
+        "guard": sha256_file(guard_path),
+        "config": sha256_file(config_path),
     }
 
 
@@ -505,11 +664,19 @@ def check_install(run: Run, current: dict) -> None:
     state = load_state(run)
     if not state.get("install"):
         return
-    changed = sorted(k for k, v in state["install"]["baseline"].items() if current.get(k) != v)
+    changed = sorted(
+        k for k, v in state["install"]["baseline"].items() if current.get(k) != v
+    )
     if changed:
-        state["stopped"] = {"code": "E-ITER-OVERWRITE-REFUSED", "reason": "installed file changed during a worker wave: " + ", ".join(changed)}
+        state["stopped"] = {
+            "code": "E-ITER-OVERWRITE-REFUSED",
+            "reason": "installed file changed during a worker wave: "
+            + ", ".join(changed),
+        }
         save_state(run, state)
-        append_record(run, f"STOP E-ITER-OVERWRITE-REFUSED: {state['stopped']['reason']}")
+        append_record(
+            run, f"STOP E-ITER-OVERWRITE-REFUSED: {state['stopped']['reason']}"
+        )
         raise StateError("E-ITER-OVERWRITE-REFUSED", state["stopped"]["reason"], 4)
 
 
@@ -524,11 +691,17 @@ def reset_config_baseline(run: Run, config_hash: str) -> None:
 def refuse_if_stopped(run: Run) -> None:
     stop = load_state(run).get("stopped")
     if stop:
-        raise StateError(stop["code"], f"the run is stopped: {stop['reason']}; reinstall the skill and start a new run", 4)
+        raise StateError(
+            stop["code"],
+            f"the run is stopped: {stop['reason']}; reinstall the skill and start a new run",
+            4,
+        )
 
 
 # ---------------------------------------------------------------- worker pointers
-def remove_wave_pointers(pointer_dir: str | os.PathLike, run_id: str, wave: int) -> list[str]:
+def remove_wave_pointers(
+    pointer_dir: str | os.PathLike, run_id: str, wave: int
+) -> list[str]:
     """At a wave's end, remove that wave's pointer files and their bindings (the guard's working state)."""
     removed = []
     base = Path(pointer_dir)
@@ -546,12 +719,18 @@ def remove_wave_pointers(pointer_dir: str | os.PathLike, run_id: str, wave: int)
 
 
 # ---------------------------------------------------------------- quiet
-def quiet_status(path: str | os.PathLike, now: float | None = None, started_at: float | None = None) -> tuple[int, str]:
+def quiet_status(
+    path: str | os.PathLike, now: float | None = None, started_at: float | None = None
+) -> tuple[int, str]:
     """(exit code, label): 0 `quiet` once the file has not changed for quiet_seconds; 1 `changing` while it is still changing;
     1 `deadline` when it has not changed since the worker started and worker_deadline_minutes have passed."""
     now = time.time() if now is None else now
     mtime = Path(path).stat().st_mtime
-    if started_at is not None and mtime <= started_at and now - started_at >= THRESHOLDS["worker_deadline_minutes"] * 60:
+    if (
+        started_at is not None
+        and mtime <= started_at
+        and now - started_at >= THRESHOLDS["worker_deadline_minutes"] * 60
+    ):
         return 1, "deadline"
     if now - mtime >= THRESHOLDS["quiet_seconds"]:
         return 0, "quiet"
@@ -569,36 +748,54 @@ def _unbuilt(run: Run, wave: int) -> bool:
 
 
 def ends_0(run: Run) -> bool:
-    return all(run.p(f).is_file() for f in ("config.lock.json", "facts.json", "record.md", "state.json")) and _ok(run, "intake", 0)
+    return all(
+        run.p(f).is_file()
+        for f in ("config.lock.json", "facts.json", "record.md", "state.json")
+    ) and _ok(run, "intake", 0)
 
 
 def ends_1(run: Run) -> bool:
-    files = all(run.p(f).is_file() for f in ("keys.tsv", "carryover.tsv", "ongoing.tsv"))
+    files = all(
+        run.p(f).is_file() for f in ("keys.tsv", "carryover.tsv", "ongoing.tsv")
+    )
     pull = latest(run, "pull", 1)
-    return files and bool(pull and pull["status"] == "ok" and pull["extra"].get("count_agrees") is True)
+    return files and bool(
+        pull and pull["status"] == "ok" and pull["extra"].get("count_agrees") is True
+    )
 
 
 def ends_2(run: Run) -> bool:
     cards = sorted(run.p("cards").glob("batch-*.md")) if run.p("cards").is_dir() else []
-    return _ok(run, "check cards", 2) and all(c.read_text().split("\n", 1)[0] == "Status: complete" for c in cards)
+    return _ok(run, "check cards", 2) and all(
+        c.read_text().split("\n", 1)[0] == "Status: complete" for c in cards
+    )
 
 
 def ends_3(run: Run) -> bool:
     """Wave 3 ends when `check buckets` passed and the checker flipped the file (it flips only after `quiet` exits 0)."""
     f = run.p("plan", "buckets.md")
-    return _ok(run, "check buckets", 3) and f.is_file() and f.read_text(encoding="utf-8").split("\n", 1)[0] == "Status: complete"
+    return (
+        _ok(run, "check buckets", 3)
+        and f.is_file()
+        and f.read_text(encoding="utf-8").split("\n", 1)[0] == "Status: complete"
+    )
 
 
 def ends_4(run: Run) -> bool:
     """`no-pairs` recorded (no slice, no review, no ledger), or every slice passes, apply links is repeat-safe and, when link
     slices exist, the links review ledger holds (Task 24 completes the ledger part through `ledger_gate`)."""
-    if "no-pairs" in record_text(run).split("\n") and not run.p("plan", "links", "slices.tsv").is_file():
+    if (
+        "no-pairs" in record_text(run).split("\n")
+        and not run.p("plan", "links", "slices.tsv").is_file()
+    ):
         return True
     ok = _ok(run, "check links", 4) and _ok(run, "apply links", 4)
     slices = run.p("plan", "links", "slices.tsv")
     if not ok:
         return False
-    if links_repeat_safe and not links_repeat_safe(run):  # `apply links --dry-run` must change no file
+    if links_repeat_safe and not links_repeat_safe(
+        run
+    ):  # `apply links --dry-run` must change no file
         return False
     if slices.is_file() and ledger_gate:
         return bool(ledger_gate(run, "links"))
@@ -642,11 +839,28 @@ def ends_12(run: Run) -> bool:
 
 
 def ends_13(run: Run) -> bool:
-    return record_text(run).split("\n", 1)[0] == "Status: complete" and run.p("result.md").is_file()
+    return (
+        record_text(run).split("\n", 1)[0] == "Status: complete"
+        and run.p("result.md").is_file()
+    )
 
 
-ENDS = {0: ends_0, 1: ends_1, 2: ends_2, 3: ends_3, 4: ends_4, 5: ends_5, 6: ends_6, 7: ends_7, 8: ends_8, 9: ends_9, 10: ends_10,
-        11: ends_11, 12: ends_12, 13: ends_13}
+ENDS = {
+    0: ends_0,
+    1: ends_1,
+    2: ends_2,
+    3: ends_3,
+    4: ends_4,
+    5: ends_5,
+    6: ends_6,
+    7: ends_7,
+    8: ends_8,
+    9: ends_9,
+    10: ends_10,
+    11: ends_11,
+    12: ends_12,
+    13: ends_13,
+}
 
 # Set by the review loop module (Task 24): ledger_gate(run, target) is True when the target's ledger holds PASS with no
 # deferred row, or the capped acceptance applies. None until then, so ends_9 does not hold without a review.

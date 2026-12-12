@@ -8,6 +8,7 @@ The live default branch never resolves a role: it is only a fact shown beside a 
 The identity file's name and format are UNVERIFIED (REQ 4.6); this module reads its text as a JSON object whose
 `branch_roles` object maps a role word to a branch name, and leaves fetching the file to lib/gh.py.
 """
+
 from __future__ import annotations
 
 import json
@@ -42,9 +43,15 @@ class Unresolved:
     exit_code = 5
 
     def wait_text(self) -> str:
-        shown = f" The repository's live default branch is {self.default_branch}; that is a fact, not a role." if self.default_branch else ""
-        return (f"Repository {self.repo_key} has no {self.role} branch: no identity file entry, no branches entry in the config.{shown}\n"
-                f"DECISION NEEDED: name the {self.role} branch of {self.repo_key} in a branch-role ruling.")
+        shown = (
+            f" The repository's live default branch is {self.default_branch}; that is a fact, not a role."
+            if self.default_branch
+            else ""
+        )
+        return (
+            f"Repository {self.repo_key} has no {self.role} branch: no identity file entry, no branches entry in the config.{shown}\n"
+            f"DECISION NEEDED: name the {self.role} branch of {self.repo_key} in a branch-role ruling."
+        )
 
 
 def parse_identity_file(text: str, commit: str) -> dict:
@@ -55,7 +62,10 @@ def parse_identity_file(text: str, commit: str) -> dict:
         if not isinstance(roles, dict):
             raise TypeError
     except (ValueError, KeyError, TypeError):
-        raise BranchError("E-ITER-CONFIG-INVALID", "the identity file does not hold a branch_roles object") from None
+        raise BranchError(
+            "E-ITER-CONFIG-INVALID",
+            "the identity file does not hold a branch_roles object",
+        ) from None
     clean = {}
     for role, name in roles.items():
         if role in ROLES and isinstance(name, str) and name:
@@ -63,35 +73,64 @@ def parse_identity_file(text: str, commit: str) -> dict:
     return {"roles": clean, "commit": commit}
 
 
-def resolve(repo_key: str, role: str, identity: dict | None, config_branches: dict | None, rulings: list[dict] | None,
-            default_branch: str | None = None) -> Resolved | Unresolved:
+def resolve(
+    repo_key: str,
+    role: str,
+    identity: dict | None,
+    config_branches: dict | None,
+    rulings: list[dict] | None,
+    default_branch: str | None = None,
+) -> Resolved | Unresolved:
     """Resolve one role of one repository. `rulings` are rows of rulings.tsv; only `branch-role` rulings for this key count."""
     if role not in ROLES:
         raise BranchError("E-ITER-CONFIG-INVALID", f"{role!r} is not a branch role")
     if identity is not None and config_branches:
-        raise BranchError("E-ITER-CONFIG-INVALID",
-                          f"repositories[{repo_key}].branches is refused because the repository has an identity file")
+        raise BranchError(
+            "E-ITER-CONFIG-INVALID",
+            f"repositories[{repo_key}].branches is refused because the repository has an identity file",
+        )
     if identity is not None and role in identity.get("roles", {}):
-        return Resolved(repo_key, role, identity["roles"][role], f"identity-file@{identity.get('commit', 'unknown')}")
+        return Resolved(
+            repo_key,
+            role,
+            identity["roles"][role],
+            f"identity-file@{identity.get('commit', 'unknown')}",
+        )
     if identity is None and config_branches and role in config_branches:
         return Resolved(repo_key, role, config_branches[role], "config")
     # a later ruling for the same key and role replaces an earlier one only when it names it as superseded; the last row wins
     hit = None
     for r in rulings or []:
-        if r.get("kind") == "branch-role" and r.get("key") == f"{repo_key}:{role}" and r.get("value"):
+        if (
+            r.get("kind") == "branch-role"
+            and r.get("key") == f"{repo_key}:{role}"
+            and r.get("value")
+        ):
             hit = r
     if hit is not None:
         return Resolved(repo_key, role, hit["value"], f"ruling:{hit['id']}")
     return Unresolved(repo_key, role, default_branch)
 
 
-def resolve_all(repos: list[dict], needed: tuple[str, ...], identities: dict, rulings: list[dict] | None,
-                default_branches: dict | None = None) -> tuple[list[Resolved], list[Unresolved]]:
+def resolve_all(
+    repos: list[dict],
+    needed: tuple[str, ...],
+    identities: dict,
+    rulings: list[dict] | None,
+    default_branches: dict | None = None,
+) -> tuple[list[Resolved], list[Unresolved]]:
     """Every needed role of every configured repository; the unresolved ones become the one wave 0 wait."""
     done, waits = [], []
     for repo in repos:
         key = repo["key"]
         for role in needed:
-            got = resolve(key, role, identities.get(key), repo.get("branches"), rulings, (default_branches or {}).get(key))
+            got = resolve(
+                key,
+                role,
+                identities.get(key),
+                repo.get("branches"),
+                rulings,
+                (default_branches or {}).get(key),
+            )
             (done if isinstance(got, Resolved) else waits).append(got)
     return done, waits

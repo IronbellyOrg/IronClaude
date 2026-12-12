@@ -4,13 +4,16 @@ An issue is always `<repository> #<number> (<one-line title>)` and a pull reques
 title>)`; neither is ever a bare number. Times are shown in the configured time zone with its label; logs keep UTC.
 No dash that is wider than a hyphen appears in owner-facing text.
 """
+
 from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-EM_DASH = chr(0x2014)  # built from the code point so no wide dash character sits in this file
+EM_DASH = chr(
+    0x2014
+)  # built from the code point so no wide dash character sits in this file
 EN_DASH = chr(0x2013)
 
 _REPO = r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"  # owner/name, the repository as the config names it
@@ -51,7 +54,7 @@ def _bare(text: str, any_rx, ok_rx) -> list[str]:
     out = []
     for m in any_rx.finditer(text):
         if not any(a <= m.start() and m.end() <= b for a, b in spans):
-            out.append(text[max(0, m.start() - 20): m.end() + 5])
+            out.append(text[max(0, m.start() - 20) : m.end() + 5])
     return out
 
 

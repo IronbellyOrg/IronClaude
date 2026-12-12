@@ -25,7 +25,15 @@ SECTIONS = [
     "STOP rules (checked after Activation)",
     "Related Commands",
 ]
-USAGE_FLAGS = {"--config", "--iteration", "--resume", "--refresh", "--status", "--take-over", "--amend-config"}
+USAGE_FLAGS = {
+    "--config",
+    "--iteration",
+    "--resume",
+    "--refresh",
+    "--status",
+    "--take-over",
+    "--amend-config",
+}
 MAX_LINES = 100
 
 
@@ -81,21 +89,36 @@ def check_activation(text: str) -> None:
     assert "\n## Activation\n" in text, "the command has no Activation section"
     activation = _section(text, "Activation")
     assert "> Skill sc:iteration-plan-protocol" in activation
-    assert "Do NOT proceed with protocol execution using only this command file" in activation
-    assert "~/.claude/skills/sc-iteration-plan-protocol/SKILL.md" in activation, "the installed path"
-    assert ".claude/skills/sc-iteration-plan-protocol/SKILL.md" in activation.replace("~/.claude/skills/sc-iteration-plan-protocol/SKILL.md", ""), "the project path"
+    assert (
+        "Do NOT proceed with protocol execution using only this command file"
+        in activation
+    )
+    assert "~/.claude/skills/sc-iteration-plan-protocol/SKILL.md" in activation, (
+        "the installed path"
+    )
+    assert ".claude/skills/sc-iteration-plan-protocol/SKILL.md" in activation.replace(
+        "~/.claude/skills/sc-iteration-plan-protocol/SKILL.md", ""
+    ), "the project path"
 
 
 def check_usage(text: str) -> None:
     usage = _section(text, "Usage")
     block = usage.split("```text", 1)[1].split("```", 1)[0]
-    assert re.findall(r"^/sc:iteration-plan\b", block, re.M), "usage lines start with the command"
-    assert set(re.findall(r"--[a-z-]+", block)) == USAGE_FLAGS, "the usage block names the seven flags and no other"
-    assert "--wave" not in text and "--unattended" not in text, "no --wave and no --unattended"
+    assert re.findall(r"^/sc:iteration-plan\b", block, re.M), (
+        "usage lines start with the command"
+    )
+    assert set(re.findall(r"--[a-z-]+", block)) == USAGE_FLAGS, (
+        "the usage block names the seven flags and no other"
+    )
+    assert "--wave" not in text and "--unattended" not in text, (
+        "no --wave and no --unattended"
+    )
 
 
 def check_stop_rules_after_activation(text: str) -> None:
-    assert text.index("## Activation") < text.index("## STOP rules"), "the usage stop comes after Activation"
+    assert text.index("## Activation") < text.index("## STOP rules"), (
+        "the usage stop comes after Activation"
+    )
     rules = _section(text, "STOP rules (checked after Activation)")
     for needle in (
         "E-ITER-NOT-A-PERSON-SESSION",
@@ -117,7 +140,9 @@ def check_boundaries(command: str, skill: str) -> None:
     skill_will_not = _bullets(skill, "## Will Not Do", "\n## ")
     assert will and will_not
     assert will == skill_will, "Will bullets differ from the skill's Will Do"
-    assert will_not == skill_will_not, "Will Not bullets differ from the skill's Will Not Do"
+    assert will_not == skill_will_not, (
+        "Will Not bullets differ from the skill's Will Not Do"
+    )
 
 
 def check_text_rules(text: str) -> None:
@@ -128,7 +153,10 @@ def check_text_rules(text: str) -> None:
     assert "Triggers" in text and "Explicit only" in _section(text, "Triggers")
     names = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(n) for n in DENY_NAMES), re.I)
     assert not names.search(text), "a name of the deny list"
-    assert not re.search(r"`(?:%s)`|\borigin/\w+|--repo[ =]+[\w.-]+/[\w.-]+" % "|".join(DENY_BRANCHES), text), "a branch or repository literal"
+    assert not re.search(
+        r"`(?:%s)`|\borigin/\w+|--repo[ =]+[\w.-]+/[\w.-]+" % "|".join(DENY_BRANCHES),
+        text,
+    ), "a branch or repository literal"
     assert not re.search(r"(?<![\w.-])\d{5}(?![\w.-])", text), "a run of five digits"
 
 
@@ -173,19 +201,28 @@ def test_the_trigger_allows_a_coordinator_on_recorded_authorization():
 
 def test_removing_the_activation_section_fails():
     text = _command()
-    broken = text.split("## Activation", 1)[0] + "## STOP rules" + text.split("## STOP rules", 1)[1]
+    broken = (
+        text.split("## Activation", 1)[0]
+        + "## STOP rules"
+        + text.split("## STOP rules", 1)[1]
+    )
     with pytest.raises(AssertionError):
         check_activation(broken)
 
 
 def test_a_missing_project_path_fails_the_activation_check():
-    broken = _command().replace(" (the project `.claude/skills/sc-iteration-plan-protocol/SKILL.md` copy in a dev checkout)", "")
+    broken = _command().replace(
+        " (the project `.claude/skills/sc-iteration-plan-protocol/SKILL.md` copy in a dev checkout)",
+        "",
+    )
     with pytest.raises(AssertionError, match="project path"):
         check_activation(broken)
 
 
 def test_a_missing_installed_path_fails_the_activation_check():
-    broken = _command().replace("`~/.claude/skills/sc-iteration-plan-protocol/SKILL.md`", "`SKILL.md`")
+    broken = _command().replace(
+        "`~/.claude/skills/sc-iteration-plan-protocol/SKILL.md`", "`SKILL.md`"
+    )
     with pytest.raises(AssertionError):
         check_activation(broken)
 
@@ -204,13 +241,19 @@ def test_changing_one_boundary_bullet_fails():
         check_boundaries(command.replace(will[0], will[0] + " now", 1), _skill())
     will_not = _bullets(command, "**Will Not:**", "## Activation")
     with pytest.raises(AssertionError, match="Will Not bullets"):
-        check_boundaries(command.replace(will_not[-1], will_not[-1] + " now", 1), _skill())
+        check_boundaries(
+            command.replace(will_not[-1], will_not[-1] + " now", 1), _skill()
+        )
 
 
 @pytest.mark.parametrize("flag", ["--wave 3", "--unattended"])
 def test_a_wave_or_unattended_flag_fails_the_usage_check(flag):
     with pytest.raises(AssertionError):
-        check_usage(_command().replace("--status <run-id>\n```", f"--status <run-id> {flag}\n```", 1))
+        check_usage(
+            _command().replace(
+                "--status <run-id>\n```", f"--status <run-id> {flag}\n```", 1
+            )
+        )
 
 
 def test_a_dropped_flag_fails_the_usage_check():
@@ -237,14 +280,29 @@ def test_stop_rules_before_activation_fail():
     head, tail = text.split("## Activation", 1)
     stop = tail.split("## STOP rules", 1)[1].split("## Related Commands", 1)[0]
     activation = tail.split("## STOP rules", 1)[0]
-    broken = head + "## STOP rules" + stop + "## Activation" + activation + "## Related Commands" + tail.split("## Related Commands", 1)[1]
+    broken = (
+        head
+        + "## STOP rules"
+        + stop
+        + "## Activation"
+        + activation
+        + "## Related Commands"
+        + tail.split("## Related Commands", 1)[1]
+    )
     with pytest.raises(AssertionError, match="after Activation"):
         check_stop_rules_after_activation(broken)
 
 
 @pytest.mark.parametrize(
     "extra",
-    ["\n## Unattended mode\n", "\nsrc/superclaude/skills/x\n", "\nAsk Clay first.\n", "\nUse `integration` as the base.\n", "\nrun with --repo some-org/some-repo\n", "\n" + "x\n" * 100],
+    [
+        "\n## Unattended mode\n",
+        "\nsrc/superclaude/skills/x\n",
+        "\nAsk Clay first.\n",
+        "\nUse `integration` as the base.\n",
+        "\nrun with --repo some-org/some-repo\n",
+        "\n" + "x\n" * 100,
+    ],
 )
 def test_an_unattended_section_a_source_path_a_literal_or_a_long_file_fails(extra):
     with pytest.raises(AssertionError):
@@ -253,7 +311,9 @@ def test_an_unattended_section_a_source_path_a_literal_or_a_long_file_fails(extr
 
 def test_a_missing_never_a_worker_line_fails():
     with pytest.raises(AssertionError):
-        check_text_rules(_command().replace("never a worker", "free to run as anything"))
+        check_text_rules(
+            _command().replace("never a worker", "free to run as anything")
+        )
 
 
 def test_a_frontmatter_that_does_not_open_with_dashes_fails():

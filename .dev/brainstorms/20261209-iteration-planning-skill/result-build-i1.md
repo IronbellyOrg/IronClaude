@@ -4,7 +4,7 @@ Status: complete (built, reviewed and archived; the pull request is open and is 
 
 ## Summary
 
-- Pull request: PR_LINK_PLACEHOLDER (fork `IronbellyOrg/IronClaude`, base resolved from the repository config at pull-request time; not merged, a maintainer approves).
+- Pull request: https://github.com/IronbellyOrg/IronClaude/pull/1326 (fork `IronbellyOrg/IronClaude`, base resolved from the repository config at pull-request time; not merged, a maintainer approves).
 - Branch: `clayphi/iteration-plan-build-i1`.
 - Plan that was executed: `.dev/tasks/done/TASK-WF-buildIncrementI1-20261212-053710/TASK-WF-buildIncrementI1-20261212-053710.md` (30 tasks, all `complete` with verdict `compliant`; the ledger is `progress.md` beside it, per-task evidence is under `artifacts/retries/`). The plan was archived by the archive helper after a fresh FINAL review returned `pass` (the first FINAL returned `issues`; see "FINAL review").
 - Plan lineage: plan 1 `.dev/tasks/archive/TASK-WF-buildIncrementI1-20261212-041404/` (10 blocking review findings, regenerated), plan 2 `.dev/tasks/archive/TASK-WF-buildIncrementI1-20261212-050455/` (1 blocking finding M2, repaired surgically), plan 3 (the executed plan).

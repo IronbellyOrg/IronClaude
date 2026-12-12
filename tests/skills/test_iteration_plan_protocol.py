@@ -22,7 +22,9 @@ from tests.skills.test_coordinator_protocol import ORCA_START_RE, WRITE_VERB_RE
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
 AGENT = REPO_ROOT / "src" / "superclaude" / "agents" / "iterplan-worker.md"
-GUARD = REPO_ROOT / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
+GUARD = (
+    REPO_ROOT / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
+)
 
 MAX_SKILL_LINES = 127
 MAX_REF_LINES = 60
@@ -40,10 +42,20 @@ SKILL_TOOLS = "Read, Write, Edit, Bash, Task, Skill"
 SKILL_CALL_FILES = {"refs/publish.md", "refs/return-contract.md"}
 
 # The deny-list fixture of REQ 4.4: the current team's names live here, never in the skill.
-DENY_NAMES = ("ryan", "clay", "william", "ironbelly", "ironclaude", "ironflow", "superclaude-org")
+DENY_NAMES = (
+    "ryan",
+    "clay",
+    "william",
+    "ironbelly",
+    "ironclaude",
+    "ironflow",
+    "superclaude-org",
+)
 DENY_BRANCHES = ("integration", "master", "main", "develop")
 LITERAL_PATTERNS = {
-    "a repository after --repo": re.compile(r"--repo[ =]+(?![<$\{%\"'\[])[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"),
+    "a repository after --repo": re.compile(
+        r"--repo[ =]+(?![<$\{%\"'\[])[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"
+    ),
     "a branch in backticks": re.compile(r"`(?:%s)`" % "|".join(DENY_BRANCHES)),
     "an origin branch": re.compile(r"\borigin/[A-Za-z][\w.-]*"),
 }
@@ -75,7 +87,11 @@ def _section(text: str, start: str, end: str | None = "\n## ") -> str:
 
 
 def _files(skill: Path) -> list[Path]:
-    return sorted(p for p in skill.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
+    return sorted(
+        p
+        for p in skill.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+    )
 
 
 def _rel(skill: Path, path: Path) -> str:
@@ -90,7 +106,10 @@ def _prose(skill: Path) -> list[Path]:
 def _frontmatter(text: str) -> dict[str, str]:
     assert text.startswith("---\n"), "no frontmatter"
     head = text[4:].split("\n---\n", 1)[0]
-    return {k.strip(): v.strip() for k, _, v in (ln.partition(":") for ln in head.splitlines())}
+    return {
+        k.strip(): v.strip()
+        for k, _, v in (ln.partition(":") for ln in head.splitlines())
+    }
 
 
 def _table_rows(text: str) -> list[list[str]]:
@@ -115,7 +134,9 @@ def _waves(skill: Path) -> list[dict[str, str]]:
 
 def check_layout(skill: Path) -> None:
     refs = {p.stem for p in (skill / "refs").glob("*.md")}
-    assert refs == BUILT_REFS | UNBUILT_REFS, f"refs differ: {sorted(refs ^ (BUILT_REFS | UNBUILT_REFS))}"
+    assert refs == BUILT_REFS | UNBUILT_REFS, (
+        f"refs differ: {sorted(refs ^ (BUILT_REFS | UNBUILT_REFS))}"
+    )
     for name in ("scripts/iterplan.py", "scripts/lib/__init__.py"):
         assert (skill / name).is_file(), f"{name} is missing"
     for folder in ("templates/prompts/qa-checks", "templates/build", "data"):
@@ -128,7 +149,9 @@ def check_layout(skill: Path) -> None:
         assert len(text.splitlines()) <= cap, f"{path.name}: more than {cap} lines"
         assert text.startswith("# "), f"{path.name}: no heading"
         if path.stem in UNBUILT_REFS:
-            assert "Scaffolding" in text and "not built in this version" in text, f"{path.name}: not declared as scaffolding"
+            assert "Scaffolding" in text and "not built in this version" in text, (
+                f"{path.name}: not declared as scaffolding"
+            )
 
 
 def check_skill_md(skill: Path) -> None:
@@ -137,11 +160,24 @@ def check_skill_md(skill: Path) -> None:
     assert front["name"] == "sc:iteration-plan-protocol"
     assert front["allowed-tools"] == SKILL_TOOLS
     assert front["description"]
-    for heading in ("## Rules", "## Waves", "## The four waits", "## Error codes", "## Result block", "## Will Do", "## Will Not Do"):
+    for heading in (
+        "## Rules",
+        "## Waves",
+        "## The four waits",
+        "## Error codes",
+        "## Result block",
+        "## Will Do",
+        "## Will Not Do",
+    ):
         assert re.search(rf"^{re.escape(heading)}$", text, re.M), heading
-    assert not re.search(r"^#+\s*Activation", text, re.M | re.I), "Activation is in the command"
+    assert not re.search(r"^#+\s*Activation", text, re.M | re.I), (
+        "Activation is in the command"
+    )
     assert "refs/files.md" in text, "no pointer to the file table"
-    assert "~/.claude/commands/sc/iteration-plan.md" in text and ".claude/commands/sc/iteration-plan.md" in text
+    assert (
+        "~/.claude/commands/sc/iteration-plan.md" in text
+        and ".claude/commands/sc/iteration-plan.md" in text
+    )
 
 
 def check_wave_table(skill: Path) -> None:
@@ -157,12 +193,18 @@ def check_wave_table(skill: Path) -> None:
         assert len(row["ends"]) >= 10, f"wave {row['wave']}: no ending check"
         assert row["gate"], f"wave {row['wave']}: no gate cell"
         unbuilt = row["wave"] == "R" or int(row["wave"]) in vocab["unbuilt_waves"]
-        assert ("not built in this version" in row["ends"]) == unbuilt, f"wave {row['wave']}: built and unbuilt rows disagree with data/vocabulary.json"
+        assert ("not built in this version" in row["ends"]) == unbuilt, (
+            f"wave {row['wave']}: built and unbuilt rows disagree with data/vocabulary.json"
+        )
 
 
 def check_waits(skill: Path) -> None:
     text = _skill_md(skill)
-    waits = [ln for ln in _section(text, "## The four waits").splitlines() if ln.startswith("- ")]
+    waits = [
+        ln
+        for ln in _section(text, "## The four waits").splitlines()
+        if ln.startswith("- ")
+    ]
     assert len(waits) == 4, f"{len(waits)} waits, not four"
     for line in waits:
         assert "DECISION NEEDED:" in line, f"a wait without the marker: {line}"
@@ -171,14 +213,22 @@ def check_waits(skill: Path) -> None:
 
 
 def check_result_block(skill: Path) -> None:
-    keys = re.findall(r"^\s+(\w+): ", (skill / "templates" / "build" / "result.md").read_text(encoding="utf-8"), re.M)
+    keys = re.findall(
+        r"^\s+(\w+): ",
+        (skill / "templates" / "build" / "result.md").read_text(encoding="utf-8"),
+        re.M,
+    )
     assert keys[0] == "run" and len(keys) == 9, "result.md must hold nine keys"
     skill_block = _section(_skill_md(skill), "## Result block")
     contract = (skill / "refs" / "return-contract.md").read_text(encoding="utf-8")
     for key in keys:
         assert f"`{key}`" in skill_block, f"SKILL.md does not name the key {key}"
-        assert f"| `{key}` |" in contract, f"return-contract.md does not describe the key {key}"
-    assert "iteration_plan_return" in skill_block and "iteration_plan_return" in contract
+        assert f"| `{key}` |" in contract, (
+            f"return-contract.md does not describe the key {key}"
+        )
+    assert (
+        "iteration_plan_return" in skill_block and "iteration_plan_return" in contract
+    )
 
 
 # -- the checkers: tables equal the folder and the data ---------------------------
@@ -190,25 +240,45 @@ def check_file_table(skill: Path) -> None:
     for cells in _table_rows(table):
         named |= set(re.findall(r"`([^`]+)`", cells[0]))
     on_disk = {_rel(skill, p) for p in _files(skill)}
-    assert sorted(n for n in named if n not in on_disk) == [], "a file of the table is missing on disk"
+    assert sorted(n for n in named if n not in on_disk) == [], (
+        "a file of the table is missing on disk"
+    )
     assert sorted(on_disk - named) == [], "a file on disk is not in the table"
     for path in _prose(skill):
-        for ref in re.findall(r"refs/[A-Za-z0-9_.-]+\.md", path.read_text(encoding="utf-8")):
+        for ref in re.findall(
+            r"refs/[A-Za-z0-9_.-]+\.md", path.read_text(encoding="utf-8")
+        ):
             assert ref in on_disk, f"{path.name}: names {ref}, which does not exist"
 
 
 def check_error_codes(skill: Path) -> None:
-    data = json.loads((skill / "data" / "error-codes.json").read_text(encoding="utf-8"))["codes"]
+    data = json.loads(
+        (skill / "data" / "error-codes.json").read_text(encoding="utf-8")
+    )["codes"]
     codes = [c["code"] for c in data]
     assert len(codes) == len(set(codes)) == 37, f"{len(codes)} codes, not 37"
     in_router = set(E_TOKEN_RE.findall(_section(_skill_md(skill), "## Error codes")))
-    assert in_router == set(codes), f"SKILL.md and error-codes.json differ: {sorted(in_router ^ set(codes))}"
+    assert in_router == set(codes), (
+        f"SKILL.md and error-codes.json differ: {sorted(in_router ^ set(codes))}"
+    )
     errors_md = (skill / "refs" / "errors.md").read_text(encoding="utf-8")
-    rows = {c[0].strip("`"): c for c in _table_rows(errors_md) if c[0].startswith("`E-")}
-    assert set(rows) == set(codes), f"refs/errors.md and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
+    rows = {
+        c[0].strip("`"): c for c in _table_rows(errors_md) if c[0].startswith("`E-")
+    }
+    assert set(rows) == set(codes), (
+        f"refs/errors.md and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
+    )
     for item in data:
-        want = [item["code"], item["wave"], item["when"], item["effect"], "none" if item["exit"] is None else str(item["exit"])]
-        assert [rows[item["code"]][0].strip("`"), *rows[item["code"]][1:]] == want, f"{item['code']}: a cell differs"
+        want = [
+            item["code"],
+            item["wave"],
+            item["when"],
+            item["effect"],
+            "none" if item["exit"] is None else str(item["exit"]),
+        ]
+        assert [rows[item["code"]][0].strip("`"), *rows[item["code"]][1:]] == want, (
+            f"{item['code']}: a cell differs"
+        )
     seen: set[str] = set()
     for path in [*_prose(skill), *sorted((skill / "templates").rglob("*"))]:
         if path.is_file():
@@ -223,11 +293,15 @@ def check_text_rules(skill: Path) -> None:
     for path in _files(skill):
         body = path.read_text(encoding="utf-8")
         rel = _rel(skill, path)
-        assert not SOURCE_TREE_RE.search(body), f"{rel}: a source-tree, home or temporary path"
+        assert not SOURCE_TREE_RE.search(body), (
+            f"{rel}: a source-tree, home or temporary path"
+        )
         assert not WIDE_DASH_RE.search(body), f"{rel}: a wide dash"
         assert not ORCA_START_RE.search(body), f"{rel}: an orca command"
     for path in _prose(skill):
-        assert not WRITE_VERB_RE.search(path.read_text(encoding="utf-8")), f"{path.name}: a git or gh write verb"
+        assert not WRITE_VERB_RE.search(path.read_text(encoding="utf-8")), (
+            f"{path.name}: a git or gh write verb"
+        )
 
 
 def check_no_literals(skill: Path, names: tuple[str, ...] = DENY_NAMES) -> None:
@@ -255,10 +329,14 @@ def check_skill_calls(skill: Path) -> None:
         count = len(SKILL_WORD_RE.findall(path.read_text(encoding="utf-8")))
         if count:
             found[_rel(skill, path)] = count
-    assert found == {name: 1 for name in SKILL_CALL_FILES}, f"the Skill tool appears in {found}"
+    assert found == {name: 1 for name in SKILL_CALL_FILES}, (
+        f"the Skill tool appears in {found}"
+    )
     for name in SKILL_CALL_FILES:
         text = (skill / name).read_text(encoding="utf-8")
-        assert "not built" in text and "this version" in text, f"{name}: the Skill step does not say it is not built"
+        assert "not built" in text and "this version" in text, (
+            f"{name}: the Skill step does not say it is not built"
+        )
 
 
 def check_no_fixed_names(skill: Path) -> None:
@@ -270,14 +348,18 @@ def check_no_fixed_names(skill: Path) -> None:
         for word in FIXED_SKILL_WORDS:
             assert word not in body, f"{path.name}: the fixed skill name {word!r}"
     config = (skill / "scripts" / "lib" / "config.py").read_text(encoding="utf-8")
-    assert "DEFAULT_PUBLISH_SKILL" in config and "DEFAULT_CLICKUP_SKILL" in config, "the defaults live in lib/config.py"
+    assert "DEFAULT_PUBLISH_SKILL" in config and "DEFAULT_CLICKUP_SKILL" in config, (
+        "the defaults live in lib/config.py"
+    )
 
 
 # -- the checkers: templates ------------------------------------------------------
 
 
 def _script_text(skill: Path) -> str:
-    return "\n".join(p.read_text(encoding="utf-8") for p in sorted((skill / "scripts").rglob("*.py")))
+    return "\n".join(
+        p.read_text(encoding="utf-8") for p in sorted((skill / "scripts").rglob("*.py"))
+    )
 
 
 def _filled_by_scripts(name: str, scripts: str) -> bool:
@@ -294,7 +376,9 @@ def check_templates_stub_first(skill: Path) -> None:
         body = "\n".join(lines)
         assert lines[0] == "Status: incomplete", f"{path.name}: first line"
         assert PLACEHOLDER_RE.search(body), f"{path.name}: no fill marker"
-        assert not AT_RE.search(body) and not BRACE_RE.search(body), f"{path.name}: a marker of another class"
+        assert not AT_RE.search(body) and not BRACE_RE.search(body), (
+            f"{path.name}: a marker of another class"
+        )
         assert not WIDE_DASH_RE.search(body), f"{path.name}: a dash"
         assert not SOURCE_TREE_RE.search(body), f"{path.name}: abs path"
 
@@ -305,9 +389,13 @@ def check_templates_prompts(skill: Path) -> None:
     for path in sorted((skill / "templates" / "prompts").glob("*.md")):
         body = path.read_text(encoding="utf-8")
         assert "@@" not in AT_RE.sub("", body), f"{path.name}: a stray @@"
-        assert not PLACEHOLDER_RE.search(body) and not BRACE_RE.search(body), f"{path.name}: a marker of another class"
+        assert not PLACEHOLDER_RE.search(body) and not BRACE_RE.search(body), (
+            f"{path.name}: a marker of another class"
+        )
         for name in set(AT_RE.findall(body)):
-            assert _filled_by_scripts(name, scripts), f"{path.name}: nothing fills @@{name}@@"
+            assert _filled_by_scripts(name, scripts), (
+                f"{path.name}: nothing fills @@{name}@@"
+            )
 
 
 def check_templates_build(skill: Path) -> None:
@@ -316,10 +404,16 @@ def check_templates_build(skill: Path) -> None:
     for path in sorted((skill / "templates" / "build").glob("*.md")):
         body = path.read_text(encoding="utf-8")
         assert not re.search(r"^Status: ", body, re.M), f"{path.name}: a Status line"
-        assert not PLACEHOLDER_RE.search(body) and "@@" not in body, f"{path.name}: a marker of another class"
+        assert not PLACEHOLDER_RE.search(body) and "@@" not in body, (
+            f"{path.name}: a marker of another class"
+        )
         for name in set(BRACE_RE.findall(body)):
-            assert re.fullmatch(r"[A-Z][A-Z0-9_]*", name), f"{path.name}: {{{{{name}}}}} is not an upper case name"
-            assert _filled_by_scripts(name, scripts), f"{path.name}: nothing fills {{{{{name}}}}}"
+            assert re.fullmatch(r"[A-Z][A-Z0-9_]*", name), (
+                f"{path.name}: {{{{{name}}}}} is not an upper case name"
+            )
+            assert _filled_by_scripts(name, scripts), (
+                f"{path.name}: nothing fills {{{{{name}}}}}"
+            )
 
 
 def check_qa_checks(skill: Path) -> None:
@@ -334,7 +428,9 @@ def check_qa_checks(skill: Path) -> None:
                 continue
             match = CHECK_LINE_RE.match(line)
             assert match, f"{path.name}:{number}: not a check line"
-            assert line.startswith(f"Q-{path.stem}-"), f"{path.name}:{number}: another target's id"
+            assert line.startswith(f"Q-{path.stem}-"), (
+                f"{path.name}:{number}: another target's id"
+            )
             text = match.group(1)
             assert not CHECK_KEY_RE.search(text), f"{path.name}:{number}: an issue key"
             assert not re.search(r"\d", text), f"{path.name}:{number}: a count"
@@ -359,10 +455,16 @@ def check_agent(agent: Path, guard: Path = GUARD) -> None:
     (entry,) = declared["PreToolUse"]
     assert entry["matcher"].split("|") == tools, "the matcher must equal the tools"
     (hook,) = entry["hooks"]
-    assert hook["type"] == "command" and hook["command"] == GUARD_COMMAND, "the guard command"
+    assert hook["type"] == "command" and hook["command"] == GUARD_COMMAND, (
+        "the guard command"
+    )
     assert hook.get("onFailure") == "block", "the guard must fail closed"
-    assert guard.is_file() and os.access(guard, os.X_OK), "the guard script exists and is executable"
-    assert "iterplan-worker" not in RETIRED_AGENTS, "the agent is in the installer's retired list"
+    assert guard.is_file() and os.access(guard, os.X_OK), (
+        "the guard script exists and is executable"
+    )
+    assert "iterplan-worker" not in RETIRED_AGENTS, (
+        "the agent is in the installer's retired list"
+    )
 
 
 # -- positive tests ---------------------------------------------------------------
@@ -438,7 +540,9 @@ def test_the_worker_agent_is_confined_by_its_guard() -> None:
 @pytest.fixture
 def copy(tmp_path: Path) -> Path:
     target = tmp_path / "skill"
-    shutil.copytree(SKILL_DIR, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copytree(
+        SKILL_DIR, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+    )
     return target
 
 
@@ -456,7 +560,10 @@ def _edit(path: Path, old: str, new: str) -> None:
 
 
 def _append(path: Path, line: str) -> None:
-    path.write_text(path.read_text(encoding="utf-8").rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+    path.write_text(
+        path.read_text(encoding="utf-8").rstrip("\n") + "\n" + line + "\n",
+        encoding="utf-8",
+    )
 
 
 def test_a_deleted_ref_fails_layout_file_table_and_wave_table(copy: Path) -> None:
@@ -485,7 +592,10 @@ def test_a_ref_over_the_cap_fails(copy: Path) -> None:
 
 
 def test_an_unbuilt_ref_over_its_cap_fails(copy: Path) -> None:
-    _append(copy / "refs" / "refresh.md", "\n".join("x" for _ in range(MAX_UNBUILT_REF_LINES)))
+    _append(
+        copy / "refs" / "refresh.md",
+        "\n".join("x" for _ in range(MAX_UNBUILT_REF_LINES)),
+    )
     with pytest.raises(AssertionError, match="more than 25"):
         check_layout(copy)
 
@@ -515,19 +625,31 @@ def test_an_activation_heading_in_the_router_fails(copy: Path) -> None:
 
 
 def test_a_wave_row_with_a_blank_ending_fails(copy: Path) -> None:
-    _edit(copy / "SKILL.md", "| `refs/select.md` | in plus out equals all issues, no closed issue is in |", "| `refs/select.md` | x |")
+    _edit(
+        copy / "SKILL.md",
+        "| `refs/select.md` | in plus out equals all issues, no closed issue is in |",
+        "| `refs/select.md` | x |",
+    )
     with pytest.raises(AssertionError, match="no ending check"):
         check_wave_table(copy)
 
 
 def test_a_built_wave_marked_not_built_fails_the_data_agreement(copy: Path) -> None:
-    _edit(copy / "SKILL.md", "| `refs/select.md` | in plus out", "| `refs/select.md` | not built in this version, in plus out")
+    _edit(
+        copy / "SKILL.md",
+        "| `refs/select.md` | in plus out",
+        "| `refs/select.md` | not built in this version, in plus out",
+    )
     with pytest.raises(AssertionError, match="vocabulary"):
         check_wave_table(copy)
 
 
 def test_a_wait_without_the_marker_fails(copy: Path) -> None:
-    _edit(copy / "SKILL.md", "- Approval (wave 10): the brief is shown. DECISION NEEDED:", "- Approval (wave 10): the brief is shown.")
+    _edit(
+        copy / "SKILL.md",
+        "- Approval (wave 10): the brief is shown. DECISION NEEDED:",
+        "- Approval (wave 10): the brief is shown.",
+    )
     with pytest.raises(AssertionError, match="marker"):
         check_waits(copy)
 
@@ -551,7 +673,11 @@ def test_a_code_dropped_from_the_router_fails_the_code_check(copy: Path) -> None
 
 
 def test_a_changed_cell_in_the_error_table_fails_the_code_check(copy: Path) -> None:
-    _edit(copy / "refs" / "errors.md", "the gh login is not the configured writer", "the login is somebody")
+    _edit(
+        copy / "refs" / "errors.md",
+        "the gh login is not the configured writer",
+        "the login is somebody",
+    )
     with pytest.raises(AssertionError, match="a cell differs"):
         check_error_codes(copy)
 
@@ -567,7 +693,13 @@ def test_a_code_dropped_from_the_data_fails_the_code_check(copy: Path) -> None:
 
 @pytest.mark.parametrize(
     "line",
-    ["Read src/superclaude/skills/x.md first.", "Open /home/someone/file.", "Write to /tmp/out.", "Run orca terminal list now.", "Then git push the branch."],
+    [
+        "Read src/superclaude/skills/x.md first.",
+        "Open /home/someone/file.",
+        "Write to /tmp/out.",
+        "Run orca terminal list now.",
+        "Then git push the branch.",
+    ],
 )
 def test_a_forbidden_text_in_a_ref_fails_the_text_rules(copy: Path, line: str) -> None:
     _append(copy / "refs" / "select.md", line)
@@ -589,7 +721,13 @@ def test_an_orca_command_in_a_script_fails_the_text_rules(copy: Path) -> None:
 
 @pytest.mark.parametrize(
     "line",
-    ["Ask Ryan.", "Use `integration` as the base.", "Fetch origin/main first.", "Run gh issue list --repo some-org/some-repo now.", "Project 12345 is the board."],
+    [
+        "Ask Ryan.",
+        "Use `integration` as the base.",
+        "Fetch origin/main first.",
+        "Run gh issue list --repo some-org/some-repo now.",
+        "Project 12345 is the board.",
+    ],
 )
 def test_a_literal_in_a_ref_fails_the_no_literal_check(copy: Path, line: str) -> None:
     _append(copy / "refs" / "select.md", line)
@@ -598,7 +736,10 @@ def test_a_literal_in_a_ref_fails_the_no_literal_check(copy: Path, line: str) ->
 
 
 def test_a_variable_repo_argument_passes_the_no_literal_check(copy: Path) -> None:
-    _append(copy / "refs" / "select.md", "Run gh issue list --repo <repository> and --repo $REPO.")
+    _append(
+        copy / "refs" / "select.md",
+        "Run gh issue list --repo <repository> and --repo $REPO.",
+    )
     check_no_literals(copy)
 
 
@@ -620,7 +761,14 @@ def test_a_skill_call_that_is_gone_fails(copy: Path) -> None:
         check_skill_calls(copy)
 
 
-@pytest.mark.parametrize("line", ["Then run /sc:pr-submit --monitor 3.", "Call the iteration-clickup skill.", "Run /sc:closeout when done."])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Then run /sc:pr-submit --monitor 3.",
+        "Call the iteration-clickup skill.",
+        "Run /sc:closeout when done.",
+    ],
+)
 def test_a_fixed_command_or_skill_name_in_a_ref_fails(copy: Path, line: str) -> None:
     _append(copy / "refs" / "publish.md", line)
     with pytest.raises(AssertionError, match="fixed"):
@@ -640,7 +788,9 @@ def test_a_class_a_template_that_is_not_stub_first_fails(copy: Path) -> None:
 
 def test_a_class_a_template_with_no_fill_marker_fails(copy: Path) -> None:
     path = copy / "templates" / "record.md"
-    path.write_text(PLACEHOLDER_RE.sub("text", path.read_text(encoding="utf-8")), encoding="utf-8")
+    path.write_text(
+        PLACEHOLDER_RE.sub("text", path.read_text(encoding="utf-8")), encoding="utf-8"
+    )
     with pytest.raises(AssertionError, match="no fill marker"):
         check_templates_stub_first(copy)
 
@@ -652,14 +802,18 @@ def test_a_class_p_prompt_with_a_stray_marker_fails(copy: Path) -> None:
 
 
 def test_a_class_p_prompt_with_a_name_no_script_fills_fails(copy: Path) -> None:
-    _append(copy / "templates" / "prompts" / "prompt-card.md", "Fill @@GHOST_NAME@@ here.")
+    _append(
+        copy / "templates" / "prompts" / "prompt-card.md", "Fill @@GHOST_NAME@@ here."
+    )
     with pytest.raises(AssertionError, match="nothing fills"):
         check_templates_prompts(copy)
 
 
 def test_a_class_b_template_with_a_status_line_fails(copy: Path) -> None:
     path = copy / "templates" / "build" / "status.md"
-    path.write_text("Status: incomplete\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    path.write_text(
+        "Status: incomplete\n" + path.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     with pytest.raises(AssertionError, match="Status line"):
         check_templates_build(copy)
 
@@ -680,14 +834,20 @@ def test_a_class_b_template_with_an_unfilled_name_fails(copy: Path) -> None:
         ("Check that the story is open.", "not a check line"),
     ],
 )
-def test_a_check_line_holding_a_key_a_count_or_a_name_fails(copy: Path, line: str, why: str) -> None:
+def test_a_check_line_holding_a_key_a_count_or_a_name_fails(
+    copy: Path, line: str, why: str
+) -> None:
     _append(copy / "templates" / "prompts" / "qa-checks" / "plan.txt", line)
     with pytest.raises(AssertionError, match=why):
         check_qa_checks(copy)
 
 
 def test_an_agent_copy_with_bash_added_fails(agent_copy: Path) -> None:
-    _edit(agent_copy, "tools: Read, Grep, Glob, Edit", "tools: Read, Grep, Glob, Edit, Bash")
+    _edit(
+        agent_copy,
+        "tools: Read, Grep, Glob, Edit",
+        "tools: Read, Grep, Glob, Edit, Bash",
+    )
     with pytest.raises(AssertionError, match="tools are"):
         check_agent(agent_copy)
 

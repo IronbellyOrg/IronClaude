@@ -1,21 +1,41 @@
 """tables.py: the only TSV reader and writer, driven by data/tsv-schemas.json."""
+
 import sys
 from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
+SKILL = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-iteration-plan-protocol"
+)
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import tables  # noqa: E402
 
-RULING = {"id": "R1", "time": "2026-12-12T05:00:00Z", "kind": "include", "key": "WEB-1", "before": "", "value": "",
-          "reason": "owner said so", "source": "chat", "by": "kim", "supersedes": ""}
+RULING = {
+    "id": "R1",
+    "time": "2026-12-12T05:00:00Z",
+    "kind": "include",
+    "key": "WEB-1",
+    "before": "",
+    "value": "",
+    "reason": "owner said so",
+    "source": "chat",
+    "by": "kim",
+    "supersedes": "",
+}
 
 
 def test_round_trip_and_unchanged_write_touches_nothing(tmp_path):
     p = tmp_path / "rulings.tsv"
     assert tables.write(p, [RULING]) is True
-    assert p.read_text().splitlines()[0].split("\t") == tables.schema("rulings.tsv")["columns"]
+    assert (
+        p.read_text().splitlines()[0].split("\t")
+        == tables.schema("rulings.tsv")["columns"]
+    )
     assert tables.read(p) == [RULING]
     before = p.stat().st_mtime_ns
     assert tables.write(p, [RULING]) is False and p.stat().st_mtime_ns == before
@@ -25,7 +45,9 @@ def test_a_value_outside_a_closed_list_is_rejected(tmp_path):
     with pytest.raises(tables.TablesError, match="not one of"):
         tables.write(tmp_path / "rulings.tsv", [{**RULING, "kind": "nonsense"}])
     assert not (tmp_path / "rulings.tsv").exists()
-    tables.write(tmp_path / "rulings.tsv", [{**RULING, "kind": "move"}])  # beside the passing case
+    tables.write(
+        tmp_path / "rulings.tsv", [{**RULING, "kind": "move"}]
+    )  # beside the passing case
 
 
 def test_a_file_whose_header_differs_is_rejected(tmp_path):

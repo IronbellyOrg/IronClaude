@@ -4338,32 +4338,32 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
         "gh api",
-        'raise GhError("E-ITER-REPO-REFUSED", f"gh api {flag} is refused: this skill reads only", 4)',
+        'f"gh api {flag} is refused: this skill reads only",',
     ): ("never-worker", _ITERPLAN_REASON),
     (
         "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
         "gh api",
-        'raise GhError("E-ITER-REPO-REFUSED", "field flags turn a gh api call into a write; only graphql reads use them", 4)',
+        '"field flags turn a gh api call into a write; only graphql reads use them",',
     ): ("never-worker", _ITERPLAN_REASON),
     (
         "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
         "gh api",
-        'raise GhError("E-ITER-REPO-REFUSED", f"gh api {bare} is not a path this skill reads", 4)',
+        '"E-ITER-REPO-REFUSED", f"gh api {bare} is not a path this skill reads", 4',
     ): ("never-worker", _ITERPLAN_REASON),
     (
         "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
         "gh api",
-        'return {"person": writer["id"], "login": login, "id": user.get("id"), "type": user.get("type", ""), "source": "gh api user"}',
+        '"source": "gh api user",',
     ): ("never-worker", _ITERPLAN_REASON),
     (
         "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
         "gh api",
-        '"push": bool((body.get("permissions") or {}).get("push")), "source": f"gh api repos/{r[\'repo\']}",',
+        '"source": f"gh api repos/{r[\'repo\']}",',
     ): ("never-worker", _ITERPLAN_REASON),
     (
         "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
         "gh api",
-        '"iterations": sorted(iterations, key=lambda i: i["start"]), "source": "gh api graphql projectV2"}',
+        '"source": "gh api graphql projectV2",',
     ): ("never-worker", _ITERPLAN_REASON),
 }
 

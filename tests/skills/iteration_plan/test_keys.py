@@ -1,10 +1,17 @@
 """keys.py: display keys and canonical identities (design section 7 "Identity")."""
+
 import sys
 from pathlib import Path
 
 import pytest
 
-SKILL = Path(__file__).resolve().parents[3] / "src" / "superclaude" / "skills" / "sc-iteration-plan-protocol"
+SKILL = (
+    Path(__file__).resolve().parents[3]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-iteration-plan-protocol"
+)
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import keys  # noqa: E402
 
@@ -15,7 +22,12 @@ REPOS = [
 
 
 def row(key, node, number, issue_node="I_x"):
-    return {"key": key, "repo_node_id": node, "number": number, "issue_node_id": issue_node}
+    return {
+        "key": key,
+        "repo_node_id": node,
+        "number": number,
+        "issue_node_id": issue_node,
+    }
 
 
 def table(*rows):
@@ -64,7 +76,9 @@ def test_a_display_key_never_selects_an_api_target():
     assert not any(n for n in dir(t) if "target" in n and n != "api_target")
     with pytest.raises((keys.KeysError, AttributeError)):
         t.api_target("WEB-12")  # a key text is not an identity
-    forged = keys.Identity("R_docs", 12)  # same number, other repository: the target follows the node id, not the number
+    forged = keys.Identity(
+        "R_docs", 12
+    )  # same number, other repository: the target follows the node id, not the number
     assert t.api_target(forged) == ("sample-org/docs", 12)
     with pytest.raises(keys.KeysError):
         t.api_target(keys.Identity("R_missing", 12))
@@ -72,11 +86,16 @@ def test_a_display_key_never_selects_an_api_target():
 
 def test_consistency_rules_of_the_table():
     with pytest.raises(keys.KeysError, match="share one node id"):
-        keys.KeyTable(REPOS + [{"key": "WEB2", "repo": "sample-org/web2", "node_id": "R_web"}], [])
+        keys.KeyTable(
+            REPOS + [{"key": "WEB2", "repo": "sample-org/web2", "node_id": "R_web"}], []
+        )
     with pytest.raises(keys.KeysError, match="maps to two issues"):
         table(row("WEB-12", "R_web", 12, "I_1"), row("WEB-12", "R_web", 12, "I_2"))
     with pytest.raises(keys.KeysError, match="unknown repository key"):
         table(row("NOPE-1", "R_web", 1))
     with pytest.raises(keys.KeysError, match="number in the key"):
         table(row("WEB-12", "R_web", 13))
-    assert table(row("WEB-12", "R_web", 12), row("WEB-3", "R_web", 3)).keys() == ["WEB-3", "WEB-12"]
+    assert table(row("WEB-12", "R_web", 12), row("WEB-3", "R_web", 3)).keys() == [
+        "WEB-3",
+        "WEB-12",
+    ]

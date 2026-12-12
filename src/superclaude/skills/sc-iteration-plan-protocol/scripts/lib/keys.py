@@ -4,6 +4,7 @@ The only code that builds or parses `<KEY>-<number>` keys and (repository node i
 A display key is a nickname for people and file names. It never picks an API target: the target is derived from the
 repository node id of the identity, through the configured repositories.
 """
+
 from __future__ import annotations
 
 import re
@@ -67,13 +68,23 @@ class KeyTable:
             prefix, number = parse_key(key)
             if prefix not in self._repo_by_key:
                 raise KeysError(f"unknown repository key in {key}")
-            ident = Identity(str(row["repo_node_id"]), int(row["number"]), row.get("issue_node_id") or None)
+            ident = Identity(
+                str(row["repo_node_id"]),
+                int(row["number"]),
+                row.get("issue_node_id") or None,
+            )
             if ident.repo_node_id not in self._repo_by_node:
-                raise KeysError(f"{key}: the repository node id belongs to no configured repository")
+                raise KeysError(
+                    f"{key}: the repository node id belongs to no configured repository"
+                )
             if self._repo_by_node[ident.repo_node_id]["key"] != prefix:
-                raise KeysError(f"{key}: the node id belongs to a different repository than the key says")
+                raise KeysError(
+                    f"{key}: the node id belongs to a different repository than the key says"
+                )
             if ident.number != number:
-                raise KeysError(f"{key}: the number in the key differs from the number of the issue")
+                raise KeysError(
+                    f"{key}: the number in the key differs from the number of the issue"
+                )
             if key in self._by_key and self._by_key[key] != ident:
                 raise KeysError(f"{key}: the key maps to two issues")
             other = self._by_identity.get((ident.repo_node_id, ident.number))
@@ -100,7 +111,9 @@ class KeyTable:
         try:
             return self._repo_by_node[ident.repo_node_id]
         except KeyError:
-            raise KeysError(f"{ident.repo_node_id} is not a configured repository") from None
+            raise KeysError(
+                f"{ident.repo_node_id} is not a configured repository"
+            ) from None
 
     def api_target(self, ident: Identity) -> tuple[str, int]:
         """(owner/name, number) for a read or a write; derived from the node id, so a display key cannot redirect it."""

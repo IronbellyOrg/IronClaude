@@ -4,6 +4,7 @@
 (an ISSUE block per issue, a PAIR block per candidate pair). `check links` judges the reports and `apply links` turns the checked reports
 into plan files. Nothing here reaches GitHub. Every word list is read from `data/vocabulary.json` and `data/thresholds.json`.
 """
+
 from __future__ import annotations
 
 import json
@@ -30,7 +31,8 @@ IDENT = re.compile(r"`([A-Za-z_][A-Za-z0-9_]{4,})`")
 GATE_NOUN = r"(?:gate|hold|permission|spend|removal)"
 GATE_DECIDES = re.compile(
     rf"(?i)\b(?:lift|clear|release|waive|grant|approve|remove|drop|set|decide|override)\w*\b[^.;]{{0,40}}\b{GATE_NOUN}\b|"
-    rf"\b{GATE_NOUN}\b[^.;]{{0,40}}\b(?:lifted|cleared|released|waived|granted|approved|removed|dropped|overridden|decided)\b")
+    rf"\b{GATE_NOUN}\b[^.;]{{0,40}}\b(?:lifted|cleared|released|waived|granted|approved|removed|dropped|overridden|decided)\b"
+)
 ADJUSTMENT_FORMS = [
     "none",
     "confirmed: <one line>",
@@ -52,15 +54,23 @@ def ordered(a: str, b: str) -> tuple[str, str]:
 
 
 def title_words(title: str) -> set[str]:
-    return {w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) >= 4 and not w.isdigit() and w not in STOP}
+    return {
+        w
+        for w in re.findall(r"[a-z0-9]+", title.lower())
+        if len(w) >= 4 and not w.isdigit() and w not in STOP
+    }
 
 
 def data_block(text: str, label: str) -> str:
-    m = re.search(rf"<<<DATA-BEGIN {label}>>>\n(.*?)\n<<<DATA-END {label}>>>", text, re.S)
+    m = re.search(
+        rf"<<<DATA-BEGIN {label}>>>\n(.*?)\n<<<DATA-END {label}>>>", text, re.S
+    )
     return m.group(1) if m else ""
 
 
-def candidate_pairs(keys: list[str], titles: dict, texts: dict, cards_by_key: dict) -> dict[tuple, set]:
+def candidate_pairs(
+    keys: list[str], titles: dict, texts: dict, cards_by_key: dict
+) -> dict[tuple, set]:
     """{(key_a, key_b): {signals}}. A pair is a candidate when any one signal holds: a card declares it (card), one issue references the
     other (reference), the two share at least `overlap_title_words` meaningful title words (title-words), they name the same file path (path)
     or the same identifier (identifier)."""
@@ -87,10 +97,12 @@ def candidate_pairs(keys: list[str], titles: dict, texts: dict, cards_by_key: di
                 continue
             n = keymod.parse_key(other)[1]
             if re.search(rf"(?<![\w-]){re.escape(other)}(?!\d)", texts.get(k, "")) or (
-                    keymod.parse_key(other)[0] == prefix and re.search(rf"(?<![\w/#])#{n}(?!\d)", texts.get(k, ""))):
+                keymod.parse_key(other)[0] == prefix
+                and re.search(rf"(?<![\w/#])#{n}(?!\d)", texts.get(k, ""))
+            ):
                 add(k, other, "reference")
     for i, a in enumerate(keys):
-        for b in keys[i + 1:]:
+        for b in keys[i + 1 :]:
             if len(words[a] & words[b]) >= TITLE_WORDS:
                 add(a, b, "title-words")
             if paths[a] & paths[b]:
@@ -131,15 +143,54 @@ def _fill(text: str, values: dict) -> str:
     return text
 
 
-def report_text(template: str, run_id: str, slice_info: dict, titles: dict, pair_ids: dict, signals: dict) -> str:
+def report_text(
+    template: str,
+    run_id: str,
+    slice_info: dict,
+    titles: dict,
+    pair_ids: dict,
+    signals: dict,
+) -> str:
     head, rest = template.split("<!-- issues-begin -->\n", 1)
     issue_block, rest = rest.split("<!-- issues-end -->\n", 1)
     mid, rest = rest.split("<!-- pairs-begin -->\n", 1)
     pair_block, tail = rest.split("<!-- pairs-end -->\n", 1)
-    head = _fill(head, {"m_slice": slice_info["slice"], "m_run": run_id, "m_count": str(len(slice_info["keys"])), "m_pairs": str(len(slice_info["pairs"]))})
-    issues = "\n".join(_fill(issue_block, {"m_key": k, "m_title": titles[k]}) for k in slice_info["keys"])
-    pairs = "\n".join(_fill(pair_block, {"m_pair": pair_ids[p], "m_a": p[0], "m_b": p[1], "m_signals": ", ".join(sorted(signals[p]))}) for p in slice_info["pairs"])
-    return head + "<!-- issues-begin -->\n" + issues + "<!-- issues-end -->\n" + mid + "<!-- pairs-begin -->\n" + pairs + "<!-- pairs-end -->\n" + tail
+    head = _fill(
+        head,
+        {
+            "m_slice": slice_info["slice"],
+            "m_run": run_id,
+            "m_count": str(len(slice_info["keys"])),
+            "m_pairs": str(len(slice_info["pairs"])),
+        },
+    )
+    issues = "\n".join(
+        _fill(issue_block, {"m_key": k, "m_title": titles[k]})
+        for k in slice_info["keys"]
+    )
+    pairs = "\n".join(
+        _fill(
+            pair_block,
+            {
+                "m_pair": pair_ids[p],
+                "m_a": p[0],
+                "m_b": p[1],
+                "m_signals": ", ".join(sorted(signals[p])),
+            },
+        )
+        for p in slice_info["pairs"]
+    )
+    return (
+        head
+        + "<!-- issues-begin -->\n"
+        + issues
+        + "<!-- issues-end -->\n"
+        + mid
+        + "<!-- pairs-begin -->\n"
+        + pairs
+        + "<!-- pairs-end -->\n"
+        + tail
+    )
 
 
 def link_types_text() -> str:
@@ -182,10 +233,16 @@ def parse_adjustment(adj: str):
     m = re.fullmatch(r"confirmed:\s*(.+)", adj)
     if m:
         return "confirmed", (), None, m.group(1)
-    m = re.fullmatch(rf"add-dependency ({KEY.pattern}) needs ({KEY.pattern}) (hard|partial):\s*(.+)", adj)
+    m = re.fullmatch(
+        rf"add-dependency ({KEY.pattern}) needs ({KEY.pattern}) (hard|partial):\s*(.+)",
+        adj,
+    )
     if m:
         return "add-dependency", (m.group(1), m.group(2)), m.group(3), m.group(4)
-    m = re.fullmatch(rf"add-overlap ({KEY.pattern}) ({KEY.pattern}) (merge-scope|link-only):\s*(.+)", adj)
+    m = re.fullmatch(
+        rf"add-overlap ({KEY.pattern}) ({KEY.pattern}) (merge-scope|link-only):\s*(.+)",
+        adj,
+    )
     if m:
         return "add-overlap", (m.group(1), m.group(2)), m.group(3), m.group(4)
     m = re.fullmatch(rf"same-owner ({KEY.pattern}) ({KEY.pattern}):\s*(.+)", adj)
@@ -202,24 +259,34 @@ def check_pair(pid: str, pair: dict, a: str, b: str, known: set) -> list[str]:
     if problems:
         return problems
     if pair["type"] not in LINK_TYPES:
-        problems.append(f"pair {pid}: type {pair['type']!r} is not one of {', '.join(LINK_TYPES)}")
+        problems.append(
+            f"pair {pid}: type {pair['type']!r} is not one of {', '.join(LINK_TYPES)}"
+        )
     parsed = parse_adjustment(pair["adjustment"])
     if parsed is None:
-        problems.append(f"pair {pid}: the adjustment {pair['adjustment']!r} is not one of the forms none, confirmed:, add-dependency, add-overlap or same-owner")
+        problems.append(
+            f"pair {pid}: the adjustment {pair['adjustment']!r} is not one of the forms none, confirmed:, add-dependency, add-overlap or same-owner"
+        )
     else:
         form, ks, _kind, _text = parsed
         for k in ks:
             if k not in known:
-                problems.append(f"pair {pid}: the adjustment names {k}, which is not a key of this run")
+                problems.append(
+                    f"pair {pid}: the adjustment names {k}, which is not a key of this run"
+                )
             elif k not in (a, b):
-                problems.append(f"pair {pid}: the adjustment names {k}, which is not one of the pair's two issues")
+                problems.append(
+                    f"pair {pid}: the adjustment names {k}, which is not one of the pair's two issues"
+                )
         if form == "add-dependency" and ks and ks[0] == ks[1]:
             problems.append(f"pair {pid}: an issue cannot need itself")
         if pair["type"] == "none" and form not in ("none", "confirmed"):
             problems.append(f"pair {pid}: type none cannot carry the adjustment {form}")
     for f in ("adjustment", "recommended-answer"):
         if GATE_DECIDES.search(pair[f]):
-            problems.append(f"pair {pid}: the {f} decides a gate (an owner hold, permission, spend or removal), which a link judgment never does")
+            problems.append(
+                f"pair {pid}: the {f} decides a gate (an owner hold, permission, spend or removal), which a link judgment never does"
+            )
     return problems
 
 
@@ -228,7 +295,11 @@ def check_slices(run: state.Run, cfg: dict) -> tuple[list[str], dict]:
     problems: list[str] = []
     slices = tables.read(run.p("plan", "links", "slices.tsv"))
     pair_rows = {r["pair_id"]: r for r in tables.read(run.p("plan", "pairs.tsv"))}
-    known = {r["key"] for r in tables.read(run.p("keys.tsv"))} | ({r["key"] for r in tables.read(run.p("known.tsv"))} if run.p("known.tsv").is_file() else set())
+    known = {r["key"] for r in tables.read(run.p("keys.tsv"))} | (
+        {r["key"] for r in tables.read(run.p("known.tsv"))}
+        if run.p("known.tsv").is_file()
+        else set()
+    )
     judged: dict = {}
     files: list[str] = []
     for s in slices:
@@ -242,7 +313,9 @@ def check_slices(run: state.Run, cfg: dict) -> tuple[list[str], dict]:
             problems.append(f"{rel}: the file is still a stub (a fill marker is left)")
             continue
         if original is None:
-            problems.append(f"{rel}: no recorded stub to compare with (no worker wave was started for it)")
+            problems.append(
+                f"{rel}: no recorded stub to compare with (no worker wave was started for it)"
+            )
             continue
         if not workers.matches_stub(original, text, flipped_ok=True):
             problems.append(f"{rel}: text outside the fill markers changed")
@@ -253,14 +326,23 @@ def check_slices(run: state.Run, cfg: dict) -> tuple[list[str], dict]:
             problems.append(f"{rel}: the ISSUE blocks are not the slice's issues")
         want = {pid for pid, r in pair_rows.items() if r["key_a"] in expected_keys}
         if set(pairs) != want:
-            problems.append(f"{rel}: the PAIR blocks ({', '.join(sorted(pairs))}) are not the slice's pairs ({', '.join(sorted(want))})")
+            problems.append(
+                f"{rel}: the PAIR blocks ({', '.join(sorted(pairs))}) are not the slice's pairs ({', '.join(sorted(want))})"
+            )
             continue
         for pid in sorted(pairs):
             row = pair_rows[pid]
-            ps = check_pair(f"{pid} in {rel}", pairs[pid], row["key_a"], row["key_b"], known)
+            ps = check_pair(
+                f"{pid} in {rel}", pairs[pid], row["key_a"], row["key_b"], known
+            )
             problems.extend(ps)
             if not ps:
-                judged[pid] = {"a": row["key_a"], "b": row["key_b"], **pairs[pid], "slice": s["slice"]}
+                judged[pid] = {
+                    "a": row["key_a"],
+                    "b": row["key_b"],
+                    **pairs[pid],
+                    "slice": s["slice"],
+                }
     return problems, {"pairs": judged, "files": files}
 
 
@@ -273,9 +355,20 @@ def plan_rows(run: state.Run, judged: dict) -> dict[str, list[dict]]:
         form = parse_adjustment(j["adjustment"])
         ev = f"links report {j['slice']} pair {pid}"
         if j["type"] != "none":
-            connected.append({"key_a": j["a"], "key_b": j["b"], "kind": j["type"], "evidence": ev})
+            connected.append(
+                {"key_a": j["a"], "key_b": j["b"], "kind": j["type"], "evidence": ev}
+            )
         if form and form[0] == "add-dependency":
-            deps.append({"from_key": form[1][0], "to_key": form[1][1], "kind": form[2], "scope": form[3] if form[2] == "partial" else "", "condition": "", "evidence": ev})
+            deps.append(
+                {
+                    "from_key": form[1][0],
+                    "to_key": form[1][1],
+                    "kind": form[2],
+                    "scope": form[3] if form[2] == "partial" else "",
+                    "condition": "",
+                    "evidence": ev,
+                }
+            )
         elif form and form[0] == "add-overlap":
             a, b = ordered(*form[1])
             overlaps.append({"key_a": a, "key_b": b, "kind": form[2], "evidence": ev})
@@ -289,10 +382,25 @@ def plan_rows(run: state.Run, judged: dict) -> dict[str, list[dict]]:
             if raw.strip() == "none":
                 continue
             for line in raw.split("\n"):
-                parts = [p.strip() for p in re.sub(r"^-\s*", "", line.strip()).split("|")]
+                parts = [
+                    p.strip() for p in re.sub(r"^-\s*", "", line.strip()).split("|")
+                ]
                 if len(parts) == 3 and all(parts):
-                    questions.append({"key": key, "question": snapshot.cell(parts[0]), "kind": parts[1], "answer": snapshot.cell(parts[2])})
-    return {"link-dependencies.tsv": deps, "overlaps.tsv": overlaps, "same-owner.tsv": same, "questions.tsv": questions, "connected.tsv": connected}
+                    questions.append(
+                        {
+                            "key": key,
+                            "question": snapshot.cell(parts[0]),
+                            "kind": parts[1],
+                            "answer": snapshot.cell(parts[2]),
+                        }
+                    )
+    return {
+        "link-dependencies.tsv": deps,
+        "overlaps.tsv": overlaps,
+        "same-owner.tsv": same,
+        "questions.tsv": questions,
+        "connected.tsv": connected,
+    }
 
 
 def apply_links(run: state.Run, judged: dict, dry_run: bool) -> list[str]:
@@ -312,13 +420,21 @@ def repeat_safe(run: state.Run) -> bool:
     """`ends_4` reruns `apply links --dry-run` and requires zero changed files; true when the run has no link slice."""
     if not run.p("plan", "links", "slices.tsv").is_file():
         return True
-    cfg = json.loads(run.p("config.lock.json").read_text(encoding="utf-8")) if run.p("config.lock.json").is_file() else {}
+    cfg = (
+        json.loads(run.p("config.lock.json").read_text(encoding="utf-8"))
+        if run.p("config.lock.json").is_file()
+        else {}
+    )
     problems, got = check_slices(run, cfg)
     return not problems and not apply_links(run, got["pairs"], dry_run=True)
 
 
 def theme_units(run: state.Run) -> list[tuple[str, list[str]]]:
-    parsed = themes.parse_themes(themes.split_sections(run.p("plan", "buckets.md").read_text(encoding="utf-8")).get("Themes", ""))
+    parsed = themes.parse_themes(
+        themes.split_sections(
+            run.p("plan", "buckets.md").read_text(encoding="utf-8")
+        ).get("Themes", "")
+    )
     return [(t["name"], t["rows"]) for t in parsed]
 
 

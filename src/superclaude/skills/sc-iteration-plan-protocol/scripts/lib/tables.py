@@ -4,6 +4,7 @@ Every run-folder TSV has a header row and a schema in data/tsv-schemas.json. A f
 that schema: the header must equal the schema's columns, every row must have exactly those columns, and a closed column
 accepts only its listed values. No other code opens a TSV.
 """
+
 from __future__ import annotations
 
 import json
@@ -52,7 +53,9 @@ def check_row(name: str, row: dict) -> dict:
         text = _cell(row[c], c)
         closed = sc["closed"].get(c)
         if closed is not None and text not in closed:
-            raise TablesError(f"{os.path.basename(name)}: column {c}: {text!r} is not one of {closed}")
+            raise TablesError(
+                f"{os.path.basename(name)}: column {c}: {text!r} is not one of {closed}"
+            )
         out[c] = text
     return out
 
@@ -67,12 +70,16 @@ def read(path: str | os.PathLike, name: str | None = None) -> list[dict]:
         raise TablesError(f"{p.name}: the file is empty (no header row)")
     header = lines[0].split("\t")
     if header != sc["columns"]:
-        raise TablesError(f"{p.name}: the header differs from the schema: {header} against {sc['columns']}")
+        raise TablesError(
+            f"{p.name}: the header differs from the schema: {header} against {sc['columns']}"
+        )
     rows = []
     for n, line in enumerate(lines[1:], 2):
         cells = line.split("\t")
         if len(cells) != len(sc["columns"]):
-            raise TablesError(f"{p.name} line {n}: {len(cells)} columns, expected {len(sc['columns'])}")
+            raise TablesError(
+                f"{p.name} line {n}: {len(cells)} columns, expected {len(sc['columns'])}"
+            )
         row = dict(zip(sc["columns"], cells))
         check_row(name or p.name, row)
         rows.append(row)
