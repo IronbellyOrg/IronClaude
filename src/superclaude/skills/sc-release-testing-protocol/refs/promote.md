@@ -1,0 +1,43 @@
+# Promotion: refusals, run reactions, dropping a candidate, flow-back
+
+Loaded in wave 1 of `SKILL.md`; `ROLES` is the three role values of Wave 0. To see which refusal applies to a commit, run `scripts/promote.sh check --commit <C> ROLES`: check changes no remote and no ref.
+
+## The six refusals of `check`
+
+In this order. Say the advice of the refusal line in plain words.
+
+| Token | Meaning |
+|---|---|
+| `no_staging` | the staging branch is not on `origin`: it is a prerequisite of this skill |
+| `not_on_development` | `X` is not a commit of the development branch of `origin` |
+| `already_on_staging` | `X` is already on the staging branch: there is nothing to promote |
+| `version_not_ready` | release prep is not ready on `X`: the line names the `/sc:release-prep` command to run |
+| `staging_differs` | putting `X` on staging would not give exactly the tree of `X` (staging holds changes development lacks): flow-back first |
+| `release_not_contained` | the release branch holds changes `X` lacks: merge it into development, then pick a newer commit |
+
+## Reactions of `run` and `merge`
+
+| On the line | Do |
+|---|---|
+| `REFUSE checks_not_green` | Stop; tell the owner the checks of the pull request are not green; run the same command again when they are |
+| `REFUSE pr_head_moved` | Stop; tell the owner a push moved a head; remove the cause the line names, then run the same command again |
+| `REFUSE tree_differs` | Do not release; the owner decides |
+
+The review of the frozen promotion pull request is row `R1` of `refs/run.md`: its findings go there, and fixes go as separate pull requests into the staging branch.
+
+## Dropping a candidate
+
+Only when the owner says so in chat; there is no flag. If fixes were merged into staging, do the flow-back below first. Four commands, in order:
+
+1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.
+2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.
+3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq '.[] | select(.state == "open") | .number'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.
+4. Close the parent: `gh issue close <P> --repo <R> --reason "not planned"`.
+
+The next `check` decides what can run. After `tree_differs` the promotion pull request is already merged and these commands do not undo it: stop and tell the owner; the way out is a revert pull request into staging, which a person decides. After a release merge that was decided not to be tagged, command 1 is a no-op and the flow-back is the merge-back `release` already made.
+
+## Flow-back and a fix's changelog line
+
+- Go: `release` merges staging into the release branch and its merge-back brings every staging fix into development.
+- No-go with merged fixes: `check` refuses `staging_differs` until a person has merged a pull request from staging into development. Development's rules need an approving review the skill's login cannot give, so the owner's bypass by hand is the working path.
+- A fix pull request adds its changelog line under the candidate's `[X.Y.Z]` section, never under `## [Unreleased]`: `release` stops on entries there, after the whole test cycle.
