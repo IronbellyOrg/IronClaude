@@ -57,7 +57,7 @@ Run the command, then look at its lines. Each row is a command to this session, 
 | `TEAM ok` | Use the `ASSIGN` lines as the table: write `none` as `-`, and give the `parent` line a login (ask the owner when its line says `none`) |
 | `TEAM missing` or `TEAM invalid` | Ask the owner to name a person for each group, or one person for all, and offer the `COLLAB` logins; write one line per row id of `templates/catalogue.md`, and a `parent <login>` line that names a person (the parent line is never `-`) |
 | `UNSET` or `orphan` | Stop: report every such line; rerun only after a person has fixed it |
-| `NEXT open_pr` | Run the `cd` line and the `/sc:pr-submit` line that follow it, then run (d) again |
+| `NEXT open_pr` | Run the `cd` line and the `/sc:pr-submit` line that follow it as one call, then go back to the repo root you started in (the script removes that checkout later, so never stay in it) and run (d) again |
 | `WAITING needs_approval` | Name the pull request to the owner (a person approves or merges it by hand), then run the same command again |
 | `PROMOTED` | Go to Wave 2 |
 | `ROWS` | When `orphan` or `unset` is not 0, stop as for `UNSET`; otherwise run the rows |

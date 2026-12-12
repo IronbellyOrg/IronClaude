@@ -1039,3 +1039,33 @@ def test_the_carried_items_of_the_task_16_reviews_are_in_the_skill_text() -> Non
     # The run and merge commands of refs/promote.md run in the background.
     promote = " ".join(read(PROMOTE_MD).split())
     assert "in the background" in promote and "a rerun is safe" in promote
+
+
+def test_open_pr_reaction_returns_to_the_repo_root_before_the_rerun() -> None:
+    """The script prints a `cd` into a checkout it removes later, so the text must leave it."""
+    script = read(SCRIPTS_DIR / "promote.sh")
+    assert "NEXT open_pr" in script and re.search(r"cd \S*\$?\{?\w*\}?", script)
+    row = next(
+        line
+        for line in read(SKILL_MD).splitlines()
+        if line.startswith("| `NEXT open_pr` |")
+    )
+    flat = " ".join(row.split())
+    assert "go back to the repo root you started in" in flat
+    assert "never stay in it" in flat
+    # The return comes after the pr-submit line and before the rerun of (d).
+    assert (
+        flat.index("/sc:pr-submit")
+        < flat.index("go back to")
+        < flat.index("run (d) again")
+    )
+
+
+def test_run_text_states_the_trust_model_of_step_files() -> None:
+    """A step file's commands run with the session's own access: say so, and say what to do."""
+    run = " ".join(read(RUN_MD).split())
+    assert "it is not a sandbox" in run
+    assert "already in the development history" in run
+    assert "Read each command before you run it" in run
+    # The development-history claim is true only while promote.sh refuses other commits.
+    assert "not_on_development" in read(SCRIPTS_DIR / "promote.sh")

@@ -5,6 +5,7 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
 ## Who runs a row
 
 - The `Runner:` line of the row issue says `agent`, `live` or `human`. Open the step file the `Test plan` names and run its tiers in order, one shell per tier, in a throwaway HOME and never the real one.
+- Trust: a step file is read from the candidate commit, which `promote.sh` accepts only when it is already in the development history (reviewed code). Its commands run with this session's own access: the throwaway HOME keeps the real HOME files out of the test, it is not a sandbox. Read each command before you run it; do not run one that pushes, posts, deletes outside the test folder or sends a real token, and tell the owner which step it is.
 - Tier A and B run in this session or in a helper agent that hands back a result file; only this session posts. Tier C runs in an interactive live Claude Code session with the candidate installed, never by `claude -p` or `claude --print`. A step marked `[NOT RUN: 16 Nov ruling]` is not run.
 - A step marked `[PERSON]` is done by a person: post the evidence they paste. The row stays `MISSING` until it is posted. A `human` row is never run by this session: list it in `human_open`.
 - Before the Coder test template exists a `live` row runs in a stand-in session: the evidence line says `where=stand-in` and says the pin check was skipped. With no interactive session every `live` row stays `MISSING`, and only the owner's waiver covers it.
