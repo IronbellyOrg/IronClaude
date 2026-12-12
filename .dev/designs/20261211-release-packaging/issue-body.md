@@ -1,6 +1,6 @@
 ## Feature Summary
 
-Add `/sc:release-prep [X.Y.Z] [--pr <n>]`, a thin command with a one-file skill (`sc-release-prep-protocol`) and one read-only script (`scripts/release_prep.py`), so the first phase of a release (choose the version, bump it, cut the changelog, write the notes, regenerate the retire data, open the prep pull request) is run in a fixed order with an early check, instead of by hand from a page. It stops at the owner's hand merge and prints `next: /sc:release-testing --commit <sha>`. The reader is asked to build it; the draft is not filed here.
+Add `/sc:release-prep [X.Y.Z] [--pr <n>]`, a thin command with a one-file skill (`sc-release-prep-protocol`) and one read-only script (`scripts/release_prep.py`), so the first phase of a release (choose the version, bump it, cut the changelog, write the notes, regenerate the retire data, open the prep pull request) is run in a fixed order with an early check, instead of by hand from a page. It stops at the owner's hand merge and prints `next: /sc:release-testing --commit <sha>`. The reader is asked to build it from the design linked below.
 
 ## Problem Statement
 
@@ -12,7 +12,7 @@ As the release owner, I want one command that prepares a release in a fixed orde
 
 ## Proposed Solution
 
-Design: `.dev/designs/20261211-release-packaging/design.md` (brainstorm: `.dev/brainstorms/20261211-release-packaging/`). In short: the command prints usage for bad arguments and activates the skill; the skill runs five waves (intake, state, edit, pull request, after the merge). The script has two read-only subcommands, `propose` (where is prep: it reads the PR, then the tree, then the tags, and prints one word) and `check` (eight named legs, run on the working tree before the commit and on the merge commit after it). Every call ends with one line: `RELEASE_PREP <WORD> ... next: <text>`. The release page keeps the prep steps it already has and the skill runs them in order; the skill owns the gates and the two lines the page lacks (stage the five paths, commit), which the release design's page edit copies to the page with one parity test. The skill is never-as-worker, makes no worktree, never merges or pushes, and opens the prep PR only through `/sc:pr-submit --monitor 3` (not frozen).
+Design (pushed on the branch `clayphi/release-packaging`, commit e53994de3): https://github.com/IronbellyOrg/IronClaude/tree/clayphi/release-packaging/.dev/designs/20261211-release-packaging (files `design.md`, `summary.md`, and the independent review in `review/`); brainstorm: https://github.com/IronbellyOrg/IronClaude/tree/clayphi/release-packaging/.dev/brainstorms/20261211-release-packaging. The owner accepted assumed answers 1 to 15 of the design on 11 Dec. In short: the command prints usage for bad arguments and activates the skill; the skill runs five waves (intake, state, edit, pull request, after the merge). The script has two read-only subcommands, `propose` (where is prep: it reads the PR, then the tree, then the tags, and prints one word) and `check` (eight named legs, run on the working tree before the commit and on the merge commit after it). Every call ends with one line: `RELEASE_PREP <WORD> ... next: <text>`. The release page keeps the prep steps it already has and the skill runs them in order; the skill owns the gates and the two lines the page lacks (stage the five paths, commit), which the release design's page edit copies to the page with one parity test. The skill is never-as-worker, makes no worktree, never merges or pushes, and opens the prep PR only through `/sc:pr-submit --monitor 3` (not frozen).
 
 ## Acceptance Criteria
 
@@ -42,10 +42,14 @@ Design: `.dev/designs/20261211-release-packaging/design.md` (brainstorm: `.dev/b
 
 ## Related Issues/PRs
 
-- #1267 (OPEN): `/sc:release-testing`; constrains this work (its `version_not_ready` refusal text names this command; its result block gains `next:`).
-- #1269 (OPEN): `/sc:release`; constrains this work (its page names this command, its `PREP` stop gains the notes leg; PR D lands before its page PR A).
-- #1268 (OPEN): the branch names file; context (the file is on the development branch; this script reads two roles from it).
-- #1270 (OPEN) and #1276 (OPEN): context only.
+States re-checked with `gh issue view` on 11 Dec 2026.
+
+- IronbellyOrg/IronClaude#1267 (OPEN): `/sc:release-testing`; constrains this work (its `version_not_ready` refusal text names this command; its result block gains `next:`).
+- IronbellyOrg/IronClaude#1268 (OPEN): the branch names file; context (the file is on the development branch; this script reads two roles from it).
+- IronbellyOrg/IronClaude#1269 (OPEN): `/sc:release`; constrains this work (its page names this command, its `PREP` stop gains the notes leg; PR D lands before its page PR A).
+- IronbellyOrg/IronClaude#1270 (OPEN): `/sc:post-release` update; context only (the tag handoff).
+- IronbellyOrg/IronClaude#1276 (OPEN): pr-submit `--frozen-head`; context only (the page PR A waits for it; this work does not).
+- IronbellyOrg/IronClaude#429 (OPEN): the original request for a release test gate; context only (it lives in #1267; prep adds an early check before that gate).
 - PR 657 (MERGED): the 6.1.0 prep PR, context only (the example of what a prep PR touches).
 
 ## Priority
