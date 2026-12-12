@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import errno
 import os
 import stat
 import time
@@ -189,6 +190,22 @@ def test_a_second_tick_lock_on_the_same_key_raises_tick_busy_at_once(tmp_path):
             with schedule.tick_lock("abc", tmp_path):
                 pass
         assert time.monotonic() - began < 0.5  # it never waits
+
+
+def test_a_flock_error_that_is_not_contention_is_not_tick_busy(tmp_path, monkeypatch):
+    import fcntl
+
+    def refuse(fd, operation):
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    monkeypatch.setattr(fcntl, "flock", refuse)
+
+    with pytest.raises(OSError) as raised:
+        with schedule.tick_lock("abc", tmp_path):
+            pass
+
+    assert not isinstance(raised.value, schedule.TickBusy)
+    assert raised.value.errno == errno.ENOLCK
 
 
 def test_the_lock_is_free_again_after_the_first_holder_leaves(tmp_path):

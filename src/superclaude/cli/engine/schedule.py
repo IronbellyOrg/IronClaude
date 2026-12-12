@@ -45,7 +45,8 @@ def tick_lock(key: str, state_home: str | os.PathLike | None = None) -> Iterator
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
+        except BlockingIOError:
+            # a held lock only: any other OSError is a controller failure, not an overlap
             raise TickBusy(f"tick lock {path} is held") from None
         yield fd
     finally:

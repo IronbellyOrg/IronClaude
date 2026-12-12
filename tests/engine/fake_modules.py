@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -34,6 +35,7 @@ BEHAVIORS = (
     "slow_raise",
     "raw_reason",
     "where",
+    "spawns",
 )
 HANG_S = 600.0
 
@@ -47,6 +49,11 @@ class Fake:
         b = self.behavior
         if b == "hang":
             time.sleep(HANG_S)
+        elif b == "spawns":
+            # a module's own child (Orca, Git), which a bare os._exit leaves running
+            child = subprocess.Popen(["sleep", str(HANG_S)])
+            (Path(ctx.state_dir) / "child_pid").write_text(str(child.pid))
+            child.wait()
         elif b == "sleepy":
             time.sleep(1.5)
         elif b == "prints":

@@ -139,6 +139,22 @@ def test_a_held_lock_gives_skipped_overlap_and_reads_nothing(where, fake):
     assert not state.module_state_path(key, "fake", where.xdg).exists()
 
 
+def test_a_flock_error_that_is_not_contention_exits_1(where, fake, monkeypatch):
+    import errno
+    import fcntl
+
+    def refuse(fd, operation):
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    monkeypatch.setattr(fcntl, "flock", refuse)
+
+    result = tick(where)
+
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert result.stderr == "[engine tick] OSError\n"
+
+
 def test_a_tick_leaves_the_run_ledger_bytes_unchanged(where, fake):
     assert json.loads(tick(where).stdout)["status"] == "ran"
 

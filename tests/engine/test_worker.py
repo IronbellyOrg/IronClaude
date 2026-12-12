@@ -344,6 +344,30 @@ def test_the_worker_ends_itself_at_its_own_deadline(where):
     assert read(where).status == "running"  # it wrote nothing at the end
 
 
+def test_the_worker_deadline_also_ends_a_module_s_child_process(where):
+    # The controller starts the worker as the leader of its own group; with no controller left to end
+    # that group, the worker's own deadline must, or the child outlives the tick lock the worker held.
+    argv = [sys.executable, "-m", worker.WORKER_ENTRY, "--root", str(where.root)]
+    argv += ["--deadline-s", "1.5", "--state-home", str(where.home)]
+    argv += ["--spec", "fake_modules:S_spawns", "--due", "fake:0"]
+    proc = subprocess.Popen(argv, env=ENV, start_new_session=True)
+    child = None
+    try:
+        child = int(wait_for(where.path.parent / "child_pid"))
+        assert alive(child)
+        code = proc.wait(timeout=15)
+        stop = time.monotonic() + 5.0
+        while alive(child) and time.monotonic() < stop:
+            time.sleep(0.02)
+        assert not alive(child)
+        assert code == -signal.SIGKILL  # a leader ends with its group
+    finally:
+        if child is not None and alive(child):
+            os.kill(child, signal.SIGKILL)
+        if proc.poll() is None:
+            proc.kill()
+
+
 def test_a_killed_controller_leaves_a_worker_that_holds_the_lock_and_ends_in_the_grace(
     where,
 ):

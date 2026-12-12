@@ -9,8 +9,9 @@ nothing.
 
 The worker (``main``, run as ``python -m superclaude.cli.engine.worker``) runs every due module in
 process through gather, ingest, process and output. It writes ``state.json`` with status ``running``
-before module work and the final status after output, enforces its own monotonic deadline so a
-killed controller cannot leave it unbounded, and forwards no module stdout. A kill writes nothing:
+before module work and the final status after output, enforces its own monotonic deadline (it ends
+its process group, so a killed controller cannot leave it or a module's child unbounded), and
+forwards no module stdout. A kill writes nothing:
 ``running`` stays and the next tick records ``interrupted``. Nothing here starts a tick by itself.
 """
 
@@ -147,6 +148,21 @@ def run_attempt(
     return final
 
 
+def _expire() -> None:
+    """The worker's own deadline: end the whole group, then this process.
+
+    ``os._exit`` ends only this process, so a module's child (Orca, Git) would outlive it and the tick
+    lock, which only the worker holds, would free while that child runs. The group is signalled only
+    when this worker leads its own group (the controller starts it with ``start_new_session``), so a
+    worker run from a test or a shell never signals its caller's group. A leader dies with the group
+    (exit -9, and nobody reads it); any other worker exits 124.
+    """
+    if os.getpgrp() == os.getpid():
+        with contextlib.suppress(OSError):
+            os.killpg(os.getpgrp(), signal.SIGKILL)
+    os._exit(124)
+
+
 def main(argv: list[str] | None = None) -> int:
     """The worker entry: run every due module named on the command line."""
     parser = argparse.ArgumentParser(prog=WORKER_ENTRY)
@@ -158,8 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     cap = time.monotonic() + args.deadline_s
-    # Its own deadline: a killed controller cannot leave this process unbounded.
-    watchdog = threading.Timer(args.deadline_s, os._exit, args=(124,))
+    # Its own deadline: a killed controller cannot leave this process or its children unbounded.
+    watchdog = threading.Timer(args.deadline_s, _expire)
     watchdog.daemon = True
     watchdog.start()
 
