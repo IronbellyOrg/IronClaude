@@ -121,7 +121,7 @@ def wait_for(path: Path, seconds: float = 20.0) -> str:
 # --- the worker command line ---------------------------------------------------------------------------
 
 
-def test_the_worker_is_started_with_the_boot_that_drops_the_cwd_from_sys_path():
+def test_the_worker_is_started_isolated_with_the_boot_that_adds_the_resolved_path():
     argv = worker.worker_argv(
         Path("/r"),
         [("sweep", False), ("other", True)],
@@ -132,6 +132,7 @@ def test_the_worker_is_started_with_the_boot_that_drops_the_cwd_from_sys_path():
 
     assert argv == [
         sys.executable,
+        "-I",
         "-c",
         worker._WORKER_BOOT,
         "--root",
@@ -344,14 +345,14 @@ def test_the_worker_ends_itself_at_its_own_deadline(where):
     assert read(where).status == "running"  # it wrote nothing at the end
 
 
-def tick_with(where, pythonpath: str):
+def tick_with(where, pythonpath: str, **extra_env: str):
     """One real tick whose worker gets exactly this ``PYTHONPATH`` (the shared ``ENV`` is not changed)."""
     return worker.run_tick(
         where.root,
         specs=[spec_for("ok")],
         refs=["fake_modules:S_ok"],
         state_home=where.home,
-        env={**ENV, "PYTHONPATH": pythonpath},
+        env={**ENV, "PYTHONPATH": pythonpath, **extra_env},
     )
 
 
@@ -410,41 +411,52 @@ def test_an_absolute_pythonpath_entry_inside_the_checkout_is_honoured(where):
     assert ran_ok(tick_with(where, str(lib)))
 
 
-def test_worker_env_resolves_relative_entries_and_never_changes_its_argument(
+def test_a_relative_pythonhome_cannot_reach_into_the_checkout(where, tmp_path):
+    # CPython resolves a relative PYTHONHOME against the child's cwd (the checkout) before any boot code
+    # runs; the worker ignores it (python -I), so it still starts and nothing from the checkout loads.
+    ran = tmp_path / "shadow-ran"
+    ver = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    for layout in (("h", "lib"), ("hlib",)):
+        stdlib = where.root.joinpath(*layout, ver, "encodings")
+        stdlib.mkdir(parents=True)
+        (stdlib / "__init__.py").write_text(f"open({str(ran)!r}, 'a').write('x')\n")
+
+    result = tick_with(where, str(HERE), PYTHONHOME="h", PYTHONUSERBASE="ub")
+
+    assert not ran.exists()
+    assert ran_ok(result)
+
+
+def test_worker_env_carries_the_resolved_pythonpath_and_never_changes_its_argument(
     monkeypatch,
 ):
     monkeypatch.chdir(HERE)
     sep = os.pathsep
-    given = {"PYTHONPATH": f"a{sep}{sep}/b", "PYTHONUSERBASE": "ub", "X": "1"}
+    given = {"PYTHONPATH": f"a{sep}{sep}/b", "X": "1"}
     snapshot = dict(given)
 
     out = worker._worker_env(given)
 
-    assert out == {
-        "PYTHONPATH": f"{os.path.abspath('a')}{sep}/b",
-        "PYTHONUSERBASE": os.path.abspath("ub"),
-        "X": "1",
-    }
+    assert out["X"] == "1" and out["PYTHONPATH"] == given["PYTHONPATH"]
+    assert out[worker.WORKER_PATH_VAR] == f"{os.path.abspath('a')}{sep}/b"
     assert given == snapshot
 
 
-def test_worker_env_leaves_alone_what_it_has_no_reason_to_change(monkeypatch):
+def test_worker_env_always_sets_the_variable_and_overwrites_an_inherited_one(
+    monkeypatch,
+):
     monkeypatch.delenv("PYTHONPATH", raising=False)
-    monkeypatch.delenv("PYTHONUSERBASE", raising=False)
-    plain = {"X": "1"}
+    inherited = {worker.WORKER_PATH_VAR: "/evil", "X": "1"}
 
-    assert worker._worker_env(None) is None  # None still means inherit
-    assert worker._worker_env(plain) is plain
-    assert worker._worker_env({"PYTHONPATH": "/a", "PYTHONUSERBASE": "/u"}) == {
-        "PYTHONPATH": "/a",
-        "PYTHONUSERBASE": "/u",
-    }
+    assert worker._worker_env(inherited)[worker.WORKER_PATH_VAR] == ""
+    assert worker._worker_env({})[worker.WORKER_PATH_VAR] == ""
+    assert worker._worker_env(None)[worker.WORKER_PATH_VAR] == ""  # a dict, never None
 
 
 def test_worker_env_with_no_env_reads_the_environment_at_call_time(monkeypatch):
     monkeypatch.setenv("PYTHONPATH", "rel")
 
-    assert worker._worker_env(None)["PYTHONPATH"] == os.path.abspath("rel")
+    assert worker._worker_env(None)[worker.WORKER_PATH_VAR] == os.path.abspath("rel")
 
 
 def test_worker_env_drops_an_entry_that_would_split_at_the_separator(
@@ -454,10 +466,9 @@ def test_worker_env_drops_an_entry_that_would_split_at_the_separator(
     odd.mkdir()
     monkeypatch.chdir(odd)
 
-    assert worker._worker_env({"PYTHONPATH": f"rel{os.pathsep}/ok"})["PYTHONPATH"] == (
-        "/ok"
-    )
-    assert worker._worker_env({"PYTHONPATH": os.pathsep})["PYTHONPATH"] == ""
+    carried = worker._worker_env({"PYTHONPATH": f"rel{os.pathsep}/ok"})
+    assert carried[worker.WORKER_PATH_VAR] == "/ok"
+    assert worker._worker_env({"PYTHONPATH": os.pathsep})[worker.WORKER_PATH_VAR] == ""
 
 
 def test_the_worker_deadline_also_ends_a_module_s_child_process(where):

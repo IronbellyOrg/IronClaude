@@ -7,7 +7,8 @@ worker as a child in its own process group with the lock descriptor passed throu
 until the group is gone. A tick that finds the lock held returns ``skipped_overlap`` and reads
 nothing.
 
-The worker (``main``, started by a small ``python -c`` boot that first drops the cwd from ``sys.path``) runs every due module in
+The worker (``main``, started as ``python -I -c <boot>`` so nothing in the scanned checkout can reach its
+imports) runs every due module in
 process through gather, ingest, process and output. It writes ``state.json`` with status ``running``
 before module work and the final status after output, enforces its own monotonic deadline (it ends
 its process group, so a killed controller cannot leave it or a module's child unbounded), and
@@ -55,12 +56,14 @@ KILL_GRACE_S = (
 )
 WORKER_ENTRY = "superclaude.cli.engine.worker"
 _TOKEN_OK = "abcdefghijklmnopqrstuvwxyz0123456789_"
-# The worker runs with cwd = the scanned checkout. ``python -m`` (or an empty PYTHONPATH element) would put
-# that checkout first on sys.path, so a ``superclaude/`` or ``signal.py`` in it would run as the developer
-# before any engine code loads. The boot drops every entry that is the cwd, then imports ``main``.
+WORKER_PATH_VAR = "SUPERCLAUDE_ENGINE_PATH"
+# The worker runs with cwd = the scanned checkout, so it starts as ``python -I -c <boot>``: -I ignores every
+# PYTHON* variable (PYTHONPATH, PYTHONHOME, PYTHONUSERBASE ...), the user site and the cwd, any of which
+# would otherwise resolve inside the checkout before engine code loads. The caller's PYTHONPATH, resolved
+# by ``_worker_env``, comes back through WORKER_PATH_VAR; the boot adds its absolute entries and runs ``main``.
 _WORKER_BOOT = (
-    "import os, sys; c = os.path.realpath(os.getcwd()); "
-    "sys.path[:] = [p for p in sys.path if os.path.realpath(p) != c]; "
+    "import os, sys; "
+    f"sys.path[:0] = [p for p in os.environ.get({WORKER_PATH_VAR!r}, '').split(os.pathsep) if os.path.isabs(p)]; "
     "from superclaude.cli.engine.worker import main; sys.exit(main())"
 )
 
@@ -260,8 +263,8 @@ def worker_argv(
     state_home: str | os.PathLike | None = None,
     refs: list[str] | None = None,
 ) -> list[str]:
-    """The command line of the worker: ``python -c <boot> ...``; ``_WORKER_BOOT`` runs ``main``."""
-    argv = [sys.executable, "-c", _WORKER_BOOT, "--root", str(root)]
+    """The command line of the worker: ``python -I -c <boot> ...``; ``_WORKER_BOOT`` runs ``main``."""
+    argv = [sys.executable, "-I", "-c", _WORKER_BOOT, "--root", str(root)]
     argv += ["--deadline-s", str(deadline_s)]
     if state_home is not None:
         argv += ["--state-home", str(state_home)]
@@ -320,24 +323,21 @@ def plan_tick(
     return due
 
 
-def _worker_env(env: dict[str, str] | None) -> dict[str, str] | None:
-    """``env`` with the cwd-relative Python start-up variables resolved here, in the controller.
+def _worker_env(env: dict[str, str] | None) -> dict[str, str]:
+    """A copy of ``env`` (or of ``os.environ`` for ``None``) that carries the caller's ``PYTHONPATH`` to the worker.
 
-    The worker starts with the scanned checkout as its cwd. CPython resolves ``PYTHONPATH`` elements
-    and ``PYTHONUSERBASE`` against that cwd before any boot code runs, so an empty or relative one would
-    point into the checkout. They are resolved against the controller's cwd instead. Empty elements are
-    dropped; a resolved entry that holds the path separator is dropped (it would split in two). A
-    caller's dict is never changed, and ``None`` (inherit) stays ``None`` when there is nothing to fix.
+    The worker runs under ``python -I``, which ignores ``PYTHONPATH``; its boot reads ``WORKER_PATH_VAR``
+    instead. The entries are resolved here, against the controller's cwd and never the scanned checkout
+    (the worker's cwd): empty elements are dropped, and a resolved entry that holds the path separator is
+    dropped (it would split in two). ``WORKER_PATH_VAR`` is always set, to an empty string when there is
+    nothing to carry, so a value inherited from the caller's shell is never trusted. The argument is
+    never changed.
     """
-    src = os.environ if env is None else env
-    if not (src.get("PYTHONPATH") or src.get("PYTHONUSERBASE")):
-        return env
-    out = dict(src)
-    if out.get("PYTHONPATH"):
-        parts = (os.path.abspath(p) for p in out["PYTHONPATH"].split(os.pathsep) if p)
-        out["PYTHONPATH"] = os.pathsep.join(p for p in parts if os.pathsep not in p)
-    if out.get("PYTHONUSERBASE"):
-        out["PYTHONUSERBASE"] = os.path.abspath(out["PYTHONUSERBASE"])
+    out = dict(os.environ if env is None else env)
+    parts = (
+        os.path.abspath(p) for p in out.get("PYTHONPATH", "").split(os.pathsep) if p
+    )
+    out[WORKER_PATH_VAR] = os.pathsep.join(p for p in parts if os.pathsep not in p)
     return out
 
 
