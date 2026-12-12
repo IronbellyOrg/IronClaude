@@ -524,21 +524,28 @@ newest_record() {
         | sort_by(.created_at) | last // empty' <<<"$COMMENTS" 2>/dev/null)
 }
 
-# check_pass_cap: three other heads with a PASS or FAIL result already: this one would be a fourth.
-# The row issues are read one after the other and the reading stops once three other heads are found.
+# check_pass_cap: three other heads with a valid PASS or FAIL result already: this one would be a
+# fourth. A result counts as build counts it: the comment is a valid result (parse_result, with
+# the findings rules of check_form) of the row that the marker of its own issue names, and a SKIP
+# is no result. The row issues are read one after the other and the reading stops once three
+# other heads are found.
 check_pass_cap() {
-    local num found heads="" other=0
-    for num in $(jq -r '.[].number' <<<"$SUBS"); do
+    local num id found heads="" other=0
+    while IFS=$'\t' read -r num id; do
         read_comments "$num"
-        found=$(jq -r '
-            [ .[] | (.body | split("\n") | .[0] // "" | rtrimstr("\r"))
-              | select(test("^RESULT [A-Z][0-9A-Za-z]* [0-9a-f]{40} (PASS|FAIL)$"))
-              | split(" ")[2] ] | unique | .[]' <<<"$COMMENTS" 2>/dev/null) ||
+        found=$(jq -r --arg id "$id" "$JQ_DEFS"'
+            [ .[] | parse_result($id) | select(.verdict != "SKIP") | .sha ] | unique | .[]' \
+            <<<"$COMMENTS" 2>/dev/null) ||
             refuse gh_failed "the comments of #$num are not JSON"
         heads+=$found$'\n'
         other=$(printf '%s' "$heads" | grep -E '^[0-9a-f]{40}$' | grep -vx "$RES_SHA" | sort -u | wc -l | tr -d ' ')
         [ "$other" -lt 3 ] || break
-    done
+    done < <(jq -r --arg p "$P" '
+        .[] | . as $s
+        | ([ ($s.body | split("\n") | map(rtrimstr("\r")))[]
+             | capture("^<!-- sc:release-testing row=(?<id>[A-Z][0-9A-Za-z]*) parent=(?<pp>[0-9]+) -->$")?
+             | select(.pp == $p) ] | .[0]) as $m
+        | select($m != null) | [$s.number, $m.id] | @tsv' <<<"$SUBS")
     if [ "$other" -ge 3 ]; then
         refuse pass_cap "$other other staging heads already hold results: the cap is 3 passes (2 fix cycles), so a result on a fourth head is refused; the owner decides (drop the candidate or waive); nothing was posted."
     fi

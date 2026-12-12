@@ -528,7 +528,10 @@ def test_a_failed_head_read_is_gh_failed(repo: ScratchRepo) -> None:
 
 
 def passes(*shas: str, verdict: str = "PASS", row: str = "G03") -> list[dict]:
-    return [comment(f"RESULT {row} {sha} {verdict}") for sha in shas]
+    """Valid results: a FAIL carries the Blocking finding that makes it valid."""
+    blocking = "\nFINDING Blocking Missing Step 1: a surface is absent"
+    tail = blocking if verdict == "FAIL" else ""
+    return [comment(f"RESULT {row} {sha} {verdict}{tail}") for sha in shas]
 
 
 def test_a_fourth_head_is_refused(repo: ScratchRepo) -> None:
@@ -597,6 +600,39 @@ def test_other_comments_are_not_results(repo: ScratchRepo) -> None:
     arm(repo, head=H4, comments={ROW_N: noise + passes(H1, H2)})
     res = run_result(repo, result_text("G03", H4, "PASS"), commit=H4)
     assert res.code == 0, (res.stdout, res.stderr)
+
+
+def test_invalid_results_do_not_use_up_the_pass_cap(repo: ScratchRepo) -> None:
+    """build rejects these comments, so they must not count toward the cap (issue 1267 review)."""
+    invalid = [
+        # a FAIL without a Blocking finding, a PASS with one, a FAIL with a malformed finding
+        comment(f"RESULT G03 {H1} FAIL"),
+        comment(f"RESULT G03 {H2} PASS\nFINDING Blocking Missing Step 1: gone"),
+        comment(f"RESULT G03 {H3} FAIL\nFINDING Blocking nonsense"),
+    ]
+    arm(repo, head=H4, comments={ROW_N: invalid})
+    res = run_result(repo, result_text("G03", H4, "PASS"), commit=H4)
+    assert res.code == 0, (res.stdout, res.stderr)
+
+
+def test_a_result_of_another_row_on_this_rows_issue_does_not_count(
+    repo: ScratchRepo,
+) -> None:
+    """build reads the results of an issue only for the row its marker names."""
+    wrong_row = passes(H1, H2, H3, row="A4")
+    arm(repo, head=H4, comments={ROW_N: wrong_row})
+    res = run_result(repo, result_text("G03", H4, "PASS"), commit=H4)
+    assert res.code == 0, (res.stdout, res.stderr)
+
+
+def test_valid_results_still_fill_the_cap_beside_invalid_ones(
+    repo: ScratchRepo,
+) -> None:
+    mixed = passes(H1, H2, H3) + [comment(f"RESULT G03 {'e' * 40} FAIL")]
+    arm(repo, head=H4, comments={ROW_N: mixed})
+    refused(
+        run_result(repo, result_text("G03", H4, "PASS"), commit=H4), "pass_cap", repo
+    )
 
 
 def test_the_cap_applies_to_a_fail_and_a_skip_on_a_fourth_head_too(
