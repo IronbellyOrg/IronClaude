@@ -5,8 +5,9 @@
 #                                 --release <role value> [--team <file>]
 #           file-tests.sh open [--commit <X>] [--assignees <file>] --development <role value>
 #                              --staging <role value> --release <role value>
-#           (a later subcommand, one cmd_<name> function each: rows)
-# Roles   : the three role arguments have no default and no file path; a missing one is a
+#           file-tests.sh rows --parent <P> --commit <X> --development <role value>
+#                              --staging <role value> --release <role value>
+# Roles  : the three role arguments have no default and no file path; a missing one is a
 #           usage error. The values come from the caller (SKILL.md Wave 0 reads the identity
 #           file); this script never reads it and types no branch name. The remote is the
 #           typed word origin; <R> (owner/repo) is read from the URL of origin.
@@ -73,6 +74,52 @@
 #   'gh issue view'. Values reach the issue body through bash, never through a sed or awk
 #   program.
 #
+# ROWS (D4.3, D4.4, D4.5, D4.6): one sub-issue of the candidate parent for every row of the
+#   catalogue. The parent is found as in open (an open candidate parent of the running login),
+#   and its X must start with --commit (else REFUSE candidate_open P=<P> X=<X>). Before anything
+#   is created it is refused when the parent has no assignee block (no_assignees; also a row
+#   with no line in the block, a human row excepted), when a step file cannot be read at X
+#   (no_steps), when the catalogue is malformed (bad_catalogue) or expands to more than 49 rows
+#   (too_many_rows), when the parent is not an open candidate parent of the login (no_parent),
+#   and when the issue type Test, the label enhancement or the helper is missing.
+#   Expansion: a group row Gnn becomes Gnn (the Tier A and B entries of its step file, run by an
+#   agent) and, when the step file at X has a '#### ' entry under '### Tier C', GnnC (the Tier C
+#   entries, run in a live session, Complexity Complex). Every other row is taken as it is, with
+#   the entry '#### row: <id>' of its step file. A row is human by the rule of propose
+#   (human_rows): it is left unassigned unless the block names a person, its Runner line is
+#   human, its title carries '(human)' and its Complexity is Complex.
+#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),
+#   only those written by the running login, are searched for the line
+#   '<!-- sc:release-testing row=<id> parent=<P> -->'; found: 'EXISTS <id> #<n>'; else
+#       gh issue create --repo <R> --type Test --label enhancement --parent <P>
+#           --title "[TEST <id>] <check> (candidate #<P>)" --body-file <templates/test-body.md filled>
+#   and 'FILED <id> #<n>'. After the last create the list is read once more: a created row that
+#   is not listed prints 'orphan <id> #<n>: ...' (a person attaches it BEFORE a rerun, or the
+#   rerun files a duplicate; there is no repair). Then a second pass over every row (found or
+#   created): the settings helper once (--no-label, --assignee <login> or --no-assign,
+#   --priority urgent for a safety row else high, --complexity, --status backlog, --iteration
+#   current), the read-backs of open (type Test, label, no trigger label, body), and
+#   'SET <id> #<n> ok' or one 'UNSET <id> #<n> <item>: <reason>' per failed item. A failed set
+#   never stops the pass.
+#   The slot {{PROMOTION_PR}} of the row body: the number of the newest pull request of the
+#   running login that was merged into the staging role with the head promote-<sha7> (one
+#   'gh pr list --repo <R> --state merged --head promote-<sha7> --base <staging> --json
+#   number,author'); none: the words 'none found' and one WARN line.
+# Output  : rows prints, one stdout line each, in this order:
+#   WARN promotion_pr: ...                    only when no promotion pull request was found
+#   EXISTS <id> #<n> | FILED <id> #<n>        one per row, in catalogue order (Gnn before GnnC)
+#   orphan <id> #<n>: ...                     zero or more
+#   SET <id> #<n> ok | UNSET <id> #<n> <item>: <reason>   one SET or one or more UNSET per row
+#   ROWS filed=<a> exists=<b> orphan=<c> unset=<d>        always the last line (unset counts
+#                                             UNSET lines); exit 0 only when c and d are 0
+#   REFUSE <token>: <what to do>              exit 1 (a create that fails stops the run, with
+#                                             no ROWS line: a rerun finds the rows by marker)
+#   usage text on stderr only                 exit 2
+# Contract: rows writes only through 'gh issue create' (one per new row) and the helper. Its
+#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',
+#   'gh label list', 'gh pr list', 'gh api repos/<R>/issues/<P>/sub_issues --paginate',
+#   'gh issue view'; its git calls are 'git remote get-url origin' and 'git show <X>:<file>'.
+#
 # THE ASSIGNEE BLOCK (D4.6): the one text form that open (Task 11) writes into the parent
 # body and that rows (Task 12) and propose read back. It is the only copy of that form;
 # render_assignee_block and read_assignee_block below are its writer and its reader.
@@ -125,6 +172,9 @@ P=""        # the number of the candidate parent issue
 TEMPLATE=""     # the text of templates/parent-body.md
 ASSIGN_BLOCK="" # the assignee block rendered from --assignees
 ASSIGN_TABLE="" # the lines '<row> <login|->' of that block
+PARENT_ARG=""   # the --parent value of rows
+UNSET_WHO="parent" # what an UNSET line names: parent, or '<id> #<n>' for a row
+ISSUE_N=""      # the number read from the URL printed by gh issue create
 
 PARENT_TYPE='Task'
 PARENT_LABEL='enhancement'
@@ -144,7 +194,8 @@ usage_error() {
     printf 'file-tests.sh: %s\n' "$1" >&2
     printf '%s\n' \
         'usage: file-tests.sh propose --commit <X> --development <role value> --staging <role value> --release <role value> [--team <file>]' \
-        '       file-tests.sh open [--commit <X>] [--assignees <file>] --development <role value> --staging <role value> --release <role value>' >&2
+        '       file-tests.sh open [--commit <X>] [--assignees <file>] --development <role value> --staging <role value> --release <role value>' \
+        '       file-tests.sh rows --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>' >&2
     exit 2
 }
 
@@ -159,7 +210,7 @@ parse_flags() {
     shift
     while [ $# -gt 0 ]; do
         case "$1" in
-            --development | --staging | --release | --commit | --team | --assignees) ;;
+            --development | --staging | --release | --commit | --team | --assignees | --parent) ;;
             *) usage_error "unknown argument: $1" ;;
         esac
         name=${1#--}
@@ -182,6 +233,9 @@ parse_flags() {
                 [[ "$value" != -* ]] || usage_error "--$name needs a file path"
                 [[ "$value" != *[[:cntrl:]]* ]] || usage_error "--$name holds a control character"
                 ;;
+            parent)
+                [[ "$value" =~ ^[0-9]+$ ]] || usage_error "--parent needs an issue number"
+                ;;
         esac
         case "$name" in
             development) DEV=$value ;;
@@ -190,6 +244,7 @@ parse_flags() {
             commit) COMMIT=$value ;;
             team) TEAM_ARG=$value ;;
             assignees) ASSIGNEES_ARG=$value ;;
+            parent) PARENT_ARG=$value ;;
         esac
         shift 2
     done
@@ -359,14 +414,15 @@ validate_team() {
 }
 
 # catalogue_rows: the rows of templates/catalogue.md as a JSON array of
-# {id, name, covers, steps, paths}. The catalogue sits next to this script's folder.
+# {id, name, covers, steps, paths, safety, complexity}. The catalogue sits next to this
+# script's folder.
 catalogue_rows() {
     local cat="$SELF_DIR/../templates/catalogue.md"
     [ -f "$cat" ] || refuse gh_failed "cannot find the catalogue next to the scripts folder ($cat)"
     jq -R -n '
         [ inputs | select(test("^\\| [A-Z][0-9A-Za-z]* \\|"))
           | split("|")[1:-1] | map(sub("^ +"; "") | sub(" +$"; ""))
-          | {id: .[0], name: .[1], covers: .[2], steps: .[3], paths: .[4]} ]' <"$cat"
+          | {id: .[0], name: .[1], covers: .[2], steps: .[3], paths: .[4], safety: .[5], complexity: .[6]} ]' <"$cat"
 }
 
 # human_rows <rows json>: a JSON array of the ids of the human rows. Rule used at this stage
@@ -515,9 +571,10 @@ clip() {
     printf '%s' "$1" | tr -d '\000-\037\177' | cut -c1-200
 }
 
-# unset_line <item>: <reason>: one UNSET line of the parent (the text is one argument).
+# unset_line <item>: <reason>: one UNSET line of the issue named by UNSET_WHO (the parent, or
+# '<id> #<n>' of a row); the text is one argument.
 unset_line() {
-    printf 'UNSET parent %s\n' "$1"
+    printf 'UNSET %s %s\n' "$UNSET_WHO" "$1"
     UNSETS=$((UNSETS + 1))
 }
 
@@ -561,13 +618,16 @@ parent_login() {
     printf '%s\n' "$found"
 }
 
-# settings_pass <issue> <login>: the one helper call of D4.5 for the parent, then its lines
-# are read (its exit code is not): each 'not set:' line is an UNSET, and so is a last line
-# other than 'prepare: complete' when no 'not set:' line already says what failed.
+# settings_pass <issue> <login|-> <priority> <complexity>: the one helper call of D4.5 for one
+# issue ('-' as the login is --no-assign), then its lines are read (its exit code is not):
+# each 'not set:' line is an UNSET, and so is a last line other than 'prepare: complete' when
+# no 'not set:' line already says what failed.
 settings_pass() {
-    local n=$1 login=$2 out rc line last="" found=0 err why
+    local n=$1 login=$2 priority=$3 complexity=$4 out rc line last="" found=0 err why
+    local -a who=(--assignee "$login")
+    [ "$login" != "-" ] || who=(--no-assign)
     out=$(uv run --no-project python "$PREPARE" --repo "$R" --issue "$n" --no-label \
-        --assignee "$login" --priority high --complexity complex --status backlog \
+        "${who[@]}" --priority "$priority" --complexity "$complexity" --status backlog \
         --iteration current --membership-reads 3 --out "$WORK/prepare-$n.json" \
         </dev/null 2>"$WORK/prepare.err")
     rc=$?
@@ -592,10 +652,12 @@ settings_pass() {
     fi
 }
 
-# readback_parent <issue> <X>: the type, the label, the absence of the trigger label and the
-# body of the issue, read with one gh issue view. Each failure is an UNSET line.
-readback_parent() {
-    local n=$1 x=$2 view type labels body item
+# readback_issue <issue> <type> <template> <marker line> <marker name>: the type, the label,
+# the absence of the trigger label and the body of the issue, read with one gh issue view.
+# The body must hold the headings of the template (a file name under templates/), the marker
+# line and the closing marker. Each failure is an UNSET line.
+readback_issue() {
+    local n=$1 want_type=$2 tpl=$3 marker=$4 what=$5 view type labels body item
     if ! view=$(gh issue view "$n" --repo "$R" --json issueType,labels,body </dev/null 2>"$WORK/view.err") ||
         ! jq -e 'type == "object"' <<<"$view" >/dev/null 2>&1; then
         for item in type label body; do
@@ -604,8 +666,8 @@ readback_parent() {
         return 0
     fi
     type=$(jq -r '(.issueType.name // "") | if type == "string" then . else "" end' <<<"$view" 2>/dev/null)
-    [ "$type" = "$PARENT_TYPE" ] ||
-        unset_line "type: the issue does not have the type $PARENT_TYPE (not applied at create)"
+    [ "$type" = "$want_type" ] ||
+        unset_line "type: the issue does not have the type $want_type (not applied at create)"
     labels=$(jq -r '[.labels[]? | .name? | select(type == "string")] | .[]' <<<"$view" 2>/dev/null)
     if ! grep -qxF -e "$PARENT_LABEL" <<<"$labels"; then
         unset_line "label: the label $PARENT_LABEL is not on the issue"
@@ -614,18 +676,24 @@ readback_parent() {
         unset_line "label: the watcher's trigger label $TRIGGER_LABEL is on the issue; a person removes it"
     fi
     body=$(jq -r '.body // "" | if type == "string" then . else "" end' <<<"$view" 2>/dev/null)
-    body_problem "$body" "$x"
+    body_problem "$body" "$tpl" "$marker" "$what"
     [ -z "$BODY_WHY" ] || unset_line "body: $BODY_WHY"
 }
 
-# body_problem <body> <X>: BODY_WHY = what the body lacks (empty when it is whole): the
-# headings of templates/parent-body.md in order, the candidate marker of X and the closing
-# marker, each as a whole line.
+# readback_parent <issue> <X>: readback_issue for the candidate parent.
+readback_parent() {
+    readback_issue "$1" "$PARENT_TYPE" parent-body.md \
+        "<!-- sc:release-testing candidate X=$2 -->" "the candidate marker for X=$2"
+}
+
+# body_problem <body> <template> <marker line> <marker name>: BODY_WHY = what the body lacks
+# (empty when it is whole): the headings of templates/<template> in order, the marker line
+# and the closing marker, each as a whole line.
 BODY_WHY=""
 body_problem() {
-    local line i=0 has_cand=0 has_close=0 head
+    local line i=0 has_cand=0 has_close=0 head marker=$3 what=$4
     local -a heads=()
-    local tpl="$SELF_DIR/../templates/parent-body.md"
+    local tpl="$SELF_DIR/../templates/$2"
     BODY_WHY=""
     while IFS= read -r head; do
         heads+=("$head")
@@ -639,13 +707,13 @@ body_problem() {
         if [ "$i" -lt "${#heads[@]}" ] && [ "$line" = "${heads[$i]}" ]; then
             i=$((i + 1))
         fi
-        [ "$line" != "<!-- sc:release-testing candidate X=$x -->" ] || has_cand=1
+        [ "$line" != "$marker" ] || has_cand=1
         [ "$line" != "$CLOSING_MARKER" ] || has_close=1
     done <<<"$1"
     if [ "$i" -lt "${#heads[@]}" ]; then
         BODY_WHY="the heading '${heads[$i]}' is missing or out of order"
     elif [ "$has_cand" -eq 0 ]; then
-        BODY_WHY="the candidate marker for X=$x is missing"
+        BODY_WHY="$what is missing"
     elif [ "$has_close" -eq 0 ]; then
         BODY_WHY="the closing marker is missing"
     fi
@@ -685,14 +753,15 @@ check_assignees() {
     ASSIGN_TABLE=$table
 }
 
-# check_repo_has: the issue type and the label the parent is created with must exist.
+# check_repo_has <type>: the issue type (default: that of the parent) and the label the
+# issues are created with must exist.
 check_repo_has() {
-    local out
+    local out want=${1:-$PARENT_TYPE}
     out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||
         refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"
-    jq -e --arg t "$PARENT_TYPE" 'type == "array" and any(.[]; type == "object" and .name == $t)' \
+    jq -e --arg t "$want" 'type == "array" and any(.[]; type == "object" and .name == $t)' \
         <<<"$out" >/dev/null 2>&1 ||
-        refuse gh_failed "the repository does not list the issue type $PARENT_TYPE; nothing was created"
+        refuse gh_failed "the repository does not list the issue type $want; nothing was created"
     out=$(gh label list --repo "$R" --limit 1000 --json name </dev/null 2>"$WORK/gh.err") ||
         refuse gh_failed "gh label list failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"
     jq -e --arg l "$PARENT_LABEL" 'type == "array" and any(.[]; type == "object" and .name == $l)' \
@@ -700,9 +769,21 @@ check_repo_has() {
         refuse gh_failed "the repository does not have the label $PARENT_LABEL; nothing was created"
 }
 
+# issue_from_url <text printed by gh issue create>: ISSUE_N = the number of the issue whose URL
+# is its last line; empty when that line is not the URL of an issue of R.
+issue_from_url() {
+    local url=${1##*$'\n'} rest
+    rest=${url#https://github.com/}
+    ISSUE_N=${rest##*/}
+    if [ "$rest" = "$url" ] || [[ ! "$ISSUE_N" =~ ^[0-9]+$ ]] ||
+        [ "$(printf '%s' "${rest%/issues/*}" | tr 'A-Z' 'a-z')" != "$(printf '%s' "$R" | tr 'A-Z' 'a-z')" ]; then
+        ISSUE_N=""
+    fi
+}
+
 # create_parent: fills the template and creates the issue; P = its number.
 create_parent() {
-    local body url rest
+    local body url
     read_template
     shopt -u patsub_replacement 2>/dev/null
     body=${TEMPLATE//'{{COMMIT}}'/"$X"}
@@ -716,13 +797,10 @@ create_parent() {
         --title "[RELEASE TEST] candidate ${X:0:7}" --body-file "$WORK/parent-body.md" \
         </dev/null 2>"$WORK/gh.err") ||
         refuse gh_failed "gh issue create failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
-    url=${url##*$'\n'}
-    rest=${url#https://github.com/}
-    P=${rest##*/}
-    if [ "$rest" = "$url" ] || [[ ! "$P" =~ ^[0-9]+$ ]] ||
-        [ "$(printf '%s' "${rest%/issues/*}" | tr 'A-Z' 'a-z')" != "$(printf '%s' "$R" | tr 'A-Z' 'a-z')" ]; then
+    issue_from_url "$url"
+    [ -n "$ISSUE_N" ] ||
         refuse gh_failed "gh issue create printed no issue URL of $R, so the number is unknown; run open again, it finds the parent by its marker"
-    fi
+    P=$ISSUE_N
 }
 
 cmd_open() {
@@ -758,7 +836,7 @@ cmd_open() {
         login=$(printf '%s\n' "$table" | parent_login) ||
             refuse no_assignees "the assignee block of #$P has no parent line"
         find_prepare_script
-        settings_pass "$P" "$login"
+        settings_pass "$P" "$login" high complex
         readback_parent "$P" "$XP"
         printf 'PARENT %s X=%s state=open\n' "$P" "$XP"
         [ "$UNSETS" -eq 0 ] || exit 1
@@ -784,10 +862,395 @@ cmd_open() {
     check_repo_has
     find_prepare_script
     create_parent
-    settings_pass "$P" "$login"
+    settings_pass "$P" "$login" high complex
     readback_parent "$P" "$X"
     printf 'PARENT %s X=%s state=new\n' "$P" "$X"
     [ "$UNSETS" -eq 0 ] || exit 1
+    return 0
+}
+
+# ---------------------------------------------------------------------------
+# rows
+# ---------------------------------------------------------------------------
+
+ROW_TYPE='Test'
+ROW_CAP=49
+ROWS_JSON='[]'  # the expanded rows: one object per issue to file
+ROW_TEMPLATE="" # the text of templates/test-body.md
+TABLE=""        # the lines '<row> <login|->' of the parent's assignee block
+PROMO_PR=""     # the number of the promotion pull request, or 'none found'
+SUBS='[]'       # the sub-issues of the parent written by the running login
+ROW=""          # the JSON object of the row being handled
+BODY=""         # the filled body of the row being handled (build_body)
+MISSING_ROWS="" # row ids with no line in the assignee block
+STEP_TEXT=""    # the text of the step file last read by load_steps
+declare -A STEP_CACHE=()
+declare -a ROW_NUM=()
+# the row being built (set by expand_rows, read by append_row)
+R_ID="" R_KEY="" R_CHECK="" R_STEPS="" R_COVERS="" R_PATHS="" R_SAFETY="" R_CX="" R_PRIO=""
+R_RUNNER="" R_TIERS="" R_TESTS="" R_ENTRIES="" R_HUMAN=0
+
+# neutral <text>: the text on one line, without control characters, and without anything that
+# could be read as a body slot or as a marker line when it is put into a body.
+neutral() {
+    local t
+    t=$(printf '%s' "$1" | tr -d '\000-\037\177')
+    # one pass leaves a slot behind in '{{{X}}' ('{ {{X}}'), so each is repeated until it is gone
+    while [[ "$t" == *'{{'* ]]; do t=${t//'{{'/'{ {'}; done
+    while [[ "$t" == *'<!--'* ]]; do t=${t//'<!--'/'<! --'}; done
+    while [[ "$t" == *'-->'* ]]; do t=${t//'-->'/'-- >'}; done
+    printf '%s' "$t"
+}
+
+# rv <field>: a field of the current row.
+rv() {
+    jq -r --arg f "$1" '.[$f]' <<<"$ROW"
+}
+
+# load_steps <file>: STEP_TEXT = the step file as committed at X (one read per file).
+load_steps() {
+    local file=$1
+    [[ "$file" =~ ^docs/testing/release/[A-Za-z0-9._-]+\.md$ ]] ||
+        refuse bad_catalogue "a catalogue row names the step file '$(clip "$file")', which is not a file of docs/testing/release/; nothing was created"
+    if [ -z "${STEP_CACHE[$file]+x}" ]; then
+        STEP_CACHE[$file]=$(git show "$X:$file" 2>/dev/null </dev/null) ||
+            refuse no_steps "cannot read $file at $X (git show failed: fetch the commit, or the step file is missing); nothing was created"
+    fi
+    STEP_TEXT=${STEP_CACHE[$file]}
+}
+
+# step_entries <ab|c|row> <id>: stdin = a step file. Prints '<heading>TAB<first expected line>'
+# for each '#### ' entry of the tiers A and B (ab), of the tier C (c), or for the one entry
+# '#### row: <id>' (row). Headings inside a fenced block are not headings. The mode and the id
+# are constants of the script and a catalogue id (letters and digits): no step text reaches
+# the program.
+step_entries() {
+    awk -v mode="$1" -v id="$2" '
+        function flush() { if (have) { print title "\t" ex; have = 0 } }
+        { line = $0; sub(/\r$/, "", line) }
+        line ~ /^```/ { fence = !fence; next }
+        !fence && line ~ /^# / { flush(); sec = ""; next }
+        !fence && line ~ /^## / { flush(); sec = ""; next }
+        !fence && line ~ /^### / {
+            flush(); sec = ""
+            if (line ~ /^### Tier [AB]([^A-Za-z0-9]|$)/) sec = "ab"
+            else if (line ~ /^### Tier C([^A-Za-z0-9]|$)/) sec = "c"
+            next
+        }
+        !fence && line ~ /^#### / {
+            flush(); t = substr(line, 6); sub(/[ \t]+$/, "", t)
+            if ((mode == "row" && t == "row: " id) || (mode != "row" && sec == mode)) {
+                have = 1; title = t; ex = ""; inex = 0
+            }
+            next
+        }
+        have && line ~ /^\*\*Expected result:\*\*/ {
+            rest = line; sub(/^\*\*Expected result:\*\*[ ]*/, "", rest)
+            if (rest != "") { if (ex == "") ex = rest } else inex = 1
+            next
+        }
+        have && inex && ex == "" && line !~ /^[ \t]*$/ { ex = line; inex = 0 }
+        END { flush() }'
+}
+
+# criteria_text: stdin = the lines of step_entries; prints one checkbox per step with its
+# expected result, in the form the Acceptance Criteria heading of the issue skill reads.
+criteria_text() {
+    local title ex out="" t e
+    while IFS=$'\t' read -r title ex; do
+        [ -n "$title" ] || continue
+        t=$(neutral "$title")
+        t=${t:0:200}
+        if [ -n "$ex" ]; then
+            e=$(neutral "$ex")
+            out+="- [ ] $t. Expected result: ${e:0:300}"$'\n'
+        else
+            out+="- [ ] $t"$'\n'
+        fi
+    done
+    printf '%s' "${out%$'\n'}"
+}
+
+# lookup_login <id> <key>: the login of the row's own line of the block, else of the line of
+# <key> (the group of a GnnC row); returns 1 when neither line exists.
+lookup_login() {
+    local k v own="" grp=""
+    while read -r k v; do
+        [ "$k" != "$1" ] || own=$v
+        [ "$k" != "$2" ] || grp=$v
+    done <<<"$TABLE"
+    if [ -n "$own" ]; then
+        printf '%s\n' "$own"
+    elif [ -n "$grp" ]; then
+        printf '%s\n' "$grp"
+    else
+        return 1
+    fi
+}
+
+# append_row: adds the row held by the R_ variables to ROWS_JSON.
+append_row() {
+    local login crit
+    if ! login=$(lookup_login "$R_ID" "$R_KEY"); then
+        login="-"
+        [ "$R_HUMAN" = 1 ] || MISSING_ROWS="$MISSING_ROWS $R_ID"
+    fi
+    crit=$(criteria_text <<<"$R_ENTRIES")
+    [ -n "$crit" ] || crit="- [ ] The step file has no step of this tier for the row: say so in the RESULT note."
+    ROWS_JSON=$(jq -c --arg id "$R_ID" --arg check "$R_CHECK" --arg steps "$R_STEPS" \
+        --arg covers "$R_COVERS" --arg paths "$R_PATHS" --arg safety "$R_SAFETY" \
+        --arg cx "$R_CX" --arg prio "$R_PRIO" --arg runner "$R_RUNNER" --arg tiers "$R_TIERS" \
+        --arg tests "$R_TESTS" --arg crit "$crit" --arg login "$login" --arg human "$R_HUMAN" \
+        '. + [{id: $id, check: $check, steps: $steps, covers: $covers, paths: $paths,
+               safety: $safety, complexity: $cx, priority: $prio, runner: $runner, tiers: $tiers,
+               tests: $tests, criteria: $crit, login: $login, human: $human}]' \
+        <<<"$ROWS_JSON") || refuse gh_failed "jq failed while expanding the catalogue"
+}
+
+# expand_rows: ROWS_JSON = the rows to file (D5.3): Gnn, GnnC when the step file at X holds a
+# Tier C entry, and the cross-cutting rows as they are. Reads only git and the catalogue.
+expand_rows() {
+    local cat humans id name covers steps paths safety cx ab c e us=$'\037'
+    cat=$(catalogue_rows) || {
+        printf '%s\n' "$cat"
+        exit 1
+    }
+    humans=$(human_rows "$cat")
+    while IFS=$us read -r id name covers steps paths safety cx; do
+        [[ "$safety" =~ ^(yes|no)$ ]] && [[ "$cx" =~ ^(Simple|Medium|Complex)$ ]] ||
+            refuse bad_catalogue "the catalogue row $id has no valid safety (yes or no) or complexity (Simple, Medium or Complex); nothing was created"
+        load_steps "$steps"
+        R_HUMAN=0
+        ! jq -e --arg id "$id" 'index($id) != null' <<<"$humans" >/dev/null 2>&1 || R_HUMAN=1
+        R_KEY=$id R_STEPS=$steps R_SAFETY=$safety
+        R_COVERS=$(neutral "${covers:-$name}")
+        R_PATHS=$(neutral "${paths:-none}")
+        R_PRIO=high
+        [ "$safety" != yes ] || R_PRIO=urgent
+        R_CX=${cx,,}
+        [ "$R_HUMAN" = 0 ] || R_CX=complex
+        if [[ "$id" =~ ^G[0-9][0-9]$ ]]; then
+            ab=$(step_entries ab "" <<<"$STEP_TEXT")
+            c=$(step_entries c "" <<<"$STEP_TEXT")
+            R_ID=$id R_CHECK=$(neutral "$name") R_RUNNER=agent R_ENTRIES=$ab
+            R_TIERS="Tier A and Tier B steps, run by an agent"
+            R_TESTS="the Tier A and Tier B steps of \`$steps\`, in order, one shell per tier; a pytest folder a step names as covered by C1 is not rerun"
+            [ "$R_HUMAN" = 0 ] || R_RUNNER=human
+            append_row
+            if [ -n "$c" ]; then
+                R_ID="${id}C" R_CHECK=$(neutral "$name (Tier C, live session)") R_RUNNER=live R_ENTRIES=$c
+                R_TIERS="Tier C steps, run in a live Claude Code session"
+                R_TESTS="the Tier C steps of \`$steps\`, typed into a live session of the installed candidate"
+                R_CX=complex
+                [ "$R_HUMAN" = 0 ] || R_RUNNER=human
+                append_row
+            fi
+        else
+            e=$(step_entries row "$id" <<<"$STEP_TEXT")
+            [ -n "$e" ] || refuse no_steps "$steps has no entry '#### row: $id' at $X; nothing was created"
+            R_ID=$id R_CHECK=$(neutral "$name") R_RUNNER=agent R_ENTRIES=$e
+            R_TIERS="the entry \`row: $id\`, run by an agent"
+            R_TESTS="the entry \`row: $id\` of \`$steps\`"
+            append_row
+        fi
+    done < <(jq -r '.[] | [.id, .name, .covers, .steps, .paths, .safety, .complexity] | join("\u001f")' <<<"$cat")
+}
+
+# read_row_template: ROW_TEMPLATE = the text of templates/test-body.md, trailing newline kept.
+read_row_template() {
+    local file="$SELF_DIR/../templates/test-body.md"
+    [ -f "$file" ] || refuse gh_failed "cannot find the row body template next to the scripts folder ($file)"
+    ROW_TEMPLATE=$(cat "$file"; printf x)
+    ROW_TEMPLATE=${ROW_TEMPLATE%x}
+}
+
+# find_promotion_pr: PROMO_PR = the number of the newest pull request of the running login
+# merged into the staging role from the head promote-<sha7>; 'none found' (and one WARN line)
+# when there is none or the read fails. Read only.
+find_promotion_pr() {
+    local out n=""
+    PROMO_PR="none found"
+    if out=$(gh pr list --repo "$R" --state merged --head "promote-${X:0:7}" --base "$STG" \
+        --json number,author </dev/null 2>"$WORK/gh.err"); then
+        n=$(jq -r --arg me "$ME" '[.[]? | select((.author.login // "") == $me and ((.number | type) == "number")) | .number] | max // empty' \
+            <<<"$out" 2>/dev/null)
+    fi
+    if [[ "$n" =~ ^[0-9]+$ ]]; then
+        PROMO_PR=$n
+    else
+        printf 'WARN promotion_pr: no merged pull request of %s with the head promote-%s was found (or the lookup failed); the row bodies say "none found"\n' "$ME" "${X:0:7}"
+    fi
+}
+
+# read_subs: SUBS = the sub-issues of the parent that the running login wrote, as
+# [{number, body}]. A failed read refuses before anything more is written.
+read_subs() {
+    local out
+    out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||
+        refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"
+    SUBS=$(jq -s -c --arg me "$ME" '
+        [ .[] | if type == "array" then .[] else empty end
+          | select(type == "object" and ((.number | type) == "number") and ((.user.login // "") == $me))
+          | {number: .number, body: ((.body // "") | if type == "string" then . else "" end)} ]' \
+        <<<"$out" 2>/dev/null) ||
+        refuse gh_failed "the sub-issue list of #$P is not JSON; run rows again after checking which rows exist"
+}
+
+# found_number <id>: the lowest number of a sub-issue whose body holds the row marker line.
+found_number() {
+    jq -r --arg m "<!-- sc:release-testing row=$1 parent=$P -->" \
+        '[.[] | select(.body | split("\n") | any(rtrimstr("\r") == $m)) | .number] | min // empty' <<<"$SUBS"
+}
+
+# build_body: BODY = the row body template of the current row (ROW) with every slot filled.
+# Refuses when a slot is left (a slot this script does not fill, or one that text made).
+build_body() {
+    local id check body
+    id=$(rv id)
+    check=$(rv check)
+    shopt -u patsub_replacement 2>/dev/null
+    body=$ROW_TEMPLATE
+    body=${body//'{{RUNNER}}'/"$(rv runner)"}
+    body=${body//'{{SAFETY}}'/"$(rv safety)"}
+    body=${body//'{{CHECK}}'/"$check"}
+    body=${body//'{{COVERS}}'/"$(rv covers)"}
+    body=${body//'{{STEPS}}'/"$(rv steps)"}
+    body=${body//'{{TIERS}}'/"$(rv tiers)"}
+    body=${body//'{{CRITERIA}}'/"$(rv criteria)"}
+    body=${body//'{{PATHS}}'/"$(rv paths)"}
+    body=${body//'{{PARENT}}'/"$P"}
+    if [ "$(rv priority)" = urgent ]; then
+        body=${body//'{{PRIORITY}}'/Urgent}
+        body=${body//'{{PRIORITY_REASON}}'/"a safety row: a failure can lose or expose user data, and the row can never be waived"}
+    else
+        body=${body//'{{PRIORITY}}'/High}
+        body=${body//'{{PRIORITY_REASON}}'/"a regression check of a shipped surface: a failure blocks the go until it is fixed or the owner waives it"}
+    fi
+    body=${body//'{{REPO}}'/"$R"}
+    body=${body//'{{STAGING}}'/"$STG"}
+    body=${body//'{{TESTS}}'/"$(rv tests)"}
+    body=${body//'{{ROW}}'/"$id"}
+    body=${body//'{{PROMOTION_PR}}'/"$PROMO_PR"}
+    case "$body" in
+        *'{{'*) refuse gh_failed "the body of row $id has a slot this script does not fill; nothing was created" ;;
+    esac
+    BODY=$body
+}
+
+# create_row: files the current row (ROW); ISSUE_N = its number. A failure refuses: the rows
+# filed so far are found again by their marker when rows is run again.
+create_row() {
+    local id check title url file
+    id=$(rv id)
+    check=$(rv check)
+    build_body
+    file="$WORK/row-$id.md"
+    printf '%s' "$BODY" >"$file"
+    title="[TEST $id] $check (candidate #$P)"
+    [ "$(rv human)" != 1 ] || title="[TEST $id] $check (human) (candidate #$P)"
+    url=$(gh issue create --repo "$R" --type "$ROW_TYPE" --label "$PARENT_LABEL" --parent "$P" \
+        --title "$title" --body-file "$file" </dev/null 2>"$WORK/gh.err") ||
+        refuse gh_failed "gh issue create failed for row $id: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again, it finds the rows already filed by their marker"
+    issue_from_url "$url"
+    [ -n "$ISSUE_N" ] ||
+        refuse gh_failed "gh issue create printed no issue URL of $R for row $id, so its number is unknown; check #$P for it before running rows again"
+}
+
+cmd_rows() {
+    local n i id num login CANDP XP lc total created=0 existing=0 orphans=0 before
+    local -a made=()
+    parse_flags "parent commit development staging release" "$@"
+    need_set commit development staging release
+    [ -n "$PARENT_ARG" ] || usage_error "missing --parent"
+    origin_repo
+    make_work
+    P=$PARENT_ARG
+
+    # The parent: an open candidate parent of the running login, for this commit.
+    find_candidates
+    CANDP=$(jq -c --argjson p "$P" '[.[] | select(.number == $p)][0] // empty' <<<"$CAND")
+    [ -n "$CANDP" ] ||
+        refuse no_parent "#$P is not an open candidate parent of $ME (title, candidate marker and author are all checked); run open first"
+    XP=$(jq -r '.body | capture("<!-- sc:release-testing candidate X=(?<x>[0-9a-f]{40}) -->").x' <<<"$CANDP")
+    [[ "$XP" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "the candidate parent #$P could not be read"
+    lc=$(printf '%s' "$COMMIT" | tr 'A-F' 'a-f')
+    case "$XP" in
+        "$lc"*) ;;
+        *)
+            printf 'REFUSE candidate_open P=%s X=%s\n' "$P" "$XP"
+            exit 1
+            ;;
+    esac
+    X=$XP
+    TABLE=$(jq -r '.body // ""' <<<"$CANDP" | read_assignee_block) ||
+        refuse no_assignees "the candidate parent #$P has no confirmed assignee block: a person adds it, or drops the candidate; nothing was created."
+
+    # Everything that can refuse is done before the first create.
+    read_row_template
+    expand_rows
+    total=$(jq 'length' <<<"$ROWS_JSON")
+    [ "$total" -gt 0 ] || refuse bad_catalogue "the catalogue has no rows; nothing was created"
+    [ "$total" -le "$ROW_CAP" ] ||
+        refuse too_many_rows "the catalogue expands to $total rows and a parent holds at most $ROW_CAP; nothing was created"
+    [ -z "$MISSING_ROWS" ] ||
+        refuse no_assignees "the assignee block of #$P has no line for:$MISSING_ROWS; a person adds the lines (a - for nobody), nothing was created."
+    check_repo_has "$ROW_TYPE"
+    find_prepare_script
+    find_promotion_pr
+    read_subs
+
+    # Dry run: every row body is filled and checked for a left slot before the first create.
+    for ((i = 0; i < total; i++)); do
+        ROW=$(jq -c --argjson i "$i" '.[$i]' <<<"$ROWS_JSON")
+        build_body
+    done
+
+    # First pass: find or file every row.
+    for ((i = 0; i < total; i++)); do
+        ROW=$(jq -c --argjson i "$i" '.[$i]' <<<"$ROWS_JSON")
+        id=$(rv id)
+        num=$(found_number "$id")
+        if [[ "$num" =~ ^[0-9]+$ ]]; then
+            ROW_NUM[i]=$num
+            existing=$((existing + 1))
+            printf 'EXISTS %s #%s\n' "$id" "$num"
+        else
+            create_row
+            ROW_NUM[i]=$ISSUE_N
+            made+=("$i")
+            created=$((created + 1))
+            printf 'FILED %s #%s\n' "$id" "$ISSUE_N"
+        fi
+    done
+
+    # One more read of the list: a created row that is not in it was not attached to the parent.
+    if [ "$created" -gt 0 ]; then
+        read_subs
+        for i in "${made[@]}"; do
+            num=${ROW_NUM[$i]}
+            jq -e --argjson n "$num" 'any(.[]; .number == $n)' <<<"$SUBS" >/dev/null 2>&1 && continue
+            id=$(jq -r --argjson i "$i" '.[$i].id' <<<"$ROWS_JSON")
+            printf 'orphan %s #%s: not listed under #%s; a person attaches it to #%s BEFORE any rerun, or the rerun files a duplicate (nothing repairs it)\n' "$id" "$num" "$P" "$P"
+            orphans=$((orphans + 1))
+        done
+    fi
+
+    # Second pass: the settings of every row, after all rows exist. A failed row never stops it.
+    for ((i = 0; i < total; i++)); do
+        ROW=$(jq -c --argjson i "$i" '.[$i]' <<<"$ROWS_JSON")
+        id=$(rv id)
+        num=${ROW_NUM[$i]}
+        UNSET_WHO="$id #$num"
+        before=$UNSETS
+        login=$(rv login)
+        settings_pass "$num" "$login" "$(rv priority)" "$(rv complexity)"
+        readback_issue "$num" "$ROW_TYPE" test-body.md \
+            "<!-- sc:release-testing row=$id parent=$P -->" "the row marker for $id"
+        [ "$UNSETS" -ne "$before" ] || printf 'SET %s #%s ok\n' "$id" "$num"
+    done
+
+    printf 'ROWS filed=%s exists=%s orphan=%s unset=%s\n' "$created" "$existing" "$orphans" "$UNSETS"
+    [ "$orphans" -eq 0 ] && [ "$UNSETS" -eq 0 ] || exit 1
     return 0
 }
 
@@ -797,13 +1260,14 @@ cmd_open() {
 
 dispatch() {
     if [ $# -eq 0 ]; then
-        usage_error "a subcommand is needed (propose, open)"
+        usage_error "a subcommand is needed (propose, open, rows)"
     fi
     SUBCMD=$1
     shift
     case "$SUBCMD" in
         propose) cmd_propose "$@" ;;
         open) cmd_open "$@" ;;
+        rows) cmd_rows "$@" ;;
         *) usage_error "unknown subcommand: $SUBCMD" ;;
     esac
 }

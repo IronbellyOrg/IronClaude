@@ -1,8 +1,10 @@
 """Tests for ``scripts/file-tests.sh`` of the sc-release-testing-protocol skill.
 
-Task 10 covers ``propose`` (read-only), Task 11 ``open`` (the section at the end of this
-file); Task 12 appends the ``rows`` tests (the plan keeps one test file for the three
-subcommands) and reuses the helpers and the assignee-block text below.
+Task 10 covers ``propose`` (read-only), Task 11 ``open``; Task 12 appends the ``rows``
+tests at the end (the plan keeps one test file for the three subcommands) and reuses the
+helpers and the assignee-block text of the sections before it. The ``rows`` tests run a
+copy of the skill folder whose catalogue is a small fixture, over fixture step files that
+are committed in the scratch repository.
 
 Each test builds a real scratch git repository under random role names, a team file in the
 temporary home folder (the real ``~/.config`` is never read: ``HOME`` is the temporary
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -1817,3 +1820,1293 @@ def test_parent_login_reads_the_whole_table() -> None:
     )
     assert res.returncode == 0 and res.stdout == "kim-login\n"
     assert _bash("parent_login", stdin="G01 lou-login\n").returncode == 1
+
+
+# ---------------------------------------------------------------------------
+# rows (Task 12: D4.3, D4.4, D4.5, D4.6, D13 items 3 and 3a)
+# ---------------------------------------------------------------------------
+
+ROW_TEMPLATE_FILE = SKILL_DIR / "templates" / "test-body.md"
+PARENT_N = 41
+SUBS_PATH = rf"^api repos/{REPO_SLUG}/issues/{PARENT_N}/sub_issues"
+
+# (id, name, covers, steps file, paths, safety, complexity)
+DEFAULT_CATALOGUE = [
+    ("G01", "Routing and help", "cmd:help", "G01-a.md", "src/a/**", "no", "Medium"),
+    ("G02", "Review", "cmd:review", "G02-b.md", "src/b/**", "no", "Simple"),
+    ("C1", "CI green", "", "XC-cross-cutting.md", "**", "yes", "Simple"),
+    ("U1", "Fresh install", "", "XC-cross-cutting.md", "**", "no", "Medium"),
+]
+G01_STEPS = """covers: cmd:help
+
+### Tier A
+#### cmd: help
+**Do:**
+```bash
+echo "exit=$?"
+```
+**Expected result:** prints the usage block
+**Result:**
+
+### Tier B
+#### Step 2
+**Do:** run it
+**Expected result:**
+exit=0
+
+### Tier C
+#### cmd: recommend
+**Expected result:** loads its skill
+"""
+G02_STEPS = """covers: cmd:review
+
+### Tier A
+#### cmd: review
+**Expected result:** exits 0
+
+### Tier C
+"""
+XC_STEPS = """# Cross-cutting rows
+
+#### row: C1
+**Do:** gate G2
+**Expected result:** the newest attempt is success
+
+#### row: U1
+**Do:** install
+**Expected result:** counts equal
+"""
+DEFAULT_STEPS = {
+    "G01-a.md": G01_STEPS,
+    "G02-b.md": G02_STEPS,
+    "XC-cross-cutting.md": XC_STEPS,
+}
+DEFAULT_IDS = ["G01", "G01C", "G02", "C1", "U1"]
+ROW_TABLE = {"G01": "lou-login", "G02": "-", "C1": "kim-login", "U1": "max-login"}
+STEP_DIR = "docs/testing/release"
+
+
+@pytest.fixture()
+def skill(tmp_path: Path) -> Path:
+    """A copy of the skill folder, so a test can give it its own catalogue."""
+    dest = tmp_path / "skill-copy"
+    shutil.copytree(SKILL_DIR, dest, ignore=shutil.ignore_patterns("__pycache__"))
+    return dest
+
+
+def make_world(
+    repo: ScratchRepo,
+    skill: Path,
+    rows: list[tuple] | None = None,
+    steps: dict[str, str] | None = None,
+) -> str:
+    """Write the fixture catalogue, commit the fixture step files, return X."""
+    head = "| id | name | covers | steps | paths | safety | complexity |\n"
+    lines = [head, "|---|---|---|---|---|---|---|\n"]
+    for rid, name, covers, step, paths, safety, cx in rows or DEFAULT_CATALOGUE:
+        lines.append(
+            f"| {rid} | {name} | {covers} | {STEP_DIR}/{step} | {paths} "
+            f"| {safety} | {cx} |\n"
+        )
+    (skill / "templates" / "catalogue.md").write_text(
+        "<!-- fixture catalogue -->\n\n" + "".join(lines), encoding="utf-8"
+    )
+    files: dict[str, str | None] = {
+        f"{STEP_DIR}/{name}": text
+        for name, text in (DEFAULT_STEPS if steps is None else steps).items()
+    }
+    x = repo.commit(repo.roles.development, files, "fixture step files")
+    repo.fetch()
+    return x
+
+
+def rows_parent(
+    x: str,
+    table: dict[str, str] | None = None,
+    *,
+    author: str = ME,
+    number: int = PARENT_N,
+    no_block: bool = False,
+) -> dict:
+    body = "## Feature Summary\nA candidate.\n"
+    if not no_block:
+        body += block(ROW_TABLE if table is None else table) + "\n"
+    body += f"<!-- sc:release-testing candidate X={x} -->\n{CLOSING}\n"
+    return {
+        "number": number,
+        "title": CANDIDATE_TITLE,
+        "body": body,
+        "author": {"login": author},
+    }
+
+
+def row_body(row_id: str, parent: int = PARENT_N) -> str:
+    """A row body that the read-back accepts: the template with every slot filled."""
+    text = ROW_TEMPLATE_FILE.read_text(encoding="utf-8")
+    text = text.replace("{{ROW}}", row_id).replace("{{PARENT}}", str(parent))
+    return re.sub(r"\{\{[A-Z_]+\}\}", "v", text)
+
+
+def sub_issue(
+    number: int, row_id: str, *, author: str = ME, parent: int = PARENT_N
+) -> dict:
+    return {
+        "number": number,
+        "title": f"[TEST {row_id}] something",
+        "user": {"login": author},
+        "body": row_body(row_id, parent),
+    }
+
+
+def arm_rows(
+    repo: ScratchRepo,
+    ids: list[str] | None = None,
+    *,
+    existing: dict[str, int] | None = None,
+    first: int = 101,
+    unlisted: tuple[str, ...] = (),
+    views: dict[str, dict] | None = None,
+    promotion: object = None,
+) -> dict[str, int]:
+    """The answers of a repository where the rows can be listed, created and read back.
+
+    ``existing`` rows are in the first read of the sub-issue list; the others are created
+    with the numbers ``first``, ``first + 1`` ...; the second read lists the created rows
+    except those in ``unlisted``. ``views`` replaces the read-back JSON of a row.
+    """
+    ids = ids or DEFAULT_IDS
+    existing = existing or {}
+    numbers = dict(existing)
+    new = [rid for rid in ids if rid not in existing]
+    for k, rid in enumerate(new):
+        numbers[rid] = first + k
+    repo.gh.on(r"^api repos/acme/widgets/issue-types", stdout=[{"name": "Test"}])
+    repo.gh.on(r"^label list ", stdout=[{"name": "enhancement"}])
+    repo.gh.on(
+        r"^pr list ",
+        stdout=(
+            [
+                {"number": 33, "author": {"login": ME}},
+                {"number": 99, "author": {"login": "stranger"}},
+            ]
+            if promotion is None
+            else promotion
+        ),
+    )
+    first_read = [sub_issue(n, rid) for rid, n in existing.items()]
+    second_read = first_read + [
+        sub_issue(numbers[rid], rid) for rid in new if rid not in unlisted
+    ]
+    repo.gh.on_seq(
+        SUBS_PATH,
+        [{"stdout": json.dumps(first_read)}, {"stdout": json.dumps(second_read)}],
+    )
+    if new:
+        repo.gh.on_seq(
+            r"^issue create ",
+            [
+                {"stdout": f"https://github.com/{REPO_SLUG}/issues/{numbers[rid]}\n"}
+                for rid in new
+            ],
+        )
+    for rid, n in numbers.items():
+        view = (views or {}).get(rid) or view_json(
+            row_body(rid), type_name="Test", labels=("enhancement",)
+        )
+        repo.gh.on(rf"^issue view {n} ", stdout=view)
+    return numbers
+
+
+def setup_rows(
+    repo: ScratchRepo,
+    skill: Path,
+    *,
+    rows: list[tuple] | None = None,
+    steps: dict[str, str] | None = None,
+    table: dict[str, str] | None = None,
+    ids: list[str] | None = None,
+    parent: dict | None = None,
+    **arm_kw: object,
+) -> tuple[str, dict[str, int]]:
+    x = make_world(repo, skill, rows, steps)
+    list_issues(repo, parent or rows_parent(x, table))
+    return x, arm_rows(repo, ids, **arm_kw)  # type: ignore[arg-type]
+
+
+def run_rows(
+    repo: ScratchRepo,
+    skill: Path,
+    x: str,
+    *extra: str,
+    parent: str = str(PARENT_N),
+    drop: str | None = None,
+) -> Result:
+    args = ["rows", "--parent", parent, "--commit", x, *repo.roles.args(), *extra]
+    if drop is not None:
+        i = args.index(drop)
+        del args[i : i + 2]
+    return repo.run(skill / "scripts" / "file-tests.sh", *args)
+
+
+def row_lines(res: Result, word: str) -> list[str]:
+    return [line for line in res.lines if line.startswith(f"{word} ")]
+
+
+def helper_args(prep: FakePrepare) -> dict[str, list[str]]:
+    """The settings helper calls as {issue number: arguments after --repo R}."""
+    out = {}
+    for call in prep.calls():
+        out[call[call.index("--issue") + 1]] = call[1:]
+    return out
+
+
+def create_bodies(repo: ScratchRepo) -> dict[str, str]:
+    """The text sent with each 'gh issue create', keyed by row id (from its title)."""
+    out = {}
+    for sent in repo.gh.bodies():
+        title = sent["argv"][sent["argv"].index("--title") + 1]
+        out[re.match(r"\[TEST (\S+)\]", title).group(1)] = sent["body"]  # type: ignore[union-attr]
+    return out
+
+
+ROWS_GH_READS = (
+    ["issue", "list"],
+    ["issue", "view"],
+    ["label", "list"],
+    ["pr", "list"],
+)
+
+
+def assert_rows_writes_only_the_creates(repo: ScratchRepo, n_create: int) -> None:
+    for call in repo.gh.calls():
+        assert not WRITE_FLAGS & set(call), call
+        if call[0] == "api":
+            assert call[1] == "user" or call[1].startswith(f"repos/{REPO_SLUG}/"), call
+        else:
+            assert call[:2] in [*ROWS_GH_READS, ["issue", "create"]], call
+            assert call[call.index("--repo") + 1] == REPO_SLUG, call
+    assert len(creates(repo)) == n_create
+    git_verbs = {c[0] for c in repo.git_calls() if c}
+    assert not git_verbs & {"push", "commit", "tag", "branch", "worktree", "update-ref"}
+
+
+# -- FILED, the summary and the exact calls -----------------------------------------
+
+
+def test_rows_files_every_row_and_prints_the_summary(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stderr == ""
+    assert res.lines == [
+        "FILED G01 #101",
+        "FILED G01C #102",
+        "FILED G02 #103",
+        "FILED C1 #104",
+        "FILED U1 #105",
+        *[f"SET {rid} #{nums[rid]} ok" for rid in DEFAULT_IDS],
+        "ROWS filed=5 exists=0 orphan=0 unset=0",
+    ]
+    assert_rows_writes_only_the_creates(repo, 5)
+
+
+def test_rows_create_argument_vector_is_exact(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    assert run_rows(repo, skill, x).code == 0
+    made = creates(repo)
+    titles = [
+        "[TEST G01] Routing and help (candidate #41)",
+        "[TEST G01C] Routing and help (Tier C, live session) (candidate #41)",
+        "[TEST G02] Review (candidate #41)",
+        "[TEST C1] CI green (candidate #41)",
+        "[TEST U1] Fresh install (candidate #41)",
+    ]
+    assert len(made) == 5
+    for call, title, rid in zip(made, titles, DEFAULT_IDS, strict=True):
+        assert call[:-1] == [
+            "issue",
+            "create",
+            "--repo",
+            REPO_SLUG,
+            "--type",
+            "Test",
+            "--label",
+            "enhancement",
+            "--parent",
+            "41",
+            "--title",
+            title,
+            "--body-file",
+        ]
+        assert call[-1].endswith(f"row-{rid}.md")
+
+
+def test_rows_body_is_the_template_filled(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    assert run_rows(repo, skill, x).code == 0
+    bodies = create_bodies(repo)
+    g01 = bodies["G01"]
+    assert g01.startswith("Runner: agent\nSafety: no\n## Feature Summary\n")
+    assert "{{" not in g01
+    assert "- [ ] cmd: help. Expected result: prints the usage block" in g01
+    assert "- [ ] Step 2. Expected result: exit=0" in g01
+    assert "cmd: recommend" not in g01  # a Tier C step is not a criterion of G01
+    assert "Parent: #41. Promotion pull request: #33; no search is run." in g01
+    assert f"Repo: {REPO_SLUG}. Base branch: {repo.roles.staging}." in g01
+    assert "Covers: cmd:help. Paths: src/a/**." in g01
+    assert "## Priority\nHigh: " in g01
+    assert g01.endswith(f"<!-- sc:release-testing row=G01 parent=41 -->\n{CLOSING}\n")
+    g01c = bodies["G01C"]
+    assert g01c.startswith("Runner: live\nSafety: no\n")
+    assert "- [ ] cmd: recommend. Expected result: loads its skill" in g01c
+    assert "cmd: help" not in g01c.split("## Acceptance Criteria")[1].split("##")[0]
+    assert g01c.endswith(f"<!-- sc:release-testing row=G01C parent=41 -->\n{CLOSING}\n")
+    c1 = bodies["C1"]
+    assert c1.startswith("Runner: agent\nSafety: yes\n")
+    assert "## Priority\nUrgent: " in c1
+    assert "- [ ] row: C1. Expected result: the newest attempt is success" in c1
+    assert "Covers: CI green. Paths: **." in c1  # a cell with no names falls back
+    for rid, text in bodies.items():
+        assert f"<!-- sc:release-testing row={rid} parent=41 -->" in text.splitlines()
+
+
+def test_rows_runs_the_helper_after_all_rows_are_created(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    assert run_rows(repo, skill, x).code == 0
+    names = [c[:2] for c in repo.gh.calls()]
+    last_create = max(i for i, n in enumerate(names) if n == ["issue", "create"])
+    assert names.index(["issue", "view"]) > last_create
+    calls = helper_args(prep)
+    assert list(calls) == [str(nums[r]) for r in DEFAULT_IDS]  # catalogue order
+    assert len(prep.uv_calls()) == 5
+
+    def vec(n: int, who: list[str], prio: str, cx: str) -> list[str]:
+        return [
+            "--repo",
+            REPO_SLUG,
+            "--issue",
+            str(n),
+            "--no-label",
+            *who,
+            "--priority",
+            prio,
+            "--complexity",
+            cx,
+            "--status",
+            "backlog",
+            "--iteration",
+            "current",
+            "--membership-reads",
+            "3",
+        ]
+
+    want = {
+        "G01": vec(101, ["--assignee", "lou-login"], "high", "medium"),
+        "G01C": vec(102, ["--assignee", "lou-login"], "high", "complex"),
+        "G02": vec(103, ["--no-assign"], "high", "simple"),
+        "C1": vec(104, ["--assignee", "kim-login"], "urgent", "simple"),
+        "U1": vec(105, ["--assignee", "max-login"], "high", "medium"),
+    }
+    for rid, args in want.items():
+        got = calls[str(nums[rid])]
+        assert got[:-2] == args, rid
+        assert got[-2] == "--out" and got[-1].endswith(f"prepare-{nums[rid]}.json")
+
+
+def test_rows_group_tier_c_row_takes_its_own_line_else_the_groups(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    table = {**ROW_TABLE, "G01C": "kim-login"}
+    x, nums = setup_rows(repo, skill, table=table)
+    assert run_rows(repo, skill, x).code == 0
+    calls = helper_args(prep)
+    assert calls[str(nums["G01C"])][
+        calls[str(nums["G01C"])].index("--assignee") + 1
+    ] == ("kim-login")
+    assert calls[str(nums["G01"])][calls[str(nums["G01"])].index("--assignee") + 1] == (
+        "lou-login"
+    )
+
+
+# -- the expansion on fixtures ---------------------------------------------------------
+
+
+def test_rows_expansion_group_with_and_without_tier_c(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    # G01 has a Tier C entry (two rows); G02 has an empty Tier C heading (one row)
+    x, _ = setup_rows(repo, skill)
+    res = run_rows(repo, skill, x)
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
+    # a group with entries in Tier C only: its Gnn row still exists, with the fixed note
+    steps = {**DEFAULT_STEPS, "G02-b.md": "### Tier C\n#### cmd: review\n"}
+    repo2 = repo
+    x2, _ = setup_rows(
+        repo2, skill, steps=steps, ids=["G01", "G01C", "G02", "G02C", "C1", "U1"]
+    )
+    res2 = run_rows(repo2, skill, x2)
+    assert [line.split()[1] for line in row_lines(res2, "FILED")] == [
+        "G01",
+        "G01C",
+        "G02",
+        "G02C",
+        "C1",
+        "U1",
+    ]
+    assert "The step file has no step of this tier" in create_bodies(repo2)["G02"]
+
+
+def test_rows_a_heading_inside_a_fenced_block_is_not_a_step(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    steps = {
+        **DEFAULT_STEPS,
+        "G02-b.md": "### Tier A\n#### cmd: review\n**Expected result:** ok\n"
+        "```\n### Tier C\n#### cmd: fake\n```\n",
+    }
+    x, _ = setup_rows(repo, skill, steps=steps)
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, res.stdout
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
+
+
+def test_rows_cross_cutting_rows_are_taken_as_they_are(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    rows = [r for r in DEFAULT_CATALOGUE if r[0] in ("C1", "U1")]
+    x, _ = setup_rows(repo, skill, rows=rows, ids=["C1", "U1"])
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, res.stdout
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == ["C1", "U1"]
+
+
+# -- EXISTS, a rerun, a lookalike -----------------------------------------------------
+
+
+def test_rows_rerun_finds_every_row_by_its_marker_and_creates_nothing(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    existing = {rid: 201 + k for k, rid in enumerate(DEFAULT_IDS)}
+    x, _ = setup_rows(repo, skill, existing=existing)
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines == [
+        *[f"EXISTS {rid} #{n}" for rid, n in existing.items()],
+        *[f"SET {rid} #{n} ok" for rid, n in existing.items()],
+        "ROWS filed=0 exists=5 orphan=0 unset=0",
+    ]
+    assert creates(repo) == []
+    assert_rows_writes_only_the_creates(repo, 0)
+    # the settings pass still ran for every row (a half-set row is finished)
+    assert sorted(helper_args(prep)) == sorted(str(n) for n in existing.values())
+
+
+def test_rows_a_partial_rerun_files_only_the_missing_rows(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill, existing={"G01": 201, "C1": 202})
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, res.stdout
+    assert row_lines(res, "EXISTS") == ["EXISTS G01 #201", "EXISTS C1 #202"]
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == [
+        "G01C",
+        "G02",
+        "U1",
+    ]
+    assert res.lines[-1] == "ROWS filed=3 exists=2 orphan=0 unset=0"
+    assert len(creates(repo)) == 3
+
+
+def test_rows_ignores_a_lookalike_of_another_author_or_another_parent(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    foreign = [
+        sub_issue(301, "G01", author="stranger"),  # same marker, other author
+        sub_issue(302, "G02", parent=99),  # marker of another parent
+        {**sub_issue(303, "C1"), "user": None},  # no author at all
+    ]
+    repo.gh.on_seq(
+        SUBS_PATH,
+        [
+            {"stdout": json.dumps(foreign)},
+            {
+                "stdout": json.dumps(
+                    foreign + [sub_issue(n, r) for r, n in nums.items()]
+                )
+            },
+        ],
+    )
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, res.stdout
+    assert row_lines(res, "EXISTS") == []
+    assert len(row_lines(res, "FILED")) == 5
+
+
+def test_rows_reads_a_paginated_sub_issue_list(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    existing = {rid: 201 + k for k, rid in enumerate(DEFAULT_IDS)}
+    x, _ = setup_rows(repo, skill, existing=existing)
+    items = [sub_issue(n, r) for r, n in existing.items()]
+    # gh api --paginate prints one JSON array per page, one after the other
+    repo.gh.on(SUBS_PATH, stdout=json.dumps(items[:2]) + json.dumps(items[2:]))
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == "ROWS filed=0 exists=5 orphan=0 unset=0"
+    call = next(c for c in repo.gh.calls() if c[0] == "api" and "sub_issues" in c[1])
+    assert call == ["api", f"repos/{REPO_SLUG}/issues/41/sub_issues", "--paginate"]
+
+
+# -- orphan ------------------------------------------------------------------------------
+
+
+def test_rows_a_created_row_that_is_not_listed_is_an_orphan(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill, unlisted=("C1",))
+    res = run_rows(repo, skill, x)
+    assert res.code == 1, (res.stdout, res.stderr)
+    (orphan,) = row_lines(res, "orphan")
+    assert orphan.startswith("orphan C1 #104: ")
+    assert "BEFORE any rerun" in orphan and "duplicate" in orphan
+    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=1 unset=0"
+    # the orphan is still given its settings
+    assert "SET C1 #104 ok" in res.lines
+    assert res.lines.index(orphan) < res.lines.index("SET G01 #101 ok")
+    # the list is read twice and no more
+    reads = [c for c in repo.gh.calls() if c[0] == "api" and "sub_issues" in c[1]]
+    assert len(reads) == 2
+
+
+def test_rows_with_nothing_created_reads_the_list_once(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    existing = {rid: 201 + k for k, rid in enumerate(DEFAULT_IDS)}
+    x, _ = setup_rows(repo, skill, existing=existing)
+    assert run_rows(repo, skill, x).code == 0
+    reads = [c for c in repo.gh.calls() if c[0] == "api" and "sub_issues" in c[1]]
+    assert len(reads) == 1
+
+
+# -- the settings pass: a failure never stops it ------------------------------------------
+
+SELECTIVE_PREPARE = r"""
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+issue = args[args.index("--issue") + 1]
+with open(os.environ["SEL_CALLS"], "a", encoding="utf-8") as fh:
+    fh.write(issue + "\n")
+out, code, err = json.loads(os.environ["SEL_BAD"]).get(
+    issue, ["prepared: assignee @x\nprepare: complete\n", 0, ""]
+)
+sys.stdout.write(out)
+sys.stderr.write(err)
+sys.exit(code)
+"""
+
+
+def selective_prepare(repo: ScratchRepo, bad: dict[int, tuple[str, int, str]]) -> Path:
+    """A settings helper that fails for the named issues only; returns its call log."""
+    script = repo.root / "selective_prepare.py"
+    script.write_text(SELECTIVE_PREPARE, encoding="utf-8")
+    calls = repo.root / "selective-calls.log"
+    calls.write_text("", encoding="utf-8")
+    repo.extra_env.update(
+        {
+            "RELEASE_TESTING_PREPARE_SCRIPT": str(script),
+            "SEL_CALLS": str(calls),
+            "SEL_BAD": json.dumps({str(k): list(v) for k, v in bad.items()}),
+        }
+    )
+    return calls
+
+
+@pytest.mark.parametrize(
+    ("reply", "line"),
+    [
+        (
+            (
+                "prepared: assignee @x\n"
+                "not set: Iteration current: no iteration covers today\n"
+                "prepare: partial\n",
+                0,
+                "",
+            ),
+            "UNSET G02 #103 Iteration current: no iteration covers today",
+        ),
+        (("prepare: partial\n", 0, ""), "UNSET G02 #103 settings: "),
+        (
+            ("", 2, "unrecognized arguments: --assignee x\n"),
+            "UNSET G02 #103 settings: ",
+        ),
+    ],
+)
+def test_rows_a_failed_set_on_one_row_never_stops_the_pass(
+    repo: ScratchRepo,
+    prep: FakePrepare,
+    skill: Path,
+    reply: tuple[str, int, str],
+    line: str,
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    calls = selective_prepare(repo, {nums["G02"]: reply})
+    res = run_rows(repo, skill, x)
+    assert res.code == 1, (res.stdout, res.stderr)
+    (got,) = row_lines(res, "UNSET")
+    assert got.startswith(line)
+    # every other row was visited and is SET; the failed row has no SET line
+    assert [x.split()[1] for x in row_lines(res, "SET")] == [
+        "G01",
+        "G01C",
+        "C1",
+        "U1",
+    ]
+    assert calls.read_text(encoding="utf-8").split() == [
+        str(nums[r]) for r in DEFAULT_IDS
+    ]
+    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=0 unset=1"
+    # the failed row stays filed: a rerun repeats the call
+    assert len(creates(repo)) == 5
+
+
+def test_rows_unset_counts_every_unset_line_and_exit_code_follows(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    selective_prepare(
+        repo,
+        {
+            nums["G01"]: ("not set: a: x\nnot set: b: y\nprepare: partial\n", 0, ""),
+            nums["U1"]: ("not set: c: z\nprepare: partial\n", 0, ""),
+        },
+    )
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert row_lines(res, "UNSET") == [
+        "UNSET G01 #101 a: x",
+        "UNSET G01 #101 b: y",
+        "UNSET U1 #105 c: z",
+    ]
+    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=0 unset=3"
+
+
+def test_rows_read_back_failures_are_unset_lines_of_the_row(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    views = {
+        "G01": view_json(row_body("G01"), type_name=None),
+        "G01C": view_json(
+            row_body("G01C"), type_name="Test", labels=("enhancement", TRIGGER)
+        ),
+        "G02": view_json("## Feature Summary\nplain text\n", type_name="Test"),
+        "C1": view_json(
+            row_body("C1").replace("<!-- sc:release-testing row=C1", "<!-- x"),
+            type_name="Test",
+        ),
+        "U1": view_json(row_body("U1"), type_name="Task"),
+    }
+    x, _ = setup_rows(repo, skill, views=views)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    got = row_lines(res, "UNSET")
+    assert [line.split(": ")[0] for line in got] == [
+        "UNSET G01 #101 type",
+        "UNSET G01C #102 label",
+        "UNSET G02 #103 body",
+        "UNSET C1 #104 body",
+        "UNSET U1 #105 type",
+    ]
+    assert "the row marker for C1 is missing" in got[3]
+    assert TRIGGER in got[1]
+    assert row_lines(res, "SET") == []
+    assert res.lines[-1] == "ROWS filed=5 exists=0 orphan=0 unset=5"
+
+
+def test_rows_a_failed_view_is_an_unset_for_type_label_and_body(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    repo.gh.fail(rf"^issue view {nums['U1']} ", stderr="HTTP 502")
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert [line.split(":")[0] for line in row_lines(res, "UNSET")] == [
+        "UNSET U1 #105 type",
+        "UNSET U1 #105 label",
+        "UNSET U1 #105 body",
+    ]
+    assert len(row_lines(res, "SET")) == 4
+
+
+# -- no_assignees, human rows, safety ---------------------------------------------------------
+
+
+def test_rows_without_an_assignee_block_refuses_before_any_create(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x = make_world(repo, skill)
+    list_issues(repo, rows_parent(x, no_block=True))
+    arm_rows(repo)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE no_assignees: ")
+    assert creates(repo) == [] and prep.calls() == []
+    assert_rows_writes_only_the_creates(repo, 0)
+
+
+def test_rows_with_a_block_that_is_not_confirmed_is_no_assignees(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x = make_world(repo, skill)
+    parent = rows_parent(x)
+    parent["body"] = parent["body"].replace(" confirmed", "")
+    list_issues(repo, parent)
+    arm_rows(repo)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and res.line.startswith("REFUSE no_assignees: ")
+    assert creates(repo) == []
+
+
+def test_rows_a_row_with_no_line_in_the_block_refuses_naming_it(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    table = {k: v for k, v in ROW_TABLE.items() if k not in ("C1", "G02")}
+    x, _ = setup_rows(repo, skill, table=table)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE no_assignees: ")
+    assert " G02 C1;" in res.line or " G02 C1" in res.line
+    assert creates(repo) == [] and prep.calls() == []
+
+
+HUMAN_STEPS = """covers: cmd:person
+
+### Tier A
+#### Step 1 [PERSON]
+**Expected result:** the person says yes
+
+### Tier C
+#### Step 2 [PERSON]
+**Expected result:** the person says yes
+"""
+HUMAN_ROWS = [
+    ("G03", "Person check", "cmd:person", "G03-p.md", "src/p/**", "no", "Simple")
+]
+
+
+@pytest.mark.parametrize("table", [{"G03": "-"}, {}])
+def test_rows_a_human_row_is_left_unassigned(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path, table: dict[str, str]
+) -> None:
+    x, nums = setup_rows(
+        repo,
+        skill,
+        rows=HUMAN_ROWS,
+        steps={"G03-p.md": HUMAN_STEPS},
+        table=table,
+        ids=["G03", "G03C"],
+    )
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == ["G03", "G03C"]
+    for n in nums.values():
+        args = helper_args(prep)[str(n)]
+        assert "--no-assign" in args and "--assignee" not in args
+        assert args[args.index("--complexity") + 1] == "complex"
+    titles = [c[c.index("--title") + 1] for c in creates(repo)]
+    assert titles == [
+        "[TEST G03] Person check (human) (candidate #41)",
+        "[TEST G03C] Person check (Tier C, live session) (human) (candidate #41)",
+    ]
+    for text in create_bodies(repo).values():
+        assert text.startswith("Runner: human\n")
+
+
+def test_rows_a_person_named_for_a_human_row_is_used(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(
+        repo,
+        skill,
+        rows=HUMAN_ROWS,
+        steps={"G03-p.md": HUMAN_STEPS},
+        table={"G03": "lou-login"},
+        ids=["G03", "G03C"],
+    )
+    assert run_rows(repo, skill, x).code == 0
+    args = helper_args(prep)[str(nums["G03"])]
+    assert args[args.index("--assignee") + 1] == "lou-login"
+
+
+def test_rows_a_group_with_one_agent_step_is_not_human(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    steps = {"G03-p.md": HUMAN_STEPS.replace("Step 2 [PERSON]", "Step 2")}
+    x, _ = setup_rows(
+        repo,
+        skill,
+        rows=HUMAN_ROWS,
+        steps=steps,
+        table={"G03": "lou-login"},
+        ids=["G03", "G03C"],
+    )
+    assert run_rows(repo, skill, x).code == 0
+    assert create_bodies(repo)["G03"].startswith("Runner: agent\n")
+    assert create_bodies(repo)["G03C"].startswith("Runner: live\n")
+
+
+def test_rows_a_safety_row_gets_urgent_and_the_others_high(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    assert run_rows(repo, skill, x).code == 0
+    calls = helper_args(prep)
+    prios = {
+        rid: calls[str(n)][calls[str(n)].index("--priority") + 1]
+        for rid, n in nums.items()
+    }
+    assert prios == {
+        "G01": "high",
+        "G01C": "high",
+        "G02": "high",
+        "C1": "urgent",
+        "U1": "high",
+    }
+    bodies = create_bodies(repo)
+    assert "## Priority\nUrgent: " in bodies["C1"]
+    assert all("## Priority\nHigh: " in bodies[r] for r in ("G01", "G01C", "G02", "U1"))
+    assert "Safety: yes\n" in bodies["C1"] and "Safety: no\n" in bodies["U1"]
+
+
+# -- the promotion pull request -----------------------------------------------------------------
+
+
+def test_rows_promotion_pr_is_the_newest_one_of_the_running_login(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    promotion = [
+        {"number": 31, "author": {"login": ME}},
+        {"number": 36, "author": {"login": ME}},
+        {"number": 90, "author": {"login": "stranger"}},
+    ]
+    x, _ = setup_rows(repo, skill, promotion=promotion)
+    res = run_rows(repo, skill, x)
+    assert res.code == 0
+    assert row_lines(res, "WARN") == []
+    assert "Promotion pull request: #36;" in create_bodies(repo)["G01"]
+    (call,) = [c for c in repo.gh.calls() if c[:2] == ["pr", "list"]]
+    assert call == [
+        "pr",
+        "list",
+        "--repo",
+        REPO_SLUG,
+        "--state",
+        "merged",
+        "--head",
+        f"promote-{x[:7]}",
+        "--base",
+        repo.roles.staging,
+        "--json",
+        "number,author",
+    ]
+
+
+@pytest.mark.parametrize("how", ["empty", "stranger", "fails", "not_json"])
+def test_rows_no_promotion_pr_fills_none_found_and_warns_once(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path, how: str
+) -> None:
+    promotion = {
+        "empty": [],
+        "stranger": [{"number": 90, "author": {"login": "stranger"}}],
+        "fails": [],
+        "not_json": "<html>",
+    }[how]
+    x, _ = setup_rows(repo, skill, promotion=promotion)
+    if how == "fails":
+        repo.gh.fail(r"^pr list ", stderr="HTTP 502")
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    (warn,) = row_lines(res, "WARN")
+    assert res.lines[0] == warn and warn.startswith("WARN promotion_pr: ")
+    assert f"promote-{x[:7]}" in warn
+    for text in create_bodies(repo).values():
+        assert "Promotion pull request: #none found;" in text
+
+
+# -- the parent and the commit -----------------------------------------------------------------------
+
+
+def test_rows_refuses_a_parent_that_is_not_an_open_candidate_of_the_login(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x = make_world(repo, skill)
+    arm_rows(repo)
+    for issues in (
+        [],
+        [rows_parent(x, author="stranger")],
+        [rows_parent(x, number=40)],
+    ):
+        list_issues(repo, *issues)
+        res = run_rows(repo, skill, x)
+        assert res.code == 1 and res.line.startswith("REFUSE no_parent: #41 ")
+    assert creates(repo) == []
+
+
+def test_rows_refuses_a_commit_that_is_not_the_parents(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    other = "d" * 40
+    res = run_rows(repo, skill, other)
+    assert res.code == 1
+    assert res.line == f"REFUSE candidate_open P=41 X={x}"
+    assert creates(repo) == []
+    # a short commit that starts the parent's X is accepted
+    assert run_rows(repo, skill, x[:9].upper()).code == 0
+
+
+def test_rows_unreadable_step_file_refuses_before_any_create(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    steps = {k: v for k, v in DEFAULT_STEPS.items() if k != "G02-b.md"}
+    x, _ = setup_rows(repo, skill, steps=steps)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.line.startswith(
+        "REFUSE no_steps: cannot read docs/testing/release/G02-b.md"
+    )
+    assert creates(repo) == []
+
+
+def test_rows_a_cross_cutting_row_without_its_entry_refuses(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    steps = {
+        **DEFAULT_STEPS,
+        "XC-cross-cutting.md": XC_STEPS.replace("row: U1", "row: B9"),
+    }
+    x, _ = setup_rows(repo, skill, steps=steps)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert "has no entry '#### row: U1'" in res.line
+    assert creates(repo) == []
+
+
+def test_rows_a_malformed_catalogue_row_refuses(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    rows = [("G01", "Routing", "cmd:help", "G01-a.md", "src/a/**", "maybe", "Medium")]
+    x, _ = setup_rows(repo, skill, rows=rows)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and res.line.startswith("REFUSE bad_catalogue: ")
+    rows = [("G01", "Routing", "cmd:help", "../x.md", "src/a/**", "no", "Medium")]
+    steps = {"G01-a.md": G01_STEPS + "\n"}  # another commit for the second catalogue
+    x, _ = setup_rows(repo, skill, rows=rows, steps=steps)
+    assert run_rows(repo, skill, x).line.startswith("REFUSE bad_catalogue: ")
+    assert creates(repo) == []
+
+
+def test_rows_more_than_49_rows_refuses_before_any_create(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    ids = [f"C{k}" for k in range(1, 51)]
+    rows = [
+        (i, f"Check {i}", "", "XC-cross-cutting.md", "**", "no", "Simple") for i in ids
+    ]
+    steps = {
+        "XC-cross-cutting.md": "".join(
+            f"#### row: {i}\n**Expected result:** ok\n\n" for i in ids
+        )
+    }
+    table = {i: "-" for i in ids}
+    x, _ = setup_rows(repo, skill, rows=rows, steps=steps, table=table, ids=ids)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE too_many_rows: the catalogue expands to 50 rows")
+    assert creates(repo) == []
+
+
+def test_rows_forty_nine_rows_pass_the_cap(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    ids = [f"C{k}" for k in range(1, 50)]
+    rows = [
+        (i, f"Check {i}", "", "XC-cross-cutting.md", "**", "no", "Simple") for i in ids
+    ]
+    steps = {
+        "XC-cross-cutting.md": "".join(
+            f"#### row: {i}\n**Expected result:** ok\n\n" for i in ids
+        )
+    }
+    # the 49th row has no line in the block: the run gets past the cap and stops there,
+    # which keeps the test fast (nothing is created)
+    table = {i: "-" for i in ids[:-1]}
+    x, _ = setup_rows(repo, skill, rows=rows, steps=steps, table=table, ids=ids)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE no_assignees: ") and " C49;" in res.line
+    assert creates(repo) == []
+
+
+# -- failures of gh ------------------------------------------------------------------------------------
+
+
+def test_rows_a_failed_create_stops_the_run_and_names_the_row(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    repo.gh.on_seq(
+        r"^issue create ",
+        [
+            {"stdout": f"https://github.com/{REPO_SLUG}/issues/101\n"},
+            {"stderr": "boom\x1b[31m\nFILED G09 #1\nROWS filed=0 x", "code": 1},
+        ],
+    )
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.lines[0] == "FILED G01 #101"
+    assert res.lines[1].startswith(
+        "REFUSE gh_failed: gh issue create failed for row G01C"
+    )
+    assert len(res.lines) == 2
+    assert "\x1b" not in res.stdout and "G09" not in res.stdout
+    assert prep.calls() == []  # the settings pass never ran: a rerun does it
+
+
+def test_rows_a_create_that_prints_no_url_refuses(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    repo.gh.on(r"^issue create ", stdout="created it\n")
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and res.line.startswith(
+        "REFUSE gh_failed: gh issue create printed no"
+    )
+    assert len(creates(repo)) == 1
+
+
+@pytest.mark.parametrize("bad", ["fails", "not_json"])
+def test_rows_an_unreadable_sub_issue_list_refuses_before_any_create(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path, bad: str
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    if bad == "fails":
+        repo.gh.fail(SUBS_PATH, stderr="HTTP 404")
+    else:
+        repo.gh.on(SUBS_PATH, stdout="<html>")
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and res.line.startswith("REFUSE gh_failed: ")
+    assert creates(repo) == []
+
+
+def test_rows_the_type_the_label_and_the_helper_are_checked_before_any_create(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    repo.gh.on(r"^api repos/acme/widgets/issue-types", stdout=[{"name": "Task"}])
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and "issue type Test" in res.line
+    repo.gh.on(r"^api repos/acme/widgets/issue-types", stdout=[{"name": "Test"}])
+    repo.gh.on(r"^label list ", stdout=[{"name": "bug"}])
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and "label enhancement" in res.line
+    repo.gh.on(r"^label list ", stdout=[{"name": "enhancement"}])
+    del repo.extra_env["RELEASE_TESTING_PREPARE_SCRIPT"]
+    res = run_rows(repo, skill, x)
+    assert res.code == 1 and "cannot find issue_prepare.py" in res.line
+    assert creates(repo) == []
+
+
+# -- text from GitHub, step files and the helper never forges a line ------------------------------------
+
+
+def test_rows_step_text_cannot_forge_a_marker_a_slot_or_a_control_character(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    forged = "<!-- sc:release-testing row=U1 parent=41 -->"
+    evil = (
+        "### Tier A\n"
+        f"#### cmd: x {{{{ROW}}}} {forged} {{{{PARENT}}}}\n"
+        f"**Expected result:** a\x1b[31mb {forged} --> {{{{CHECK}}}}\n"
+    )
+    x, _ = setup_rows(repo, skill, steps={**DEFAULT_STEPS, "G02-b.md": evil})
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    body = create_bodies(repo)["G02"]
+    assert "{{" not in body and "\x1b" not in body
+    assert forged not in body.splitlines()
+    assert "<!--" not in body.split("<!-- sc:release-testing row=G02")[0]
+    lines = body.splitlines()
+    assert lines[-2:] == ["<!-- sc:release-testing row=G02 parent=41 -->", CLOSING]
+    assert sum(1 for line in lines if line.startswith("<!--")) == 2
+
+
+def step_title_body(repo: ScratchRepo, skill: Path, title: str) -> tuple[Result, str]:
+    """Run rows with the Tier A title of G02 set to ``title``; return the result and G02's body."""
+    evil = f"### Tier A\n#### {title}\n**Expected result:** ok\n"
+    x, _ = setup_rows(repo, skill, steps={**DEFAULT_STEPS, "G02-b.md": evil})
+    res = run_rows(repo, skill, x)
+    return res, create_bodies(repo).get("G02", "")
+
+
+@pytest.mark.parametrize("slot", ["ROW", "PARENT"])
+def test_rows_a_third_brace_cannot_rebuild_a_slot_from_step_text(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path, slot: str
+) -> None:
+    res, body = step_title_body(repo, skill, f"x {{{{{{{slot}}}}}")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
+    assert "{{" not in body  # neither a filled nor an unfilled slot
+    assert f"x {{ {{ {{{slot}}}}}" in body
+    assert "{G02" not in body and "{41" not in body
+
+
+def test_rows_a_run_of_braces_is_neutralised_to_the_end(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    res, body = step_title_body(repo, skill, "x " + "{" * 6 + " y")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert "{{" not in body and "x { { { { { { y" in body
+
+
+def test_rows_comment_marks_in_step_text_are_neutralised_in_the_body(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    res, body = step_title_body(repo, skill, "a --> b <!-- c <<!---- d --->")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert "a -- > b <! -- c <<! ---- d --- >" in body
+    assert "-->" not in body.split("<!-- sc:release-testing row=G02")[0]
+
+
+def test_rows_without_the_marker_replacement_the_raw_text_reaches_the_body(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    """The mutant: the '-->' replacement removed from a copy of the script."""
+    script = skill / "scripts" / "file-tests.sh"
+    lines = script.read_text(encoding="utf-8").splitlines(keepends=True)
+    kept = [ln for ln in lines if "'-->'/'-- >'" not in ln]
+    assert len(kept) == len(lines) - 1
+    script.write_text("".join(kept), encoding="utf-8")
+    res, body = step_title_body(repo, skill, "a --> b")
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert "a --> b" in body  # the assertion of the test above would fail
+
+
+def test_rows_a_slot_the_script_cannot_fill_refuses_before_any_create(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    template = skill / "templates" / "test-body.md"
+    template.write_text(
+        template.read_text(encoding="utf-8") + "\n{{MYSTERY}}\n", encoding="utf-8"
+    )
+    x, _ = setup_rows(repo, skill)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert res.lines == [
+        "REFUSE gh_failed: the body of row G01 has a slot this script does not fill; "
+        "nothing was created"
+    ]
+    assert creates(repo) == []
+
+
+def test_rows_catalogue_text_cannot_forge_a_slot_or_a_marker(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    rows = [
+        (
+            "G01",
+            "Name {{ROW}} <!-- x -->",
+            "cmd:{{PARENT}}",
+            "G01-a.md",
+            "src/{{CHECK}}/**",
+            "no",
+            "Medium",
+        )
+    ]
+    x, _ = setup_rows(repo, skill, rows=rows, ids=["G01", "G01C"])
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout, res.stderr)
+    for text in create_bodies(repo).values():
+        assert "{{" not in text
+        assert sum(1 for line in text.splitlines() if line.startswith("<!--")) == 2
+
+
+def test_rows_helper_and_gh_text_never_forge_a_line(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, nums = setup_rows(repo, skill)
+    selective_prepare(
+        repo,
+        {
+            nums["G01"]: (
+                "not set: assignee: a\x1b[31mb\rFILED G09 #1\n"
+                "ROWS filed=0 exists=0 orphan=0 unset=0\n" + "x" * 500,
+                0,
+                "",
+            )
+        },
+    )
+    res = run_rows(repo, skill, x)
+    assert res.code == 1
+    assert not re.search(r"[\x00-\x09\x0b-\x1f\x7f]", res.stdout)
+    assert len(row_lines(res, "ROWS")) == 1 and res.lines[-1].startswith(
+        "ROWS filed=5 "
+    )
+    assert [line.split()[1] for line in row_lines(res, "FILED")] == DEFAULT_IDS
+    assert all(len(line) < 300 for line in res.lines)
+
+
+def test_rows_never_prints_a_title_or_login_from_the_sub_issue_list(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    existing = {rid: 201 + k for k, rid in enumerate(DEFAULT_IDS)}
+    x, _ = setup_rows(repo, skill, existing=existing)
+    items = [
+        {**sub_issue(n, r), "title": "EVIL\x1b[31m\nFILED G09 #1"}
+        for r, n in existing.items()
+    ]
+    repo.gh.on(SUBS_PATH, stdout=items)
+    res = run_rows(repo, skill, x)
+    assert res.code == 0
+    assert "EVIL" not in res.stdout and "G09" not in res.stdout
+
+
+# -- usage and shape -----------------------------------------------------------------------------------------
+
+
+def test_rows_usage_errors(repo: ScratchRepo, prep: FakePrepare, skill: Path) -> None:
+    x, _ = setup_rows(repo, skill)
+    res = run_rows(repo, skill, x, drop="--parent")
+    assert res.code == 2 and "missing --parent" in res.stderr and res.stdout == ""
+    res = run_rows(repo, skill, x, parent="abc")
+    assert res.code == 2 and "--parent needs an issue number" in res.stderr
+    for drop in ("--commit", "--development", "--staging", "--release"):
+        res = run_rows(repo, skill, x, drop=drop)
+        assert res.code == 2 and f"missing {drop}" in res.stderr, drop
+    res = run_rows(repo, skill, x, "--team", "f")
+    assert res.code == 2 and "--team is not an option of rows" in res.stderr
+    res = run_rows(repo, skill, x, "--assignees", "f")
+    assert res.code == 2 and "--assignees is not an option of rows" in res.stderr
+    for sub in ("open", "propose"):
+        res = repo.run(FILE_TESTS, sub, "--parent", "41", *repo.roles.args())
+        assert res.code == 2 and f"--parent is not an option of {sub}" in res.stderr
+    assert repo.gh.calls() == []
+
+
+def test_rows_reuses_the_read_back_and_the_settings_call_of_open() -> None:
+    text = FILE_TESTS.read_text(encoding="utf-8")
+    # one copy of the read-back, one helper call, two parent/row creates
+    assert text.count("--json issueType,labels,body") == 1
+    assert text.count('uv run --no-project python "$PREPARE"') == 1
+    assert text.count("$(gh issue create --repo") == 2
