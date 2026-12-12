@@ -86,12 +86,15 @@ FAKE_GH = r"""
 import json
 import os
 import re
+import subprocess
 import sys
 
 STATE = os.environ["FAKE_GH_STATE"]
 CALLS = os.environ["FAKE_GH_CALLS"]
 argv = sys.argv[1:]
 
+with open(CALLS, encoding="utf-8") as fh:
+    prior = [" ".join(json.loads(line)) for line in fh if line.strip()]
 with open(CALLS, "a", encoding="utf-8") as fh:
     fh.write(json.dumps(argv) + "\n")
 
@@ -100,6 +103,8 @@ with open(STATE, encoding="utf-8") as fh:
 
 
 def answer(resp):
+    for cmd in resp.get("run", []):
+        subprocess.run(cmd, check=True, capture_output=True, stdin=subprocess.DEVNULL)
     out = resp.get("stdout", "")
     if not isinstance(out, str):
         out = json.dumps(out)
@@ -113,6 +118,8 @@ if state.get("fail_all"):
 
 text = " ".join(argv)
 for rule in reversed(state["rules"]):
+    if rule.get("after") and not any(re.search(rule["after"], p) for p in prior):
+        continue
     if re.search(rule["pattern"], text):
         i = min(rule["used"], len(rule["responses"]) - 1)
         rule["used"] += 1
@@ -196,12 +203,20 @@ class FakeGh:
         stdout: object = "",
         stderr: str = "",
         code: int = 0,
+        after: str | None = None,
+        run: list[list[str]] | None = None,
     ) -> None:
-        self.on_seq(pattern, [{"stdout": stdout, "stderr": stderr, "code": code}])
+        """Add a rule. ``after``: the rule applies only once an earlier call matched this
+        pattern. ``run``: commands (argument lists) the fake executes before it answers,
+        so a fake ``gh pr merge`` can really move a branch of the scratch ``origin``."""
+        resp = {"stdout": stdout, "stderr": stderr, "code": code, "run": run or []}
+        self.on_seq(pattern, [resp], after=after)
 
-    def on_seq(self, pattern: str, responses: list[dict]) -> None:
+    def on_seq(
+        self, pattern: str, responses: list[dict], after: str | None = None
+    ) -> None:
         self.state["rules"].append(
-            {"pattern": pattern, "responses": responses, "used": 0}
+            {"pattern": pattern, "responses": responses, "used": 0, "after": after}
         )
         self._save()
 
@@ -417,6 +432,54 @@ class ScratchRepo:
     def fetch(self) -> None:
         """Fetch ``origin`` into ``work`` (without tags), as a clone at rest would."""
         self.git(self.work, "fetch", "-q", "--no-tags", "origin")
+
+    def make_merge(
+        self,
+        second: str | None = None,
+        extra: dict[str, str | None] | None = None,
+        message: str = "Merge pull request #7",
+    ) -> str:
+        """Build, but do not push, a merge commit on the tip of the staging branch.
+
+        Its second parent is ``second`` (default the candidate ``x``); ``extra`` files are
+        added to the merge, which makes its tree differ from the tree of ``second``.
+        """
+        self.git(self.seed, "fetch", "-q", "--no-tags", "origin")
+        self.git(
+            self.seed,
+            "checkout",
+            "-q",
+            "-B",
+            "tmp-merge",
+            f"origin/{self.roles.staging}",
+        )
+        self.git(self.seed, "merge", "--no-ff", "--no-commit", "-q", second or self.x)
+        self._write(extra or {})
+        self.git(self.seed, "add", "-A")
+        self.git(self.seed, "commit", "-q", "-m", message)
+        sha = self.git(self.seed, "rev-parse", "HEAD")
+        self.git(self.seed, "checkout", "-q", self.roles.development)
+        return sha
+
+    def land_commands(self, sha: str) -> list[list[str]]:
+        """The command that moves the staging branch of ``origin`` to ``sha``."""
+        return [
+            [
+                str(GIT),
+                "-C",
+                str(self.seed),
+                "push",
+                "-q",
+                "origin",
+                f"{sha}:refs/heads/{self.roles.staging}",
+            ]
+        ]
+
+    def land(self, sha: str) -> None:
+        """Move the staging branch of ``origin`` to ``sha`` now (a merge by hand)."""
+        self.git(
+            self.seed, "push", "-q", "origin", f"{sha}:refs/heads/{self.roles.staging}"
+        )
 
     # -- reading ----------------------------------------------------------
 

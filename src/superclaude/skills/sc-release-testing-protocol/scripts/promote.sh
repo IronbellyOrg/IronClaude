@@ -7,16 +7,34 @@
 #           usage error. The values come from the caller (SKILL.md Wave 0 reads the identity
 #           file); this script never reads it and types no branch name. The remote is the
 #           typed word origin; <R> (owner/repo) is read from the URL of origin.
-# Output  : one stdout line.
+#           promote.sh run --parent <P> --commit <X> --development <role value>
+#                          --staging <role value> --release <role value>
+# Output  : check prints one stdout line.
 #   CHECK_OK commit=<40 hex> version=<V> tree=<40 hex>        exit 0
 #   REFUSE <token>: <what to do>                              exit 1
 #   usage text on stderr only                                 exit 2
+#   run prints one line per step (done <step> ..., already_final <step> ..., among them
+#   already_final open_pr pr=<n> when the pull request exists), then one of
+#   NEXT open_pr (two commands follow), WAITING needs_approval pr=<n>   exit 1
+#   PROMOTED commit=<M> source=<X> pr=<n>                               exit 0
+#   or a REFUSE line. Cleanup problems are warning lines on stderr only.
 # Tokens  : no_staging not_on_development already_on_staging version_not_ready
 #           staging_differs release_not_contained (the six lines of check, in that order);
-#           git_old gh_failed git_failed no_origin (generic, shared by every subcommand).
+#           checks_not_green pr_head_moved tree_differs (run);
+#           git_old gh_failed no_origin (generic, shared by every subcommand).
 # Contract: no stdin read, no prompt. check changes no remote and no ref: it runs
 #           git fetch --no-tags origin (remote-tracking copies only), read-only git calls
 #           and one read of a gh api path under repos/<R>/.
+#           run writes in this order and reads before every write: the branch
+#           promote-<sha7> on origin (a bookmark at X), a temporary checkout of it made by
+#           git worktree add -b (the owner's checkout is never switched), one merge of the
+#           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),
+#           then the removal of the bookmark and the checkout. It never approves a pull
+#           request and has no bypass. The checkout and the bookmark stay on NEXT open_pr,
+#           WAITING needs_approval, checks_not_green and pr_head_moved.
+# Test-only settings (environment): RELEASE_TESTING_POLL_SCRIPT replaces the search for
+#           poll-ci-checks.sh; RELEASE_TESTING_POLL_BOUND (seconds, default 1800) and
+#           RELEASE_TESTING_POLL_INTERVAL (seconds, default 30) shorten the CI wait.
 #
 # Layout  : one cmd_<name> function per subcommand and small shared helpers, so later
 #           subcommands (run, merge) are added to dispatch() without touching check.
@@ -32,6 +50,18 @@ PARENT=""
 PR=""
 R=""
 X=""
+VERSION=""
+TREE_X=""
+BM=""               # the bookmark branch promote-<sha7>
+WT=""               # the temporary checkout of the bookmark
+MERGE_SHA=""        # the merge commit M of the pull request
+PRE_MERGE_CHECK=0   # 1: wait_and_merge repeats check before the merge (run sets it)
+POLL=""
+PR_STATE=""
+PR_HEAD=""
+PR_REVIEW=""
+PR_MERGE_SHA=""
+PR_URL=""
 
 # ---------------------------------------------------------------------------
 # Shared helpers
@@ -41,7 +71,8 @@ X=""
 usage_error() {
     printf 'promote.sh: %s\n' "$1" >&2
     printf '%s\n' \
-        'usage: promote.sh check --commit <X> --development <role value> --staging <role value> --release <role value>' >&2
+        'usage: promote.sh check --commit <X> --development <role value> --staging <role value> --release <role value>' \
+        '       promote.sh run --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>' >&2
     exit 2
 }
 
@@ -188,7 +219,7 @@ check_version_files() {
     # Case 2: the tag already exists (checked before the entries case: a tagged version
     # with new entries means the next release has not been prepared, not that prep is open).
     tags=$(git ls-remote --tags origin "refs/tags/v$VERSION" </dev/null 2>/dev/null) ||
-        refuse git_failed "git ls-remote --tags origin failed"
+        refuse gh_failed "git ls-remote --tags origin failed"
     if [ -n "$tags" ]; then
         refuse version_not_ready "tag v$VERSION exists, so no release prep is merged on $sha7; start the next release with '/sc:release-prep' (no version prints a proposal)."
     fi
@@ -204,14 +235,19 @@ check_version_files() {
     fi
 }
 
-cmd_check() {
-    local out rc tree_x merged printed
-    parse_flags "commit development staging release" "$@"
-    need_set commit development staging release
-    preflight
+# resolve_commit: X = the full sha of --commit, or refuse not_on_development.
+resolve_commit() {
+    X=$(git rev-parse --verify --quiet "${COMMIT}^{commit}" </dev/null 2>/dev/null) ||
+        refuse not_on_development "$COMMIT is not a commit in this checkout, so it is not on the development branch ($DEV)."
+}
+
+# do_check: the six lines of D3.2. Sets X, VERSION and TREE_X, prints nothing, refuses on a
+# failed line. Shared by check and by run (which repeats it before the merge).
+do_check() {
+    local out rc merged printed
 
     # The fetch only refreshes the remote-tracking copies (no tags, so no local tag appears).
-    git fetch --quiet --no-tags origin </dev/null >/dev/null 2>&1 || refuse git_failed "git fetch origin failed"
+    git fetch --quiet --no-tags origin </dev/null >/dev/null 2>&1 || refuse gh_failed "git fetch origin failed"
 
     # Line 1: the staging branch exists on the remote.
     out=$(gh api "repos/$R/git/ref/heads/$STG" --silent </dev/null 2>&1)
@@ -228,8 +264,7 @@ cmd_check() {
         refuse no_staging "origin lists the staging branch ($STG) but the fetch did not bring it; run again."
 
     # Line 2: X is an ancestor of the development branch.
-    X=$(git rev-parse --verify --quiet "${COMMIT}^{commit}" </dev/null 2>/dev/null) ||
-        refuse not_on_development "$COMMIT is not a commit in this checkout, so it is not on the development branch ($DEV)."
+    resolve_commit
     is_ancestor "$X" "origin/$DEV" ||
         refuse not_on_development "${X:0:7} is not on the development branch ($DEV) of origin: pass a commit that development holds."
 
@@ -239,7 +274,7 @@ cmd_check() {
     if [ "$rc" -eq 0 ]; then
         refuse already_on_staging "${X:0:7} is already on the staging branch ($STG): there is nothing to promote."
     elif [ "$rc" -ne 1 ]; then
-        refuse git_failed "git merge-base --is-ancestor failed on ${X:0:7} and origin/$STG"
+        refuse gh_failed "git merge-base --is-ancestor failed on ${X:0:7} and origin/$STG"
     fi
 
     # Line 4: version files, changelog, tag.
@@ -248,25 +283,327 @@ cmd_check() {
 
     # Line 5: putting X on staging adds nothing and loses nothing. A conflict exits 1 and a
     # different tree exits 0, so the exit code is tested first, then the printed tree.
-    tree_x=$(git rev-parse --verify "${X}^{tree}" </dev/null 2>/dev/null) ||
-        refuse git_failed "cannot read the tree of ${X:0:7}"
+    TREE_X=$(git rev-parse --verify "${X}^{tree}" </dev/null 2>/dev/null) ||
+        refuse gh_failed "cannot read the tree of ${X:0:7}"
     merged=$(git merge-tree --write-tree "origin/$STG" "$X" </dev/null 2>/dev/null)
     rc=$?
     case "$rc" in
         0) ;;
         1) refuse staging_differs "merging ${X:0:7} into the staging branch ($STG) conflicts: staging holds changes development lacks. Open a pull request from staging into development, a person merges it, then run again." ;;
-        *) refuse git_failed "git merge-tree --write-tree failed (exit $rc)" ;;
+        *) refuse gh_failed "git merge-tree --write-tree failed (exit $rc)" ;;
     esac
     printed=${merged%%$'\n'*}
-    if [ "$printed" != "$tree_x" ]; then
+    if [ "$printed" != "$TREE_X" ]; then
         refuse staging_differs "staging holds changes development lacks: open a pull request from staging into development, a person merges it, then run again."
     fi
 
     # Line 6: the release branch is an ancestor of X.
     is_ancestor "origin/$REL" "$X" ||
         refuse release_not_contained "the release branch ($REL) holds changes ${X:0:7} lacks: merge the release branch into development first, then pick a newer commit."
+}
 
-    printf 'CHECK_OK commit=%s version=%s tree=%s\n' "$X" "$VERSION" "$tree_x"
+cmd_check() {
+    parse_flags "commit development staging release" "$@"
+    need_set commit development staging release
+    preflight
+    do_check
+    printf 'CHECK_OK commit=%s version=%s tree=%s\n' "$X" "$VERSION" "$TREE_X"
+}
+
+# ---------------------------------------------------------------------------
+# Pull request helpers (shared by run and, later, merge)
+# ---------------------------------------------------------------------------
+
+# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL.
+read_pr() {
+    local json
+    json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url </dev/null 2>&1) ||
+        refuse gh_failed "gh pr view $1 failed: ${json:-no message}"
+    jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"
+    PR_STATE=$(jq -r '.state // ""' <<<"$json")
+    PR_HEAD=$(jq -r '.headRefOid // ""' <<<"$json")
+    PR_REVIEW=$(jq -r '.reviewDecision // ""' <<<"$json")
+    PR_MERGE_SHA=$(jq -r '.mergeCommit.oid // ""' <<<"$json")
+    PR_URL=$(jq -r '.url // ""' <<<"$json")
+}
+
+# find_pr: the pull request from the bookmark into the staging branch that is MERGED or OPEN
+# (a closed, unmerged one is ignored; a merged one wins). Sets PR (empty when none) and
+# PR_STATE. A pull request whose URL is not under origin is refused.
+find_pr() {
+    local json url
+    json=$(gh pr list --repo "$R" --head "$BM" --base "$STG" --state all --limit 30 --json number,state,url </dev/null 2>&1) ||
+        refuse gh_failed "gh pr list failed: ${json:-no message}"
+    jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array"
+    PR=$(jq -r '(map(select(.state == "MERGED")) + map(select(.state == "OPEN")))[0].number // empty' <<<"$json")
+    PR_STATE=""
+    [ -n "$PR" ] || return 0
+    PR_STATE=$(jq -r --argjson n "$PR" 'map(select(.number == $n))[0].state' <<<"$json")
+    url=$(jq -r --argjson n "$PR" 'map(select(.number == $n))[0].url' <<<"$json")
+    [ "$url" = "https://github.com/$R/pull/$PR" ] ||
+        refuse gh_failed "pull request $PR has the URL $url, which is not a pull request of origin ($R)"
+}
+
+# find_poll_script: POLL = the one-poll script of pr-submit. RELEASE_TESTING_POLL_SCRIPT
+# replaces the search and exists for the tests only.
+find_poll_script() {
+    local cand top
+    POLL=${RELEASE_TESTING_POLL_SCRIPT:-}
+    if [ -z "$POLL" ]; then
+        top=$(git rev-parse --show-toplevel </dev/null 2>/dev/null) || top=""
+        for cand in \
+            "$HOME/.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh" \
+            "$top/.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh"; do
+            if [ -f "$cand" ]; then
+                POLL=$cand
+                break
+            fi
+        done
+    fi
+    [ -n "$POLL" ] && [ -f "$POLL" ] ||
+        refuse gh_failed "cannot find poll-ci-checks.sh under ~/.claude/skills/sc-pr-submit-protocol/scripts/ or the project .claude/skills/sc-pr-submit-protocol/scripts/"
+}
+
+# now_s: the time in seconds since the epoch, with a fraction where date supports %N.
+now_s() {
+    local t
+    t=$(date +%s.%N 2>/dev/null)
+    [[ "$t" =~ ^[0-9]+\.[0-9]+$ ]] || t=$(date +%s)
+    printf '%s\n' "$t"
+}
+
+# wait_and_merge <pr> <expected head or empty>: steps 3 and 4 of D3.3, shared by run and merge.
+#   - merged already: prints already_final and sets MERGE_SHA (no wait, no write);
+#   - waits for the checks of the head (stops once the wall time since the first poll reaches
+#     RELEASE_TESTING_POLL_BOUND seconds, default 1800, so the run time of a poll counts and
+#     the wait ends at most one poll after the bound; at least one poll always happens; a
+#     sleep of RELEASE_TESTING_POLL_INTERVAL seconds, default 30, follows each poll; both settings
+#     exist so the tests can shorten them): a red check, or no run of the Tests workflow in
+#     time, refuses checks_not_green; a head that is not the expected one (or, with no
+#     expected head, not the head first read) refuses pr_head_moved;
+#   - repeats check first when PRE_MERGE_CHECK is 1 (run does, merge does not);
+#   - a pull request without an approving review prints WAITING needs_approval and exits 1;
+#   - otherwise merges pinned to the head and sets MERGE_SHA. It never approves anything.
+wait_and_merge() {
+    local pr=$1 expect=$2 bound interval start elapsed green=0 why out state head failed
+    read_pr "$pr"
+    if wait_merged "$pr"; then
+        return 0
+    fi
+    if [ -n "$expect" ] && [ "$PR_HEAD" != "$expect" ]; then
+        refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Close that pull request and run again."
+    fi
+    expect=$PR_HEAD
+
+    bound=${RELEASE_TESTING_POLL_BOUND:-1800}
+    interval=${RELEASE_TESTING_POLL_INTERVAL:-30}
+    [[ "$bound" =~ ^[0-9]+(\.[0-9]+)?$ ]] && [[ "$interval" =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
+        usage_error "RELEASE_TESTING_POLL_BOUND and RELEASE_TESTING_POLL_INTERVAL must be numbers of seconds"
+    find_poll_script
+
+    why="no poll answered"
+    start=$(now_s)
+    elapsed=0
+    while :; do
+        out=$(bash "$POLL" --pr "$pr" --repo "$R" </dev/null 2>/dev/null) ||
+            refuse gh_failed "poll-ci-checks.sh failed on pull request $pr"
+        state=$(jq -r '.state // ""' <<<"$out" 2>/dev/null) ||
+            refuse gh_failed "poll-ci-checks.sh printed no JSON for pull request $pr"
+        head=$(jq -r '.head_sha // ""' <<<"$out")
+        case "$state" in
+            findings)
+                failed=$(jq -r '[.checks[]? | select(.bucket == "fail" or .bucket == "cancel") | .name] | join(", ")' <<<"$out")
+                refuse checks_not_green "the checks of pull request $pr are red${failed:+ ($failed)}: fix the cause, then run again."
+                ;;
+            clean)
+                if jq -e 'any(.checks[]?; .workflow == "Tests")' <<<"$out" >/dev/null 2>&1; then
+                    green=1
+                    break
+                fi
+                why="no run of the Tests workflow is listed on pull request $pr"
+                ;;
+            *) why="the checks of pull request $pr are still running" ;;
+        esac
+        # The bound is wall time, so the run time of each poll counts; one poll always happens.
+        elapsed=$(awk -v s="$start" -v n="$(now_s)" 'BEGIN { print n - s }')
+        awk -v e="$elapsed" -v b="$bound" 'BEGIN { exit !(e >= b) }' && break
+        sleep "$interval"
+    done
+    [ "$green" -eq 1 ] || refuse checks_not_green "$why after waiting $(awk -v e="$elapsed" 'BEGIN { printf "%.0f", e }') seconds (the bound is ${bound}): run again when the Tests workflow has finished."
+    [ "$head" = "$expect" ] ||
+        refuse pr_head_moved "the checks ran on ${head:0:7}, not on the head ${expect:0:7} of pull request $pr: a push changed it. Run again."
+
+    # Read first again: a person may have merged it, or pushed, while the checks ran.
+    read_pr "$pr"
+    if wait_merged "$pr"; then
+        return 0
+    fi
+    [ "$PR_HEAD" = "$expect" ] ||
+        refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Run again."
+    if [ "$PRE_MERGE_CHECK" -eq 1 ]; then
+        do_check
+    fi
+    if [ "$PR_REVIEW" != "APPROVED" ]; then
+        printf 'WAITING needs_approval pr=%s\n' "$pr"
+        printf 'a reviewer or the owner approves or merges %s by hand (this script never approves and has no bypass); then run the same command again.\n' "$PR_URL"
+        exit 1
+    fi
+    out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||
+        refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"
+    read_pr "$pr"
+    { [ "$PR_STATE" = "MERGED" ] && [ -n "$PR_MERGE_SHA" ]; } ||
+        refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"
+    MERGE_SHA=$PR_MERGE_SHA
+    printf 'MERGED pr=%s commit=%s head=%s\n' "$pr" "$MERGE_SHA" "$expect"
+}
+
+# wait_merged <pr>: after read_pr. True (and sets MERGE_SHA, prints already_final) when the
+# pull request is MERGED; refuses when it is closed unmerged; false when it is open.
+wait_merged() {
+    case "$PR_STATE" in
+        OPEN) return 1 ;;
+        MERGED)
+            [ -n "$PR_MERGE_SHA" ] || refuse gh_failed "pull request $1 is merged but gh printed no merge commit"
+            MERGE_SHA=$PR_MERGE_SHA
+            printf 'already_final merge pr=%s commit=%s\n' "$1" "$MERGE_SHA"
+            return 0
+            ;;
+        *) refuse gh_failed "pull request $1 is $PR_STATE: it was closed without a merge." ;;
+    esac
+}
+
+# ---------------------------------------------------------------------------
+# run
+# ---------------------------------------------------------------------------
+
+# worktree_of <branch>: the path of the checkout that has the branch checked out, if any.
+worktree_of() {
+    git worktree list --porcelain </dev/null 2>/dev/null |
+        awk -v b="refs/heads/$1" '$1 == "worktree" { p = substr($0, 10) } $1 == "branch" && $2 == b { print p; exit }'
+}
+
+# remote_tip <branch>: the sha of the branch on origin, empty when it has none.
+remote_tip() {
+    local out
+    out=$(git ls-remote origin "refs/heads/$1" </dev/null 2>/dev/null) || return 1
+    printf '%s\n' "${out%%[[:space:]]*}"
+}
+
+# step_bookmark (step 1, first half): the branch promote-<sha7> on origin at X.
+step_bookmark() {
+    local tip
+    tip=$(remote_tip "$BM") || refuse gh_failed "git ls-remote origin failed"
+    if [ -z "$tip" ]; then
+        git push origin "$X:refs/heads/$BM" </dev/null >/dev/null 2>&1 ||
+            refuse gh_failed "pushing the bookmark $BM to origin failed (the staging rules may refuse a promote-* branch)"
+        printf 'done bookmark branch=%s commit=%s\n' "$BM" "$X"
+    elif [ "$tip" = "$X" ]; then
+        printf 'already_final bookmark branch=%s commit=%s\n' "$BM" "$X"
+    else
+        refuse pr_head_moved "the bookmark $BM on origin is at ${tip:0:7}, not at ${X:0:7}: a stray push changed it. Delete it, then run again."
+    fi
+}
+
+# step_checkout (step 1, second half): the temporary checkout of the bookmark, for pr-submit.
+# The owner's checkout is never switched.
+step_checkout() {
+    local path tip
+    path=$(worktree_of "$BM")
+    if [ -n "$path" ]; then
+        WT=$path
+        printf 'already_final checkout path=%s\n' "$WT"
+        return 0
+    fi
+    WT=$(mktemp -d "${TMPDIR:-/tmp}/promote-${X:0:7}.XXXXXX") || refuse gh_failed "cannot make a temporary folder"
+    if git rev-parse --verify --quiet "refs/heads/$BM" </dev/null >/dev/null 2>&1; then
+        tip=$(git rev-parse "refs/heads/$BM" </dev/null 2>/dev/null)
+        if [ "$tip" != "$X" ]; then
+            rmdir "$WT"
+            refuse pr_head_moved "the local branch $BM is at ${tip:0:7}, not at ${X:0:7}: delete it, then run again."
+        fi
+        git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||
+            { rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }
+    else
+        git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||
+            { rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }
+    fi
+    printf 'done checkout path=%s\n' "$WT"
+}
+
+# step_verify (step 5): the merge commit has X as its second parent and the tree of X.
+step_verify() {
+    local second tree_m shown
+    git fetch --quiet --no-tags origin </dev/null >/dev/null 2>&1 || refuse gh_failed "git fetch origin failed"
+    git rev-parse --verify --quiet "${MERGE_SHA}^{commit}" </dev/null >/dev/null 2>&1 ||
+        refuse gh_failed "the merge commit ${MERGE_SHA:0:7} is not in this checkout after a fetch"
+    second=$(git rev-parse --verify --quiet "${MERGE_SHA}^2" </dev/null 2>/dev/null) || second=""
+    tree_m=$(git rev-parse --verify "${MERGE_SHA}^{tree}" </dev/null 2>/dev/null) || tree_m=""
+    TREE_X=$(git rev-parse --verify "${X}^{tree}" </dev/null 2>/dev/null) ||
+        refuse gh_failed "cannot read the tree of ${X:0:7}"
+    shown=${second:0:7}
+    [ "$second" = "$X" ] ||
+        refuse tree_differs "the merge commit ${MERGE_SHA:0:7} does not have ${X:0:7} as its second parent (it has ${shown:-none}): do not release it; the owner decides."
+    [ "$tree_m" = "$TREE_X" ] ||
+        refuse tree_differs "the merge commit ${MERGE_SHA:0:7} holds the tree ${tree_m:0:7}, not the tree ${TREE_X:0:7} of ${X:0:7}: do not release it; the owner decides."
+    printf 'done verify commit=%s source=%s tree=%s\n' "$MERGE_SHA" "$X" "$TREE_X"
+}
+
+# step_cleanup (step 6): delete the bookmark and remove the temporary checkout. A failure is
+# a warning on stderr, never a refusal.
+step_cleanup() {
+    local tip path
+    if tip=$(remote_tip "$BM"); then
+        if [ -z "$tip" ]; then
+            printf 'already_final cleanup bookmark=%s\n' "$BM"
+        elif [ "$tip" = "$X" ]; then
+            git push origin --delete "$BM" </dev/null >/dev/null 2>&1 ||
+                printf 'warning: could not delete the bookmark %s on origin; delete it by hand\n' "$BM" >&2
+        else
+            printf 'warning: the bookmark %s on origin is at %s, not at %s; left in place\n' "$BM" "${tip:0:7}" "${X:0:7}" >&2
+        fi
+    else
+        printf 'warning: could not read the bookmark %s on origin; left in place\n' "$BM" >&2
+    fi
+    path=$(worktree_of "$BM")
+    if [ -n "$path" ]; then
+        git worktree remove "$path" </dev/null >/dev/null 2>&1 ||
+            printf 'warning: could not remove the temporary checkout %s; remove it by hand\n' "$path" >&2
+    fi
+    # The local branch was made by step 1 at X; remove it only while it still is at X.
+    if [ -z "$(worktree_of "$BM")" ] && [ "$(git rev-parse --verify --quiet "refs/heads/$BM" </dev/null 2>/dev/null)" = "$X" ]; then
+        git branch -D "$BM" </dev/null >/dev/null 2>&1 ||
+            printf 'warning: could not delete the local branch %s\n' "$BM" >&2
+    fi
+}
+
+cmd_run() {
+    parse_flags "parent commit development staging release" "$@"
+    need_set parent commit development staging release
+    preflight
+    git fetch --quiet --no-tags origin </dev/null >/dev/null 2>&1 || refuse gh_failed "git fetch origin failed"
+    resolve_commit
+    BM="promote-${X:0:7}"
+    PRE_MERGE_CHECK=1
+
+    # Read first: a merged pull request goes straight to step 5 (no bookmark, no checkout).
+    find_pr
+    if [ "$PR_STATE" != "MERGED" ]; then
+        step_bookmark
+        step_checkout
+        if [ -z "$PR" ]; then
+            printf 'NEXT open_pr\n'
+            printf 'cd %s\n' "$WT"
+            printf '/sc:pr-submit --monitor 3 --frozen-head --head %s --base %s --title "Promote %s to %s" --body "Promotes %s from %s onto %s for release testing. Parent: #%s"\n' \
+                "$BM" "$STG" "${X:0:7}" "$STG" "$X" "$DEV" "$STG" "$PARENT"
+            printf 'when the pull request is open, run this same promote.sh run command again.\n'
+            exit 1
+        fi
+        printf 'already_final open_pr pr=%s\n' "$PR"
+    fi
+    wait_and_merge "$PR" "$X"
+    step_verify
+    step_cleanup
+    printf 'PROMOTED commit=%s source=%s pr=%s\n' "$MERGE_SHA" "$X" "$PR"
 }
 
 # ---------------------------------------------------------------------------
@@ -275,12 +612,13 @@ cmd_check() {
 
 dispatch() {
     if [ $# -eq 0 ]; then
-        usage_error "a subcommand is needed (check)"
+        usage_error "a subcommand is needed (check or run)"
     fi
     SUBCMD=$1
     shift
     case "$SUBCMD" in
         check) cmd_check "$@" ;;
+        run) cmd_run "$@" ;;
         *) usage_error "unknown subcommand: $SUBCMD" ;;
     esac
 }

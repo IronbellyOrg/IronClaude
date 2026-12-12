@@ -11,8 +11,10 @@ script with a fake ``gh`` and a thin ``git`` first on ``PATH``. No network, no r
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -272,12 +274,12 @@ def test_git_new_enough_passes(repo: ScratchRepo, version: str) -> None:
     assert res.code == 0, (res.stdout, res.stderr)
 
 
-def test_git_failed_when_the_fetch_fails(repo: ScratchRepo) -> None:
-    refused(check(repo, env={"FAKE_GIT_FAIL_SUBCOMMAND": "fetch"}), "git_failed")
+def test_gh_failed_when_the_fetch_fails(repo: ScratchRepo) -> None:
+    refused(check(repo, env={"FAKE_GIT_FAIL_SUBCOMMAND": "fetch"}), "gh_failed")
 
 
-def test_git_failed_when_the_tag_listing_fails(repo: ScratchRepo) -> None:
-    refused(check(repo, env={"FAKE_GIT_LS_REMOTE": "FAIL"}), "git_failed")
+def test_gh_failed_when_the_tag_listing_fails(repo: ScratchRepo) -> None:
+    refused(check(repo, env={"FAKE_GIT_LS_REMOTE": "FAIL"}), "gh_failed")
 
 
 @pytest.mark.parametrize("url", ["none", "/srv/not/a/github/url", "git@example.com:x"])
@@ -462,7 +464,8 @@ def test_every_gh_call_reads_a_repos_path_of_origin() -> None:
     ]
     assert calls, "promote.sh should call gh"
     for line in calls:
-        assert 'gh api "repos/$R/' in line, line
+        # Either a gh api path under repos/<R>/ or a command that carries --repo <R>.
+        assert 'gh api "repos/$R/' in line or '--repo "$R"' in line, line
 
 
 def test_the_fixture_roles_are_not_typed_in_the_script() -> None:
@@ -470,3 +473,564 @@ def test_the_fixture_roles_are_not_typed_in_the_script() -> None:
     roles = random_roles()
     for value in (roles.development, roles.staging, roles.release):
         assert value not in text
+
+
+# ---------------------------------------------------------------------------
+# run (Task 8)
+# ---------------------------------------------------------------------------
+
+PARENT = "41"
+PR_NUMBER = 7
+PR_URL = f"https://github.com/{REPO_SLUG}/pull/{PR_NUMBER}"
+MERGE_CALL = rf"^pr merge {PR_NUMBER} "
+# A short bound and interval, so the 30 minute wait of the real script takes a moment.
+POLL_BOUND = "0.6"
+POLL_INTERVAL = "0.1"
+
+
+def bookmark(repo: ScratchRepo) -> str:
+    return f"promote-{repo.x[:7]}"
+
+
+def poll_json(
+    head: str,
+    state: str = "clean",
+    workflows: tuple[str, ...] = ("Tests",),
+    bucket: str = "pass",
+) -> dict:
+    """One line of poll-ci-checks.sh output."""
+    return {
+        "pr": PR_NUMBER,
+        "head_sha": head,
+        "source": "ci",
+        "state": state,
+        "checks": [
+            {"name": "unit", "state": "X", "bucket": bucket, "link": "", "workflow": w}
+            for w in workflows
+        ],
+        "merge_state": {"mergeable": "MERGEABLE", "status": "CLEAN"},
+    }
+
+
+class Poll:
+    """A fake poll-ci-checks.sh that answers its i-th call with ``outputs[i]``."""
+
+    def __init__(
+        self, repo: ScratchRepo, outputs: list[dict], delay: float = 0
+    ) -> None:
+        """``delay``: seconds each fake poll itself takes before it answers."""
+        self.dir = repo.root / "poll"
+        self.dir.mkdir()
+        for i, out in enumerate(outputs):
+            (self.dir / f"poll-{i}.json").write_text(json.dumps(out), encoding="utf-8")
+        self.script = self.dir / "poll.sh"
+        self.script.write_text(
+            "#!/bin/bash\n"
+            f"sleep {delay}\n"
+            'dir=$(dirname "$0")\n'
+            'n=$(cat "$dir/count" 2>/dev/null || echo 0)\n'
+            'echo $((n + 1)) > "$dir/count"\n'
+            'printf \'%s\\n\' "$*" >> "$dir/args"\n'
+            'f="$dir/poll-$n.json"\n'
+            '[ -f "$f" ] || f=$(ls "$dir"/poll-*.json | sort -V | tail -n 1)\n'
+            'cat "$f"\n',
+            encoding="utf-8",
+        )
+        self.script.chmod(0o755)
+
+    def env(self) -> dict[str, str]:
+        return {
+            "RELEASE_TESTING_POLL_SCRIPT": str(self.script),
+            "RELEASE_TESTING_POLL_BOUND": POLL_BOUND,
+            "RELEASE_TESTING_POLL_INTERVAL": POLL_INTERVAL,
+        }
+
+    @property
+    def count(self) -> int:
+        path = self.dir / "count"
+        return int(path.read_text(encoding="utf-8")) if path.exists() else 0
+
+    @property
+    def args(self) -> list[str]:
+        path = self.dir / "args"
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+
+def view_json(state: str, head: str, review: str, merge: str | None) -> dict:
+    return {
+        "state": state,
+        "headRefOid": head,
+        "reviewDecision": review,
+        "mergeCommit": {"oid": merge} if merge else None,
+        "url": PR_URL,
+    }
+
+
+def gh_pr(
+    repo: ScratchRepo,
+    *,
+    state: str = "OPEN",
+    head: str | None = None,
+    review: str = "APPROVED",
+    merge: str | None = None,
+    listed: bool = True,
+) -> None:
+    """Teach the fake gh the pull request of the bookmark (or that there is none)."""
+    row = {"number": PR_NUMBER, "state": state, "url": PR_URL}
+    repo.gh.on(r"^pr list ", stdout=[row] if listed else [])
+    repo.gh.on(
+        rf"^pr view {PR_NUMBER} ",
+        stdout=view_json(state, head or repo.x, review, merge),
+    )
+
+
+def gh_merge_flow(
+    repo: ScratchRepo, merge: str, *, head: str | None = None, review: str = "APPROVED"
+) -> None:
+    """An open pull request that the fake ``gh pr merge`` really merges (lands ``merge``)."""
+    gh_pr(repo, head=head, review=review)
+    repo.gh.on(MERGE_CALL, run=repo.land_commands(merge))
+    repo.gh.on(
+        rf"^pr view {PR_NUMBER} ",
+        stdout=view_json("MERGED", head or repo.x, review, merge),
+        after=MERGE_CALL,
+    )
+
+
+def run_cmd(
+    repo: ScratchRepo,
+    poll: Poll | None = None,
+    *,
+    drop: str | None = None,
+    env: dict[str, str] | None = None,
+) -> Result:
+    args = ["run", "--parent", PARENT, "--commit", repo.x, *repo.roles.args()]
+    if drop is not None:
+        i = args.index(drop)
+        del args[i : i + 2]
+    return repo.run(PROMOTE, *args, env={**(poll.env() if poll else {}), **(env or {})})
+
+
+def run_refused(res: Result, token: str) -> str:
+    """Assert that ``run`` ended on a ``REFUSE <token>:`` line (its last), exit 1."""
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.stderr == ""
+    assert res.lines[-1].startswith(f"REFUSE {token}: "), res.stdout
+    assert [x for x in res.lines if x.startswith("REFUSE")] == [res.lines[-1]]
+    return res.lines[-1]
+
+
+def merge_calls(repo: ScratchRepo) -> list[list[str]]:
+    return [c for c in repo.gh.calls() if c[:2] == ["pr", "merge"]]
+
+
+def checkout_path(res: Result) -> str:
+    """The temporary checkout, from the line the script prints for it."""
+    for line in res.lines:
+        if line.startswith(("done checkout path=", "already_final checkout path=")):
+            return line.split("path=", 1)[1]
+    raise AssertionError(res.stdout)
+
+
+def bookmark_on_origin(repo: ScratchRepo) -> bool:
+    return any(
+        r.startswith(f"refs/heads/{bookmark(repo)} ") for r in repo.remote_refs()
+    )
+
+
+def checkout_exists(repo: ScratchRepo) -> bool:
+    listing = repo.git(repo.work, "worktree", "list", "--porcelain")
+    return f"branch refs/heads/{bookmark(repo)}" in listing.splitlines()
+
+
+def assert_kept(repo: ScratchRepo, path: str) -> None:
+    assert bookmark_on_origin(repo)
+    assert checkout_exists(repo)
+    assert Path(path).is_dir()
+
+
+def assert_gone(repo: ScratchRepo, path: str) -> None:
+    assert not bookmark_on_origin(repo)
+    assert not checkout_exists(repo)
+    assert not Path(path).exists()
+
+
+def test_run_pushes_the_bookmark_and_prints_next_open_pr(repo: ScratchRepo) -> None:
+    gh_pr(repo, listed=False)
+    owner_branch = repo.git(repo.work, "symbolic-ref", "--short", "HEAD")
+    res = run_cmd(repo)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.stderr == ""
+    path = checkout_path(res)
+    i = res.lines.index("NEXT open_pr")
+    assert res.lines[i + 1] == f"cd {path}"
+    submit = res.lines[i + 2]
+    assert submit.startswith(
+        f"/sc:pr-submit --monitor 3 --frozen-head --head {bookmark(repo)} "
+        f"--base {repo.roles.staging} "
+    )
+    assert f"Parent: #{PARENT}" in submit
+    assert_kept(repo, path)
+    tip = [
+        r for r in repo.remote_refs() if r.startswith(f"refs/heads/{bookmark(repo)} ")
+    ]
+    assert tip == [f"refs/heads/{bookmark(repo)} {repo.x}"]
+    # The checkout is made as D3.3 says, and the owner's checkout is never switched.
+    assert ["worktree", "add", "-b", bookmark(repo), path, repo.x] in repo.git_calls()
+    assert repo.git(repo.work, "symbolic-ref", "--short", "HEAD") == owner_branch
+    assert repo.git(repo.work, "status", "--porcelain") == ""
+    assert merge_calls(repo) == []
+
+
+def test_run_twice_before_the_pull_request_repeats_no_write(repo: ScratchRepo) -> None:
+    gh_pr(repo, listed=False)
+    first = run_cmd(repo)
+    before = repo.remote_refs()
+    pushes = [c for c in repo.git_calls() if c[0] == "push"]
+    second = run_cmd(repo)
+    assert second.code == 1
+    path = checkout_path(first)
+    assert (
+        f"already_final bookmark branch={bookmark(repo)} commit={repo.x}"
+        in second.lines
+    )
+    assert f"already_final checkout path={path}" in second.lines
+    assert "NEXT open_pr" in second.lines
+    assert repo.remote_refs() == before
+    assert [c for c in repo.git_calls() if c[0] == "push"] == pushes
+    assert len([c for c in repo.git_calls() if c[:2] == ["worktree", "add"]]) == 1
+
+
+def test_run_refuses_red_checks_and_keeps_the_bookmark(repo: ScratchRepo) -> None:
+    gh_pr(repo)
+    poll = Poll(repo, [poll_json(repo.x, "findings", bucket="fail")])
+    res = run_cmd(repo, poll)
+    line = run_refused(res, "checks_not_green")
+    assert "red" in line and "(unit)" in line
+    assert bookmark_on_origin(repo) and checkout_exists(repo)
+    assert merge_calls(repo) == []
+
+
+def test_run_refuses_when_no_tests_run_is_listed(repo: ScratchRepo) -> None:
+    gh_pr(repo)
+    poll = Poll(repo, [poll_json(repo.x, "clean", workflows=("Lint",))])
+    res = run_cmd(repo, poll)
+    line = run_refused(res, "checks_not_green")
+    assert "Tests" in line
+    assert poll.count > 1, "the loop should poll until its bound"
+    assert bookmark_on_origin(repo) and checkout_exists(repo)
+    assert merge_calls(repo) == []
+
+
+def test_run_polls_the_pr_of_origin_until_the_checks_are_clean(
+    repo: ScratchRepo,
+) -> None:
+    gh_pr(repo, review="REVIEW_REQUIRED")
+    poll = Poll(repo, [poll_json(repo.x, "polling"), poll_json(repo.x, "clean")])
+    run_cmd(repo, poll)
+    assert poll.count == 2
+    assert poll.args == [f"--pr {PR_NUMBER} --repo {REPO_SLUG}"] * 2
+
+
+def test_the_ci_wait_is_bounded_by_wall_time_not_by_attempts(
+    repo: ScratchRepo,
+) -> None:
+    """Each fake poll takes 1 s, the bound is 2 s: counting attempts (4) would wait 5 s or more."""
+    gh_pr(repo)
+    poll = Poll(repo, [poll_json(repo.x, "polling")], delay=1)
+    env = {
+        **poll.env(),
+        "RELEASE_TESTING_POLL_BOUND": "2",
+        "RELEASE_TESTING_POLL_INTERVAL": "0.5",
+    }
+    began = time.monotonic()
+    res = run_cmd(repo, env=env)
+    took = time.monotonic() - began
+    line = run_refused(res, "checks_not_green")
+    assert poll.count == 2, "stops after the poll that passes the bound"
+    assert took < 2 + 1 + 1.5, f"took {took:.1f}s: more than the bound plus one poll"
+    waited = re.search(r"after waiting (\d+) seconds \(the bound is 2\)", line)
+    assert waited and 2 <= int(waited.group(1)) <= 4, line
+
+
+def test_the_ci_wait_always_makes_one_poll(repo: ScratchRepo) -> None:
+    gh_pr(repo, review="REVIEW_REQUIRED")
+    poll = Poll(repo, [poll_json(repo.x)], delay=1)
+    env = {**poll.env(), "RELEASE_TESTING_POLL_BOUND": "0"}
+    res = run_cmd(repo, env=env)
+    assert poll.count == 1
+    assert f"WAITING needs_approval pr={PR_NUMBER}" in res.lines
+
+
+def test_a_rerun_with_an_open_pull_request_prints_already_final_open_pr_once(
+    repo: ScratchRepo,
+) -> None:
+    gh_pr(repo, review="REVIEW_REQUIRED")
+    poll = Poll(repo, [poll_json(repo.x)])
+    res = run_cmd(repo, poll)
+    assert res.lines.count(f"already_final open_pr pr={PR_NUMBER}") == 1, res.stdout
+    assert "NEXT open_pr" not in res.lines
+    assert res.lines.index(f"already_final open_pr pr={PR_NUMBER}") < res.lines.index(
+        f"WAITING needs_approval pr={PR_NUMBER}"
+    )
+
+
+@pytest.mark.parametrize("where", ["pull request", "poll"])
+def test_run_refuses_a_moved_head(repo: ScratchRepo, where: str) -> None:
+    other = repo.base
+    if where == "pull request":
+        gh_pr(repo, head=other)
+        poll = Poll(repo, [poll_json(repo.x)])
+    else:
+        gh_pr(repo)
+        poll = Poll(repo, [poll_json(other)])
+    res = run_cmd(repo, poll)
+    line = run_refused(res, "pr_head_moved")
+    assert other[:7] in line
+    assert bookmark_on_origin(repo) and checkout_exists(repo)
+    assert merge_calls(repo) == []
+    if where == "pull request":
+        assert poll.count == 0, "a moved head is refused before any wait"
+
+
+@pytest.mark.parametrize("review", ["REVIEW_REQUIRED", "CHANGES_REQUESTED", ""])
+def test_run_waits_for_an_approval_and_never_merges(
+    repo: ScratchRepo, review: str
+) -> None:
+    gh_pr(repo, review=review)
+    poll = Poll(repo, [poll_json(repo.x)])
+    res = run_cmd(repo, poll)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert f"WAITING needs_approval pr={PR_NUMBER}" in res.lines
+    assert not any(line.startswith(("REFUSE", "PROMOTED")) for line in res.lines)
+    assert bookmark_on_origin(repo) and checkout_exists(repo)
+    assert merge_calls(repo) == []
+    # The script never approves: every gh call is a read (the repeated check reads one api path).
+    for call in repo.gh.calls():
+        assert call[:2] in (["pr", "list"], ["pr", "view"]) or (
+            call[0] == "api" and not GH_WRITE_FLAGS & set(call)
+        ), call
+
+
+def test_run_merges_verifies_and_cleans_up(repo: ScratchRepo) -> None:
+    m = repo.make_merge()
+    gh_merge_flow(repo, m)
+    poll = Poll(repo, [poll_json(repo.x, "polling"), poll_json(repo.x)])
+    res = run_cmd(repo, poll)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.stderr == ""
+    assert res.lines[-1] == f"PROMOTED commit={m} source={repo.x} pr={PR_NUMBER}"
+    assert f"MERGED pr={PR_NUMBER} commit={m} head={repo.x}" in res.lines
+    # The exact merge line, pinned to the head, and no other flag anywhere.
+    assert merge_calls(repo) == [
+        [
+            "pr",
+            "merge",
+            str(PR_NUMBER),
+            "--repo",
+            REPO_SLUG,
+            "--merge",
+            "--match-head-commit",
+            repo.x,
+        ]
+    ]
+    used = {arg for call in repo.gh.calls() for arg in call}
+    assert not used & set(BANNED_FLAGS)
+    for call in repo.gh.calls():
+        assert "--repo" in call or call[1].startswith(f"repos/{REPO_SLUG}/"), call
+    # The merge commit is on staging with X as second parent and the tree of X.
+    assert repo.git(repo.work, "rev-parse", f"{m}^2") == repo.x
+    assert repo.git(repo.work, "rev-parse", f"{m}^{{tree}}") == repo.git(
+        repo.work, "rev-parse", f"{repo.x}^{{tree}}"
+    )
+    # The bookmark and the checkout are gone, the local branch with them.
+    assert not bookmark_on_origin(repo)
+    assert not checkout_exists(repo)
+    assert not Path(repo.tmp / f"promote-{repo.x[:7]}").exists()
+    assert not [p for p in repo.tmp.iterdir() if p.name.startswith("promote-")]
+    assert not repo.git(repo.work, "branch", "--list", bookmark(repo))
+    assert ["push", "origin", "--delete", bookmark(repo)] in repo.git_calls()
+
+
+def test_the_merge_checkout_and_bookmark_exist_until_the_merge(
+    repo: ScratchRepo,
+) -> None:
+    """A run stopped before the merge keeps both; the run that merges removes both."""
+    gh_pr(repo, review="REVIEW_REQUIRED")
+    poll = Poll(repo, [poll_json(repo.x)])
+    waiting = run_cmd(repo, poll)
+    path = checkout_path(waiting)
+    assert_kept(repo, path)
+    m = repo.make_merge()
+    gh_merge_flow(repo, m)
+    done = run_cmd(repo, poll)
+    assert done.code == 0, (done.stdout, done.stderr)
+    assert (
+        f"already_final bookmark branch={bookmark(repo)} commit={repo.x}" in done.lines
+    )
+    assert checkout_path(done) == path
+    assert done.lines[-1].startswith("PROMOTED ")
+    assert_gone(repo, path)
+
+
+@pytest.mark.parametrize("leftovers", [True, False])
+def test_a_pull_request_merged_by_hand_is_already_final(
+    repo: ScratchRepo, leftovers: bool
+) -> None:
+    path = ""
+    if leftovers:
+        gh_pr(repo, listed=False)
+        path = checkout_path(run_cmd(repo))
+        assert_kept(repo, path)
+    m = repo.make_merge()
+    repo.land(m)
+    gh_pr(repo, state="MERGED", merge=m)
+    poll = Poll(repo, [poll_json(repo.x)])
+    calls_before = len(repo.git_calls())
+    res = run_cmd(repo, poll)
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert f"already_final merge pr={PR_NUMBER} commit={m}" in res.lines
+    assert res.lines[-1] == f"PROMOTED commit={m} source={repo.x} pr={PR_NUMBER}"
+    assert merge_calls(repo) == []
+    assert poll.count == 0
+    assert not bookmark_on_origin(repo) and not checkout_exists(repo)
+    if leftovers:
+        assert not Path(path).exists()
+    else:
+        # Nothing was written: no bookmark, no checkout, no push.
+        new = repo.git_calls()[calls_before:]
+        assert not [c for c in new if c[0] == "push" or c[:2] == ["worktree", "add"]]
+
+
+def test_run_repeats_check_before_the_merge(repo: ScratchRepo) -> None:
+    """A fix that reached staging after the pull request opened stops the merge."""
+    gh_merge_flow(repo, repo.make_merge())
+    repo.commit(repo.roles.staging, {"fix.txt": "a fix\n"}, "fix on staging only")
+    poll = Poll(repo, [poll_json(repo.x)])
+    run_refused(run_cmd(repo, poll), "staging_differs")
+    assert merge_calls(repo) == []
+    assert bookmark_on_origin(repo) and checkout_exists(repo)
+
+
+@pytest.mark.parametrize("flaw", ["second parent", "tree"])
+def test_run_refuses_a_merge_commit_that_is_not_the_candidate(
+    repo: ScratchRepo, flaw: str
+) -> None:
+    if flaw == "second parent":
+        side = repo.commit(
+            "side-" + repo.roles.release, {"side.txt": "s\n"}, "side", start=repo.base
+        )
+        m = repo.make_merge(second=side)
+    else:
+        m = repo.make_merge(extra={"extra.txt": "not in the candidate\n"})
+    gh_merge_flow(repo, m)
+    poll = Poll(repo, [poll_json(repo.x)])
+    res = run_cmd(repo, poll)
+    line = run_refused(res, "tree_differs")
+    assert m[:7] in line
+    assert "PROMOTED" not in res.stdout
+    assert "merge_commit_off" not in res.stdout
+
+
+def test_a_hand_merge_that_is_not_a_merge_of_the_candidate_is_tree_differs(
+    repo: ScratchRepo,
+) -> None:
+    """A squash-like commit has no second parent at all."""
+    repo.git(repo.seed, "checkout", "-q", "-B", "tmp-flat", repo.x)
+    repo.git(repo.seed, "commit", "-q", "--allow-empty", "-m", "flat")
+    flat = repo.git(repo.seed, "rev-parse", "HEAD")
+    repo.git(repo.seed, "checkout", "-q", repo.roles.development)
+    repo.land(flat)
+    gh_pr(repo, state="MERGED", merge=flat)
+    run_refused(run_cmd(repo), "tree_differs")
+
+
+def test_a_failed_gh_merge_is_gh_failed_and_keeps_everything(
+    repo: ScratchRepo,
+) -> None:
+    gh_pr(repo)
+    repo.gh.on(MERGE_CALL, stderr="gh: merge blocked by a rule", code=1)
+    poll = Poll(repo, [poll_json(repo.x)])
+    line = run_refused(run_cmd(repo, poll), "gh_failed")
+    assert "merge blocked by a rule" in line
+    assert bookmark_on_origin(repo) and checkout_exists(repo)
+
+
+def test_a_closed_pull_request_is_ignored_and_a_new_one_is_asked_for(
+    repo: ScratchRepo,
+) -> None:
+    repo.gh.on(
+        r"^pr list ",
+        stdout=[{"number": PR_NUMBER, "state": "CLOSED", "url": PR_URL}],
+    )
+    res = run_cmd(repo)
+    assert res.code == 1
+    assert "NEXT open_pr" in res.lines
+
+
+def test_a_pull_request_url_outside_origin_is_refused(repo: ScratchRepo) -> None:
+    repo.gh.on(
+        r"^pr list ",
+        stdout=[
+            {
+                "number": PR_NUMBER,
+                "state": "OPEN",
+                "url": f"https://github.com/other/place/pull/{PR_NUMBER}",
+            }
+        ],
+    )
+    run_refused(run_cmd(repo), "gh_failed")
+
+
+def test_a_failed_cleanup_is_a_warning_not_a_refusal(repo: ScratchRepo) -> None:
+    gh_pr(repo, listed=False)
+    path = checkout_path(run_cmd(repo))  # leaves the bookmark and the checkout
+    gh_merge_flow(repo, repo.make_merge())
+    poll = Poll(repo, [poll_json(repo.x)])
+    res = run_cmd(repo, poll, env={"FAKE_GIT_FAIL_SUBCOMMAND": "push"})
+    assert res.code == 0, (res.stdout, res.stderr)
+    assert res.lines[-1].startswith("PROMOTED commit=")
+    assert "warning: could not delete the bookmark" in res.stderr
+    assert bookmark_on_origin(repo)
+    assert not Path(path).exists(), "the checkout is still removed"
+
+
+def test_run_without_a_required_argument_is_a_usage_error(repo: ScratchRepo) -> None:
+    for drop in ["--parent", "--commit", "--development", "--staging", "--release"]:
+        res = run_cmd(repo, drop=drop)
+        assert res.code == 2, drop
+        assert f"missing {drop}" in res.stderr
+    assert repo.git_calls() == []
+    assert repo.gh.calls() == []
+
+
+def test_run_takes_no_pr_argument(repo: ScratchRepo) -> None:
+    res = repo.run(
+        PROMOTE,
+        "run",
+        "--parent",
+        PARENT,
+        "--commit",
+        repo.x,
+        "--pr",
+        "3",
+        *repo.roles.args(),
+    )
+    assert res.code == 2
+    assert "not an option of run" in res.stderr
+
+
+def test_a_bad_poll_setting_is_a_usage_error(repo: ScratchRepo) -> None:
+    gh_pr(repo)
+    poll = Poll(repo, [poll_json(repo.x)])
+    res = run_cmd(repo, poll, env={"RELEASE_TESTING_POLL_BOUND": "soon"})
+    assert res.code == 2
+    assert "RELEASE_TESTING_POLL_BOUND" in res.stderr
+
+
+def test_the_wait_and_merge_steps_live_in_one_function() -> None:
+    """Task 9 (merge) calls the same function, so the merge line exists once."""
+    text = PROMOTE.read_text(encoding="utf-8")
+    assert text.count("wait_and_merge() {") == 1
+    assert text.count("gh pr merge") >= 1
+    assert len(re.findall(r"^\s*out=\$\(gh pr merge ", text, flags=re.M)) == 1
