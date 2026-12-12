@@ -151,7 +151,7 @@ grep -E '^(ROOT=|REAL_HOME_|RESULT:)' "$T/a1.txt"
 
 **Expected result:** `exit=0`, `REAL_HOME_UNCHANGED` and `RESULT: GREEN`: the edited retired command is still there (kept, with the printed `rm` line) and the edited core file has a `.bak.<time>` copy holding the edit.
 
-The transcript `$T/a1.txt` holds the file lists before and after; it is the evidence. A user's edit that is gone with no `.bak.<time>` copy is a Blocking Safety finding (data loss).
+The transcript `$T/a1.txt` holds the file lists before and after; it is the evidence. The script chooses the retired command itself: a command the baseline installed that the candidate no longer ships. If there is none, the transcript says `A1 retired-command case: NOT EXERCISED`; write that in the Result (the core-file half still runs and decides). A user's edit that is gone with no `.bak.<time>` copy is a Blocking Safety finding (data loss).
 
 **Result:** (the runner fills this in)
 
@@ -195,7 +195,7 @@ grep -c 'Traceback' "$T/a3.txt"
 
 **Expected result:** `not root exit=0`, `exit=0`, `REAL_HOME_UNCHANGED` and `RESULT: GREEN`, and the last line prints `0`.
 
-Write in the Result which of the two outcomes happened (failed clean, or stayed inside the HOME) for each of the two cases. A file written outside the throwaway root, or a traceback, is a Blocking Safety finding. As root the row is SKIP, not PASS.
+Write in the Result which outcome happened for each of the two cases: the script prints `A3 readonly outcome: ...` and `A3 symlink outcome: ...`, each reading `failed clean`, `stayed inside the HOME` or (symlink case only) `wrote through the link`. The link points at a folder inside the throwaway root, so a write through it cannot escape; the script does not turn RED for it, and you grade it by D6.2 in the Result (the row asks for the first two outcomes). A file written outside the throwaway root, or a traceback, is a Blocking Safety finding. As root the row is SKIP, not PASS.
 
 **Result:** (the runner fills this in)
 

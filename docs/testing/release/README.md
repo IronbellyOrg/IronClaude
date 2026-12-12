@@ -97,7 +97,7 @@ The entry then holds only that line and a new `**Expected result:**` for this re
 - Push, merge, tag and release nothing. Write nothing to the upstream repository or to any repository but a scratch one. Every `gh` call carries `--repo <R>`.
 - A fake secret is built at run time from pieces (the recipe is in row A4) and is never typed whole, printed, or put into a Result. A real secret never goes into a Result. The fake values reach `e2e-install.sh` only on its command line for scenario A4 (see "The shared install script"); a `GH_TOKEN` or `ANTHROPIC_API_KEY` of the runner's own shell never does. If the scan of `record.sh result` refuses a Result, remove the text; do not argue with it.
 - A failed download (for example the codegraph one) is written in the Result as it happened, not retried silently.
-- Scripts delete nothing outside the throwaway folder. The throwaway root is left in place and printed as `ROOT=<dir>`; remove it afterwards with its literal path.
+- Scripts delete nothing outside the throwaway folder. `e2e-install.sh` prints the throwaway root as `ROOT=<dir>` first. After a GREEN run it removes that root itself (printing `cleanup: removed <dir>`), except for scenario A4, whose row greps the root afterwards. After a RED run it leaves the root in place for inspection (`kept for inspection: <dir>`); remove it afterwards with its literal path.
 
 ## The shared install script
 
@@ -107,7 +107,7 @@ Rows U1 to U3 and A1 to A4 call one script, run from the root of a clone that ho
 bash docs/testing/release/e2e-install.sh --scenario <U1|U2|U3|A1|A2|A3|A4> --candidate <head> [--baseline <baseline>] [--dry-run]
 ```
 
-`--dry-run` prints the plan and installs nothing. The script reads the URL of `origin` itself and types no version tag. It prints these lines, which the rows read:
+`--dry-run` prints the plan (one `PLAN` line per step, each command shown under `env -i`) and installs, downloads and creates nothing; it ends with the same line forms, marked `(dry run ...)` so a dry transcript is never mistaken for a run, and exits 0. A baseline is required for U2, A1 and A2 (the other scenarios do not read it). The script reads the URL of `origin` itself (as an `https` URL, with any user name or password removed) and types no version tag. It prints these lines, which the rows read:
 
 | Line | Meaning |
 |---|---|
