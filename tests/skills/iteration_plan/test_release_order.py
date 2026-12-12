@@ -4,7 +4,13 @@ route and the trigger-label cap, and the conditions under which a story gets no 
 import pytest
 from lib import writeplan  # noqa: E402
 
-from .test_never_overwrite import LABEL, inputs, kinds_of, piece_row, plan_of  # noqa: E402
+from .test_never_overwrite import (  # noqa: E402
+    LABEL,
+    inputs,
+    kinds_of,
+    piece_row,
+    plan_of,
+)
 
 
 def level_of(cards=None, live=None, rulings=()):

@@ -8,7 +8,17 @@ import iterplan  # noqa: E402
 import pytest
 from lib import state, tables  # noqa: E402
 
-from .snapworld import BASE, NOW, SAMPLE, World, issue, item, make_run, pr, single  # noqa: E402
+from .snapworld import (  # noqa: E402
+    BASE,
+    NOW,
+    SAMPLE,
+    World,
+    issue,
+    item,
+    make_run,
+    pr,
+    single,
+)
 
 NOTE_TEMPLATE = (
     Path(__file__).resolve().parents[3]

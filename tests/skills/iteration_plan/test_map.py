@@ -7,7 +7,15 @@ import re
 import iterplan  # noqa: E402
 import pytest
 from lib import keys as keymod  # noqa: E402
-from lib import links, mapcheck, planrecord, render, state, tables, workmap  # noqa: E402
+from lib import (  # noqa: E402
+    links,
+    mapcheck,
+    planrecord,
+    render,
+    state,
+    tables,
+    workmap,
+)
 
 from .snapworld import World, install_home, issue, item, make_run  # noqa: E402
 from .test_select import build, card_text, ruling  # noqa: E402

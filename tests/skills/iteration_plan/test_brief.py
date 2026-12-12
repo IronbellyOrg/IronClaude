@@ -11,7 +11,12 @@ from lib import brief, review, state, tables  # noqa: E402
 
 from .snapworld import issue
 from .test_ongoing_live import live_box, world  # noqa: E402,F401
-from .test_review_loop import _in_the_run_folder, finding, plan_box, review_round  # noqa: E402,F401
+from .test_review_loop import (  # noqa: E402,F401
+    _in_the_run_folder,
+    finding,
+    plan_box,
+    review_round,
+)
 from .test_select import card_text
 
 MAP_EXTRA = {
