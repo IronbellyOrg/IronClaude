@@ -316,7 +316,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     card_map: dict = {}
     for f in sorted(run.p("cards").glob("batch-*.md")):
         card_map.update(cards.parse_cards(f.read_text(encoding="utf-8")))
-    all_rulings = rulings.read_all(run)
+    all_rulings = rulings.read_effective(run)
     apply_card_rulings(card_map, all_rulings)
     board = {k: r["iteration"] for k, r in keys_rows.items() if r["iteration"]}
     board.update(

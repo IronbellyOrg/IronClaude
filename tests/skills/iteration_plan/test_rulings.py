@@ -281,6 +281,43 @@ def test_rows_get_sequential_ids_before_and_supersedes(run, cfg):
     assert [r["id"] for r in rulings.list_rulings(run, "launch")] == ["R1", "R2"]
 
 
+def test_a_superseded_ruling_stays_in_the_file_but_no_plan_reads_it(run, cfg):
+    ctx = {"assignees": {"WEB-12": ["old-login", "kim-sample"]}}
+    r1 = add(run, cfg, "assignee-remove", value="old-login", ctx=ctx)
+    r2 = add(
+        run, cfg, "assignee-remove", value="kim-sample", ctx=ctx, supersedes=r1["id"]
+    )
+    assert [r["id"] for r in rulings.read_all(run)] == [
+        r1["id"],
+        r2["id"],
+    ]  # the record
+    assert [r["id"] for r in rulings.read_effective(run)] == [
+        r2["id"]
+    ]  # what a plan reads
+    assert rulings.effective(rulings.read_all(run)) == rulings.read_effective(run)
+    assert rulings.latest(run, "assignee-remove", "WEB-12")["id"] == r2["id"]
+
+
+def test_a_chain_of_corrections_leaves_only_the_last_row_in_force(run, cfg):
+    r1 = add(run, cfg, "launch", value="manual")
+    r2 = add(run, cfg, "launch", value="watcher", supersedes=r1["id"])
+    r3 = add(run, cfg, "launch", value="manual", supersedes=r2["id"])
+    add(run, cfg, "launch", key="WEB-13", value="watcher")  # another key, untouched
+    assert [r["id"] for r in rulings.read_effective(run)] == [r3["id"], "R4"]
+
+
+def test_the_plan_loaders_read_only_the_rulings_in_force():
+    scripts = (
+        Path(__file__).resolve().parents[3]
+        / "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib"
+    )
+    for name in ("selection.py", "writeplan.py", "qa.py"):
+        text = (scripts / name).read_text(encoding="utf-8")
+        assert (
+            "rulings.read_all(" not in text and "rulings_mod.read_all(" not in text
+        ), name
+
+
 def test_appending_a_ruling_changes_the_plan_hash_and_never_rewrites_a_row(run, cfg):
     h0 = state.plan_hash(run)
     add(run, cfg, "launch", value="manual")

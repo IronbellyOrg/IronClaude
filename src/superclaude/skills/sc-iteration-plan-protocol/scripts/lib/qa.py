@@ -197,7 +197,7 @@ def fix_lines(run: state.Run, target: str, ledger: dict | None) -> list[dict]:
         if r.get("status") in ("open", "regressed")
     }
     named: dict[str, str] = {}
-    for r in rulings.read_all(run):
+    for r in rulings.read_effective(run):
         for lid in re.findall(
             rf"(?<![A-Za-z0-9]){re.escape(target)}:(L[0-9]+)\b", r["source"]
         ):

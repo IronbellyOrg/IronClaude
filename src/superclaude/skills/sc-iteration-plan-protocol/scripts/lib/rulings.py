@@ -79,13 +79,23 @@ def read_all(run) -> list[dict]:
     return tables.read(p) if p.exists() else []
 
 
+def effective(rows: list[dict]) -> list[dict]:
+    """The rows still in force: those no other row names in `supersedes`. The file keeps every row for the record; a plan reads only these."""
+    replaced = {r.get("supersedes", "") for r in rows} - {""}
+    return [r for r in rows if r["id"] not in replaced]
+
+
+def read_effective(run) -> list[dict]:
+    return effective(read_all(run))
+
+
 def list_rulings(run, kind: str | None = None) -> list[dict]:
     return [r for r in read_all(run) if kind is None or r["kind"] == kind]
 
 
 def latest(run, kind: str, key: str) -> dict | None:
     hit = None
-    for r in read_all(run):
+    for r in read_effective(run):
         if r["kind"] == kind and r["key"] == key:
             hit = r
     return hit

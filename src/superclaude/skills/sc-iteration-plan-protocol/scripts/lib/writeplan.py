@@ -533,7 +533,7 @@ def load_inputs(
         facts=facts,
         stories=data["stories"],
         cards=sel.cards,
-        rulings=rulings_mod.read_all(run),
+        rulings=rulings_mod.read_effective(run),
         live=live_rows,
         owner_counts=owner_counts,
         selection_rows={
