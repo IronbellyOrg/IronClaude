@@ -201,7 +201,7 @@ stays held.
    | `threads_blocking` | A verified finding routed to a fix whose thread is not resolved. |
    | `threads_unanswered` | A bot finding root with no reply (0 after the disposition replies unless a reply failed). |
    | `pushes_unconfirmed` | A push that was initiated and neither completed nor recorded as aborted or not landed, using the crash-recovery pairing. |
-   | `security_review` | `absent` when Codex is not configured; otherwise the value the probe table (section 8) defines, `unobservable` until then. |
+   | `security_review` | `absent` when Codex is not configured; otherwise the value the probe table (section 8) defines, `unobservable` until then. The value is one of `answered`, `pending`, `unobservable` or `absent`; any other value is unknown and holds `security_review_unknown`. |
    | `ci_green_sha` | The head of the CI wait payload, only when it is non-empty, equal to the wait SHA and to the live head, and the payload holds a non-empty check list. |
    | `ci_vacuous` | True only when the required list and the all-checks list both parsed as empty on the final head. |
    | `final_head_reviewed`, `unverified_medium_plus_count` | Disclosure only: the head of each reviewer's last attributed review against the live head, and the count of unverified findings of Medium or higher. They never gate. |
@@ -242,26 +242,29 @@ at `--poll-interval` until the persisted deadline:
 2. The reviewer poll. In scope: every configured stream whose `ready_starts_review` is `yes` or
    `unknown`, plus any stream marked absent while draft that shows activity newer than the watermark;
    that activity counts as a started review and blocks clean until answered.
-3. CI: when a poll of the final head says `polling`, the window waits for it under the same deadline.
+3. CI: classify each poll of the final head with `classify_checks`. `polling` makes the window wait
+   under the same deadline. `findings` (a failing check) counts as one finding for step 5; it is a
+   check result and not a review thread, so the verified-Medium filter of step 4 does not apply to it.
+   Only `clean` (or a repository proven to have no workflows) satisfies the CI condition of step 5.
 4. New findings from window reviews go through the normal classify and verify steps. Only verified
-   Medium-or-higher findings count as findings; Low, Nit and unverified window threads get their
-   disposition reply and never re-draft.
+   Medium-or-higher review findings count as findings; Low, Nit and unverified window threads get
+   their disposition reply and never re-draft.
 5. Compute the outcome with
    `post_ready_outcome(auto_merge_armed=..., head_moved=..., findings=..., rounds_left=..., pending=...)`
    (any unknown input gives `pending`). Outcomes that need no waiting (`auto_merge_armed`, `head_moved`,
    `findings_fixable`, `findings_capped`) end the window at once; `pending` is decided only at the
-   deadline; `clean` needs every in-scope stream answered, CI not `polling`, no findings, no
-   auto-merge and the head equal to `expected_head`.
+   deadline; `clean` needs every in-scope stream answered, CI classified `clean` (or proven vacuous)
+   on the final head, no findings, no auto-merge and the head equal to `expected_head`.
 6. `clean`: send `clean`. Any other outcome: decide with
    `post_ready_decision(guard=..., read=..., outcome=...)`:
 
    | Action | What to do |
    |---|---|
-   | `ENGAGE` | Reason `post_ready_<outcome>`: request `draft` (`purpose` `post_ready`), run `--to draft`, settle. A failure keeps the re-draft pending and is retried once; after that the report says "ready, not clean". |
-   | `HOLD` | Reason `timeline_unreadable`: retry the read with backoff (5, 10, 20 seconds) inside the persisted deadline; if it stays unreadable the run ends `terminal_halted` with "ready, not clean, not re-drafted: timeline_unreadable" and the live read, never clean. Reason `redraft_failed`: report "ready, not clean". |
+   | `ENGAGE` | Reason `post_ready_<outcome>`: request `draft` (`purpose` `post_ready`), run `--to draft`, settle. A failure keeps the re-draft pending and is retried once; after that the report says "ready, not clean". A live draft whose re-draft is still pending (the call landed but its settle failed) is engaged too: the idempotent `--to draft` answers `changed: false`, and its confirmed settle (cycle `run`) clears the pending re-draft. |
+   | `HOLD` | Reason `timeline_unreadable`: retry the read with backoff (5, 10, 20 seconds) inside the persisted deadline; if it stays unreadable the run ends `terminal_halted` with "ready, not clean, not re-drafted: timeline_unreadable" and the live read, never clean. Reason `redraft_failed` (two failed draft calls and the live PR is still ready): report "ready, not clean". |
    | `SKIP_USER_OVERRIDE` | The guard stands down; the window continues without any further draft or ready call; report `user_override`. |
    | `HALT_PR_NOT_OPEN` | Halt `terminal_halted` with reason `pr_not_open`; report the live state. |
-   | `NOOP` | `clean`, `not_final`, `not_owned` or `already_draft`: nothing to re-draft. |
+   | `NOOP` | `clean`, `not_final`, `not_owned` or `already_draft` (a live draft with no pending re-draft): nothing to re-draft. |
 
 7. After a re-draft, `findings_fixable` re-enters the classify step with the window's findings (the
    machine never left S2_CLASSIFY) and the run later reaches the Final release again; the other
@@ -363,7 +366,7 @@ Gather the inputs, then decide with
 | 2 | `REPORT_HELD` | Ordinal below 3 or `--merge-guard off`, and the phase is not `released` or `disabled`: no mutation, and an unsettled request is left as it is; report `held` with the clear command. |
 | 3 | `RECONCILE` | An unsettled request exists. Reason `created_draft_confirmed`: a dangling create-time request whose PR is a draft with no transition since the baseline: settle `confirmed` with `changed: false` and cause `created_draft`. Reason `resume_reconciled`: the live state matches the request and the transition count is the run's plus one (plus up to one more for each earlier failed mutation that no later settle of the same cycle and direction has resolved: a failed call may have changed the PR before its check failed. A retry that settles `confirmed` resolves it: `changed: true` means the failed call changed nothing, `changed: false` means it landed, and either way the count is exact afterwards. One person's toggle in the same direction as the request cannot be told from the request itself, so it is reconciled as applied), so settle `confirmed` with `changed: true` and cause `resume_reconciled`. Reason `not_applied`: the live state does not match and the transition count is the run's (plus the same allowance), so settle `skipped` with cause `not_applied`; the phase returns to the one before the request. Reason `ambiguous`: anything else; hold, report, no mutation. |
 | 3a | `POST_READY_WINDOW` | Reason `finalized_resume`: the phase is `released` after a final release. If the log holds a terminal event the resume is read-only and reports the live state; otherwise re-enter the Post-ready window with the persisted watermark and deadline and recompute the outcome. It makes zero ready calls. |
-| 3b | `POST_READY_WINDOW` | Reason `redraft_resume`: a re-draft of the owned PR is pending. Retry it through `post_ready_decision`; zero ready calls. |
+| 3b | `POST_READY_WINDOW` | Reason `redraft_resume`: a re-draft of the owned PR is pending. Retry it through `post_ready_decision`; zero ready calls. When the live PR is already a draft the answer is still `ENGAGE`: the idempotent settle clears the pending re-draft. |
 | 4 | checkpoint | Phase `held` and the push landed (`landed`) or `published` is true (an old log): run the checkpoint of section 4, then branch on the dangling push record's own kind, not on the held cycle id prefix. A `fix` cycle runs the S5a logic of `refs/review-retrigger.md`. A `ci` cycle posts no re-trigger, reply or resolve: it resumes the Wave 8 CI wait from the `wave8_ci_wait` plan of `crash_resume_plan`, re-polling CI on the new head. |
 | 5 | `NOOP` | `not_landed` while held: the re-driven push will run, so keep the PR draft (`held_through_redrive`). |
 | 6 | `HOLD` | `ambiguous`: the remote tip is unknown, so hold (`ambiguous_remote_tip`). |

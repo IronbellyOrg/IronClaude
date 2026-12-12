@@ -211,6 +211,33 @@ def test_the_checkpoint_never_releases_and_the_window_is_not_a_state():
     assert "ready, not clean, not re-drafted: timeline_unreadable" in window
 
 
+def test_the_window_needs_a_clean_ci_and_counts_a_failing_check_as_a_finding():
+    window = _subsection("Post-ready window")
+    assert "CI not `polling`" not in window
+    step3 = window[window.index("3. CI:") : window.index("4. New findings")]
+    assert "`findings` (a failing check) counts as one finding for step 5" in step3
+    assert "the verified-Medium filter of step 4 does not apply" in step3
+    assert "Only `clean`" in step3
+    assert "CI classified `clean` (or proven vacuous) on the final head" in window
+
+
+def test_a_pending_redraft_on_a_live_draft_is_engaged_and_the_ref_says_so():
+    window = _subsection("Post-ready window")
+    assert "A live draft whose re-draft is still pending" in window
+    assert "the idempotent `--to draft` answers `changed: false`" in window
+    assert "`already_draft` (a live draft with no pending re-draft)" in window
+    assert "two failed draft calls and the live PR is still ready" in window
+    resume = _section("Resume")
+    assert "the answer is still `ENGAGE`" in resume
+
+
+def test_the_security_review_row_names_its_four_values_and_holds_any_other():
+    final = _subsection("Final release")
+    for value in ("answered", "pending", "unobservable", "absent"):
+        assert f"`{value}`" in final, value
+    assert "any other value is unknown and holds `security_review_unknown`" in final
+
+
 def test_resume_runs_below_ordinal_3_and_with_the_flag_off_and_uses_published():
     resume = _section("Resume")
     assert (

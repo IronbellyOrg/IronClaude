@@ -60,6 +60,9 @@ POST_READY_OUTCOMES = (
     "head_moved",
     "auto_merge_armed",
 )
+# The values ``FinalEvidence.security_review`` may take. Any other value is unknown and
+# holds the release. A tuple, not a set: a value that cannot be hashed must hold too.
+_SECURITY_REVIEW_VALUES = ("answered", "pending", "unobservable", "absent")
 
 
 class GuardMode(str, Enum):
@@ -558,7 +561,8 @@ class FinalEvidence:
     threads_blocking: int | None = None  # fix-routed bot threads not resolved
     threads_unanswered: int | None = None  # bot threads with no disposition reply
     pushes_unconfirmed: int | None = None  # initiated pushes with no completed record
-    security_review: str | None = None  # answered | pending | unobservable | absent
+    # answered | pending | unobservable | absent; any other value is unknown
+    security_review: str | None = None
     ci_green_sha: str | None = None  # the head the CI wait proved green
     ci_vacuous: bool | None = None  # proven repository without CI workflows
     final_head_reviewed: bool | None = None  # disclosure only
@@ -594,7 +598,8 @@ def final_release_decision(
     This is the only function that returns ``GuardAction.RELEASE``. It takes no
     cycle id and no round or cap input: a run that is clean at the last round
     releases, and a run that halts at the cap never reaches it. A required fact that
-    is unknown (``None``) holds with ``<field>_unknown``.
+    is unknown (``None``, or a ``security_review`` outside its four values) holds with
+    ``<field>_unknown``.
     """
     inert = _inert(mode, ordinal, RUN_CYCLE)
     if inert:  # row 1
@@ -625,7 +630,7 @@ def final_release_decision(
         return GuardDecision(GuardAction.HOLD, "threads_unanswered_unknown")
     if evidence.pushes_unconfirmed is None:
         return GuardDecision(GuardAction.HOLD, "pushes_unconfirmed_unknown")
-    if evidence.security_review is None:
+    if evidence.security_review not in _SECURITY_REVIEW_VALUES:
         return GuardDecision(GuardAction.HOLD, "security_review_unknown")
     expected = guard.get("expected_head")
     if expected is None:
@@ -713,9 +718,12 @@ def post_ready_decision(
     gated = _read_gate(guard, read)  # rows 4 to 7
     if gated:
         return gated
-    if read.is_draft is True:  # row 8
+    # Row 8: a live draft needs no re-draft, unless an earlier re-draft that landed is
+    # still pending (its settle failed). Then row 10 engages: the idempotent draft call
+    # answers ``changed: false`` and its confirmed settle clears the pending flag.
+    if read.is_draft is True and not state.get("redraft_pending"):  # row 8
         return GuardDecision(GuardAction.NOOP, "already_draft")
-    if state.get("failed_mutations", 0) >= 2:  # row 9
+    if state.get("failed_mutations", 0) >= 2 and read.is_draft is not True:  # row 9
         return GuardDecision(GuardAction.HOLD, "redraft_failed")
     return GuardDecision(  # row 10
         GuardAction.ENGAGE, f"post_ready_{outcome}", cause=PURPOSE_POST_READY

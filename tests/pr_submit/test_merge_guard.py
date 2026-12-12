@@ -1376,6 +1376,49 @@ def test_final_release_security_streams_note_their_value():
 
 
 @pytest.mark.parametrize(
+    "value",
+    ["", "ANSWERED", "Absent", " answered", "done", "x", 0, 1, True, False]
+    + [[], ["answered"], {}, b"answered"],
+)
+def test_final_release_an_unrecognized_security_review_holds_as_unknown(value):
+    # Only the four documented values may reach row 16. Unhashable values must hold
+    # too, not raise (a frozenset membership test would raise TypeError for [] and {}).
+    decision = final(evidence=clean_evidence(security_review=value))
+    check(decision, A.HOLD, "security_review_unknown")
+    assert decision.notes == ()
+
+
+def test_final_release_an_unrecognized_security_review_keeps_the_documented_order():
+    unknown = "x"
+    # security_review comes after the other five facts and before expected_head and CI.
+    check(
+        final(
+            guard=run_guard(expected_head=None),
+            evidence=clean_evidence(security_review=unknown),
+        ),
+        A.HOLD,
+        "security_review_unknown",
+    )
+    check(
+        final(evidence=clean_evidence(security_review=unknown, ci_green_sha=None)),
+        A.HOLD,
+        "security_review_unknown",
+    )
+    check(
+        final(evidence=clean_evidence(security_review=unknown, reviews_unanswered=1)),
+        A.HOLD,
+        "security_review_unknown",
+    )
+    check(
+        final(
+            evidence=clean_evidence(security_review=unknown, pushes_unconfirmed=None)
+        ),
+        A.HOLD,
+        "pushes_unconfirmed_unknown",
+    )
+
+
+@pytest.mark.parametrize(
     ("evidence", "expected_action", "reason"),
     [
         (clean_evidence(ci_green_sha=""), A.HOLD, "head_mismatch"),
@@ -1606,6 +1649,15 @@ def window_guard(**overrides):
     return run_guard("released", **fields)
 
 
+def redraft_window_guard(**overrides):
+    """A re-draft call that landed but whose settle failed (so it is still pending)."""
+    fields = {"redraft_pending": True, "failed_mutations": 1}
+    fields.update(overrides)
+    state = window_guard(**fields)
+    state["phase"] = "release_pending"
+    return state
+
+
 def window(**overrides):
     kwargs = {
         "guard": window_guard(),
@@ -1660,6 +1712,45 @@ POST_READY_CASES = {
         A.HOLD,
         "redraft_failed",
         None,
+    ),
+    # Row 8 skips a live draft whose re-draft is still pending: the idempotent draft
+    # call settles it (the call answers changed: false), so the guard is not left
+    # pending for good.
+    "row_8_pending_redraft_live_draft_engages": (
+        {
+            "guard": redraft_window_guard(),
+            "read": rd(is_draft=True, transitions=5),
+        },
+        A.ENGAGE,
+        "post_ready_findings_fixable",
+        "post_ready",
+    ),
+    "row_9_pending_redraft_two_failures_live_draft_engages": (
+        {
+            "guard": redraft_window_guard(failed_mutations=2),
+            "read": rd(is_draft=True, transitions=5),
+        },
+        A.ENGAGE,
+        "post_ready_findings_fixable",
+        "post_ready",
+    ),
+    "row_9_pending_redraft_two_failures_ready_read_holds": (
+        {
+            "guard": redraft_window_guard(failed_mutations=2),
+            "read": rd(is_draft=False, transitions=4),
+        },
+        A.HOLD,
+        "redraft_failed",
+        None,
+    ),
+    "row_10_pending_redraft_one_failure_ready_read_retries": (
+        {
+            "guard": redraft_window_guard(),
+            "read": rd(is_draft=False, transitions=4),
+        },
+        A.ENGAGE,
+        "post_ready_findings_fixable",
+        "post_ready",
     ),
     "row_10_findings": ({}, A.ENGAGE, "post_ready_findings_fixable", "post_ready"),
     "row_10_head_moved": (

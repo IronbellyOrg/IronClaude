@@ -1660,6 +1660,58 @@ def test_a_re_draft_after_the_window_restores_the_held_phase(fake_gh, tmp_path):
     assert draft_requests[1]["idempotency_key"].endswith(":draft:a2")
 
 
+@pytest.mark.parametrize("failures", [1, 2])
+def test_a_landed_redraft_whose_settle_failed_is_settled_by_the_next_decision(
+    fake_gh, tmp_path, failures
+):
+    run = created(tmp_path, fake_gh)
+    assert run.final_release().action == A.RELEASE
+    # The re-draft call landed on the PR, but each settle was recorded as failed.
+    for _ in range(failures):
+        key = run.request(mg.RUN_CYCLE, "draft", purpose=mg.PURPOSE_POST_READY)
+        run.settle(mg.RUN_CYCLE, "draft", key, "failed", changed=False)
+    run.transitions += 1
+    run.sync(is_draft=True)
+    before = run.guard()
+    assert before["phase"] == "release_pending"
+    assert before["redraft_pending"] is True and before["owned_draft"] is False
+    assert run.status() == "unavailable"
+    d = run.post_ready("findings_fixable")
+    assert (d.action, d.reason) == (A.ENGAGE, "post_ready_findings_fixable")
+    assert fake_gh.is_draft() is True
+    after = run.guard()
+    assert after["phase"] == "held" and after["owned_draft"] is True
+    assert after["redraft_pending"] is False and after["failed_mutations"] == 0
+    # The landed re-draft is counted exactly once, however many settles failed.
+    assert after["run_toggles"] == before["run_toggles"] + 1
+    assert run.status() == "held"
+    # With progress made, the final decision is no longer stuck on ownership.
+    assert run.final_release().reason == "redraft_without_progress"
+
+
+def test_a_resumed_pending_redraft_on_a_live_draft_does_not_loop(fake_gh, tmp_path):
+    run = created(tmp_path, fake_gh)
+    assert run.final_release().action == A.RELEASE
+    key = run.request(mg.RUN_CYCLE, "draft", purpose=mg.PURPOSE_POST_READY)
+    run.settle(mg.RUN_CYCLE, "draft", key, "failed", changed=False)
+    run.transitions += 1
+    run.sync(is_draft=True)
+    d = run.resume_run()
+    assert (d.action, d.reason) == (A.POST_READY_WINDOW, "redraft_resume")
+    run.post_ready("findings_fixable")
+    d = run.resume_run()
+    assert (d.action, d.reason) == (A.NOOP, "nothing_to_do")
+
+
+@pytest.mark.parametrize("value", ["done", "ANSWERED", ""])
+def test_an_unrecognized_security_review_makes_no_ready_call(fake_gh, tmp_path, value):
+    run = created(tmp_path, fake_gh)
+    d = run.final_release(security_review=value)
+    assert (d.action, d.reason) == (A.HOLD, "security_review_unknown")
+    assert run.ready_calls() == []
+    assert fake_gh.is_draft() is True
+
+
 def test_post_ready_clean_makes_no_call(fake_gh, tmp_path):
     run = created(tmp_path, fake_gh)
     run.final_release()
