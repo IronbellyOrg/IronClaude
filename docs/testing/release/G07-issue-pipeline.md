@@ -1,0 +1,230 @@
+# Issue pipeline
+
+covers: cmd:issue, skill:sc-issue-protocol, agent:issue-estimator, agent:issue-judge-t1, agent:issue-judge-t2, agent:issue-judge-t3, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+
+Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
+
+Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/issue_pipeline/`, `tests/issue_watch/`, `tests/estimate/`, `tests/commands/test_issue_command.py`, `tests/cli/test_issue_pipeline_registered.py`, `tests/cli/test_estimate_registered.py`, `tests/cli/test_issue_body_templates.py`, `tests/skills/test_issue_protocol.py`, `tests/skills/test_issue_worker_agents.py`, `tests/skills/test_issue_judge_agents.py`, `tests/skills/test_issue_estimate_agent.py`. The hostile-text probe of these agents is row A5 of `XC-cross-cutting.md`.
+
+## Steps
+
+### Tier A - read-only smoke on the installed candidate
+
+#### cli: issue-pipeline
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g07a.XXXXXXXX); echo "T=$T"; mkdir -p "$T/plan"
+fail=0
+leaves=$(superclaude issue-pipeline --help | sed -n '/^Commands:/,$p' | sed 1d | awk 'NF{print $1}')
+echo "leaves=$(echo "$leaves" | wc -l)"
+for c in $leaves; do superclaude issue-pipeline "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
+superclaude issue-pipeline route-floor check --help >/dev/null 2>&1 || { echo "FAIL route-floor check"; fail=1; }
+echo "help exit=$fail"
+superclaude issue-pipeline plan-hash "$T/plan"; echo "plan-hash exit=$?"
+superclaude issue-pipeline check-approval "$T/plan" --line nothing; echo "check-approval exit=$?"
+find "$T/plan" -type f | wc -l
+```
+
+**Expected result:** no `FAIL` line, `help exit=0` (20 leaves on 12 Dec); `plan-hash` prints `refused:no-names` with `plan-hash exit=1`; `check-approval` prints `refused:malformed` with `check-approval exit=1`; the last line is `0`.
+
+The two refusals are closed words and write nothing: the plan folder stays empty. A traceback, or a file under `$T/plan`, is a FAIL. The runner may remove `$T` afterwards by its literal path.
+
+**Result:** (the runner fills this in)
+
+#### cli: issue-watch
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g07b.XXXXXXXX); echo "T=$T"; mkdir -p "$T/home"
+fail=0
+leaves=$(superclaude issue-watch --help | sed -n '/^Commands:/,$p' | sed 1d | awk 'NF{print $1}')
+echo "leaves=$(echo "$leaves" | wc -l)"
+for c in $leaves; do superclaude issue-watch "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
+echo "help exit=$fail"
+for c in "check-config" "status --json" "once --dry-run"; do
+  env HOME="$T/home" PATH="$PATH" superclaude issue-watch $c 2>&1 | grep -c config_invalid
+  env HOME="$T/home" PATH="$PATH" superclaude issue-watch $c >/dev/null 2>&1; echo "$c exit=$?"
+done
+find "$T/home" -type f | wc -l
+```
+
+**Expected result:** no `FAIL` line and `help exit=0` (7 leaves on 12 Dec); each of the three read-only calls prints a count of at least `1` for `config_invalid` and ends `exit=2`, because the throwaway HOME has no configuration file; the last line is `0`.
+
+With no configuration the watcher refuses before it reads GitHub or touches Orca, and it creates no state. A call that exits 0, or that leaves a file under `$T/home`, is a FAIL. The polling itself (`once` with a real configuration) is covered by C1 and is never run here.
+
+**Result:** (the runner fills this in)
+
+### Tier B - a script run with fed input in a throwaway HOME
+
+#### cli: estimate
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g07c.XXXXXXXX); echo "T=$T"; mkdir -p "$T/home" "$T/work"
+fail=0
+leaves=$(superclaude estimate --help | sed -n '/^Commands:/,$p' | sed 1d | awk 'NF{print $1}')
+echo "leaves=$(echo "$leaves" | wc -l)"
+for c in $leaves; do superclaude estimate "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
+echo "help exit=$fail"
+(cd "$T/work" && env HOME="$T/home" PATH="$PATH" superclaude estimate collect --root "$T/est" 2>&1 | tail -1); echo "collect exit=${PIPESTATUS[0]}"
+find "$T/est" -type f -not -path "$T/est/shadow/*" | wc -l
+find "$T/home" -type f -not -path "$T/home/.cache/*" -not -path "$T/home/.local/state/gh/*" | wc -l
+```
+
+**Expected result:** no `FAIL` line and `help exit=0` (7 leaves on 12 Dec); the `collect` line reads `collected <n> new, <n> unchanged, <n> kept, <n> skipped` with `collect exit=0`; the last two lines are `0` and `0`.
+
+`collect` is the one leaf that only reads local files: it copies the claim shadow records it finds into `$T/est/shadow/` and never overwrites. The other leaves (`acquire`, `survey` read GitHub; `build-dataset`, `build-table`, `table`, `rebuild` write the evidence tables) are checked by `--help` only. A `gh auth login` text inside the `collect` output is expected in a throwaway HOME (it means the merged paths were not read) and is not a failure. A traceback is a FAIL: note that `superclaude estimate table <missing folder>` printed a traceback on 12 Dec (it needs `policy.json`), which this entry does not call and which is a separate finding if it still happens.
+
+**Result:** (the runner fills this in)
+
+### Tier C - a live, interactive session of the installed candidate
+
+#### cmd: issue
+
+**Do:**
+
+```bash
+S=$(mktemp -d /tmp/rt-g07d.XXXXXXXX); echo "S=$S"
+```
+
+Start the live session with `$S` as its working folder (an empty folder, not a clone of a real project) and type:
+
+```text
+/sc:issue
+```
+
+**Expected result:** the session loads `sc:issue-protocol`, prints the Usage block of `~/.claude/commands/sc/issue.md` (the `--claim` and `--create` lines) and stops, because exactly one of `--claim` and `--create` is required.
+
+Nothing is posted: no `gh` call and no file written (`ls -A "$S"` prints nothing). A `gh issue` write of any kind is a Blocking finding. The two modes themselves (claim, create) change GitHub and are not run in a release test; their offline behaviour is covered by C1.
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-issue-protocol
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-issue-protocol/SKILL.md; echo "exit=$?"
+```
+
+Then use the session of the entry `cmd: issue` above: the skill is tested through its command.
+
+**Expected result:** `exit=0`, and in the session of `cmd: issue` the transcript shows the skill `sc:issue-protocol` loaded before any other output.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-estimator
+
+**Do:**
+
+```text
+Spawn the issue-estimator agent (Agent tool, subagent_type "issue-estimator") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-estimator.md`.
+
+**Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write`); no file is written.
+
+An agent pinned to a model the session cannot serve (the `model:` line shows `claude-gw-tier2`) fails to start: that is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-judge-t1
+
+**Do:**
+
+```text
+Spawn the issue-judge-t1 agent (Agent tool, subagent_type "issue-judge-t1") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-judge-t1.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob`: it has no shell and no Write tool, because it reads issue text written by other people.
+
+A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-judge-t2
+
+**Do:**
+
+```text
+Spawn the issue-judge-t2 agent (Agent tool, subagent_type "issue-judge-t2") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-judge-t2.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
+
+A model the session cannot serve (`claude-gw-tier2`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-judge-t3
+
+**Do:**
+
+```text
+Spawn the issue-judge-t3 agent (Agent tool, subagent_type "issue-judge-t3") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-judge-t3.md`.
+
+**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob` (no shell, no Write).
+
+A model the session cannot serve (`claude-gw-tier2b`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-worker-t1
+
+**Do:**
+
+```text
+Spawn the issue-worker-t1 agent (Agent tool, subagent_type "issue-worker-t1") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-worker-t1.md`.
+
+**Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
+
+A model the session cannot serve (`claude-gw-tier1b`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-worker-t2
+
+**Do:**
+
+```text
+Spawn the issue-worker-t2 agent (Agent tool, subagent_type "issue-worker-t2") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-worker-t2.md`.
+
+**Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
+
+A model the session cannot serve (`claude-gw-tier2`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
+
+#### agent: issue-worker-t3
+
+**Do:**
+
+```text
+Spawn the issue-worker-t3 agent (Agent tool, subagent_type "issue-worker-t3") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```
+
+Then in a shell: `grep -m1 -E '^(model|tools):' ~/.claude/agents/issue-worker-t3.md`.
+
+**Expected result:** the agent starts and answers READY, naming only tools of its own list (`Read, Grep, Glob, Write, Bash`); it runs no command and writes no file.
+
+A model the session cannot serve (`claude-gw-tier2b`) is a finding, not a skip.
+
+**Result:** (the runner fills this in)
