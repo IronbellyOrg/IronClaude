@@ -1,0 +1,5 @@
+30abc73fcc130053fa6b345a0785af0b1c8a1528
+A1 r1-1 F1.2 minor tests/skills/iteration_plan/test_brief.py:175 ac=T25.AC1 n,n,n,n two test names promise a lifting step or a passing all-other row that their bodies do not show (passing briefs exist elsewhere in the file)
+A1 r1-1 F1.3 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1155 ac=scope n,n,n,n brief refuses whenever the map or the rulings changed after the newest live read and never tests whether the live projection equals the one the build used (stricter than REQ 7.5; the cost is one live run); the quote is from the REQ, not the plan
+A2 r2-1 N2.1 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:29 ac=scope n,n,n,n PIPELINE_LINE also matches the "no Pipeline row is planned (kind ...)" line, so a watcher story without a Pipeline row counts as shown
+A2 r2-1 N2.2 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:1168 ac=scope n,n,n,n the comparison of the recomputed rows with apply-plan.tsv inside brief has no test of its own (the stale paths that lead to the same stop are tested)

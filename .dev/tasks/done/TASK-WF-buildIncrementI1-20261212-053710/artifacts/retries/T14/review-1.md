@@ -1,0 +1,3 @@
+f1d859c1b67f36cd8a6b6aa4f925882c7bbca7c9 tree=9555507f7780bcf02db1f96768c742104e1b9d49
+AC marks (reviewer): T14.AC1 met (test_checks_cards_buckets_links.py); T14.AC2 met (test_checks_cards_buckets_links.py); T14.AC3 partly met (F1.1).
+F1.1 sev=blocking trigger=B1 ac=T14.AC3 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:682 anchor="`ends_3()` holds only after `check buckets` exits 0 and the file is quiet" chk=y,n,n,n family=worker-flipped-status first=start origin=new: a worker that sets its own first line to Status: complete skips the quiet check, in check buckets and in check cards

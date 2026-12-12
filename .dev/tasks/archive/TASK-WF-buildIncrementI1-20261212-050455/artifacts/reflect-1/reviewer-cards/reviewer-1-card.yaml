@@ -1,0 +1,60 @@
+persona: analyzer
+model_class: sonnet
+model: claude-gw-tier1b[1m]
+agent_type: reflect-reviewer
+note: "condensed by the orchestrator from the reviewer's final message; claims, locations and quoted evidence kept, wording shortened"
+verdict: FAIL (2 blocking)
+findings:
+  - id: R1-1
+    class: plan-defect
+    severity: "Blocking (Decision); affected action: prepare qa --target plan (Task 23), every review round and the replay"
+    location: "plan:280, 283 vs plan:257 (Task 21 text 'rewrites it only when an input changed')"
+    claim: "The stale rule 'apply-plan.tsv is missing or older than the last build or ruling' contradicts 'plan-writes rewrites apply-plan.tsv only when an input changed'. A ruling that feeds no plan-writes input, or a map rebuild that leaves map.json byte-equal, leaves the file untouched and still older; running live and plan-writes as the message says cannot clear the refusal, so the loop deadlocks. Task 23's passing case (a ruling keeps the ledger) only works if the ruling changes a plan-writes input."
+    fix: "define staleness by a plan-writes receipt hash compared with the current input hash, not by file age"
+  - id: R1-2
+    class: plan-defect
+    severity: "Blocking (Decision); affected action: per-task acceptance of Task 24"
+    location: "plan:288, 294, 300"
+    claim: "Task 24 (depends on Tasks 6 and 23) has an acceptance bullet that tests ruling approve refusing on an unresolved Missing or Safety row and brief refusing, but Task 25, which builds brief and ruling approve, depends on Task 24; the bullet cannot run at the end of Task 24."
+    fix: "move the ruling approve, brief and accept-findings cases into Task 25; Task 24 tests the shared helper directly"
+  - id: R1-3
+    class: plan-defect
+    severity: Medium
+    location: "plan:302, 290"
+    claim: "E-ITER-REVIEW-STALE compares 'the hashes recorded when wave 9 ended' with the current plan hash, but no task names the step that records them; the ledger name hash cannot serve (design line 613 keeps the ledger across rulings). The replay would find the gap late."
+  - id: R1-4
+    class: plan-defect
+    severity: Medium
+    location: "plan:192, 195-196, 290, 293-294"
+    claim: "Task 15's interim ends_4() has no named owner function and no test; Task 24's acceptance has no ends_4() or ends_9() ledger-row cases; the 'accepted at the cap' line written to status is untested because status is built in Task 26."
+  - id: R1-5
+    class: plan-defect
+    severity: Medium
+    location: "plan:280, 192"
+    claim: "The links candidate holds plan/link-dependencies.tsv but no earlier task is told to create it; Task 15 says only that apply links writes 'the link reports into plan files'."
+  - id: R1-6
+    class: plan-defect
+    severity: Medium
+    location: "plan:280, 283"
+    claim: "A change that live finds after a review (an assignee or Status changed on GitHub) starts a new ledger, but Task 23's acceptance has no case for it and the plan does not say whether rulings enter the plan target's input hash."
+  - id: R1-7
+    class: plan-defect
+    severity: Note
+    location: "plan:120, 202, 57"
+    claim: "Depends-on lines of Tasks 9, 16 and 21 omit some inputs; plan order covers them."
+  - id: R1-8
+    class: plan-defect
+    severity: Note
+    location: "plan:283"
+    claim: "'a resumed run that stops at wave 9' names no verb that resumes."
+  - id: R1-9
+    class: plan-defect
+    severity: Note
+    location: "plan:257, design:925"
+    claim: "'ten kinds' against 'blocked-by kinds never planned in I-1' is a defensible reading, not stated as a decision."
+repairs_checked: "B-1 order holds (new defect R1-1); B-2 holds (merge_cmd.py:43-49, 101-108; ledger group revise, defer, verdict, capture); B-5 holds; B-9 present with R1-3 gap"
+unverified:
+  - "Task 8 and Task 20 watcher reads against design 7.1 and 11"
+  - "Tasks 10, 11, 12, 22, 28, 29 against their cited repository files"
+  - "design:178 and 547 wording against Tasks 25 and 28"
+self_scores: {sequencing: 0.60, repairs: 0.70, design_fidelity: 0.70, acceptance_runnability: 0.50, coverage_of_row: 0.80}

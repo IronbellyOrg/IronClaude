@@ -1,0 +1,7 @@
+## pytest tests/skills/iteration_plan
+tests/skills/iteration_plan/test_worker_preflight.py ................... [ 94%]
+.......................                                                  [100%]
+
+============================= 425 passed in 11.57s =============================
+## ruff
+All checks passed!

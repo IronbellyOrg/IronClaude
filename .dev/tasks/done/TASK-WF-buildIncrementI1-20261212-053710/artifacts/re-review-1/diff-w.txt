@@ -1,0 +1,12 @@
+6c6
+< slug: TASK-WF-buildIncrementI1-20261212-050455
+---
+> slug: TASK-WF-buildIncrementI1-20261212-053710
+294c294
+< - `test_rulings.py` shows `accept-findings` refused before any `ledger defer` for a row whose first member is `other` and whose other member is `safety`, `ruling approve` refusing on an unresolved Missing or Safety row, and that such a row makes `brief` refuse, beside a row whose members are all `other`.
+---
+> - `test_rulings.py` calls the shared helper directly (no `brief` or `ruling approve`, which Task 25 builds) and shows it refusing on an unresolved row whose strictest category is `missing-requirement`, `safety` or `data-loss`, counting a row whose first member is `other` and whose other member is `safety` at `safety`, and passing a row whose members are all `other` and a `resolved` row.
+306c306
+< - `test_rulings.py` additions show `ruling approve` accepting the exact line from channel `chat` and from `relay` with a name and quoted line, and refusing a paraphrase, a wrong plan code, a non-approver, and an `accept-findings` of a `safety` row.
+---
+> - `test_rulings.py` additions show `ruling approve` accepting the exact line from channel `chat` and from `relay` with a name and quoted line, and refusing a paraphrase, a wrong plan code, a non-approver, and an `accept-findings` of a `safety` row; also `ruling approve` refusing on an unresolved Missing or Safety row, `accept-findings` refused before any `ledger defer` for a row whose first member is `other` and whose other member is `safety`, and `brief` refusing on such a row, each beside a row whose members are all `other` (moved from Task 24, M2).

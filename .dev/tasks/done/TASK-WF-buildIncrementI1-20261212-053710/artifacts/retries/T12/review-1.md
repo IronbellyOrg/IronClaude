@@ -1,0 +1,4 @@
+24383075c19dec9d75dfdf673c95e9bfc5d448e5 tree=af1bf1d174e85bf2f6151d2a89e6eaab9cdf815a
+AC marks (reviewer): T12.AC1 met (test_worker_preflight.py); T12.AC2 unmet (F1.1); T12.AC3 unmet (F1.2).
+F1.1 sev=blocking trigger=B1 ac=T12.AC2 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:293 anchor="every byte outside the fill markers `{{RF_PLACEHOLDER:name}}` and `<!-- fill -->` unchanged" chk=y,n,n,n family=stub-first-line-wildcard first=start origin=new: matches_stub treats Status: incomplete and Status: complete as one wildcard, so a worker that flips its own first line passes
+F1.2 sev=blocking trigger=B1 ac=T12.AC3 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:334 anchor="Pointer and binding files are removed at the wave's end" chk=y,n,n,n family=pointer-cleanup-on-stop first=start origin=new: end_check raises on a changed install folder before it removes the wave's pointers and bindings

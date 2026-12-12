@@ -1,0 +1,142 @@
+merge_method: adversarial
+verdict: FAIL   # blocking findings open: the plan must be repaired before /sc:implement
+convergence_score: 0.76   # 22 of 29 diff points agreed; the 7 unagreed points (C-008, C-016, C-018, C-019, C-020, C-021, C-022) were each raised by one reviewer and no advocate addressed them; over debated points the score is 1.00
+convergence_status: BLOCKED_BY_INVARIANTS   # 6 HIGH UNADDRESSED invariants from Round 2.5 (INV-001, INV-002, INV-003, INV-007, INV-014, INV-015); the score is also below the 0.80 threshold
+base_variant: "variant-3 (reviewer 3, refactorer, opus class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml   # calibrated C 0.76
+  - reviewer-cards/reviewer-2-card.yaml   # calibrated C 0.59
+  - reviewer-cards/reviewer-3-card.yaml   # calibrated C 0.75
+merge_executor: orchestrator-inline   # the merged artifact is a structured verdict fully fixed by the refactor plan; no merge-executor agent was spawned
+scoring_mode: abbreviated   # base chosen by debate points won (V3 10, V1 7, V2 2) and verified-finding count; the 30-criterion dual-pass CEV rubric was not run
+plan_path: TASK-WF-buildIncrementI1-20261212-041404.md   # "Plan:N" below is a line of this file at the time of review
+finding_counts: {blocking: 10, label_high: 10, medium: 10, note: 8}
+findings:
+  # ---- Blocking ----
+  - id: B-1
+    grade: "Blocking (Missing)"
+    label: HIGH
+    deviation_class: Drift   # a defect inherited from the design's wave table, not a departure from it
+    tasks: [4, 16, 17, 22, 23, 25]
+    diff_points: [C-001, INV-001, INV-002, INV-004, INV-006, INV-008]
+    what: "The wave 9 plan review candidate is PLAN.md then apply-plan.tsv (Plan:201; Design:607) and the plan hash covers apply-plan.tsv (Design:621), but plan-writes and live are wave 10 verbs built in Tasks 22 and 23 (Plan:266, 276; Design:452-453). No task says when they first run, that they run again before every review round, that prepare qa refuses when apply-plan.tsv is missing or older than the last build, that a repeated plan-writes is byte-equal, or which wave the stale-marking rule assigns them."
+    fix: "Name the order (live, plan-writes, then prepare qa --target plan, before every round); make Task 16 depend on Tasks 22 and 23 (or move it after them and renumber); give prepare qa a refusal for a missing or stale apply-plan.tsv; give plan-writes a byte-equal repeat rule and test; say in Task 4 which wave owns the two verbs for staleness and resume."
+    evidence: ["Plan:201", "Plan:266", "Plan:276", "Plan:68", "Design:607", "Design:621", "Design:452-453", "REQ:773", "REQ:779"]
+    sources: [V1#1, V2#1, V3#5, INV-001, INV-002, INV-004, INV-006, INV-008]
+  - id: B-2
+    grade: "Blocking (Decision)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [16, 17]
+    diff_points: [C-002, INV-005]
+    what: "Task 16 has prepare qa create the ledger at round 1 through superclaude review (Plan:201). The engine has no ledger-creating command: review merge creates it at round 1 and requires the reviewer's report (merge_cmd.py:43-49, 64-70, 101-108); the ledger group has only revise, defer, verdict and capture (ledger_cmd.py:36, 74, 94, 112). Nothing persists the ledger path for rounds 2 and 3 once the hash in its name changes."
+    fix: "prepare qa computes the ledger path from the input hash and records it in state (printing it with the round number); the first review merge creates the ledger with the cap of 3; later rounds read the recorded path."
+    evidence: ["Plan:201", "Plan:204", "Design:612", "Design:613", "src/superclaude/cli/review/merge_cmd.py:43-49", "src/superclaude/cli/review/merge_cmd.py:101-108", "src/superclaude/cli/review/ledger_cmd.py:36-112"]
+    sources: [V1#2, V3#6, INV-005]
+  - id: B-3
+    grade: "Blocking (Decision)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [28]
+    diff_points: [C-003]
+    what: "Task 28 asks the protocol test to check that the wave 12 publish step or printed command names --base <the resolved pr_role branch> (Plan:332). The design lists that test case under I-3 (Design:927) and the same task says wave 12 text states only its not-built path in I-1, so the check either tests nothing or pulls I-3 text into I-1. (Design:864 also lists the case, so the design contradicts itself.)"
+    fix: "Remove the --base publish-step case and its mention from Task 28; leave it to the I-3 plan."
+    evidence: ["Plan:332", "Plan:335", "Design:927", "Design:864", "source.md:1"]
+    sources: [V1#5, V3#1]
+  - id: B-4
+    grade: "Blocking (Decision)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [23]
+    diff_points: [C-004, X-001, INV-009, INV-010]
+    what: "The request lists the move ruling among the I-3 items not to build (source.md:1; Design:927 'the move ruling and its addendum'), and also says the approver's move ruling stays. Task 23 builds the move ruling's iteration row (Plan:276) and tests it (Plan:279), a clause split from the addendum with no basis in the design's I-3 row. A person's ruling is needed on the scope; the clauses are the only operative ones (Task 6 only accepts the kind)."
+    fix: "Keep the move ruling kind (Plan:85) and the moved selection reason (Plan:223); remove the move-row clause from Task 23 and its test, add a test that no Iteration write over a set value is planned in I-1 even with a move ruling, and have the brief say a board move is not built in this version. If the coordinator rules the row belongs in I-1, keep the clauses and drop this finding."
+    evidence: ["source.md:1", "Plan:26", "Plan:85", "Plan:223", "Plan:276", "Plan:279", "Design:927", "Design:662", "Design:883", "Design:925"]
+    sources: [V3#2, V1-notes, V2-r2, INV-009, INV-010]
+  - id: B-5
+    grade: "Blocking (Missing)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [4, 7, 26]
+    diff_points: [C-005, INV-007]
+    what: "No task writes the line 'wave <n> not built in this version' into record.md for waves 8, 11 and 12: Task 4 only checks it (Plan:64), Task 26 reports 'wave <n> is not built' (Plan:308), Task 28 only describes it (Plan:332). If it is written only at the final close, ends_8() fails through waves 9 and 10 and --resume points at a wave with no verb."
+    fix: "Name the writer and the moment: one driver step (for example in intake, from a data list of unbuilt waves) writes the three lines, so each ends_<wave>() holds from the start; test that status, resume and a real run (not only fixtures) carry the lines."
+    evidence: ["Plan:25", "Plan:64", "Plan:101", "Plan:308", "Plan:332", "Design:933", "source.md:1"]
+    sources: [V3#3, INV-007]
+  - id: B-6
+    grade: "Blocking (Missing)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [16, 28]
+    diff_points: [C-006]
+    what: "Design:547 requires that the protocol test refuses a qa check-list line holding a key, a count or a name. Task 28's test list (Plan:332) does not contain it, and Task 16's acceptance sends the rule to 'the protocol test of Task 29' (Plan:205), which is the command test (Plan:343). check_no_literals (Plan:23) covers people, logins, organizations, repositories, Project numbers, iteration titles and branch names only."
+    fix: "Add the key/count/name refusal and a paired negative to Task 28's protocol test; change 'Task 29' to 'Task 28' in Task 16."
+    evidence: ["Plan:205", "Plan:332", "Plan:343", "Plan:23", "Design:547"]
+    sources: [V1#8a, V3#4]
+  - id: B-7
+    grade: "Blocking (Missing)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [23]
+    diff_points: [C-010]
+    what: "Design:325 says a story whose planned Status is backlog gets no approved row. Task 23's closed list of causes for no approved row (Plan:276) and its test list (Plan:280; Design:884 requires one case per rule and per closed reason) leave it out, although release.status_word and a release-status ruling can both be backlog."
+    fix: "Add 'planned Status is backlog' to the no-approved-row causes in Task 23 and a case for it in test_release_order.py; have the brief list such a story as start left to a person."
+    evidence: ["Plan:276", "Plan:280", "Design:325", "Design:884"]
+    sources: [V1#3, V2-r1, V3-r2]
+  - id: B-8
+    grade: "Blocking (Decision)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [23]
+    diff_points: [C-012]
+    what: "Task 23's acceptance requires a re-read row for a piece already at the planned value, including Approved (Plan:279), while the same task says an already-approved issue gets none of the four watcher pieces (Plan:276; Design:883 keeps this exception). A correct implementation fails the acceptance line."
+    fix: "Change Plan:279 to say an already-approved issue gets none of the four watcher pieces and is drift at apply, with the re-read rule covering the other six pieces."
+    evidence: ["Plan:276", "Plan:279", "Design:349", "Design:883"]
+    sources: [V2#2]
+  - id: B-9
+    grade: "Blocking (Missing)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [17, 25]
+    diff_points: [INV-003, C-011]
+    what: "Task 25 gives brief only 'once review and live read are current' (Plan:297) and tests brief only for missing parts (Plan:300). REQ:513 and REQ:984 require brief to refuse with E-ITER-LIVE-STALE and E-ITER-REVIEW-STALE, and to exit 5 with E-ITER-REVIEW-CAP while a Missing or Safety row is open; no task names the staleness check (for example comparing the ledger's recorded candidate hash with the rebuilt one) or the cap wait text (blocking row ids with their strictest-member category, then a DECISION NEEDED: line, Design:178)."
+    fix: "Add the stale-review, stale-live and cap-wait refusals to Task 25 (and ruling approve) with one test each, and say how staleness is detected."
+    evidence: ["Plan:297", "Plan:300", "Plan:201", "Plan:211", "REQ:513", "REQ:984", "Design:178", "Design:615", "Design:782"]
+    sources: [V1#4, INV-003]
+  - id: B-10
+    grade: "Blocking (Missing)"
+    label: HIGH
+    deviation_class: Drift
+    tasks: [12, 27]
+    diff_points: [INV-014, INV-015, INV-016, C-019]
+    what: "Task 27's replay must reach approval-brief.md and a PASS plan ledger offline with no real worker (Plan:319-323), but Task 12's preflight needs an installed guard and agent, jq, realpath, find and timeout and fails a wave with no guard-log line (Plan:154), Task 4 hashes the agent copy and guard (Plan:64), the end check refuses bytes changed outside fill markers, and the PASS ledger needs real superclaude review merge calls whose ledger path and round the plan never hands the test (Plan:320 says 'fake review engine output' while Plan:211 uses the real engine)."
+    fix: "Say in Task 27 how the replay gets a temporary home with the guard and agent installed, writes the guard-log lines, inserts fixture text into each run's own stubs, and plays the session by calling the real engine's merge with the recorded ledger path and round."
+    evidence: ["Plan:154", "Plan:64", "Plan:211", "Plan:319-323", "Design:605", "src/superclaude/cli/review/merge_cmd.py:22-69"]
+    sources: [INV-014, INV-015, INV-016, V3#12]
+  # ---- Medium ----
+  - {id: M-1, grade: "Medium", tasks: [6, 13, 16, 18, 22, 24], diff_points: [C-008], what: "Depends-on lines miss inputs: Task 6 needs state.py (Task 4); Task 13 needs keys.tsv from pull (Task 9); Task 16 needs intake --amend (Task 8); Task 18 needs carryover.tsv and ongoing.tsv (Task 9); Task 22 needs facts.json from intake (Task 8); Task 24 needs the example config fixture of Task 2 and its path.", evidence: ["Plan:83", "Plan:165", "Plan:199", "Plan:221", "Plan:264", "Plan:285", "Plan:44"]}
+  - {id: M-2, grade: "Medium", tasks: [17, 28], diff_points: [C-016], what: "Acceptance checks the design test list requires are missing: Task 17 omits 'a round that files the finding again keeps the row open' and a ruling approve refusal on an unresolved Missing or Safety row; Task 28 omits the 'copy without onFailure: block fails' negative.", evidence: ["Plan:211", "Plan:214-215", "Plan:332", "Plan:335", "Design:864", "Design:891"]}
+  - {id: M-3, grade: "Medium", tasks: [16, 25], diff_points: [C-011], what: "Review-cap wait text and the exit-5 path for brief and ruling approve (partly covered by B-9).", evidence: ["Design:178", "Design:615", "Design:782"]}
+  - {id: M-4, grade: "Medium", tasks: [24], diff_points: [C-013], what: "Task 24 puts ALLOWED_STATUSES in launch.py; it is defined at predicates.py:435 (launch.py has READY_STATUS, STAGE_OF_STATUS, PIPELINE_ARGS at lines 81, 72, 99).", evidence: ["Plan:287", "src/superclaude/cli/issue_watch/predicates.py:435", "src/superclaude/cli/issue_watch/launch.py:72-105", "Design:886"]}
+  - {id: M-5, grade: "Medium", tasks: [26], diff_points: [C-017], what: "Task 26 builds per-call --status reports; the design lists '--status reports' under I-3 and 'wave 13 with the status verb' under I-1, and contradicts itself (Design:110, 459, 925, 927).", evidence: ["Plan:308", "Plan:312", "Design:925", "Design:927", "Design:110", "Design:459"]}
+  - {id: M-6, grade: "Medium", tasks: [17], diff_points: [C-018, C-009], what: "Task 17 puts the engine calls (merge, verdict, revise, defer) in the driver, but the design has the session run them through Bash and the driver only build paths and read JSON (Design:605, 612); it also says apply and publish-prep refuse, verbs not registered in I-1 (Plan:25, 101, 211).", evidence: ["Plan:211", "Plan:25", "Plan:101", "Design:605", "Design:612", "Design:617"]}
+  - {id: M-7, grade: "Medium", tasks: [3, 26], diff_points: [C-020], what: "Task 3 leaves its no-em-dash check on render.py output to test_render_status.py (Task 26), whose acceptance lists no such case.", evidence: ["Plan:58", "Plan:312", "Plan:27"]}
+  - {id: M-8, grade: "Medium", tasks: [16, 17], diff_points: [INV-011], what: "A change after the review that is neither a ruling nor drift (an assignee or Status changed on GitHub) is in neither the keep-ledger nor the new-ledger list.", evidence: ["Design:613", "Design:633", "Design:615"]}
+  - {id: M-9, grade: "Medium", tasks: [15, 17], diff_points: [INV-012], what: "Task 17 rewrites the wave 4 end check to read ledger rows with no no-pairs exception, breaking Task 15's no-pairs ending (Plan:189, 192).", evidence: ["Design:161", "Plan:189", "Plan:192", "Plan:211"]}
+  - {id: M-10, grade: "Medium", tasks: [23, 25], diff_points: [INV-013], what: "release.status_word backlog is allowed, removes every approved row and leaves the watcher route, so the brief would describe watcher starts that never happen.", evidence: ["Plan:44", "Plan:276", "Plan:297"]}
+  # ---- Notes ----
+  - {id: N-1, grade: "Note", diff_points: [C-007], what: "Task 28 asks test_turn_end_marker.py to pass 'with the new skill and command present' before Task 29 creates the command; the test scans existing files and passes without it (tests/skills/test_turn_end_marker.py:128-149).", evidence: ["Plan:337", "Plan:343"]}
+  - {id: N-2, grade: "Note", diff_points: [C-009], what: "Refusal of apply and publish-prep is empty in I-1 (unbuilt verbs are not registered).", evidence: ["Plan:25", "Plan:101", "Plan:211"]}
+  - {id: N-3, grade: "Note", diff_points: [C-014, X-002], what: "Task 9 names the fixture branch issue-12-words; it is match-test data for a configured pattern, not a pull request base; build the string from the fixture config's pattern to avoid a literal-minded reading.", evidence: ["Plan:123", "Plan:119", "Plan:23", "source.md:1"]}
+  - {id: N-4, grade: "Note", diff_points: [C-022], what: "Task 11's agent body serves five prompt kinds including re-check, whose template I-1 does not build.", evidence: ["Plan:143", "Design:486"]}
+  - {id: N-5, grade: "Note", diff_points: [INV-009], what: "Task 6 has no move-row clause; the move-row clauses are only in Task 23.", evidence: ["Plan:85-89", "Plan:276", "Plan:279"]}
+  - {id: N-6, grade: "Note", diff_points: [C-021], what: "Tasks 23, 25, 27 and 28 are each large; natural splits named by reviewer 3.", evidence: ["Plan:272", "Plan:293", "Plan:315", "Plan:328"]}
+  - {id: N-7, grade: "Note", diff_points: [S-001, S-002, S-003], what: "Review-record defects in card 2 (blanket MEDIUM column, unreconciled counts, unlisted spec units); they change no plan grade.", evidence: ["reviewer-cards/reviewer-2-card.yaml"]}
+  - {id: N-8, grade: "Note", diff_points: [C-015], what: "Coverage-matrix omission of 'Read all of design-spec.md' withdrawn by its author; a reading instruction, not a build item.", evidence: ["artifacts/coverage-matrix.json"]}
+unaddressed_invariants:
+  - {id: INV-001, category: state_variables, severity: HIGH, folded_into: B-1}
+  - {id: INV-002, category: guard_conditions, severity: HIGH, folded_into: B-1}
+  - {id: INV-003, category: guard_conditions, severity: HIGH, folded_into: B-9}
+  - {id: INV-007, category: interaction_effects, severity: HIGH, folded_into: B-5}
+  - {id: INV-014, category: sufficiency_challenge, severity: HIGH, folded_into: B-10}
+  - {id: INV-015, category: sufficiency_challenge, severity: HIGH, folded_into: B-10}

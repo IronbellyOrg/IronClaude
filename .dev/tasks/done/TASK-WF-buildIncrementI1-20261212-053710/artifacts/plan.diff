@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-buildIncrementI1-20261212-050455
++slug: TASK-WF-buildIncrementI1-20261212-053710
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-12"
+@@ -291,7 +291,7 @@
+ 
+ Acceptance criteria:
+ - `test_review_loop.py` shows, each beside a passing case: an anchor or `anchor2` not in the candidate, a fill marker left, a missing or unclosed findings block, a category outside the four, a non-blocking `safety` or `missing-requirement` finding, a `prior` line naming no row, and a `prior` line `open` with no finding anchored in that row's text each failing `check qa`; the merge refusing a report with no findings block; the fix map moving applied rows to `resolved_check`, a round that does not re-find them clearing them, and a round that files the finding again keeping the row open; every open `other` row deferred leaving a stored verdict of PASS recorded as accepted at the cap; no fourth round; a missing `superclaude` stopping wave 0 with `E-ITER-NO-REVIEW-ENGINE`.
+-- `test_rulings.py` shows `accept-findings` refused before any `ledger defer` for a row whose first member is `other` and whose other member is `safety`, `ruling approve` refusing on an unresolved Missing or Safety row, and that such a row makes `brief` refuse, beside a row whose members are all `other`.
++- `test_rulings.py` calls the shared helper directly (no `brief` or `ruling approve`, which Task 25 builds) and shows it refusing on an unresolved row whose strictest category is `missing-requirement`, `safety` or `data-loss`, counting a row whose first member is `other` and whose other member is `safety` at `safety`, and passing a row whose members are all `other` and a `resolved` row.
+ 
+ ## Phase 8: The brief, close and return, replay, router skill, command and registration
+ 
+@@ -303,7 +303,7 @@
+ 
+ Acceptance criteria:
+ - A test file `tests/skills/iteration_plan/test_brief.py` shows `brief` refusing for each missing part named above and one separate test each for `E-ITER-LIVE-STALE`, `E-ITER-REVIEW-STALE` and the exit 5 review-cap wait with its row ids, strictest categories and `DECISION NEEDED:` line, each beside a passing brief, and the opening sentence about I-2 present.
+-- `test_rulings.py` additions show `ruling approve` accepting the exact line from channel `chat` and from `relay` with a name and quoted line, and refusing a paraphrase, a wrong plan code, a non-approver, and an `accept-findings` of a `safety` row.
++- `test_rulings.py` additions show `ruling approve` accepting the exact line from channel `chat` and from `relay` with a name and quoted line, and refusing a paraphrase, a wrong plan code, a non-approver, and an `accept-findings` of a `safety` row; also `ruling approve` refusing on an unresolved Missing or Safety row, `accept-findings` refused before any `ledger defer` for a row whose first member is `other` and whose other member is `safety`, and `brief` refusing on such a row, each beside a row whose members are all `other` (moved from Task 24, M2).
+ - A ruling after approval changes the plan hash so the recorded approval no longer matches.
+ 
+ ## Task 26: Build close and return (wave 13) and the status verb

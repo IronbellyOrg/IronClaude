@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes: "Resumed after a workspace restart on 2026-12-10: variants 1 and 2 were completed in place (they were cut off), variant 3 was whole. Round 1 convergence 0.9416, round 2 1.0000 (135 of 137 points unanimous). Invariant probe: 38 findings, 9 HIGH and 18 MEDIUM unaddressed by the debate; the merge plan added them. Independent re-scan after the merge: 3 blocking, 13 medium, 10 notes; blocking and medium fixed (merge/fix-log.md). Seven notes not applied."

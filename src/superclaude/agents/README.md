@@ -7,6 +7,7 @@ This directory contains agent definition files for specialized AI agents.
 - **deep-research.md** - Autonomous web research agent
 - **repo-index.md** - Repository indexing agent
 - **self-review.md** - Code review and quality check agent
+- **iterplan-worker.md** - Fixed-prompt worker of the iteration planning skill; fills only its own stub with `Edit`, guarded by `iterplan-worker-guard.sh`
 
 ## Important
 

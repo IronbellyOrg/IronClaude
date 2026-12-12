@@ -1,0 +1,597 @@
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json b/src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
+index cf8e4704a..eebca5317 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/data/tsv-schemas.json
+@@ -517,6 +517,39 @@
+         "pairs"
+       ],
+       "closed": {}
++    },
++    "live-read.tsv": {
++      "path": "live/<stamp>.tsv",
++      "columns": [
++        "key",
++        "state",
++        "assignees",
++        "board_value",
++        "labels",
++        "watcher",
++        "pipeline",
++        "status",
++        "approved",
++        "approver_rule",
++        "trigger_labeled_at",
++        "open_blockers",
++        "blocker_read",
++        "hard_prereqs"
++      ],
++      "closed": {
++        "state": [
++          "open",
++          "closed"
++        ],
++        "watcher": [
++          "yes",
++          "no"
++        ],
++        "blocker_read": [
++          "ok",
++          "unknown"
++        ]
++      }
+     }
+   },
+   "not_built": [
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+index 5528d45e3..9d30445bc 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+@@ -30,6 +30,7 @@ from lib import (  # noqa: E402
+     config,
+     intake,
+     links,
++    live,
+     mapcheck,
+     planrecord,
+     render,
+@@ -929,5 +930,45 @@ def _check_map(ctx: Ctx) -> Result:
+ register("check map", _check_map, 7)
+ 
+ 
++def _live_args(p: argparse.ArgumentParser) -> None:
++    p.add_argument("--require-fresh", action="store_true", dest="require_fresh",
++                   help="read nothing: refuse (exit 4, E-ITER-LIVE-STALE) when the map, the rulings or apply-plan.tsv changed after the last live read")
++
++
++def _live(ctx: Ctx) -> Result:
++    """Wave 10: a fresh read-only look at GitHub, the plan projection `live/plan-facts.tsv` (rewritten only on change) and the full read.
++    Drift from what the plan stands on is E-ITER-LIVE-DRIFT (exit 1)."""
++    if ctx.args.require_fresh:
++        reason = live.stale_reason(ctx.run)
++        if reason:
++            return Result("failed", 4, {"code": "E-ITER-LIVE-STALE", "message": reason}, errors=[f"E-ITER-LIVE-STALE: {reason}"])
++        return Result("ok", 0, {"fresh": "yes"})
++    cfg, facts = ctx.config(), _facts(ctx)
++    if not ctx.run.p("keys.tsv").is_file():
++        return _no_snapshot()
++    stamp = ctx.now.strftime("%Y%m%dT%H%M%SZ")
++    n = 1
++    while ctx.run.p("live", f"{stamp}.json").exists():
++        n += 1
++        stamp = f"{ctx.now.strftime('%Y%m%dT%H%M%SZ')}-{n}"
++    try:
++        got = live.read(ctx.run, cfg, facts, ghmod.Gh(cfg), stamp)
++    except snapshot.SnapshotError as exc:
++        return Result("failed", 1, {"code": exc.code, "message": exc.message}, errors=[f"{exc.code}: {exc.message}"])
++    keys = [r["key"] for r in got["rows"]]
++    baseline = live.previous_projection(ctx.run)
++    lines = live.drift(baseline if baseline is not None else live.snapshot_projection(ctx.run, keys), got["rows"], got["new_issues"])
++    files, changed = live.write(ctx.run, got, stamp, state.iso(ctx.now), lines)
++    kv = {"keys": len(keys), "watchers": sum(d["watcher"] == "yes" for d in got["detail"]), "blockers_unknown": sum(r["blocker_read"] == "unknown" for r in got["rows"]),
++          "changed": "yes" if changed else "no"}
++    if lines:
++        return Result("failed", 1, {"code": "E-ITER-LIVE-DRIFT", "drift": len(lines), "first": lines[0], **kv},
++                      errors=[f"E-ITER-LIVE-DRIFT: {m}" for m in lines], outputs=files)
++    return Result("ok", 0, {"drift": 0, **kv}, outputs=files)
++
++
++register("live", _live, 10, _live_args)
++
++
+ if __name__ == "__main__":
+     sys.exit(main())
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py
+new file mode 100644
+index 000000000..b829816b1
+--- /dev/null
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/live.py
+@@ -0,0 +1,220 @@
++"""Wave 10, `live` (REQ 7.5, design 8): the read-only live check.
++
++`live` makes one fresh read of GitHub in memory (the same read as `pull`, then `ongoing` and `carryover` on it), keeps the plan projection
++`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests, carry, picked-up: no stamps), and writes the full
++read `live/<stamp>.tsv` and `.json` (never a wave input). It rewrites the projection only when its bytes change. A difference from what the
++plan was built on is drift (`E-ITER-LIVE-DRIFT`). Every call it makes is a read: the gh wrapper refuses a write, and the tests scan the calls.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++
++from . import cards, rulings, selection, snapshot, state, tables
++from . import gh as ghmod
++from . import keys as keymod
++
++SCHEMA = "iteration-plan-live/1"
++FACT_COLUMNS = ["key", "state", "assignees", "board_value", "milestone", "open_blockers", "blocker_read", "pull_requests", "carry", "picked_up", "evidence"]
++DRIFT_COLUMNS = [c for c in FACT_COLUMNS if c != "evidence"]
++NOT_ON_BOARD = "(not on the board)"          # board membership is part of the projection: no item, and an item with no Iteration, differ
++NO_ITERATION = "(no iteration)"
++
++
++# ---------------------------------------------------------------- the planned keys and the projection
++def planned_keys(run: state.Run, cfg: dict, issue_rows: list) -> list:
++    """Every key of the plan (the map, else the selection) and every open issue whose assignee set holds a `left` login."""
++    keys: set = set()
++    mp = run.p("plan", "map.json")
++    if mp.is_file():
++        keys |= set(json.loads(mp.read_text(encoding="utf-8")).get("stories", {}))
++    elif run.p("plan", "selection.tsv").is_file():
++        keys |= {r["key"] for r in tables.read(run.p("plan", "selection.tsv")) if r["in_out"] == "in"}
++    left = {p["login"].lower() for p in cfg["people"] if p["status"] == "left"}
++    keys |= {r["key"] for r in issue_rows if left & {a.lower() for a in r["assignees"].split(",") if a}}
++    return sorted(keys, key=keymod.parse_key)
++
++
++def projection(keys: list, issues: dict, board: dict, blocked: list, ongoing: dict, carry: set) -> list:
++    """One row per key: the values the plan stands on. The same function reads the snapshot and the fresh read, so they compare."""
++    open_by: dict = {}
++    unknown: set = set()
++    for b in blocked:
++        if b["blocker_state"] == "unknown":
++            unknown.add(b["key"])
++        elif b["blocker"] and b["blocker_state"] == "open":
++            open_by.setdefault(b["key"], []).append(b["blocker"])
++    rows = []
++    for k in keys:
++        issue, og = issues.get(k), ongoing.get(k, {})
++        item = board.get(k)
++        rows.append({"key": k, "state": "open" if issue else "closed", "assignees": (issue or {}).get("assignees", ""),
++                     "board_value": NOT_ON_BOARD if item is None else (item.get("iteration") or NO_ITERATION), "milestone": (issue or {}).get("milestone", ""),
++                     "open_blockers": ",".join(sorted(open_by.get(k, []), key=keymod.parse_key)) if issue else "",
++                     "blocker_read": "unknown" if k in unknown else "ok", "pull_requests": og.get("pull_requests", ""),
++                     "carry": "yes" if k in carry else "no", "picked_up": "yes" if og.get("picked_up") == "picked-up" else "no", "evidence": og.get("evidence", "")})
++    return rows
++
++
++def snapshot_projection(run: state.Run, keys: list) -> list:
++    """The projection of what the plan was built on: the wave 1 files."""
++    def by_key(name):
++        return {r["key"]: r for r in tables.read(run.p(name))} if run.p(name).is_file() else {}
++
++    blocked = tables.read(run.p("blocked-by.tsv")) if run.p("blocked-by.tsv").is_file() else []
++    return projection(keys, by_key("issues.tsv"), by_key("board.tsv"), blocked, by_key("ongoing.tsv"), set(by_key("carryover.tsv")))
++
++
++def drift(old: list, new: list, new_issues: list) -> list:
++    """The differences between two projections, one line each, as the session would read them."""
++    was = {r["key"]: r for r in old}
++    out = []
++    for r in new:
++        before = was.get(r["key"])
++        if before is None:
++            out.append(f"{r['key']}: not in the earlier read")
++            continue
++        for c in DRIFT_COLUMNS[1:]:
++            if before[c] != r[c]:
++                out.append(f"{r['key']}: {c} was {before[c] or 'empty'} and is {r[c] or 'empty'}")
++    out += [f"{k}: opened since the snapshot" for k in new_issues]
++    return out
++
++
++# ---------------------------------------------------------------- the extra reads of the watcher stories
++def hard_edges(run: state.Run) -> list:
++    """(story, prerequisite) for every `hard` edge of the plan: the same sources `select` reads (cards, `buckets.md`, link report rows,
++    open blocked-by links and `dependency` rulings)."""
++    card_map: dict = {}
++    for f in sorted(run.p("cards").glob("batch-*.md")) if run.p("cards").is_dir() else []:
++        card_map.update(cards.parse_cards(f.read_text(encoding="utf-8")))
++    return selection.collect_hard(run, card_map, rulings.read_all(run))
++
++
++def route_of(run: state.Run, cfg: dict, assignment: dict, key: str) -> str:
++    ruled = rulings.latest(run, "launch", key)
++    if ruled:
++        return ruled["value"]
++    person = next((p for p in cfg["people"] if p["id"] == (assignment.get(key) or {}).get("person")), None)
++    return (person or {}).get("launch", "watcher")
++
++
++def trigger_time(g: ghmod.Gh, repo: str, number: int, label: str) -> str:
++    """The time of the latest `labeled` event of the trigger label, `unknown` when the read is refused."""
++    try:
++        pages = g.api_json(f"repos/{repo}/issues/{int(number)}/events?per_page=100", paginate=True) or []
++    except ghmod.GhError:
++        return "unknown"
++    events = [e for page in pages for e in (page if isinstance(page, list) else [page])]
++    times = [str(e.get("created_at", "")) for e in events if e.get("event") == "labeled" and (e.get("label") or {}).get("name") == label]
++    return max(times) if times else ""
++
++
++def approved_value(issue: dict, field: str) -> str:
++    """The value of the organization issue field `Approved` on one issue, read the way the watcher reads it: the `issue_field_values` of the
++    issue payload, each with an `issue_field_name` and a `single_select_option`. `unknown` when the payload carries no such list."""
++    values = issue.get("issue_field_values")
++    if not isinstance(values, list):
++        return "unknown"
++    for e in values:
++        if e.get("issue_field_name") == field:
++            return str((e.get("single_select_option") or {}).get("name") or "")
++    return ""
++
++
++def owner_counts(cfg: dict, out: dict, label: str) -> dict:
++    """Each person's open issues that carry the trigger label (the watcher's readiness read)."""
++    labelled = [r for r in out["issues"] if label in [x for x in r["labels"].split(",") if x]]
++    return {p["id"]: sum(1 for r in labelled if p["login"].lower() in {a.lower() for a in r["assignees"].split(",") if a}) for p in cfg["people"]}
++
++
++# ---------------------------------------------------------------- the verb
++def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dict:
++    """Everything `live` reads and derives; nothing is written here."""
++    out = snapshot.pull(g, cfg, facts, stamp)
++    ongoing = {r["key"]: r for r in snapshot.ongoing_rows(g, cfg, facts, out["json"])}
++    carry = {r["key"] for r in snapshot.carryover_rows(g, cfg, facts, out["json"], out["board"])}
++    issues = {r["key"]: r for r in out["issues"]}
++    board = {b["key"]: b for b in out["board"]}
++    in_scope = {r["key"] for r in cfg["repositories"] if r["in_scope"]}
++    keys = planned_keys(run, cfg, out["issues"])
++    rows = projection(keys, issues, board, out["blocked_by"], ongoing, carry)
++    known_before = {r["key"] for r in tables.read(run.p("keys.tsv"))} if run.p("keys.tsv").is_file() else set()
++    new_issues = sorted((r["key"] for r in out["keys"] if keymod.parse_key(r["key"])[0] in in_scope and r["key"] not in known_before), key=keymod.parse_key)
++    release = (facts.get("release") or {})
++    label = release.get("trigger_label", "")
++    assignment = {r["key"]: r for r in tables.read(run.p("plan", "assignment.tsv"))} if run.p("plan", "assignment.tsv").is_file() else {}
++    edges = hard_edges(run)
++    fields = {(f["key"], f["field"]): f["value"] for f in out["fields"]}
++    pipeline_f = (cfg.get("release") or {}).get("pipeline_field", "")
++    approved_f = (cfg.get("release") or {}).get("approved_field", "")
++    ready = {k: bool((facts["repositories"].get(k) or {}).get("watched") and (facts["repositories"].get(k) or {}).get("watcher_ready")) for k in in_scope}
++    rules = {k: str((facts["repositories"].get(k) or {}).get("approver_rule", "")) for k in in_scope}
++    detail = []
++    for r in rows:
++        k = r["key"]
++        issue = issues.get(k)
++        watcher = bool(issue) and bool(label) and ready.get(keymod.parse_key(k)[0], False) and route_of(run, cfg, assignment, k) == "watcher"
++        repo = next((c["repo"] for c in cfg["repositories"] if c["key"] == keymod.parse_key(k)[0]), "")
++        number = keymod.parse_key(k)[1]
++        has_label = bool(issue) and label in [x for x in issue["labels"].split(",") if x]
++        detail.append({
++            "key": k, "state": r["state"], "assignees": r["assignees"], "board_value": r["board_value"], "labels": (issue or {}).get("labels", ""),
++            "watcher": "yes" if watcher else "no", "pipeline": fields.get((k, pipeline_f), "") if watcher else "",
++            "status": (board.get(k) or {}).get("status", "") if watcher else "",
++            "approved": approved_value(out["json"]["issues.json"][k], approved_f) if watcher and approved_f else "",
++            "approver_rule": rules.get(keymod.parse_key(k)[0], ""),
++            "trigger_labeled_at": trigger_time(g, repo, number, label) if watcher and has_label else "",
++            "open_blockers": r["open_blockers"], "blocker_read": r["blocker_read"],
++            "hard_prereqs": ",".join(f"{b}:{'open' if b in issues else 'closed'}" for a, b in edges if a == k)})
++    return {"rows": rows, "detail": detail, "new_issues": new_issues, "owner_counts": owner_counts(cfg, out, label) if label else {}}
++
++
++def _digest(run: state.Run) -> dict:
++    """What the plan stood on when the read was made: a later build or ruling makes the read stale."""
++    def sha(path):
++        return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
++
++    return {"map": sha(run.p("plan", "map.json")), "rulings": sha(run.p("rulings.tsv")), "apply_plan": sha(run.p("apply-plan.tsv"))}
++
++
++def write(run: state.Run, result: dict, stamp: str, now_iso: str, drift_lines: list) -> tuple:
++    """Write the full read and, only when its bytes change, the plan projection. Returns (files written, projection changed)."""
++    folder = run.p("live")
++    folder.mkdir(exist_ok=True)
++    tables.write(folder / f"{stamp}.tsv", result["detail"], "live-read.tsv")
++    (folder / f"{stamp}.json").write_text(json.dumps({
++        "schema": SCHEMA, "stamp": stamp, "read_at": now_iso, "owner_trigger_counts": result["owner_counts"], "opened_since_snapshot": result["new_issues"],
++        "drift": drift_lines, "plan_digest": _digest(run)}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
++    files = [f"live/{stamp}.tsv", f"live/{stamp}.json"]
++    target = folder / "plan-facts.tsv"
++    changed = tables.write(target, result["rows"], "plan-facts.tsv")                # False and untouched when the bytes are the same
++    if changed:
++        files.append("live/plan-facts.tsv")
++    return files, changed
++
++
++def previous_projection(run: state.Run) -> list | None:
++    p = run.p("live", "plan-facts.tsv")
++    return tables.read(p) if p.is_file() else None
++
++
++def reads_in_order(run: state.Run) -> list:
++    """The full-read files, oldest first: by stamp, and by the number after it when two reads share a second."""
++    def order(f):
++        base, _, n = f.stem.partition("-")
++        return base, int(n or 1)
++
++    return sorted(run.p("live").glob("*.json"), key=order) if run.p("live").is_dir() else []
++
++
++def stale_reason(run: state.Run) -> str | None:
++    """`E-ITER-LIVE-STALE`: the newest live read is missing, or the map, the rulings or `apply-plan.tsv` changed after it."""
++    reads = reads_in_order(run)
++    if not reads:
++        return "there is no live read: run live first"
++    last = json.loads(reads[-1].read_text(encoding="utf-8"))
++    now = _digest(run)
++    changed = [k for k in now if last.get("plan_digest", {}).get(k) != now[k]]
++    return f"{', '.join(changed)} changed after the last live read: run live again" if changed else None
++
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
+index e4c4dfce8..62debea11 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py
+@@ -246,6 +246,20 @@ def pull_authors(run: state.Run, ongoing: dict) -> dict:
+     return out
+ 
+ 
++def collect_hard(run: state.Run, card_map: dict, all_rulings: list) -> list:
++    """(story, prerequisite) for every `hard` edge of the plan: the cards, the Dependencies of `buckets.md`, the link report rows, the open
++    blocked-by links and the approver's `dependency` rulings. `select` and `live` both read the plan's hard edges through this one function."""
++    hard = [(k, d) for k, c in card_map.items() for d in re.split(r"[,\s]+", c.get("hard-depends-on", "none")) if KEY.fullmatch(d)]
++    if run.p("plan", "buckets.md").is_file():
++        sections = themes.split_sections(run.p("plan", "buckets.md").read_text(encoding="utf-8"))
++        edges, _bad = themes.parse_dependencies(sections.get("Dependencies", ""))
++        hard += [(e["from"], e["to"]) for e in edges if e["kind"] == "hard" and e["to"]]
++    hard += [(r["from_key"], r["to_key"]) for r in _read(run, "plan", "link-dependencies.tsv") if r["kind"] == "hard"]
++    hard += [(r["key"], r["blocker"]) for r in _read(run, "blocked-by.tsv") if r["blocker"] and r["blocker_state"] == "open"]
++    hard += [(r["key"], r["value"].strip()) for r in all_rulings if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip())]
++    return sorted(set(hard))
++
++
+ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
+     manifest = {m["key"] for m in tables.read(run.p("manifest.tsv"))}
+     keys_rows = {r["key"]: r for r in tables.read(run.p("keys.tsv"))}
+@@ -262,21 +276,16 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
+     for p in _read(run, "parents.tsv"):
+         if state_of.get(p["child"]) == "open":
+             children.setdefault(p["parent"], []).append(p["child"])
+-    hard = [(k, d) for k, c in card_map.items() for d in re.split(r"[,\s]+", c.get("hard-depends-on", "none")) if KEY.fullmatch(d)]
++    hard = collect_hard(run, card_map, all_rulings)
+     theme_of: dict = {}
+     if run.p("plan", "buckets.md").is_file():
+         sections = themes.split_sections(run.p("plan", "buckets.md").read_text(encoding="utf-8"))
+         for t in themes.parse_themes(sections.get("Themes", "")):
+             for k in t["rows"]:
+                 theme_of[k] = t["name"]
+-        edges, _bad = themes.parse_dependencies(sections.get("Dependencies", ""))
+-        hard += [(e["from"], e["to"]) for e in edges if e["kind"] == "hard" and e["to"]]
+-    hard += [(r["from_key"], r["to_key"]) for r in _read(run, "plan", "link-dependencies.tsv") if r["kind"] == "hard"]
+-    hard += [(r["key"], r["blocker"]) for r in _read(run, "blocked-by.tsv") if r["blocker"] and r["blocker_state"] == "open"]
+-    hard += [(r["key"], r["value"].strip()) for r in all_rulings if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip())]
+     ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
+     return Inputs(
+         cfg=cfg, rows=rows, board=board, issues={r["key"]: r for r in _read(run, "issues.tsv")}, children=children, cards=card_map,
+         ongoing=ongoing, authors=pull_authors(run, ongoing), rulings=all_rulings,
+         ending=(facts.get("ending_iteration") or {}).get("title"), target=(facts.get("iteration") or {}).get("title"),
+-        hard_edges=sorted(set(hard)), theme_of=theme_of, live_access=facts.get("people_access") or {}, state_of=state_of)
++        hard_edges=hard, theme_of=theme_of, live_access=facts.get("people_access") or {}, state_of=state_of)
+diff --git a/tests/skills/iteration_plan/snapworld.py b/tests/skills/iteration_plan/snapworld.py
+index 6956d1c92..5e98c2737 100644
+--- a/tests/skills/iteration_plan/snapworld.py
++++ b/tests/skills/iteration_plan/snapworld.py
+@@ -52,6 +52,7 @@ class World:
+         self.comments = {}
+         self.branches = {"sample-org/web": [], "sample-org/docs": []}
+         self.blocked = {}       # (repo, number) -> list, or None for a refused read
++        self.events = {}        # (repo, number) -> issue events, or None for a refused read
+         self.board = []
+         self.board_total = None
+         self.counts = {}        # name -> int or [int, ...]
+@@ -94,6 +95,10 @@ class World:
+         if m:
+             got = self.blocked.get((m.group(1), int(m.group(2))), [])
+             return gh.Result(0, json.dumps(got)) if got is not None else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
++        m = re.match(r"repos/([^/]+/[^/?]+)/issues/(\d+)/events\?", path)
++        if m and paged:
++            got = self.events.get((m.group(1), int(m.group(2))), [])
++            return gh.Result(0, json.dumps([got])) if got is not None else gh.Result(1, "", "gh: Forbidden (HTTP 403)")
+         return gh.Result(1, "", f"fake: no answer for {path}")
+ 
+     def branch_calls(self):
+diff --git a/tests/skills/iteration_plan/test_ongoing_live.py b/tests/skills/iteration_plan/test_ongoing_live.py
+index c9e99916f..e7fcbd069 100644
+--- a/tests/skills/iteration_plan/test_ongoing_live.py
++++ b/tests/skills/iteration_plan/test_ongoing_live.py
+@@ -3,7 +3,7 @@
+ Every branch string here is built from the fixture config's pattern (or the fixture identity file's), never typed."""
+ import iterplan  # noqa: E402
+ import pytest
+-from lib import snapshot, state, tables  # noqa: E402
++from lib import live, snapshot, state, tables  # noqa: E402
+ 
+ from .snapworld import World, issue, item, make_run, pr  # noqa: E402
+ 
+@@ -86,3 +86,183 @@ def test_rows_equal_the_open_in_scope_issues_with_the_fixed_columns(world, tmp_p
+     assert set(rows) == {"WEB-12", "WEB-123", "WEB-13"}                                   # DOCS is out of scope
+     assert all(list(r) == tables.schema("ongoing.tsv")["columns"] for r in rows.values())
+     assert state.latest(run, "ongoing", 1)["status"] == "ok"
++
++
++# ---------------------------------------------------------------- live (wave 10): a read-only look, the projection, drift
++import json  # noqa: E402
++
++TRIGGER = "issue-watch:trigger"                 # the label of the fixture config's release block
++
++
++@pytest.fixture
++def live_box(world, tmp_path, monkeypatch, capsys):
++    run = make_run(tmp_path, world, monkeypatch)
++    facts = json.loads(run.p("facts.json").read_text())
++    facts["release"] = {"trigger_label": TRIGGER}
++    facts["repositories"]["WEB"].update(watched=True, watcher_ready=True, approver_rule="yes")
++    facts["repositories"]["DOCS"].update(watched=False, watcher_ready=False, approver_rule="not-applicable")
++    run.p("facts.json").write_text(json.dumps(facts))
++    owner = json.loads(run.p("config.lock.json").read_text())["people"][0]["id"]
++    for verb in ("pull", "carryover", "ongoing"):                                  # the wave 1 files the plan was built on
++        assert iterplan.main([verb, "--run", str(run.path), "--session", "s1"]) == 0
++        capsys.readouterr()
++    run.p("plan").mkdir(exist_ok=True)
++    cols = {"in_out": "in", "reason": "ready", "detail": "", "fit": "ready", "size": "S", "priority": "Medium", "theme": "T", "title": "t"}
++    tables.write(run.p("plan", "selection.tsv"), [{"key": k, **cols} for k in ("WEB-12", "WEB-13")])
++    tables.write(run.p("plan", "assignment.tsv"), [{"key": k, "person": owner, "rule": "theme-owner", "theme": "T", "split_rule": "", "start_check": "no", "detail": ""}
++                                                    for k in ("WEB-12", "WEB-13")])
++    return run
++
++
++def run_live(run, capsys, *extra):
++    code = iterplan.main(["live", "--run", str(run.path), "--session", "s1", *extra])
++    lines = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("ITERPLAN ")]
++    assert len(lines) == 1
++    return code, lines[0]
++
++
++def facts_rows(run):
++    return {r["key"]: r for r in tables.read(run.p("live", "plan-facts.tsv"))}
++
++
++def test_a_live_read_with_nothing_changed_exits_0_and_an_unchanged_re_read_rewrites_nothing(live_box, capsys):
++    code, line = run_live(live_box, capsys)
++    assert code == 0 and "drift=0" in line and "changed=yes" in line
++    assert sorted(facts_rows(live_box)) == ["WEB-12", "WEB-13"] and facts_rows(live_box)["WEB-12"]["assignees"] == "lou-sample"
++    before = live_box.p("live", "plan-facts.tsv").stat().st_mtime_ns
++    code, line = run_live(live_box, capsys)
++    assert code == 0 and "changed=no" in line and live_box.p("live", "plan-facts.tsv").stat().st_mtime_ns == before
++    assert len(list(live_box.p("live").glob("*.json"))) == 2                 # each read keeps its own full read; the projection stays put
++
++
++def test_a_blocked_by_read_that_fails_is_unknown_and_an_open_blocker_is_recorded(world, live_box, capsys):
++    world.blocked[("sample-org/web", 12)] = None
++    code, _line = run_live(live_box, capsys)
++    assert facts_rows(live_box)["WEB-12"]["blocker_read"] == "unknown" and facts_rows(live_box)["WEB-12"]["open_blockers"] == ""
++    assert code == 1                                                           # the snapshot read it as fine: a read that is now unknown is a change
++    world.blocked[("sample-org/web", 12)] = []
++    world.blocked[("sample-org/web", 13)] = [{"number": 12, "state": "open", "repository": {"full_name": "sample-org/web"}}]
++    code, line = run_live(live_box, capsys)
++    assert code == 1 and "E-ITER-LIVE-DRIFT" in line
++    assert facts_rows(live_box)["WEB-13"]["open_blockers"] == "WEB-12" and facts_rows(live_box)["WEB-12"]["blocker_read"] == "ok"
++
++
++def test_a_drifted_iteration_a_closed_issue_and_a_new_issue_are_live_drift(world, live_box, capsys):
++    world.board[0] = item(12, "sample-org/web", "Iteration 5")
++    code, line = run_live(live_box, capsys)
++    assert code == 1 and "E-ITER-LIVE-DRIFT" in line and "board_value was Iteration 3 and is Iteration 5" in line
++    assert facts_rows(live_box)["WEB-12"]["board_value"] == "Iteration 5"      # the projection moves, so wave 5 and wave 10 go stale
++    world.issues["sample-org/web"] = [i for i in world.issues["sample-org/web"] if i["number"] != 13] + [issue(14)]
++    code, line = run_live(live_box, capsys)
++    assert code == 1 and facts_rows(live_box)["WEB-13"]["state"] == "closed"
++    assert "WEB-14: opened since the snapshot" in json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
++
++
++def test_a_live_read_that_matches_the_last_one_after_a_drift_is_clean(world, live_box, capsys):
++    world.board[0] = item(12, "sample-org/web", "Iteration 5")
++    assert run_live(live_box, capsys)[0] == 1
++    code, line = run_live(live_box, capsys)                                     # nothing moved since the read that saw the drift
++    assert code == 0 and "changed=no" in line
++
++
++def test_the_watcher_fields_the_trigger_time_the_approved_value_and_each_owners_trigger_count(world, live_box, capsys):
++    labelled = world.issues["sample-org/web"]
++    for i in labelled:
++        if i["number"] in (12, 13):
++            i["labels"] = [{"name": TRIGGER}]
++    world.events[("sample-org/web", 12)] = [{"event": "labeled", "label": {"name": TRIGGER}, "created_at": "2026-12-10T10:00:00Z"},
++                                            {"event": "labeled", "label": {"name": "other"}, "created_at": "2026-12-11T10:00:00Z"},
++                                            {"event": "labeled", "label": {"name": TRIGGER}, "created_at": "2026-12-11T09:00:00Z"}]
++    world.events[("sample-org/web", 13)] = None
++    for i in labelled:                                                         # the watcher's shape: issue_field_values on the issue payload
++        if i["number"] == 12:
++            i["issue_field_values"] = [{"issue_field_name": "Approved", "single_select_option": {"name": "Yes"}}]
++        if i["number"] == 13:
++            i["issue_field_values"] = [{"issue_field_name": "Other", "single_select_option": {"name": "x"}}]
++    code, line = run_live(live_box, capsys)
++    assert code == 0 and "watchers=2" in line
++    stamp_file = [f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"][0]
++    full = {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}
++    assert full["WEB-12"]["trigger_labeled_at"] == "2026-12-11T09:00:00Z" and full["WEB-12"]["approved"] == "Yes" and full["WEB-12"]["watcher"] == "yes"
++    assert full["WEB-13"]["trigger_labeled_at"] == "unknown" and full["WEB-13"]["approved"] == ""       # a list without the field: not approved
++    assert full["WEB-12"]["approver_rule"] == "yes"
++    counts = json.loads(stamp_file.with_suffix(".json").read_text())["owner_trigger_counts"]
++    assert counts["lou"] == 1 and sum(counts.values()) == 1                      # only issue 12 is assigned to a configured person
++
++
++def test_a_story_on_the_manual_route_or_in_an_unwatched_repository_is_not_a_watcher_story(world, live_box, capsys):
++    owner = json.loads(live_box.p("config.lock.json").read_text())["people"][0]["id"]
++    tables.append(live_box.p("rulings.tsv"), {"id": "R1", "time": "t", "kind": "launch", "key": "WEB-13", "before": "", "value": "manual", "reason": "r",
++                                               "source": "s", "by": owner, "supersedes": ""})
++    run_live(live_box, capsys)
++    stamp_file = [f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"][0]
++    full = {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}
++    assert full["WEB-13"]["watcher"] == "no" and full["WEB-12"]["watcher"] == "yes"
++
++
++def test_the_hard_prerequisites_of_a_story_are_read_with_their_state(world, live_box, capsys):
++    tables.write(live_box.p("plan", "link-dependencies.tsv"), [{"from_key": "WEB-13", "to_key": "WEB-12", "kind": "hard", "scope": "", "condition": "", "evidence": "e"},
++                                                               {"from_key": "WEB-13", "to_key": "WEB-99", "kind": "hard", "scope": "", "condition": "", "evidence": "e"}])
++    run_live(live_box, capsys)
++    stamp_file = [f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"][0]
++    assert {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}["WEB-13"]["hard_prereqs"] == "WEB-12:open,WEB-99:closed"
++
++
++def test_live_only_reads(world, live_box, capsys):
++    world.calls.clear()
++    run_live(live_box, capsys)
++    assert world.calls
++    for args in world.calls:
++        text = " ".join(args)
++        assert not {"-X", "--method", "--input"} & set(args) and "mutation" not in text
++        if "graphql" not in args:
++            assert not {"-f", "-F", "--field", "--raw-field"} & set(args)
++
++
++def test_a_stale_read_is_e_iter_live_stale_and_exit_4(live_box, capsys):
++    code, line = run_live(live_box, capsys, "--require-fresh")
++    assert code == 4 and "E-ITER-LIVE-STALE" in line                            # no read yet
++    assert run_live(live_box, capsys)[0] == 0
++    assert run_live(live_box, capsys, "--require-fresh")[0] == 0
++    live_box.p("plan", "map.json").write_text("{}", encoding="utf-8")           # a later build
++    code, line = run_live(live_box, capsys, "--require-fresh")
++    assert code == 4 and "map changed" in line
++    assert run_live(live_box, capsys)[0] in (0, 1)
++    assert run_live(live_box, capsys, "--require-fresh")[0] == 0
++
++
++def test_an_issue_payload_without_field_values_reads_approved_as_unknown(world, live_box, capsys):
++    world.issues["sample-org/web"][0]["labels"] = [{"name": TRIGGER}]            # no issue_field_values key at all: the endpoint did not serve it
++    run_live(live_box, capsys)
++    stamp_file = [f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"][0]
++    assert {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}["WEB-12"]["approved"] == "unknown"
++
++
++def test_a_watched_repository_that_is_not_watcher_ready_has_no_watcher_stories(world, live_box, capsys):
++    facts = json.loads(live_box.p("facts.json").read_text())
++    facts["repositories"]["WEB"]["watcher_ready"] = False
++    live_box.p("facts.json").write_text(json.dumps(facts))
++    code, line = run_live(live_box, capsys)
++    assert code == 0 and "watchers=0" in line
++    stamp_file = [f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"][0]
++    assert {r["watcher"] for r in tables.read(stamp_file, "live-read.tsv")} == {"no"}
++
++
++def test_board_membership_is_part_of_the_projection(world, live_box, capsys):
++    world.board[0] = item(12, "sample-org/web", "")                              # on the board with no Iteration value
++    world.board[0]["fieldValues"]["nodes"] = []
++    code, line = run_live(live_box, capsys)
++    assert code == 1 and "board_value was Iteration 3 and is (no iteration)" in line and facts_rows(live_box)["WEB-12"]["board_value"] == "(no iteration)"
++    world.board = [b for b in world.board if b["content"]["number"] != 12]       # off the board altogether
++    code, line = run_live(live_box, capsys)
++    assert code == 1 and facts_rows(live_box)["WEB-12"]["board_value"] == "(not on the board)"
++
++
++def test_hard_prerequisites_come_from_the_same_sources_as_the_plan(world, live_box, capsys):
++    live_box.p("plan", "buckets.md").write_text("## Features\n\n## Themes\n\n## Dependencies\n- WEB-13 -> WEB-12 | hard | - | - | the card says so\n", encoding="utf-8")
++    owner = json.loads(live_box.p("config.lock.json").read_text())["people"][0]["id"]
++    tables.append(live_box.p("rulings.tsv"), {"id": "R1", "time": "t", "kind": "dependency", "key": "WEB-13", "before": "", "value": "WEB-99", "reason": "r",
++                                               "source": "s", "by": owner, "supersedes": ""})
++    run_live(live_box, capsys)
++    stamp_file = [f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"][0]
++    assert {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}["WEB-13"]["hard_prereqs"] == "WEB-12:open,WEB-99:closed"

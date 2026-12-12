@@ -1,0 +1,29 @@
+calibrator_model_class: opus   # claude-gw-tier1a; all three classes were reviewers, so the disjoint set was empty
+calibrator_diversity: degraded
+rubric: reflection-rubric.md (five dimensions, arithmetic mean); troubleshoot-only steps ignored by instruction
+t1_card:
+  card: ../t1-card.md
+  self_scores: {citation_grounding: 0.85, coverage_completeness: 0.70, deviation_classification: 0.80, risk_surface: 0.80, recommendation_actionability: 0.85}
+  calibrated: {citation_grounding: 0.75, coverage_completeness: 0.65, deviation_classification: 0.35, risk_surface: 0.65, recommendation_actionability: 0.80}
+  C: 0.64
+  verdict: ESCALATE
+  note: "the calibrator could not find coverage-matrix.json (tried the package artifacts folder and reflect-1/; it is at reflect-1/artifacts/); it asked for categories from the rubric's set on each gap"
+reviewer_cards:
+  reviewer-1-card.yaml:
+    persona: analyzer
+    model_class: sonnet
+    calibrated: {citation_grounding: 0.85, coverage_completeness: 0.65, deviation_classification: 0.78, risk_surface: 0.80, recommendation_actionability: 0.70}
+    C: 0.76
+    note: "all 8 findings hold in substance; one citation points at the wrong design line (Design:92 for Design:927)"
+  reviewer-2-card.yaml:
+    persona: qa
+    model_class: haiku
+    calibrated: {citation_grounding: 0.80, coverage_completeness: 0.50, deviation_classification: 0.60, risk_surface: 0.55, recommendation_actionability: 0.50}
+    C: 0.59
+    note: "findings 2 and 3 hold; finding 4 doubtful; finding 5 aimed at the review's own matrix; severity labels contradict the grades"
+  reviewer-3-card.yaml:
+    persona: refactorer
+    model_class: opus
+    calibrated: {citation_grounding: 0.90, coverage_completeness: 0.62, deviation_classification: 0.72, risk_surface: 0.80, recommendation_actionability: 0.72}
+    C: 0.75
+    note: "15 findings, all citations verified; one misquote of Plan:211; no list of the 8 spec units"

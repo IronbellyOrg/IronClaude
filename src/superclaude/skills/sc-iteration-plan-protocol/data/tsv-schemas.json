@@ -1,0 +1,604 @@
+{
+  "schemas": {
+    "keys.tsv": {
+      "path": "keys.tsv",
+      "columns": [
+        "key",
+        "repo",
+        "repo_node_id",
+        "number",
+        "issue_node_id",
+        "state",
+        "title",
+        "assignees",
+        "board_item_id",
+        "iteration"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed"
+        ]
+      }
+    },
+    "issues.tsv": {
+      "path": "issues.tsv",
+      "columns": [
+        "key",
+        "title",
+        "state",
+        "labels",
+        "assignees",
+        "issue_type",
+        "milestone",
+        "parent",
+        "created_at",
+        "updated_at"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed"
+        ]
+      }
+    },
+    "board.tsv": {
+      "path": "board.tsv",
+      "columns": [
+        "key",
+        "item_id",
+        "iteration",
+        "status",
+        "size"
+      ],
+      "closed": {}
+    },
+    "fields.tsv": {
+      "path": "fields.tsv",
+      "columns": [
+        "key",
+        "field",
+        "value"
+      ],
+      "closed": {}
+    },
+    "parents.tsv": {
+      "path": "parents.tsv",
+      "columns": [
+        "child",
+        "parent"
+      ],
+      "closed": {}
+    },
+    "blocked-by.tsv": {
+      "path": "blocked-by.tsv",
+      "columns": [
+        "key",
+        "blocker",
+        "blocker_state"
+      ],
+      "closed": {
+        "blocker_state": [
+          "open",
+          "closed",
+          "unknown"
+        ]
+      }
+    },
+    "known.tsv": {
+      "path": "known.tsv",
+      "columns": [
+        "key",
+        "kind",
+        "state"
+      ],
+      "closed": {
+        "kind": [
+          "issue",
+          "pull-request"
+        ]
+      }
+    },
+    "manifest.tsv": {
+      "path": "manifest.tsv",
+      "columns": [
+        "key",
+        "input_file",
+        "batch"
+      ],
+      "closed": {}
+    },
+    "carryover.tsv": {
+      "path": "carryover.tsv",
+      "columns": [
+        "key",
+        "iteration",
+        "assignees",
+        "open_pr",
+        "merged_pr",
+        "merged_branch",
+        "needs_status_note",
+        "needs_route",
+        "remaining",
+        "why",
+        "source"
+      ],
+      "closed": {
+        "needs_status_note": [
+          "yes",
+          "no"
+        ],
+        "needs_route": [
+          "yes",
+          "no"
+        ],
+        "source": [
+          "closeout-note",
+          "none"
+        ]
+      }
+    },
+    "ongoing.tsv": {
+      "path": "ongoing.tsv",
+      "columns": [
+        "key",
+        "state",
+        "assignees",
+        "pull_requests",
+        "branches",
+        "picked_up",
+        "evidence"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed"
+        ],
+        "picked_up": [
+          "picked-up",
+          "none"
+        ]
+      }
+    },
+    "rulings.tsv": {
+      "path": "rulings.tsv",
+      "columns": [
+        "id",
+        "time",
+        "kind",
+        "key",
+        "before",
+        "value",
+        "reason",
+        "source",
+        "by",
+        "supersedes"
+      ],
+      "closed": {
+        "kind": [
+          "include",
+          "exclude",
+          "move",
+          "person",
+          "theme-owner",
+          "umbrella-real-work",
+          "dependency",
+          "gate",
+          "route",
+          "scope",
+          "note",
+          "start",
+          "goal",
+          "answer",
+          "card",
+          "branch-role",
+          "config-change",
+          "pipeline",
+          "release-status",
+          "launch",
+          "assignee-remove",
+          "feature",
+          "task-merge"
+        ]
+      }
+    },
+    "approvals.tsv": {
+      "path": "approvals.tsv",
+      "columns": [
+        "id",
+        "time",
+        "approver",
+        "plan_code",
+        "plan_hash",
+        "line",
+        "channel",
+        "relayed_by",
+        "without",
+        "no_publish",
+        "accept_findings"
+      ],
+      "closed": {
+        "channel": [
+          "chat",
+          "relay"
+        ],
+        "no_publish": [
+          "yes",
+          "no"
+        ]
+      }
+    },
+    "workers.tsv": {
+      "path": "workers.tsv",
+      "columns": [
+        "worker_id",
+        "wave",
+        "stub",
+        "session_id",
+        "started_at",
+        "state"
+      ],
+      "closed": {
+        "state": [
+          "started",
+          "filled",
+          "replaced",
+          "abandoned"
+        ]
+      }
+    },
+    "selection.tsv": {
+      "path": "plan/selection.tsv",
+      "columns": [
+        "key",
+        "in_out",
+        "reason",
+        "detail",
+        "fit",
+        "size",
+        "priority",
+        "theme",
+        "title"
+      ],
+      "closed": {
+        "in_out": [
+          "in",
+          "out"
+        ],
+        "reason": [
+          "owner-added",
+          "carried-over",
+          "ready",
+          "after-dependency",
+          "answered-in-work",
+          "closed",
+          "owner-excluded",
+          "moved",
+          "other-iteration",
+          "release-milestone",
+          "held-outside-team",
+          "umbrella",
+          "close-candidate",
+          "stale",
+          "hold",
+          "too-large",
+          "not-now",
+          "question-too-large",
+          "no-writer",
+          "behind-left-out"
+        ]
+      }
+    },
+    "assignment.tsv": {
+      "path": "plan/assignment.tsv",
+      "columns": [
+        "key",
+        "person",
+        "rule",
+        "theme",
+        "split_rule",
+        "start_check",
+        "detail"
+      ],
+      "closed": {
+        "rule": [
+          "person-ruling",
+          "picked-up",
+          "area-owner",
+          "github-assignee",
+          "same-owner",
+          "theme-owner",
+          "light-rule"
+        ],
+        "start_check": [
+          "yes",
+          "no"
+        ]
+      }
+    },
+    "themes.tsv": {
+      "path": "plan/themes.tsv",
+      "columns": [
+        "theme",
+        "feature",
+        "feature_reason",
+        "owner",
+        "basis",
+        "stories"
+      ],
+      "closed": {
+        "feature_reason": [
+          "listed",
+          "meaning",
+          "none",
+          "approver-choice"
+        ]
+      }
+    },
+    "lanes.tsv": {
+      "path": "plan/lanes.tsv",
+      "columns": [
+        "person",
+        "lane",
+        "position",
+        "key"
+      ],
+      "closed": {}
+    },
+    "pairs.tsv": {
+      "path": "plan/pairs.tsv",
+      "columns": [
+        "pair_id",
+        "key_a",
+        "key_b",
+        "why"
+      ],
+      "closed": {}
+    },
+    "link-dependencies.tsv": {
+      "path": "plan/link-dependencies.tsv",
+      "columns": [
+        "from_key",
+        "to_key",
+        "kind",
+        "scope",
+        "condition",
+        "evidence"
+      ],
+      "closed": {
+        "kind": [
+          "hard",
+          "partial",
+          "conditional",
+          "completion",
+          "after-state",
+          "planned-order"
+        ]
+      }
+    },
+    "overlaps.tsv": {
+      "path": "plan/overlaps.tsv",
+      "columns": [
+        "key_a",
+        "key_b",
+        "kind",
+        "evidence"
+      ],
+      "closed": {
+        "kind": [
+          "merge-scope",
+          "link-only"
+        ]
+      }
+    },
+    "same-owner.tsv": {
+      "path": "plan/same-owner.tsv",
+      "columns": [
+        "key_a",
+        "key_b",
+        "evidence"
+      ],
+      "closed": {}
+    },
+    "connected.tsv": {
+      "path": "plan/connected.tsv",
+      "columns": [
+        "key_a",
+        "key_b",
+        "kind",
+        "evidence"
+      ],
+      "closed": {}
+    },
+    "questions.tsv": {
+      "path": "plan/questions.tsv",
+      "columns": [
+        "key",
+        "question",
+        "kind",
+        "answer"
+      ],
+      "closed": {
+        "kind": [
+          "scope",
+          "design",
+          "safety",
+          "gate"
+        ]
+      }
+    },
+    "plan-facts.tsv": {
+      "path": "live/plan-facts.tsv",
+      "columns": [
+        "key",
+        "state",
+        "assignees",
+        "board_value",
+        "milestone",
+        "open_blockers",
+        "blocker_read",
+        "pull_requests",
+        "carry",
+        "picked_up",
+        "evidence"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed"
+        ],
+        "blocker_read": [
+          "ok",
+          "unknown"
+        ],
+        "carry": [
+          "yes",
+          "no"
+        ],
+        "picked_up": [
+          "yes",
+          "no"
+        ]
+      }
+    },
+    "apply-plan.tsv": {
+      "path": "apply-plan.tsv",
+      "columns": [
+        "action id",
+        "story key",
+        "repository",
+        "issue",
+        "kind",
+        "field",
+        "desired",
+        "observed before",
+        "requires",
+        "order",
+        "reason",
+        "launch",
+        "restricted",
+        "blocks approved"
+      ],
+      "closed": {
+        "kind": [
+          "board-add",
+          "iteration",
+          "assignee-add",
+          "assignee-remove",
+          "trigger-label",
+          "pipeline",
+          "status",
+          "approved",
+          "blocked-by",
+          "blocked-by-remove"
+        ],
+        "launch": [
+          "watcher",
+          "manual"
+        ],
+        "restricted": [
+          "yes",
+          "no",
+          ""
+        ],
+        "blocks approved": [
+          "yes",
+          "no",
+          ""
+        ]
+      }
+    },
+    "slices.tsv": {
+      "path": "plan/links/slices.tsv",
+      "columns": [
+        "slice",
+        "themes",
+        "keys",
+        "pairs"
+      ],
+      "closed": {}
+    },
+    "live-read.tsv": {
+      "path": "live/<stamp>.tsv",
+      "columns": [
+        "key",
+        "state",
+        "assignees",
+        "board_value",
+        "labels",
+        "watcher",
+        "pipeline",
+        "status",
+        "approved",
+        "approver_rule",
+        "complexity",
+        "trigger_labeled_at",
+        "open_blockers",
+        "blocker_read",
+        "hard_prereqs"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed"
+        ],
+        "watcher": [
+          "yes",
+          "no"
+        ],
+        "blocker_read": [
+          "ok",
+          "unknown"
+        ]
+      }
+    },
+    "qa-issues.tsv": {
+      "path": "qa/live/<target>/issues.tsv",
+      "columns": [
+        "key",
+        "state",
+        "assignees",
+        "blocked_by",
+        "parent"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed"
+        ]
+      }
+    },
+    "qa-access.tsv": {
+      "path": "qa/live/plan/access.tsv",
+      "columns": [
+        "key",
+        "repo",
+        "login",
+        "permission"
+      ],
+      "closed": {}
+    },
+    "qa-pulls.tsv": {
+      "path": "qa/live/plan/pulls.tsv",
+      "columns": [
+        "pr",
+        "repo",
+        "number",
+        "state",
+        "title",
+        "named_by"
+      ],
+      "closed": {
+        "state": [
+          "open",
+          "closed",
+          "merged",
+          "not-found"
+        ]
+      }
+    }
+  },
+  "not_built": [
+    "apply-journal.tsv"
+  ]
+}
