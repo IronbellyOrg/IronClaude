@@ -60,7 +60,9 @@ The lists below give counts rather than every file name. The counts are for `mas
 ├── rules/                          # Rule groups core/, contextual/, prompts/; listed in
 │                                   # settings.json claudeMdExcludes, read on demand
 ├── output-styles/
-│   └── pragmatic.md                # Injected into subagents by pragmatic-subagent.js
+│   ├── pragmatic.md                # Full style; main sessions load it through the outputStyle setting
+│   └── pragmatic-helper.md         # Helper version (max 9,600 characters) generated from marked sections
+│                                   # of pragmatic.md; sent to subagents by pragmatic-subagent.js
 ├── hooks/                          # Hook scripts deposited by install_hooks
 │   ├── session-init.sh             # Pre-existing init script (legacy)
 │   ├── freshness-session-start.sh  # SessionStart envelope (startup + resume branches)
@@ -84,7 +86,7 @@ The lists below give counts rather than every file name. The counts are for `mas
 │   │                               # in the Run ledger (`superclaude sweep ledger --add`), always exit 0
 │   ├── estimate-agent-guard.sh     # Copied, not in hooks.json: PreToolUse(Read|Grep|Glob|Write) guard declared in the
 │   │                               # frontmatter of the issue-estimator agent, so it runs only while that agent runs
-│   ├── pragmatic-subagent.js       # SubagentStart: injects output-styles/pragmatic.md (needs node)
+│   ├── pragmatic-subagent.js       # SubagentStart: injects output-styles/pragmatic-helper.md (needs node)
 │   ├── reject-workspace-writes.sh  # Copied; registered only by this repo's .claude/settings.json
 │   └── sc-recommend-phase0.sh      # Copied; registered only by this repo's .claude/settings.json
 ├── state/                          # Per-session state populated by hooks
