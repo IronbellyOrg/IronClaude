@@ -221,6 +221,16 @@ FIRST_RE='^RESULT ([A-Z][0-9A-Za-z]*) ([0-9a-f]{40}) (PASS|FAIL|SKIP)$'
 FINDING_RE='^FINDING ([^ ]+) ([^ ]+) ([^:]+): (.+)$'
 # A version of the record: major.minor.patch with an optional suffix (-rc1, 7.0.0rc1, +build, .post1).
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+([-+.]?[0-9A-Za-z][0-9A-Za-z.+-]*)?$'
+# version_ok and issue_number_ok match in the C locale: in a UTF-8 locale [0-9] and [A-Za-z] accept
+# non-ASCII digits and letters.
+version_ok() {
+    local LC_ALL=C
+    [[ "$1" =~ $VERSION_RE ]]
+}
+issue_number_ok() {
+    local LC_ALL=C
+    [[ "$1" =~ ^[1-9][0-9]*$ ]]
+}
 # One line of an environment dump: any run of indent (a space, a tab or a Unicode space),
 # quote marks ('>'), table pipes, backticks and bullets ('- ', '* ', '+ ', 'N. ', 'N) ', also
 # nested), then an optional 'export ', 'declare -x ', 'typeset -x ' or 'env ', then NAME=. The
@@ -700,7 +710,7 @@ fetch_origin() {
 read_version() {
     REC_VERSION=$(git show "$HEAD_SHA:pyproject.toml" </dev/null 2>/dev/null |
         awk '/^version[ \t]*=[ \t]*"/ { split($0, a, "\""); print a[2]; exit }')
-    [[ "$REC_VERSION" =~ $VERSION_RE ]] ||
+    version_ok "$REC_VERSION" ||
         refuse gh_failed "cannot read a version from pyproject.toml at ${HEAD_SHA:0:7}"
 }
 
@@ -963,7 +973,7 @@ check_follow_up() {
     [[ "$FOLLOW_ARG" != *[[:cntrl:]]* ]] || usage_error "--follow-up holds a control character"
     [[ "$FOLLOW_ARG" == "$prefix"* ]] || usage_error "--follow-up must be an issue of this repository: $prefix<number>"
     rest=${FOLLOW_ARG#"$prefix"}
-    [[ "$rest" =~ ^[1-9][0-9]*$ ]] || usage_error "--follow-up must end in the issue number only: $prefix<number>"
+    issue_number_ok "$rest" || usage_error "--follow-up must end in the issue number only: $prefix<number>"
 }
 
 cmd_post() {
@@ -1055,7 +1065,7 @@ parse_record() {
 }
 
 cmd_check() {
-    local created updated first mc md body_file
+    local created updated first mc md body_file nul_free
     parse_flags "staging repo head" "$@"
     need_set staging
     [ -n "$REPO_ARG" ] || usage_error "missing --repo"
@@ -1087,11 +1097,16 @@ cmd_check() {
     md=${BASH_REMATCH[2]}
     body_file="$WORK/record.txt"
     jq -r '.body' <<<"$NEWEST" >"$body_file"
+    # mapfile drops a NUL byte without a word, so a body that holds one is refused here.
+    nul_free="$WORK/record.nonul"
+    tr -d '\000' <"$body_file" >"$nul_free"
+    cmp -s "$body_file" "$nul_free" || check_refuse unreadable "the record holds a NUL byte"
+    rm -f "$nul_free"
     parse_record "$body_file"
     [ "${REC[commit]}" = "$mc" ] && [ "${REC[owner_decision]}" = "$md" ] ||
         check_refuse unreadable "the marker of the record disagrees with its block"
     [[ "${REC[commit]}" =~ ^[0-9a-f]{40}$ ]] || check_refuse unreadable "the commit of the record is not a 40-digit sha"
-    [[ "${REC[version]}" =~ $VERSION_RE ]] || check_refuse unreadable "the version of the record is not readable"
+    version_ok "${REC[version]}" || check_refuse unreadable "the version of the record is not readable"
     read_live_head
     if [ "$HEAD_SHA" != "${REC[commit]}" ] || [ "$HEAD_SHA" != "$HEAD_ARG" ]; then
         check_refuse head_moved "the staging head is ${HEAD_SHA:0:7}, the record is for ${REC[commit]:0:7}, --head is ${HEAD_ARG:0:7}"

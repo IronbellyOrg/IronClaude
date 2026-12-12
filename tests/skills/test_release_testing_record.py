@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -2620,6 +2621,29 @@ def test_a_comment_with_no_times_is_unreadable(repo: ScratchRepo) -> None:
     check_refused(run_check(repo), "unreadable")
 
 
+@pytest.mark.parametrize(
+    "where", ["after the fence", "inside a value", "in the marker line"]
+)
+def test_check_refuses_a_record_body_that_holds_a_nul_byte(
+    repo: ScratchRepo, where: str
+) -> None:
+    body = make_record(H1)
+    if where == "after the fence":
+        body = make_record(H1, tail="\x00\n")
+    elif where == "inside a value":
+        body = body.replace("passes: 1\n", "passes: 1\x00\n")
+    else:
+        body = body.replace("-->\n", "-->\x00\n", 1)
+    arm_check(repo, [rec_comment(body)])
+    res = run_check(repo)
+    if where == "in the marker line":
+        # bash also warns about the NUL it drops from the marker line, so stderr starts with that
+        assert res.code == 1 and res.stdout == "RECORD refuse why=unreadable\n"
+    else:
+        check_refused(res, "unreadable")
+    assert "the record holds a NUL byte" in res.stderr
+
+
 def test_check_refuses_two_open_parents_and_names_both(repo: ScratchRepo) -> None:
     arm_check(
         repo,
@@ -3236,6 +3260,8 @@ BAD_FOLLOW_UPS = {
     "a word for the number": f"https://github.com/{REPO_SLUG}/issues/abc",
     "a space": f"{FOLLOW} extra",
     "a record key": f"{FOLLOW}\nverdict: PASS",
+    "a leading zero": f"https://github.com/{REPO_SLUG}/issues/057",
+    "zero": f"https://github.com/{REPO_SLUG}/issues/0",
 }
 
 
@@ -3249,6 +3275,40 @@ def test_a_bad_follow_up_is_a_usage_error_and_nothing_is_posted(
     assert res.code == 2, (res.stdout, res.stderr)
     assert res.stdout == "" and "--follow-up" in res.stderr
     assert comment_calls(repo) == []
+
+
+def utf8_locale() -> str:
+    """The name of an installed UTF-8 English locale, or skip the test."""
+    listed = subprocess.run(
+        ["locale", "-a"], capture_output=True, text=True, timeout=30, check=False
+    ).stdout.split()
+    if not any(name.lower().replace("-", "") == "en_us.utf8" for name in listed):
+        pytest.skip("the en_US.UTF-8 locale is not installed")
+    return "en_US.UTF-8"
+
+
+@pytest.mark.parametrize("number", ["٣", "٥٧", "５７", "5٧"])
+def test_a_non_ascii_digit_in_the_follow_up_is_refused_in_a_utf8_locale(
+    repo: ScratchRepo, world: World, number: str
+) -> None:
+    head = repo.base
+    arm_build(repo, world, head, all_pass(head))
+    url = f"https://github.com/{REPO_SLUG}/issues/{number}"
+    res = run_post(repo, world, "GO", "--follow-up", url, env={"LC_ALL": utf8_locale()})
+    assert res.code == 2, (res.stdout, res.stderr)
+    assert res.stdout == "" and "--follow-up" in res.stderr
+    assert comment_calls(repo) == []
+
+
+@pytest.mark.parametrize("version", ["6.2.٣", "٦.2.0", "6.2.0é"])
+def test_a_non_ascii_version_in_the_record_is_refused_by_check_in_a_utf8_locale(
+    repo: ScratchRepo, version: str
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1, version=version))])
+    env = {"LC_ALL": utf8_locale()}
+    check_refused(run_check(repo, env=env), "unreadable")
+    arm_check(repo, [rec_comment(make_record(H1))])
+    assert run_check(repo, env=env).stdout == ok_line()
 
 
 def test_follow_up_is_an_option_of_post_only(repo: ScratchRepo, world: World) -> None:
