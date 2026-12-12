@@ -1,0 +1,36 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: ".dev/brainstorms/20261211-release-packaging/seed-brief.md"
+merged_output_path: ".dev/brainstorms/20261211-release-packaging/merged-requirements.md"
+convergence_score: 0.889
+adversarial_artifacts_dir: ".dev/brainstorms/20261211-release-packaging/adversarial/"
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}   # direct reads of the closed designs plus one read-only helper agent; no search-index tool used
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "S-001 walk-through shape (merged: A step 1 + B counts + C operating rule)"
+  - "S-003 refusal vocabulary (taken: one fixed last line per script call; flip in A6)"
+  - "C-010 issue handling (taken: one new feature issue plus edits to 1267 and 1269)"
+  - "INV-008 and INV-020 (HIGH) resolved by the orchestrator in the refactor plan, not debated"
+telemetry:
+  wave_durations_min_approx: {wave_0: 2, wave_1: 7, wave_2a: 4, wave_2b: 1, wave_3: 41, wave_4: 2}
+  token_usage:
+    note: "helper-agent tokens as reported on completion (subagent_tokens); the orchestrator session's own tokens are not included"
+    wave_2a: 145451
+    wave_3_variants: 638132
+    wave_3_round1: 382000
+    wave_3_round2: 536800
+    wave_3_invariant_probe: 156535
+    wave_3_scoring: 319800
+    wave_3_merge: 252160
+    wave_3_total_approx: 2285000
+    preflight_estimate: 540000
+    kill_threshold_1_25x: 675000
+    over_threshold_note: "total is about 4.2 times the estimate; the 1.25x abort line of the skill was not tracked during the run and was passed; reported to the owner in the final message"
+  agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'  # model labels are tags only"
+  enrichment_artifact_sizes_bytes: {codebase-context.md: 15999, design-facts.md: 6297}

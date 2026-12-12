@@ -1,0 +1,18 @@
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261211-release-packaging/adversarial/merged-output.md"
+  convergence_score: 0.889
+  artifacts_dir: ".dev/brainstorms/20261211-release-packaging/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: "INV-008", category: "guard_conditions", assumption: "prep is page Steps 1 and 2 is a complete stop line", severity: "HIGH", resolved_by: "orchestrator, refactor-plan RP-13 (not re-debated)"}
+    - {id: "INV-020", category: "sufficiency_challenge", assumption: "the early check alone gives an early-checked prep", severity: "HIGH", resolved_by: "orchestrator, refactor-plan RP-14 (not re-debated)"}
+  notes:
+    - "status is partial on purpose: the invariant gate blocked convergence (2 HIGH UNADDRESSED); standard depth has no Round 3, so the orchestrator resolved both in the refactor plan and the advocates did not debate them"
+    - "unresolved diff points: S-001, S-003, C-010 (each settled by a merge rule, see merged-output.md section How this was merged)"
+    - "model names in the agent spec are labels only; no model was set on any helper agent (owner rule)"
+    - "the adversarial artifacts sit directly in this folder (variant-N files, diff-analysis.md, debate-transcript.md, base-selection.md, refactor-plan.md, merge-log.md), not in a second adversarial/ subfolder"
