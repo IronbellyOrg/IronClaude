@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1302
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collected 1244 items / 1184 deselected / 60 selected
+
+tests/skills/test_worker_contract.py ......F..F......................... [ 58%]
+.......................F.                                                [100%]
+
+=================================== FAILURES ===================================
+_______________ test_contract_states_rule[peer-first-discovery] ________________
+tests/skills/test_worker_contract.py:1419: in test_contract_states_rule
+    _check_rule(_contract(), rule)
+tests/skills/test_worker_contract.py:1268: in _check_rule
+    assert phrase in text, f"{rule}: missing phrase {phrase!r}"
+E   AssertionError: peer-first-discovery: missing phrase 'MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human'
+E   assert 'MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human' in '# Worker contract: IronClaude commands as Orca workers\n\nThis file is installed to `~/.claude/WORKER-CONTRACT.md`. I... input resolves as blocked |\n| `/sc:workflow` | `--handoff none`; `--report-dir <dir>`; its `--output` is retired |\n'
+___________ test_contract_states_rule[peer-human-fallback-no-reply] ____________
+tests/skills/test_worker_contract.py:1419: in test_contract_states_rule
+    _check_rule(_contract(), rule)
+tests/skills/test_worker_contract.py:1268: in _check_rule
+    assert phrase in text, f"{rule}: missing phrase {phrase!r}"
+E   AssertionError: peer-human-fallback-no-reply: missing phrase 'no reply arrives within a wait the coordinator judges reasonable'
+E   assert 'no reply arrives within a wait the coordinator judges reasonable' in '# Worker contract: IronClaude commands as Orca workers\n\nThis file is installed to `~/.claude/WORKER-CONTRACT.md`. I... input resolves as blocked |\n| `/sc:workflow` | `--handoff none`; `--report-dir <dir>`; its `--output` is retired |\n'
+__ test_peer_rule_section_rejects_the_unsupported_discovery_and_wait_wording ___
+tests/skills/test_worker_contract.py:1724: in test_peer_rule_section_rejects_the_unsupported_discovery_and_wait_wording
+    assert old not in section, f"WC-18 states unsupported wording {old!r}"
+E   AssertionError: WC-18 states unsupported wording 'Orca or ListAgents'
+E   assert 'Orca or ListAgents' not in '### WC-18. ...pproval.\n\n'
+E     
+E     'Orca or ListAgents' is contained here:
+E       sessions (Orca or ListAgents), find the open coordinator session of that project, and MUST ask that coordinator before it asks a human.
+E     ?           ++++++++++++++++++
+E       2. The question MUST be read-only: it says it is read-only, asks for facts with file:line evidence, and asks the peer to change nothing, open no issue, post nothing, launch nothing and merge nothing.
+E     ?                                                                                                                                                                                ...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/skills/test_worker_contract.py::test_contract_states_rule[peer-first-discovery]
+FAILED tests/skills/test_worker_contract.py::test_contract_states_rule[peer-human-fallback-no-reply]
+FAILED tests/skills/test_worker_contract.py::test_peer_rule_section_rejects_the_unsupported_discovery_and_wait_wording
+================ 3 failed, 57 passed, 1184 deselected in 19.95s ================
+rc=1
