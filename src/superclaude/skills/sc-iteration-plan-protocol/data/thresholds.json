@@ -1,0 +1,17 @@
+{
+  "quiet_seconds": 90,
+  "worker_deadline_minutes": 20,
+  "card_batch_size": 14,
+  "link_slice_size": 24,
+  "overlap_title_words": 3,
+  "watcher": {
+    "trigger_label_warn_per_login": 80,
+    "trigger_label_stop_per_login": 100,
+    "starts_per_cycle": 1,
+    "starts_per_24_hours": 50,
+    "brief_only": [
+      "starts_per_cycle",
+      "starts_per_24_hours"
+    ]
+  }
+}

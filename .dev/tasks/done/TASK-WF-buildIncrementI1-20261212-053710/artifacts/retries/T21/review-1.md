@@ -1,0 +1,4 @@
+c35639747083b05fc32ee4b2614ec36faf8a1288 tree=53c73b79e41c38ce2d16b844999ed393daf6292c
+AC marks (reviewer): T21.AC1 unmet (F1.1, F1.2); T21.AC2 met (test_release_order.py); T21.AC3 met (test_never_overwrite.py).
+F1.1 sev=blocking trigger=B2 ac=T21.AC1 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py:164 anchor="src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py:125-129" chk=n,y,n,n family=removal-row-reads-as-re-read first=start origin=new: a ruled removal row has observed before equal to desired, so classify and the counts read it as a re-read
+F1.2 sev=blocking trigger=B2 ac=T21.AC1 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py:172-173 anchor="src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/writeplan.py:172" chk=n,y,n,n family=assignee-case first=start origin=new: an owner already assigned under another letter case classifies as a write

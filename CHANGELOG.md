@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### New command: `/sc:iteration-plan` and the `sc-iteration-plan-protocol` skill (increment I-1, plan to the approval brief)
+
+- `/sc:iteration-plan` plans the next iteration of a team from its GitHub issues. A driver script (`iterplan.py`) does every mechanical step, fixed-prompt workers (the new `iterplan-worker` agent) write one judgment card per issue and group the issues into themes, and a fresh reviewer checks the links and the plan against live GitHub on the shared review engine (`superclaude review`). The run ends with an approval brief for the team's approver. It is for a person or a coordinator, never a worker, and has no `--unattended` mode.
+- This first increment builds waves 0 to 7 (intake, snapshot, cards, themes and dependencies, cross-issue analysis, selection, assignment, work map), the plan review, the live check, the write plan, the approval brief, `ruling approve` and the close with the `status` report and the nine-key result block. It writes nothing to GitHub: an approval records the go and changes no board. Waves 8 (handoff files), 11 (board write), 12 (publication) and the refresh are declared and report "wave <n> not built in this version", so a run ends `partial`.
+- The worker agent can only `Read`, `Grep`, `Glob` and `Edit`, and a new `PreToolUse` guard (`iterplan-worker-guard.sh`) confines its `Edit` to the one stub file the driver wrote for it. The driver refuses to start a wave when the guard cannot run.
+- The command is added to the never-as-worker list of the worker contract and to the "Other commands" table of the routing guide. Tests: `tests/commands/test_iteration_plan_command.py`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/skills/iteration_plan/` (including an offline replay of an Iteration-4-shaped run and an opt-in live smoke test) and the guard tests in `tests/hooks/`.
+
 ### ccsession: Muse Ember 1.1 joins Tier 4 (issue 523)
 
 - The ccsession model data (`ccsession-models.json`) is now version `2026-12-10.1`. Tier 4 resolves as GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7, in that order, and `muse-ember-1.1` is added to the picker list (after `glm-5.4`), the 1M context list and the display names ("Muse Ember 1.1"). The review tier data (`review-tiers.default.json`) is version 1.4.0 with the same Tier 4 list and a name and class for the new id. Its `review-seat-5c` seat, the default review panel's third reviewer, still names `muse-ember-1.0` and is not changed. The tests, the packaged golden fixture and the docs that name Tier 4 follow.

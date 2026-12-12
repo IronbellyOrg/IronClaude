@@ -1,0 +1,5 @@
+# Fixes after FINAL attempt 1 (verdict issues)
+
+- F1 (blocking, T11): `docs/developer-guide/agent-dispositions.md` row for `iterplan-worker` was recounted with the page's own two searches (`git grep --untracked`): 12 callers (first four shown, "+8 more") and 11 other mentions (first three shown). Counts line at the top of the page unchanged (46 remain).
+- F2 (blocking, T27): the recorded fixture `tests/skills/iteration_plan/fixtures/recorded/iteration4-shape.json` named the real first names of the three people. The ids, names and logins are now invented (ceri, rhea, wren; ids sort in the original order) in that file, in `replay_data.py` (writer) and in `test_replay_fixture.py` (the login of the fake user, the per-owner count assertions). `test_gh.py` now also refuses the three real first names in any recorded fixture. Counts and assertions are unchanged (868 passed, 1 skipped in the skill, command and protocol suites).
+- Minor and note findings of the same FINAL (F3 to F8) are not fixed: they are recorded in the FINAL output and in the deviations list for the result file.

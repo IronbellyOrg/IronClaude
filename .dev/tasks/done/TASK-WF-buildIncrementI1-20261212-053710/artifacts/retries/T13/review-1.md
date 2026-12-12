@@ -1,0 +1,4 @@
+c12533262957d07ebd0c0b2ded18be8f91217894 tree=854575bd54495cc53a40a27673765d490d1dc776
+AC marks (reviewer): T13.AC1 met (test_checks_cards_buckets_links.py); T13.AC2 unmet (F1.1); T13.AC3 met (test_checks_cards_buckets_links.py).
+F1.1 sev=blocking trigger=B1 ac=T13.AC2 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:28 anchor="`prepare` refuses a prompt with an `@@` left" chk=y,n,n,n family=at-marker-refusal first=start origin=new: fill_prompt refuses only @@[A-Z_]+@@, so @@Name@@ or a bare @@ passes
+F1.2 sev=blocking trigger=B1 ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/cards.py:30 anchor="a worker answer that reaches an owner hold, permission, spend or removal is refused" chk=n,n,n,y family=answered-link-any-url first=start origin=new: ANSWERED accepts any https link, so a worker can write answered https://anything on a gate question

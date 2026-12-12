@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in section 5.3 order: rows 1, 2 blocked by the pre-filter and C; rows 3 and 3a are UC-2 only; row 4: S_domains >= 3
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7.0
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1
+escalation_reason: "coverage_degraded parsed-sparse (inferred 50 > parsed 0) forbids a Tier-1 stop; S_domains 5 (code, tests, docs, config, infra hook) >= 3 (row 4); calibrated C 0.63 < 0.85 (row 6); S_dev_density 0.16 does not reach row 5 (0.20)"
+inputs:
+  C_calibrated: 0.63            # blind calibrator (opus class), five-dimension mean
+  C_self_reported: 0.82
+  S_scope: 30
+  S_domains: 5
+  S_dev_density: 0.16
+  coverage_pct: null
+  coverage_pct_union: 0.84
+t2_engine_requested: panel      # flag absent: default
+t2_engine_effective: legacy
+panel_fallback_reason: "rule D4: every alias resolves to a gateway model id (claude-gw-*); the panel template cannot serve a gateway cell, so the legacy Wave 3 rotation runs"

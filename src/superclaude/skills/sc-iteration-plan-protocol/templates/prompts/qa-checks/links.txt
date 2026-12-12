@@ -1,0 +1,7 @@
+Q-links-1: Every key a link report names is open in the live issue file, and its assignees there match what the report says.
+Q-links-2: Each blocked-by link a report records appears in the live blocked-by column in the same direction, and a live link the report leaves out is reported.
+Q-links-3: Each parent link a report records matches the live parent column.
+Q-links-4: For a sample of reports whose pairs carry a recommended answer, read the issue's comments live and confirm the question was not already answered there; record the keys sampled.
+Q-links-5: Every adjustment a report proposes follows from the evidence its pair cites, and moves no work to a person that a card or a ruling says is held.
+Q-links-6: Every pair that depends on another is ordered with the prerequisite first in the link dependencies file, with no cycle.
+Q-links-7: A pair judged unrelated has no evidence in the cards or the inputs that contradicts that.

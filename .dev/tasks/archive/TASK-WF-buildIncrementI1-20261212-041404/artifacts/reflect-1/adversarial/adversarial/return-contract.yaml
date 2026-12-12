@@ -1,0 +1,17 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-041404/artifacts/reflect-1/adversarial/merged-verdict.yaml"
+  convergence_score: 0.76
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-041404/artifacts/reflect-1/adversarial/adversarial"
+  status: partial   # steps 1 to 5 ran in abbreviated form; convergence below 0.80 and 6 HIGH invariants unaddressed
+  base_variant: "opus:refactorer (variant 3)"
+  unresolved_conflicts: 7
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "live and plan-writes can run before the wave 9 review without changing which wave owns them", severity: HIGH}
+    - {id: INV-002, category: guard_conditions, assumption: "running live and plan-writes once before round 1 is enough", severity: HIGH}
+    - {id: INV-003, category: guard_conditions, assumption: "a later plan-writes run makes the review stale, and that is enforced and tested", severity: HIGH}
+    - {id: INV-007, category: interaction_effects, assumption: "the unbuilt-wave line works whichever task writes it and whenever", severity: HIGH}
+    - {id: INV-014, category: sufficiency_challenge, assumption: "the offline replay can run the worker waves with fixture outputs and no real worker", severity: HIGH}
+    - {id: INV-015, category: sufficiency_challenge, assumption: "the replay can produce a PASS plan ledger after repair (b)", severity: HIGH}

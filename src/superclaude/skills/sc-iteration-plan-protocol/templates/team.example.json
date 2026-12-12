@@ -1,0 +1,20 @@
+{
+  "schema": "iteration-plan/1",
+  "organization": "<organization login>",
+  "project_number": 0,
+  "iteration_field": "<Project iteration field name>",
+  "time_zone": "<IANA time zone, for example Europe/Lisbon>",
+  "repositories": [
+    {"key": "<KEY>", "repo": "<organization>/<repository>", "in_scope": true, "handoff_home": true, "watched": false}
+  ],
+  "people": [
+    {"id": "<person id>", "name": "<name>", "login": "<GitHub login>", "role": "approver", "status": "active",
+     "access": {"<KEY>": "write"}, "capabilities": []}
+  ],
+  "writer": "<person id of the approver>",
+  "capability_tags": [],
+  "areas": [],
+  "features": [],
+  "handoff": {"folder": "<folder holding {iteration}>", "pr_role": "daily", "read_role": "release"},
+  "writes": {"blocked-by": false, "blocked-by-remove": false}
+}

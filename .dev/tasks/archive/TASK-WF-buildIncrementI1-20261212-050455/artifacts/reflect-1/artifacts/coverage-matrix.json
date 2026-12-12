@@ -1,0 +1,605 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 50,
+ "invalid_dropped": [],
+ "coverage_pct": null,
+ "coverage_pct_union": 0.84,
+ "unmapped_requirements_union": [
+  "INF-002",
+  "INF-007",
+  "INF-015",
+  "INF-018",
+  "INF-021",
+  "INF-030",
+  "INF-033",
+  "INF-049"
+ ],
+ "S_dev_density": 0.16,
+ "S_scope_tasks": 30,
+ "matrix": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Build increment I-1 (Plan to the approval brief) of the iteration planning skill, and nothing else.",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7273,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "build only what the I-1 row names: the command, the router, the iterplan-worker agent with iterplan-worker-guard.sh and its install line and tests/hooks/test_iterplan_worker_guard.py",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5714,
+   "best_task": 10
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the guard preflight in the worker verb with tests/skills/iteration_plan/test_worker_preflight.py",
+   "matched_task_ids": [
+    "T12"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 12
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "install-folder hashes, iterplan.py and the library, the config loader and example (accepting publish_skill, publish_monitor and clickup_skill)",
+   "matched_task_ids": [
+    "T2"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6364,
+   "best_task": 2
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "waves 0 to 7, wave 9 for the plan target, wave 10 live, plan-writes, brief and ruling approve",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6923,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "wave 13 with the status verb, templates/build/result.md and tests/skills/test_iteration_plan_return_contract.py",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "run folder, rulings, state, resume, lock; static and script tests with a fake gh",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5455,
+   "best_task": 8
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the read side of the release pieces (DV6) including plan-writes for all ten kinds, the left-alone rows and Iteration escalation",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7692,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "test_names_match_watcher.py, the rule cases of test_release_order.py and the planning cases of test_never_overwrite.py",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8333,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "features and tasks of section 7.2",
+   "matched_task_ids": [
+    "T18"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 18
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the revision 3f review loop on the shared review engine for the links and plan targets with test_review_loop.py, test_rulings.py cases",
+   "matched_task_ids": [
+    "T24"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 24
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the reviewer-model brief line, the guard's copied secret lists with test_iterplan_guard_lists.py",
+   "matched_task_ids": [
+    "T10"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 10
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the carry-over read of /sc:closeout's not-done note and the widened test_names_match_watcher.py",
+   "matched_task_ids": [
+    "T9"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7778,
+   "best_task": 9
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Rulings that stand: the approver's move ruling stays, and any already-set Status other than empty, Backlog or the planned word blocks Approved.",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6875,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Do NOT build I-2 (wave 11 apply, ready-check, set_approved, action journal) or I-3 (waves 8, 12, R, generators, handoffs, publish-prep, refresh, move ruling) or the nested ClickUp skill",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.3913,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "unbuilt waves report 'wave <n> not built in this version' as section 15 says.",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "I-1 writes nothing to GitHub; tests use a fake gh.",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.625,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Never hardcode a branch name into any skill or test: resolve the pull request base from the repo config.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Registration items 5 to 9 of section 14 (HOW-WE-WORK.md row and its byte copy, never-as-worker entry, changelog, user guide, design copy) belong in I-1.",
+   "matched_task_ids": [
+    "T30"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7222,
+   "best_task": 30
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the I-1 builds list is the I-1 row of the table in its section 15 (Build increments), plus 'What an unbuilt wave reports' and 'Registration in I-1' in that same section",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "citation": "source.md:5",
+   "quote": "Write a new plan that repairs every blocking finding below, repairs the Medium findings too where a task is touched anyway, and does not repeat any of them.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.3333,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "citation": "source.md:5",
+   "quote": "Every task must stand alone: name each file and each design section it needs.",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.75,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "citation": "source.md:9",
+   "quote": "In the new plan build live and plan-writes before the review round preparation and the review check",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.9,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "citation": "source.md:9",
+   "quote": "prepare qa for the plan target refuses with an existing code (E-ITER-LIVE-STALE, exit 4; no new code, the count stays 37) when apply-plan.tsv is missing or older than the last build or ruling",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "citation": "source.md:9",
+   "quote": "plan-writes rewrites apply-plan.tsv only when an input changed and a repeat run with unchanged inputs is byte-equal",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "citation": "source.md:9",
+   "quote": "the state module lists apply-plan.tsv among the inputs of wave 9 so that a later change marks wave 9 and wave 10 stale",
+   "matched_task_ids": [
+    "T4"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6923,
+   "best_task": 4
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "citation": "source.md:10",
+   "quote": "The new plan has prepare qa compute the ledger path from the input hash, record the path and the round in the run state and print both on its result line, and never create the ledger",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7778,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "citation": "source.md:11",
+   "quote": "Do not put into the protocol test a case that the wave 12 publish step or printed command names --base with the resolved pr_role branch",
+   "matched_task_ids": [
+    "T28"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 28
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "citation": "source.md:12",
+   "quote": "Write a test that a move ruling yields no Iteration write over a set value.",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.75,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-030",
+   "source": "inferred",
+   "citation": "source.md:12",
+   "quote": "The result file records this choice as an interpretation for the coordinator to confirm.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.4286,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-031",
+   "source": "inferred",
+   "citation": "source.md:13",
+   "quote": "intake writes the three lines from a data list of unbuilt waves, so that each ends_<wave>() holds from the start; test it on a real run, not only on fixtures",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6875,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-032",
+   "source": "inferred",
+   "citation": "source.md:13",
+   "quote": "wave 13 reports outcome partial with the escalation wave <n> is not built for each.",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8889,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-033",
+   "source": "inferred",
+   "citation": "source.md:14",
+   "quote": "put that refusal and a paired negative in the protocol test task, and make the review-preparation task point at the protocol test by its right task number.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.4167,
+   "best_task": 28
+  },
+  {
+   "requirement_id": "INF-034",
+   "source": "inferred",
+   "citation": "source.md:15",
+   "quote": "add it to the causes in the write-plan task, add its case to test_release_order.py (one case per rule and per closed reason, design-spec.md:884), and have the brief list such a story as start left to a person.",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-035",
+   "source": "inferred",
+   "citation": "source.md:16",
+   "quote": "The acceptance line of the write-plan task must say that an issue already approved gets none of the four watcher pieces (design-spec.md:349 and 883), not a re-read row for Approved",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-036",
+   "source": "inferred",
+   "citation": "source.md:17",
+   "quote": "the refusal with E-ITER-LIVE-STALE when the newest live read is not newer than the last build and its plan projection differs",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.9091,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-037",
+   "source": "inferred",
+   "citation": "source.md:17",
+   "quote": "the refusal with E-ITER-REVIEW-STALE when the hashes recorded when wave 9 ended differ from the current plan hash",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.9091,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-038",
+   "source": "inferred",
+   "citation": "source.md:17",
+   "quote": "the exit 5 wait with E-ITER-REVIEW-CAP while a Missing or Safety ledger row is not resolved",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-039",
+   "source": "inferred",
+   "citation": "source.md:18",
+   "quote": "a temporary home folder in which the shipped guard script and agent file are installed, the real guard script run on a payload for each worker read and edit so that its log lines are real",
+   "matched_task_ids": [
+    "T27"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 27
+  },
+  {
+   "requirement_id": "INF-040",
+   "source": "inferred",
+   "citation": "source.md:18",
+   "quote": "fixture text inserted into each run's own stubs by a test helper (a stub's text outside the fill markers must stay unchanged)",
+   "matched_task_ids": [
+    "T27"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8667,
+   "best_task": 27
+  },
+  {
+   "requirement_id": "INF-041",
+   "source": "inferred",
+   "citation": "source.md:18",
+   "quote": "the session role played by the test, which calls the real superclaude review merge, verdict, revise and defer commands with the recorded ledger path and round",
+   "matched_task_ids": [
+    "T27"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.9412,
+   "best_task": 27
+  },
+  {
+   "requirement_id": "INF-042",
+   "source": "inferred",
+   "citation": "source.md:18",
+   "quote": "Nothing outside the temporary folder may change.",
+   "matched_task_ids": [
+    "T12"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8,
+   "best_task": 12
+  },
+  {
+   "requirement_id": "INF-043",
+   "source": "inferred",
+   "citation": "source.md:25",
+   "quote": "build the status verb with one status report per call, as design-spec.md:110 and 459 read, and record the choice in the result file.",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8571,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-044",
+   "source": "inferred",
+   "citation": "source.md:24",
+   "quote": "The name test reads ALLOWED_STATUSES from src/superclaude/cli/issue_watch/predicates.py (line 435), not from launch.py",
+   "matched_task_ids": [
+    "T22"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.9167,
+   "best_task": 22
+  },
+  {
+   "requirement_id": "INF-045",
+   "source": "inferred",
+   "citation": "source.md:28",
+   "quote": "A change found by live after a review that is neither a ruling nor drift (an assignee or a Status changed on GitHub) starts a new ledger like other changes from outside the loop.",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6842,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-046",
+   "source": "inferred",
+   "citation": "source.md:29",
+   "quote": "Wave 4 ends on a no-pairs record with no ledger; its end check reads the ledger only when link slices exist.",
+   "matched_task_ids": [
+    "T15"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 15
+  },
+  {
+   "requirement_id": "INF-047",
+   "source": "inferred",
+   "citation": "source.md:30",
+   "quote": "A release.status_word of backlog keeps the watcher route and plans no approved row; the brief says so.",
+   "matched_task_ids": [
+    "T21"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.9091,
+   "best_task": 21
+  },
+  {
+   "requirement_id": "INF-048",
+   "source": "inferred",
+   "citation": "source.md:23",
+   "quote": "Add the missing acceptance cases: a round that files a finding again keeps the row open; ruling approve refuses on an unresolved Missing or Safety row; a protocol-test negative for an agent copy without onFailure block.",
+   "matched_task_ids": [
+    "T24"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6364,
+   "best_task": 24
+  },
+  {
+   "requirement_id": "INF-049",
+   "source": "inferred",
+   "citation": "source.md:27",
+   "quote": "The no-em-dash check on render.py output needs a case in the render and status test.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.4444,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-050",
+   "source": "inferred",
+   "citation": "source.md:22",
+   "quote": "Depends-on lines must name every input a task needs",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 23
+  }
+ ]
+}

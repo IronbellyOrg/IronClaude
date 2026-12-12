@@ -1,0 +1,247 @@
+{
+ "parsed_count": 0,
+ "inferred_count": 20,
+ "invalid_dropped": [],
+ "coverage_pct": null,
+ "coverage_pct_union": 0.7,
+ "unmapped_requirements_union": [
+  "INF-002",
+  "INF-007",
+  "INF-011",
+  "INF-015",
+  "INF-018",
+  "INF-020"
+ ],
+ "S_dev_density": 0.3,
+ "S_scope_tasks": 30,
+ "matrix": [
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Build increment I-1 (Plan to the approval brief) of the iteration planning skill, and nothing else.",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7273,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "build only what the I-1 row names: the command, the router, the iterplan-worker agent with iterplan-worker-guard.sh and its install line and tests/hooks/test_iterplan_worker_guard.py",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5714,
+   "best_task": 10
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the guard preflight in the worker verb with tests/skills/iteration_plan/test_worker_preflight.py",
+   "matched_task_ids": [
+    "T12"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 12
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "install-folder hashes, iterplan.py and the library, the config loader and example (accepting publish_skill, publish_monitor and clickup_skill)",
+   "matched_task_ids": [
+    "T2"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6364,
+   "best_task": 2
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "waves 0 to 7, wave 9 for the plan target, wave 10 live, plan-writes, brief and ruling approve",
+   "matched_task_ids": [
+    "T1"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6154,
+   "best_task": 1
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "wave 13 with the status verb, templates/build/result.md and tests/skills/test_iteration_plan_return_contract.py",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "run folder, rulings, state, resume, lock; static and script tests with a fake gh",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5455,
+   "best_task": 8
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the read side of the release pieces (DV6) including plan-writes for all ten kinds, the left-alone rows and Iteration escalation",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6923,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "test_names_match_watcher.py, the rule cases of test_release_order.py and the planning cases of test_never_overwrite.py",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.8333,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "features and tasks of section 7.2",
+   "matched_task_ids": [
+    "T20"
+   ],
+   "match_method": "containment",
+   "best_ratio": 1.0,
+   "best_task": 20
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the revision 3f review loop on the shared review engine for the links and plan targets with test_review_loop.py, test_rulings.py cases",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5833,
+   "best_task": 16
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the reviewer-model brief line, the guard's copied secret lists with test_iterplan_guard_lists.py",
+   "matched_task_ids": [
+    "T10"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6667,
+   "best_task": 10
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the carry-over read of /sc:closeout's not-done note and the widened test_names_match_watcher.py",
+   "matched_task_ids": [
+    "T9"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7778,
+   "best_task": 9
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Rulings that stand: the approver's move ruling stays, and any already-set Status other than empty, Backlog or the planned word blocks Approved.",
+   "matched_task_ids": [
+    "T23"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6875,
+   "best_task": 23
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Do NOT build I-2 (wave 11 apply, ready-check, set_approved, action journal) or I-3 (waves 8, 12, R, generators, handoffs, publish-prep, refresh, move ruling) or the nested ClickUp skill",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.3478,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "unbuilt waves report 'wave <n> not built in this version' as section 15 says.",
+   "matched_task_ids": [
+    "T26"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.6,
+   "best_task": 26
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "I-1 writes nothing to GitHub; tests use a fake gh.",
+   "matched_task_ids": [
+    "T25"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.625,
+   "best_task": 25
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Never hardcode a branch name into any skill or test: resolve the pull request base from the repo config.",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5,
+   "best_task": 16
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "Registration items 5 to 9 of section 14 (HOW-WE-WORK.md row and its byte copy, never-as-worker entry, changelog, user guide, design copy) belong in I-1.",
+   "matched_task_ids": [
+    "T30"
+   ],
+   "match_method": "containment",
+   "best_ratio": 0.7222,
+   "best_task": 30
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "citation": "source.md:1",
+   "quote": "the I-1 builds list is the I-1 row of the table in its section 15 (Build increments), plus 'What an unbuilt wave reports' and 'Registration in I-1' in that same section",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "best_ratio": 0.5333,
+   "best_task": 25
+  }
+ ]
+}

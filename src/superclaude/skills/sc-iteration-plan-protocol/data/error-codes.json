@@ -1,0 +1,263 @@
+{
+  "codes": [
+    {
+      "code": "E-ITER-NOT-A-PERSON-SESSION",
+      "wave": "before 0",
+      "when": "the command is started as a worker",
+      "effect": "the command stops; no result block",
+      "exit": null
+    },
+    {
+      "code": "E-ITER-RUN-NOT-FOUND",
+      "wave": "before 0",
+      "when": "a run id names no run folder",
+      "effect": "usage stop",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-CONFIG-MISSING",
+      "wave": "0",
+      "when": "the team file or a pointer target does not exist",
+      "effect": "stop",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-CONFIG-INVALID",
+      "wave": "0",
+      "when": "the team file breaks a rule; the key path is named",
+      "effect": "stop",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-GH-AUTH",
+      "wave": "0",
+      "when": "gh is not signed in or lacks a scope",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-WRITER",
+      "wave": "0",
+      "when": "the gh login is not the configured writer",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-REPO-REFUSED",
+      "wave": "0",
+      "when": "a repository is not one the config names",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-REPO-UNREADABLE",
+      "wave": "0",
+      "when": "a configured repository cannot be read",
+      "effect": "stop",
+      "exit": 3
+    },
+    {
+      "code": "E-ITER-REPO-RENAMED",
+      "wave": "0, 10, 11",
+      "when": "a repository's node id no longer matches its name",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-PROJECT-FIELD",
+      "wave": "0",
+      "when": "a Project field or option the config names is missing",
+      "effect": "stop",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-NO-ITERATION",
+      "wave": "0",
+      "when": "no Iteration can be picked",
+      "effect": "stop",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-ROLE-UNRESOLVED",
+      "wave": "0",
+      "when": "a branch role has no identity file entry and no ruling",
+      "effect": "wait for the approver (branch-role ruling)",
+      "exit": 5
+    },
+    {
+      "code": "E-ITER-NO-REVIEW-ENGINE",
+      "wave": "0",
+      "when": "superclaude review merge, ledger or fixcheck is not available",
+      "effect": "stop before any worker starts",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-RUN-LOCKED",
+      "wave": "any",
+      "when": "another session holds the run lock",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-GH-READ",
+      "wave": "any",
+      "when": "a GitHub read failed three times",
+      "effect": "stop",
+      "exit": 3
+    },
+    {
+      "code": "E-ITER-RULING-INVALID",
+      "wave": "any",
+      "when": "a ruling breaks its rule; 4 when the approver quote is missing",
+      "effect": "stop",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-SNAPSHOT-COUNT",
+      "wave": "1",
+      "when": "the second live count does not match the snapshot",
+      "effect": "check failed",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-OVERWRITE-REFUSED",
+      "wave": "1-4, 9, R",
+      "when": "a run file was changed outside its one writer, or an installed file hash changed",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-WORKER-STALLED",
+      "wave": "2-4, 9, R",
+      "when": "a replacement worker also failed, or the guard preflight refused",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-CYCLE",
+      "wave": "3, 7",
+      "when": "the dependency graph has a cycle",
+      "effect": "not a stop; fix the input and rerun",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-THEME-TOO-LARGE",
+      "wave": "3",
+      "when": "a theme exceeds the size limit",
+      "effect": "not a stop; fix the input and rerun",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-REVIEW-CAP",
+      "wave": "4, 9, R, 10-12",
+      "when": "the ledger holds 3 rounds with rows still blocking",
+      "effect": "wait for the approver",
+      "exit": 5
+    },
+    {
+      "code": "E-ITER-NO-OWNER",
+      "wave": "6",
+      "when": "a story has no candidate",
+      "effect": "not a stop; fix the input and rerun",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-ROUTE-MISSING",
+      "wave": "7, 8",
+      "when": "a handoff needs a route and has none",
+      "effect": "not a stop; fix the input and rerun",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-HAND-EDIT",
+      "wave": "8",
+      "when": "a hand edit inside a fenced body",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-HAND-EDIT-UNVERIFIED",
+      "wave": "8",
+      "when": "a published copy could not be read to verify hand edits",
+      "effect": "stop",
+      "exit": 3
+    },
+    {
+      "code": "E-ITER-LIVE-DRIFT",
+      "wave": "10, 11",
+      "when": "a live value differs from the plan",
+      "effect": "not a stop at 10; a stop inside apply --approved",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-LIVE-STALE",
+      "wave": "10",
+      "when": "the live read or apply-plan.tsv is older than the last build or ruling",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-REVIEW-STALE",
+      "wave": "10",
+      "when": "the review hashes differ from the current plan hash",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-NOT-APPROVER",
+      "wave": "10",
+      "when": "the person recording the approval is not the approver",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-APPROVAL-REFUSED",
+      "wave": "10",
+      "when": "the approval line is not the exact line",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-APPROVAL-STALE",
+      "wave": "10-12",
+      "when": "the approval no longer matches the plan hash",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-NOT-APPROVED",
+      "wave": "11, 12",
+      "when": "no approval is recorded",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-KIND-NOT-APPROVED",
+      "wave": "11, 12",
+      "when": "a write kind is outside the approval",
+      "effect": "stop",
+      "exit": 4
+    },
+    {
+      "code": "E-ITER-WRITE-FAILED",
+      "wave": "11, 12",
+      "when": "a write failed",
+      "effect": "not a stop; outcome partial",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-WRITE-DRIFT",
+      "wave": "11, 12",
+      "when": "a value changed between write and read-back",
+      "effect": "not a stop; outcome partial",
+      "exit": 1
+    },
+    {
+      "code": "E-ITER-WATCH-NOT-READY",
+      "wave": "11",
+      "when": "ready-check lists a story the watcher would skip",
+      "effect": "not a stop; outcome partial",
+      "exit": 1
+    }
+  ]
+}

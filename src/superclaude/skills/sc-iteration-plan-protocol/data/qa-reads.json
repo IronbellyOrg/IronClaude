@@ -1,0 +1,46 @@
+{
+  "targets": {
+    "links": {
+      "live_reads": [
+        "issue-state-of-every-key-a-link-report-names",
+        "issue-assignees-of-every-key-a-link-report-names",
+        "blocked-by-links-of-every-key-a-link-report-names",
+        "parent-links-of-every-key-a-link-report-names",
+        "comments-of-every-issue-whose-link-report-carries-a-recommended-answer"
+      ],
+      "run_files": [
+        "plan/links/links-*.md",
+        "plan/link-dependencies.tsv",
+        "keys.tsv"
+      ],
+      "candidate_parts": [
+        "plan/links/links-*.md",
+        "plan/link-dependencies.tsv"
+      ]
+    },
+    "plan": {
+      "live_reads": [
+        "issue-state-and-assignees-of-every-planned-key",
+        "comments-of-every-card-with-a-recommended-answer",
+        "access-of-each-planned-owner",
+        "every-pull-request-a-card-names"
+      ],
+      "run_files": [
+        "PLAN.md",
+        "apply-plan.tsv",
+        "plan/map.json",
+        "plan/assignment.tsv",
+        "plan/selection.tsv",
+        "cards/batch-*.md"
+      ],
+      "candidate_parts": [
+        "PLAN.md",
+        "apply-plan.tsv"
+      ]
+    }
+  },
+  "not_built_targets": [
+    "handoffs",
+    "refresh"
+  ]
+}

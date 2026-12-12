@@ -1,0 +1,64 @@
+persona: refactorer
+model_class: opus
+model: claude-gw-tier1a[1m]
+agent_type: reflect-reviewer
+note: "condensed by the orchestrator from the reviewer's final message; claims, locations and quoted evidence kept, wording shortened"
+verdict: FAIL (5 blocking by the reviewer's grading)
+findings:
+  - id: R3-1
+    class: plan-defect
+    severity: "Blocking (Decision); affected: Task 21 acceptance and Task 26 escalations"
+    location: "plan:257, 260, 313; design:351, 706"
+    claim: "Task 21 says a left-alone-Iteration story 'is named in escalations' while plan-writes writes only apply-plan.tsv (14 fixed columns, none for an escalation); Task 26 builds escalations only for 'wave <n> is not built'. Design 351 and 706 also put 'start left to a person' stories into the result block's escalations. No task carries these lines to the result block."
+    fix: "name where plan-writes records escalation lines, make Task 26 read them, test it"
+  - id: R3-2
+    class: Drift
+    severity: "Blocking (Missing); affected: the status verb without --final"
+    location: "plan:313; design:110, 818"
+    claim: "Design 110 says --status 'writes one status report from live reads and prints the result block' and 818 says '--status prints it too'; the source told the plan to follow line 110. Task 26 gives the block only to status --final, so plain status prints nothing while every acceptance check passes."
+  - id: R3-3
+    class: Drift
+    severity: "Blocking (Decision); affected: Task 23 ledger continuation"
+    location: "plan:280; design:613"
+    claim: "Design 613 keeps the ledger for 'the rulings and rebuilds that answer a round's rows' so the cap counts them. Plan 280 keeps it only on 'a ruling'; links candidates are worker-written, so a worker-file fix would start a new ledger and reset the cap. No task says how prepare qa tells an inside change from an outside one."
+  - id: R3-4
+    class: plan-defect
+    severity: "Blocking (Decision) (reviewer notes it could be Medium: it triggers only when a rebuild changes nothing)"
+    location: "plan:280, 257, 229"
+    claim: "Same as R1-1: refusal when apply-plan.tsv is 'older than the last build or ruling' against 'rewritten only when an input changed'; a rebuild with unchanged inputs leaves the file older and neither live nor plan-writes rewrites it."
+    fix: "compare input hashes in the plan-writes receipt with the current ones, not file times"
+  - id: R3-5
+    class: Drift
+    severity: "Blocking (Missing); affected: Task 21 restricted column and Task 25 brief"
+    location: "design:933, 656; plan:302"
+    claim: "Design says planned restricted rows are listed in the brief and a row the writer lacks permission for is restricted; Task 25 lists them but Task 21 gives no rule for filling the restricted column and no task tests it."
+  - id: R3-6
+    class: plan-defect
+    severity: Medium
+    location: "plan:335, 25, 346"
+    claim: "refresh.md reports 'the record line' for an unbuilt wave but intake writes lines only for waves 8, 11 and 12; Task 29 lists --refresh in Usage with no task saying what --resume <id> --refresh does in I-1."
+  - id: R3-7
+    class: plan-defect
+    severity: Medium
+    location: "plan:247, 67; REQ:511"
+    claim: "Task 20 sends the run back to selection on drift, which REQ makes work by treating live/plan-facts.tsv as an input of wave 5; Task 4 adds only apply-plan.tsv to wave 9 and Task 20 never says to extend the state module's input lists."
+  - id: R3-8
+    class: plan-defect
+    severity: Medium
+    location: "plan:27, 313, 339"
+    claim: "Three tasks record notes in 'the result file' with no path; Task 26 creates templates/build/result.md, which must hold exactly nine keys, so notes could be written into it by mistake."
+  - id: R3-9
+    class: plan-defect
+    severity: Medium
+    location: "plan:290-294; design:925, 891"
+    claim: "Design puts strictest-member cases in both test_rulings.py and test_review_loop.py; Task 24 puts them only in test_rulings.py and tests only safety, never accept-findings refused on a data-loss or missing-requirement row."
+  - {id: R3-10, class: plan-defect, severity: Note, location: "plan:335", claim: "wave 13 ClickUp step text says 'the wave is not built' but wave 13 is built; only the ClickUp call is not."}
+  - {id: R3-11, class: plan-defect, severity: Note, location: "plan:280", claim: "'From round 2 it builds the fix map ..., writes the qa stub and prompt' reads as if the stub is written only from round 2."}
+  - {id: R3-12, class: plan-defect, severity: Note, location: "plan:324, 327", claim: "fixtures 'about 129 stories' against an acceptance check for exactly 129, 19, 5 and 12."}
+  - {id: R3-13, class: plan-defect, severity: Note, location: "plan:49, 302; design:179, 931", claim: "Task 25 does not say whether 'without blocked-by' is an allowed approval-line word in I-1."}
+  - {id: R3-14, class: plan-defect, severity: Note, location: "plan:208, 260", claim: "a moved story is out of selection so the move test in Task 21 passes without testing anything (an out story gets no rows)."}
+scope: "no task builds anything outside I-1; the four short refs for unbuilt waves are declared placeholders"
+unverified:
+  - "repository line numbers cited by the plan (merge_cmd.py, predicates.py, launch.py, audit.py)"
+  - "requirements sections 7.6 and 8.2; Task 30 registration targets; whether review --help lists fixcheck"
+self_scores: {evidence_grounding: 0.80, coverage: 0.60, independence: 0.80, severity_calibration: 0.60, scope_lens: 0.80}
