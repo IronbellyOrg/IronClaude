@@ -205,7 +205,7 @@ T2: Ruling: accept T2 missing pagination; user confirmed by dashboard answer row
 A relay that quotes the person's own confirmation is recorded in the same form (the person's words as relayed, the date and the relaying coordinator are the provenance):
 
 ```
-T2: Ruling: accept T2 missing pagination; user confirmed through a relay by COORD-ProjectName on 2026-12-08, who quoted the person's words "yes, accept T2 as explained" — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
+T2: Ruling: accept T2 missing pagination; user confirmed through a relay by COORD-ProjectName on 2026-12-08, who quoted the person's words "yes, accept T2 missing pagination as explained" — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
 ```
 
 The earlier operator-written form (`T2: Ruling: drop pagination — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated`) remains valid.

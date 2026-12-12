@@ -302,6 +302,9 @@ def test_the_ledger_relay_example_names_the_task_and_carries_a_date():
     assert re.search(r"\d{4}-\d{2}-\d{2}", line)
     quoted = re.search(r'"([^"]+)"', line)
     assert quoted and "T2" in quoted.group(1), line
+    # the quoted words name the accepted scope too, the words after "accept T2 " in <what>
+    scope = re.match(r"T2: Ruling: accept T2 (.+?);", line)
+    assert scope and scope.group(1) in quoted.group(1), line
 
 
 def test_the_plugin_copies_of_ledger_and_qa_equal_their_sources_in_full():
