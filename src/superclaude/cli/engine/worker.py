@@ -367,6 +367,9 @@ def _worker_env(
 # at blanks, and a library given as a bare name is searched in the loader's own directories.
 _LOADER_DIR_VARS = (
     "LD_LIBRARY_PATH",
+    "LD_ORIGIN_PATH",
+    "GCONV_PATH",  # glibc loads its iconv modules (shared objects) from here
+    "LOCPATH",
     "DYLD_LIBRARY_PATH",
     "DYLD_FALLBACK_LIBRARY_PATH",
     "DYLD_FRAMEWORK_PATH",
@@ -380,12 +383,17 @@ def _clean_loader_vars(out: dict[str, str], root: str | os.PathLike | None) -> N
 
     A variable left with no entry is removed.
     """
+    # An entry with ``$`` (``$ORIGIN``, ``${ORIGIN}``, ``$LIB``, ``$PLATFORM``) is expanded by the loader
+    # only after this check, so it is dropped before the path is resolved.
     for name in _LOADER_DIR_VARS:
         if name in out:
-            out[name] = _absolute_entries(out[name], outside=root)
+            entries = [e for e in out[name].split(os.pathsep) if "$" not in e]
+            out[name] = _absolute_entries(os.pathsep.join(entries), outside=root)
     for name in _LOADER_LIB_VARS:
         if name in out:
-            tokens = out[name].replace(os.pathsep, " ").split()
+            tokens = [
+                t for t in out[name].replace(os.pathsep, " ").split() if "$" not in t
+            ]
             paths = [os.path.abspath(t) if os.sep in t else t for t in tokens]
             kept = [p for p in paths if os.sep not in p or not _inside(p, root)]
             out[name] = os.pathsep.join(kept)

@@ -527,6 +527,38 @@ def test_worker_env_cleans_the_loader_variables(monkeypatch, tmp_path):
     assert out["LD_DEBUG"] == "files"
 
 
+def test_worker_env_drops_loader_entries_that_the_loader_expands_itself(
+    monkeypatch, tmp_path
+):
+    # $ORIGIN and friends are expanded after any path check, so they cannot be checked: they go
+    sep = os.pathsep
+    out = worker._worker_env(
+        {
+            "LD_LIBRARY_PATH": f"$ORIGIN/../lib{sep}/ok{sep}${{ORIGIN}}/x{sep}/p/$LIB",
+            "LD_PRELOAD": "$ORIGIN/a.so /ok.so ${ORIGIN}/b.so $PLATFORM/c.so",
+            "LD_AUDIT": "$ORIGIN/audit.so",
+        },
+        tmp_path,
+    )
+
+    assert out["LD_LIBRARY_PATH"] == "/ok"
+    assert out["LD_PRELOAD"] == "/ok.so"
+    assert "LD_AUDIT" not in out
+
+
+def test_worker_env_cleans_the_other_variables_the_loader_reads(monkeypatch, tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    monkeypatch.chdir(root)
+
+    out = worker._worker_env(
+        {"GCONV_PATH": "gconv", "LOCPATH": "/ok/loc", "LD_ORIGIN_PATH": "."}, root
+    )
+
+    assert out["LOCPATH"] == "/ok/loc"
+    assert "GCONV_PATH" not in out and "LD_ORIGIN_PATH" not in out  # both were the root
+
+
 def test_a_controller_run_from_inside_the_checkout_still_cannot_reach_into_it(
     where, tmp_path, monkeypatch
 ):
