@@ -303,7 +303,8 @@ def test_the_ledger_relay_example_names_the_task_and_carries_a_date():
     quoted = re.search(r'"([^"]+)"', line)
     assert quoted and "T2" in quoted.group(1), line
     # the quoted words name the accepted scope too, the words after "accept T2 " in <what>
-    scope = re.match(r"T2: Ruling: accept T2 (.+?);", line)
+    # the scope starts with a non-space and ends before the space and ";": it cannot be blank
+    scope = re.match(r"T2: Ruling: accept T2\s+(\S[^;]*?)\s*;", line)
     assert scope and scope.group(1) in quoted.group(1), line
 
 
