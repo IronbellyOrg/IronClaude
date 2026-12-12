@@ -1,9 +1,13 @@
-"""Tests for the two issue body templates of the sc-release-testing-protocol skill.
+"""Tests for the templates of the sc-release-testing-protocol skill.
 
 The headings are read from the issue skill's create template at test time, so no
 heading list is copied here: a later change to that template fails these tests until
 ``parent-body.md`` and ``test-body.md`` follow it. ``template_problems`` is the one
 check; the second test runs it on a damaged copy and expects it to fail.
+
+The key sets of ``record.md`` and ``result.md`` are pinned from the fenced block of
+each file against a hard-coded list; ``key_problems`` is the check, and the result
+block must end with the key ``next``.
 """
 
 from __future__ import annotations
@@ -96,3 +100,93 @@ def test_check_fails_when_a_heading_is_removed(name, create_headings, tmp_path):
     ]
     copy.write_text("\n".join(damaged) + "\n", encoding="utf-8")
     assert template_problems(copy.read_text(encoding="utf-8"), create_headings, marker)
+
+
+# Keys of the record in design paragraph D9.1, in order.
+RECORD_KEYS = [
+    "scorecard",
+    "commit",
+    "version",
+    "rows",
+    "coverage",
+    "passes",
+    "findings",
+    "follow_up",
+    "waivers",
+    "fixes",
+    "verdict",
+    "reasons",
+    "owner_decision",
+    "decided_by",
+    "decided_at",
+]
+# Keys of the fixed result block; the design names only the last one, next.
+RESULT_KEYS = [
+    "status",
+    "candidate",
+    "parent",
+    "promotion_pr",
+    "passes",
+    "rows",
+    "verdict",
+    "owner_decision",
+    "record_check",
+    "human_open",
+    "escalations",
+    "stop",
+    "next",
+]
+RECORD_FIRST_LINE = (
+    "<!-- sc:release-testing record commit=<40-hex> decision=GO|NO-GO -->"
+)
+
+
+def block_keys(text: str) -> list[str]:
+    """Keys (text before the first colon) of the lines in the first fenced block."""
+    keys, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            if inside:
+                break
+            inside = True
+        elif inside and ":" in line:
+            keys.append(line.split(":", 1)[0])
+    return keys
+
+
+def key_problems(text: str, expected: list[str], last: str | None = None) -> list[str]:
+    """Return what is wrong with a template's key set; an empty list means it is right."""
+    keys = block_keys(text)
+    problems = []
+    if keys != expected:
+        problems.append(f"keys differ from the design: {keys}")
+    if last is not None and (not keys or keys[-1] != last):
+        problems.append(f"the last key is not {last}")
+    return problems
+
+
+def test_record_template_keys_equal_the_design_list():
+    text = (TEMPLATES / "record.md").read_text(encoding="utf-8")
+    assert text.splitlines()[0] == RECORD_FIRST_LINE
+    assert key_problems(text, RECORD_KEYS) == []
+
+
+def test_result_template_keys_end_with_next():
+    text = (TEMPLATES / "result.md").read_text(encoding="utf-8")
+    assert key_problems(text, RESULT_KEYS, last="next") == []
+
+
+@pytest.mark.parametrize("damage", ["drop", "move"])
+def test_key_check_fails_when_next_is_removed_or_not_last(damage, tmp_path):
+    source = TEMPLATES / "result.md"
+    copy = tmp_path / source.name
+    copy.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    assert key_problems(copy.read_text(encoding="utf-8"), RESULT_KEYS, "next") == []
+    lines = copy.read_text(encoding="utf-8").splitlines()
+    at = next(i for i, ln in enumerate(lines) if ln.startswith("next:"))
+    nxt = lines.pop(at)
+    if damage == "move":
+        lines.insert(at - 1, nxt)
+    copy.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    problems = key_problems(copy.read_text(encoding="utf-8"), RESULT_KEYS, "next")
+    assert any("last key is not next" in p for p in problems)
