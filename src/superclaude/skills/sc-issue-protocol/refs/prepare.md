@@ -13,12 +13,13 @@ Spawn workers with `subagent_type: issue-worker-t<N>` and never pass the `model`
 ## The helper call
 
 ```text
-uv run --no-project python "<skill base>/scripts/issue_prepare.py" --repo <R> --issue <N> --out <D>/prepare.json [--status <word>] [--level <word>] [--membership-reads <1..3>] [--assignee <login> | --no-assign] [--no-label] [--complexity <simple|medium|complex>] [--priority <urgent|high|medium|low>]
+uv run --no-project python "<skill base>/scripts/issue_prepare.py" --repo <R> --issue <N> --out <D>/prepare.json [--status <word>] [--level <word>] [--membership-reads <1..3>] [--assignee <login> | --no-assign] [--no-label] [--complexity <simple|medium|complex>] [--priority <urgent|high|medium|low>] [--iteration current]
 ```
 
 - `--prepare-status <word>` becomes `--status <word>`, and `--prepare-level <word>` becomes `--level <word>`; a flag that was not typed is left out of the call. `--prepare` alone passes neither, so the helper assigns and labels only.
 - `--assignee <login>` makes that login the issue's only assignee: after one read of `repos/<R>/collaborators/<login>/permission` that shows `admin`, `maintain` or `write`, it adds the login and removes every other assignee it read. A login without push permission (or a permission that cannot be read) writes nothing for the assignee and prints `not set: assignee: assignee_refused`. `--no-assign` skips every assignee write, `--no-label` skips the trigger label write, and `--assignee` with `--no-assign` is a usage error (exit 2). Without these flags the helper behaves as before: it adds the running login and applies the label.
 - `--complexity <word>` and `--priority <word>` set the organization's issue fields of those names (a word outside its list is a usage error, exit 2). The helper reads the organization's issue fields (the one allowed organization read) and the issue's field values, then writes the values that differ in one POST to `repos/<R>/issues/<N>/issue-field-values` (body and read-back rule in `refs/labels.md`; never a PUT) and reads them back by option name. A value already there prints `already:`. Neither flag writes on a closed issue, and neither needs the Project or the approval check.
+- `--iteration current` sets the Project's Iteration field to the one iteration whose dates include today in UTC (`start <= today < start + duration days`), with the same `updateProjectV2ItemFieldValue` mutation as Status and Pipeline but an `iterationId` value, then reads the item back. It replaces an iteration already set, needs the issue's Project item (the same Project resolution and item read as Status and Pipeline) but not the approval check, and writes nothing on a closed issue. No iteration covering today, or more than one, writes nothing and prints `not set: Iteration current: no iteration covers today` (or `more than one iteration covers today`). Any other word after `--iteration` is a usage error (exit 2).
 - `--membership-reads 1` in claim (the issue is old enough to be on the Project), `--membership-reads 3` in create (a new issue may need a few seconds to reach the Project; the helper waits 3 seconds between reads).
 - The helper uses only the standard library, makes at most 30 GitHub calls and never prints an issue title, body or comment. Only the orchestrator runs it.
 
@@ -32,16 +33,17 @@ Exit 1 or 2 is one warning line, `prepare unchecked: <reason>` (the first line o
 
 ## Output lines
 
-Print the helper's stdout lines in this order: assignee, label, Status, Pipeline, Complexity, Priority, then any `note:` and `fix:` lines.
+Print the helper's stdout lines in this order: assignee, label, Status, Pipeline, Complexity, Priority, Iteration, then any `note:` and `fix:` lines.
 
 ```text
-prepared: assignee @<login> | label <name> | Status <value> | Pipeline <value> | field Complexity <value> | field Priority <value>
-already: assignee @<login> | label <name> | Status <value> | Pipeline <value> | field Complexity <value> | field Priority <value>
+prepared: assignee @<login> | label <name> | Status <value> | Pipeline <value> | field Complexity <value> | field Priority <value> | Iteration current (<title>)
+already: assignee @<login> | label <name> | Status <value> | Pipeline <value> | field Complexity <value> | field Priority <value> | Iteration current (<title>)
 not set: assignee: <assignee_refused | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: label <name>: <label missing in repo | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: Status <value>: <project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | field or option not found | current Status is <X> | Pipeline not set | issue is already approved | approval unreadable | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 not set: Pipeline <value>: <the same reasons without "current Status is <X>" and "Pipeline not set">
 not set: field <Complexity | Priority> <value>: <field not found in org | option not found | lookup failed | write denied (<error>) | not applied after write | issue is closed>
+not set: Iteration current: <no iteration covers today | more than one iteration covers today | field or option not found | project not resolved (<no_project|project_ambiguous|project_mismatch>) | issue is not in the Project | more than one live item | write denied (<error>) | not applied after write | lookup failed | issue is closed>
 note: Ready with no Pipeline never starts | watcher config: not found
 fix: gh auth refresh -s project
 ```

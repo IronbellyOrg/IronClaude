@@ -13,6 +13,7 @@ import importlib.util
 import io
 import json
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,13 @@ PROJECT = "PVT_kwDOtest0001"
 STATUS_FIELD = "PVTSSF_status0001"
 PIPELINE_FIELD = "PVTSSF_pipeline001"
 ITEM = "PVTI_item0001"
+ITERATION_FIELD = "PVTIF_iteration01"
+TODAY = date(2026, 12, 16)
+"""The date every test runs on, so no test reads the clock."""
+TWO_ITERATIONS = [  # Dec 1 to Dec 14, then Dec 15 to Dec 28
+    {"id": "it_one", "title": "Sprint 1", "startDate": "2026-12-01", "duration": 14},
+    {"id": "it_two", "title": "Sprint 2", "startDate": "2026-12-15", "duration": 14},
+]
 STATUS_OPTIONS = ["Backlog", "Research", "Spec", "Plan", "Debug", "Ready", "Implement"]
 PIPELINE_OPTIONS = ["None", "Worktree", "Full", "Full Submit"]
 
@@ -103,6 +111,9 @@ class World:
         self.status_options = list(STATUS_OPTIONS)
         self.pipeline_options = list(PIPELINE_OPTIONS)
         self.pipeline_field = True
+        self.iteration_field = True
+        self.iterations = [dict(i) for i in TWO_ITERATIONS]
+        self.iteration_id = None  # the item's current iteration
         self.permissions: dict[str, str] = {}  # collaborator login -> permission
         # any of: assignee, label, mutation (both fields), pipeline_mutation, status_mutation
         self.deny = set()
@@ -148,9 +159,18 @@ class World:
                     ],
                 },
                 "pipelineField": pipeline_field,
+                "iterationField": {
+                    "id": ITERATION_FIELD,
+                    "configuration": {"iterations": self.iterations},
+                }
+                if self.iteration_field
+                else None,
             },
             "status": {"name": self.status} if self.status else {},
             "pipeline": {"name": self.pipeline} if self.pipeline else {},
+            "iteration": {"iterationId": self.iteration_id}
+            if self.iteration_id
+            else {},
         }
 
     def __call__(self, argv):
@@ -270,6 +290,12 @@ class World:
             a.split("=", 1) for a in argv if "=" in a and not a.startswith("query=")
         )
         self.mutations.append((query, variables))
+        if "iterationId" in variables:
+            if "iteration_mutation" in self.deny:
+                return 1, "", "GraphQL: INSUFFICIENT_SCOPES"
+            if "iteration_mutation" not in self.ignore:
+                self.iteration_id = variables["iterationId"]
+            return 0, json.dumps({"data": {"updateProjectV2ItemFieldValue": {}}}), ""
         field = "status" if variables["fieldId"] == STATUS_FIELD else "pipeline"
         if self.deny & {"mutation", f"{field}_mutation"}:
             return 1, "", "GraphQL: INSUFFICIENT_SCOPES"
@@ -292,7 +318,7 @@ class World:
         return [c for c in self.calls if any("/collaborators/" in a for a in c)]
 
 
-def run(world, tmp_path, *extra, config=None, reads=1):
+def run(world, tmp_path, *extra, config=None, reads=1, today=TODAY):
     """Run ``ip.main`` against ``world``; return ``(exit code, stdout lines)``."""
     config = config if config is not None else tmp_path / "config"
     argv = ["--repo", REPO, "--issue", str(NUMBER), "--config-dir", str(config)]
@@ -300,7 +326,7 @@ def run(world, tmp_path, *extra, config=None, reads=1):
     world.runs += 1
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
-        code = ip.main(argv, runner=world, sleep=lambda seconds: None)
+        code = ip.main(argv, runner=world, sleep=lambda seconds: None, today=today)
     return code, buffer.getvalue().splitlines()
 
 
@@ -347,9 +373,9 @@ def check_argv(argv):
 
 def check_mutations(world):
     for query, _ in world.mutations:
-        assert query == complete.MOVE_MUTATION
+        assert query in (complete.MOVE_MUTATION, ip.ITERATION_MUTATION)
     fields = world.mutated_fields()
-    assert set(fields) <= {STATUS_FIELD, PIPELINE_FIELD}
+    assert set(fields) <= {STATUS_FIELD, PIPELINE_FIELD, ITERATION_FIELD}
     for field in set(fields):
         assert fields.count(field) <= world.runs, fields
 
@@ -667,7 +693,7 @@ def run_with_budget(world, tmp_path, max_calls, *extra):
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
         runner = ip.make_runner(run=fake_run, max_calls=max_calls)
-        code = ip.main(argv, runner=runner, sleep=lambda seconds: None)
+        code = ip.main(argv, runner=runner, sleep=lambda seconds: None, today=TODAY)
     return code, buffer.getvalue().splitlines()
 
 
@@ -1155,10 +1181,142 @@ def test_a_run_with_every_item_stays_inside_the_call_budget(tmp_path):
     world = World()
     world.permissions[LEAD] = "write"
     every = ("--assignee", LEAD, "--status", "research", "--level", "worktree")
+    every += ("--iteration", "current")
     code, lines = run_with_budget(world, tmp_path, ip.MAX_CALLS, *every, *BOTH[2:])
     assert lines[-1] == "prepare: complete"
     assert len(world.calls) <= ip.MAX_CALLS
     assert "prepared: field Priority High" in lines
+    assert "prepared: Iteration current (Sprint 2)" in lines
+
+
+# --- --iteration current (issue 1267) ----------------------------------------------------
+
+ITER = ("--no-assign", "--no-label", "--iteration", "current")
+NOTE = "note: watcher config: not found"  # printed whenever the Project is resolved
+
+
+def test_today_in_the_second_of_two_iterations_picks_it_writes_and_reads_it_back(
+    tmp_path,
+):
+    world = World()
+    world.iteration_id = "it_one"  # carried over from the earlier iteration
+    code, lines = run(world, tmp_path, *ITER)
+    assert code == 0
+    assert lines == [
+        "prepared: Iteration current (Sprint 2)",
+        NOTE,
+        "prepare: complete",
+    ]
+    ((query, variables),) = world.mutations
+    assert query == ip.ITERATION_MUTATION
+    assert variables == {
+        "projectId": PROJECT,
+        "itemId": ITEM,
+        "fieldId": ITERATION_FIELD,
+        "iterationId": "it_two",
+    }
+    assert world.iteration_id == "it_two"
+    assert world.item_reads == 2  # the read before the write, then the read-back
+    assert not [c for c in world.calls if c[:3] == ["gh", "api", "--method"]]
+    code, lines = run(world, tmp_path, *ITER)
+    assert lines == ["already: Iteration current (Sprint 2)", NOTE, "prepare: complete"]
+    assert len(world.mutations) == 1
+
+
+@pytest.mark.parametrize(
+    ("today", "expected"),
+    [
+        (date(2026, 12, 1), "it_one"),  # the first day is inside
+        (date(2026, 12, 14), "it_one"),  # start + 14 days is outside: the 14th is last
+        (date(2026, 12, 15), "it_two"),
+        (date(2026, 12, 28), "it_two"),
+    ],
+)
+def test_an_iteration_covers_its_first_day_and_not_the_day_its_length_ends(
+    tmp_path, today, expected
+):
+    world = World()
+    code, lines = run(world, tmp_path, *ITER, today=today)
+    assert lines[-1] == "prepare: complete"
+    assert world.iteration_id == expected
+
+
+@pytest.mark.parametrize(
+    ("today", "iterations", "reason"),
+    [
+        (date(2026, 11, 30), TWO_ITERATIONS, "no iteration covers today"),
+        (date(2026, 12, 29), TWO_ITERATIONS, "no iteration covers today"),
+        (date(2026, 12, 16), [], "no iteration covers today"),
+        (
+            date(2026, 12, 16),
+            [*TWO_ITERATIONS, {**TWO_ITERATIONS[0], "id": "it_x", "duration": 30}],
+            "more than one iteration covers today",
+        ),
+    ],
+)
+def test_no_single_iteration_covering_today_prints_the_reason_and_writes_nothing(
+    tmp_path, today, iterations, reason
+):
+    world = World()
+    world.iterations = iterations
+    code, lines = run(world, tmp_path, *ITER, today=today)
+    expected = [f"not set: Iteration current: {reason}", NOTE, "prepare: partial"]
+    assert lines == expected
+    assert world.mutations == []
+    assert world.iteration_id is None
+
+
+def test_the_iteration_is_set_on_an_approved_issue_while_status_is_refused(tmp_path):
+    world = World(approved=True)
+    code, lines = run(world, tmp_path, *ITER, "--status", "research")
+    assert lines == [
+        "not set: Status Research: issue is already approved",
+        "prepared: Iteration current (Sprint 2)",
+        NOTE,
+        "prepare: partial",
+    ]
+    assert world.mutated_fields() == [ITERATION_FIELD]
+
+
+@pytest.mark.parametrize(
+    ("setup", "reason"),
+    [
+        (lambda w: setattr(w, "iteration_field", False), "field or option not found"),
+        (lambda w: setattr(w, "items", lambda read: []), "issue is not in the Project"),
+        (
+            lambda w: setattr(w, "deny", {"iteration_mutation"}),
+            "write denied (GraphQL: INSUFFICIENT_SCOPES)",
+        ),
+        (
+            lambda w: setattr(w, "ignore", {"iteration_mutation"}),
+            "not applied after write",
+        ),
+    ],
+    ids=["no-iteration-field", "not-in-project", "write-denied", "not-applied"],
+)
+def test_an_iteration_that_cannot_be_set_is_reported_with_the_helpers_reasons(
+    tmp_path, setup, reason
+):
+    world = World()
+    setup(world)
+    code, lines = run(world, tmp_path, *ITER)
+    assert lines[0] == f"not set: Iteration current: {reason}"
+    assert lines[-1] == "prepare: partial"
+    assert len(world.mutations) <= 1  # one try, no retry
+
+
+def test_a_closed_issue_gets_no_iteration_write_and_a_bad_word_is_a_usage_error(
+    tmp_path, capsys
+):
+    world = World(state="CLOSED")
+    code, lines = run(world, tmp_path, *ITER)
+    assert lines == ["not set: Iteration current: issue is closed", "prepare: partial"]
+    assert world.mutations == []
+    assert not [c for c in world.calls if c[:3] == ["gh", "api", "graphql"]]
+    world = World()
+    argv = ["--repo", REPO, "--issue", str(NUMBER), "--iteration", "next"]
+    assert ip.main(argv, runner=world, sleep=lambda seconds: None) == 2
+    assert world.calls == []
 
 
 # --- output hygiene --------------------------------------------------------------------
@@ -1186,6 +1344,16 @@ def test_the_items_query_reads_status_and_pipeline_as_the_watcher_does():
         phrase = f'fieldValueByName(name: "{name}")'
         assert phrase in github.PROJECT_ITEMS_QUERY
         assert phrase in ip.ITEMS_QUERY
+
+
+def test_the_iteration_mutation_is_the_project_writer_with_an_iteration_id():
+    swapped = complete.MOVE_MUTATION.replace(
+        "$optionId: String!", "$iterationId: String!"
+    ).replace("singleSelectOptionId: $optionId", "iterationId: $iterationId")
+    assert ip.ITERATION_MUTATION == swapped
+    # the helper's query holds more than the watcher's: the Iteration reads are its own
+    for text in ('field(name: "Iteration")', 'fieldValueByName(name: "Iteration")'):
+        assert text in ip.ITEMS_QUERY
 
 
 def test_the_approval_projection_uses_the_watchers_field_and_option():
