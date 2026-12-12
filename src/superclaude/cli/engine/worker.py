@@ -22,6 +22,7 @@ import argparse
 import contextlib
 import importlib
 import os
+import re
 import signal
 import site
 import subprocess
@@ -359,6 +360,9 @@ def _worker_env(
         else:
             out["ORCA_CLI_COMMAND"] = orca
     _clean_loader_vars(out, root)
+    # Node (the Orca launcher) loads the files named by NODE_OPTIONS (``--require=./x.js``) before it reads
+    # its argv, with the checkout as cwd; nothing the worker needs is carried in it.
+    out.pop("NODE_OPTIONS", None)
     return out
 
 
@@ -387,13 +391,12 @@ def _clean_loader_vars(out: dict[str, str], root: str | os.PathLike | None) -> N
     # only after this check, so it is dropped before the path is resolved.
     for name in _LOADER_DIR_VARS:
         if name in out:
-            entries = [e for e in out[name].split(os.pathsep) if "$" not in e]
+            # glibc splits at ``;`` as well as ``:``, so both are separators here
+            entries = [e for e in re.split(r"[:;]", out[name]) if "$" not in e]
             out[name] = _absolute_entries(os.pathsep.join(entries), outside=root)
     for name in _LOADER_LIB_VARS:
         if name in out:
-            tokens = [
-                t for t in out[name].replace(os.pathsep, " ").split() if "$" not in t
-            ]
+            tokens = [t for t in re.split(r"[:;\s]+", out[name]) if t and "$" not in t]
             paths = [os.path.abspath(t) if os.sep in t else t for t in tokens]
             kept = [p for p in paths if os.sep not in p or not _inside(p, root)]
             out[name] = os.pathsep.join(kept)

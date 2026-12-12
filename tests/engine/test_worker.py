@@ -546,6 +546,35 @@ def test_worker_env_drops_loader_entries_that_the_loader_expands_itself(
     assert "LD_AUDIT" not in out
 
 
+def test_worker_env_splits_loader_lists_at_a_semicolon_too(tmp_path):
+    # glibc splits LD_LIBRARY_PATH at ";" as well as ":"; the root entry must not hide behind a trusted one
+    root = tmp_path / "root"
+    root.mkdir()
+
+    out = worker._worker_env(
+        {
+            "LD_LIBRARY_PATH": f"/trusted/lib;{root}",
+            "LD_PRELOAD": f"/ok.so;{root}/x.so",
+        },
+        root,
+    )
+
+    assert out["LD_LIBRARY_PATH"] == "/trusted/lib"
+    assert out["LD_PRELOAD"] == "/ok.so"
+
+
+def test_worker_env_drops_node_options(tmp_path):
+    # Node loads --require=./x.js from the checkout (the worker's cwd) before it reads its argv
+    given = {"NODE_OPTIONS": "--require=./pwn.js", "X": "1"}
+
+    out = worker._worker_env(given, tmp_path)
+
+    assert "NODE_OPTIONS" not in out and out["X"] == "1"
+    assert (
+        given["NODE_OPTIONS"] == "--require=./pwn.js"
+    )  # the argument is never changed
+
+
 def test_worker_env_cleans_the_other_variables_the_loader_reads(monkeypatch, tmp_path):
     root = tmp_path / "root"
     root.mkdir()
