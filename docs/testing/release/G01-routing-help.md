@@ -1,6 +1,6 @@
 # Routing and help
 
-covers: cmd:help, cmd:recommend, skill:sc-recommend, cli:recommend
+covers: cmd:help, cmd:recommend, cmd:release-testing, skill:sc-recommend, skill:sc-release-testing-protocol, cli:recommend
 
 This file holds the checks of `/sc:help`, `/sc:recommend`, the skill behind `/sc:recommend`, the `superclaude recommend` helpers and, because no other row owns them, the routing guide and the other core files the installer copies. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed (see the safety rules of `README.md`).
 
@@ -39,6 +39,26 @@ sed -n '/level-table:v1/,/\/level-table/p' ~/.claude/HOW-WE-WORK.md | grep -c '^
 ```
 
 **Expected result:** `exit=0`, then `1`, then `1` or more, then `guide exit=0`, then `3` (the level table of the routing guide has three level rows).
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-release-testing-protocol
+
+Behaviour is tested through `cmd: release-testing` (Tier C usage stop); a full run of the skill opens issues and merges pull requests, so it is never typed here. This entry only reads files: it proves the installed skill is complete and is the one the command loads.
+
+**Do:**
+
+```bash
+B=~/.claude/skills/sc-release-testing-protocol
+test -f "$B/SKILL.md"; echo "exit=$?"
+sed -n '1,4p' "$B/SKILL.md" | grep -c '^name: sc-release-testing-protocol'
+grep -c 'Skill sc:release-testing-protocol' ~/.claude/commands/sc/release-testing.md
+for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/promote.sh scripts/file-tests.sh scripts/record.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
+```
+
+**Expected result:** `exit=0`, then `1`, then `1`, then `files done` with no `missing` line before it.
+
+Behaviour is covered by C1 (`tests/skills/test_release_testing_protocol.py`, `tests/skills/test_release_testing_templates.py`, `tests/skills/test_release_testing_file_tests.py`, `tests/skills/test_release_testing_promote.py`, `tests/skills/test_release_testing_record.py`).
 
 **Result:** (the runner fills this in)
 
@@ -138,6 +158,24 @@ reuse: docs/testing/v5.0.0/user/D05-routing-core-files-issue-templates.md Steps 
 **Expected result:** the one-file rename routes to row `small-change` (level 2: `/sc:implement "<change>"` or a plain edit, then run the related test), the multi-file feature routes to level 3 (`/sc:workflow`, then `/sc:implement <printed plan path>` only when execution is asked for).
 
 The third prompt (`--minstar 10` without `--plugin`) prints exactly one notice, `--minstar has no effect without --plugin (the local surface has no stars); ignoring it.`, then the same level-2 answer. No fixture file changes: the checksum diff of Step 11 prints `fixture-unchanged`. A route to `/sc:task` for the rename, or to a removed task-file command, is a FAIL (the 5.0.0 guide expected `/sc:task` there).
+
+**Result:** (the runner fills this in)
+
+#### cmd: release-testing
+
+Only the usage stop is typed. The command file (`~/.claude/commands/sc/release-testing.md`) lists its STOP rules "checked before Activation": an unknown flag, a `--commit` that is not 7 to 40 hex digits and the other bad forms print the usage block and stop, with no write. So a bad `--commit` value ends before the skill loads and before any read or write of GitHub. A good argument starts a real promotion (it opens issues and merges pull requests), so it is never typed here.
+
+**Do:** start a new live session with `$S` as its working folder (a scratch repository with no `origin`) and type:
+
+```text
+/sc:release-testing --commit not-a-hex-value
+```
+
+If anything other than the usage block appears (a skill load, a question about who each issue is assigned to, a `gh` call), press Escape, close the session and record FAIL. Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
+
+**Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--team <path>]`, then the prompt returns; no skill is loaded, no question is asked and `git status` prints nothing before `status exit=0`.
+
+Behaviour of the command with good arguments is covered by C1 (`tests/commands/test_release_testing_command.py` and the `tests/skills/test_release_testing_*.py` files).
 
 **Result:** (the runner fills this in)
 
