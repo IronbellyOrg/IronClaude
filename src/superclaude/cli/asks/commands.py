@@ -32,8 +32,14 @@ NO_BINDING_PREFIX = "no Run bound"
 # gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep cut short is a failed
 # scan, and ``check`` fails open on it (exit 0, run the agent). After the sweep ``check`` can wait
 # on two separate locks in turn (the ask ledger, then the run ledger), each up to
-# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both.
-CHECK_BUDGET_S = net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both. The automation counts its limit from
+# process start, but ``relay_command`` starts its clock after the interpreter and the imports are up
+# (issue 1324 item e), so the budget also keeps ``STARTUP_ALLOWANCE_S`` for that start-up.
+# shortcut: fixed allowance, upgrade to a measured process age if start-up is seen to exceed it
+STARTUP_ALLOWANCE_S = 10
+CHECK_BUDGET_S = (
+    net.PRECHECK_TIMEOUT_S - STARTUP_ALLOWANCE_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+)
 MIN_SWEEP_S = 30
 _monotonic = time.monotonic
 

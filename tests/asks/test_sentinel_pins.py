@@ -42,13 +42,30 @@ def test_run_current_stays_allowed_for_the_ask_command():
     assert ("orchestration", "run-current") in probes.ALLOWED_ORCA
 
 
-def harness_orca_argvs() -> set[tuple[str, ...]]:
+def create_argv_shape() -> tuple[str, ...]:
+    """The argv ``Suite.install_real_net`` sends: ``net.create_args`` with the words it replaces
+    (workspace, name, precheck, prompt) as ``<arg>``; ``Orca.call`` puts ``--json`` last."""
+    argv = net.create_args("<arg>")
+    for flag in ("--name", "--precheck", "--prompt"):
+        argv[argv.index(flag) + 1] = "<arg>"
+    argv.remove("--json")
+    return (*argv, "--json")
+
+
+def harness_orca_argvs(path: Path = HARNESS) -> set[tuple[str, ...]]:
     """Every ``<x>.orca.call(...)`` of ``tests/paid/harness.py`` with its literal words.
 
-    A word that is not a string literal (a variable or f-string) becomes ``<arg>``. A call that
-    spreads a list (``call(*argv)``) is skipped. ``Orca.call`` adds ``--json`` last.
+    A word that is not a string literal (a variable or f-string) becomes ``<arg>``. The one call
+    that spreads a list, ``call(*argv)`` inside ``install_real_net``, is the automation create
+    argv (``create_argv_shape``); any other spread call raises ``AssertionError``, so a new one
+    cannot hide from the enumeration. ``Orca.call`` adds ``--json`` last.
     """
-    tree = ast.parse(HARNESS.read_text(encoding="utf-8"))
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    owner: dict[int, str] = {}  # walk is breadth first, so the innermost function wins
+    for fn in ast.walk(tree):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for inner in ast.walk(fn):
+                owner[id(inner)] = fn.name
     found: set[tuple[str, ...]] = set()
     for node in ast.walk(tree):
         if not (
@@ -60,6 +77,19 @@ def harness_orca_argvs() -> set[tuple[str, ...]]:
         ):
             continue
         if any(isinstance(a, ast.Starred) for a in node.args):
+            only = node.args[0] if len(node.args) == 1 else None
+            if not (
+                owner.get(id(node)) == "install_real_net"
+                and isinstance(only, ast.Starred)
+                and isinstance(only.value, ast.Name)
+                and only.value.id == "argv"
+            ):
+                raise AssertionError(
+                    f"{path.name}:{node.lineno}: an orca.call that spreads a list is only "
+                    "known as `*argv` in install_real_net; spell the words out or extend "
+                    "harness_orca_argvs"
+                )
+            found.add(create_argv_shape())
             continue
         words = [
             a.value
@@ -96,6 +126,7 @@ def test_every_orca_call_of_the_paid_harness_goes_through_orca_runner(monkeypatc
         ("terminal", "read"),
         ("orchestration", "worker-list"),
         ("orchestration", "worker-show"),
+        ("automations", "create"),
         ("automations", "remove"),
         ("automations", "runs"),
         ("automations", "list"),
@@ -113,3 +144,40 @@ def test_every_orca_call_of_the_paid_harness_goes_through_orca_runner(monkeypatc
     assert len(seen) == len(argvs)
     # none is rejected, and each reaches the process starter whole, behind the binary name only
     assert seen == [["/fake/orca", *argv] for argv in sorted(argvs)]
+
+
+def test_the_enumeration_includes_the_automation_create_argv():
+    argvs = harness_orca_argvs()
+    create = create_argv_shape()
+    assert create in argvs
+    assert create[:2] == ("automations", "create") and create[-1] == "--json"
+    assert create.count("<arg>") == 4  # workspace, name, precheck, prompt
+    assert "--enabled" in create and net.TRIGGER in create
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        # a spread call in another function
+        "class S:\n    def other(self):\n        self.orca.call(*argv)\n",
+        # a spread call in install_real_net that is not `*argv`
+        "class S:\n    def install_real_net(self):\n        self.orca.call(*self.args)\n",
+        # `*argv` plus more words
+        "class S:\n    def install_real_net(self):\n        self.orca.call('a', *argv)\n",
+    ],
+)
+def test_any_other_spread_orca_call_makes_the_enumeration_fail(tmp_path, source):
+    fake = tmp_path / "harness.py"
+    fake.write_text(source, encoding="utf-8")
+    with pytest.raises(AssertionError, match=r"harness\.py:3"):
+        harness_orca_argvs(fake)
+
+
+def test_the_starred_argv_of_install_real_net_is_the_only_spread_accepted(tmp_path):
+    fake = tmp_path / "harness.py"
+    fake.write_text(
+        "class S:\n    def install_real_net(self):\n        self.orca.call(*argv)\n",
+        encoding="utf-8",
+    )
+    found = harness_orca_argvs(fake)
+    assert create_argv_shape() in found

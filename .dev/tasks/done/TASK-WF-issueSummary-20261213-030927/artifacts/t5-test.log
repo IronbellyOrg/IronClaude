@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1324
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 142 items
+
+tests/asks/test_asks.py ................................................ [ 33%]
+........................                                                 [ 50%]
+tests/asks/test_failclosed_sentinels.py .............                    [ 59%]
+tests/asks/test_module_check.py ..........                               [ 66%]
+tests/asks/test_run_discovery.py .....................................   [ 92%]
+tests/asks/test_sentinel_pins.py ....                                    [ 95%]
+tests/engine/test_registry_modules.py ......                             [100%]
+
+============================= 142 passed in 2.61s ==============================
+rc=0

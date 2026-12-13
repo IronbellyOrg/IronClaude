@@ -449,6 +449,28 @@ def test_a_failed_real_binding_call_stops_before_the_project_lookup(
     fakes.assert_nothing_scanned_or_sent()
 
 
+def test_a_refused_run_current_argv_fails_open_in_check_and_fails_the_send(
+    tmp_path, monkeypatch
+):
+    """Issue 1324 item (b): a ValueError from the probe allowlist is not an exit-1 crash."""
+    monkeypatch.setattr(
+        probes,
+        "ALLOWED_ORCA",
+        tuple(
+            t
+            for t in probes.ALLOWED_ORCA
+            if tuple(t) != ("orchestration", "run-current")
+        ),
+    )
+    fakes = Fakes(tmp_path, monkeypatch, binding="real", runs=[MATCH])
+    checked = invoke(tmp_path, "--check")
+    assert checked.exit_code == 0 and "Orca unavailable" in checked.output
+    sent = invoke(tmp_path, "--send")
+    assert "Orca unavailable" in failed_summary(sent)["reason"]
+    assert fakes.run_list_calls == []  # the project Run was never looked up
+    fakes.assert_nothing_scanned_or_sent()
+
+
 # --- the whole `--check` must fit the automation's precheck limit (review finding, PR 1274) ----
 
 
@@ -464,7 +486,11 @@ def test_check_gives_the_sweep_only_what_is_left_of_the_precheck_budget(
     (timeout,) = fakes.sweep_timeouts
     assert timeout == commands.CHECK_BUDGET_S - 50
     # what is left after the lookup and the sweep covers the two ledger lock waits after the sweep
-    assert 50 + timeout <= net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+    # and the start-up the automation counts before the command's own clock starts (item e)
+    assert (
+        commands.STARTUP_ALLOWANCE_S + 50 + timeout
+        <= net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+    )
 
 
 def test_check_never_gives_the_sweep_more_than_its_own_cap(tmp_path, monkeypatch):
@@ -493,5 +519,8 @@ def test_the_worst_case_lookup_leaves_the_sweep_a_usable_budget():
     worst_lookup = per_call + relay.ORIGIN_TIMEOUT_S + run_ledger.ORCA_TIMEOUT_SECONDS
     # After the sweep `check` can wait on the ask-ledger lock and then on the run-ledger lock.
     post_sweep = 2 * run_ledger.LOCK_TIMEOUT_SECONDS
-    assert commands.CHECK_BUDGET_S <= net.PRECHECK_TIMEOUT_S - post_sweep
+    assert (
+        commands.STARTUP_ALLOWANCE_S + commands.CHECK_BUDGET_S
+        <= net.PRECHECK_TIMEOUT_S - post_sweep
+    )
     assert commands.CHECK_BUDGET_S - worst_lookup >= commands.MIN_SWEEP_S

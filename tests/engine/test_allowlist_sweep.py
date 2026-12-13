@@ -81,6 +81,44 @@ def test_run_list_is_not_in_the_sweep_read_policy():
     assert ("orchestration", "run-list", "--json") not in probes.ALLOWED_ORCA
 
 
+def test_the_ledger_accepts_a_cursor_exactly_when_the_policy_does():
+    """``ledger._fetch_workers`` and ``RUN_LEDGER_ORCA`` judge the same cursor list alike."""
+    import json
+
+    cursors = [
+        "-x",
+        "",
+        "a" * 2049,
+        "ab\ncd",
+        "café",
+        "abc.DEF-123",
+        "cur_1==",
+        "a" * 2048,
+    ]
+    for cursor in cursors:
+        argv = (
+            *("orchestration", "worker-list", "--run", RUN, "--json"),
+            *("--limit", str(ledger.WORKER_PAGE_LIMIT), "--cursor", cursor),
+        )
+        try:
+            check(sweep_module.RUN_LEDGER_ORCA, argv)
+            policy_ok = True
+        except ArgvRejected:
+            policy_ok = False
+
+        def runner(args, cursor=cursor):
+            page = {"hasMore": "--cursor" not in args, "nextCursor": cursor}
+            body = {"ok": True, "result": {"workers": [], "page": page}}
+            return 0, json.dumps(body)
+
+        try:
+            ledger._fetch_workers(runner, RUN)
+            ledger_ok = True
+        except ledger.OrcaFailure:
+            ledger_ok = False
+        assert ledger_ok is policy_ok, cursor
+
+
 def test_the_page_size_ledger_sends_fits_the_policy():
     argv = (
         *("orchestration", "worker-list", "--run", RUN, "--json"),

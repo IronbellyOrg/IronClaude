@@ -817,3 +817,145 @@ def test_another_runs_backlog_is_neither_sent_nor_a_reason_to_run(tmp_path, file
     )
     assert sent == [] and summary["relayed"] == []
     assert relay.check(NOW, ledger_file, run_ledger_file, lambda: (payload, "")) == 1
+
+
+# --- issue 1324 item (c): a payload without a usable scope.root is unknown coverage -------------
+
+
+@pytest.mark.parametrize(
+    "scope",
+    [
+        {"runs": [RUN]},  # no root
+        {"runs": [RUN], "root": ""},  # empty root
+        {"runs": [RUN], "root": 5},  # root that is not a string
+        ["x"],  # scope that is not a dict
+        "x",
+    ],
+    ids=["no-root", "empty-root", "non-str-root", "list-scope", "str-scope"],
+)
+def test_a_payload_without_a_usable_scope_root_is_unknown_coverage(
+    tmp_path, files, scope
+):
+    ledger_file, run_file = files
+    payload = payload_of(tmp_path, [])
+    payload["ask_coverage"] = {
+        "complete": True,
+        "unknown_rows": [],
+        "excluded_rows": [],
+        "unscanned_sources": [],
+    }
+    payload["scope"] = scope
+    assert relay.coverage_unknown(payload) is True
+    relay.single_run(payload)  # a scope that is not a dict never raises here
+    store.observe(ledger_file, [an_ask()], NOW, True, run_id=RUN)
+    # check fails open, records no scan time and closes nothing
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 0
+    assert run_ledger.last_scan(run_file) is None
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert row["resolution"] == "pending"
+    # send on the same payload reports unknown coverage and raises nothing
+    summary = relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), lambda *a: (True, "m")
+    )
+    assert summary["scan"] == "coverage-unknown"
+    assert "last_scan_recorded" not in summary
+    assert run_ledger.last_scan(run_file) is None
+
+
+# --- issue 1324 item (a): a scan closes only the rows it could have seen ------------------------
+
+KEY_A, KEY_B, KEY_C = "-key-a", "-key-b", "-key-c"
+ASK_A = "ask1:A:rec:u#0"
+
+
+def row_of(ledger_file, ask_id=ASK_A) -> dict:
+    return store.read_store(ledger_file)["asks"][ask_id]
+
+
+def test_a_scan_closes_only_rows_whose_project_key_it_could_see(tmp_path):
+    ledger_file = tmp_path / "asks.json"
+    ask = an_ask(ASK_A, project_key=KEY_A)
+    store.observe(
+        ledger_file, [ask], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_A})
+    )
+    assert row_of(ledger_file)["project_key"] == KEY_A
+    # a complete scan of another checkout (keys without KEY_A) that does not list the ask
+    got = store.observe(
+        ledger_file, [], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_B})
+    )
+    assert got["resolved"] == [] and row_of(ledger_file)["resolution"] == "pending"
+    # a complete scan that could see KEY_A and does not list the ask closes it
+    got = store.observe(
+        ledger_file, [], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_A, KEY_C})
+    )
+    assert got["resolved"] == [ASK_A]
+
+
+def test_rows_without_a_project_key_keep_closing_and_gain_a_key_when_seen_again(
+    tmp_path,
+):
+    ledger_file = tmp_path / "asks.json"
+    worker = an_ask("ask1:W:tu:t", row_id="orca:term_1", project_key=None)
+    legacy = an_ask("ask1:L:rec:u#0", project_key=KEY_A)
+    store.observe(ledger_file, [worker, legacy], NOW, True, run_id=RUN)
+    data = store.read_store(ledger_file)
+    data["asks"]["ask1:L:rec:u#0"].pop("project_key")  # a row stored before item (a)
+    ledger_file.write_text(json.dumps(data))
+    # neither row names a key, so a scan of any checkout closes them as before
+    got = store.observe(
+        ledger_file, [], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_B})
+    )
+    assert sorted(got["resolved"]) == ["ask1:L:rec:u#0", "ask1:W:tu:t"]
+    # a legacy row seen again gains its key
+    store.observe(ledger_file, [legacy], NOW, True, run_id=RUN)
+    assert row_of(ledger_file, "ask1:L:rec:u#0")["project_key"] == KEY_A
+
+
+def test_a_relay_from_another_checkout_cannot_close_this_roots_transcript_ask(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    root_a = tmp_path / "worktrees" / "IronClaude" / "issue-1"
+    root_b = tmp_path / "main" / "IronClaude"
+    root_a.mkdir(parents=True)
+    root_b.mkdir(parents=True)
+    ask = an_ask(ASK_A, project_key=relay._project_key(str(root_a)))
+
+    def payload_for(root, asks):
+        payload = payload_of(tmp_path, asks)
+        payload["scope"]["root"] = str(root)
+        return payload
+
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_for(root_a, [ask])))
+        == 0
+    )
+    # checkout B resolves to the same Run, and its complete scan does not list the ask
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_for(root_b, []))) == 0
+    )
+    assert row_of(ledger_file)["resolution"] == "pending"
+    # checkout A's own complete scan that no longer lists the ask closes it
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_for(root_a, []))) == 1
+    )
+    assert row_of(ledger_file)["resolution"] == "reply_observed"
+
+
+# --- issue 1324 item (d): check stamps last_scan_at only when no send follows --------------------
+
+
+def test_check_with_a_pending_ask_records_no_scan_time_and_send_then_records_it(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    payload = payload_of(tmp_path, [an_ask()])
+    # a complete scan with one unrelayed ask: check exits 0 and must not claim a healthy net
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 0
+    assert run_ledger.last_scan(run_file) is None
+    # the send pass that follows records the time after its own complete scan
+    summary = relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), lambda *a: (True, "m")
+    )
+    assert summary["last_scan_recorded"] is True
+    assert run_ledger.last_scan(run_file) == NOW

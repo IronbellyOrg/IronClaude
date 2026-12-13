@@ -481,7 +481,17 @@ def _call(budget: Budget, *args: str) -> OrcaResult:
 
 def bind_run(budget: Budget) -> str:
     """``run-current``: the bound Run id, else ``BindingError`` (commands maps it to exit 2)."""
-    result = _call(budget, "orchestration", "run-current")
+    try:
+        result = _call(budget, "orchestration", "run-current")
+    except ValueError:
+        # The allowlist refused the argv before any process started (issue 1324 item b). The ask
+        # path catches only BindingError, so a ValueError here would end `asks relay --check` with
+        # exit 1; say "Orca unavailable" (never "no Run bound") so `_resolve_run` stops and the
+        # check fails open.
+        raise BindingError(
+            "Orca unavailable (orca arguments are not allowed); "
+            "no Run binding could be established: pass --run <id>"
+        ) from None
     if result.kind == "ok" and isinstance(result.data, str):
         return result.data
     if result.kind == "no_binding":

@@ -163,7 +163,9 @@ TYPES = {
     "report_path": lambda v: isinstance(v, str) and Path(v).is_file(),  # fallback path
     "sources[].name": lambda v: isinstance(v, str),  # fallback path
     "sources[].unscanned": lambda v: v is None or isinstance(v, str),  # fallback path
-    "scope.root": lambda v: isinstance(v, str) and v,  # own_project_asks
+    "scope.root": lambda v: (
+        isinstance(v, str) and v
+    ),  # coverage_unknown, own_project_asks
     "scope.runs": lambda v: (
         isinstance(v, list)
         and len(v) == 1
@@ -234,7 +236,9 @@ def test_the_prefixes_are_one_object_and_cover_every_transcript_source(sweep_pay
 #   the presence check of this file reports the path, which is the failure the contract test
 #   exists to raise. Deviation from the plan table: ``asks[].project_key`` belongs here too
 #   (``own_project_asks`` drops a transcript ask whose key is missing), and ``scope.runs`` returns 0
-#   in a single scan but 1 on a second scan (see the test after the table).
+#   in a single scan but 1 on a second scan (see the test after the table). ``scope.root`` used to
+#   be must-fail too; since issue 1324 (item c) ``coverage_unknown`` counts a payload without a
+#   usable root as unknown coverage, so a missing root is fail-open.
 MUTATION_CLASS = {
     "asks[].ask_id": "fail-open",  # store.observe raises KeyError, check catches it
     "asks[].kind": "fail-open",  # recorded as None; the ask is still pending
@@ -248,7 +252,7 @@ MUTATION_CLASS = {
     "report_path": "tolerated",
     "sources[].name": "tolerated",
     "sources[].unscanned": "tolerated",
-    "scope.root": "must-fail",
+    "scope.root": "fail-open",  # coverage_unknown: no root is unknown coverage (issue 1324 item c)
     "scope.runs": "must-fail",
 }
 
@@ -256,10 +260,8 @@ MUTATION_CLASS = {
 def test_every_consumed_field_has_a_mutation_class():
     assert set(MUTATION_CLASS) == set(contract.CONSUMED_FIELDS)
     assert set(MUTATION_CLASS.values()) <= {"fail-open", "tolerated", "must-fail"}
-    assert {p for p, c in MUTATION_CLASS.items() if c == "must-fail"} >= {
-        "scope.root",
-        "scope.runs",
-    }
+    assert {p for p, c in MUTATION_CLASS.items() if c == "must-fail"} >= {"scope.runs"}
+    assert MUTATION_CLASS["scope.root"] == "fail-open"
 
 
 @pytest.mark.parametrize("how", ["delete", "rename"])
