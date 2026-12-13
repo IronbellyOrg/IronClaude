@@ -1,0 +1,40 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpecRev1-20261212-065133
++slug: TASK-WF-designSpecRev1-20261212-082034
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-12"
+@@ -72,7 +72,7 @@
+ - The checker names `run:<validated run id>` at line 248 and `<automation-id>` at line 243 of the historical 980 spec and `run:<id>` at line 39 of the 980 decision record as unsourced, and rejects 755 Task 2 and 1094 Tasks 3 and 4 for the missing `Start state:` bullet, once with no block and once with a synthetic source holding one row; the output is in `./artifacts/t3-replay.log`.
+ - The corrected 980 case K1 and the corrected plan case are accepted; each negative of source cases T6 to T12 and T16 is rejected with a named problem.
+ - The three cases of source case T18 (an evidence file with `not run` and no issue, a pull-request body with a `not run` row and no `#N`, and a fixture `none` bullet whose diff adds an id read) are each rejected with a named problem (output in `./artifacts/t3-t18.log`).
+-- Mutations M1 to M6 behave as source section 6.3 states; a Grep of `.dev/issues/1272/eval/replay.py` for `run-current` finds nothing (output in `./artifacts/t3-grep.log`).
++- Mutations M1 to M6 behave as source section 6.3 states; the five detector functions of `.dev/issues/1272/eval/replay.py` sit between the marker lines `# BEGIN DETECTORS` and `# END DETECTORS`, the mutations and the writer sit outside those two lines and may hold the token, the id-read test of the false-none detector uses `--run`, `--id` and `run_id` only, and a Grep of the lines between those two marker lines for `run-current` finds nothing (output in `./artifacts/t3-grep.log`; finding B2).
+ - A second run gives a byte-identical `.dev/issues/1272/eval/results.json` (`cmp` output in `./artifacts/t3-cmp.log`), and `git status --porcelain .dev/tasks/done` prints nothing.
+ - The labels marked `unconfirmed` are reported in a separate section of `results.json` and are not counted in any pass or fail total; the missing C1 carry case is listed there as open.
+ - The timestamp of `.dev/issues/1272/eval-report.md` is earlier than the modification time of every results file in `.dev/issues/1272/eval/` (comparison logged in `./artifacts/t3-order.log`).
+@@ -105,8 +105,8 @@
+ 
+ Acceptance criteria:
+ - Both runner files exist, name the runner and carry session or transcript ids; if either is absent the task ends blocked, the decision section stays scaffolding and the skill file is unchanged.
+-- The decision section holds one entry for each of the four gates, each full form, one-liner or NO ADOPTION, with the cells and the adoption rule that decided it, written from the two runner files; the report's modification time is earlier than that of the skill file (comparison logged in `./artifacts/t5-order.log`).
+-- When the brainstorm entry is full form: the template block, step 5a, the Wave 3 restore sentence and the Edit permission row are present with the wording of source section 5.1, and the frontmatter `adversarial_status` handling and the return-contract block are unchanged (a diff check shows no removed contract line, logged in `./artifacts/t5-diff.log`).
++- The decision section holds one entry for each of the four gates, each full form, one-liner or NO ADOPTION, with the cells and the adoption rule that decided it, written from the two runner files.
++- When the brainstorm entry is full form: when this task ends, the report's modification time is earlier than that of the skill file (the comparison saved in `./artifacts/t5-order.log` is the evidence for this check, and later edits of the report do not change it, finding B1); the template block, step 5a, the Wave 3 restore sentence and the Edit permission row are present with the wording of source section 5.1, and the frontmatter `adversarial_status` handling and the return-contract block are unchanged (a diff check shows no removed contract line, logged in `./artifacts/t5-diff.log`).
+ - When the brainstorm entry is full form: the gate raises a blank or "assumed" id-source cell as a HIGH open item and does not accept it as a validated source; the step 5a wording says so, with the rule that an unread source is never written.
+ - When the entry is one-liner or NO ADOPTION: the skill file is unchanged (`git diff --stat` of the file is empty, logged in `./artifacts/t5-unchanged.log`) and the report says which.
+ - In every branch the text "**Invoke**: `Skill sc-adversarial-protocol`" is still present, and these tests pass: `uv run pytest tests/skills/test_brainstorm_protocol.py tests/adversarial/test_scoring_contract_376.py tests/skills/test_primitive_dual_surface_lookup.py tests/skills/test_codegraph_adoption.py tests/skills/test_tier2_tavily_consistency.py -q` (log in `./artifacts/t5-tests.log`).
+@@ -195,7 +195,7 @@
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_launch_contexts.py -q` passes, and each wording pin that exists fails when run against the unmodified copies of the product files taken from the parent commit (read-only `git show` copies compared in a scratch folder; output in `./artifacts/t11-red-before.log`).
+-- The replay cases reject the historical 980 artifacts, 755 Task 2 and 1094 Task 3 and accept the corrected example; a Grep shows the detectors hold no `run-current`; no file under `.dev/tasks/done/` changed (`git status --porcelain .dev/tasks/done` prints nothing).
++- The replay cases reject the historical 980 artifacts, 755 Task 2 and 1094 Task 3 and accept the corrected example; a Grep of the lines between the marker lines `# BEGIN DETECTORS` and `# END DETECTORS` of the detector copy in `tests/skills/test_launch_contexts.py` finds no `run-current` (the copy keeps both marker lines, and the mutations in the module sit outside them and may hold the token; finding B2); no file under `.dev/tasks/done/` changed (`git status --porcelain .dev/tasks/done` prints nothing).
+ - `make sync-dev` and `make verify-sync` pass (logs `./artifacts/t11-sync.log`), and nothing under `.claude/` is staged.
+ - Targeted tests pass: `uv run pytest tests/commands/test_workflow_command.py tests/skills/test_workflow_criteria_citation.py tests/core/test_default_branch_agreement.py tests/skills/test_brainstorm_protocol.py tests/skills/test_codegraph_adoption.py tests/skills/test_primitive_dual_surface_lookup.py -q`, then the full `uv run pytest` and `make lint` (logs `./artifacts/t11-targeted.log`, `./artifacts/t11-full.log`, `./artifacts/t11-lint.log`).
+ - The drafted diff of the six allowed product files, measured with `git diff --stat HEAD` on those paths, is under 250 changed lines (log `./artifacts/t11-diffsize.log`); if it is exceeded the task records that restatement was trimmed first, and if it is still exceeded the final message carries a `DECISION NEEDED:` line.
