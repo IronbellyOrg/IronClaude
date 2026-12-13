@@ -230,6 +230,12 @@ def _list_field(result: dict, key: str, shown: str) -> list:
     return rows
 
 
+# A worker-list cursor the ``--cursor`` placeholder of ``RUN_LEDGER_ORCA`` accepts. A local copy of
+# ``probes.CURSOR_RE``: this module may import only ``RUN_ID_RE`` and ``parse_time`` from probes
+# (``tests/run_ledger/test_imports.py``). ``tests/sweep/test_ledger_input.py`` pins the two equal.
+_CURSOR_PATTERN = r"[!-,.-~][ -~]{0,2047}"
+
+
 def _fetch_workers(runner: Runner, run_id: str) -> list:
     """All worker rows of a Run, paging ``worker-list`` by ``result.page``."""
     workers: list = []
@@ -256,6 +262,12 @@ def _fetch_workers(runner: Runner, run_id: str) -> list:
         if not isinstance(cursor, str) or cursor in seen:
             raise OrcaFailure(
                 f"orca-failure: worker-list for {run_id} repeated or lost its cursor"
+            )
+        if re.fullmatch(_CURSOR_PATTERN, cursor) is None:
+            # the run-ledger policy would refuse this ``--cursor``; fail here, with a reason
+            raise OrcaFailure(
+                f"orca-failure: worker-list for {run_id} returned a cursor outside the "
+                "form the policy allows"
             )
         seen.add(cursor)
     raise OrcaFailure(

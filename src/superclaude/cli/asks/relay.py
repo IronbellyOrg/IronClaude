@@ -5,8 +5,10 @@ coverage unknown, or the scan failed), exit 1 means a complete scan found nothin
 error fails open (exit 0), so a broken scan never looks like "nothing to relay". ``send`` relays
 each unrelayed ask to the Run's coordinator with ``orca orchestration send --to run:<id> --type
 status`` (``escalation`` is refused for a sender that is not an active Dispatch: live paid run,
-``sender_not_assignee``). Both record the time of a complete scan in the run ledger (``last_scan_at``), which
-the sweep report shows and flags when it is older than the delivery limit.
+``sender_not_assignee``). ``send`` records the time of a complete scan in the run ledger
+(``last_scan_at``); ``check`` records it only when it exits 1, because then no ``send`` follows
+(issue 1324 item d). The sweep report shows that time and flags it when it is older than the
+delivery limit.
 """
 
 from __future__ import annotations
@@ -74,13 +76,24 @@ def run_sweep(
     return payload, ""
 
 
+def _scope_root(payload: dict) -> str | None:
+    """``scope.root`` when ``scope`` is a dict and the root is a non-empty string, else None."""
+    scope = payload.get("scope")
+    root = scope.get("root") if isinstance(scope, dict) else None
+    return root if isinstance(root, str) and root else None
+
+
 def coverage_unknown(payload: dict) -> bool:
     """True when an ask may sit outside a cut transcript tail or an unread source, or this cannot be told.
 
+    A payload with no usable ``scope.root`` is unknown coverage (issue 1324 item c): without the
+    root ``own_project_asks`` keeps no transcript ask, so a "complete" scan would look empty.
     The sweep's own ``ask_coverage`` key decides when it is there (issue 757); a malformed value
     counts as unknown. A payload from an older sweep has no such key, so the report text and the
     sources list are read as before.
     """
+    if _scope_root(payload) is None:
+        return True
     if "ask_coverage" in payload:
         coverage = payload["ask_coverage"]
         complete = coverage.get("complete") if isinstance(coverage, dict) else None
@@ -121,6 +134,26 @@ def _project_key(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "-", path)
 
 
+def own_project_keys(payload: dict) -> frozenset[str]:
+    """The Claude project folder keys this scan could have seen: the checkout's own and that of
+    every folder beside it under the checkout's parent folder. Empty when the payload has no root.
+
+    ``own_project_asks`` keeps only the asks of these keys, and ``store.observe`` closes only the
+    rows of these keys (issue 1324 item a), so both read one set.
+    """
+    root = _scope_root(payload)
+    if not root:
+        return frozenset()
+    # The folder encoding is lossy (`/` and `-` both become `-`), so a prefix test would let
+    # `IronClaude-tools/issue-5` pass: compare against the real sibling folders instead.
+    own = {_project_key(root)}
+    try:
+        own |= {_project_key(str(p)) for p in Path(root).parent.iterdir() if p.is_dir()}
+    except OSError:
+        pass
+    return frozenset(own)
+
+
 def own_project_asks(payload: dict) -> list[dict]:
     """The asks of the destination project only (WC-19): the sweep reads worktrees host-wide.
 
@@ -129,22 +162,11 @@ def own_project_asks(payload: dict) -> list[dict]:
     is kept too. With no known root nothing from a transcript is kept. A dropped ask stays in the
     sweep report; it is only never recorded or relayed here.
     """
-    root = (payload.get("scope") or {}).get("root")
-    own: set[str] | None = None
-    if isinstance(root, str) and root:
-        # The folder encoding is lossy (`/` and `-` both become `-`), so a prefix test would let
-        # `IronClaude-tools/issue-5` pass: compare against the real sibling folders instead.
-        own = {_project_key(root)}
-        try:
-            own |= {
-                _project_key(str(p)) for p in Path(root).parent.iterdir() if p.is_dir()
-            }
-        except OSError:
-            pass
+    own = own_project_keys(payload)
     kept = []
     for ask in payload.get("asks") or []:
         key = ask.get("project_key")
-        if isinstance(key, str) and own is not None:
+        if isinstance(key, str):
             if key in own:
                 kept.append(ask)
         elif key is None and str(ask.get("row_id", "")).startswith("orca:"):
@@ -153,8 +175,9 @@ def own_project_asks(payload: dict) -> list[dict]:
 
 
 def single_run(payload: dict) -> str | None:
-    """The one Run id the sweep read, or None when it read none or several."""
-    runs = (payload.get("scope") or {}).get("runs")
+    """The one Run id the sweep read, or None when it read none or several (or ``scope`` is not a dict)."""
+    scope = payload.get("scope")
+    runs = scope.get("runs") if isinstance(scope, dict) else None
     ok = isinstance(runs, list) and len(runs) == 1 and isinstance(runs[0], str)
     return runs[0] if ok and re.fullmatch(run_ledger.RUN_ID_RE, runs[0]) else None
 
@@ -340,6 +363,7 @@ def _scan(
         coverage_complete=complete,
         run_id=single_run(payload),
         excluded=excluded_rows(payload),
+        scanned_keys=own_project_keys(payload),
     )
     return payload, complete, "" if complete else "ask coverage unknown"
 
@@ -355,9 +379,11 @@ def check(
         payload, complete, _ = _scan(sweep, ledger_file, now)
         if payload is None:
             return 0
-        if complete:
-            run_ledger.record_scan(run_ledger_file, now)
         pending = store.pending_relays(ledger_file, now, single_run(payload))
+        if complete and not pending:
+            # The one case where check exits 1 and no send follows. With asks pending the send
+            # pass stamps the time itself, so the safety net never looks healthy before a send.
+            run_ledger.record_scan(run_ledger_file, now)
         return 0 if (pending or not complete) else 1
     except (LockTimeout, OSError, ValueError, KeyError, TypeError):
         return 0  # fail open: an error is never "nothing to relay"

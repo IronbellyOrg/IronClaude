@@ -117,11 +117,54 @@ def run_with_clock(state, monkeypatch, ticks):
     return result, timeouts, len(calls)
 
 
-def test_the_check_budget_is_the_precheck_limit_less_two_lock_waits():
-    assert commands.CHECK_BUDGET_S == net.PRECHECK_TIMEOUT_S - 2 * (
-        run_ledger.LOCK_TIMEOUT_SECONDS
+def test_the_check_budget_is_the_precheck_limit_less_startup_and_two_lock_waits():
+    # Issue 1324 item (e): the automation counts its limit from process start, but the command's
+    # clock starts after the interpreter and imports are up, so the budget keeps a start-up allowance.
+    assert commands.STARTUP_ALLOWANCE_S == 10
+    assert commands.CHECK_BUDGET_S == (
+        net.PRECHECK_TIMEOUT_S
+        - commands.STARTUP_ALLOWANCE_S
+        - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
     )
-    assert commands.CHECK_BUDGET_S == 100 and commands.MIN_SWEEP_S == 30
+    assert (
+        commands.STARTUP_ALLOWANCE_S
+        + commands.CHECK_BUDGET_S
+        + 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+        == net.PRECHECK_TIMEOUT_S
+    )
+    assert commands.CHECK_BUDGET_S == 90 and commands.MIN_SWEEP_S == 30
+
+
+def test_the_deadline_for_the_module_and_the_sweep_timeout_follow_the_startup_budget(
+    state, monkeypatch
+):
+    ticks = iter([1000.0, 1050.0])  # the Run lookup took 50 s
+    monkeypatch.setattr(commands, "_monotonic", lambda: next(ticks))
+    seen = {}
+
+    def fake_run_check(
+        now, deadline, ledger_file, run_ledger_file, run_id, sweep_timeout_s
+    ):
+        seen["deadline"], seen["timeout"] = deadline, sweep_timeout_s
+        return 0
+
+    monkeypatch.setattr(commands.ask_module, "run_check", fake_run_check)
+
+    result = invoke(state, "--run", RUN)
+
+    assert result.exit_code == 0
+    assert seen == {
+        "deadline": 1000.0 + commands.CHECK_BUDGET_S,
+        "timeout": commands.CHECK_BUDGET_S - 50,
+    }
+    # start-up + lookup + sweep + the two lock waits after it end at the automation's limit
+    assert (
+        commands.STARTUP_ALLOWANCE_S
+        + 50
+        + seen["timeout"]
+        + 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+        <= net.PRECHECK_TIMEOUT_S
+    )
 
 
 def test_the_sweep_gets_what_is_left_of_the_budget(state, monkeypatch):
