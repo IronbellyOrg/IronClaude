@@ -227,7 +227,7 @@ class ApproverPolicy:
     excluded_ids: frozenset[int]
     launch_ids: frozenset[int]
     role_rule: str = "off"
-    launch_by_role: bool = False
+    launch_by_role: bool = True
     drop_launch_from_static: bool = False
     """True with ``approvers_source`` (issue 900): the launch accounts never count as
     static approvers, because the list is shared by every host."""

@@ -1,0 +1,8 @@
+$ (scratch) git apply -R src patch: defaults back to False
+approval_launch_account_allowed: bool = False / launch_by_role: bool = False
+$ uv run pytest tests/issue_watch/test_cycle.py -k t_launchrole  (OLD defaults)
+FAILED ...key-absent-role-held ; FAILED ...role-rule-off-no-role-approval ; FAILED ...a_launch_account_move_to_implement_re_arms_by_default
+3 failed, 3 passed, 1020 deselected   <- on the old code
+$ git apply src patch: defaults restored to True
+$ uv run pytest tests/issue_watch/test_cycle.py -k t_launchrole  (NEW defaults)
+====================== 6 passed, 1020 deselected in 2.07s ======================

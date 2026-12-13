@@ -130,8 +130,9 @@ class Config:
     """The ``owner/name`` the watcher serves; the fork when the key is absent."""
     approver_roles: bool = False
     """True when ``approver_roles`` is ``"on"``: maintain and admin holders approve."""
-    approval_launch_account_allowed: bool = False
-    """True lets the launch account approve through its role (owner decision 1)."""
+    approval_launch_account_allowed: bool = True
+    """True (the default) lets the launch account approve through its maintain or admin role
+    (``approver_roles`` must be on); an explicit ``false`` in the config opts out."""
     approvers_source: ApproversSource | None = None
     """The approvers list on a repo branch (issue 900); None in file mode."""
 
@@ -323,7 +324,7 @@ def load_config(path: str | os.PathLike[str]) -> Config:
     roles = raw.get("approver_roles", "off")
     if roles not in ("off", "on") or type(roles) is not str:
         raise _invalid('approver_roles must be the string "off" or "on"')
-    launch_allowed = raw.get("approval_launch_account_allowed", False)
+    launch_allowed = raw.get("approval_launch_account_allowed", True)
     if type(launch_allowed) is not bool:
         raise _invalid("approval_launch_account_allowed must be true or false")
 
@@ -662,7 +663,7 @@ def approver_policy(
     leave out each host's own login the way a generated local file did. The launch
     accounts are therefore dropped from the list ids here: a host signed in as a
     listed approver does not approve its own launches (it still can by role, when
-    ``approval_launch_account_allowed`` is true). File mode keeps its hand-listing rule.
+    ``approval_launch_account_allowed`` is not set to false). File mode keeps its hand-listing rule.
     """
     if config.approvers_source is not None:
         static_ids = static_ids - launch_ids
@@ -708,8 +709,6 @@ def roster_report(
         if owner in static_ids:
             kind = "static_list_ignored" if config.approvers_source else "static_list"
             lines.append(f"warning: approver_is_launch_account ({kind})")
-        if config.approval_launch_account_allowed:
-            lines.append("warning: approver_is_launch_account (role_opt_in)")
     warnings: list[str] = []
     if roles_on and owner is None:
         warnings.append("warning: owner_account_id_unset")

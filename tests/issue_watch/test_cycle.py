@@ -1127,9 +1127,11 @@ def test_load_config_rejects_a_bad_launch_account_allowed__t_cfg(tmp_path, value
 
 def test_load_config_launch_account_allowed_values__t_cfg(tmp_path):
     absent = cycle.load_config(_write_config(tmp_path))
-    assert absent.approval_launch_account_allowed is False
+    assert absent.approval_launch_account_allowed is True  # the default
     on = _write_config(tmp_path, approval_launch_account_allowed=True)
     assert cycle.load_config(on).approval_launch_account_allowed is True
+    off = _write_config(tmp_path, approval_launch_account_allowed=False)
+    assert cycle.load_config(off).approval_launch_account_allowed is False  # opt-out
 
 
 def test_load_config_unknown_key_is_still_refused_with_the_new_keys__t_cfg(tmp_path):
@@ -1186,7 +1188,7 @@ def test_approver_policy_fields__t_cfg(tmp_path):
         repo="octo/repo",
         approval_excluded_ids=frozenset({9}),
         approver_roles=True,
-        approval_launch_account_allowed=True,
+        approval_launch_account_allowed=False,
     )
     policy = cycle.approver_policy(config, frozenset({1, 2}), launch_ids=frozenset({3}))
     assert policy.repo == "octo/repo"
@@ -1194,12 +1196,12 @@ def test_approver_policy_fields__t_cfg(tmp_path):
     assert policy.excluded_ids == frozenset({9})
     assert policy.launch_ids == frozenset({3})
     assert policy.role_rule == "on"
-    assert policy.launch_by_role is True
+    assert policy.launch_by_role is False  # the explicit opt-out
     plain = cycle.approver_policy(
         make_config(tmp_path), frozenset(), launch_ids=frozenset()
     )
     assert plain.role_rule == "off"
-    assert plain.launch_by_role is False
+    assert plain.launch_by_role is True  # the default
 
 
 def test_validate_setup_reasons_exit_2__fr027():
@@ -1483,8 +1485,9 @@ def test_load_approvers_failed_cache_write_only_loses_the_fallback__issue900(tmp
 def test_approver_policy_source_mode_drops_the_launch_account_from_the_list__issue900(
     tmp_path,
 ):
+    config = replace(_src_config(tmp_path), approval_launch_account_allowed=False)
     policy = cycle.approver_policy(
-        _src_config(tmp_path), frozenset({1001, 2002}), launch_ids=frozenset({2002})
+        config, frozenset({1001, 2002}), launch_ids=frozenset({2002})
     )
     assert policy.static_ids == frozenset({1001})
     snapshot = ApproverSnapshot(policy)
@@ -1493,12 +1496,10 @@ def test_approver_policy_source_mode_drops_the_launch_account_from_the_list__iss
     assert (host.allowed, host.reason) == (False, "launch_account")
 
 
-def test_approver_policy_source_mode_leaves_the_role_route_to_an_opted_in_host__issue900(
+def test_approver_policy_source_mode_leaves_the_role_route_to_the_launch_host_by_default__issue900(
     tmp_path,
 ):
-    config = replace(
-        _src_config(tmp_path, roles=True), approval_launch_account_allowed=True
-    )
+    config = _src_config(tmp_path, roles=True)
     policy = cycle.approver_policy(
         config, frozenset({1001, 2002}), launch_ids=frozenset({2002})
     )
@@ -1525,7 +1526,9 @@ def test_policy_with_launch_account_drops_a_live_host_id_in_source_mode_only__is
 ):
     listed = frozenset({1001, 2002})
     source = cycle.approver_policy(
-        _src_config(tmp_path), listed, launch_ids=frozenset()
+        replace(_src_config(tmp_path), approval_launch_account_allowed=False),
+        listed,
+        launch_ids=frozenset(),
     )  # no owner_account_id: nothing is dropped yet
     assert source.static_ids == listed
     live = source.with_launch_account(2002)
@@ -9757,7 +9760,12 @@ def test_two_hosts_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_world):
 def test_a_changed_credential_builds_a_fresh_snapshot__t_iso(
     tmp_path, tmp_state, gh_world
 ):
-    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY, 1002])
+    world, _ = _roles_world(
+        gh_world,
+        tmp_path,
+        maintain=[_ROLE_ONLY, 1002],
+        approval_launch_account_allowed=False,  # so the new launch account is refused
+    )
     world.issue(9, events=_ev(world, approver=1002))
     res, _ = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # a role
@@ -9768,6 +9776,89 @@ def test_a_changed_credential_builds_a_fresh_snapshot__t_iso(
     res, _ = _run(tmp_path, tmp_state, world)
     assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
     assert len(_role_calls(world)) == 4  # a second read, not the first snapshot
+
+
+@pytest.mark.parametrize(
+    ("over", "expect"),
+    [
+        pytest.param({}, (True, "allowed", "role"), id="key-absent-role-held"),
+        pytest.param(
+            {"approval_launch_account_allowed": False},
+            (False, "launch_account", "none"),
+            id="explicit-false-opts-out",
+        ),
+        pytest.param(
+            {"approval_excluded_ids": frozenset({OWN_ID})},
+            (False, "excluded", "none"),
+            id="excluded-id-still-refused",
+        ),
+        pytest.param(
+            {"approver_roles": False},
+            (False, "not_member", "none"),
+            id="role-rule-off-no-role-approval",
+        ),
+    ],
+)
+def test_the_launch_account_approves_through_its_role_by_default__t_launchrole(
+    tmp_path, over, expect
+):
+    """The key absent: a launch account holding maintain or admin approves; ``false`` opts out."""
+    config = make_config(tmp_path, **{"approver_roles": True, **over})
+    policy = cycle.approver_policy(
+        config, frozenset({4242}), launch_ids=frozenset({OWN_ID})
+    )
+    snapshot = ApproverSnapshot(policy, role_ids=frozenset({OWN_ID}), role_state="ok")
+    got = verdict(snapshot, OWN_ID)
+    assert (got.allowed, got.reason, got.source) == expect
+
+
+def _launch_account_mover_world(gh_world, tmp_path, **config_over):
+    """Issue 9 approved by 4242; the launch account (a maintain holder) moves it to Implement.
+
+    The default status event is a User move by ``OWN_ID``, the world's launch account,
+    and the approvers file lists only 4242, so ``OWN_ID`` can approve only through its role.
+    """
+    config = make_config(tmp_path, approver_roles=True, **config_over)
+    config.approvers_file.write_text("4242\n", encoding="utf-8")
+    config.approvers_file.chmod(0o600)
+    world = gh_world(config=config)
+    _Roles(world, maintain=[OWN_ID])
+    world.issue(
+        9,
+        items=[{"status": "Implement", "pipeline": "Worktree"}],
+        markers=[_mark(_T_MARK)],
+        events=_ev(world, approver=4242),
+    )
+    return world
+
+
+def test_a_launch_account_move_to_implement_re_arms_by_default__t_launchrole(
+    tmp_path, tmp_state, gh_world
+):
+    """The Implement re-arm judges the Status mover with the same verdict (``implement_mover``)."""
+    world = _launch_account_mover_world(gh_world, tmp_path)
+    _claimed_run(tmp_state)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+    assert tmp_state.load().rearmed == {9: CYCLE_NOW}
+
+
+def test_a_launch_account_move_to_implement_is_refused_after_the_opt_out__t_launchrole(
+    tmp_path, tmp_state, gh_world
+):
+    world = _launch_account_mover_world(
+        gh_world, tmp_path, approval_launch_account_allowed=False
+    )
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
 
 
 def test_a_replayed_approval_keeps_the_fail_closed_answer__t_replay(
