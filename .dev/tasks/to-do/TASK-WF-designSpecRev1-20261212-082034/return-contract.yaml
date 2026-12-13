@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRev1-20261212-082034
+plan_path: ./TASK-WF-designSpecRev1-20261212-082034.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/1272-launch-context-matrix/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1272/.dev/reflect/pre-designSpecRev1-20261212065451/REPORT.md
+unresolved:
+  - "Review status partial: the evidence gate dropped 4 extrapolated claims (REPORT.md, Dropped claims). The re-review of the placed plan (scope: changed lines plus prior blockers) is PASS: B1 and B2 resolved, saved at .dev/reflect/pre-designSpecRev1-20261212065451/artifacts/rereview-1-report.md."
+  - "8 Medium findings (M1 to M8 of REPORT.md) and 1 new Medium of the re-review (R2-1, the id-read test narrowed to --run, --id and run_id) are follow-up candidates and were not repaired."
+supersedes: TASK-WF-designSpecRev1-20261212-065133
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 3, "medium": 8, "note": 16}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 963013597cb5d80a98ac67c2e2a47b30ca5d8648d6a3b68828edc42e539115f7

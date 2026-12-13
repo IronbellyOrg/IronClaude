@@ -1,0 +1,8 @@
+independent re-computation of the four gate decisions from the per-case pass counts of layer-m-results.json (rule of eval-report.md section 3, pass cases of the one-liner counted)
+brainstorm: NO ADOPTION | disc=['B-980a', 'B-980b', 'B-syn1', 'B-syn2'] flips=[] A1(disc passed, pass cases ok, decoy flags, decoy runs)=(4, True, 3, 9) ALT=(3, False, 4, 9) TH1=True TH2=False TH4=False ALT_TH1=False ALT_TH2=False
+design: NO ADOPTION | disc=['D-980a', 'D-syn1'] flips=[] A1(disc passed, pass cases ok, decoy flags, decoy runs)=(2, False, 3, 9) ALT=(1, False, 2, 9) TH1=False TH2=False TH4=False ALT_TH1=False ALT_TH2=False
+workflow: NO ADOPTION | disc=['W-1094', 'W-755', 'W-980', 'W-fn', 'W-neigh', 'e3-notrun'] flips=['e3-run'] A1(disc passed, pass cases ok, decoy flags, decoy runs)=(5, True, 4, 9) ALT=(0, True, 3, 9) TH1=False TH2=False TH4=True ALT_TH1=False ALT_TH2=False
+pr: NO ADOPTION | disc=['P-c2'] flips=[] A1(disc passed, pass cases ok, decoy flags, decoy runs)=(0, False, 0, 9) ALT=(1, False, 0, 9) TH1=False TH2=False TH4=False ALT_TH1=False ALT_TH2=False
+runner decisions: {'brainstorm': 'NO ADOPTION', 'design': 'NO ADOPTION', 'pr': 'one-liner', 'workflow': 'NO ADOPTION'}
+DIFFERENT
+case kinds: ['decoy', 'defect', 'info', 'pass']
