@@ -2,7 +2,8 @@
 
 Nothing starts ``engine tick`` in Stage 1: no crontab line, no coordinator call and no automation
 change. ``tick`` never reads the working folder (the checkout comes from ``--root``) and prints one
-JSON object. ``status`` writes nothing, repairs nothing and takes no lock.
+JSON object. The worker runs in ``/``, and a root that holds ``/`` exits 1. ``status`` writes nothing,
+repairs nothing and takes no lock.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ def _emit(obj: dict[str, Any]) -> None:
 def tick_command(root: str, only: str | None) -> None:
     """Run every due module once (exit 0 also when a module's own attempt failed)."""
     from . import registry
-    from .worker import run_tick
+    from .worker import UntrustedCwd, run_tick
 
     specs = list(registry.modules())
     if only is not None and only not in {
@@ -55,7 +56,8 @@ def tick_command(root: str, only: str | None) -> None:
     try:
         result = run_tick(root, specs=specs, refs=list(registry.MODULES), only=only)
     except Exception as exc:  # the controller itself failed: the one case of exit 1
-        click.echo(f"[engine tick] {type(exc).__name__}", err=True)
+        why = f": {exc}" if isinstance(exc, UntrustedCwd) else ""  # a fixed token
+        click.echo(f"[engine tick] {type(exc).__name__}{why}", err=True)
         sys.exit(1)
     _emit(
         {

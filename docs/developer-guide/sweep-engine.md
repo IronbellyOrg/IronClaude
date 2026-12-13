@@ -22,6 +22,8 @@ Stage 1 changes no behaviour. It adds one package, `src/superclaude/cli/engine/`
 
 **Process model.** One command, `superclaude engine tick --root <checkout>`, meant to run once a minute from cron; no resident process. `engine/schedule.py` holds the non-waiting tick lock and the due rule, and `engine/worker.py` runs the due modules in a child process group with its own deadline. The Orca automation and its precheck (`asks relay --check`) stay as they are in Stage 1.
 
+**The worker's working folder (issue 1330).** The worker starts in `/`, never in the scanned checkout, so a relative program name, a relative `PATH` entry or an empty `PATH` element cannot resolve to a file the checkout planted. The checkout reaches a module only as the absolute `ctx.root`, taken from `--root`. `worker_cwd` in `engine/worker.py` refuses to start when the root is `/` itself, when `/` is not owned by root or the engine user, or when group or others can write it; `engine tick` then exits 1 with one fixed reason on stderr (`root_holds_cwd`, `cwd_not_owned` or `cwd_group_or_other_writable`) and writes nothing. The cleaning of the worker's environment in `_worker_env` stays, because a working folder does not stop an absolute path into the checkout; an absolute startup option into the checkout (`BASH_ENV=/<checkout>/x.sh`, an absolute `--require` in `NODE_OPTIONS`) is that separate concern. A module never passes `cwd=root` to a child, and a test in `tests/engine/test_callsite_inventory.py` fails on any new `cwd=` or `os.chdir` site. The state home is resolved once to an absolute path, and `XDG_STATE_HOME`, `SUPERCLAUDE_RUN_LEDGER` and `SUPERCLAUDE_ASK_LEDGER` are made absolute for the worker (a ledger value that starts with `~` is left for the worker to expand). `/` is an ancestor of every checkout and holds writable folders (`/tmp`, `/var/tmp`, `/dev/shm`), so no module may build a relative name that starts there or spells the checkout's own path. Not supported on the tick path: a state home inside the checkout, a relative `HOME` for anything but engine state, `TMPDIR`, `SSH_*`, `GIT_*`, a relative `XDG_STATE_HOME` for `engine status` run from another folder, and `ORCA_CLI_CWD`. A tick with no Orca identity takes the Run ledger instead of asking Orca which Run it belongs to, so it needs a present, fresh one (run `superclaude sweep ledger` first).
+
 **Configuration, registration and state location.** Frequency is `ModuleSpec.cadence_s`. Each module declares one frozen `SPEC` in its own package (`sweep/module.py`, `asks/module.py`). `engine/registry.py` holds the tuple `MODULES` of `"module:attr"` strings and imports them inside `modules()` only. There is no config file. Engine state lives under `$XDG_STATE_HOME/superclaude/engine/<root-key>/`; the files the modules already own (`asks.json`, `run-ledger.json`) stay where they are.
 
 **Why `issue_watch` does not become a module.** It launches paid agents, which is a write path, while both Stage 1 modules are read-only, and folding it in removes no defect. The engine copies its lock pattern (a non-waiting `flock`) and does not import it.
@@ -34,7 +36,7 @@ Stage 1 changes no behaviour. It adds one package, `src/superclaude/cli/engine/`
 |---|---|
 | `ModuleSpec` | `name`, `module` (a `"package.module:attr"` string), `trigger` (`engine-tick` or `orca-automation`), `cadence_s`, `timeout_s`, `allowlist` |
 | `Allowlist` | `orca` and `git` templates, with an optional checker for each |
-| `ModuleContext` | `now`, `deadline` (a `time.monotonic()` value), `root` (the resolved checkout), `state_dir`, `params`. A module never reads the working folder. |
+| `ModuleContext` | `now`, `deadline` (a `time.monotonic()` value), `root` (the resolved checkout), `state_dir`, `params`. A module never reads the working folder; the checkout is `root`, an absolute path from `--root`. |
 | `ModuleOutput` | `ok`, `payload`, `reason`, `exit_code` |
 | `Module` (Protocol) | `gather`, `ingest`, `process`, `output`. In Stage 1 `ingest` is the identity for both modules. |
 
@@ -112,7 +114,7 @@ The size of `engine/` in Stage 1 is recorded in the task results of the implemen
 
 The tick is safe to start every minute: a second tick that finds the lock held prints `skipped_overlap` and exits 0, and a tick with nothing due starts no worker and ends in under a second. `tick` exits 0 for a module that failed, so cron does not mail on every failed attempt.
 
-**Cutover step 1 (FU-4).** Install the line above, so the tick runs the sweep module only. It starts when Stage 1 is merged and the owner says go. It is not installed.
+**Cutover step 1 (FU-4).** Install the line above, so the tick runs the sweep module only. It starts when Stage 1 is merged and the owner says go. It is not installed. An identity-less tick uses the Run ledger; run `superclaude sweep ledger` first.
 
 **Cutover step 2 (FU-7).** The engine's wake send, the ask net joining the tick, `net.TRIGGER` derived from the asks module, and the Orca automation switched off in the same owner step with its rollback written out. It starts when every step-2 precondition is met, including the live send check (X-006), and the owner says go. It is not installed. The kill-point tests for the ask send are a precondition of this step, not of Stage 1.
 

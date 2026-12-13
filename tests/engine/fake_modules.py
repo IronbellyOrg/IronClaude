@@ -38,8 +38,54 @@ BEHAVIORS = (
     "where",
     "spawns",
     "tools",
+    "runs",
+    "runs_control",
+    "orca_where",
 )
 HANG_S = 600.0
+CASE_ENV = "SC1330_CASE"  # the test names the case of the `runs` behavior here
+
+
+def _attempt(ctx: ModuleContext, case: str) -> None:
+    """Try one way a relative name or startup file in the checkout could run (issue 1330).
+
+    Writes ``<state_dir>/runs.json``: the case, whether it was attempted, the outcome (a return
+    code or an exception class name), the working folder, the root and the resolved Orca path.
+    """
+    from superclaude.cli.engine.orca import orca_binary_path, orca_runner
+
+    argv = ["sc1330probe"]
+    kw: dict = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if case in ("relative_executable", "control"):
+        argv = ["bin/sc1330probe"]
+    if case == "control":
+        kw["cwd"] = ctx.root  # the module's own choice: the plant must be live
+    elif case == "module_built_path":
+        kw["env"] = {**os.environ, "PATH": "bin"}  # built after the controller cleaned
+    elif case == "bash_env":
+        argv = ["bash", "-c", ":"]
+    elif case == "node_options":
+        argv = ["node", "-e", "0"]
+    attempted, outcome = True, None
+    if argv[0] in ("bash", "node") and shutil.which(argv[0]) is None:
+        attempted, outcome = False, "missing"
+    else:
+        try:
+            if case == "relative_orca_command":
+                outcome = orca_runner(["x"])[0]
+            else:
+                outcome = subprocess.run(argv, check=False, **kw).returncode
+        except OSError as exc:
+            outcome = type(exc).__name__
+    record = {
+        "case": case,
+        "attempted": attempted,
+        "outcome": outcome,
+        "cwd": os.getcwd(),
+        "root": str(ctx.root),
+        "orca": orca_binary_path(),
+    }
+    (Path(ctx.state_dir) / "runs.json").write_text(json.dumps(record))
 
 
 class Fake:
@@ -84,6 +130,17 @@ class Fake:
         elif b == "where":
             seen = {"root": str(ctx.root), "cwd": os.getcwd()}
             (Path(ctx.state_dir) / "where.json").write_text(json.dumps(seen))
+        elif b == "runs":
+            _attempt(ctx, os.environ.get(CASE_ENV, ""))
+        elif b == "runs_control":
+            _attempt(ctx, "control")
+        elif b == "orca_where":
+            from superclaude.cli.engine.orca import orca_runner
+
+            code, _ = orca_runner(["x"])
+            (Path(ctx.state_dir) / "orca_where.json").write_text(
+                json.dumps({"returncode": code, "cwd": os.getcwd()})
+            )
         elif b == "caps":
             seen = {
                 "wanted": 100.0,

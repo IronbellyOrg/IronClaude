@@ -12,6 +12,7 @@ test below runs the command with every starter patched to fail).
 
 from __future__ import annotations
 
+import ast
 import json
 from collections import Counter
 from datetime import datetime, timezone
@@ -289,6 +290,71 @@ def test_sweep_ledger_add_makes_no_orca_call(tmp_path, monkeypatch):
 
     assert missing.exit_code == 1 and "no readable ledger" in missing.stderr
     assert bad_id.exit_code == 2
+
+
+# --- working-folder sites (issue 1330) ------------------------------------------------------------
+# A change detector, not the proof (the real-worker tests are): the one place that picks a working
+# folder for a child is the worker's ``Popen``; a module never passes ``cwd=root``.
+# shortcut: it sees a literal ``cwd=`` keyword and an ``os.chdir`` call only (not ``**kwargs``).
+
+CWD_SITE = [("engine/worker.py", "run_tick", "cwd=")]
+CWD_FLOOR = 20  # the three folders hold 28 modules; a drop below this means the walk lost its input
+
+
+class _CwdSites(ast.NodeVisitor):
+    def __init__(self, path: str) -> None:
+        self.path, self.stack, self.found = path, [], []
+
+    def _function(self, node) -> None:
+        self.stack.append(node.name)
+        self.generic_visit(node)
+        self.stack.pop()
+
+    visit_FunctionDef = visit_AsyncFunctionDef = _function  # noqa: N815
+
+    def visit_Call(self, node: ast.Call) -> None:
+        func = self.stack[-1] if self.stack else "<module>"
+        if ast.unparse(node.func) in ("os.chdir", "chdir"):
+            self.found.append((self.path, func, "os.chdir"))
+        self.found += [
+            (self.path, func, "cwd=") for k in node.keywords if k.arg == "cwd"
+        ]
+        self.generic_visit(node)
+
+
+def cwd_sites(files, base) -> list[tuple[str, str, str]]:
+    """``(path, function, what)`` of every ``cwd=`` keyword and ``os.chdir`` call in ``files``."""
+    found = []
+    for f in files:
+        walker = _CwdSites(str(f.relative_to(base)))
+        walker.visit(ast.parse(f.read_text(encoding="utf-8")))
+        found += walker.found
+    return found
+
+
+def test_only_the_workers_spawn_picks_a_working_folder():
+    files = [
+        p for d in ("engine", "sweep", "asks") for p in sorted((CLI / d).glob("*.py"))
+    ]
+
+    assert len(files) >= CWD_FLOOR
+    assert cwd_sites(files, CLI) == CWD_SITE
+
+
+def test_the_working_folder_walk_flags_a_planted_site(tmp_path):
+    rogue = tmp_path / "rogue.py"
+    rogue.write_text(
+        "import os, subprocess\n"
+        "def scan(root):\n"
+        "    subprocess.run(['git', 'status'], cwd=root)\n"
+        "    os.chdir(root)\n"
+        "    subprocess.run(['git', 'status'], check=False)\n"
+    )
+
+    assert cwd_sites([rogue], tmp_path) == [
+        ("rogue.py", "scan", "cwd="),
+        ("rogue.py", "scan", "os.chdir"),
+    ]
 
 
 # --- the paid harness -----------------------------------------------------------------------------

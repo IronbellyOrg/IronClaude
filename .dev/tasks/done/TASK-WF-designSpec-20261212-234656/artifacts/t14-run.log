@@ -1,0 +1,13 @@
+## code-identity check (AST without docstrings and comments, against the start tree)
+src/superclaude/cli/engine/worker.py code-identical
+src/superclaude/cli/engine/contract.py code-identical
+src/superclaude/cli/engine/cli.py code-identical
+## phrase search
+grep: src/superclaude/cli/engine/__pycache__/worker.cpython-311.pyc: binary file matches
+## tests and lint
+============================= 354 passed in 34.62s =============================
+Running linter...
+uv run ruff check .
+All checks passed!
+## phrase search again, source files only (the first search also matched a compiled cache file)
+no hits
