@@ -1,0 +1,18 @@
+# implement ledger — source: ./TASK-WF-designSpec-20261212-225625.md — created: 2026-12-12T22:59:16Z
+PLAN: sha256=8afaddda774b0c32fe976817ebb2e6f1a4957a13d025fd32c52b751aec31f345 source_sha256=2481dc763d13fb01c4a6cae0231e1f9cc9f5c04cee927460e829d78c0acd7c2a
+T1: start sha=ea4a1d5f8bb053d72ca1a0e99273340466b6af47
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4 evidence=docs/designs/issue-watcher-chain-map.md:1,docs/designs/issue-watcher-chain-map.md:3-82,docs/designs/issue-watcher-chain-map.md:5-16,docs/designs/issue-watcher-chain-map.md:84 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+T2: start sha=2a10b75525d265e99d2eb4da9712057ee2a1015f
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4,T2.AC5,T2.AC6 evidence=docs/designs/issue-watcher-chain-map.md:28-30,docs/designs/issue-watcher-chain-map.md:42-45,docs/designs/issue-watcher-chain-map.md:57-68 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+T3: start sha=99eeb64e34d0574de0671a19ba74de1d9fbe2051
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=docs/designs/issue-watcher-chain-map.md:80-85,docs/designs/issue-watcher-chain-map.md:100-110,docs/designs/issue-watcher-chain-map.md:126-132,docs/designs/issue-watcher-chain-map.md:146-153,docs/designs/issue-watcher-chain-map.md:166-167 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+T4: start sha=71b86928880ce197c3a2bf64c6b0082a99468409
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=docs/designs/issue-watcher-chain-map.md:18-56,docs/designs/issue-watcher-chain-map.md:211-219,docs/designs/issue-watcher-chain-map.md:225-269 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+T5: start sha=b0499ed7878d94ee736de996de4d756555b5fe28
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4 evidence=docs/designs/issue-watcher-chain-map.md:80-82,docs/designs/issue-watcher-chain-map.md:324-357,docs/designs/issue-watcher-chain-map.md:139-146 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+T6: start sha=a9d23547b04bed88ff5ee77e67fd040f9e32e0f1
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3,T6.AC4 evidence=docs/designs/issue-watcher-chain-map.md:364-378,docs/designs/issue-watcher-chain-map.md:380-386,docs/designs/issue-watcher-chain-map.md:388-406,docs/designs/issue-watcher-chain-map.md:408-419 extras=lint:skip,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+T7: start sha=28a56cb0a309b978e204e8f4b958d9a83b7bdf40
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3,T7.AC4 evidence=.dev/tasks/to-do/TASK-WF-designSpec-20261212-225625/artifacts/map-checks.txt:8-20,.dev/tasks/to-do/TASK-WF-designSpec-20261212-225625/artifacts/map-checks.txt:71-81,.dev/tasks/to-do/TASK-WF-designSpec-20261212-225625/artifacts/pr-body-notes.md:7-28,.dev/tasks/to-do/TASK-WF-designSpec-20261212-225625/artifacts/pr-body-notes.md:67-90,docs/designs/issue-watcher-chain-map.md:188 extras=lint:pass,typecheck:skip,test:pass files=docs/designs/issue-watcher-chain-map.md
+FINAL: pass evidence=docs/designs/issue-watcher-chain-map.md:1,docs/designs/issue-watcher-chain-map.md:3-16,docs/designs/issue-watcher-chain-map.md:60-207,docs/designs/issue-watcher-chain-map.md:322-360,docs/designs/issue-watcher-chain-map.md:363-435,./artifacts/map-checks.txt:8-89,./artifacts/pr-body-notes.md:1-94 state=23fdbc45dd11f0fa8e0d6b3eab9c833bcd8d9ba6e4cba68aeee7b8aad563e2d7
+ARCHIVE: start id=TASK-WF-designSpec-20261212-225625 token=a1ade8f2d4087593

@@ -1,0 +1,2 @@
+# codegraph run state (one check per run)
+index_state=fresh access=mcp checked_at=2026-12-12T22:59:20Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-777 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-777
