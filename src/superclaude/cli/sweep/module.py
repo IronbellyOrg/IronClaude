@@ -170,7 +170,7 @@ class SweepModule:
         output_dir = commands._check_output(
             None, checkout, commands._input_folders(checkout)
         )
-        sweep_ctx, budget = commands._build_context(now, span, checkout, scope, runs)
+        sweep_ctx, budget = commands._build_context(now, span, checkout, scope, runs, guess_terminal=False)  # fmt: skip
         collected, sweep_ctx = collect_step(sweep_ctx, budget, checkout)
         return Gathered(collected, sweep_ctx, output_dir, checkout, now)
 

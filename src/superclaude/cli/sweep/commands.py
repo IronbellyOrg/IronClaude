@@ -518,6 +518,8 @@ def _build_context(
     checkout: Path,
     scope,
     runs: tuple[str, ...],
+    *,
+    guess_terminal: bool = True,
 ) -> tuple[SweepContext, probes.Budget]:
     """The Run binding with its Run-ledger fallback, the ``Budget`` and the ``SweepContext``.
 
@@ -535,6 +537,11 @@ def _build_context(
         if not runs:
             stage = "bind"
             try:
+                # The engine's worker runs in ``/``: with no Orca identity the Orca CLI would pick a
+                # terminal from the folder and skip the scope, so take the Run ledger instead. The two
+                # tests mirror the CLI: the session id is stripped, the terminal handle is not.
+                if not (guess_terminal or os.environ.get("ORCA_AGENT_SESSION_ID", "").strip() or os.environ.get("ORCA_TERMINAL_HANDLE")):  # fmt: skip
+                    raise probes.BindingError("no Orca identity")
                 runs = (probes.bind_run(budget),)
                 bound = (runs[0],)
             except probes.BindingError as exc:

@@ -50,7 +50,10 @@ class ModuleSpec:
 
 @dataclass(frozen=True)
 class ModuleContext:
-    """What a module gets for one attempt. A module never reads ``Path.cwd()``."""
+    """What a module gets for one attempt. A module never reads ``Path.cwd()``; the checkout is ``root``.
+
+    A child a module starts names the checkout in its arguments (``git -C root``), never ``cwd=root``.
+    """
 
     now: datetime
     deadline: float  # a ``time.monotonic()`` value

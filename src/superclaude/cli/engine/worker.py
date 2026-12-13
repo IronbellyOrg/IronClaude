@@ -47,6 +47,7 @@ from .state import (
     read_module_state,
     root_key,
     start_attempt,
+    state_base,
     write_module_state,
 )
 
@@ -59,10 +60,12 @@ KILL_GRACE_S = (
 WORKER_ENTRY = "superclaude.cli.engine.worker"
 _TOKEN_OK = "abcdefghijklmnopqrstuvwxyz0123456789_"
 WORKER_PATH_VAR = "SUPERCLAUDE_ENGINE_PATH"
-# The worker runs with cwd = the scanned checkout, so it starts as ``python -I -c <boot>``: -I ignores every
-# PYTHON* variable (PYTHONPATH, PYTHONHOME, PYTHONUSERBASE ...), the user site and the cwd, any of which
-# would otherwise resolve inside the checkout before engine code loads. The caller's PYTHONPATH, resolved
-# by ``_worker_env``, comes back through WORKER_PATH_VAR; the boot adds its absolute entries and runs ``main``.
+WORKER_CWD = "/"  # the worker's working folder: never the scanned checkout (issue 1330)
+# The worker runs in ``WORKER_CWD`` and starts as ``python -I -c <boot>``: -I still ignores every PYTHON*
+# variable (PYTHONPATH, PYTHONHOME, PYTHONUSERBASE ...), the user site and the cwd, any of which could
+# otherwise resolve inside the checkout (through an absolute value) before engine code loads. The caller's
+# PYTHONPATH, resolved by ``_worker_env``, comes back through WORKER_PATH_VAR; the boot adds its absolute
+# entries and runs ``main``.
 _WORKER_BOOT = (
     "import os, sys; "
     f"sys.path[:0] = [p for p in os.environ.get({WORKER_PATH_VAR!r}, '').split(os.pathsep) if os.path.isabs(p)]; "
@@ -331,20 +334,22 @@ def _worker_env(
     """A copy of ``env`` (or of ``os.environ`` for ``None``) for the worker: ``PYTHONPATH`` carried, ``PATH`` and ``ORCA_CLI_COMMAND`` kept out of ``root``.
 
     The worker runs under ``python -I``, which ignores ``PYTHONPATH``; its boot reads ``WORKER_PATH_VAR``
-    instead (and ``-I`` also drops the user site, so the controller's own is carried the same way). The entries are resolved here, against the controller's cwd and never the scanned checkout
-    (the worker's cwd): empty elements are dropped, and a resolved entry that holds the path separator is
-    dropped (it would split in two). ``WORKER_PATH_VAR`` is always set, to an empty string when there is
-    nothing to carry, so a value inherited from the caller's shell is never trusted. The argument is
-    never changed.
+    instead (and ``-I`` also drops the user site, so the controller's own is carried the same way). Meaning:
+    a relative entry keeps the caller's meaning, so it is resolved here against the controller's cwd (the
+    worker's own folder is ``WORKER_CWD``): empty elements are dropped, and a resolved entry that holds the
+    path separator is dropped (it would split in two). ``WORKER_PATH_VAR`` is always set, to an empty string
+    when there is nothing to carry, so a value inherited from the caller's shell is never trusted. The
+    argument is never changed.
     """
     out = dict(os.environ if env is None else env)
     carried = [_absolute_entries(out.get("PYTHONPATH", "")), _user_site(root)]
     out[WORKER_PATH_VAR] = os.pathsep.join(p for p in carried if p)
-    # The worker's own children (Git, Orca) are found through PATH with the checkout as cwd, so nothing
-    # that lies inside the scanned checkout may be looked up: a relative PATH entry or ORCA_CLI_COMMAND is
-    # resolved here, against the controller's cwd, and every PATH entry (relative or absolute) that then
-    # lies at or under ``root`` is dropped, as is an ORCA_CLI_COMMAND path under it (the sweep's default
-    # ``orca-ide`` is then looked up). A bare command name still goes through the filtered PATH.
+    # The worker's own children (Git, Orca) are found through PATH. Meaning: a relative PATH entry or
+    # ORCA_CLI_COMMAND keeps the caller's meaning, so it is resolved here against the controller's cwd.
+    # Safety: the worker's folder is not the checkout, but that does not stop an absolute path into it, so
+    # every PATH entry (relative or absolute) that then lies at or under ``root`` is dropped, as is an
+    # ORCA_CLI_COMMAND path under it (the sweep's default ``orca-ide`` is then looked up). A bare command
+    # name still goes through the filtered PATH.
     # With nothing left the default path is used, filtered the same way (a root of ``/`` holds ``/bin``);
     # with still nothing, PATH names one entry that is no directory, since an empty PATH means the cwd.
     out["PATH"] = (
@@ -361,14 +366,21 @@ def _worker_env(
             out["ORCA_CLI_COMMAND"] = orca
     _clean_loader_vars(out, root)
     # Node (the Orca launcher) loads the files named by NODE_OPTIONS (``--require=./x.js``) before it reads
-    # its argv, with the checkout as cwd; nothing the worker needs is carried in it.
+    # its argv; an absolute file inside the checkout would still load whatever the working folder is, and
+    # nothing the worker needs is carried in it.
     out.pop("NODE_OPTIONS", None)
+    for name in _CWD_RELATIVE_VARS:
+        value = out.get(name)
+        if value and (name == "XDG_STATE_HOME" or not value.startswith("~")):
+            out[name] = os.path.abspath(value)
     return out
 
 
-# The dynamic loader reads these before any Python code runs, so a relative entry would load a library
-# from the checkout (the worker's cwd). Directory lists split at the path separator; library lists also
-# at blanks, and a library given as a bare name is searched in the loader's own directories.
+# The dynamic loader reads these before any Python code runs. Meaning: a relative entry keeps the caller's
+# meaning, so it is made absolute against the controller's cwd. Safety: an entry inside the checkout is
+# dropped, because the worker's folder does not stop an absolute path into it. Directory lists split at
+# the path separator; library lists also at blanks, and a library given as a bare name is searched in the
+# loader's own directories.
 _LOADER_DIR_VARS = (
     "LD_LIBRARY_PATH",
     "LD_ORIGIN_PATH",
@@ -380,6 +392,11 @@ _LOADER_DIR_VARS = (
     "DYLD_FALLBACK_FRAMEWORK_PATH",
 )
 _LOADER_LIB_VARS = ("LD_PRELOAD", "LD_AUDIT", "DYLD_INSERT_LIBRARIES")
+# The state home and the two ledger paths are read by the worker, which has another cwd than the
+# controller: a relative value is made absolute here. A ledger value that starts with ``~`` is left to
+# the worker, which expands it with its own HOME. The names are literals: engine/ may not import sweep
+# or asks (tests/engine/test_import_boundaries.py).
+_CWD_RELATIVE_VARS = ("XDG_STATE_HOME", "SUPERCLAUDE_RUN_LEDGER", "SUPERCLAUDE_ASK_LEDGER")  # fmt: skip
 
 
 def _clean_loader_vars(out: dict[str, str], root: str | os.PathLike | None) -> None:
@@ -440,6 +457,22 @@ def _absolute_entries(value: str, outside: str | os.PathLike | None = None) -> s
     )
 
 
+class UntrustedCwd(ValueError):
+    """``WORKER_CWD`` cannot be the worker's folder; the message is one fixed token, never a path."""
+
+
+def worker_cwd(root: str | os.PathLike) -> str:
+    """``WORKER_CWD``, or ``UntrustedCwd`` when ``root`` holds it or its owner or mode is wrong (one ``stat``)."""
+    if _inside(WORKER_CWD, root):
+        raise UntrustedCwd("root_holds_cwd")
+    top = os.stat(WORKER_CWD)
+    if top.st_uid not in (0, os.geteuid()):
+        raise UntrustedCwd("cwd_not_owned")
+    if top.st_mode & 0o022:
+        raise UntrustedCwd("cwd_group_or_other_writable")
+    return WORKER_CWD
+
+
 def run_tick(
     root: str | os.PathLike,
     *,
@@ -461,6 +494,9 @@ def run_tick(
     grace = KILL_GRACE_S if kill_grace_s is None else kill_grace_s
     resolved = Path(root).resolve()
     key = root_key(resolved)
+    cwd = worker_cwd(resolved)
+    # one absolute value for the lock, the plan and the worker
+    state_home = state_base(state_home)
     try:
         with tick_lock(key, state_home) as lock_fd:
             if specs is None:
@@ -479,7 +515,7 @@ def run_tick(
             )
             proc = subprocess.Popen(
                 argv,
-                cwd=resolved,
+                cwd=cwd,
                 env=_worker_env(env, resolved),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,

@@ -126,11 +126,19 @@ def root_key(root: str | os.PathLike) -> str:
     return hashlib.sha256(str(Path(root).resolve()).encode("utf-8")).hexdigest()
 
 
+def state_base(state_home: str | os.PathLike | None = None) -> Path:
+    """The absolute folder that holds ``superclaude/engine``: ``state_home``, else ``$XDG_STATE_HOME``, else ``~/.local/state``.
+
+    A relative value is made absolute against the process's own cwd. No tilde is expanded (no
+    reader of ``XDG_STATE_HOME`` expands one) and nothing is read from disk.
+    """
+    home = state_home or os.environ.get("XDG_STATE_HOME")
+    return Path(os.path.abspath(home or Path.home() / ".local" / "state"))
+
+
 def engine_dir(key: str, state_home: str | os.PathLike | None = None) -> Path:
     """``$XDG_STATE_HOME/superclaude/engine/<root-key>/`` (the engine writes nowhere else)."""
-    home = state_home or os.environ.get("XDG_STATE_HOME")
-    base = Path(home) if home else Path.home() / ".local" / "state"
-    return base / "superclaude" / "engine" / key
+    return state_base(state_home) / "superclaude" / "engine" / key
 
 
 def module_state_path(

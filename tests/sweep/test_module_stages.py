@@ -8,6 +8,7 @@ Part 2 (further down) tests the module itself.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,6 +19,7 @@ from click.testing import CliRunner
 from superclaude.cli.engine.contract import ModuleContext
 from superclaude.cli.sweep import commands, probes, sweep_group
 from superclaude.cli.sweep import module as sweep_module
+from superclaude.cli.sweep.ledger import compute_counts
 from superclaude.cli.sweep.models import SourceCoverage, SweepInput
 
 RUN = "run_aaaaaaaaaaaa"
@@ -317,6 +319,169 @@ def test_the_module_output_writes_nothing_to_stdout_or_stderr(
 
     captured = capsys.readouterr()
     assert (captured.out, captured.err) == ("", "")
+
+
+# --- no Orca identity: the module takes the Run ledger and never asks Orca (issue 1330) ----------
+
+RUN_CURRENT = ("orchestration", "run-current")
+OTHER_RUN = "run_bbbbbbbbbbbb"
+FOREIGN_RUN = "run_cccccccccccc"
+
+
+def module_context_without_runs(world) -> ModuleContext:
+    return ModuleContext(
+        now=world.now,
+        deadline=0.0,
+        root=world.root,
+        state_dir=world.root / ".dev" / "state-unused",
+        params={},
+    )
+
+
+def set_identity(monkeypatch, session=None, handle=None):
+    """Pin both identity variables: a developer's Orca terminal sets them and CI does not."""
+    for name, value in (
+        ("ORCA_AGENT_SESSION_ID", session),
+        ("ORCA_TERMINAL_HANDLE", handle),
+    ):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+
+
+def put_run_ledger(monkeypatch, tmp_path, entries):
+    """Write a Run ledger of ``(id, live_worktree_ids or None)`` entries and point the env at it."""
+    runs = []
+    for run_id, worktree_ids in entries:
+        entry = {"id": run_id, "source": "build", "reasons": ["new"]}
+        if worktree_ids is not None:
+            entry["live_worktree_ids"] = worktree_ids
+        runs.append(entry)
+    path = tmp_path / "run-ledger.json"
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "generated_at": "2026-11-08T11:30:00Z",
+                "orca": {"runs_listed": 0, "worktrees_listed": 0},
+                "counts": compute_counts(runs),
+                "runs": runs,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(path))
+    return runs
+
+
+def run_current_calls(patch_orca):
+    return [c for c in patch_orca.calls if c["args"] == RUN_CURRENT]
+
+
+def gather_runs(world, monkeypatch):
+    """Run ``gather`` with ``collect`` recording the Run ids the module scans; return the ``SweepContext``."""
+    seen = []
+
+    def collect(ctx, runs, root, budget):
+        seen.append(runs)
+        return collected_input(ctx.now)
+
+    monkeypatch.setattr(probes, "collect", collect)
+    gathered = sweep_module.SweepModule().gather(module_context_without_runs(world))
+    assert len(seen) == 1
+    return seen[0], gathered.ctx
+
+
+def test_with_no_identity_the_module_takes_the_in_scope_ledger_runs(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    set_identity(monkeypatch)
+    put_run_ledger(
+        monkeypatch,
+        tmp_path,
+        [
+            (RUN, [f"wt::{world.root}/inside"]),  # a worktree of this project
+            (OTHER_RUN, ["wt::/elsewhere/not/this/project"]),  # another project's
+        ],
+    )
+
+    scanned, ctx = gather_runs(world, monkeypatch)
+
+    assert run_current_calls(patch_orca) == []
+    assert scanned == (RUN,)
+    assert ctx.bound_runs == ()
+    assert "Run ledger" in ctx.run_source
+
+
+def test_with_no_identity_and_no_ledger_the_failure_shows(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    set_identity(monkeypatch)
+    monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(tmp_path / "none.json"))
+
+    with pytest.raises(probes.BindingError, match="no Orca identity"):
+        sweep_module.SweepModule().gather(module_context_without_runs(world))
+
+    assert run_current_calls(patch_orca) == []
+
+
+def test_a_terminal_handle_lets_the_module_ask_orca_once(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    set_identity(monkeypatch, handle="term_handle_1")
+    monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(tmp_path / "none.json"))
+    patch_orca.respond(RUN_CURRENT, RUN)
+
+    scanned, ctx = gather_runs(world, monkeypatch)
+
+    assert len(run_current_calls(patch_orca)) == 1
+    assert (scanned, ctx.bound_runs) == ((RUN,), (RUN,))
+
+
+def test_a_blank_session_id_counts_as_no_identity(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    set_identity(monkeypatch, session="   ")
+    put_run_ledger(monkeypatch, tmp_path, [(RUN, None)])
+
+    scanned, _ = gather_runs(world, monkeypatch)
+
+    assert run_current_calls(patch_orca) == []
+    assert scanned == (RUN,)
+
+
+def test_a_foreign_run_answer_is_never_asked_for_without_identity(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    set_identity(monkeypatch)
+    put_run_ledger(monkeypatch, tmp_path, [(RUN, None)])
+    patch_orca.respond(RUN_CURRENT, FOREIGN_RUN)  # the lone terminal Orca would guess
+
+    scanned, _ = gather_runs(world, monkeypatch)
+
+    assert run_current_calls(patch_orca) == []
+    assert scanned == (RUN,)  # the ledger Run, never the foreign one
+
+
+def test_a_ledger_of_only_out_of_scope_runs_still_gives_a_success(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    # Pinning test: this is what --run does today; a later change must be deliberate.
+    set_identity(monkeypatch)
+    runs = put_run_ledger(
+        monkeypatch, tmp_path, [(RUN, ["wt::/elsewhere/a"]), (OTHER_RUN, ["wt::/b"])]
+    )
+    scope = commands.project_scope(world.root)
+    assert not any(commands.ledger_entry_in_scope(entry, scope) for entry in runs)
+    mod = sweep_module.SweepModule()
+    ctx = module_context_without_runs(world)
+
+    out = mod.output(mod.process(mod.ingest(mod.gather(ctx), ctx), ctx), ctx)
+
+    assert (out.ok, out.exit_code) == (True, 0)
+    assert "Run ids from the Run ledger" in Path(out.payload["report_path"]).read_text()
+    assert run_current_calls(patch_orca) == []
 
 
 def test_the_module_never_reads_the_current_folder(world, monkeypatch, tmp_path):

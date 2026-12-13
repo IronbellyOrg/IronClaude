@@ -126,7 +126,7 @@ def test_a_tick_started_from_tmp_scans_the_given_root(where, fake, monkeypatch):
         state.root_key(where.root), "fake", where.xdg
     ).parent
     seen = json.loads((folder / "where.json").read_text())
-    assert seen == {"root": str(where.root), "cwd": str(where.root)}
+    assert seen == {"root": str(where.root), "cwd": "/"}
 
 
 def test_a_held_lock_gives_skipped_overlap_and_reads_nothing(where, fake):
@@ -198,6 +198,15 @@ def test_a_controller_failure_exits_1_with_the_error_kind_only(
     assert result.exit_code == 1
     assert result.stdout == ""
     assert result.stderr == "[engine tick] OSError\n"
+
+
+def test_engine_tick_with_root_slash_exits_1(where, fake):
+    result = run("tick", "--root", "/")
+
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert result.stderr == "[engine tick] UntrustedCwd: root_holds_cwd\n"
+    assert not (where.xdg / "superclaude").exists()  # no engine folder, no lock file
 
 
 # --- status --------------------------------------------------------------------------------------

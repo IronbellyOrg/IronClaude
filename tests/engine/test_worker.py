@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import shutil
 import signal
 import site
 import stat
@@ -368,7 +369,8 @@ def ran_ok(result) -> bool:
 
 
 def test_a_checkout_cannot_shadow_the_workers_own_imports(where, tmp_path):
-    # The worker runs with cwd = the scanned checkout; nothing in it may load before the engine's own code.
+    # Would resolve inside the checkout if the worker's folder were there: nothing in it may load before the
+    # engine's own code.
     ran = tmp_path / "shadow-ran"
     code = f"open({str(ran)!r}, 'a').write('x')\n"
     (where.root / "superclaude").mkdir()
@@ -378,7 +380,8 @@ def test_a_checkout_cannot_shadow_the_workers_own_imports(where, tmp_path):
         code
     )  # runs during start-up, before any boot code
 
-    # a trailing separator is an empty element, which CPython resolves to the cwd
+    # a trailing separator is an empty element, which CPython resolves to the process's folder (it would
+    # be the checkout if the worker's folder were there)
     result = tick_with(where, f"{HERE}{os.pathsep}")
 
     assert not ran.exists()
@@ -419,8 +422,9 @@ def test_an_absolute_pythonpath_entry_inside_the_checkout_is_honoured(where):
 
 
 def test_a_relative_pythonhome_cannot_reach_into_the_checkout(where, tmp_path):
-    # CPython resolves a relative PYTHONHOME against the child's cwd (the checkout) before any boot code
-    # runs; the worker ignores it (python -I), so it still starts and nothing from the checkout loads.
+    # CPython resolves a relative PYTHONHOME against the child's folder before any boot code runs (inside
+    # the checkout, if the worker's folder were there); the worker ignores it (python -I), so it still
+    # starts and nothing from the checkout loads.
     ran = tmp_path / "shadow-ran"
     ver = f"python{sys.version_info.major}.{sys.version_info.minor}"
     for layout in (("h", "lib"), ("hlib",)):
@@ -487,10 +491,148 @@ def test_a_relative_orca_cli_command_is_resolved_against_the_controllers_cwd(
     assert seen["orca"] == str(mine / "orca")
 
 
+def trusted_root_or_skip() -> None:
+    """Skip a test that runs a real tick when this host's ``/`` fails the worker folder rule.
+
+    The rule is the one of ``worker_cwd``: the engine refuses to tick on such a host.
+    """
+    top = os.stat("/")
+    if top.st_uid not in (0, os.geteuid()) or top.st_mode & 0o022:
+        pytest.skip(
+            "this host's / fails the worker folder rule (owner not 0 or the engine user, "
+            "or group or other writable)"
+        )
+
+
+def test_trusted_root_or_skip_skips_when_slash_fails_the_rule(monkeypatch):
+    real_stat = os.stat
+
+    def untrusted(path, *args, **kw):
+        if str(path) != "/":
+            return real_stat(path, *args, **kw)
+        return type("S", (), {"st_uid": os.geteuid() + 1, "st_mode": 0o40777})()
+
+    monkeypatch.setattr(os, "stat", untrusted)
+
+    with pytest.raises(pytest.skip.Exception, match="fails the worker folder rule"):
+        trusted_root_or_skip()
+
+
+PROOF_CASES = (
+    "relative_executable",
+    "relative_path_entry",
+    "empty_path_element",
+    "relative_orca_command",
+    "module_built_path",
+    "bash_env",
+    "node_options",
+)
+
+
+def plant(where, tmp_path) -> Path:
+    """Put the programs and startup files a checkout could plant; each one writes ``marker``."""
+    marker = tmp_path / "marker.log"
+    script = f'#!/bin/sh\necho "$0" >> "{marker}"\n'
+    for rel in ("bin/sc1330probe", "bin/sc1330orca", "sc1330probe"):
+        tool = where.root / rel
+        tool.parent.mkdir(exist_ok=True)
+        tool.write_text(script)
+        tool.chmod(0o755)
+    (where.root / "pwn.sh").write_text(f'echo pwn.sh >> "{marker}"\n')
+    (where.root / "pwn.js").write_text(
+        f"require('fs').appendFileSync({str(marker)!r}, 'pwn.js\\n')\n"
+    )
+    return marker
+
+
+def proof_env(case: str) -> dict[str, str]:
+    env = {**ENV, "SC1330_CASE": case}
+    if case == "relative_path_entry":
+        env["PATH"] = f"bin{os.pathsep}{os.defpath}"
+    elif case == "empty_path_element":
+        env["PATH"] = f"{os.pathsep}{os.defpath}"
+    elif case == "relative_orca_command":
+        env["ORCA_CLI_COMMAND"] = "bin/sc1330orca"
+    elif case == "bash_env":
+        env["BASH_ENV"] = "pwn.sh"
+    elif case == "node_options":
+        env["NODE_OPTIONS"] = "--require=./pwn.js"
+    return env
+
+
+def passthrough_env(env=None, root=None) -> dict[str, str]:
+    """A stand-in for ``_worker_env`` that cleans nothing: the working folder is the only defence."""
+    return {
+        **(os.environ if env is None else env),
+        worker.WORKER_PATH_VAR: str(HERE),
+    }
+
+
+@pytest.mark.parametrize("cleaning", ["real", "passthrough"])
+@pytest.mark.parametrize("case", PROOF_CASES)
+def test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used(
+    where, tmp_path, monkeypatch, cleaning, case
+):
+    trusted_root_or_skip()
+    program = {"bash_env": "bash", "node_options": "node"}.get(case)
+    if program and shutil.which(program) is None:
+        pytest.skip(f"{program} is not installed on this host")
+    marker = plant(where, tmp_path)
+    if cleaning == "passthrough":
+        monkeypatch.setattr(worker, "_worker_env", passthrough_env)
+    monkeypatch.chdir(tmp_path)  # the controller's folder is not the checkout
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("runs")],
+        refs=["fake_modules:S_runs"],
+        state_home=where.home,
+        env=proof_env(case),
+    )
+
+    seen = json.loads((where.path.parent / "runs.json").read_text())
+    assert not marker.exists()
+    assert ran_ok(result)
+    assert seen["case"] == case
+    assert seen["attempted"] or seen["outcome"] == "missing"
+    assert seen["cwd"] == "/"
+    # a relative Orca path is read against the worker's folder; never assert `is None`
+    if seen["orca"]:
+        resolved = os.path.realpath(os.path.join(seen["cwd"], seen["orca"]))
+        assert not Path(resolved).is_relative_to(os.path.realpath(where.root))
+
+
+def test_the_probe_runs_when_a_module_chooses_the_checkout_as_cwd(
+    where, tmp_path, monkeypatch
+):
+    # the control: the plant is live, so a missing marker elsewhere means the folder rule held
+    trusted_root_or_skip()
+    marker = plant(where, tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("runs_control")],
+        refs=["fake_modules:S_runs_control"],
+        state_home=where.home,
+        env=ENV,
+    )
+
+    seen = json.loads((where.path.parent / "runs.json").read_text())
+    if seen["outcome"] == "PermissionError":
+        pytest.skip(
+            "the temporary folder is mounted noexec: the probe cannot run at all"
+        )
+    assert ran_ok(result)
+    assert seen["case"] == "control"
+    assert "sc1330probe" in marker.read_text()
+
+
 def test_a_relative_loader_variable_cannot_reach_into_the_checkout(
     where, tmp_path, monkeypatch
 ):
-    # the dynamic loader reads these before any Python code runs, with the checkout as cwd
+    # the dynamic loader reads these before any Python code runs; a relative entry would resolve inside the
+    # checkout if the worker's folder were there
     seen = tools_seen(
         where,
         tmp_path,
@@ -574,7 +716,8 @@ def test_a_semicolon_is_part_of_the_path_in_every_other_loader_variable(tmp_path
 
 
 def test_worker_env_drops_node_options(tmp_path):
-    # Node loads --require=./x.js from the checkout (the worker's cwd) before it reads its argv
+    # Node loads --require=./x.js from its own folder before it reads its argv (the checkout, if the
+    # worker's folder were there)
     given = {"NODE_OPTIONS": "--require=./pwn.js", "X": "1"}
 
     out = worker._worker_env(given, tmp_path)
@@ -704,7 +847,8 @@ def test_a_user_site_inside_the_checkout_is_not_carried(where, tmp_path, monkeyp
 
 
 def test_worker_env_filters_the_default_path_too_and_never_leaves_it_empty():
-    # a root of "/" holds /bin and /usr/bin: nothing may be left, and an empty PATH would mean the cwd
+    # a root of "/" holds /bin and /usr/bin: nothing may be left, and an empty PATH would mean the process's
+    # own folder
     out = worker._worker_env({"PATH": "/usr/local/bin"}, "/")
 
     assert out["PATH"] == os.devnull
@@ -984,3 +1128,263 @@ def test_a_module_that_prints_leaves_the_worker_stdout_empty(where):
     assert done.returncode == 0
     assert done.stdout == b""
     assert read(where).status == "success"
+
+
+# --- the worker's working folder is refused when it cannot be trusted (issue 1330) ----------------
+
+
+@pytest.fixture
+def no_worker(monkeypatch):
+    def refuse(*args, **kw):
+        raise AssertionError("a worker was started")
+
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+
+
+def patch_root_stat(monkeypatch, *, uid=0, mode=0o40755, error=None):
+    """Make ``os.stat("/")`` report this metadata; every other path keeps the real answer."""
+    real = os.stat
+
+    def fake(path, *args, **kw):
+        if str(path) != "/":
+            return real(path, *args, **kw)
+        if error is not None:
+            raise error
+        return type("S", (), {"st_uid": uid, "st_mode": mode})()
+
+    monkeypatch.setattr(os, "stat", fake)
+
+
+def tick_ok(where, root=None, **kw):
+    return worker.run_tick(
+        where.root if root is None else root,
+        specs=[spec_for("ok")],
+        refs=["fake_modules:S_ok"],
+        state_home=where.home,
+        env=ENV,
+        **kw,
+    )
+
+
+def test_worker_cwd_refuses_a_root_that_holds_it(tmp_path, no_worker):
+    with pytest.raises(worker.UntrustedCwd) as refused:
+        worker.run_tick("/", specs=[spec_for("ok")], state_home=tmp_path)
+
+    assert str(refused.value) == "root_holds_cwd"
+    assert not state.engine_dir(state.root_key("/"), tmp_path).exists()
+
+
+@pytest.mark.parametrize(
+    ("uid", "mode", "token"),
+    [
+        (os.geteuid() + 4242, 0o40755, "cwd_not_owned"),
+        (0, 0o40775, "cwd_group_or_other_writable"),
+        (0, 0o40757, "cwd_group_or_other_writable"),
+        (os.geteuid() + 4242, 0o40777, "cwd_not_owned"),  # the owner is checked first
+    ],
+)
+def test_worker_cwd_gives_one_token_per_cause(
+    where, monkeypatch, no_worker, uid, mode, token
+):
+    patch_root_stat(monkeypatch, uid=uid, mode=mode)
+
+    with pytest.raises(worker.UntrustedCwd) as refused:
+        tick_ok(where)
+
+    assert str(refused.value) == token
+    assert not where.path.exists()  # no module record
+    assert not state.engine_dir(where.key, where.home).exists()  # and no lock file
+
+
+@pytest.mark.parametrize("uid", [0, os.geteuid()])
+def test_worker_cwd_accepts_a_slash_owned_by_root_or_the_engine_user(
+    where, monkeypatch, uid
+):
+    patch_root_stat(monkeypatch, uid=uid, mode=0o40755)
+
+    assert worker.worker_cwd(where.root) == "/"
+
+
+def test_an_unreadable_slash_raises_its_os_error_and_starts_no_worker(
+    where, monkeypatch, no_worker
+):
+    patch_root_stat(monkeypatch, error=PermissionError(13, "denied"))
+
+    with pytest.raises(OSError) as failed:
+        tick_ok(where)
+
+    assert not isinstance(failed.value, worker.UntrustedCwd)
+    assert not where.path.exists()
+
+
+def test_the_lock_is_free_after_a_failed_spawn(where, monkeypatch):
+    trusted_root_or_skip()
+
+    def cannot_start(*args, **kw):
+        raise OSError("no spawn")
+
+    monkeypatch.setattr(subprocess, "Popen", cannot_start)
+    with pytest.raises(OSError):
+        tick_ok(where)
+
+    # TickBusy would be raised here if the lock were still held
+    with schedule.tick_lock(where.key, where.home):
+        pass
+
+
+def test_a_tick_through_a_symlinked_root_records_the_same_cwd_and_root(where, tmp_path):
+    trusted_root_or_skip()
+    link = tmp_path / "link"
+    link.symlink_to(where.root)
+
+    result = worker.run_tick(
+        link,
+        specs=[spec_for("where")],
+        refs=["fake_modules:S_where"],
+        state_home=where.home,
+        env=ENV,
+    )
+
+    assert ran_ok(result)
+    seen = json.loads((where.path.parent / "where.json").read_text())
+    assert seen == {"root": str(where.root.resolve()), "cwd": "/"}
+
+
+def test_a_state_home_inside_the_checkout_leaves_the_cwd_at_slash(where):
+    trusted_root_or_skip()
+    inside = where.root / ".state"
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("where")],
+        refs=["fake_modules:S_where"],
+        state_home=inside,
+        env=ENV,
+    )
+
+    assert ran_ok(result)
+    folder = state.module_state_path(where.key, "fake", inside).parent
+    assert json.loads((folder / "where.json").read_text())["cwd"] == "/"
+
+
+def test_an_orca_child_starts_in_the_worker_folder(where, tmp_path):
+    # engine/orca.py passes no cwd=, so a child of the worker inherits the worker's folder
+    trusted_root_or_skip()
+    where_pwd = tmp_path / "orca-pwd"
+    orca = tmp_path / "fake-orca"
+    orca.write_text(f'#!/bin/sh\npwd > "{where_pwd}"\n')
+    orca.chmod(0o755)
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("orca_where")],
+        refs=["fake_modules:S_orca_where"],
+        state_home=where.home,
+        env={**ENV, "ORCA_CLI_COMMAND": str(orca)},
+    )
+
+    assert ran_ok(result)
+    assert where_pwd.read_text().strip() == "/"
+
+
+# --- the state home and the ledger paths are made absolute for the worker (issue 1330) -------------
+
+
+def test_worker_env_makes_a_relative_state_home_absolute(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    assert worker._worker_env({"XDG_STATE_HOME": "s"})["XDG_STATE_HOME"] == str(
+        tmp_path / "s"
+    )
+
+
+def test_worker_env_makes_a_literal_tilde_state_home_absolute(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # no reader of XDG_STATE_HOME expands a tilde
+
+    out = worker._worker_env({"XDG_STATE_HOME": "~/x"})
+
+    assert out["XDG_STATE_HOME"] == str(tmp_path / "~" / "x")
+
+
+@pytest.mark.parametrize("name", ["SUPERCLAUDE_RUN_LEDGER", "SUPERCLAUDE_ASK_LEDGER"])
+def test_worker_env_makes_a_relative_ledger_path_absolute(monkeypatch, tmp_path, name):
+    monkeypatch.chdir(tmp_path)
+
+    assert worker._worker_env({name: "l.json"})[name] == str(tmp_path / "l.json")
+
+
+def test_worker_env_leaves_a_tilde_ledger_path_to_the_worker():
+    env = {"SUPERCLAUDE_RUN_LEDGER": "~/l.json", "SUPERCLAUDE_ASK_LEDGER": "~a/l.json"}
+
+    out = worker._worker_env(env)
+
+    assert out["SUPERCLAUDE_RUN_LEDGER"] == "~/l.json"
+    assert out["SUPERCLAUDE_ASK_LEDGER"] == "~a/l.json"
+
+
+def test_worker_env_leaves_empty_and_absent_state_values_alone():
+    out = worker._worker_env({"SUPERCLAUDE_ASK_LEDGER": "", "XDG_STATE_HOME": ""})
+
+    assert out["SUPERCLAUDE_ASK_LEDGER"] == ""
+    assert out["XDG_STATE_HOME"] == ""
+    assert "SUPERCLAUDE_RUN_LEDGER" not in out
+
+
+def test_worker_env_does_not_change_the_mapping_it_is_given(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    env = {"XDG_STATE_HOME": "s", "SUPERCLAUDE_RUN_LEDGER": "l.json"}
+
+    worker._worker_env(env)
+
+    assert env == {"XDG_STATE_HOME": "s", "SUPERCLAUDE_RUN_LEDGER": "l.json"}
+
+
+def test_the_cwd_relative_names_are_the_state_home_and_the_two_ledger_variables():
+    from superclaude.cli.asks import store
+    from superclaude.cli.sweep import ledger
+
+    assert worker._CWD_RELATIVE_VARS == (
+        "XDG_STATE_HOME",
+        ledger.LEDGER_ENV,
+        store.LEDGER_ENV,
+    )
+
+
+@pytest.mark.parametrize(
+    "case", ["explicit_relative", "relative_xdg", "default_home", "conflicting_env"]
+)
+def test_a_relative_state_home_names_one_folder_in_both_processes(
+    where, tmp_path, monkeypatch, case
+):
+    trusted_root_or_skip()
+    monkeypatch.chdir(tmp_path)
+    env = {k: v for k, v in ENV.items() if k != "XDG_STATE_HOME"}
+    state_home = None
+    if case == "explicit_relative":
+        state_home, base = "rel", tmp_path / "rel"
+    elif case == "relative_xdg":
+        monkeypatch.setenv("XDG_STATE_HOME", "rel")
+        env["XDG_STATE_HOME"], base = "rel", tmp_path / "rel"
+    elif case == "default_home":
+        monkeypatch.setenv("HOME", str(tmp_path / "h"))
+        monkeypatch.delenv("XDG_STATE_HOME", raising=False)
+        env["HOME"], base = str(tmp_path / "h"), tmp_path / "h" / ".local" / "state"
+    else:  # the caller's environment names another folder than the explicit state home
+        state_home, base = where.home, where.home
+        env["XDG_STATE_HOME"] = "conflict"
+
+    result = worker.run_tick(
+        where.root,
+        specs=[spec_for("ok")],
+        refs=["fake_modules:S_ok"],
+        state_home=state_home,
+        env=env,
+    )
+
+    folder = base / "superclaude" / "engine" / where.key
+    record = state.read_module_state(folder / "fake" / "state.json")[0]
+    assert ran_ok(result)
+    assert list(tmp_path.glob("**/superclaude/engine/*")) == [folder]  # one lock tree
+    assert record is not None
+    assert result.modules[0]["status"] == record.status == "success"
+    assert not (tmp_path / "conflict").exists()

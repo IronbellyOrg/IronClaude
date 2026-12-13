@@ -298,3 +298,50 @@ def test_the_two_stamps_and_the_failure_count_survive_a_running_then_interrupted
     assert interrupted.last_success_at == previous.last_success_at
     assert interrupted.last_complete_scan_at == previous.last_complete_scan_at
     assert interrupted.failure_count == 4
+
+
+# --- the state base is always an absolute path (issue 1330) ---------------------------------
+
+
+def test_an_explicit_relative_state_home_gives_an_absolute_base(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert state.state_base("rel") == tmp_path / "rel"
+
+
+def test_a_relative_xdg_state_home_gives_an_absolute_base(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_STATE_HOME", "rel")
+
+    assert state.state_base() == tmp_path / "rel"
+
+
+def test_the_default_home_gives_an_absolute_base(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_STATE_HOME", raising=False)
+
+    assert state.state_base() == tmp_path / ".local" / "state"
+
+
+def test_an_explicit_state_home_wins_over_xdg_state_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
+
+    assert state.state_base(tmp_path / "mine") == tmp_path / "mine"
+
+
+def test_empty_values_fall_through_to_the_next_source(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
+    assert state.state_base("") == tmp_path / "xdg"
+
+    monkeypatch.setenv("XDG_STATE_HOME", "")
+    assert state.state_base("") == tmp_path / ".local" / "state"
+
+
+def test_the_engine_folder_is_under_the_state_base(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert (
+        state.engine_dir("k", "rel")
+        == state.state_base("rel") / "superclaude" / "engine" / "k"
+    )
