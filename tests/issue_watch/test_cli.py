@@ -594,21 +594,16 @@ def test_check_config_plain_403_on_the_list_is_token_cannot_list__t_cfgcmd(
     assert "approver_roles_read: token cannot list" in result.output.splitlines()
 
 
-def test_check_config_launch_account_warning_names_its_path__t_cfgcmd(
+def test_check_config_prints_no_launch_account_opt_in_warning__t_cfgcmd(
     tmp_path, config, config_file
 ):
+    """The launch account approves through its role by default, so that is not a warning."""
     config.approvers_file.write_text("7654321\n", "utf-8")
-    write_config(
-        config_file,
-        config,
-        owner_account_id=1001,
-        approval_launch_account_allowed=True,
-    )
-    result = _check(tmp_path, config_file)
-    assert result.exit_code == 0, result.output
-    lines = result.output.splitlines()
-    assert "warning: approver_is_launch_account (role_opt_in)" in lines
-    assert "warning: approver_is_launch_account (static_list)" not in lines
+    for extra in ({}, {"approval_launch_account_allowed": True}):
+        write_config(config_file, config, owner_account_id=1001, **extra)
+        result = _check(tmp_path, config_file)
+        assert result.exit_code == 0, result.output
+        assert "approver_is_launch_account" not in result.output
 
 
 # --- check-config in source mode (issue 900, Task 8) ---
