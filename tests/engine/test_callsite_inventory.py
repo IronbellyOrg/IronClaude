@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import json
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -22,7 +23,11 @@ from click.testing import CliRunner
 
 from superclaude.cli.asks import module as ask_module
 from superclaude.cli.asks import net, relay
+from superclaude.cli.coord_watch import policy as watch_policy
+from superclaude.cli.coord_watch import send as watch_send
+from superclaude.cli.engine import orca as engine_orca
 from superclaude.cli.engine.allowlist import check
+from superclaude.cli.engine.contract import ModuleContext
 from superclaude.cli.sweep import ledger
 from superclaude.cli.sweep import module as sweep_module
 from tests.asks.test_sentinel_pins import harness_orca_argvs
@@ -33,16 +38,21 @@ RUN = "run_0123456789ab"
 READ, GIT = ask_module.ASK_READ_ORCA, ask_module.ASK_READ_GIT
 CONTROL, SEND = ask_module.ASK_CONTROL, ask_module.ASK_SEND
 RUN_LEDGER = sweep_module.RUN_LEDGER_ORCA
+WATCH = watch_policy.WATCH_SEND
 POLICIES = {
     "read": READ,
     "git": GIT,
     "control": CONTROL,
     "send": SEND,
     "ledger": RUN_LEDGER,
+    "watch_send": WATCH,
 }
 
 FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
 FILES.append(CLI / "engine" / "orca.py")
+FILES += sorted((CLI / "coord_watch").glob("*.py"))
+# The only two functions that may send: the ask relay and the change watcher's wake.
+SEND_SITES = {("asks/relay.py", "orca_send"), ("coord_watch/send.py", "send_wake")}
 
 # (file, function, callee, number of sites): the policy that function's argv must fit
 CALLS = {
@@ -51,6 +61,7 @@ CALLS = {
     ("asks/relay.py", "discover_project_run", "read_runner", 1): "read",
     ("asks/relay.py", "orca_send", "send_runner", 1): "send",
     ("asks/relay.py", "origin_repo_name", "subprocess.run", 1): "git",
+    ("coord_watch/send.py", "send_wake", "send_runner", 1): "watch_send",
     ("sweep/ledger.py", "_fetch_workers", "_call", 1): "ledger",
     ("sweep/ledger.py", "build_ledger", "_call", 3): "ledger",
 }
@@ -107,7 +118,7 @@ def problems(sites: list[Site]) -> list[str]:
             (p for k, p in CALLS.items() if k[:3] == (s.path, s.func, s.kind)), None
         )
         for argv in s.variants:
-            if "send" in argv and (s.path, s.func) != ("asks/relay.py", "orca_send"):
+            if "send" in argv and (s.path, s.func) not in SEND_SITES:
                 found.append(f"{s.path}:{s.line} sends outside the send policy")
             elif policy is not None:
                 words = argv[1:] if policy == "git" else argv
@@ -164,6 +175,7 @@ def test_the_checked_runners_are_built_over_their_policies_and_the_shared_runner
         "send_runner": "ASK_SEND",
     }
     assert built("asks/commands.py") == {"control_runner": "ASK_CONTROL"}
+    assert built("coord_watch/policy.py") == {"send_runner": "WATCH_SEND"}
     # no check sits inside the shared runner or the ledger code that hands it out
     for path in ("engine/orca.py", "sweep/ledger.py"):
         assert "allowlist" not in (CLI / path).read_text(encoding="utf-8"), path
@@ -222,6 +234,45 @@ def test_the_send_fits_the_send_policy(monkeypatch):
     check(SEND, argv)
     assert argv[argv.index("--to") + 1] == f"run:{RUN}"
     assert argv[argv.index("--body") + 1] == body
+
+
+def test_the_wake_send_fits_the_watch_policy_and_is_the_only_other_send(
+    monkeypatch, tmp_path
+):
+    seen, runner = recorder(lambda argv: {"ok": True, "result": {"id": "m1"}})
+    monkeypatch.setattr(engine_orca, "orca_runner", runner)
+    ctx = ModuleContext(
+        now=datetime.now(timezone.utc),
+        deadline=time.monotonic() + 100,
+        root=tmp_path,
+        state_dir=tmp_path,
+        params={},
+    )
+
+    result = watch_send.send_wake(
+        ctx, RUN, "Sweep change x", "[SWEEP-CHANGE] x", {"a": 1}
+    )
+
+    assert result == "accepted"
+    [argv] = seen
+    check(WATCH, argv)
+    assert argv[argv.index("--to") + 1] == f"run:{RUN}"
+    for other in (SEND, READ, CONTROL):  # none of the ask policies admits the wake argv
+        assert not shape_ok(other, tuple(argv))
+
+
+def test_a_send_in_another_function_of_the_watcher_fails_the_inventory(tmp_path):
+    base = collect(FILES, CLI)
+    rogue = tmp_path / "rogue.py"
+    rogue.write_text(
+        "def other():\n"
+        "    return send_runner(['orchestration', 'send', '--to', x, '--type', 'status',\n"
+        "        '--subject', s, '--body', b, '--payload', p, '--json'])\n"
+    )
+    out = problems([*base, *sites_in(rogue, "coord_watch/send.py")])
+
+    assert any("sends outside the send policy" in line for line in out)
+    assert any("'other', 'send_runner'" in line for line in out)
 
 
 def test_the_net_calls_fit_the_control_policy():
@@ -334,7 +385,9 @@ def cwd_sites(files, base) -> list[tuple[str, str, str]]:
 
 def test_only_the_workers_spawn_picks_a_working_folder():
     files = [
-        p for d in ("engine", "sweep", "asks") for p in sorted((CLI / d).glob("*.py"))
+        p
+        for d in ("engine", "sweep", "asks", "coord_watch")
+        for p in sorted((CLI / d).glob("*.py"))
     ]
 
     assert len(files) >= CWD_FLOOR

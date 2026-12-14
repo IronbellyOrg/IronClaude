@@ -1,0 +1,7 @@
+contract_version: "1.1"
+supersedes: TASK-WF-sweepEngineStage-20261214-025726
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 5, "note": 4}
+unresolved:
+  - "SUPERSEDED by TASK-WF-sweepEngineStage-20261214-031115: do not run /sc:implement on this package."
+superseded_by: TASK-WF-sweepEngineStage-20261214-031115

@@ -310,8 +310,64 @@ RULE_PHRASES = {
             "as a `status` message with the subject `Ask relay` (an `escalation` is refused by Orca from a sender that is no active Dispatch)",
             "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay: the coordinator shows it to the person at L5 word for word and never only logs it",
             "the line `last sweep older than the delivery limit`",
-            "Every coordinator start and wake runs `superclaude asks net-status`",
-            'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"',
+            # issue 1347 (P1): the one status check of start and wake became start, wake and wait
+            # timeout and gained the engine's status; each part is pinned on its own below
+            "Every coordinator start, wake and wait timeout runs `superclaude asks net-status` and `superclaude engine status`",
+        ],
+    ),
+    # Issue 1347: the change watcher, its receiver rule and the status reads (Edits 3, 4, 6, 8, 9)
+    "net-status-reads": (
+        None,
+        [
+            "Every coordinator start,",
+            "start, wake and wait timeout runs",
+            "wake and wait timeout runs",
+            "`superclaude asks net-status`",
+            "`superclaude engine status`",
+            "when `superclaude asks net-status` reports the job missing, disabled or the last scan older than 10 minutes",
+        ],
+    ),
+    "change-watcher": (
+        "**Change watcher (issue 1347).**",
+        [
+            "**Change watcher (issue 1347).** A model-free job, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes",
+            "sends one `status` wake whose first body line is `[SWEEP-CHANGE] <event id>`",
+            "It takes the Run from that report, so no command binds it, and it never runs a sweep of its own and never decides anything.",
+            "Its health is shown by `superclaude engine status`, which the coordinator reads beside `superclaude asks net-status` on every start, wake and wait timeout",
+            "reinstalling it needs the owner's go",
+            "It runs from one owner-approved crontab line.",
+        ],
+    ),
+    "sweep-change-receiver": (
+        None,
+        [
+            "a `status` whose first body line starts `[SWEEP-CHANGE]` is a change wake from the change watcher, accepted only when its payload `source` is `coord-watch`, its `version` is known and its `run` is this Run, and never judged by its sender",
+            "it is never S9, never an ack line and never a stall proof",
+            "the coordinator records its event id as `received` before `--ack`",
+            "records the event id as `handled` only after that processing succeeds",
+            "a payload that fails these checks is logged and shown to the person",
+            "A `[SWEEP-CHANGE]` event id is recorded as `received` in the run notes before `--ack` and as `handled` only after current-state processing succeeds.",
+            "resumes every event that is `received` but not `handled`",
+            "A repeated event id that is already `handled` is logged and acked.",
+            "A `supersedes` chain covers earlier work only when every retained obligation is processed.",
+            "never promised exactly once",
+        ],
+    ),
+    "sweep-timing": (
+        None,
+        [
+            "After every wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in the run notes is due or a pass skipped by this bound is waiting, at most once every 5 minutes, the coordinator runs one sweep:",
+            "A pass skipped by the 5-minute bound re-arms the wait with the time left in the window.",
+            "Reading the sweep report for a validated `[SWEEP-CHANGE]` wake is not bound by this limit.",
+        ],
+    ),
+    "wc16-no-scheduler": (
+        "WC-16",
+        [
+            "WC-16. Coordinator loop",
+            "On every coordinator wake, and on a wait timeout only while a worker runs",
+            "reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.",
+            "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
         ],
     ),
     "ask-claimed-session": (
@@ -1994,6 +2050,98 @@ def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
         _patched_copy(tmp_path, monkeypatch, bad)
         with pytest.raises(AssertionError):
             _check_cap_sentence_in_wc16(_contract())
+
+
+# --- issue 1347: the scheduling sentences of WC-16 are the same in the contract and the design --------
+# Edits 1 and 2 of the change watcher plan put these sentences into ``### WC-16. Coordinator loop`` of
+# both files. The whole paragraphs differ on purpose (the design has no peer-question sentence), so the
+# sentences are compared one by one, and two phrases that Edit 2 removed must be in neither file.
+
+_DESIGN_ORCH = _REPO / "docs" / "designs" / "orchestrator-mode.md"
+_WC16_HEAD = "### WC-16. Coordinator loop"
+_WC16_SENTENCES = (
+    'On every coordinator wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in its run notes is due or a pass skipped by the 5-minute bound is waiting, at most once every 5 minutes, the coordinator runs "The sweep." under `### Liveness supervision` unchanged and, in the same pass, reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.',
+    "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
+    "Two jobs run outside every session and without a model: the ask safety net and the change watcher, both described under `### Liveness supervision`.",
+    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding.',
+    "Both re-create nothing by memory and depend neither on this pass, nor on a wait that expired, nor on one coordinator session staying open.",
+    "Neither job decides anything: the classes stay those of WC-10, and the coordinator decides and acts.",
+)
+_WC16_GONE = ("keeps that pass scheduled", "Phase 1 adds this duty, not a scheduler.")
+
+
+def _wc16_section(text: str) -> str:
+    assert text.count(_WC16_HEAD) == 1, "one WC-16 heading"
+    return re.split(r"\n#{2,3} ", text.split(_WC16_HEAD, 1)[1], maxsplit=1)[0]
+
+
+def _check_wc16_parity(contract: str, design: str) -> None:
+    for name, text in (("contract", contract), ("design", design)):
+        section = _wc16_section(text)
+        for sentence in _WC16_SENTENCES:
+            assert section.count(sentence) == 1, f"{name}: missing {sentence[:50]!r}"
+        for gone in _WC16_GONE:
+            assert gone not in text, f"{name}: still holds {gone!r}"
+
+
+def test_the_wc16_scheduling_sentences_are_word_for_word_in_both_files():
+    _check_wc16_parity(_contract(), _DESIGN_ORCH.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("index", range(len(_WC16_SENTENCES)))
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_sentence_is_removed_from_either_file(
+    index, which
+):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    sentence = _WC16_SENTENCES[index]
+    if which == "contract":
+        contract = contract.replace(sentence, "", 1)
+    else:
+        design = design.replace(sentence, "", 1)
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+@pytest.mark.parametrize("gone", _WC16_GONE)
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_removed_phrase_comes_back(gone, which):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    if which == "contract":
+        contract += f"\n{gone}\n"
+    else:
+        design += f"\n{gone}\n"
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+def test_no_file_names_the_set_run_command_and_the_wait_keeps_its_timeout():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "coord-watch set-run" not in text
+        assert "superclaude coord-watch" not in text
+    wait = "--types status,dispatch,worker_done,merge_ready,escalation,handoff,decision_gate,question,heartbeat --timeout-ms 300000"
+    assert wait in _contract()
+
+
+def test_the_change_watcher_is_named_in_both_files_by_its_wake_line():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "`[SWEEP-CHANGE]`" in text
+        assert "`coord_watch` module of `superclaude engine tick`" in text
+
+
+def test_the_old_exception_and_status_pins_are_gone_and_the_receiver_rule_is_pinned():
+    source = Path(__file__).read_text(encoding="utf-8")
+    old_pin = 'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"'
+    old_status = "Every coordinator start and wake runs `superclaude asks net-status`"
+    assert (
+        source.count(old_pin) == 1 and source.count(old_status) == 1
+    )  # only this test names them
+    assert old_pin not in _contract() and old_status not in _contract()
+    assert (
+        "sweep-change-receiver" in RULE_PHRASES and "net-status-reads" in RULE_PHRASES
+    )
 
 
 _S13_FORBIDDEN = (

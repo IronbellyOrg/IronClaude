@@ -30,7 +30,7 @@ import sys
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -120,8 +120,14 @@ def run_attempt(
     deadline_cap: float,
     clock: Callable[[], datetime] = utc_now,
     monotonic: Callable[[], float] = time.monotonic,
+    upstream: Mapping[str, ModuleOutput] | None = None,
+    outputs: dict[str, ModuleOutput] | None = None,
 ) -> ModuleState:
     """One attempt of one module; returns the final record it wrote.
+
+    ``upstream`` is handed to the module as ``ctx.upstream``. When ``outputs`` is given and the attempt
+    ends ``success`` or ``degraded``, the module's ``ModuleOutput`` is stored in it under the module's
+    name, in worker memory only: a payload is never written to ``state.json``.
 
     ``running`` is written before module work. ``ok`` false, an exception, or an exception past the
     module's deadline gives ``failed``; ``ok`` true with a ``reason`` gives ``degraded`` (the reason
@@ -143,7 +149,12 @@ def run_attempt(
     write_module_state(path, running)
     deadline = min(monotonic() + spec.timeout_s, deadline_cap)
     ctx = ModuleContext(
-        now=started, deadline=deadline, root=root, state_dir=path.parent, params={}
+        now=started,
+        deadline=deadline,
+        root=root,
+        state_dir=path.parent,
+        params={},
+        upstream=dict(upstream or {}),
     )
     status: str
     reason: str | None
@@ -154,8 +165,12 @@ def run_attempt(
             status, reason = "failed", _token(out.reason, "not_ok")
         elif out.reason is not None:
             status, reason = "degraded", _token(out.reason, "degraded")
+            if outputs is not None:
+                outputs[spec.name] = out
         else:
             status, reason = "success", None
+            if outputs is not None:
+                outputs[spec.name] = out
     except Exception:
         status = "failed"
         reason = "deadline_exceeded" if monotonic() > deadline else "exception"
@@ -202,9 +217,14 @@ def main(argv: list[str] | None = None) -> int:
     }
     root = Path(args.root)
     key = root_key(root)
+    outputs: dict[
+        str, ModuleOutput
+    ] = {}  # worker memory only, never written to state.json
     for item in args.due:
         name, _, flag = item.partition(":")
         spec = specs[name]
+        if any(need not in outputs for need in spec.needs):
+            continue  # a need did not end success or degraded: this module's record stays as it was
         run_attempt(
             spec,
             load_object(spec.module),
@@ -213,6 +233,8 @@ def main(argv: list[str] | None = None) -> int:
             state_home=args.state_home,
             retry=flag == "1",
             deadline_cap=cap,
+            upstream={need: outputs[need] for need in spec.needs},
+            outputs=outputs,
         )
     return 0
 
@@ -312,20 +334,51 @@ def plan_tick(
     Call it only while the tick lock is held: it writes the ``interrupted`` rewrite. Returns
     ``(spec, retry)`` for each due module; ``retry`` is True when the ``retry`` clause alone made it
     due. An unreadable state counts as absent (due) and never stops another module.
+
+    A module with ``needs`` is due exactly when every one of its needs is due in this tick (its own
+    cadence and retry rules are not used) and is never a retry. ``only`` keeps that module and the
+    modules it needs, directly or through other needs; a need's own ``only`` run excludes its
+    dependents, so ``--module <need>`` runs the need alone.
     """
+    wanted = _with_needs(specs, only)
     due: list[tuple[ModuleSpec, bool]] = []
+    due_names: set[str] = set()
     for spec in specs:
-        if spec.trigger != "engine-tick" or (only is not None and spec.name != only):
+        if spec.trigger != "engine-tick" or (
+            wanted is not None and spec.name not in wanted
+        ):
             continue
         path = module_state_path(key, spec.name, state_home)
         state, _problem = read_module_state(path)
         fixed = interrupt_leftover(state, stamp)
         if fixed is not state and fixed is not None:
             write_module_state(path, fixed)
+        if spec.needs:
+            if all(need in due_names for need in spec.needs):
+                due.append((spec, False))
+                due_names.add(spec.name)
+            continue
         clause = is_due(spec, fixed, stamp)
         if clause is not None:
             due.append((spec, clause == "retry"))
+            due_names.add(spec.name)
     return due
+
+
+def _with_needs(specs: list[ModuleSpec], only: str | None) -> set[str] | None:
+    """The names ``--module only`` keeps: ``only`` and everything it needs; None when ``only`` is None."""
+    if only is None:
+        return None
+    by_name = {s.name: s for s in specs}
+    keep: set[str] = set()
+    todo = [only]
+    while todo:
+        name = todo.pop()
+        if name in keep or name not in by_name:
+            continue
+        keep.add(name)
+        todo.extend(by_name[name].needs)
+    return keep
 
 
 def _worker_env(

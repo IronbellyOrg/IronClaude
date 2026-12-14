@@ -17,8 +17,8 @@ How a module's output becomes a status (the worker applies this; section 4.1 of 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
@@ -46,6 +46,9 @@ class ModuleSpec:
     cadence_s: float
     timeout_s: float
     allowlist: Allowlist
+    # Names of earlier ``engine-tick`` modules whose output this module reads in the same tick. A
+    # module with ``needs`` is due exactly in a tick where every need ran; its own cadence is unused.
+    needs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,8 @@ class ModuleContext:
     """What a module gets for one attempt. A module never reads ``Path.cwd()``; the checkout is ``root``.
 
     A child a module starts names the checkout in its arguments (``git -C root``), never ``cwd=root``.
+    ``upstream`` holds the ``ModuleOutput`` of each module in ``ModuleSpec.needs`` that ended ``success``
+    or ``degraded`` in this tick. It lives in worker memory only and is never written to ``state.json``.
     """
 
     now: datetime
@@ -60,6 +65,7 @@ class ModuleContext:
     root: Path  # the resolved checkout
     state_dir: Path
     params: dict[str, Any]
+    upstream: Mapping[str, ModuleOutput] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
