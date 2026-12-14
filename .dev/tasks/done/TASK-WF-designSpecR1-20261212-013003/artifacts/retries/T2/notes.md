@@ -1,0 +1,3 @@
+4c8fee0a16a0c4c51ed34f5a0c33f45801f3880d
+A1 r1-1 F1.1 minor src/superclaude/pr_submit/merge_guard.py:669 ac=scope n,n,n,n the six <field>_unknown reasons are built with an f-string over _REQUIRED_FACTS; the task text asks for literal strings, behaviour and values match; the reviewer's constraint=y was not confirmed (the quoted words are task-brief wording, not a Constraints section line); to be replaced by six literal checks at the start of Task 3, which edits the same file
+A1 r1-1 F1.2 note tests/pr_submit/test_merge_guard.py:1782 ac=scope n,n,n,n the single-release-site test scans top-level functions only, enough for the module as written

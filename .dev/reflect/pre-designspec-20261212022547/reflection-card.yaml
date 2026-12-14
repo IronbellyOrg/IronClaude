@@ -1,0 +1,52 @@
+# Tier 1 reflection card (UC-1, pre-execution) -- written by the orchestrator (hypothesis_source: inline-fallback)
+mode: pre
+spec: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/TASK-WF-designSpec-20261212-022207.md
+tasklist_item_count: 7          # Task 1 to Task 7 (plan lines 28, 55, 87, 113, 135, 146, 162)
+self_reported_confidence: 0.80   # self-report; the calibrator re-grades, this value is never used
+
+coverage:
+  parsed_total: 3                # REQ-1 (source.md:14), REQ-14 (source.md:14), REQ-1078001 (source.md:164)
+  parsed_matched: 1              # REQ-1078001 -> Tasks 1, 2, 3, 4, 7 (plan lines 30, 57, 89, 115, 164)
+  coverage_pct: 0.3333           # parsed-only denominator
+  inferred_total: 28             # INF-001 .. INF-028 (artifacts/coverage-matrix.yaml)
+  coverage_pct_union: 0.8387     # 26 of 31
+  unmapped_requirements: [REQ-1, REQ-14]
+  unmapped_requirements_union: [REQ-1, REQ-14, INF-011, INF-025, INF-028]
+  coverage_degraded: parsed-sparse   # inferred_count 28 > parsed_count 3 (Step 1B.2b)
+  S_dev_density: 0.1613          # 5 of 31, union denominator
+  S_scope: 7
+  S_domains: 3                   # src (contract and skill text), docs, tests
+
+findings:
+  - id: F1
+    claim: "REQ-1 and REQ-14 are not requirements of this spec: source.md:14 names them as the upstream merged-requirements document ('REQ-1 to REQ-14'). The deterministic parser still lists them as parsed IDs, so parsed-only coverage reads 0.3333 while the real coverage of the spec's own content is the union figure 0.8387."
+    citation: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/source.md:14
+    tag: grounded
+  - id: F2
+    claim: "INF-011 (source.md:97, plugin mirrors are byte copies made with cp and checked with cmp) and INF-025 (source.md:154, make sync-dev then make verify-sync and cmp of the plugin copies) miss the 0.6 containment rule against a single task, but the content is delivered: the cp and cmp steps are inside Tasks 3, 4 and 5 (plan lines 105, 110, 127, 132, 137, 141) and make sync-dev and make verify-sync are in Task 7's last criterion (plan line 182)."
+    citation: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/TASK-WF-designSpec-20261212-022207.md:182
+    tag: grounded
+  - id: F3
+    claim: "INF-028 (source.md:160, the owner records the exact new sentences in the pull request and the PR states that governed issue-pipeline agents are out of the relay route and that no live run was observed) has no task. It is a pull-request step, not an edit, so no task in this plan can own it; the plan names the scope limit only in its Constraints (plan line 24)."
+    citation: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/source.md:160
+    tag: grounded
+  - id: F4
+    claim: "Task 2's fourth edit leaves the placement of the settlement paragraph open ('If that paragraph reads badly ... place it at the end of item 4'), so two executors can place it differently; the words are fixed, the position is not."
+    citation: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/TASK-WF-designSpec-20261212-022207.md:77
+    tag: inferred
+  - id: F5
+    claim: "The pin test's SCOPE constant is the text of WC-3 line 60 ('A confirmation of a Ruling ... naming the exact scope'), not the Scope bullet at line 61, so appending the Relay limit to line 61 cannot break it; line 61 already contains 'never-counts', so the relay-line negator test still passes after the append."
+    citation: tests/skills/test_confirmation_channels.py:33
+    tag: grounded
+
+risks:
+  - "Task 7 pins strings that only exist if Tasks 1 to 4 reproduce the design's wording exactly; a paraphrase in any of them fails a pin."
+  - "Blast radius: WORKER-CONTRACT.md is read by tests/skills/test_confirmation_channels.py and tests/skills/test_worker_contract.py (pins at 549 to 552); the plan names both."
+  - "The relay limit is a text rule; no mechanism authenticates the sender (stated in the plan's Task 1 text and in the design)."
+
+recommendations:
+  - "Run Task 7's pytest command after every one of Tasks 1 to 4 rather than only at the end, to catch a wording drift early (file: tests/skills/test_confirmation_channels.py; verifier: uv run pytest tests/skills/test_confirmation_channels.py -q)."
+  - "Fix the position of Task 2's settlement paragraph (file: src/superclaude/core/WORKER-CONTRACT.md; verifier: the paragraph follows the line of condition (7))."
+
+deviations: []   # UC-1: no diff, no deviation classes

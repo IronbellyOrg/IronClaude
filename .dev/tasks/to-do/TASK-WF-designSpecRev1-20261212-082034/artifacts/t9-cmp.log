@@ -1,0 +1,7 @@
+Task 9: the workflow gate entry of the decision section is NO ADOPTION (.dev/issues/1272/eval-report.md line 71), so the three template copies are not edited and the report says so (same line).
+owner scope go: NOT RECORDED (plan Constraints line 20); no edit is needed, so the go is not needed in this branch.
+cmp: src skill ref and src templates copy are byte-identical (exit 0)
+cmp: src skill ref and plugin mirror are byte-identical (exit 0)
+git diff --stat of the three copies: []
+git status --porcelain of the three copies: []
+words in the comment: executor-owned=1 ./artifacts/=1 repo-relative=1

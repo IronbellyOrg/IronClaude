@@ -1,0 +1,2 @@
+2d8416ade98b19518134959a81e8806f1fa50094
+Q6 extras: lint skip and typecheck skip (the touched set holds only logs); the five-file pytest run required by AC6 is ./artifacts/t5-tests.log (273 passed, exit 0).

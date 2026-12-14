@@ -1,0 +1,50 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261211-173805
++slug: TASK-WF-designSpec-20261211-182129
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -16,12 +16,12 @@
+ 
+ ## Constraints
+ 
+-- Scope: Component B of the source design (its Stage 3, the build), its documentation changes (section 3.7) and the written procedure for the post-build smoke. Component A (the live-test harness) and Stage 2 (the owner's ruling `build`) are already delivered: the harness and evidence are in `.dev/issues/1062/live-test/`, and the three PASS rows and the `Ruling:` line are in `docs/designs/issue-watcher-live-test.md`. No task edits those files except the additive lines of Task 10.
++- Scope: Component B of the source design (its Stage 3, the build), its documentation changes (section 3.7) and the written procedure for the post-build smoke. Component A (the live-test harness) and Stage 2 (the owner's ruling `build`) are already delivered: the harness and evidence are in `.dev/issues/1062/live-test/`, and the three PASS rows and the `Ruling:` line are in `docs/designs/issue-watcher-live-test.md`. No task edits those files except the additive lines of Task 10 and the record entry and heading rename of Task 11.
+ - `AUTO_RETRY_ALLOWED` in `src/superclaude/cli/issue_watch/launch.py` stays False and `tests/issue_watch/test_auto_retry_gate.py` stays unedited and green.
+ - No config key, environment switch or toggle is added. `src/superclaude/cli/issue_watch/defaults.py` is not changed, `SCHEMA_VERSION` in `record.py` stays 3, and no reason is added to the closed audit reason table (`launch_unknown` already covers every `unknown` branch).
+ - Module boundaries stay as `tests/issue_watch/test_module_boundaries.py` has them: `launch.py` imports only `runner` and `_ORCA_CLIS` from `superclaude.cli.install_user_setup` besides the standard library, and `record.py` imports from `predicates` only.
+ - Python work uses `uv run` only (`uv run pytest tests/issue_watch -q`) and `make lint`. Each task writes its failing test first and ends with the suite green, except that Task 7 states when the suite turns green.
+-- A client-made operation id is observed behaviour with source support, not a promised Orca contract. No task starts a real Orca session or touches the production cron; the post-build smoke run itself is not part of this plan, because it needs a disposable issue and a run approval given in chat (FR-1 of the source requirements). Task 10 writes its procedure only.
++- A client-made operation id is observed behaviour with source support, not a promised Orca contract. The plan holds the post-build smoke as the last task (Task 11), which starts only after a run approval given in chat; no other task starts a real Orca session or touches the production cron. Task 10 writes its procedure only.
+ - Revert units: Tasks 1 and 2 revert alone. Tasks 3 and 4 revert together. Tasks 5 to 9 are one revert unit, because reverting only the launcher would leave saved ids that were never sent and `status` would print a replay for them.
+ 
+ ## Phase 1: Shared id pattern and the store
+@@ -137,9 +137,19 @@
+ 
+ Covers: REQ-1062001
+ 
+-In `docs/designs/issue-watcher.md` update the passages that state a 12-element launch argv: the sentence at line 636 ("Launch argv (FR-013), exactly 12 elements"), the T10 row at line 684 and the AC-8 row at line 920. They now say: 12 elements, or 14 with exactly `--retry-launch <id>` before `--json` when the cycle sends its own id; the id is watcher-made (13 digits of UTC milliseconds, a dash, 32 hex digits), saved with the `pending` entry before the call and kept when the launch ends `unknown`; cite the Orca source for the client-side id (`cli/agent-launch-request.js` lines 52-62 and 79-103) and state the caller-identity limit (a replay from another caller identity may be admitted as a new session: UNVERIFIED). In `docs/designs/issue-watcher-live-test.md`, in the section "Watcher-made id live test (issue 1062)", append a "Built" line, the rule that row `L1062-P1` is repeated after each Orca upgrade, the rule that evidence for a different Orca version is version-bound, and a subsection "Post-build smoke (not yet run)" with the procedure: a PATH-first wrapper that passes the `skills list --json` probe through to the real Orca, an isolated `state_dir` (a config key), the production cron paused, one cycle on a disposable issue approved in chat, and the record showing the `pending` entry holding the id at call time. Do not edit any existing U row, the three `L1062` rows or the `Ruling:` line.
++In `docs/designs/issue-watcher.md` update the passages that state a 12-element launch argv: the sentence at line 636 ("Launch argv (FR-013), exactly 12 elements"), the T10 row at line 684 and the AC-8 row at line 920. They now say: 12 elements, or 14 with exactly `--retry-launch <id>` before `--json` when the cycle sends its own id; the id is watcher-made (13 digits of UTC milliseconds, a dash, 32 hex digits), saved with the `pending` entry before the call and kept when the launch ends `unknown`; cite the Orca source for the client-side id (`cli/agent-launch-request.js` lines 52-62 and 79-103) and state the caller-identity limit (a replay from another caller identity may be admitted as a new session: UNVERIFIED). In `docs/designs/issue-watcher-live-test.md`, in the section "Watcher-made id live test (issue 1062)", append a "Built" line, the rule that row `L1062-P1` is repeated after each Orca upgrade, the rule that evidence for a different Orca version is version-bound, and a subsection "Post-build smoke (not yet run)" with the procedure: a PATH-first wrapper that passes the `skills list --json` probe through to the real Orca, an isolated `state_dir` (a config key), the production cron paused, one cycle on a disposable issue approved in chat, and the record showing the `pending` entry holding the id at call time, captured by the PATH-first wrapper, which copies the isolated `state_dir`'s dispatch file at the moment Orca is called (the copy is the evidence). Do not edit any existing U row, the three `L1062` rows or the `Ruling:` line. Do not stash, check out or revert either docs file, because the working tree holds the only copy of the Stage 1 and Stage 2 rows.
+ 
+ Acceptance criteria:
+-- The recorded live test of the watcher-made id stays in `docs/designs/issue-watcher-live-test.md` with its three PASS rows, its observed counts of sessions and submitted prompts and the single `Ruling:` line of the owner's decision in chat to build, and a search of the file for the decision line finds exactly one; the record still states that if the answers had been unfavourable W11 would keep timeouts manual.
+-- `docs/designs/issue-watcher.md` no longer says the launch argv is exactly 12 elements without the 14-element case, and a search of both files finds the words "Built", "Post-build smoke (not yet run)" and "repeat" with the Orca upgrade rule.
+-- `uv run pytest tests/issue_watch/test_auto_retry_gate.py -q` passes with no edit to that test, no line starting with `U1`, `U2` or `U9` was added, `make verify-sync` still passes, and `git diff --stat` shows only the two docs files changed by this task.
++- The recorded live test of the watcher-made id stays in `docs/designs/issue-watcher-live-test.md` with its three PASS rows, its observed counts of sessions and submitted prompts and the single `Ruling:` line of the owner's decision in chat to build, and a search of the file for the decision line finds exactly one.
++- `docs/designs/issue-watcher.md` no longer says the launch argv is exactly 12 elements without the 14-element case, and a search of both files finds the words "Built" and "repeat" with the Orca upgrade rule, and finds the heading "Post-build smoke (not yet run)" until Task 11 records the run and "Post-build smoke (run <date>)" after it.
++- `uv run pytest tests/issue_watch/test_auto_retry_gate.py -q` passes with no edit to that test, no line starting with `U1`, `U2` or `U9` was added, `make verify-sync` still passes, and at the start of Task 10 the two docs files were copied into ./artifacts/task10-before/ (the live-test record already holds about 61 uncommitted lines that this task did not write, so a path-limited diff would still show them), and comparing each file with its baseline copy shows only added lines and no removed or changed line.
++
++## Task 11: Record the post-build smoke on a disposable issue
++
++Depends on: Task 10
++
++Only when the owner has given the run approval in chat (record who and when in the live-test record), run the Task 10 procedure once on the disposable issue with the production cron paused, count sessions and submitted prompts by the method already in the record, add the record entry showing the `pending` entry holding the id at call time, and rename the subsection "Post-build smoke (not yet run)" to "Post-build smoke (run <date>)". If that approval has not been given, start nothing live: record the task as blocked with the reason "awaiting run approval in chat", and the run is reported `partial`, never `succeeded`.
++
++Acceptance criteria:
++- Approved: the record entry showing the `pending` entry holding the id at call time exists, and the heading "Post-build smoke (run <date>)" exists in `docs/designs/issue-watcher-live-test.md`.
++- Not approved: no real Orca session was started, and the blocked reason "awaiting run approval in chat" is recorded.

@@ -26,6 +26,9 @@ from typing import BinaryIO
 
 import yaml
 
+# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import parse_time
+
 from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
@@ -148,10 +151,6 @@ _PLACEHOLDERS = {
 }
 _MIB = 1024 * 1024
 _NO_BINDING = "No Run is bound to this terminal."  # captured no-binding sentence
-# The two accepted time forms (DESIGN 7.2): SQLite, or ISO 8601 with seconds.
-_TIME_RE = re.compile(
-    r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|z|[+-]\d{2}:\d{2})?"
-)
 
 
 class GitCallFailed(Exception):
@@ -482,7 +481,17 @@ def _call(budget: Budget, *args: str) -> OrcaResult:
 
 def bind_run(budget: Budget) -> str:
     """``run-current``: the bound Run id, else ``BindingError`` (commands maps it to exit 2)."""
-    result = _call(budget, "orchestration", "run-current")
+    try:
+        result = _call(budget, "orchestration", "run-current")
+    except ValueError:
+        # The allowlist refused the argv before any process started (issue 1324 item b). The ask
+        # path catches only BindingError, so a ValueError here would end `asks relay --check` with
+        # exit 1; say "Orca unavailable" (never "no Run bound") so `_resolve_run` stops and the
+        # check fails open.
+        raise BindingError(
+            "Orca unavailable (orca arguments are not allowed); "
+            "no Run binding could be established: pass --run <id>"
+        ) from None
     if result.kind == "ok" and isinstance(result.data, str):
         return result.data
     if result.kind == "no_binding":
@@ -494,33 +503,6 @@ def bind_run(budget: Budget) -> str:
 
 
 # --- Parsing helpers --------------------------------------------------------------------
-
-
-def parse_time(value: object) -> datetime | None:
-    """Aware UTC ``datetime`` from the two accepted forms (DESIGN 7.2); never raises.
-
-    Accepted: SQLite ``YYYY-MM-DD HH:MM:SS`` (no zone, read as UTC) and ISO 8601 with
-    ``Z`` or an offset. Anything else, including a non-string, is None.
-    """
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if _TIME_RE.fullmatch(text) is None:  # date-only, no seconds or basic format
-        return None
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        if "T" in text:  # a naive ISO form is neither accepted form
-            return None
-        return parsed.replace(tzinfo=timezone.utc)
-    try:
-        return parsed.astimezone(timezone.utc)
-    except (OverflowError, ValueError):
-        return None
 
 
 def _get(obj: object, *path: str) -> object | None:

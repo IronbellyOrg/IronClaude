@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from superclaude.cli.issue_watch import record
+from superclaude.cli.issue_watch import predicates, record
 from superclaude.cli.issue_watch.audit import REASONS
 from superclaude.cli.issue_watch.predicates import ApprovalResult
 from superclaude.cli.issue_watch.record import (
@@ -36,7 +36,7 @@ from superclaude.cli.issue_watch.record import (
 )
 from superclaude.cli.swarm import atomic
 
-from .conftest import FIXED_NOW
+from .conftest import FIXED_NOW, orca_id_at
 
 T0 = "2026-11-07T12:00:00Z"
 OLD_NS = 1_700_000_000_000_000_000  # an mtime far from "now", in nanoseconds
@@ -2280,6 +2280,55 @@ def test_mark_unknown_keeps_none_or_a_safe_operation_id__fr015(good):
     assert ent(after).operation_id == good
 
 
+SAVED_ID = orca_id_at(NOW_B - timedelta(minutes=10), 1)
+OTHER_ID = orca_id_at(NOW_B - timedelta(minutes=10), 2)
+
+
+@pytest.mark.parametrize(
+    "saved, supplied, expected",
+    [
+        (SAVED_ID, None, SAVED_ID),
+        (SAVED_ID, OTHER_ID, SAVED_ID),
+        (None, SAVED_ID, SAVED_ID),
+        (None, None, None),
+    ],
+    ids=["saved-none", "saved-other", "unsaved-valid", "unsaved-none"],
+)
+def test_mark_unknown_keeps_a_saved_operation_id_and_stores_a_supplied_one_otherwise(
+    tmp_state, saved, supplied, expected
+):
+    before = doc_of(entry_raw(7, operation_id=saved))
+    after = record.mark_unknown(before, 7, supplied, NOW_B)
+    assert ent(after) == pending(
+        state="unknown",
+        operation_id=expected,
+        updated_at=NOW_B,
+        last_reason="launch_unknown",
+    )
+    tmp_state.save(after)
+    assert tmp_state.load().entries[7] == after.entries[7]
+
+
+@pytest.mark.parametrize("saved", [None, SAVED_ID])
+def test_mark_unknown_refuses_a_malformed_id_even_when_one_is_saved(saved):
+    doc = doc_of(entry_raw(7, operation_id=saved))
+    refused(lambda: record.mark_unknown(doc, 7, "op\n1", NOW_B), doc)
+
+
+def test_mark_spawn_error_clears_a_saved_operation_id(tmp_state):
+    before = doc_of(entry_raw(7, operation_id=SAVED_ID))
+    after = record.mark_spawn_error(before, 7, NOW_B)
+    assert ent(after) == pending(
+        state="abandoned",
+        operation_id=None,
+        updated_at=NOW_B,
+        last_reason="spawn_error",
+    )
+    assert before.entries[7].operation_id == SAVED_ID
+    tmp_state.save(after)
+    assert tmp_state.load().entries[7] == after.entries[7]
+
+
 @pytest.mark.parametrize("state, trigger", pairs(True, skip=("backoff",)))
 def test_every_transition_output_is_a_document_load_accepts__fr019(state, trigger):
     """A saved document must always load again, so each result must validate."""
@@ -2653,8 +2702,8 @@ def test_a_version_1_dry_run_file_still_loads_and_save_keeps_version_1(tmp_path)
 # documents with ``_with_entry`` and read ``doc.entries`` directly instead of
 # going through ``doc_of`` / ``ent`` (which check ``last_reason``).
 
-ORCA_ID = "1764662400000-" + "ab12" * 8
 RETRY_NOW = FIXED_NOW + timedelta(hours=2)
+ORCA_ID = orca_id_at(RETRY_NOW - timedelta(hours=1))
 
 
 def retry_entry(**over: object) -> Entry:
@@ -2728,6 +2777,149 @@ def test_retry_due_takes_a_max_age_and_is_pure__w11():
         "retry_too_old"
     )
     assert entry == before
+
+
+def test_record_orca_id_is_the_shared_predicates_pattern():
+    assert record._ORCA_ID is predicates.ORCA_ID_PATTERN
+
+
+@pytest.mark.parametrize(
+    "when",
+    [
+        RETRY_NOW,
+        RETRY_NOW - timedelta(hours=1),
+        datetime(2026, 12, 11, 13, 30, 0, 123456, tzinfo=timezone.utc),
+        datetime(2026, 12, 11, 15, 30, 0, 987999, tzinfo=timezone(timedelta(hours=2))),
+    ],
+)
+@pytest.mark.parametrize("n", [0, 1, 9, 123456])
+def test_orca_id_at_builds_an_id_that_reads_back_to_its_time(when, n):
+    op_id = orca_id_at(when, n)
+    assert predicates.ORCA_ID_PATTERN.fullmatch(op_id)
+    assert op_id.split("-")[1] == f"{n:032x}"
+    whole_ms = when.astimezone(timezone.utc).replace(
+        microsecond=when.microsecond // 1000 * 1000
+    )
+    assert predicates.orca_id_time(orca_id_at(when, 0)) == whole_ms
+    assert predicates.orca_id_time(op_id) == whole_ms + timedelta(milliseconds=n)
+
+
+def test_orca_id_at_default_n_is_nine():
+    when = RETRY_NOW - timedelta(minutes=10)
+    assert orca_id_at(when) == orca_id_at(when, 9)
+    assert orca_id_at(when).endswith("-" + f"{9:032x}")
+
+
+# ------------------------------- Task 4: PendingContext id and the id-time age
+
+_MS = timedelta(milliseconds=1)
+_DAY = timedelta(hours=24)
+_AHEAD = timedelta(minutes=5)
+
+
+def test_pending_context_operation_id_defaults_to_none():
+    assert CTX.operation_id is None
+    assert dataclasses.fields(PendingContext)[-1].name == "operation_id"
+
+
+def test_mark_pending_writes_a_good_operation_id():
+    ctx = dataclasses.replace(CTX, operation_id=ORCA_ID)
+    after = record.mark_pending(doc_of(), 7, ctx, NOW_B)
+    assert after.entries[7].operation_id == ORCA_ID
+    assert after.entries[7].state == "pending"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["op-1", "1764662400000-" + "AB12" * 8, ORCA_ID + "\n", "", 5, b"x"],
+)
+def test_mark_pending_refuses_a_malformed_operation_id(bad):
+    doc = doc_of()
+    ctx = dataclasses.replace(CTX, operation_id=bad)
+    refused(lambda: record.mark_pending(doc, 7, ctx, NOW_B), doc)
+    assert doc.entries == {}
+
+
+def test_mark_pending_with_no_id_leaves_operation_id_none():
+    assert record.mark_pending(doc_of(), 7, CTX, NOW_B).entries[7].operation_id is None
+
+
+def test_mark_pending_overwrites_a_stale_id_on_a_failed_entry_with_the_context_id():
+    # Defensive: normal code never leaves an id on a failed entry.
+    stale = dataclasses.replace(doc_in("failed").entries[7], operation_id=SAVED_ID)
+    doc = record._with_entry(doc_of(), stale)
+    ctx = dataclasses.replace(CTX, operation_id=OTHER_ID)
+    assert record.mark_pending(doc, 7, ctx, NOW_B).entries[7].operation_id == OTHER_ID
+    assert record.mark_pending(doc, 7, CTX, NOW_B).entries[7].operation_id is None
+
+
+@pytest.mark.parametrize(
+    "expected, over",
+    [
+        (None, {"pending_at": RETRY_NOW - _DAY + _MS}),
+        ("retry_too_old", {"pending_at": RETRY_NOW - _DAY}),
+        # The id time is older than 24 h although pending_at looks fresh.
+        (
+            "retry_too_old",
+            {"operation_id": orca_id_at(RETRY_NOW - _DAY, 0), "pending_at": RETRY_NOW},
+        ),
+        (
+            "retry_too_old",
+            {
+                "operation_id": orca_id_at(RETRY_NOW - _DAY - _MS, 0),
+                "pending_at": RETRY_NOW,
+            },
+        ),
+        (
+            None,
+            {
+                "operation_id": orca_id_at(RETRY_NOW - _DAY + _MS, 0),
+                "pending_at": RETRY_NOW,
+            },
+        ),
+        (None, {"operation_id": orca_id_at(RETRY_NOW + _AHEAD, 0)}),
+        (
+            "retry_id_unusable",
+            {"operation_id": orca_id_at(RETRY_NOW + _AHEAD + _MS, 0)},
+        ),
+    ],
+    ids=[
+        "pending-24h-minus-1ms",
+        "pending-exactly-24h",
+        "id-exactly-24h",
+        "id-24h-plus-1ms",
+        "id-24h-minus-1ms",
+        "id-5min-ahead",
+        "id-5min-plus-1ms-ahead",
+    ],
+)
+def test_retry_due_counts_the_age_from_the_earlier_of_pending_at_and_the_id(
+    expected, over
+):
+    assert record.retry_due(retry_entry(**over), RETRY_NOW) == expected
+
+
+def test_retry_due_unusable_future_id_ranks_before_the_prompt_check():
+    entry = retry_entry(
+        operation_id=orca_id_at(RETRY_NOW + _AHEAD + _MS, 0), launch_prompt=None
+    )
+    assert record.retry_due(entry, RETRY_NOW) == "retry_id_unusable"
+
+
+def test_a_store_with_null_ids_loads_saves_and_reloads_with_no_id_invented(tmp_state):
+    doc = doc_of(entry_raw(7), STATE_RAWS["unknown"](8), failed_entry_raw(9))
+    tmp_state.save(doc)
+    loaded = tmp_state.load()
+    assert loaded.entries == doc.entries
+    assert {e.operation_id for e in loaded.entries.values()} == {None}
+
+
+def test_a_pending_entry_holding_an_id_survives_save_and_reload(tmp_state):
+    doc = doc_of(entry_raw(7, operation_id=ORCA_ID))
+    tmp_state.save(doc)
+    entry = tmp_state.load().entries[7]
+    assert entry == doc.entries[7]
+    assert (entry.state, entry.operation_id) == ("pending", ORCA_ID)
 
 
 @pytest.mark.parametrize("reason", ["retry_started", "retry_not_attempted"])

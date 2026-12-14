@@ -263,6 +263,30 @@ def test_rereview_count_folds_by_distinct_cycle_across_reviewers(tmp_path):
     assert rl.rebuild_state()["rereview_request_count"] == 1
 
 
+def test_rereview_count_skips_the_reserved_run_cycle(tmp_path):
+    """The whole-run guard's triggers (cycle id ``run``) are not push cycles."""
+    rl = RunLog(102, tmp_path)
+    for reviewer in ("augment", "codex"):
+        rl.append(
+            {
+                "event_type": EventType.REREVIEW_REQUESTED.value,
+                "cycle_id": "run",
+                "reviewer": reviewer,
+            }
+        )
+    assert rl.rebuild_state()["rereview_request_count"] == 0
+    for reviewer in ("augment", "codex"):
+        rl.append(
+            {
+                "event_type": EventType.REREVIEW_REQUESTED.value,
+                "cycle_id": "fix-1",
+                "reviewer": reviewer,
+            }
+        )
+    rl.append({"event_type": EventType.REREVIEW_REQUESTED.value})
+    assert rl.rebuild_state()["rereview_request_count"] == 2
+
+
 def test_absent_reviewers_fold_is_a_set_and_seeded_empty(tmp_path):
     """reviewer_absent folds into a sorted set; a log without it rebuilds to []."""
     rl = RunLog(101, tmp_path)

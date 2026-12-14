@@ -21,6 +21,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-pr-submit-protocol"
 REF = SKILL_DIR / "refs" / "merge-guard.md"
 ALLOWED_PROGRAMS = frozenset({"git", "gh", "uv", "make", "jq"})
+# The removed per-cycle release; spelled in two parts so that a search for the word
+# finds only live uses.
+OLD_RELEASE = "release" + "_decision"
 
 
 def _text() -> str:
@@ -50,11 +53,33 @@ def test_the_ref_exists_and_the_script_it_names_is_a_file():
     assert (SKILL_DIR / "scripts" / "set-draft-state.sh").is_file()
 
 
+def _subsection(heading: str) -> str:
+    """The ``### <heading>`` part of the Checkpoint section, whitespace collapsed."""
+    text = _text()
+    match = re.search(rf"^### {re.escape(heading)}.*$", text, re.M)
+    assert match, f"no subsection starting {heading!r}"
+    end = re.search(r"^##+ ", text[match.end() :], re.M)
+    body = (
+        text[match.start() : match.end() + end.start()]
+        if end
+        else text[match.start() :]
+    )
+    return " ".join(body.split())
+
+
 @pytest.mark.parametrize(
-    "heading", ["Engage", "Pre-push", "Release", "Exit report", "Resume"]
+    "heading",
+    ["Engage", "Pre-push", "Checkpoint", "Exit report", "Resume", "Probe table"],
 )
 def test_the_ref_has_a_section_for_each_step(heading):
     assert _section(heading).strip()
+
+
+@pytest.mark.parametrize(
+    "heading", ["Checkpoint", "Final release", "Post-ready window"]
+)
+def test_the_checkpoint_section_has_a_part_for_each_moment(heading):
+    assert _subsection(heading).strip()
 
 
 def test_the_title_names_the_merge_guard():
@@ -118,11 +143,15 @@ def test_the_cycle_id_is_minted_only_in_the_engage_section():
 # --- the phrases the protocol must state ----------------------------------------
 
 
-def test_engage_names_the_trigger_and_once_per_cycle():
+def test_engage_names_the_ownership_record_at_create_or_attach():
     engage = _section("Engage")
-    assert "Medium-or-higher routed-finding trigger" in engage
-    assert "once per cycle" in engage
-    assert "verified" in engage
+    assert "The guard engages once per run, at the start" in engage
+    assert "(`--draft` at create)" in engage
+    assert "attaches to an existing PR with `--pr <N>`" in engage
+    assert "`purpose` `created_draft`" in engage and "`purpose` `attach`" in engage
+    assert "`original_is_draft` false" in engage
+    assert "Medium-or-higher routed-finding trigger" not in engage
+    assert "a guard held under `run` never rebinds" in engage
 
 
 def test_engage_failure_halts_before_any_edit_with_the_pinned_reason():
@@ -148,15 +177,65 @@ def test_pre_push_halts_on_a_pr_that_is_not_open():
     assert "`disabled`" in pre_push
 
 
-def test_release_runs_after_publication_and_before_reply_resolve_and_retrigger():
-    release = _section("Release")
-    assert "after `push_completed`" in release
-    assert "before any reply, resolve or re-trigger" in release or (
-        "before reply, resolve and the S5a re-trigger" in release
+def test_the_final_release_is_the_only_release_and_runs_after_wave_8b_and_the_ci_wait():
+    text = _text()
+    final = _subsection("Final release")
+    assert "the only place where the skill makes a ready call" in final
+    assert "CI is clean" in final and "`mergeable` re-read" in final
+    assert final.index("Disposition replies (Wave 8b)") < final.index("**Decide**")
+    assert final.index("**Evidence.**") < final.index("**Decide**")
+    assert "Retry once" in final and "`changed: false`" in final
+    assert "`head_matches`" in final
+    assert "The skill never merges and never enables auto-merge." in " ".join(
+        text.split()
     )
-    assert "`no_edits`" in release and "`pushed`" in release
-    assert "Retry once" in release
-    assert "`changed: false`" in release
+    # No other part of the ref runs a ready call: the script line of section 1 and
+    # the Final release part are the only places that spell `--to ready`.
+    raw = text[text.index("### Final release") : text.index("### Post-ready window")]
+    outside = text.replace(raw, "")
+    assert outside.count("--to ready") == 1, "only the section 1 command block"
+    assert OLD_RELEASE not in text.replace("final_" + OLD_RELEASE, "")
+    resume = _section("Resume")
+    assert "the ready call is reached only through the Final release section" in resume
+
+
+def test_the_checkpoint_never_releases_and_the_window_is_not_a_state():
+    checkpoint = _subsection("Checkpoint")
+    assert "A checkpoint never marks the PR ready" in checkpoint
+    for site in ("end of Wave 3", "pre-push head guard", "`push_completed`", "CI wait"):
+        assert site in checkpoint, site
+    window = _subsection("Post-ready window")
+    assert "no state-machine edge, no new state" in window
+    assert "S2_CLASSIFY" in window
+    assert "(5, 10, 20 seconds)" in window
+    assert "ready, not clean, not re-drafted: timeline_unreadable" in window
+
+
+def test_the_window_needs_a_clean_ci_and_counts_a_failing_check_as_a_finding():
+    window = _subsection("Post-ready window")
+    assert "CI not `polling`" not in window
+    step3 = window[window.index("3. CI:") : window.index("4. New findings")]
+    assert "`findings` (a failing check) counts as one finding for step 5" in step3
+    assert "the verified-Medium filter of step 4 does not apply" in step3
+    assert "Only `clean`" in step3
+    assert "CI classified `clean` (or proven vacuous) on the final head" in window
+
+
+def test_a_pending_redraft_on_a_live_draft_is_engaged_and_the_ref_says_so():
+    window = _subsection("Post-ready window")
+    assert "A live draft whose re-draft is still pending" in window
+    assert "the idempotent `--to draft` answers `changed: false`" in window
+    assert "`already_draft` (a live draft with no pending re-draft)" in window
+    assert "two failed draft calls and the live PR is still ready" in window
+    resume = _section("Resume")
+    assert "the answer is still `ENGAGE`" in resume
+
+
+def test_the_security_review_row_names_its_four_values_and_holds_any_other():
+    final = _subsection("Final release")
+    for value in ("answered", "pending", "unobservable", "absent"):
+        assert f"`{value}`" in final, value
+    assert "any other value is unknown and holds `security_review_unknown`" in final
 
 
 def test_resume_runs_below_ordinal_3_and_with_the_flag_off_and_uses_published():
@@ -184,15 +263,21 @@ def test_every_core_function_the_ref_names_exists_in_the_module():
     text = _text()
     names = set(
         re.findall(
-            r"\b(engage_decision|release_decision|resume_decision|classify_toggles|"
-            r"guard_status|fix_cycle_id|next_cycle_number|pending_requests|"
-            r"held_cycle_published|fold_draft_guard)\b",
+            r"\b(engage_decision|checkpoint_decision|final_release_decision|"
+            r"post_ready_outcome|post_ready_decision|resume_decision|"
+            r"classify_toggles|guard_status|fix_cycle_id|next_cycle_number|"
+            r"pending_requests|held_cycle_published|fold_draft_guard|"
+            + OLD_RELEASE
+            + r")\b",
             text,
         )
     )
     assert names >= {
         "engage_decision",
-        "release_decision",
+        "checkpoint_decision",
+        "final_release_decision",
+        "post_ready_outcome",
+        "post_ready_decision",
         "resume_decision",
         "classify_toggles",
         "guard_status",
@@ -201,6 +286,8 @@ def test_every_core_function_the_ref_names_exists_in_the_module():
         "pending_requests",
         "held_cycle_published",
     }
+    # The old per-cycle release is not part of the whole-run contract.
+    assert OLD_RELEASE not in names
     for name in names:
         assert callable(getattr(mg, name)), name
 
@@ -223,16 +310,34 @@ def test_every_reason_the_ref_names_is_returned_by_the_module():
         "read_failed",
         "timeline_unreadable",
         "head_mismatch",
-        "push_not_completed",
-        "no_edits",
-        "pushed",
         "held_through_redrive",
         "ambiguous_remote_tip",
         "ownership_unproven",
         "resume_reconciled",
+        "created_draft_confirmed",
         "not_applied",
         "already_draft",
+        "already_held",
         "user_override",
+        "guard_unsettled",
+        "held_ok",
+        "finalized",
+        "not_held",
+        "auto_merge_armed",
+        "expected_head_unknown",
+        "ci_green_sha_unknown",
+        "push_unconfirmed",
+        "redraft_without_progress",
+        "review_pending",
+        "rereview_pending",
+        "threads_blocking",
+        "threads_unanswered",
+        "finalized_resume",
+        "redraft_resume",
+        "redraft_failed",
+        "not_final",
+        "not_owned",
+        "cycle_rebound",
     ):
         assert f'"{reason}"' in source, reason
         assert f"`{reason}`" in _text() or reason in _text(), reason
@@ -248,7 +353,15 @@ def test_the_ref_lists_every_guard_status_value():
 
 
 @pytest.mark.parametrize(
-    "name", ["engage_decision", "release_decision", "resume_decision"]
+    "name",
+    [
+        "engage_decision",
+        "checkpoint_decision",
+        "final_release_decision",
+        "post_ready_outcome",
+        "post_ready_decision",
+        "resume_decision",
+    ],
 )
 def test_the_calls_are_written_with_keyword_arguments_that_match_the_signature(name):
     """The decision functions take keyword arguments only, so a call written
@@ -337,11 +450,12 @@ def test_only_a_failed_or_incomplete_read_halts_at_engage():
 
 def test_a_draft_guard_unavailable_halt_reports_unavailable():
     """With no request appended (the engage read failed) the folded state is empty and
-    `guard_status` says `released`, so the ref states the halt reports `unavailable`."""
+    `guard_status` says `unavailable` too, in agreement with the halt reason the ref
+    states."""
     report = _section("Exit report")
     assert "reason `draft_guard_unavailable` reports `unavailable`" in report
     assert "whatever `guard_status` returns" in report
-    assert mg.guard_status(None, mg.GuardMode.DRAFT, 3) == "released"
+    assert mg.guard_status(None, mg.GuardMode.DRAFT, 3) == "unavailable"
 
 
 # --- the SKILL.md wiring (Wave 0 hook, flag row, output row, wave line) ----------
@@ -358,8 +472,8 @@ WAVE0_LOADING = (
     "on `--resume`, or when the run log already holds guard events "
     "(`draft_guard_requested` or `draft_guard_settled`), load `refs/merge-guard.md` "
     "(Exit report and Resume) before Wave 1 and before any edit, release or re-trigger, "
-    "and follow its Resume rows with the held cycle's `target_sha`, so a PR left held "
-    "by an earlier run is reported or released first."
+    "and follow its Resume rows, so a PR left held by an earlier run is reported, or "
+    "its post-ready window reopened, first."
 )
 WAVE0_OFF = (
     f'At L3 with `--merge-guard off`, print "{OFF_LINE}" once and make no '
@@ -388,7 +502,7 @@ def _wave0_problems(text: str) -> list[str]:
         "when the run log already holds guard events",
         "before any edit, release or re-trigger",
         "`refs/merge-guard.md`",
-        "`target_sha`",
+        "its Resume rows",
         OFF_LINE,
     ):
         if need not in bullet:
@@ -460,7 +574,10 @@ def test_the_wave0_check_fails_on_each_way_the_bullet_can_go_wrong():
             "or when the run log already holds",
             "once the PR is marked ready for review, or when the run log already holds",
         ),
-        ("At L3 with", "At L3 in draft mode with"),
+        (
+            "At L3 with `--merge-guard off`",
+            "At L3 in draft mode with `--merge-guard off`",
+        ),
     ]
     for old, new in edits:
         assert old in text, old
@@ -574,23 +691,27 @@ def _bullet_problems(text: str, wave: int, required: tuple[str, ...]) -> list[st
 
 
 WAVE3_NEEDS = (
-    "At the end of Wave 3, engage the guard only when at least one verified finding "
-    "of Medium severity or higher is routed to a fix",
-    "the Medium-or-higher routed-finding trigger",
-    "once per cycle id",
+    "nothing engages here",
+    "run the checkpoint",
+    "`checkpoint_decision`",
+    "it never marks the PR ready",
     "the single place that mints the cycle id",
     "kind `ci` for a CI-fix cycle",
+    "a guard held under `run` never rebinds",
 )
 WAVE6_NEEDS = (
     "Pre-push runs at the pre-push head guard step before `push_decision`",
     "`pr_not_open`",
-    "Release runs after `push_completed`",
-    "before any reply, resolve or S5a re-trigger",
+    "After `push_completed`",
+    "run the checkpoint, and only then reply, resolve and the S5a re-trigger",
+    "nothing in Wave 6 marks the PR ready",
     "print the clear command from the ref",
 )
 WAVE8_NEEDS = (
-    "engages the guard with kind `ci` (cycle id `ci-<n>`)",
-    "releases after `push_completed` before the CI re-poll",
+    "Run the checkpoint at the start of the CI wait",
+    "mints its id with kind `ci` (cycle id `ci-<n>`)",
+    "makes no engage",
+    "the checkpoint after its `push_completed` runs before the CI re-poll",
 )
 
 
@@ -629,26 +750,81 @@ def test_each_guard_bullet_test_fails_when_a_phrase_or_the_bullet_is_removed(
     assert _bullet_problems(text.replace(bullet, ""), wave, needs)
 
 
-def test_the_wave3_bullet_is_not_an_unconditional_engage():
-    """An unconditional "engage at the end of Wave 3" must not pass the test."""
+def test_the_wave3_and_wave8_bullets_no_longer_engage_on_a_routed_finding():
+    """The first engage is at create or attach: no routed-finding trigger remains."""
     text = _skill()
-    bullet = _guard_bullet(text, 3)
-    assert bullet
-    unconditional = bullet.replace(
-        "only when at least one verified finding of Medium severity or higher is routed to a fix",
-        "",
-    )
-    assert unconditional != bullet
-    assert _bullet_problems(text.replace(bullet, unconditional), 3, WAVE3_NEEDS)
+    for wave in (3, 8):
+        bullet = _guard_bullet(text, wave)
+        assert bullet
+        assert "routed-finding trigger" not in bullet
+        assert "engage the guard only when" not in bullet
+        assert "engages the guard" not in bullet
+    wave3 = _guard_bullet(text, 3)
+    assert wave3 and "nothing engages here" in wave3
+    assert "routed-finding trigger" not in text
+    assert "Release runs after `push_completed`" not in text
 
 
-def test_the_wave6_bullet_puts_pre_push_before_release_and_release_before_the_rest():
+def test_the_wave6_bullet_puts_pre_push_before_the_checkpoint_before_the_rest():
     bullet = _guard_bullet(_skill(), 6)
     assert bullet
-    assert bullet.index("Pre-push runs") < bullet.index("Release runs")
-    assert bullet.index("Release runs after `push_completed`") < bullet.index(
-        "before any reply, resolve or S5a re-trigger"
+    assert bullet.index("Pre-push runs") < bullet.index("run the checkpoint")
+    assert bullet.index("run the checkpoint") < bullet.index(
+        "reply, resolve and the S5a re-trigger"
     )
+
+
+def _skill_line(prefix: str) -> str:
+    lines = [line for line in _skill().splitlines() if line.startswith(prefix)]
+    assert len(lines) == 1, prefix
+    return lines[0]
+
+
+def test_the_plan_gate_bullet_states_the_attach_order_and_the_create_command_is_draft():
+    gate = _skill_line("- **Wave 0 plan gate")
+    assert "a `--pr <N>` attach runs the guard's engage before this gate" in gate
+    assert "a created PR is opened after the gate, as a draft" in gate
+    assert "merge-guard" not in gate and "merge_guard" not in gate
+    zero = _skill_line("- **Wave 0 (all ordinals):**")
+    assert 'gh pr create --repo "$REPO" --base <base> --head <head>' in zero
+    assert "(at L3 with the guard on the command also carries `--draft`" in zero
+    assert zero.count("--draft") == 1
+    engage = _skill_line("- **Wave 0 create-or-attach engage")
+    assert "(L3 with `--merge-guard draft` only)" in engage
+    assert "On `--pr <N>` this runs before the plan gate" in engage
+    text = _skill()
+    assert text.index(engage) < text.index(_skill_line("- **Wave 0 head binding"))
+
+
+def test_the_final_release_text_in_skill_md_states_once_after_the_ci_wait():
+    final = _skill_line("- **Wave 8b")
+    assert "(L3 with `--merge-guard draft` only;" in final
+    assert (
+        "the final release happens once, after the CI wait and the `mergeable` re-read"
+        in final
+    )
+    assert "every other exit leaves the PR held as a draft" in final
+    assert "`source=post_ready`" in final and "no state change" in final
+    assert "never merges and never enables auto-merge" in final
+    skill = _skill()
+    assert re.search(r"gh pr merge|--auto|--admin", skill) is None
+    trigger = _skill_line("- **Wave 1 initial triggers")
+    assert 'rereview_requested{cycle_id:"run", reviewer, timestamp}' in trigger
+    assert "`rebuild_state` count skips cycle `run`" in trigger
+    assert "the reserved cycle `run`" in skill
+
+
+def test_the_output_table_has_the_new_disclosure_rows():
+    skill = _skill()
+    for field in (
+        "merge_guard_live",
+        "final_head_reviewed",
+        "unverified_medium_plus_count",
+    ):
+        assert (
+            len([x for x in skill.splitlines() if x.startswith(f"| `{field}` |")]) == 1
+        )
+    assert "Wave 0e:" in skill and "Wave 8b:" in skill
 
 
 def test_the_wave8_text_names_the_ci_kind_and_the_ci_cycle_id():
@@ -677,6 +853,8 @@ def test_the_state_machine_overlay_says_guard_phases_are_folded_values():
     assert "are not `MonitorState` members" in prose
     assert "folded values" in prose and "`refs/merge-guard.md`" in prose
     assert "never changes the FSM state" in prose
+    assert "post-ready window" in prose and "SKILL-owned like the CI phase" in prose
+    assert "adds no state or transition" in prose
     for phase in mg.Phase:
         assert f"`{phase.name}`" in prose, phase
         assert phase.name not in MonitorState.__members__
@@ -741,8 +919,11 @@ def test_the_command_section_states_default_on_clear_command_and_unverified_gate
     assert section.startswith("## Merge guard (`--merge-guard`)")
     assert "on by default (`draft`) and acts only at `--monitor 3`" in section
     assert CLEAR_COMMAND in _command()
-    assert "Medium severity or higher" in section and "once per fix cycle" in section
-    assert "only after the cycle's fix push is confirmed" in section
+    assert "at create or attach" in section and "only at the final decision" in section
+    assert "once per fix cycle" not in section
+    assert "routed to a fix" not in section
+    assert "No fix cycle, push, reply or re-trigger makes the PR ready" in section
+    assert "ready, not clean" in section
     assert "`merge_guard: held`" in section
     assert (
         "never marks the PR ready" in section and "`draft_guard_unavailable`" in section
@@ -779,12 +960,78 @@ def test_the_user_guides_document_the_flag_the_clear_command_and_the_open_gate()
         line for line in flags.splitlines() if line.startswith("| `--merge-guard`")
     )
     assert "`draft` (default)" in row and "`off`" in row
+    assert "from create or attach until the final decision" in row
+    prose = " ".join(flags.split())
+    for limit in (
+        "no compare-and-set",
+        "a same-direction toggle by a person during an uncertain call looks like the run's own",
+        "concurrent guard writers are unsupported",
+        "`--merge-guard off` is its supported path",
+    ):
+        assert limit in prose and limit in commands, limit
+    assert (
+        "from the moment the run creates it or attaches to it until the final decision"
+        in commands
+    )
+    assert "once per fix cycle" not in commands + prose
     names = [
         line.split("|")[1].strip()
         for line in flags.splitlines()
         if line.startswith("| `--")
     ]
     assert names.index("`--merge-guard`") == names.index("`--conflict-max-tier`") + 1
+
+
+def test_the_other_refs_state_the_run_cycle_the_window_and_the_disposition_replies():
+    refs = SKILL_DIR / "refs"
+    retrigger = " ".join((refs / "review-retrigger.md").read_text("utf-8").split())
+    loop = " ".join((refs / "loop-guard.md").read_text("utf-8").split())
+    machine = " ".join((refs / "state-machine.md").read_text("utf-8").split())
+    replies = " ".join((refs / "thread-reply.md").read_text("utf-8").split())
+    assert (
+        "reserved cycle `run` and are excluded from `rereview_request_count`"
+        in retrigger
+    )
+    assert "posted while the PR is still a draft" in retrigger
+    assert (
+        "reserved cycle `run`, which is excluded from `rereview_request_count`" in loop
+    )
+    assert "an event whose `cycle_id` is the reserved cycle `run` is skipped" in loop
+    assert (
+        "post-ready window after the final ready call is SKILL-owned like the CI phase"
+        in machine
+    )
+    assert "adds no state or transition" in machine
+    for text in (
+        "not changed: Low/Nit, report-only",
+        "not established: <what was checked>",
+        'never "fixed"',
+        "except a verified Medium-or-higher finding that was not fixed",
+        "Threads written by people are never findings and never gate",
+        "cite the fix SHA",
+    ):
+        assert text in replies, text
+    for zero_token in (refs / "state-machine.md", refs / "loop-guard.md"):
+        assert re.search(r"\bgh\b|\bgit\b", zero_token.read_text("utf-8")) is None, (
+            zero_token.name
+        )
+
+
+def test_no_edited_file_keeps_the_per_cycle_trigger_wording():
+    files = [
+        SKILL_DIR / "refs" / name
+        for name in (
+            "review-retrigger.md",
+            "loop-guard.md",
+            "state-machine.md",
+            "thread-reply.md",
+            "merge-guard.md",
+        )
+    ] + [COMMAND, GUIDES / "commands.md", GUIDES / "flags.md", SKILL]
+    for path in files:
+        text = " ".join(path.read_text("utf-8").split())
+        assert "once per fix cycle" not in text, path.name
+        assert "routed-finding trigger" not in text, path.name
 
 
 def test_the_user_guides_document_the_frozen_head_flag():
@@ -834,7 +1081,8 @@ def test_resume_row_4_sends_a_ci_cycle_to_the_ci_wait_and_not_to_the_re_trigger(
         if line.startswith("| 4 |")
     )
     row = " ".join(row.split())
-    assert "branch on the held cycle's push kind" in row
+    assert "branch on the dangling push record's own kind" in row
+    assert "not on the held cycle id prefix" in row
     assert "A `fix` cycle runs the S5a logic of `refs/review-retrigger.md`" in row
     assert "A `ci` cycle posts no re-trigger, reply or resolve" in row
     assert "`wave8_ci_wait` plan of `crash_resume_plan`" in row
@@ -859,7 +1107,7 @@ def test_resume_row_4_sends_a_ci_cycle_to_the_ci_wait_and_not_to_the_re_trigger(
 def _command_section_free_resume() -> str:
     text = _text()
     start = text.index("## 7. Resume")
-    return text[start:]
+    return text[start : text.index("## 8. Probe table")]
 
 
 def test_resume_row_3_states_the_allowance_for_earlier_failed_mutations():
@@ -878,9 +1126,169 @@ def test_the_engage_table_names_the_rebind_action_and_the_fold_wording():
     assert "| `REBIND` |" in engage and "`cycle_rebound`" in engage
     assert "the held guard follows the new cycle" in engage
     assert guard_module.GuardAction.REBIND.name == "REBIND"
+    resume_lines = _command_section_free_resume().splitlines()
     row = " ".join(
-        next(line for line in _text().splitlines() if line.startswith("| 3 |")).split()
+        next(
+            line for line in resume_lines if line.startswith("| 3 | `RECONCILE` |")
+        ).split()
     )
     assert "no later settle of the same cycle and direction has resolved" in row
     assert "`changed: false` means it landed" in row
     assert "cannot be told from the request itself" in row
+
+
+# --- the whole-run sections (found by the design of issue 1047) ---------------------
+
+
+def test_the_resume_table_has_the_post_ready_rows_and_the_created_draft_reason():
+    resume = _command_section_free_resume().splitlines()
+    rows = {
+        line.split("|")[1].strip(): " ".join(line.split())
+        for line in resume
+        if line.startswith("| ")
+    }
+    assert list(rows)[1:] == ["1", "2", "3", "3a", "3b", "4", "5", "6", "7", "8", "9"]
+    assert "`POST_READY_WINDOW` | Reason `finalized_resume`" in rows["3a"]
+    assert "It makes zero ready calls" in rows["3a"]
+    assert "persisted watermark and deadline" in rows["3a"]
+    assert "`POST_READY_WINDOW` | Reason `redraft_resume`" in rows["3b"]
+    assert "zero ready calls" in rows["3b"]
+    assert "created_draft_confirmed" in rows["3"]
+    assert "re-run `final_release_decision` on fresh evidence" in rows["7"]
+    assert mg.GuardAction.POST_READY_WINDOW.name == "POST_READY_WINDOW"
+
+
+def _probe_rows() -> dict[str, list[str]]:
+    section = _text().split("## 8. Probe table")[1]
+    rows = {}
+    for line in section.splitlines():
+        if (
+            line.startswith("| ")
+            and not line.startswith("| Stream")
+            and "---" not in line
+        ):
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            rows[cells[0]] = cells[1:]
+    return rows
+
+
+def test_the_probe_table_ships_unknown_for_every_reviewer_cell_and_na_for_ci():
+    rows = _probe_rows()
+    assert list(rows) == [
+        "Augment",
+        "Codex code review",
+        "Codex security review",
+        "CI on this repository",
+    ]
+    for stream in ("Augment", "Codex code review", "Codex security review"):
+        assert rows[stream][0] == "unknown" and rows[stream][1] == "unknown", stream
+    assert rows["CI on this repository"][:2] == ["not applicable", "not applicable"]
+    assert "Vendor note (documentation, not observed here)" in _section("Probe table")
+    assert (
+        "`@codex security review` is a comment trigger"
+        in rows["Codex security review"][-1]
+    )
+
+
+def test_the_rules_for_unknown_are_stated():
+    probe = _section("Probe table")
+    assert "`ready_starts_review: unknown` is treated as `yes`" in probe
+    assert "`draft_trigger: unknown` posts the initial trigger once" in probe
+    assert "`no` posts nothing and holds with the stream named" in probe
+    assert "Auto-merge after a conversion to draft is unverified" in probe
+    assert "a draft is a workflow barrier, not a universal lock" in probe
+
+
+def test_the_limits_state_the_ci_fix_bound_result_and_name_no_artifact_path():
+    report = _section("Exit report")
+    assert "no compare-and-set" in report
+    assert "same-direction toggle" in report
+    assert "Concurrent guard writers on one PR are unsupported" in report
+    assert "`--merge-guard off` is its supported path" in report
+    sentence = next(s for s in re.split(r"(?<=\.)\s", report) if "CI-fix loop" in s)
+    assert "unverified" in sentence
+    assert "artifacts" not in report and "ci-fix-bound" not in report
+
+
+def test_the_ownership_and_ready_requests_carry_their_new_fields():
+    events = _section("The five steps")
+    for field in ("`purpose`", "`expected_head`", "`watermark`", "`deadline`"):
+        assert field in events, field
+    assert "the D-RETRY retry included" in events
+    assert "`purpose` `final`" in events
+    assert "`draft:a1`" in events and "`draft:a2`" in events
+    for field in ("`error_class`", "`detail`", "`head_matches`", "--expect-head"):
+        assert field in events or field in _text(), field
+
+
+def test_the_evidence_table_covers_every_final_evidence_field():
+    final = _subsection("Final release")
+    for field in (
+        "reviews_unanswered",
+        "rereview_pending",
+        "threads_blocking",
+        "threads_unanswered",
+        "pushes_unconfirmed",
+        "security_review",
+        "ci_green_sha",
+        "ci_vacuous",
+        "final_head_reviewed",
+        "unverified_medium_plus_count",
+    ):
+        assert f"`{field}`" in final, field
+        assert field in mg.FinalEvidence.__dataclass_fields__, field
+    assert "Disclosure only" in final
+
+
+# --- the old per-cycle contract is gone, and the skill never merges --------------
+
+SRC_ROOT = REPO_ROOT / "src" / "superclaude"
+CONTRACT_FILES = (
+    SKILL_DIR / "SKILL.md",
+    SKILL_DIR / "refs" / "merge-guard.md",
+    SKILL_DIR / "refs" / "review-retrigger.md",
+    SKILL_DIR / "refs" / "loop-guard.md",
+    SKILL_DIR / "refs" / "state-machine.md",
+    SKILL_DIR / "refs" / "thread-reply.md",
+    SRC_ROOT / "commands" / "pr-submit.md",
+    REPO_ROOT / "docs" / "user-guide" / "commands.md",
+    REPO_ROOT / "docs" / "user-guide" / "flags.md",
+)
+# Phrases of the per-fix-cycle contract. The wording of a hand-wrapped line is not part
+# of the contract, so the text is lower-cased and its whitespace collapsed first.
+STALE_PHRASES = (
+    "once per fix cycle",
+    "once per cycle id",
+    "while a fix cycle runs",
+    "medium-or-higher routed-finding trigger",
+    "finding of medium severity or higher is routed to a fix",
+    "finding of medium severity or higher to a fix",
+    "verified medium-or-higher review finding is routed",
+)
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def test_no_primitive_or_doc_keeps_the_per_cycle_guard_contract():
+    stale = []
+    sources = {str(path): path.read_text(encoding="utf-8") for path in CONTRACT_FILES}
+    sources["merge_guard.py docstring"] = mg.__doc__ or ""
+    for name, text in sources.items():
+        flat = _flat(text)
+        stale += [(name, p) for p in STALE_PHRASES if p in flat]
+    assert not stale, stale
+
+
+def test_the_skill_never_merges_or_enables_auto_merge():
+    # tests/skills/test_worker_contract.py is the backstop that pins the whole file set;
+    # this test names the three forbidden literals under the skill folder.
+    forbidden = ("gh pr merge", "--auto", "--admin")
+    hits = []
+    for path in sorted(SKILL_DIR.rglob("*")):
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        hits += [(str(path), word) for word in forbidden if word in text]
+    assert not hits, hits

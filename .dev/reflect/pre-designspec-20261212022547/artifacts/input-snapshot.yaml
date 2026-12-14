@@ -1,0 +1,39 @@
+input_tree_sha256: 9a1757c3be860ee78ffaf8e7cf6eccd243386db3c5c53fcae71206b73cea3312
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/TASK-WF-designSpec-20261212-022207.md
+    sha256: 276ceaf4be0e705d94588f20a05bc3e1218a6efb40adda3d191f0c4f1b5f68dc
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261212-022207/source.md
+    sha256: 43d4e0c506eb21e5c828a867221f428408379a7ae007f080577359c4172068db
+  - path: docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md
+    sha256: f26ee50cf4f5894d759d89a6f9c27c202da23c7ad5bf3ca8692f28a449779eb0
+  - path: plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md
+    sha256: a8cadda5e5322582f73c12da8cdefa0e60a819c58ce7b2dc9a320981beaa93a8
+  - path: plugins/superclaude/skills/sc-implement-protocol/refs/qa.md
+    sha256: 793add3a931f98959db5a3ba7355002ed7bc7d95fc3578da9c77f42267097d36
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: dfcd3ba95b397b719106faca91515629b32edc2ba84200ec8fc0b9da2cd1b0a0
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: dfcd3ba95b397b719106faca91515629b32edc2ba84200ec8fc0b9da2cd1b0a0
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: c8fbf3bb27cbcb3e22ff0d8d267c4070d352d373a899f83897af4bde7e15ccdb
+  - path: src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+    sha256: a8cadda5e5322582f73c12da8cdefa0e60a819c58ce7b2dc9a320981beaa93a8
+  - path: src/superclaude/skills/sc-implement-protocol/refs/qa.md
+    sha256: 793add3a931f98959db5a3ba7355002ed7bc7d95fc3578da9c77f42267097d36
+  - path: tests/cli/test_how_we_work_install.py
+    sha256: d6b7c746b8a7175f6f22b3d56719b75c3bd3d44bf54af6558faa4b101c28d0a4
+  - path: tests/commands/test_routing_plugin_parity.py
+    sha256: 1b7dee802ae3c0dc10fd99f6ce43c66e95016af2b051b23492e9e38d41c98192
+  - path: tests/core/test_how_we_work_routing_table.py
+    sha256: 41a2c501c2c08b7b6024cb72e41e8e12a52e46422afb852b68d09d18d5a03970
+  - path: tests/skills/test_confirmation_channels.py
+    sha256: 8d42e0cf23b0c26335f70fe7df475c5f32801b23ca3828d7161bc0d3bdc60667
+  - path: tests/skills/test_implement_commit_rules.py
+    sha256: 08be9e965d4e4b803ddb4fd916a22d6e58cb5aa24507e2e0661940f48f3b524e
+  - path: tests/skills/test_implement_severity_static.py
+    sha256: 03b97fa346e746fdffe589a31673ead418b6c4faf1efe56c17440ba97dd3d80d
+  - path: tests/skills/test_sc_recommend_routing_contract.py
+    sha256: 3d33011ce1071d7c91bfd12eeba1b602cef156546c30ed147945bc6a956a80f2
+  - path: tests/skills/test_worker_contract.py
+    sha256: 803ca4397d27f31797ef6e477db810ee5105be260095212493ec61f5a2ec1203
+file_count: 18

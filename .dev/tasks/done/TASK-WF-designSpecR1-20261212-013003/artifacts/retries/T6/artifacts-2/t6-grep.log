@@ -1,0 +1,4 @@
+327:        d = mg.release_decision(
+1368:    assert run.release("fix-1").action == A.HOLD
+1383:    run.release("fix-2", target=second_target)
+1392:    other.release("fix-1")

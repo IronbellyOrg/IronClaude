@@ -13,7 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from superclaude.cli.sweep import commands, probes
-from superclaude.cli.sweep.ledger import compute_counts
+from superclaude.cli.sweep import ledger as run_ledger
+from superclaude.cli.sweep.ledger import OrcaFailure, compute_counts
 from tests.sweep.test_cli_contract import (
     RUN,
     RUN2,
@@ -209,3 +210,42 @@ def test_fresh_ledger_header_has_no_age(env, monkeypatch, tmp_path, generated):
     text = report_text(env)
     assert f"Run ids from the Run ledger built {generated}" in text.splitlines()
     assert "ledger is" not in text
+
+
+# --- the worker-list cursor (issue 1324, item g) --------------------------------------------------
+
+REFUSED_CURSORS = ["-x", "", "a" * 2049, "ab\ncd", "café"]
+ACCEPTED_CURSORS = ["abc.DEF-123", "cur_1==", "a" * 2048]
+
+
+def _paging_runner(cursor: str):
+    """Page 1 says more follows at ``cursor``; any later page ends the list. Records each call."""
+    calls: list[list[str]] = []
+
+    def runner(args):
+        calls.append(list(args))
+        more = "--cursor" not in args
+        page = {"hasMore": True, "nextCursor": cursor} if more else {"hasMore": False}
+        return 0, json.dumps({"ok": True, "result": {"workers": [], "page": page}})
+
+    return runner, calls
+
+
+@pytest.mark.parametrize("cursor", REFUSED_CURSORS)
+def test_a_cursor_outside_the_policy_form_fails_before_the_next_call(cursor):
+    runner, calls = _paging_runner(cursor)
+    with pytest.raises(OrcaFailure, match="cursor outside"):
+        run_ledger._fetch_workers(runner, RUN)
+    assert len(calls) == 1  # the refused cursor is never sent
+
+
+@pytest.mark.parametrize("cursor", ACCEPTED_CURSORS)
+def test_a_cursor_inside_the_policy_form_is_sent_back(cursor):
+    runner, calls = _paging_runner(cursor)
+    assert run_ledger._fetch_workers(runner, RUN) == []
+    assert len(calls) == 2 and calls[1][-2:] == ["--cursor", cursor]
+
+
+def test_the_ledgers_cursor_pattern_is_the_one_the_policy_uses():
+    # ``ledger.py`` may not import it from ``probes`` (tests/run_ledger/test_imports.py)
+    assert run_ledger._CURSOR_PATTERN == probes.CURSOR_RE
