@@ -22,7 +22,7 @@ from __future__ import annotations
 import dataclasses
 import json
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,7 @@ from superclaude.cli.engine.contract import (
     ModuleSpec,
 )
 
-from . import commands, probes
+from . import commands, contract, probes
 from .models import SweepContext
 
 REASON_COVERAGE = "coverage_incomplete"
@@ -97,8 +97,13 @@ def output_step(
     checkout: Path,
     now: datetime,
     err: Callable[[str], None],
+    keep_newest: bool = False,
 ) -> tuple[str, bool]:
-    """``render``, ``_publish``, ``to_json``, the JSON pair, ``latest.json`` and the history trim."""
+    """``render``, ``_publish``, ``to_json``, the JSON pair, ``latest.json`` and the history trim.
+
+    ``keep_newest`` (the engine tick) makes the trim keep the newest report pair; ``run`` leaves it
+    off, so its trim call is unchanged.
+    """
     stage = "render"
     latest_written = True
     try:
@@ -122,14 +127,110 @@ def output_step(
                 latest_written = False
                 err(f"[sweep publish] latest file not written: {problem}")
             else:  # the history never shrinks while the current file is stale
-                for line in commands._trim_history(
-                    output_dir, now, commands.HISTORY_RETENTION_SECONDS
-                ):
+                for line in _trim(output_dir, now, keep_newest):
                     err(line)
     except (click.UsageError, probes.BindingError, commands._PublishError):
         raise
     except Exception as exc:
         raise _wrap(stage, exc) from exc
+    return payload, latest_written
+
+
+def _trim(output_dir: Path, now: datetime, keep_newest: bool) -> Any:
+    if keep_newest:
+        return commands._trim_history(
+            output_dir, now, commands.HISTORY_RETENTION_SECONDS, keep_newest=True
+        )
+    return commands._trim_history(output_dir, now, commands.HISTORY_RETENTION_SECONDS)
+
+
+# --- the quiet tick (issue 1347, FU-2) ---------------------------------------------------------------
+
+PUBLISH_STATE_NAME = (
+    "publish.json"  # in the module's state folder: what the last pair held
+)
+QUIET_MAX_AGE_S = 1800  # a quiet tick stops being quiet when the last pair is this old
+_STAMP = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).strftime(_STAMP)
+
+
+def _read_publish_state(state_dir: Path) -> dict[str, str] | None:
+    try:
+        data = json.loads((state_dir / PUBLISH_STATE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    keys = ("fingerprint", "published_at", "report_path")
+    if not isinstance(data, dict) or not all(
+        isinstance(data.get(k), str) for k in keys
+    ):
+        return None
+    return data
+
+
+def _write_publish_state(state_dir: Path, fp: str, now: datetime, report: str) -> None:
+    """Remember what the last pair held. A failure only means the next tick publishes again."""
+    from superclaude.cli.engine.state import (
+        write_atomic,
+    )  # not at module level: import boundary
+
+    try:
+        write_atomic(
+            state_dir / PUBLISH_STATE_NAME,
+            {"fingerprint": fp, "published_at": _stamp(now), "report_path": report},
+        )
+    except OSError:
+        pass
+
+
+def _quiet_report(
+    state: dict[str, str] | None, fp: str | None, now: datetime, output_dir: Path
+) -> Path | None:
+    """The newest pair's report to reuse, or None when this tick must publish a new pair.
+
+    Quiet needs: the same fingerprint as the last published pair, that pair younger than
+    ``QUIET_MAX_AGE_S`` (and not from the future), and its report still on disk in ``output_dir``.
+    """
+    if state is None or fp is None or state["fingerprint"] != fp:
+        return None
+    try:
+        published = datetime.strptime(state["published_at"], _STAMP).replace(
+            tzinfo=timezone.utc
+        )
+    except ValueError:
+        return None
+    age = (now - published).total_seconds()
+    report = Path(state["report_path"])
+    if not 0 <= age < QUIET_MAX_AGE_S or report.parent != output_dir:
+        return None
+    return report if report.is_file() else None
+
+
+def quiet_step(
+    data: dict[str, Any],
+    report: Path,
+    output_dir: Path,
+    now: datetime,
+    err: Callable[[str], None],
+) -> tuple[str, bool]:
+    """A quiet tick: no report pair, ``latest.json`` rewritten in place naming the newest pair."""
+    latest_written = True
+    try:
+        data = {**data, "report_path": str(report)}
+        payload = json.dumps(data)
+        problem = commands._publish_latest(payload + "\n", output_dir)
+        if problem is not None:
+            latest_written = False
+            err(f"[sweep publish] latest file not written: {problem}")
+        else:
+            for line in _trim(output_dir, now, True):
+                err(line)
+    except (click.UsageError, probes.BindingError, commands._PublishError):
+        raise
+    except Exception as exc:
+        raise _wrap("output", exc) from exc
     return payload, latest_written
 
 
@@ -188,14 +289,44 @@ class SweepModule:
         ``True``, else ``latest_not_written`` when the latest file was not written, else None.
         """
         lines: list[str] = []
-        payload, latest_written = output_step(
-            result.result,
-            result.ctx,
-            result.output_dir,
-            result.checkout,
-            result.now,
-            lines.append,
-        )
+        # Only the default folder has a ``latest.json``, so only there can a tick be quiet.
+        default = result.output_dir == (result.checkout / ".dev" / "sweeps").resolve()
+        scan: dict[str, Any] | None = None
+        fp: str | None = None
+        quiet: Path | None = None
+        if default:
+            try:  # a scan that cannot be read for its fingerprint just publishes: output_step reports it
+                scan = commands.to_json(result.result, result.ctx, "")
+                fp = contract.fingerprint(scan)
+                quiet = _quiet_report(
+                    _read_publish_state(ctx.state_dir),
+                    fp,
+                    result.now,
+                    result.output_dir,
+                )
+            except Exception:
+                scan = fp = quiet = None
+        if quiet is not None and scan is not None:
+            payload, latest_written = quiet_step(
+                scan, quiet, result.output_dir, result.now, lines.append
+            )
+        else:
+            payload, latest_written = output_step(
+                result.result,
+                result.ctx,
+                result.output_dir,
+                result.checkout,
+                result.now,
+                lines.append,
+                keep_newest=True,
+            )
+            if default and fp is not None:
+                _write_publish_state(
+                    ctx.state_dir,
+                    fp,
+                    result.now,
+                    str(json.loads(payload).get("report_path")),
+                )
         data = json.loads(payload)
         coverage = data.get("ask_coverage")
         complete = coverage.get("complete") if isinstance(coverage, dict) else None
@@ -209,6 +340,8 @@ class SweepModule:
             payload={
                 "report_path": data.get("report_path"),
                 "stderr_lines": len(lines),
+                # the parsed JSON of this tick's scan, for a module that needs the sweep (issue 1347)
+                "sweep": data,
             },
             reason=reason,
             exit_code=0,

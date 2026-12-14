@@ -1,0 +1,5 @@
+e9cb508c87bb28a045c63584e1dd4952d7c64391
+A1 r1-1 F1.1 note src/superclaude/cli/coord_watch/pending.py:57 ac=scope n,n,n,n the Sender comment listed three results but the sender can also return SKIPPED; comment-only, corrected by the orchestrator after the review
+A1 r1-1 F1.2 note src/superclaude/cli/coord_watch/send.py:73 ac=scope n,n,n,n ok true with a non-zero exit is classed uncertain; the task text does not list this case, and the cost is only a resend flagged duplicate_possible
+A1 r1-1 F1.3 note tests/coord_watch/test_send.py:1 ac=T9.AC2 n,n,n,n the fake Orca executable is a local shell script found through ORCA_CLI_COMMAND (tests/engine/fake_modules.py has no Orca executable, only fake modules), so the "fake Orca executable pattern" is met loosely
+A1 r1-1 F1.4 note src/superclaude/cli/coord_watch/send.py:60 ac=scope n,n,n,n advisory gap: a target Run id that does not match RUN_ID_RE makes send_wake raise ArgvRejected (on purpose) after state (a) is saved; Task 10 takes the Run id from the sweep payload and must validate it there (the run_mismatch rule) so the send is never reached with a bad id
