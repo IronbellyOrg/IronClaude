@@ -76,17 +76,20 @@ def test_every_verb_prints_exactly_one_iterplan_line(run, capsys):
 def test_a_verb_outside_the_i1_set_exits_2_saying_it_is_not_built_in_this_version(
     run, capsys
 ):
-    code, lines, _ = drive(capsys, "apply", "--run", str(run.path), "--session", "s1")
+    code, lines, _ = drive(
+        capsys, "build", "handoffs", "--run", str(run.path), "--session", "s1"
+    )
     assert (
         code == 2
         and "not-built" in lines[0]
-        and "wave 11 not built in this version" in lines[0]
+        and "wave 8 not built in this version" in lines[0]
     )
-    assert "wave 11 not built in this version" in state.record_text(run).split("\n")
+    assert "wave 8 not built in this version" in state.record_text(run).split("\n")
     drive(
-        capsys, "apply", "--run", str(run.path), "--session", "s1"
+        capsys, "build", "handoffs", "--run", str(run.path), "--session", "s1"
     )  # repeat-safe: the line is written once
-    assert state.record_text(run).count("wave 11 not built in this version") == 1
+    assert state.record_text(run).count("wave 8 not built in this version") == 1
+    assert "apply" in iterplan.VERBS and "apply" not in iterplan.NOT_BUILT_WAVE
     for verb, wave in (("build handoffs", 8), ("publish-prep", 12)):
         code, lines, _ = drive(
             capsys, *verb.split(), "--run", str(run.path), "--session", "s1"

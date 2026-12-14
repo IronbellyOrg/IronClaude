@@ -244,7 +244,7 @@ def what_yes_writes(r: Read) -> str:
         + (", ".join(restricted) or "none")
         + ".",
         "Launch route of each story:\n" + planrecord.bullets(launch),
-        "A recorded `move` ruling moves nothing on the board in this version.",
+        "A recorded `move` ruling to an iteration writes the Iteration of that one issue at `apply`, over the value now set; it starts nothing.",
     ]
     if watcher_keys(r):
         parts.append(watcher_paragraph(r))

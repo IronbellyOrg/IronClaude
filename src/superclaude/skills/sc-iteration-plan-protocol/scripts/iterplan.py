@@ -26,6 +26,7 @@ from typing import Callable
 # The library is found from this file, never from the working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from lib import apply as applymod  # noqa: E402
 from lib import (  # noqa: E402
     assignment,
     brief,
@@ -108,7 +109,6 @@ ALL_VERBS = [
 NOT_BUILT_WAVE = {
     "build handoffs": 8,
     "check handoffs": 8,
-    "apply": 11,
     "ready-check": 11,
     "publish-prep": 12,
     "prepare place": None,
@@ -1757,6 +1757,7 @@ def _live(ctx: Ctx) -> Result:
         baseline if baseline is not None else live.snapshot_projection(ctx.run, keys),
         got["rows"],
         got["new_issues"],
+        frozenset(selection.iteration_moves(rulings.read_effective(ctx.run), cfg)),
     )
     files, changed = live.write(ctx.run, got, stamp, state.iso(ctx.now), lines)
     kv = {
@@ -2274,6 +2275,12 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
             f"the plan code {parsed['code']} is not the current one ({code}): the plan changed, read the brief again",
             4,
         )
+    stale = (
+        live.stale_reason(run) or qa.plan_stale(run)
+    )  # the same check `brief` makes: an approval is for the write plan a later live read or ruling would not change
+    if stale:
+        stale = stale if "`plan-writes`" in stale else f"{qa.PLAN_STALE} ({stale})"
+        raise brief.BriefError("E-ITER-LIVE-STALE", stale, 4)
     problems = review.acceptance_problems(run, parsed["accept"])
     if problems:
         raise brief.BriefError(
@@ -2343,6 +2350,74 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
 
 
 register("ruling approve", _ruling_approve, 10, _ruling_approve_args)
+
+
+# ---------------------------------------------------------------- wave 11: apply
+def _apply_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--approved",
+        default="",
+        metavar="ID",
+        help="the id of the approval row to write under; without it `apply` is a dry run that reads and writes nothing to GitHub",
+    )
+
+
+def _apply(ctx: Ctx) -> Result:
+    """Wave 11: the dry run (`apply-dry.md`), or with `--approved <id>` the checks of the approval and the rows it covers."""
+    cfg = ctx.config()
+    run = ctx.run
+    if not run.p("apply-plan.tsv").is_file():
+        return Result(
+            "failed",
+            1,
+            {"message": "there is no apply-plan.tsv: run plan-writes first"},
+            errors=["no apply-plan.tsv"],
+        )
+    g = ghmod.Gh(cfg)
+    try:
+        if not ctx.args.approved:
+            counts = applymod.dry_run(run, cfg, g, ctx.now)
+            return Result(
+                "ok",
+                0,
+                {"mode": "dry-run", **counts},
+                inputs=["apply-plan.tsv"],
+                outputs=[applymod.DRY],
+            )
+        approval = applymod.check_approved(run, cfg, g, ctx.args.approved)
+        got = applymod.approved_run(run, cfg, _facts(ctx), g, approval, ctx.now)
+    except (brief.BriefError, qa.QaRefused) as exc:
+        return _refusal(exc)
+    return Result(
+        "ok",
+        0,
+        {
+            "mode": "approved",
+            "approval": approval["id"],
+            "rows": got["rows"],
+            "run": got["run"],
+            "not_run": got["not_run"],
+            **{k.replace("-", "_"): v for k, v in sorted(got["counts"].items())},
+        },
+        inputs=["apply-plan.tsv", "approvals.tsv"],
+        outputs=[applymod.LOG]
+        + (["apply-journal.tsv"] if run.p("apply-journal.tsv").is_file() else []),
+        extra={"approval": approval["id"]},
+    )
+
+
+register(
+    "apply",
+    _apply,
+    11,
+    _apply_args,
+    writes=(
+        "apply-dry.md",
+        "apply-journal.tsv",
+        "apply-log.md",
+        "restricted-writes.md",
+    ),
+)
 
 
 # ---------------------------------------------------------------- close and return (wave 13) and the status report

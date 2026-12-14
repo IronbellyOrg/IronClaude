@@ -85,5 +85,31 @@
     "approved"
   ],
   "approvers_dir": ".github/issue-watch-approvers",
-  "approvers_suffix": ".txt"
+  "approvers_suffix": ".txt",
+  "write_calls": {
+    "board-add": {
+      "command": "project",
+      "sub": "item-add"
+    },
+    "item-edit": {
+      "command": "project",
+      "sub": "item-edit"
+    },
+    "assignee-add": {
+      "method": "POST",
+      "path": "repos/{repo}/issues/{n}/assignees"
+    },
+    "assignee-remove": {
+      "method": "DELETE",
+      "path": "repos/{repo}/issues/{n}/assignees"
+    },
+    "trigger-label": {
+      "method": "POST",
+      "path": "repos/{repo}/issues/{n}/labels"
+    },
+    "approved": {
+      "method": "POST",
+      "path": "repos/{repo}/issues/{n}/issue-field-values"
+    }
+  }
 }

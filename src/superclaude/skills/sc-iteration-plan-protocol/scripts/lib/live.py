@@ -13,7 +13,7 @@ import json
 
 from . import gh as ghmod
 from . import keys as keymod
-from . import rulings, snapshot, state, tables, workmap
+from . import rulings, selection, snapshot, state, tables, workmap
 
 SCHEMA = "iteration-plan-live/1"
 FACT_COLUMNS = [
@@ -37,8 +37,9 @@ COMPLEXITY_FIELD = "Complexity"  # the organization issue field the Pipeline rul
 
 # ---------------------------------------------------------------- the planned keys and the projection
 def planned_keys(run: state.Run, cfg: dict, issue_rows: list) -> list:
-    """Every key of the plan (the map, else the selection) and every open issue whose assignee set holds a `left` login."""
-    keys: set = set()
+    """Every key of the plan (the map, else the selection), every open issue whose assignee set holds a `left` login, and every key an
+    effective `move` ruling sends to another iteration (the plan writes that one Iteration, so the live read must see it)."""
+    keys: set = set(selection.iteration_moves(rulings.read_effective(run), cfg))
     mp = run.p("plan", "map.json")
     if mp.is_file():
         keys |= set(json.loads(mp.read_text(encoding="utf-8")).get("stories", {}))
@@ -121,14 +122,19 @@ def snapshot_projection(run: state.Run, keys: list) -> list:
     )
 
 
-def drift(old: list, new: list, new_issues: list) -> list:
-    """The differences between two projections, one line each, as the session would read them."""
+def drift(
+    old: list, new: list, new_issues: list, ok_new: frozenset = frozenset()
+) -> list:
+    """The differences between two projections, one line each, as the session would read them.
+
+    A key in `ok_new` (one a `move` ruling just added to the read) is not drift when the earlier read lacks it."""
     was = {r["key"]: r for r in old}
     out = []
     for r in new:
         before = was.get(r["key"])
         if before is None:
-            out.append(f"{r['key']}: not in the earlier read")
+            if r["key"] not in ok_new:
+                out.append(f"{r['key']}: not in the earlier read")
             continue
         for c in DRIFT_COLUMNS[1:]:
             if before[c] != r[c]:
@@ -239,6 +245,7 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
     board = {b["key"]: b for b in out["board"]}
     in_scope = {r["key"] for r in cfg["repositories"] if r["in_scope"]}
     keys = planned_keys(run, cfg, out["issues"])
+    moved = selection.iteration_moves(rulings.read_effective(run), cfg)
     rows = projection(keys, issues, board, out["blocked_by"], ongoing, carry)
     known_before = (
         {r["key"] for r in tables.read(run.p("keys.tsv"))}
@@ -282,6 +289,8 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
         issue = issues.get(k)
         watcher = (
             bool(issue)
+            and k
+            not in moved  # a moved story is out of the plan: only its Iteration is written, by hand
             and bool(label)
             and ready.get(keymod.parse_key(k)[0], False)
             and route_of(run, cfg, assignment, k) == "watcher"
@@ -372,8 +381,13 @@ def write(
     )
     files = [f"live/{stamp}.tsv", f"live/{stamp}.json"]
     target = folder / "plan-facts.tsv"
+    # A key that left the plan (selected out, moved) keeps its last row: a rebuild of the selection reads it, so the key must not come
+    # back in from the first snapshot. Only keys this read covers are replaced.
+    now_keys = {r["key"] for r in result["rows"]}
+    kept = [r for r in (previous_projection(run) or []) if r["key"] not in now_keys]
+    merged = sorted(result["rows"] + kept, key=lambda r: keymod.parse_key(r["key"]))
     changed = tables.write(
-        target, result["rows"], "plan-facts.tsv"
+        target, merged, "plan-facts.tsv"
     )  # False and untouched when the bytes are the same
     if changed:
         files.append("live/plan-facts.tsv")

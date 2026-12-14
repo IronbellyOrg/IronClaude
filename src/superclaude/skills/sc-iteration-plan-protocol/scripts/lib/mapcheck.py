@@ -59,7 +59,11 @@ def map_2(inp, data, plan, ov, run):
         if inp.keys.get(k, {}).get("state", "open") != "open":
             out.append(f"{k} is not open")
         board = inp.sel.board.get(k, "")
-        if board and board not in (data["iteration"], ending):
+        own = selection.latest(inp.sel.rulings, ("exclude", "move", "include"), k)
+        included = bool(
+            own and own["kind"] == "include"
+        )  # the approver put it in on purpose (select rule 3); the latest of the three wins
+        if board and board not in (data["iteration"], ending) and not included:
             out.append(
                 f"{k} is on the board in another iteration ({render.untrusted_title(board)})"
             )

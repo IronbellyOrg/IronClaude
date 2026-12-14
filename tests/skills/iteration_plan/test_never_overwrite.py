@@ -6,6 +6,7 @@ import json
 
 import iterplan  # noqa: E402
 import pytest
+from lib import rulings as rulings_mod  # noqa: E402
 from lib import state, tables, writeplan  # noqa: E402
 from lib.live import NO_ITERATION, NOT_ON_BOARD  # noqa: E402
 
@@ -73,9 +74,12 @@ def inputs(
     release=True,
     watched=True,
     ready=True,
+    moved=None,
     **cfg_changes,
 ):
-    """A write-plan input with one watcher story, WEB-1, owned by lou; `stories` maps a key to live-row changes."""
+    """A write-plan input with one watcher story, WEB-1, owned by lou; `stories` maps a key to live-row changes.
+
+    `moved` maps a key that is not in the plan (a `move` ruling took it out) to live-row changes: the live read holds it, the map does not."""
     stories = stories or {"WEB-1": {}}
     cfg = {
         "people": people(),
@@ -104,7 +108,7 @@ def inputs(
             "WEB": {"watched": watched, "watcher_ready": ready, "approver_rule": "yes"}
         },
     }
-    live = {k: live_row(k, **ch) for k, ch in stories.items()}
+    live = {k: live_row(k, **ch) for k, ch in {**stories, **(moved or {})}.items()}
     return writeplan.Inputs(
         cfg=cfg,
         facts=facts,
@@ -497,17 +501,102 @@ def test_with_the_assignee_write_switched_off_approved_needs_the_owner_already_a
 
 
 # ---------------------------------------------------------------- the Iteration: no overwrite, the move ruling included, and the escalations
-def test_a_recorded_move_ruling_yields_no_iteration_write_over_a_set_value():
+def test_a_move_ruling_gives_one_iteration_row_over_the_set_value_and_nothing_else_for_that_story():
+    plan = plan_of(
+        stories={"WEB-1": {"board_value": "Iteration 3"}},
+        moved={"WEB-2": {"board_value": "Iteration 3"}},
+        rulings=[("move", "WEB-2", "Iteration 5")],
+    )
+    row = piece_row(plan, "WEB-2", "iteration")
+    assert (
+        writeplan.classify(row) == "write"
+        and row["observed before"] == "Iteration 3"
+        and row["desired"] == "Iteration 5"
+        and row["launch"] == "manual"
+        and row["reason"] == "move-ruling"
+        and row["blocks approved"] == ""
+        and row["order"] == "2"
+    )
+    assert kinds_of(plan, "WEB-2") == ["board-add", "iteration"]  # no approved row
+    assert [
+        r for r in plan.rows if r["kind"] == "board-add" and r["story key"] == "WEB-2"
+    ][0]["observed before"] == "on the board"  # a re-read: it is on the board already
+    assert not [e for e in plan.escalations if e.startswith("WEB-2")]
+    assert kinds_of(plan) == kinds_of(
+        plan_of(stories={"WEB-1": {"board_value": "Iteration 3"}})
+    )  # the other story is unchanged
+
+
+def test_a_moved_story_that_is_not_on_the_board_also_gets_the_board_add_its_iteration_row_requires():
+    plan = plan_of(
+        stories={"WEB-1": {}},
+        moved={"WEB-2": {"board_value": NOT_ON_BOARD}},
+        rulings=[("move", "WEB-2", "Iteration 5")],
+    )
+    add, row = (
+        piece_row(plan, "WEB-2", "board-add"),
+        piece_row(plan, "WEB-2", "iteration"),
+    )
+    assert writeplan.classify(add) == "write" and add["observed before"] == ""
+    assert row["requires"] == add["action id"] and row["observed before"] == ""
+
+
+def test_a_moved_story_in_the_plan_inputs_keeps_no_row_of_its_own_beside_the_move_row():
     plan = plan_of(
         stories={"WEB-1": {"board_value": "Iteration 3"}},
         rulings=[("move", "WEB-1", "Iteration 5")],
     )
-    rows = [r for r in plan.rows if r["kind"] == "iteration"]
-    assert (
-        len(rows) == 1
-        and writeplan.classify(rows[0]) == "left-alone"
-        and rows[0]["desired"] == "Iteration 4"
+    rows = [r for r in plan.rows if r["story key"] == "WEB-1"]
+    assert [(r["kind"], r["desired"]) for r in rows] == [
+        ("board-add", "on the board"),
+        ("iteration", "Iteration 5"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "rulings",
+    [
+        [("move", "WEB-2", "Iteration 5"), ("include", "WEB-2", "")],
+        [("move", "WEB-2", "lou")],
+        [("move", "WEB-2", "Iteration 5"), ("exclude", "WEB-2", "")],
+    ],
+    ids=["overruled-by-include", "names-a-person", "overruled-by-exclude"],
+)
+def test_a_move_that_is_overruled_or_names_a_person_gives_no_row(rulings):
+    inp = inputs(
+        stories={"WEB-1": {}},
+        moved={"WEB-2": {"board_value": "Iteration 3"}},
+        rulings=rulings,
     )
+    assert not [r for r in writeplan.build(inp).rows if r["story key"] == "WEB-2"]
+
+
+def test_a_superseded_move_gives_no_row():
+    inp = inputs(
+        stories={"WEB-1": {}},
+        moved={"WEB-2": {"board_value": "Iteration 3"}},
+        rulings=[("move", "WEB-2", "Iteration 5"), ("note", "WEB-2", "x")],
+    )
+    inp.rulings[1]["supersedes"] = "R0"
+    inp.rulings[0]["supersedes"] = ""
+    inp.rulings = rulings_mod.effective(inp.rulings)
+    assert all(r["id"] != "R0" for r in inp.rulings)
+    assert not [r for r in writeplan.build(inp).rows if r["story key"] == "WEB-2"]
+
+
+def test_a_closed_moved_story_and_a_switched_off_iteration_kind_give_no_move_row():
+    closed = plan_of(
+        stories={"WEB-1": {}},
+        moved={"WEB-2": {"state": "closed"}},
+        rulings=[("move", "WEB-2", "Iteration 5")],
+    )
+    off = plan_of(
+        stories={"WEB-1": {}},
+        moved={"WEB-2": {"board_value": "Iteration 3"}},
+        rulings=[("move", "WEB-2", "Iteration 5")],
+        writes={"iteration": False},
+    )
+    assert not [r for r in closed.rows + off.rows if r["story key"] == "WEB-2"]
 
 
 @pytest.mark.parametrize("reason", ["carried-over", "owner-added"])

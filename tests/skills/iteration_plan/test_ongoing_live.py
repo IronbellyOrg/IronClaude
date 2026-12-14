@@ -607,3 +607,44 @@ def test_the_card_alone_gives_the_prerequisite_and_live_refuses_a_run_without_th
     live_box.p("plan", "themes.tsv").unlink()
     code, line = run_live(live_box, capsys)
     assert code == 1 and "plan/themes.tsv is missing" in line
+
+
+def move_ruling(run, value, rid="R7", key="WEB-123"):
+    tables.append(
+        run.p("rulings.tsv"),
+        {
+            "id": rid,
+            "time": "t",
+            "kind": "move",
+            "key": key,
+            "before": "",
+            "value": value,
+            "reason": "r",
+            "source": "s",
+            "by": "kim",
+            "supersedes": "",
+        },
+    )
+
+
+def test_a_move_ruling_to_an_iteration_puts_its_key_in_the_live_read_and_one_to_a_person_does_not(
+    live_box, capsys
+):
+    run_live(live_box, capsys)
+    assert sorted(facts_rows(live_box)) == ["WEB-12", "WEB-13"]  # no ruling yet
+    owner = json.loads(live_box.p("config.lock.json").read_text())["people"][0]["id"]
+    move_ruling(live_box, owner)  # a person id: not an iteration move
+    run_live(live_box, capsys)
+    assert sorted(facts_rows(live_box)) == ["WEB-12", "WEB-13"]
+    move_ruling(live_box, "Iteration 5", "R8")
+    run_live(live_box, capsys)
+    rows = facts_rows(live_box)
+    assert sorted(rows) == ["WEB-12", "WEB-123", "WEB-13"]
+    assert rows["WEB-123"]["board_value"] == "Iteration 3"
+    stamp_file = [
+        f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"
+    ][-1]
+    full = {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}
+    assert (
+        full["WEB-123"]["watcher"] == "no"
+    )  # its route is by hand: no trigger events are read

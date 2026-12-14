@@ -126,8 +126,10 @@ def test_a_brief_is_built_on_a_current_review_and_live_read_and_is_the_approval_
         in text
     )
     assert (
-        "A recorded `move` ruling moves nothing on the board in this version." in text
+        "A recorded `move` ruling to an iteration writes the Iteration of that one issue at `apply`, over the value now set; it starts nothing."
+        in text
     )
+    assert "moves nothing on the board" not in text
     for label in brief.WATCHER_LABELS:
         assert re.search(rf"(?m)^{re.escape(label)}", text), label
     assert (

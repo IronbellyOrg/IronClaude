@@ -2,7 +2,7 @@
 
 import iterplan  # noqa: E402
 import pytest
-from lib import selection, state, tables  # noqa: E402
+from lib import live, selection, state, tables  # noqa: E402
 
 from .snapworld import World, install_home, issue, item, make_run  # noqa: E402
 
@@ -669,3 +669,110 @@ def test_load_inputs_reads_the_run_files(box):
 
 def iterplan_config(box):
     return iterplan.Ctx(args=None, run=box, session="s1").config()
+
+
+def fact(key, state="open", board_value="Iteration 3"):
+    """One row of live/plan-facts.tsv (the projection `live` keeps)."""
+    return {
+        **dict.fromkeys(live.FACT_COLUMNS, ""),
+        "key": key,
+        "state": state,
+        "board_value": board_value,
+        "blocker_read": "ok",
+        "carry": "no",
+        "picked_up": "no",
+    }
+
+
+def facts_world(box, facts_rows=None):
+    """WEB-1 and WEB-2, both on the board in the target iteration (first snapshot); returns {key: (in_out, reason)} of a rebuild."""
+    box.p("plan").mkdir(exist_ok=True)
+    krow = lambda k, n: {  # noqa: E731
+        "key": k,
+        "repo": "sample-org/web",
+        "repo_node_id": "R1",
+        "number": str(n),
+        "issue_node_id": f"I{n}",
+        "state": "open",
+        "title": f"T {k}",
+        "assignees": "",
+        "board_item_id": "",
+        "iteration": "",
+    }
+    tables.write(box.p("keys.tsv"), [krow("WEB-1", 1), krow("WEB-2", 2)])
+    tables.write(
+        box.p("board.tsv"),
+        [
+            {
+                "key": k,
+                "item_id": f"PVTI_{k}",
+                "iteration": "Iteration 3",
+                "status": "",
+                "size": "",
+            }
+            for k in ("WEB-1", "WEB-2")
+        ],
+    )
+    tables.write(
+        box.p("manifest.tsv"),
+        [
+            {"key": k, "input_file": f"inputs/{k}.md", "batch": "01"}
+            for k in ("WEB-1", "WEB-2")
+        ],
+    )
+    box.p("cards").mkdir(exist_ok=True)
+    box.p("cards", "batch-01.md").write_text(
+        "Status: complete\n\n" + card_text("WEB-1") + card_text("WEB-2"),
+        encoding="utf-8",
+    )
+    if facts_rows is not None:
+        box.p("live").mkdir(exist_ok=True)
+        tables.write(box.p("live", "plan-facts.tsv"), facts_rows)
+    inp = selection.load_inputs(
+        box,
+        iterplan_config(box),
+        {
+            "iteration": {"title": "Iteration 3"},
+            "ending_iteration": {"title": "Iteration 2"},
+        },
+    )
+    return {r["key"]: (r["in_out"], r["reason"]) for r in selection.decide(inp)}
+
+
+def test_a_rebuild_without_a_live_read_selects_as_the_first_snapshot_did(box):
+    assert facts_world(box)["WEB-1"][0] == "in"
+
+
+def test_a_rebuild_reads_the_live_board_value_and_drops_an_issue_that_moved(box):
+    rows = facts_world(box, [fact("WEB-1", board_value="Iteration 9")])
+    assert rows["WEB-1"] == ("out", "other-iteration")
+    assert rows["WEB-2"][0] == "in"  # no plan-facts row: the first snapshot stands
+
+
+def test_a_rebuild_reads_the_live_state_and_drops_a_closed_issue(box):
+    rows = facts_world(box, [fact("WEB-1", state="closed")])
+    assert rows["WEB-1"] == ("out", "closed")
+
+
+def test_a_live_row_means_no_iteration_when_the_item_has_none_or_is_off_the_board(box):
+    for value in (live.NO_ITERATION, live.NOT_ON_BOARD):
+        rows = facts_world(box, [fact("WEB-1", board_value=value)])
+        assert rows["WEB-1"][0] == "in", value
+
+
+def test_the_live_write_keeps_the_projection_row_of_a_key_that_left_the_plan(box):
+    box.p("live").mkdir(exist_ok=True)
+    tables.write(
+        box.p("live", "plan-facts.tsv"),
+        [fact("WEB-1", board_value="Iteration 9"), fact("WEB-2")],
+    )
+    result = {
+        "detail": [],
+        "rows": [fact("WEB-2")],
+        "owner_counts": {},
+        "new_issues": [],
+    }
+    live.write(box, result, "20261215T000000Z", "2026-12-15T00:00:00Z", [])
+    kept = {r["key"]: r for r in tables.read(box.p("live", "plan-facts.tsv"))}
+    assert kept["WEB-1"]["board_value"] == "Iteration 9" and "WEB-2" in kept
+    assert facts_world(box)["WEB-1"] == ("out", "other-iteration")

@@ -17,7 +17,7 @@ What the verb guarantees:
 
 ## Rulings that change it
 
-The approver can record `include`, `exclude`, `move`, `umbrella-real-work`, `gate`, `dependency`, `card` and `answer` rulings with `ruling add`, each with the person's own words. `select` reads them on the next run. A `move` ruling is recorded in this version and writes no Iteration value (that belongs to a later version).
+The approver can record `include`, `exclude`, `move`, `umbrella-real-work`, `gate`, `dependency`, `card` and `answer` rulings with `ruling add`, each with the person's own words. `select` reads them on the next run. A `move` ruling to an iteration takes the story out of the plan and writes the Iteration of that one issue at `apply`, by hand (the one write over a set value).
 
 ## Ends when
 

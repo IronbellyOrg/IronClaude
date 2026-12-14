@@ -13,7 +13,17 @@ from types import SimpleNamespace
 
 from . import gh as ghmod
 from . import keys as keymod
-from . import live, planrecord, render, review, snapshot, state, tables
+from . import (
+    live,
+    planrecord,
+    render,
+    review,
+    rulings,
+    selection,
+    snapshot,
+    state,
+    tables,
+)
 
 TEMPLATES = state.SKILL_BASE / "templates" / "build"
 BLOCK_KEYS = (
@@ -290,6 +300,7 @@ def live_text(run: state.Run, cfg: dict | None, facts: dict | None, stamp: str) 
             baseline if baseline is not None else live.snapshot_projection(run, keys),
             got["rows"],
             got["new_issues"],
+            frozenset(selection.iteration_moves(rulings.read_effective(run), cfg)),
         )
     except (
         ghmod.GhError,

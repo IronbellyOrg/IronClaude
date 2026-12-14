@@ -788,6 +788,38 @@ def test_ruling_approve_accepts_the_exact_line_from_chat_and_from_relay_with_a_n
     )
 
 
+def test_ruling_approve_refuses_a_plan_that_a_later_live_read_made_stale(
+    brief_box, capsys
+):  # noqa: F811
+    built(brief_box, capsys)
+    assert brief_box.drive(capsys, "live")[0] == 0  # a second full read of GitHub
+    code, line, _ = approve(brief_box, capsys, approval_line(brief_box))
+    assert code == 4 and "E-ITER-LIVE-STALE" in line, line
+    assert approvals(brief_box) == []  # a stale plan never gets an approval row
+
+
+def test_ruling_approve_refuses_a_plan_that_a_ruling_after_plan_writes_made_stale(
+    brief_box, capsys
+):  # noqa: F811
+    built(brief_box, capsys)
+    brief_box.ruling("R9", "chat", "a note after the plan was written")
+    code, line, _ = approve(brief_box, capsys, approval_line(brief_box))
+    assert code == 4 and "E-ITER-LIVE-STALE" in line, line
+    assert approvals(brief_box) == []
+
+
+def test_ruling_approve_records_the_same_line_after_live_and_plan_writes_ran_again(
+    brief_box, capsys
+):  # noqa: F811
+    built(brief_box, capsys)
+    code_before = state.plan_code(brief_box.run)
+    brief_box.refresh(capsys)  # live, then plan-writes: its bytes do not change
+    assert state.plan_code(brief_box.run) == code_before
+    code, line, _ = approve(brief_box, capsys, approval_line(brief_box))
+    assert code == 0 and "approval=A1" in line, line
+    assert len(approvals(brief_box)) == 1
+
+
 def test_ruling_approve_records_what_the_approver_dropped(brief_box, capsys):  # noqa: F811
     built(brief_box, capsys)
     code, line, _ = approve(

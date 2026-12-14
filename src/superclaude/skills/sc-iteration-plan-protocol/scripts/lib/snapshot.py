@@ -23,16 +23,22 @@ with open(SKILL_BASE / "data" / "vocabulary.json", encoding="utf-8") as _fh:
     VOCAB = json.load(_fh)
 
 COUNT_QUERY = "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN){totalCount}}}"
-BOARD_QUERY = (
-    "query($org:String!,$number:Int!,$cursor:String){organization(login:$org){projectV2(number:$number){"
-    "items(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor} nodes{id "
+ITEM_FIELDS = (  # what one Project item is read as, on the whole board and alone
+    "id "
     "content{__typename ... on Issue{number repository{nameWithOwner}} ... on PullRequest{number repository{nameWithOwner}}} "
     "fieldValues(first:100){pageInfo{hasNextPage} nodes{__typename "
     "... on ProjectV2ItemFieldIterationValue{title field{... on ProjectV2FieldCommon{name}}} "
     "... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{name}}} "
     "... on ProjectV2ItemFieldTextValue{text field{... on ProjectV2FieldCommon{name}}} "
-    "... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}}}}}}"
+    "... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{name}}}}}"
 )
+BOARD_QUERY = (
+    "query($org:String!,$number:Int!,$cursor:String){organization(login:$org){projectV2(number:$number){"
+    "items(first:100,after:$cursor){totalCount pageInfo{hasNextPage endCursor} nodes{"
+    + ITEM_FIELDS
+    + "}}}}}"
+)
+ITEM_QUERY = "query($id:ID!){node(id:$id){... on ProjectV2Item{" + ITEM_FIELDS + "}}}"
 CLOSEOUT_MARKER = re.compile(r"<!--\s*sc:closeout\s+pr=(\d+)\s+verdict=([a-z_]+)\s*-->")
 CLOSEOUT_NOTE = re.compile(
     r"What remains:\n(.*?)\n\s*\nWhy:\s*(.*?)\n\s*\nThe issue stays open\.", re.DOTALL

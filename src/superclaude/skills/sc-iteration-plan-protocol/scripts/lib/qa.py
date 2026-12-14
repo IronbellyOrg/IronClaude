@@ -437,15 +437,22 @@ def _blocked_by(r: _Reads) -> None:
             continue
         names = []
         for blk in got:
-            brepo = str(
-                (blk.get("repository") or {}).get("full_name") or r.repos[prefix]
-            ).lower()
+            brepo = snapshot.blocker_repo(
+                blk, r.repos[prefix]
+            )  # the REST list names the repository by `repository_url` only
             names.append(
                 keymod.format_key(r.repo_keys[brepo], int(blk["number"]))
                 if brepo in r.repo_keys
-                else f"{brepo}#{blk['number']}"
+                else render.untrusted_title(f"{brepo}#{blk['number']}")
             )
-        r.row(key)["blocked_by"] = ",".join(sorted(names, key=links.order_key))
+        if not all(
+            keymod.RE_EXTERNAL.fullmatch(n) or KEY_RX.fullmatch(n) for n in names
+        ):  # a repository name that is not an owner/name pair cannot be named: unknown, never no blocker
+            r.row(key)["blocked_by"] = "unknown"
+            continue
+        r.row(key)["blocked_by"] = ",".join(
+            sorted(names, key=keymod.sort_key)
+        )  # display keys first, then external ones (`<owner>/<name>#<number>`)
 
 
 def _parent(r: _Reads) -> None:
@@ -558,12 +565,10 @@ def link_report_facts(run: state.Run) -> tuple[list[str], list[str]]:
 
 
 def run_reads(run: state.Run, cfg: dict, g: ghmod.Gh, target: str) -> list[str]:
-    """Write the target's reads into `qa/live/<target>/`, the folder cleared first; returns the run-relative files written."""
+    """Write the target's reads into `qa/live/<target>/`; returns the run-relative files this round wrote. The skill deletes nothing in a
+    run folder (design section 11): a file of an earlier round stays, is overwritten when this round writes it again, and is never
+    listed to a reviewer unless this round wrote it."""
     r = _Reads(run, cfg, g, target)
-    if r.folder.is_dir():
-        for f in r.folder.glob("*"):
-            if f.is_file():
-                f.unlink()
     r.folder.mkdir(parents=True, exist_ok=True)
     r.cards = _cards_by_key(run)
     if target == "plan":

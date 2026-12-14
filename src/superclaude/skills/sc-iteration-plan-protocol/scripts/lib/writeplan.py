@@ -246,7 +246,7 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
         ]
     if on(
         "iteration"
-    ):  # 2: a set Iteration is never overwritten in I-1, a `move` ruling included
+    ):  # 2: a set Iteration is never overwritten here; a `move` ruling's own row (move_rows) is the one exception
         bv = live["board_value"]
         observed = "" if bv in (NOT_ON_BOARD, NO_ITERATION, "") else bv
         iter_rows = [
@@ -480,6 +480,48 @@ def story_rows(inp: Inputs, key: str, route: str, plan: Plan) -> list:
     return rows
 
 
+def move_rows(inp: Inputs, key: str, title: str) -> list:
+    """The rows of a `move` ruling: the one Iteration write the plan makes over a set value, and the board add it needs when the issue is not on the board.
+
+    The story is out of the plan, so it gets no other row and never an `approved` row; its route is `manual`. The plan does not check the title:
+    `apply` finds the iteration by name on the board and journals the row `failed` when none matches."""
+    enabled = inp.cfg.get("writes", {})
+    if not enabled.get("iteration", True):
+        return []
+    bv = inp.live[key]["board_value"]
+    board_rows = (
+        [
+            make_row(
+                inp,
+                key,
+                "board-add",
+                "Project item",
+                "on the board",
+                "on the board" if bv != NOT_ON_BOARD else "",
+                [],
+                "board",
+                "manual",
+            )
+        ]
+        if enabled.get("board-add", True)
+        else []
+    )
+    observed = "" if bv in (NOT_ON_BOARD, NO_ITERATION, "") else bv
+    return board_rows + [
+        make_row(
+            inp,
+            key,
+            "iteration",
+            inp.cfg["iteration_field"],
+            title,
+            observed,
+            [r["action id"] for r in board_rows],
+            "move-ruling",
+            "manual",
+        )
+    ]
+
+
 def routes(inp: Inputs) -> tuple:
     """(key -> route, deferred keys): labels are planned only up to the cap per owner, in plan order; the stories beyond are `manual` for the run."""
     out, deferred, added = {}, [], {}
@@ -505,11 +547,15 @@ def routes(inp: Inputs) -> tuple:
 def build(inp: Inputs) -> Plan:
     plan = Plan()
     route_of, plan.deferred = routes(inp)
+    moves = selection.iteration_moves(inp.rulings, inp.cfg)
     for key in sorted(inp.stories, key=keymod.parse_key):
         if (
-            inp.live[key]["state"] == "open"
-        ):  # a closed issue gets no row: `apply` would skip it
+            inp.live[key]["state"] == "open" and key not in moves
+        ):  # a closed issue gets no row: `apply` would skip it; a moved story is out of the plan
             plan.rows += story_rows(inp, key, route_of[key], plan)
+    for key in sorted(moves, key=keymod.parse_key):
+        if key in inp.live and inp.live[key]["state"] == "open":
+            plan.rows += move_rows(inp, key, moves[key])
     plan.rows.sort(
         key=lambda r: (
             keymod.parse_key(r["story key"]),

@@ -77,6 +77,18 @@ def latest(rows: list, kinds: tuple, key: str):
     return hit
 
 
+def iteration_moves(rows: list, cfg: dict) -> dict:
+    """key -> iteration title of every effective `move` ruling: the latest of exclude, move and include for the key is a `move` whose value is not a person id."""
+    people = {p["id"] for p in cfg["people"]}
+    out = {}
+    for key in {r["key"] for r in rows if r["kind"] in ("exclude", "move", "include")}:
+        own = latest(rows, ("exclude", "move", "include"), key)
+        value = (own["value"] or "").strip() if own else ""
+        if own and own["kind"] == "move" and value and value not in people:
+            out[key] = value
+    return out
+
+
 def cell(text) -> str:
     return re.sub(r"\s+", " ", "" if text is None else str(text)).strip()
 
@@ -323,6 +335,17 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         {r["key"]: r["iteration"] for r in _read(run, "board.tsv") if r["iteration"]}
     )
     state_of = {k: r["state"] for k, r in keys_rows.items()}
+    # The last live read beats the first snapshot: an issue that moved to another iteration or closed since then must not be selected
+    # again by a rebuild. `live` is imported here because it imports the map loader, which imports this module.
+    from . import live
+
+    for r in _read(run, "live", "plan-facts.tsv"):
+        if r["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
+            board.pop(r["key"], None)
+        else:
+            board[r["key"]] = r["board_value"]
+        state_of[r["key"]] = r["state"]
+    rows = [{**r, "state": state_of.get(r["key"], r["state"])} for r in rows]
     children: dict = {}
     for p in _read(run, "parents.tsv"):
         if state_of.get(p["child"]) == "open":
