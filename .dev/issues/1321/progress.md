@@ -75,3 +75,15 @@ These are edits in other designs and issues that design section 10 lists. They a
 6. Two Medium findings of the plan review were not repaired: F3 (the Task 13 count sentence was about `master`; it is now worded for `master` at the checked commit plus this tree) and N-1 (the backticked-token pin of Tasks 6 and 8 against the `next:` text).
 7. Release testing's `templates/result.md` `next:` key sits on an unmerged branch (item 5 above); recheck it when issue 1267 lands.
 - 16:10Z Task 15 done (reviewer: 3 minor fixes, all corrected). Ledger repair: the T3 'complete' line had an extra notes@ token, which the archive helper rejects because a Ruling requires the complete line's verdict fields to match the blocked line unchanged; I removed that token from the ledger line (the notes file artifacts/retries/T3/notes.md stays on disk). Next: FINAL review and archive.
+
+## Relaunch, 14 Dec 2026
+
+- 2026-12-14 08:00 CT: relaunch after the Coder restart. Build was on disk but uncommitted; committed as 06f9e52f5 (build files, `.dev/tasks`, this folder, the reflect review).
+- 2026-12-14 08:10 CT: merged `origin/integration` (57 commits) with no conflicts; the edits of issues 1267, 1269, 1270 in shared files are kept by the merge. `make sync-dev`, `make verify-sync` and `make lint` pass. `uv run pytest tests/core tests/commands tests/skills tests/recommend tests/release_prep`: 6470 passed, 2 skipped, 2 xfailed, 1 deselected (the known `test_ws_tracked_settings_file_is_not_modified`, which fails on this machine because of the global git ignore file).
+- Recheck of item 5 (release-testing `next:` key): still open. `src/superclaude/skills` on `integration` has no release-testing skill yet (issue 1267 not merged); recheck when it lands.
+- Open pull request 1351 (issue 1270) edits shared files too; whichever lands second merges `integration` again.
+
+## Answered by the builder
+
+- The Generator-Constraint section: item 7 above says the workflow does not select any new file, so the body carries a short "not applicable" section anyway, to be safe.
+- Order: the pull request body states it lands before the release page pull request (issue 1269).
