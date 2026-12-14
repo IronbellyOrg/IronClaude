@@ -224,6 +224,40 @@ def _obligations(
     return out
 
 
+def _combined_snapshot(
+    old: dict[str, dict[str, Any]],
+    new: dict[str, dict[str, Any]],
+    merged: list[dict[str, Any]],
+    fresh: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """The snapshot of a replacement event: what accepting it must leave in the baseline.
+
+    The detector compares with the undelivered baseline, so ``new`` still holds the old fields of
+    every row whose change is only kept from the old event, and it still holds a row whose removal
+    is kept. Start from ``new`` (keeping the rows only ``old`` holds), apply the fields of each kept
+    ``result_changed`` (the changed fields are in its ``to``), and only then drop the row of every
+    ``row_gone`` the event carries, so a removal is never undone by a field update. Without this,
+    accepting the event would announce a change and leave the old state in the baseline, and the same
+    change would be announced again after the next confirmation. A row that comes back later is
+    announced as a new row.
+    """
+    snapshot = {**{k: v for k, v in old.items() if k not in new}, **new}
+    fresh_keys = {(c["kind"], c["row_id"]) for c in fresh}
+    for change in merged:
+        kind, row_id, to = change["kind"], change["row_id"], change.get("to")
+        if (
+            kind == "result_changed"
+            and (kind, row_id) not in fresh_keys
+            and row_id in snapshot
+            and isinstance(to, dict)
+        ):
+            snapshot[row_id] = {**snapshot[row_id], **to}
+    for change in merged:
+        if change["kind"] == "row_gone":
+            snapshot.pop(change["row_id"], None)
+    return snapshot
+
+
 def deliver(
     s: WatchState,
     d: Detection,
@@ -285,31 +319,9 @@ def deliver(
                     )
                 s = replace(s, degraded=True)
             if event_id(s.root, s.run, s.epoch, s.seq, merged) != slot["event_id"]:
-                snapshot = {
-                    **{
-                        k: v for k, v in slot["snapshot"].items() if k not in d.snapshot
-                    },
-                    **d.snapshot,
-                }
-                # A removal the event carries (fresh or kept as an obligation) must also leave the
-                # snapshot, or accepting the event would announce the removal and keep the row in the
-                # baseline: the same removal would then be announced again. If the row comes back later
-                # it is simply announced as a new row.
-                fresh_keys = {(c["kind"], c["row_id"]) for c in fresh}
-                for change in merged:
-                    kind, row_id = change["kind"], change["row_id"]
-                    if kind == "row_gone":
-                        snapshot.pop(row_id, None)
-                    elif (
-                        kind in ("result_changed", "class_changed")
-                        and (kind, row_id) not in fresh_keys
-                        and row_id in slot["snapshot"]
-                    ):
-                        # A kept change of a row's fields: the detector compares with the undelivered
-                        # baseline, so its snapshot still holds the old fields. Keep the event's own
-                        # record, or accepting the event would leave the old fields in the baseline
-                        # and the same change would be announced again.
-                        snapshot[row_id] = slot["snapshot"][row_id]
+                snapshot = _combined_snapshot(
+                    slot["snapshot"], d.snapshot, merged, fresh
+                )
                 new = build_event(
                     s,
                     merged,

@@ -588,6 +588,79 @@ def test_a_result_change_kept_in_a_combined_event_keeps_its_new_result_in_the_ba
     assert quiet.calls == []
 
 
+def test_a_kept_result_change_and_a_fresh_class_change_of_one_row_both_reach_the_baseline(
+    folder, root
+):
+    """Review of PR 1358 (Augment, round 3): the kept result must not discard the fresh class."""
+    seed(folder, root, row("orca:base"), row("orca:r"))
+    send = Sender(REFUSED, REFUSED, REFUSED, ACCEPTED)
+    done = replace(row("orca:r"), result="done")
+    idle_done = replace(row("orca:r", cls="idle"), result="done")
+    base = row("orca:base")
+
+    tick(folder, root, obs(300, base, done), send=send, now=at(300))
+    tick(
+        folder, root, obs(540, base, done), send=send, now=at(540)
+    )  # result_changed, refused
+    tick(
+        folder, root, obs(600, base, idle_done), send=send, now=at(600)
+    )  # a class candidate starts
+    tick(
+        folder, root, obs(840, base, idle_done), send=send, now=at(840)
+    )  # class_changed confirmed
+    combined = stored(folder).pending
+    assert sorted(c["kind"] for c in combined["changes"]) == [
+        "class_changed",
+        "result_changed",
+    ]
+    assert combined["snapshot"]["orca:r"]["class"] == "idle"
+    assert combined["snapshot"]["orca:r"]["result"] == "done"
+
+    tick(folder, root, obs(1140, base, idle_done), send=send, now=at(1140))  # accepted
+
+    after = stored(folder).baseline["orca:r"]
+    assert (after["class"], after["result"]) == ("idle", "done")
+    quiet = Sender()
+    for seconds in (1440, 1740, 2040):
+        tick(folder, root, obs(seconds, base, idle_done), send=quiet, now=at(seconds))
+    assert quiet.calls == []  # neither change is announced a second time
+
+
+def test_a_kept_result_change_does_not_bring_back_a_row_whose_removal_the_event_carries(
+    folder, root
+):
+    """Review of PR 1358 (Codex, round 3): removals are applied after the field updates."""
+    seed(folder, root, row("orca:base"), row("orca:r"))
+    send = Sender(REFUSED, REFUSED, REFUSED, ACCEPTED)
+    done = replace(row("orca:r"), result="done")
+    base = row("orca:base")
+
+    tick(folder, root, obs(300, base, done), send=send, now=at(300))
+    tick(
+        folder, root, obs(540, base, done), send=send, now=at(540)
+    )  # result_changed, refused
+    tick(
+        folder, root, obs(600, base), send=send, now=at(600)
+    )  # the row is gone: a candidate
+    tick(
+        folder, root, obs(840, base), send=send, now=at(840)
+    )  # row_gone confirmed, event replaced
+    combined = stored(folder).pending
+    assert sorted(c["kind"] for c in combined["changes"]) == [
+        "result_changed",
+        "row_gone",
+    ]
+    assert "orca:r" not in combined["snapshot"]
+
+    tick(folder, root, obs(1140, base), send=send, now=at(1140))  # accepted
+
+    assert "orca:r" not in stored(folder).baseline
+    quiet = Sender()
+    for seconds in (1440, 1740, 2040):
+        tick(folder, root, obs(seconds, base), send=quiet, now=at(seconds))
+    assert quiet.calls == []  # the removal is not announced a second time
+
+
 def test_a_class_change_is_not_kept_as_an_obligation():
     old = {
         "changes": [
