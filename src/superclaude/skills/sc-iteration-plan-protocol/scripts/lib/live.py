@@ -13,7 +13,7 @@ import json
 
 from . import gh as ghmod
 from . import keys as keymod
-from . import rulings, snapshot, state, tables, workmap
+from . import render, rulings, snapshot, state, tables, workmap
 
 SCHEMA = "iteration-plan-live/1"
 FACT_COLUMNS = [
@@ -121,8 +121,14 @@ def snapshot_projection(run: state.Run, keys: list) -> list:
     )
 
 
+def _shown(value: str) -> str:
+    """A projection value as the drift line shows it: written on GitHub (an iteration or milestone title, a login), so fenced as data."""
+    return render.fenced(value) if value else "empty"
+
+
 def drift(old: list, new: list, new_issues: list) -> list:
-    """The differences between two projections, one line each, as the session would read them."""
+    """The differences between two projections, one line each, as the session would read them. The values come from GitHub and are
+    shown fenced (`render.fenced`); the comparison itself runs on the raw values."""
     was = {r["key"]: r for r in old}
     out = []
     for r in new:
@@ -133,7 +139,7 @@ def drift(old: list, new: list, new_issues: list) -> list:
         for c in DRIFT_COLUMNS[1:]:
             if before[c] != r[c]:
                 out.append(
-                    f"{r['key']}: {c} was {before[c] or 'empty'} and is {r[c] or 'empty'}"
+                    f"{r['key']}: {c} was {_shown(before[c])} and is {_shown(r[c])}"
                 )
     out += [f"{k}: opened since the snapshot" for k in new_issues]
     return out

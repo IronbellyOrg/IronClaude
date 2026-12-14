@@ -292,7 +292,7 @@ def left_alone_section(r: Read) -> str:
                 if a and a.lower() != x["desired"].lower()
             ] or [x["observed before"]]
             lines += [
-                f"story {who} still has {a} assigned; ruling `assignee-remove` would clear it (blocks Approved: {x['blocks approved']})"
+                f"story {who} still has {render.untrusted_title(a)} assigned; ruling `assignee-remove` would clear it (blocks Approved: {x['blocks approved']})"
                 for a in others
             ]
         else:
