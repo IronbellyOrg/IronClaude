@@ -258,7 +258,6 @@ def test_each_write_call_is_accepted_in_exactly_its_one_form(team_config, tmp_pa
         do(g, "assignee-remove", body={"assignees": ["max-sample"]}, **body()).rc == 0
     )
     assert do(g, "trigger-label", body={"labels": [LABEL]}, **body()).rc == 0
-    assert do(g, "approved", body={"issue_field_values": []}, **body()).rc == 0
     calls = fake.calls
     assert calls[0] == [
         "project",
@@ -275,13 +274,15 @@ def test_each_write_call_is_accepted_in_exactly_its_one_form(team_config, tmp_pa
     ]
     assert calls[2][-2:] == ["--single-select-option-id", "opt1"]
     paths = [(c[2], c[3]) for c in calls[3:]]
-    assert paths == [
-        ("POST", f"repos/{WEB}/issues/12/assignees"),
-        ("DELETE", f"repos/{WEB}/issues/12/assignees"),
-        ("POST", f"repos/{WEB}/issues/12/labels"),
-        ("POST", f"repos/{WEB}/issues/12/issue-field-values"),
-    ]
-    assert len(fake.write_calls()) == 7  # one transport call for each write, no retry
+    assert (
+        paths
+        == [
+            ("POST", f"repos/{WEB}/issues/12/assignees"),
+            ("DELETE", f"repos/{WEB}/issues/12/assignees"),
+            ("POST", f"repos/{WEB}/issues/12/labels"),
+        ]
+    )  # the Approved write is made only through set_approved(): tests/skills/iteration_plan/test_approved_guard.py
+    assert len(fake.write_calls()) == 6  # one transport call for each write, no retry
     assert all(c[0] == "api" and c[4] == "--input" for c in calls[3:])
     for c in calls[3:]:
         f = (tmp_path / c[5].split("/")[-1]).resolve()
@@ -512,7 +513,7 @@ def test_the_date_of_an_events_read_comes_from_the_response_header(team_config):
 WRITE_TEXT = re.compile(
     r"\b(POST|PATCH|PUT|DELETE)\b|set_approved|addProjectV2|updateProjectV2|createIssue|updateIssue|setIssueField|IssueFieldValue"
 )
-WRITE_FUNCTIONS = {"write"}  # `set_approved` joins it in Task 14
+WRITE_FUNCTIONS = {"write", "set_approved"}
 
 
 def test_gh_py_holds_write_text_only_in_the_write_functions():

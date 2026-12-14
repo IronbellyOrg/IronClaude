@@ -14,8 +14,10 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -93,6 +95,7 @@ class Gh:
         self.project = cfg["project_number"]
         self.project_id = None  # the id `apply` resolved live for that organization and number (set_project_id)
         self.trigger_label = (cfg.get("release") or {}).get("trigger_label")
+        self.approved_option = (cfg.get("release") or {}).get("approved_option")
         self.repos = {r["key"]: r["repo"] for r in cfg["repositories"]}
         self.transport = transport if transport is not None else default_transport()
         self.tries = tries
@@ -550,6 +553,32 @@ class Gh:
                 f"{call_name!r} is not one of the closed writes",
                 4,
             )
+        if (
+            call_name == "approved"
+        ):  # the one write that starts agents: only set_approved() may make it, with its one body
+            if sys._getframe(1).f_code is not set_approved.__code__:
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    "the Approved write is made by set_approved() and by nothing else",
+                    4,
+                )
+            try:
+                items = json.loads(input_text or "")["issue_field_values"]
+            except (ValueError, KeyError, TypeError):
+                items = None
+            if (
+                not isinstance(items, list)
+                or len(items) != 1
+                or not isinstance(items[0], dict)
+                or set(items[0]) != {"field_id", "value"}
+                or items[0]["value"] != self.approved_option
+                or not self.approved_option
+            ):
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    "the Approved write sets the one configured Approved option and nothing else",
+                    4,
+                )
         if "path" in entry:
             if input_text is None or tmp_dir is None:
                 raise GhError(
@@ -586,3 +615,160 @@ class Gh:
         except Exception as exc:  # a transport that raises is a failed write: the caller reads the value again
             return Result(125, "", exc.__class__.__name__)
         return Result(res.rc, scrub(res.out), scrub(res.err))
+
+
+# ---------------------------------------------------------------- the Approved write and its guard (design section 11.1 and 11.2)
+@dataclass
+class ApprovedCtx:
+    """What the guard reads, all of it made by reads just before the call: `apply` builds it, this module only judges it."""
+
+    login: str  # the authenticated account
+    writer_login: str  # the config's writer
+    writer_role: str  # the role of the writer's person: it must be `approver`
+    writer_person: str
+    owner_person: str  # the story's owner
+    owner_login: str
+    plan_hash: str  # the plan hash now
+    approval: dict | None  # the row of approvals.tsv the run writes under
+    kind_on: bool  # the config switches the kind on
+    story_rows: list = field(
+        default_factory=list
+    )  # the story's other plan rows (action id, kind, blocks approved)
+    states: dict = field(
+        default_factory=dict
+    )  # action id -> the last journal state of this run
+    approved_value: str = (
+        "unknown"  # the issue's Approved value read now: empty, a value, or `unknown`
+    )
+    label_time: datetime | None = (
+        None  # the latest `labeled` event of the trigger label, GitHub's clock
+    )
+    clock: datetime | None = (
+        None  # the Date header of the fresh events read, GitHub's clock
+    )
+    approver_rule: str = ""
+    open_blockers: list = field(default_factory=list)
+    hard_prereqs: list = field(default_factory=list)  # "KEY:open" or "KEY:closed"
+    blocker_read: str = "unknown"
+    assignees: list = field(
+        default_factory=list
+    )  # the logins read just before the call
+    repo: str = ""
+    number: int = 0
+    field_id: str = ""
+
+
+def approved_refusals(ctx: ApprovedCtx) -> list:
+    """Every reason the Approved write must not be made, as (error code, reason) in the order of the guard; an empty list means every condition holds.
+
+    The account and the approval come first (E-ITER-WRITER, E-ITER-NOT-APPROVED, E-ITER-KIND-NOT-APPROVED), then conditions (a) to (g)
+    of design section 11.1 (E-ITER-WRITE-FAILED). Pure: it reads nothing and writes nothing."""
+    out = []
+    if (ctx.login or "").lower() != (ctx.writer_login or "").lower():
+        out.append(
+            ("E-ITER-WRITER", "the authenticated account is not the configured writer")
+        )
+    if ctx.writer_role != "approver":
+        out.append(("E-ITER-WRITER", "the writer's person is not the approver"))
+    if ctx.approval is None:
+        out.append(("E-ITER-NOT-APPROVED", "no approval is recorded for this run"))
+    elif ctx.approval.get("plan_hash") != ctx.plan_hash:
+        out.append(
+            ("E-ITER-NOT-APPROVED", "the approval was given for another plan hash")
+        )
+    elif "approved" in (ctx.approval.get("without") or "").split(","):
+        out.append(
+            ("E-ITER-KIND-NOT-APPROVED", "the approval line drops the approved kind")
+        )
+    for row in ctx.story_rows:  # (a)
+        st = ctx.states.get(row["action id"])
+        if st in ("verified", "already-correct"):
+            continue
+        if st == "left-alone" and row.get("blocks approved") == "no":
+            continue
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                f"(a) the {row['kind']} row is {st or 'not run'}, not verified, already correct or a left-alone row that does not block",
+            )
+        )
+    if ctx.label_time is None or ctx.clock is None:  # (b)
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                "(b) the time of the trigger label's event or GitHub's clock is not known",
+            )
+        )
+    elif int(ctx.clock.timestamp()) - int(ctx.label_time.timestamp()) < 1:
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                "(b) less than a whole second has passed since the trigger label was added",
+            )
+        )
+    if ctx.approved_value != "":  # (c)
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                "(c) the approval of the issue cannot be read, so it counts as approved"
+                if ctx.approved_value == "unknown"
+                else "(c) the issue is already approved",
+            )
+        )
+    if ctx.approver_rule != "yes":  # (d)
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                f"(d) the repository's approver rule is {ctx.approver_rule or 'unknown'}",
+            )
+        )
+    if ctx.owner_person == ctx.writer_person:
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                "(d) the story's owner is the writer, who cannot approve their own story",
+            )
+        )
+    if not ctx.kind_on:  # (e)
+        out.append(
+            ("E-ITER-WRITE-FAILED", "(e) the config switches the approved kind off")
+        )
+    opens = [x for x in ctx.hard_prereqs if x.endswith(":open")]  # (f)
+    if ctx.open_blockers:
+        out.append(("E-ITER-WRITE-FAILED", "(f) the issue has an open blocker"))
+    if opens:
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                f"(f) a hard prerequisite is open: {opens[0].split(':')[0]}",
+            )
+        )
+    if ctx.blocker_read != "ok":
+        out.append(("E-ITER-WRITE-FAILED", "(f) the blocker read did not succeed"))
+    if sorted(a.lower() for a in ctx.assignees) != [ctx.owner_login.lower()]:  # (g)
+        out.append(
+            (
+                "E-ITER-WRITE-FAILED",
+                "(g) the assignees are not exactly the story's owner",
+            )
+        )
+    return out
+
+
+def set_approved(g: Gh, ctx: ApprovedCtx, tmp_dir) -> Result:
+    """The skill's only Approved mutation: one POST to issue-field-values, made after the account is read again and every condition holds.
+
+    A refused write raises GhError (the caller journals the row `failed` with its code and reason) and no call is made. On success the
+    transport's Result comes back and the caller reads the value from the issue again."""
+    ctx = replace(ctx, login=g.login())
+    refusals = approved_refusals(ctx)
+    if refusals:
+        code, reason = refusals[0]
+        raise GhError(code, reason, 4 if code != "E-ITER-WRITE-FAILED" else 1)
+    body = {
+        "issue_field_values": [{"field_id": ctx.field_id, "value": g.approved_option}]
+    }
+    args, text = g.build_write(
+        "approved", repo=ctx.repo, number=ctx.number, body=body, tmp_dir=tmp_dir
+    )
+    return g.write("approved", args, text, tmp_dir)

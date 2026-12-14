@@ -214,7 +214,8 @@ def set_iteration(world, number, title):
 def world(request):
     """WEB-12 is on the board with no Iteration, WEB-13 is not on the board, WEB-123 and DOCS-5 are in Iteration 3.
 
-    An indirect parameter changes WEB-12: `assignees` (its assignee logins), `nodes` (its other field values on the board)."""
+    An indirect parameter changes WEB-12: `assignees` (its assignee logins), `nodes` (its other field values on the board),
+    `iteration` (its Iteration on the board), `blocked` (the blockers GitHub lists for it)."""
     opts = getattr(request, "param", {})
     w = World()
     w.issues["sample-org/web"] = [
@@ -230,11 +231,15 @@ def world(request):
             ] = []  # the approval can be read: nothing is approved
     first = bare_item(12)
     first["fieldValues"]["nodes"] = list(opts.get("nodes", []))
+    if opts.get("blocked"):
+        w.blocked[(WEB_ISSUES, 12)] = opts["blocked"]
     w.board = [
         first,
         item(123, "sample-org/web", "Iteration 3"),
         item(5, "sample-org/docs", "Iteration 3"),
     ]
+    if opts.get("iteration"):
+        set_iteration(w, 12, opts["iteration"])
     for node in w.board:  # the item ids of a real Project hold no slash
         node["id"] = node["id"].replace("/", "-")
     return w
@@ -247,14 +252,23 @@ class Hub:
     def __init__(self, world):
         self.world, self.mode, self.labels = world, {}, {TRIGGER}
 
+    @staticmethod
+    def slot(path):
+        m = re.match(r"repos/([^/]+/[^/]+)/issues/(\d+)", path)
+        return m.group(1), int(m.group(2))
+
     def rest(self, args):
         """POST or DELETE of assignees, POST of labels: applied to the issue the world holds, answered like GitHub answers."""
         method, path, file = args[2], args[3], args[5]
-        m = re.match(r"repos/([^/]+/[^/]+)/issues/(\d+)/(assignees|labels)$", path)
+        m = re.match(
+            r"repos/([^/]+/[^/]+)/issues/(\d+)/(assignees|labels|issue-field-values)$",
+            path,
+        )
         repo, number, what = m.group(1), int(m.group(2)), m.group(3)
         name = {
             "assignees": "assignee-" + ("add" if method == "POST" else "remove"),
             "labels": "trigger-label",
+            "issue-field-values": "approved",
         }[what]
         body = json.loads(open(file, encoding="utf-8").read())
         if self.fail(name):
@@ -264,6 +278,22 @@ class Hub:
         if mode != "lost":
             if what == "labels":
                 issue["labels"] += [{"name": x} for x in body["labels"]]
+                self.world.events.setdefault((repo, number), []).append(
+                    {
+                        "event": "labeled",
+                        "label": {"name": body["labels"][0]},
+                        "created_at": self.LABELED_AT,
+                    }
+                )
+            elif what == "issue-field-values":
+                issue["issue_field_values"] = [
+                    {
+                        "issue_field_name": "Approved",
+                        "single_select_option": {
+                            "name": body["issue_field_values"][0]["value"]
+                        },
+                    }
+                ]
             elif method == "POST" and mode != "unassignable":
                 issue["assignees"] += [{"login": x} for x in body["assignees"]]
             elif method == "DELETE":
@@ -273,7 +303,18 @@ class Hub:
                 ]
         return self.raised(name) or self.reply(name, issue)
 
+    CLOCK = "Sat, 12 Dec 2026 06:00:00 GMT"  # GitHub's clock in every answer; the labels it adds are dated a minute earlier
+    LABELED_AT = "2026-12-12T05:59:00Z"
+
     def handle(self, args):
+        if args[:2] == [
+            "api",
+            "-i",
+        ]:  # a read with the headers: only the Date matters to the skill
+            body = json.dumps(self.world.events.get(self.slot(args[2]), []) or [])
+            return ghmod.Result(
+                0, f"HTTP/2.0 200 OK\r\nDate: {self.CLOCK}\r\n\r\n{body}", ""
+            )
         if args[:1] == ["api"] and "-X" in args:
             self.world.calls.append(list(args))
             return self.rest(args)
@@ -300,6 +341,10 @@ class Hub:
         mode = self.mode.get(name)
         if mode == "refused":
             return ghmod.Result(1, "", "gh: Resource not accessible (HTTP 403)")
+        if mode == "refused-token":
+            return ghmod.Result(
+                1, "", "gh: HTTP 403 for ghp_" + "a" * 30 + " \u202e `x`"
+            )
         if mode == "error":
             return ghmod.Result(1, "", "gh: boom")
         return None
@@ -413,6 +458,7 @@ def planned(world, live_box, capsys, monkeypatch):
     facts = json.loads(live_box.p("facts.json").read_text())
     facts["writer"] = {"person": cfg["writer"]}
     facts["project"] = {"id": "PVT_sample", "title": "Sample board", "number": 3}
+    facts["release"]["approved"] = {"field_id": "IF_approved", "option": "Yes"}
     live_box.p("facts.json").write_text(json.dumps(facts))
     login = next(p["login"] for p in cfg["people"] if p["id"] == cfg["writer"])
     account = {"login": login}
@@ -423,6 +469,8 @@ def planned(world, live_box, capsys, monkeypatch):
         done = hub.handle(args)
         if done is not None:
             return done
+        if args[:2] == ["api", "user"] and "--jq" in args:  # Gh.login()
+            return ghmod.Result(0, account["login"] + "\n", "")
         if args[:2] == ["api", "user"]:
             return ghmod.Result(
                 0, json.dumps({"login": account["login"], "id": 1, "type": "User"}), ""
@@ -508,7 +556,7 @@ def test_an_approved_run_passes_every_check_and_logs_the_line_neutral_and_the_dr
 ):
     approve(planned, without="iteration")
     code, line = verb(capsys, planned, "apply", "--approved", "A1")
-    assert code == 0 and "mode=approved" in line and "approval=A1" in line, line
+    assert code == 1 and "mode=approved" in line and "approval=A1" in line, line
     log = planned.p("apply-log.md").read_text(encoding="utf-8")
     assert log.startswith("# Apply log\n") and "approval A1" in log
     assert "‮" not in log and "`" not in log
@@ -641,7 +689,7 @@ def test_a_kind_the_config_switched_off_and_a_kind_the_approval_dropped_are_list
     planned.p("config.lock.json").write_text(json.dumps(cfg))
     approve(planned, without="iteration")
     code, line = verb(capsys, planned, "apply", "--approved", "A1")
-    assert code == 0 and "not_run=" in line, line
+    assert code == 1 and "not_run=" in line, line
     log = planned.p("apply-log.md").read_text(encoding="utf-8")
     assert "board-add: the config switches board-add off" in log
     assert "iteration: the approval dropped iteration (without)" in log
@@ -677,10 +725,11 @@ def final_of(run, key, kind):
     return journal.last_states(run).get(plan[0]["action id"])
 
 
-def go(capsys, run, aid="A1", **kw):
+def go(capsys, run, aid="A1", code=0, **kw):
+    """Approve and run `apply --approved`; the exit code is asserted (0 unless the case says a row failed or drifted)."""
     approve(run, aid, **kw)
-    code, line = verb(capsys, run, "apply", "--approved", aid)
-    assert code == 0, line
+    got, line = verb(capsys, run, "apply", "--approved", aid)
+    assert got == code, line
     return line
 
 
@@ -700,17 +749,21 @@ def shapes(world):
 E12, E13 = "PVTI_sample-org-web_12", "PVTI_sample-org-web_13"
 LABELS12 = ("POST", "repos/sample-org/web/issues/12/labels")
 LABELS13 = ("POST", "repos/sample-org/web/issues/13/labels")
+APPROVED12 = ("POST", "repos/sample-org/web/issues/12/issue-field-values")
+APPROVED13 = ("POST", "repos/sample-org/web/issues/13/issue-field-values")
 CLEAN = [  # a whole run on the fixture, in the order of the plan: WEB-12 then WEB-13
     ("item-edit", E12, "F_iter", "IT4"),
     LABELS12,
     ("item-edit", E12, "F_pipe", "P_tree"),
     ("item-edit", E12, "F_status", "S_ready"),
+    APPROVED12,
     ("item-add", "sample-org/web/issues/13"),
     ("item-edit", E13, "F_iter", "IT4"),
     ("POST", "repos/sample-org/web/issues/13/assignees"),
     LABELS13,
     ("item-edit", E13, "F_pipe", "P_tree"),
     ("item-edit", E13, "F_status", "S_ready"),
+    APPROVED13,
 ]
 
 
@@ -792,7 +845,7 @@ def test_a_timeout_that_changed_nothing_is_failed_and_not_tried_again(
 ):
     planned.hub.mode["board-add"] = "lost"
     planned.hub.mode["iteration"] = "timeout"  # the edit is applied, then times out
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert len(item_calls(world, "item-add")) == 1  # never retried
     assert final_of(planned, "WEB-13", "board-add") == "failed"  # the add did not take
     assert (
@@ -807,7 +860,7 @@ def test_a_third_observed_value_is_drift_and_no_write_follows(world, planned, ca
     set_iteration(
         world, 12, "Iteration 5"
     )  # changed on the board after the plan was made
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-12", "iteration") == "drift"
     assert not [c for c in iteration_edits(world) if c[3] == "PVTI_sample-org-web_12"]
     assert (
@@ -817,7 +870,7 @@ def test_a_third_observed_value_is_drift_and_no_write_follows(world, planned, ca
 
 def test_a_value_that_is_a_third_one_after_the_write_is_drift(world, planned, capsys):
     planned.hub.mode["iteration"] = "third"
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-12", "iteration") == "drift"
 
 
@@ -888,7 +941,7 @@ def test_a_row_whose_requirement_failed_is_failed_with_the_reason_and_no_call(
     world, planned, capsys
 ):
     planned.hub.mode["board-add"] = "error"
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-13", "board-add") == "failed"
     assert final_of(planned, "WEB-13", "iteration") == "failed"
     reason = [
@@ -904,7 +957,7 @@ def test_the_item_edit_is_never_made_for_an_issue_that_is_not_on_the_board(
     world, planned, capsys
 ):
     planned.hub.mode["board-add"] = "lost"  # the add answers ok and applies nothing
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-13", "board-add") == "failed"
     assert final_of(planned, "WEB-13", "iteration") == "failed"
     assert [c[3] for c in iteration_edits(world)] == ["PVTI_sample-org-web_12"]
@@ -913,7 +966,7 @@ def test_the_item_edit_is_never_made_for_an_issue_that_is_not_on_the_board(
 def test_a_row_whose_requirement_was_taken_out_of_the_run_is_failed_not_written(
     world, planned, capsys
 ):
-    go(capsys, planned, without="board-add")
+    go(capsys, planned, code=1, without="board-add")
     assert final_of(planned, "WEB-13", "board-add") is None
     assert final_of(planned, "WEB-13", "iteration") == "failed"
     assert item_calls(world, "item-add") == []
@@ -964,7 +1017,7 @@ def test_a_move_row_naming_an_iteration_the_board_does_not_list_is_failed_with_n
     world, planned, capsys
 ):
     make_move(planned, capsys, "Iteration 99")
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-123", "iteration") == "failed"
     detail = [
         r["detail"]
@@ -1016,7 +1069,7 @@ def test_a_read_that_raises_while_reading_back_leaves_the_row_failed_and_the_run
         return real(self, row, fresh)
 
     monkeypatch.setattr(applymod.Reader, "current", current)
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-12", "iteration") == "failed"
     assert (
         final_of(planned, "WEB-13", "iteration") == "verified"
@@ -1096,7 +1149,7 @@ def test_a_login_github_does_not_assign_is_failed_not_verified(world, planned, c
     planned.hub.mode["assignee-add"] = (
         "unassignable"  # the answer is ok and the login is not in it
     )
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-13", "assignee-add") == "failed"
     detail = [
         r["detail"]
@@ -1104,7 +1157,9 @@ def test_a_login_github_does_not_assign_is_failed_not_verified(world, planned, c
         if r["kind"] == "assignee-add" and r["state"] == "failed"
     ][0]
     assert "did not assign" in detail and logins(world, 13) == []
-    assert shapes(world) == without(LABELS13)  # the label row requires the assignee row
+    assert shapes(world) == without(
+        LABELS13, APPROVED13
+    )  # the label and approved rows require the assignee row
 
 
 @pytest.mark.parametrize(
@@ -1142,13 +1197,13 @@ def test_a_removal_that_the_issue_ignores_is_failed(world, planned, capsys):
         run_live(planned, capsys)[0] == 0
         and verb(capsys, planned, "plan-writes")[0] == 0
     )
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-12", "assignee-remove") == "failed"
     assert logins(world, 12) == ["lou-sample"]
     assert shapes(world) == [
         CLEAN[0],
         ("DELETE", "repos/sample-org/web/issues/12/assignees"),
-        *without(LABELS12)[1:],
+        *without(LABELS12, APPROVED12)[1:],
     ]
 
 
@@ -1174,7 +1229,7 @@ def test_a_label_the_repository_lacks_is_failed_with_no_write_call(
     world, planned, capsys
 ):
     planned.hub.labels = set()
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-12", "trigger-label") == "failed"
     assert [
         r["detail"]
@@ -1187,7 +1242,7 @@ def test_a_label_the_repository_lacks_is_failed_with_no_write_call(
     assert (
         final_of(planned, "WEB-12", "pipeline") == "verified"
     )  # the Pipeline does not need the label row
-    assert shapes(world) == without(LABELS12, LABELS13)
+    assert shapes(world) == without(LABELS12, LABELS13, APPROVED12, APPROVED13)
 
 
 def test_pipeline_and_status_are_written_from_empty_and_none_is_never_written(
@@ -1240,7 +1295,9 @@ def test_a_status_that_is_set_to_another_word_is_left_alone_and_never_written(
         for c in item_calls(world, "item-edit")
         if c[3] == "PVTI_sample-org-web_12" and "F_status" in c
     ]
-    assert shapes(world) == without(("item-edit", E12, "F_status", "S_ready"))
+    assert shapes(world) == without(
+        ("item-edit", E12, "F_status", "S_ready"), APPROVED12
+    )  # the story has no approved row: its status is left alone
 
 
 def test_the_pipeline_option_none_is_never_resolved_to_a_write(planned):
@@ -1265,7 +1322,7 @@ def test_a_story_approved_after_planning_gets_drift_on_every_watcher_row_and_no_
     web_issue(world, 12)["issue_field_values"] = (
         APPROVED_YES  # approved by someone since the plan was made
     )
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     mine = states_of(planned, "WEB-12")
     assert mine["trigger-label"] == mine["pipeline"] == mine["status"] == "drift"
     assert mine["iteration"] == "verified"  # not a watcher piece
@@ -1286,12 +1343,13 @@ def test_a_story_approved_after_planning_gets_drift_on_every_watcher_row_and_no_
         LABELS12,
         ("item-edit", E12, "F_pipe", "P_tree"),
         ("item-edit", E12, "F_status", "S_ready"),
+        APPROVED12,
     )
 
 
 def test_an_approval_that_cannot_be_read_counts_as_approved(world, planned, capsys):
     del web_issue(world, 12)["issue_field_values"]
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert states_of(planned, "WEB-12")["trigger-label"] == "drift"
     why = [
         r["detail"]
@@ -1303,6 +1361,7 @@ def test_an_approval_that_cannot_be_read_counts_as_approved(world, planned, caps
         LABELS12,
         ("item-edit", E12, "F_pipe", "P_tree"),
         ("item-edit", E12, "F_status", "S_ready"),
+        APPROVED12,
     )
     assert (
         states_of(planned, "WEB-12")["pipeline"]
@@ -1370,7 +1429,7 @@ def test_an_assignee_answer_with_nothing_in_it_is_failed_even_when_the_read_back
     world, planned, capsys
 ):
     planned.hub.mode["assignee-add"] = "empty"
-    go(capsys, planned)
+    go(capsys, planned, code=1)
     assert final_of(planned, "WEB-13", "assignee-add") == "failed"
     detail = [
         r["detail"]
@@ -1378,7 +1437,7 @@ def test_an_assignee_answer_with_nothing_in_it_is_failed_even_when_the_read_back
         if r["kind"] == "assignee-add" and r["state"] == "failed"
     ][0]
     assert "no assignee list" in detail and len(api_calls(world, "assignees")) == 1
-    assert shapes(world) == without(LABELS13)
+    assert shapes(world) == without(LABELS13, APPROVED13)
 
 
 def test_a_watcher_piece_the_repeat_run_finds_changed_is_drift_and_is_not_written_again(
@@ -1404,9 +1463,411 @@ def test_a_watcher_piece_the_repeat_run_finds_changed_is_drift_and_is_not_writte
         "labels"
     ] = []  # the watcher took the trigger label off after picking the story up
     n = len(write_calls(world))
-    assert verb(capsys, planned, "apply", "--approved", "A1")[0] == 0
+    assert (
+        verb(capsys, planned, "apply", "--approved", "A1")[0] == 1
+    )  # a drift is exit 1
     assert states_of(planned, "WEB-12")["trigger-label"] == "drift"
     assert (
         len(write_calls(world)) == n
     )  # the label is not added again after the approval
     assert shapes(world) == CLEAN
+
+
+# ---------------------------------------------------------------- an interrupted journal, resumed, and restricted-writes.md
+def plan_row(run, key, kind):
+    return next(
+        r
+        for r in tables.read(run.p("apply-plan.tsv"))
+        if r["story key"] == key and r["kind"] == kind
+    )
+
+
+def interrupt(run, key, kind):
+    """A journal that ends on an `intent` row of this action: the run stopped after the intent."""
+    r = plan_row(run, key, kind)
+    journal.append(
+        run,
+        {
+            "action id": r["action id"],
+            "story key": key,
+            "kind": kind,
+            "state": "intent",
+            "observed before": r["observed before"],
+            "desired": r["desired"],
+        },
+    )
+    return r["action id"]
+
+
+def history(run, aid):
+    return [r["state"] for r in rows_of(run) if r["action id"] == aid]
+
+
+def test_an_intent_whose_write_did_succeed_is_settled_verified_with_no_second_write(
+    world, planned, capsys
+):
+    aid = interrupt(planned, "WEB-13", "board-add")
+    world.board.append(bare_item(13))  # the add reached GitHub before the run stopped
+    go(capsys, planned)
+    assert item_calls(world, "item-add") == []
+    assert history(planned, aid) == ["intent", "verified"]
+    assert (
+        final_of(planned, "WEB-13", "iteration") == "verified"
+    )  # the next row went on
+    assert ("item-add", "sample-org/web/issues/13") not in shapes(world)
+    detail = [
+        r["detail"]
+        for r in rows_of(planned)
+        if r["action id"] == aid and r["state"] == "verified"
+    ][0]
+    assert "interrupted run" in detail
+
+
+def test_an_intent_whose_write_did_not_happen_is_attempted_once_in_its_order(
+    world, planned, capsys
+):
+    aid = interrupt(planned, "WEB-13", "board-add")
+    go(capsys, planned)
+    assert len(item_calls(world, "item-add")) == 1
+    assert history(planned, aid) == ["intent", "intent", "verified"]
+    assert shapes(world) == CLEAN
+
+
+def test_an_intent_that_finds_a_third_value_is_drift_and_nothing_is_written_for_it(
+    world, planned, capsys
+):
+    aid = interrupt(planned, "WEB-12", "iteration")
+    set_iteration(world, 12, "Iteration 5")
+    go(capsys, planned, code=1)
+    assert history(planned, aid) == ["intent", "drift"]
+    assert not [c for c in iteration_edits(world) if c[3] == E12]
+
+
+def test_an_open_intent_for_an_assignee_is_settled_by_the_set_rule(
+    world, planned, capsys
+):
+    aid = interrupt(planned, "WEB-13", "assignee-add")
+    web_issue(world, 13)["assignees"] = [
+        {"login": "lou-sample"},
+        {"login": "max-sample"},
+    ]  # added, and another beside it
+    go(
+        capsys, planned, code=1
+    )  # the co-assignee blocks the approved row: condition (g)
+    assert history(planned, aid) == ["intent", "verified"]
+    assert api_calls(world, "assignees") == []
+
+
+def test_a_row_an_earlier_run_verified_is_never_written_again_even_when_its_value_went_back(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    set_iteration(world, 12, "")  # someone put the plan-time value back
+    n = len(write_calls(world))
+    assert verb(capsys, planned, "apply", "--approved", "A1")[0] == 1
+    assert final_of(planned, "WEB-12", "iteration") == "drift"
+    assert len(write_calls(world)) == n
+
+
+def test_restricted_writes_lists_each_restricted_row_with_the_permission_the_refusal_and_who_can_write(
+    world, planned, capsys
+):
+    planned.hub.mode["board-add"] = "refused-token"
+    go(capsys, planned)
+    text = planned.p("restricted-writes.md").read_text(encoding="utf-8")
+    assert "WEB-13 board-add" in text and "WEB-13 iteration" in text
+    assert "needs write access to the organization Project" in text
+    assert "who can make the write: an owner of the organization" in text
+    assert "ghp_" not in text and "\u202e" not in text and "`" not in text
+    assert "token removed" in text
+    assert (
+        text.count("\n- ") == 5 and text.count("- WEB-13 ") == 5
+    )  # board-add, and the iteration, pipeline, status and approved rows that require it
+
+
+def test_restricted_writes_says_so_when_nothing_was_restricted_and_is_written_every_run(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    first = planned.p("restricted-writes.md").read_text(encoding="utf-8")
+    assert "No row was restricted." in first
+    assert verb(capsys, planned, "apply", "--approved", "A1")[0] == 0
+    assert "No row was restricted." in planned.p("restricted-writes.md").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_only_apply_writes_restricted_writes_md():
+    named = {
+        p.relative_to(SKILL / "scripts").as_posix()
+        for p in (SKILL / "scripts").rglob("*.py")
+        if "restricted-writes" in p.read_text(encoding="utf-8")
+    }
+    assert named == {
+        "iterplan.py",
+        "lib/apply.py",
+    }  # the driver only names it in the `writes=` of `apply`
+    driver = (SKILL / "scripts" / "iterplan.py").read_text(encoding="utf-8")
+    assert driver.count("restricted-writes") == 1
+    assert (
+        "restricted-writes"
+        in driver.split('register(\n    "apply",')[1].split("\n)\n")[0]
+    )
+
+
+# ---------------------------------------------------------------- the Approved rows, the count rule and the exit codes
+FIVE = {"written": 12, "unchanged": 2, "closed": 0, "restricted": 0, "mismatches": 0}
+
+
+def test_a_full_run_of_every_kind_exits_0_and_the_five_counts_add_up(
+    world, planned, capsys
+):
+    line = go(capsys, planned)
+    assert closeout.board_counts(planned) == FIVE
+    for word, n in FIVE.items():
+        assert f"{word}={n}" in line, line
+    final = journal.last_states(planned)
+    assert len(final) == 14 and set(final.values()) <= {"verified", "already-correct"}
+    kinds = {r["kind"] for r in tables.read(planned.p("apply-plan.tsv"))}
+    assert kinds == {
+        "board-add",
+        "iteration",
+        "assignee-add",
+        "trigger-label",
+        "pipeline",
+        "status",
+        "approved",
+    }
+    for key in ("WEB-12", "WEB-13"):
+        assert (
+            logins(world, 13) == ["lou-sample"]
+            and states_of(planned, key)["approved"] == "verified"
+        )
+    assert (
+        "count rule: 2 of 2 counted stories are in Iteration 4"
+        in planned.p("apply-log.md").read_text()
+    )
+
+
+def test_a_story_approved_after_planning_gets_drift_on_its_approved_row_and_the_exit_is_1_with_the_drift_code(
+    world, planned, capsys
+):
+    web_issue(world, 12)["issue_field_values"] = APPROVED_YES
+    line = go(capsys, planned, code=1)
+    assert (
+        "E-ITER-WRITE-DRIFT" in line
+        and states_of(planned, "WEB-12")["approved"] == "drift"
+    )
+    assert APPROVED12 not in shapes(world) and APPROVED13 in shapes(
+        world
+    )  # the other story is approved
+
+
+@pytest.mark.parametrize("world", [{"iteration": "Iteration 3"}], indirect=True)
+def test_a_story_whose_iteration_stays_another_value_is_listed_in_the_subtraction_and_the_counts_add_up(
+    world, planned, capsys
+):
+    line = go(capsys, planned)
+    assert states_of(planned, "WEB-12")["iteration"] == "left-alone"
+    log = planned.p("apply-log.md").read_text()
+    assert "count rule: WEB-12 is not counted: its iteration row is left alone" in log
+    assert "count rule: 1 of 1 counted stories are in Iteration 4" in log
+    assert "E-ITER" not in line
+
+
+def test_the_count_rule_fails_when_the_board_reads_another_value_even_with_every_row_verified(
+    world, planned, capsys, monkeypatch
+):
+    real = applymod.count_rule
+
+    def flipped(*a, **k):
+        set_iteration(
+            world, 12, "Iteration 3"
+        )  # the board changes after the read-back of the row
+        return real(*a, **k)
+
+    monkeypatch.setattr(applymod, "count_rule", flipped)
+    line = go(capsys, planned, code=1)
+    assert (
+        "E-ITER-WRITE-FAILED" in line
+        and "WEB-12 is not in Iteration 4 on the board" in line
+    )
+    assert set(journal.last_states(planned).values()) <= {"verified", "already-correct"}
+
+
+@pytest.mark.parametrize(
+    "world",
+    [
+        {
+            "blocked": [
+                {
+                    "number": 9,
+                    "state": "open",
+                    "repository_url": "https://api.github.com/repos/sample-org/web",
+                }
+            ]
+        }
+    ],
+    indirect=True,
+)
+def test_a_story_held_back_at_planning_by_an_open_blocker_has_no_approved_row_is_listed_and_the_exit_is_0(
+    world, planned, capsys
+):
+    kinds = {
+        r["kind"]
+        for r in tables.read(planned.p("apply-plan.tsv"))
+        if r["story key"] == "WEB-12"
+    }
+    assert (
+        "approved" not in kinds and "trigger-label" in kinds
+    )  # held back, not dropped
+    receipt = [r for r in state.receipts(planned) if r["verb"] == "plan-writes"][-1]
+    listed = [
+        x
+        for x in receipt["extra"]["start_left"]
+        if x.startswith("WEB-12: start left to a person")
+    ]
+    assert listed and "waits for" in listed[0]
+    go(capsys, planned)
+    assert APPROVED12 not in shapes(world) and APPROVED13 in shapes(world)
+    log = planned.p("apply-log.md").read_text(encoding="utf-8")
+    assert (
+        "- WEB-12: start left to a person: waits for" in log
+    )  # apply lists it too, and it is not a failure
+
+
+def test_a_closed_issue_and_a_read_only_repository_exit_0_both_escalated_with_no_failed_row(
+    world, planned, capsys
+):
+    world.issues["sample-org/web"][2]["state"] = "closed"  # WEB-13
+    planned.hub.mode["trigger-label"] = "refused"  # the label on WEB-12 is refused
+    line = go(capsys, planned)
+    final = journal.last_states(planned)
+    assert "skipped-closed" in final.values() and "restricted" in final.values()
+    assert "failed" not in final.values() and "drift" not in final.values()
+    assert (
+        states_of(planned, "WEB-12")["approved"] == "restricted"
+    )  # it requires the label row
+    five = closeout.board_counts(planned)
+    assert five["closed"] > 0 and five["restricted"] > 0 and five["mismatches"] == 0
+    assert all(f"{k}={v}" in line for k, v in five.items()), line
+    assert (
+        "WEB-13 is not counted: it has a skipped-closed row"
+        in planned.p("apply-log.md").read_text()
+    )
+
+
+def test_an_approval_removed_between_runs_is_drift_on_the_repeat_run(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    web_issue(world, 12)["issue_field_values"] = []  # someone took the approval off
+    n = len(write_calls(world))
+    code, line = verb(capsys, planned, "apply", "--approved", "A1")
+    assert code == 1 and "E-ITER-WRITE-DRIFT" in line
+    assert states_of(planned, "WEB-12")["approved"] == "drift"
+    assert len(write_calls(world)) == n  # the approval is not written again
+
+
+@pytest.mark.parametrize(
+    "states,problems,code,error",
+    [
+        (
+            [
+                "verified",
+                "already-correct",
+                "left-alone",
+                "skipped-closed",
+                "restricted",
+            ],
+            [],
+            0,
+            "",
+        ),
+        (["verified", "failed"], [], 1, "E-ITER-WRITE-FAILED"),
+        (["verified", "drift"], [], 1, "E-ITER-WRITE-DRIFT"),
+        (["failed", "drift"], [], 1, "E-ITER-WRITE-FAILED"),
+        (["verified", "intent"], [], 1, "E-ITER-WRITE-FAILED"),
+        (
+            ["verified", "already-correct"],
+            ["WEB-1 is not in Iteration 4 on the board"],
+            1,
+            "E-ITER-WRITE-FAILED",
+        ),
+        ([], [], 0, ""),
+    ],
+)
+def test_the_exit_code_of_each_state_combination(run, states, problems, code, error):
+    for n, st in enumerate(states):
+        journal.append(
+            run,
+            {
+                "action id": f"a-{n}",
+                "story key": "WEB-1",
+                "kind": "board-add",
+                "state": st,
+            },
+            NOW,
+        )
+    got = applymod.verdict(run, problems)
+    assert got[0] == code and got[1] == error
+
+
+@pytest.mark.parametrize(
+    "world", [{"assignees": ["lou-sample", "max-sample"]}], indirect=True
+)
+def test_a_full_replay_with_all_eight_kinds_exits_0_and_the_counts_add_up(
+    world, planned, capsys
+):
+    add_ruling(planned, "assignee-remove", "WEB-12", "max-sample", "R9")
+    assert (
+        run_live(planned, capsys)[0] == 0
+        and verb(capsys, planned, "plan-writes")[0] == 0
+    )
+    kinds = {
+        r["kind"]
+        for r in tables.read(planned.p("apply-plan.tsv"))
+        if r["story key"] == "WEB-12"
+    }
+    assert kinds == {
+        "board-add",
+        "iteration",
+        "assignee-remove",
+        "assignee-add",
+        "trigger-label",
+        "pipeline",
+        "status",
+        "approved",
+    }  # the eight kinds this build writes, on one story
+    line = go(capsys, planned)
+    mine = states_of(planned, "WEB-12")
+    assert set(mine) == kinds and set(mine.values()) <= {"verified", "already-correct"}
+    assert mine["approved"] == mine["assignee-remove"] == "verified"
+    assert logins(world, 12) == ["lou-sample"]
+    five = closeout.board_counts(planned)
+    assert (
+        sum(five.values()) == len(journal.last_states(planned))
+        and five["mismatches"] == 0
+    )
+    assert all(f"{k}={v}" in line for k, v in five.items())
+
+
+def test_the_count_rule_counts_a_moved_story_against_its_own_target(
+    world, planned, capsys, monkeypatch
+):
+    make_move(planned, capsys, "Iteration 5")
+    go(capsys, planned)
+    assert (
+        "1 of 1 counted stories are in Iteration 5 (1 planned)"
+        in planned.p("apply-log.md").read_text()
+    )
+    # a moved story the board does not show in its target fails the rule, every row being verified
+    real = applymod.count_rule
+
+    def flipped(*a, **k):
+        set_iteration(world, 123, "Iteration 3")
+        return real(*a, **k)
+
+    monkeypatch.setattr(applymod, "count_rule", flipped)
+    code, line = verb(capsys, planned, "apply", "--approved", "A1")
+    assert code == 1 and "WEB-123 is not in Iteration 5 on the board" in line

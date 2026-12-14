@@ -2388,19 +2388,23 @@ def _apply(ctx: Ctx) -> Result:
         got = applymod.approved_run(run, cfg, _facts(ctx), g, approval, ctx.now)
     except (brief.BriefError, qa.QaRefused) as exc:
         return _refusal(exc)
+    kv = {
+        "mode": "approved",
+        "approval": approval["id"],
+        "rows": got["rows"],
+        "run": got["run"],
+        "not_run": got["not_run"],
+        **got["board"],
+    }
+    if got["exit"]:
+        kv.update(code=got["code"], message=got["message"])
     return Result(
-        "ok",
-        0,
-        {
-            "mode": "approved",
-            "approval": approval["id"],
-            "rows": got["rows"],
-            "run": got["run"],
-            "not_run": got["not_run"],
-            **{k.replace("-", "_"): v for k, v in sorted(got["counts"].items())},
-        },
+        "failed" if got["exit"] else "ok",
+        got["exit"],
+        kv,
+        errors=[f"{got['code']}: {got['message']}"] if got["exit"] else [],
         inputs=["apply-plan.tsv", "approvals.tsv"],
-        outputs=[applymod.LOG]
+        outputs=[applymod.LOG, applymod.RESTRICTED]
         + (["apply-journal.tsv"] if run.p("apply-journal.tsv").is_file() else []),
         extra={"approval": approval["id"]},
     )

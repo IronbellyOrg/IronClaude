@@ -10,11 +10,27 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import datetime
 from urllib.parse import quote
 
-from . import brief, intake, journal, live, qa, render, review, snapshot, state, tables
+from . import (
+    brief,
+    closeout,
+    intake,
+    journal,
+    live,
+    qa,
+    render,
+    review,
+    rulings,
+    selection,
+    snapshot,
+    state,
+    tables,
+)
 from . import gh as ghmod
+from . import keys as keymod
 
 BLOCKED_BY_KINDS = ("blocked-by", "blocked-by-remove")
 LOG = "apply-log.md"
@@ -274,8 +290,8 @@ WATCHER_PIECES = (
     "status",
 )  # what the watcher reads before it sees `Approved`
 EXECUTED = (
-    BOARD_KINDS + ISSUE_KINDS + FIELD_KINDS
-)  # the kinds this executor writes; `approved` joins it in Task 15
+    BOARD_KINDS + ISSUE_KINDS + FIELD_KINDS + ("approved",)
+)  # the eight kinds this build writes; the two blocked-by kinds stay off
 GOOD_REQUIRES = ("verified", "already-correct", "left-alone")
 INHERIT_REQUIRES = ("restricted", "skipped-closed")
 REFUSED = re.compile(r"\b(403|404)\b")
@@ -291,7 +307,12 @@ PERMISSION = {
     "assignee-add": "write access to the repository (assign issues)",
     "assignee-remove": "write access to the repository (assign issues)",
     "trigger-label": "write access to the repository (label issues)",
+    "approved": "write access to the repository, and the writer's approver rule for it",
 }
+WAIT_TRIES = (
+    6  # the bounded wait for the next whole second of GitHub's clock (condition b)
+)
+WAIT_SECONDS = 0.5
 
 
 def _v(text) -> str:
@@ -303,8 +324,20 @@ class Applier:
     """The rows of one approved run, one story after another: read, decide, journal an intent, write once, read back."""
 
     def __init__(
-        self, run: state.Run, cfg: dict, g, reader: Reader, project: dict, rows: list
+        self,
+        run: state.Run,
+        cfg: dict,
+        g,
+        reader: Reader,
+        project: dict,
+        rows: list,
+        facts: dict | None = None,
+        approval: dict | None = None,
+        all_rows: list | None = None,
     ):
+        self.facts, self.approval = facts or {}, approval
+        self.all_rows = all_rows if all_rows is not None else rows
+        self._edges = None
         self.run, self.cfg, self.g, self.reader, self.project = (
             run,
             cfg,
@@ -313,6 +346,12 @@ class Applier:
             project,
         )
         self.states = journal.last_states(run)
+        self.prior = dict(
+            self.states
+        )  # what earlier runs left: a row they verified is never written again
+        self.settled: set = (
+            set()
+        )  # actions an interrupted run left open and this run settled by reading
         self.counts: dict = {}
         self.approved_ids = {
             r["story key"]: r["action id"] for r in rows if r["kind"] == "approved"
@@ -374,6 +413,8 @@ class Applier:
                 else "the issue is closed"
             )
             return self.note(row, "skipped-closed", detail=why)
+        if row["kind"] == "approved":
+            return self._approve(row, issue, blocked)
         gone = self.approved_since_planning(row, issue)
         if gone:
             return self.note(row, "drift", detail=gone)
@@ -390,6 +431,21 @@ class Applier:
             )
         if d == "already-correct":
             return self.note(row, "already-correct", before=cur, after=cur)
+        if (
+            d == "write"
+            and self.prior.get(row["action id"])
+            in (
+                "verified",
+                "already-correct",
+            )
+        ):  # a row an earlier run settled is not written again, whatever the value is now
+            return self.note(
+                row,
+                "drift",
+                before=cur,
+                after=cur,
+                detail="an earlier run settled this row and the value has changed since; it is not written again",
+            )
         if (
             d == "write" and self.approved_here(row)
         ):  # the repeat-run exception reads a watcher piece; it never writes one after the approval
@@ -409,6 +465,230 @@ class Applier:
                 detail=f"{row['field']} was {render.untrusted_title(row['observed before']) or 'not set'} when planned and is now {render.untrusted_title(cur) or 'not set'}",
             )
         return self._write(row, cur)
+
+    # ------------------------------------------------------------ the Approved row
+    def _approved_field(self) -> str:
+        return (self.cfg.get("release") or {}).get("approved_field", "")
+
+    def _approve(self, row: dict, issue: dict, blocked) -> str:
+        """The `approved` row of a story, last of its rows: read again when an earlier run verified it, else guarded and written once."""
+        option = (self.cfg.get("release") or {}).get("approved_option", "")
+        value = live.approved_value(issue, self._approved_field())
+        if (
+            self.prior.get(row["action id"]) == "verified"
+        ):  # a repeat run reads it again, never trusts it
+            if value == option:
+                return self.note(row, "already-correct", before=value, after=value)
+            return self.note(
+                row,
+                "drift",
+                before=value,
+                after=value,
+                detail="an earlier run approved this issue and the approval is not there now",
+            )
+        if (
+            value != ""
+        ):  # approved by someone since planning, or unreadable: never written over
+            return self.note(
+                row,
+                "drift",
+                before=value,
+                detail="the approval cannot be read"
+                if value == "unknown"
+                else "the issue is already approved; the skill never writes over a set value",
+            )
+        if blocked:
+            return self.note(row, blocked[0], detail=blocked[1])
+        if row["restricted"] == "yes":
+            return self.note(
+                row,
+                "restricted",
+                before=value,
+                detail=f"needs {PERMISSION['approved']}; the plan marks the writer as lacking it",
+            )
+        ctx = self._context(row, issue)
+        refusals = ghmod.approved_refusals(replace(ctx, login=self.g.login()))
+        if refusals:
+            code, reason = refusals[0]
+            return self.note(row, "failed", before=value, detail=f"{code}: {reason}")
+        self.note(row, "intent", before=value)
+        tmp = self.run.p("tmp")
+        tmp.mkdir(exist_ok=True)
+        try:
+            res = ghmod.set_approved(self.g, ctx, tmp)
+        except (
+            ghmod.GhError
+        ) as exc:  # the guard read the account and the conditions again and refused
+            return self.note(
+                row, "failed", before=value, detail=f"{exc.code}: {exc.message}"
+            )
+        timed_out = res.rc in (124, 125) or bool(TIMEOUT.search(res.err))
+        if res.rc != 0 and not timed_out:
+            if REFUSED.search(res.err):
+                return self.note(
+                    row,
+                    "restricted",
+                    before=value,
+                    detail=f"needs {PERMISSION['approved']}; GitHub refused: {render.untrusted_title(res.err, 200)}",
+                )
+            return self.note(
+                row,
+                "failed",
+                before=value,
+                detail=f"the call failed: {render.untrusted_title(res.err, 200)}",
+            )
+        after = live.approved_value(
+            self.reader.issue(row, fresh=True), self._approved_field()
+        )
+        if after == option:
+            return self.note(row, "verified", before=value, after=after)
+        if after == "":
+            why = (
+                "the call timed out and the issue is not approved"
+                if timed_out
+                else "the read-back shows the issue is not approved"
+            )
+            return self.note(row, "failed", before=value, after=after, detail=why)
+        return self.note(
+            row,
+            "drift",
+            before=value,
+            after=after,
+            detail="the approval read back is not the configured option",
+        )
+
+    def _story_edges(self) -> list:
+        if self._edges is None:
+            self._edges = live.hard_edges(self.run, self.cfg, self.facts)
+        return self._edges
+
+    def _owner(self, key: str) -> str:
+        data = json.loads(self.run.p("plan", "map.json").read_text(encoding="utf-8"))
+        return (data["stories"].get(key) or {}).get("owner", "")
+
+    def _clock_after(self, row: dict, label_time):
+        """GitHub's clock from a fresh events read; when it is still in the second of the label's event it waits for the next one, a bounded number of tries."""
+        path = f"repos/{row['repository']}/issues/{row['issue']}/events?per_page=1"
+        clock = self.g.read_with_date(path)[1]
+        for _ in range(WAIT_TRIES):
+            if (
+                label_time is None
+                or int(clock.timestamp()) - int(label_time.timestamp()) >= 1
+            ):
+                break
+            self.g.sleep(WAIT_SECONDS)
+            clock = self.g.read_with_date(path)[1]
+        return clock
+
+    def _context(self, row: dict, issue: dict) -> "ghmod.ApprovedCtx":
+        """Every read the guard judges, made now: the account is read again inside set_approved."""
+        cfg, key = self.cfg, row["story key"]
+        repo, number = row["repository"], int(row["issue"])
+        people = {p["id"]: p for p in cfg["people"]}
+        writer = people[cfg["writer"]]
+        owner = people.get(self._owner(key), {})
+        label = (cfg.get("release") or {}).get("trigger_label", "")
+        stamp = live.trigger_time(self.g, repo, number, label)
+        label_time = None if stamp in ("", "unknown") else _time(stamp)
+        clock = self._clock_after(row, label_time)
+        found = snapshot.read_blocked_by(self.g, repo, number)
+        repos = {r["key"]: r["repo"] for r in cfg["repositories"]}
+        prereqs = []
+        for a, b in self._story_edges():
+            if a == key:
+                prefix, n = keymod.parse_key(b)
+                state_now = (
+                    self.g.api_json(f"repos/{repos[prefix]}/issues/{n}") or {}
+                ).get("state", "open")
+                prereqs.append(f"{b}:{'open' if state_now != 'closed' else 'closed'}")
+        release = (self.facts.get("release") or {}).get("approved") or {}
+        return ghmod.ApprovedCtx(
+            login="",
+            writer_login=writer["login"],
+            writer_role=writer["role"],
+            writer_person=writer["id"],
+            owner_person=owner.get("id", ""),
+            owner_login=owner.get("login", ""),
+            plan_hash=state.plan_hash(self.run),
+            approval=self.approval,
+            kind_on=bool(cfg.get("writes", {}).get("approved", True)),
+            story_rows=[
+                {
+                    "action id": r["action id"],
+                    "kind": r["kind"],
+                    "blocks approved": r["blocks approved"],
+                }
+                for r in self.all_rows
+                if r["story key"] == key and r["kind"] != "approved"
+            ],
+            states=dict(self.states),
+            approved_value=live.approved_value(issue, self._approved_field()),
+            label_time=label_time,
+            clock=clock,
+            approver_rule=str(
+                (
+                    (self.facts.get("repositories") or {}).get(keymod.parse_key(key)[0])
+                    or {}
+                ).get("approver_rule", "")
+            ),
+            open_blockers=[]
+            if found is None
+            else [b for b in found if (b or {}).get("state", "open") == "open"],
+            hard_prereqs=prereqs,
+            blocker_read="unknown" if found is None else "ok",
+            assignees=[
+                (a or {}).get("login", "") for a in issue.get("assignees") or []
+            ],
+            repo=repo,
+            number=number,
+            field_id=release.get("field_id", ""),
+        )
+
+    def resume(self, rows: list) -> None:
+        """Settle each action whose last journal row is `intent` by reading its value: the planned one is `verified`, a third one is `drift`;
+        the plan-time value means the write did not happen, so the row stays open and is attempted again in its order."""
+        by_id = {r["action id"]: r for r in rows}
+        for aid in journal.open_intents(self.run):
+            row = by_id.get(aid)
+            if row is None:
+                continue
+            try:
+                issue = self.reader.issue(row, fresh=True)
+                if is_closed(issue):
+                    continue  # the row is decided in its order: closed issues are skipped there
+                cur = self.reader.current(row, fresh=True)
+                done = cur == row["desired"] or self._set_rule(row, issue)
+                d = "already-correct" if done else decide(row, cur)
+            except (ghmod.GhError, snapshot.SnapshotError):
+                continue  # unreadable now: the row is attempted in its order, which reads it again
+            if done:
+                self.note(
+                    row,
+                    "verified",
+                    after=cur,
+                    detail="settled after an interrupted run: the value is the planned one",
+                )
+            elif d == "drift":
+                self.note(
+                    row,
+                    "drift",
+                    before=cur,
+                    after=cur,
+                    detail="settled after an interrupted run: the value is neither the plan-time nor the planned one",
+                )
+            else:
+                continue
+            self.settled.add(aid)
+
+    @staticmethod
+    def _set_rule(row: dict, issue: dict) -> bool:
+        """The set rule for assignees: the login is in the set (add) or gone from it (remove)."""
+        now = {(a or {}).get("login", "").lower() for a in issue.get("assignees") or []}
+        if row["kind"] == "assignee-add":
+            return row["desired"].lower() in now
+        if row["kind"] == "assignee-remove":
+            return row["observed before"].lower() not in now
+        return False
 
     def approved_here(self, row: dict) -> bool:
         """The journal holds this story's own `approved` action as `verified`: a watcher piece may be read again and never written."""
@@ -626,6 +906,45 @@ def _response_logins(res) -> set | None:
     return {(a or {}).get("login", "").lower() for a in got["assignees"] or []}
 
 
+WHO = {  # who can make a write the account was refused
+    "board-add": "an owner of the organization, or a member the Project grants write access",
+    "iteration": "an owner of the organization, or a member the Project grants write access",
+    "pipeline": "an owner of the organization, or a member the Project grants write access",
+    "status": "an owner of the organization, or a member the Project grants write access",
+}
+RESTRICTED = "restricted-writes.md"
+
+
+def write_restricted(run: state.Run, now: datetime) -> None:
+    """`restricted-writes.md`: one line for each action whose last journal state is `restricted`, with the permission it needs, the refusal seen
+    and who can make the write. Only `apply` writes it, at the end of every approved run; the text from GitHub goes through `render.untrusted_title`."""
+    final = journal.last_states(run)
+    lines = [
+        f"# Restricted writes, run {run.id}",
+        "",
+        f"Written at {state.iso(now)}: what the writer's account could not do, and who can.",
+        "",
+    ]
+    seen = {}
+    for r in journal.rows(run):
+        if final.get(r["action id"]) == "restricted":
+            seen[r["action id"]] = r  # the last row of the action is its restricted row
+    if not seen:
+        lines.append("No row was restricted.")
+    for aid, r in seen.items():
+        need = PERMISSION.get(r["kind"], "write access")
+        who = WHO.get(r["kind"], "a collaborator with write access to the repository")
+        refusal = (
+            r["detail"].partition("; ")[2]
+            if r["detail"].startswith("needs ")
+            else r["detail"]
+        )
+        lines.append(
+            f"- {r['story key']} {r['kind']} ({aid}): needs {need}; refusal seen: {render.untrusted_title(refusal, 200) or 'none'}; who can make the write: {who}"
+        )
+    run.p(RESTRICTED).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def project_of(g, cfg: dict, facts: dict) -> dict:
     """The Project, its field ids and iteration ids, read live by name; refused when its id is not the one intake recorded."""
     project = intake.read_project(g, cfg)
@@ -640,11 +959,110 @@ def project_of(g, cfg: dict, facts: dict) -> dict:
     return project
 
 
+def start_left(run: state.Run) -> list:
+    """The lines `plan-writes` recorded for the stories it planned no `approved` row for ("<key>: start left to a person: <reason>")."""
+    done = [
+        r
+        for r in state.receipts(run)
+        if r["verb"] == "plan-writes" and r["status"] == "ok"
+    ]
+    return list(done[-1]["extra"].get("start_left", [])) if done else []
+
+
+def count_rule(
+    run: state.Run,
+    cfg: dict,
+    facts: dict,
+    reader: Reader,
+    all_rows: list,
+    approval: dict,
+) -> list:
+    """The read-back count rule (REQ 7.8), per target iteration: the planned stories whose board Iteration now equals their target must be the
+    planned stories minus those with a `skipped-closed` row, an `iteration` row that is `restricted` or `left-alone`, or no iteration row because
+    the approval dropped the kind or the config switched it off. A story's target is the run's iteration, or the title of its `move` ruling.
+    Each subtraction is listed by key in `apply-log.md`. Returns the problems (empty when it adds up)."""
+    default = (facts.get("iteration") or {}).get("title", "")
+    targets = {k: default for k in {r["story key"] for r in all_rows}}
+    targets.update(
+        {
+            k: t
+            for k, t in selection.iteration_moves(
+                rulings.read_effective(run), cfg
+            ).items()
+            if k in targets
+        }
+    )
+    states = journal.last_states(run)
+    off = set(filter(None, (approval or {}).get("without", "").split(",")))
+    off |= {k for k, v in (cfg.get("writes") or {}).items() if not v}
+    board, _fields = reader.board(fresh=True)
+    problems = []
+    for target in sorted(set(targets.values())):
+        stories = sorted(
+            (k for k, t in targets.items() if t == target), key=keymod.parse_key
+        )
+        expected, listed = [], []
+        for key in stories:
+            mine = [r for r in all_rows if r["story key"] == key]
+            it = next((r for r in mine if r["kind"] == "iteration"), None)
+            why = None
+            if any(states.get(r["action id"]) == "skipped-closed" for r in mine):
+                why = "it has a skipped-closed row"
+            elif "iteration" in off or it is None:
+                why = "its iteration kind was dropped by the approval or switched off"
+            elif states.get(it["action id"]) == "restricted":
+                why = "its iteration row is restricted"
+            elif states.get(it["action id"]) == "left-alone":
+                why = "its iteration row is left alone (a carried-over story keeps its old Iteration)"
+            if why:
+                listed.append(f"- count rule: {key} is not counted: {why}")
+            else:
+                expected.append(key)
+        at_target = [
+            k for k in expected if (board.get(k) or {}).get("iteration") == target
+        ]
+        name = render.untrusted_title(target)
+        log(
+            run,
+            f"- count rule: {len(at_target)} of {len(expected)} counted stories are in {name} ({len(stories)} planned)",
+        )
+        for ln in listed:
+            log(run, ln)
+        problems += [
+            f"{k} is not in {name} on the board" for k in expected if k not in at_target
+        ]
+    return problems
+
+
+def verdict(run: state.Run, problems: list) -> tuple:
+    """(exit code, error code, message): 0 when every action ends well and the counts add up; 1 with E-ITER-WRITE-DRIFT or E-ITER-WRITE-FAILED otherwise."""
+    final = journal.last_states(run)
+    failed = sorted(a for a, s in final.items() if s in ("failed", "intent"))
+    drifted = sorted(a for a, s in final.items() if s == "drift")
+    if failed or problems:
+        why = []
+        if failed:
+            why.append(f"{len(failed)} action(s) failed or are unsettled")
+        if drifted:
+            why.append(f"{len(drifted)} drifted")
+        why += problems
+        return 1, "E-ITER-WRITE-FAILED", "; ".join(why)
+    if drifted:
+        return (
+            1,
+            "E-ITER-WRITE-DRIFT",
+            f"{len(drifted)} action(s) found a value that changed since planning",
+        )
+    return 0, "", ""
+
+
 def approved_run(
     run: state.Run, cfg: dict, facts: dict, g, approval: dict, now: datetime
 ) -> dict:
-    """An approved run: the Project is resolved first (a refusal writes nothing), rows taken out are listed, then each row is attempted."""
-    keep, out = filtered(plan_rows(run), cfg, approval)
+    """An approved run: the Project is resolved first (a refusal writes nothing), rows taken out are listed, then each row is attempted,
+    the count rule is applied and the exit code follows from the last journal state of every action."""
+    all_rows = plan_rows(run)
+    keep, out = filtered(all_rows, cfg, approval)
     project = project_of(g, cfg, facts)
     log(
         run,
@@ -653,20 +1071,34 @@ def approved_run(
     )
     for r, why in out:
         log(run, f"- not run: {r['action id']} {r['story key']} {r['kind']}: {why}")
+    for line in start_left(
+        run
+    ):  # a story with no approved row is a person's to start, never a failure
+        log(run, f"- {render.untrusted_title(line, 300)}")
     reader = Reader(g, cfg)
     reader.board()
-    applier = Applier(run, cfg, g, reader, project, keep)
+    applier = Applier(run, cfg, g, reader, project, keep, facts, approval, all_rows)
+    applier.resume(keep)
     for r in keep:
+        if r["action id"] in applier.settled:
+            continue
         if r["kind"] in EXECUTED:
             applier.execute(r)
         else:
             log(
                 run,
-                f"- not attempted: {r['action id']} {r['story key']} {r['kind']}: no executor in this build step",
+                f"- not attempted: {r['action id']} {r['story key']} {r['kind']}: this version does not write it",
             )
+    problems = count_rule(run, cfg, facts, reader, all_rows, approval)
+    write_restricted(run, now)
+    code, error, message = verdict(run, problems)
     return {
         "rows": len(keep) + len(out),
         "run": len(keep),
         "not_run": len(out),
         "counts": applier.counts,
+        "board": closeout.board_counts(run),
+        "exit": code,
+        "code": error,
+        "message": message,
     }

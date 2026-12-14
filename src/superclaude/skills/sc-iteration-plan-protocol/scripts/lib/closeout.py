@@ -111,7 +111,8 @@ def published(run: state.Run) -> str | None:
 
 
 def board_counts(run: state.Run) -> dict:
-    """The five counts of the apply journal: written, unchanged, closed, restricted and mismatches. A journal row `left-alone` counts nowhere."""
+    """The five counts of the apply journal, from the last state of each action: written, unchanged, closed, restricted and mismatches.
+    A row `left-alone` or `intent` counts nowhere."""
     counts = dict.fromkeys(BOARD_KEYS, 0)
     p = run.p("apply-journal.tsv")
     if p.is_file():
@@ -119,10 +120,17 @@ def board_counts(run: state.Run) -> dict:
         head = lines[0].split("\t") if lines else []
         if "state" in head:
             i = head.index("state")
-            for ln in lines[1:]:
+            a = head.index("action id") if "action id" in head else None
+            last: dict = {}
+            for n, ln in enumerate(lines[1:]):
                 cells = ln.split("\t")
-                if len(cells) > i and cells[i] in JOURNAL_COUNT:
-                    counts[JOURNAL_COUNT[cells[i]]] += 1
+                if len(cells) > i:
+                    last[cells[a] if a is not None and len(cells) > a else n] = cells[
+                        i
+                    ]  # the last row of an action is its state
+            for st in last.values():
+                if st in JOURNAL_COUNT:
+                    counts[JOURNAL_COUNT[st]] += 1
     return counts
 
 

@@ -16,7 +16,7 @@ KEYS = ("action id", "story key", "kind", "state")
 OPTIONAL = ("observed before", "desired", "observed after", "detail")
 
 
-def _rows(run: state.Run) -> list[dict]:
+def rows(run: state.Run) -> list[dict]:
     p = run.p(NAME)
     return tables.read(p, NAME) if p.is_file() else []
 
@@ -37,7 +37,7 @@ def append(run: state.Run, row: dict, now: datetime | None = None) -> dict:
         raise tables.TablesError(f"{NAME}: column {missing[0]} is missing")
     out = {k: row.get(k, "") for k in KEYS + OPTIONAL}
     out["detail"] = render.untrusted_title(out["detail"], 300)
-    out["seq"] = str(len(_rows(run)) + 1)
+    out["seq"] = str(len(rows(run)) + 1)
     out["time"] = state.iso(now or state.utc_now())
     tables.append(run.p(NAME), out, NAME)
     return out
@@ -46,7 +46,7 @@ def append(run: state.Run, row: dict, now: datetime | None = None) -> dict:
 def last_states(run: state.Run) -> dict[str, str]:
     """The last state of each action id, in the order the actions first appear."""
     last: dict[str, str] = {}
-    for r in _rows(run):
+    for r in rows(run):
         last[r["action id"]] = r["state"]
     return last
 
