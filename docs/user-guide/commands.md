@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-08, checked against `master` commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0).
 
-**Command count**: `master` shipped 38 commands at the checked commit, and a tree that also holds `/sc:release-prep` (issue 1321) and `/sc:release-testing` (issue 1267), neither on `master` until its pull request merges, ships 40. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The six commands added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
+**Command count**: `master` shipped 38 commands at the checked commit, and a tree that also holds `/sc:release-prep` (issue 1321), `/sc:release-testing` (issue 1267) and `/sc:release` (issue 1269), none on `master` until its pull request merges, ships 41. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven commands added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
 
 ---
 
@@ -107,6 +107,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, settle the worker's Orca task, then release the finished worker's terminal after a done closeout | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task; releases the terminal) |
 | [`/sc:release-testing`](#screlease-testing---test-a-release-candidate) | Put a chosen development commit on the staging branch through a pinned pull request, file and run the release regression tests, loop fixes, then record the owner's go or no-go for `/sc:release` (added after the `v6.1.0` tag) | `release-testing.md` | Yes (opens and merges pull requests, files issues and posts comments on GitHub; writes a private temporary folder) |
 | [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files, commits on the current branch, and opens a pull request through /sc:pr-submit) |
+| [`/sc:release`](#screlease---release-a-tested-candidate) | Release a tested candidate: open the release pull request, stop at your hand merge, ask for one go, then tag, publish the GitHub release and settle the merge-back | `release.md` | Yes (merges and tags only after your go; posts to GitHub; opens pull requests through /sc:pr-submit) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
 | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
@@ -469,6 +470,46 @@ A bad version, `--pr` without a version, an unknown flag, a flag with no value o
 ```
 
 **Related:** `/sc:release-testing`, `/sc:release`, `/sc:post-release`
+
+**MCP servers:** none
+
+---
+
+### `/sc:release` - Release a Tested Candidate
+
+**When to use:** After `/sc:release-prep` merged the release data and release testing recorded a go for the exact commit. The command takes that commit from the staging branch to a merged release pull request, an annotated tag, a GitHub release and a merge-back. It is for a person and is never dispatched as a worker.
+
+**Syntax:**
+
+```
+/sc:release <X.Y.Z> [--check]
+```
+
+**Options:**
+
+| Argument | Required | What it does |
+|----------|----------|--------------|
+| `<X.Y.Z>` | yes | The version: three numbers and no leading `v`; the tag is `v` plus it |
+| `--check` | no | Read-only: print the state and, in `NO_PR` or `PR_OPEN`, the checks before any write, then the result block with `status: checked` |
+
+A bad version, an unknown flag or a repeated flag prints the usage only, with no result block and no write.
+
+**How a run goes:** the command reads where the last run stopped (`NO_PR`, `PR_OPEN`, `MERGED`, `TAGGED` or `DONE`) from git and GitHub, then checks the record, that the release branch holds nothing the candidate lacks, the release data and the CI checks. It opens the release pull request through `/sc:pr-submit --monitor 3 --frozen-head` and **stops at your hand merge**: the pull request needs an approval or your bypass, so you merge it yourself in GitHub with the Merge commit button and run the same command again. It then asks for one go, `go release X.Y.Z at <sha8>`, and only that reply counts. After the go it tags the merge commit (the script creates, compares, pushes and proves the tag), publishes the GitHub release from the merge commit's notes, opens the merge-back pull request (again your hand merge), posts the evidence on the parent issue and closes it.
+
+**The result block:** one fixed YAML block printed last, also after a stop. It holds the status (`complete`, `partial`, `stopped` or `checked`), the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and what it points to, the GitHub release, the merge-back and one next step; a finished run ends with `next: /sc:post-release vX.Y.Z`.
+
+**Stops:** eight codes, `ORIGIN`, `RECORD`, `NOT_ANCESTOR`, `PREP`, `REVIEW`, `CHECKS`, `PR_SELECT` and `MERGE_SHAPE`. `REVIEW` is the normal hand-off to you, not a fault. A `PREP` stop tells you to run `/sc:release-prep X.Y.Z`.
+
+**What it writes:** only after your go, one merge commit pinned to the tested head (never a squash, a rebase or an administrator merge), one annotated tag, the GitHub release, comments and closes on the parent issue and its open row issues, and the temporary checkouts it makes for `/sc:pr-submit`. It never approves a pull request, never moves or deletes a tag and never runs `/sc:post-release`.
+
+**Examples:**
+
+```bash
+/sc:release 6.2.0 --check
+/sc:release 6.2.0
+```
+
+**Related:** `/sc:release-prep`, `/sc:release-testing`, `/sc:post-release`, `/sc:pr-submit`
 
 **MCP servers:** none
 

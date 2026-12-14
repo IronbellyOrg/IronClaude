@@ -27,6 +27,12 @@ Six new slash commands (`/sc:release-testing`, `/sc:release-prep`, `/sc:coordina
 - The read-only script `scripts/release_prep.py` has the subcommands `propose` and `check`, and ends every call with one `RELEASE_PREP <WORD> ... next: <text>` line.
 - The command is for a person and is never a worker: it joins the never-as-worker list in the worker contract, and the routing guide, the user guide and the developer guide name it.
 
+### New command: /sc:release and the sc-release-protocol skill (issue 1269)
+
+- `/sc:release <X.Y.Z> [--check]` takes a tested staging commit to a published release: it reads where the last run stopped, checks the record, the ancestry, the prep data and the CI checks, opens the release pull request through `/sc:pr-submit --monitor 3 --frozen-head`, stops at the owner's hand merge, asks for one go (`go release X.Y.Z at <sha8>`), then tags the merge commit, publishes the GitHub release and settles the merge-back. `--check` only reads.
+- The script `scripts/release.sh` has the subcommands `state`, `open`, `before`, `merge` and `tag` and eight stop codes. The merge is one pinned merge-commit command, the tag is created, compared, pushed and proved in that order, and a merge that is not a two-parent merge of the tested head is never tagged.
+- The command is for a person and is never a worker: it joins the never-as-worker list in the worker contract, and the routing guide and the user guide name it.
+
 ### ccsession: Muse Ember 1.1 joins Tier 4 (issue 523)
 
 - The ccsession model data (`ccsession-models.json`) is now version `2026-12-10.1`. Tier 4 resolves as GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7, in that order, and `muse-ember-1.1` is added to the picker list (after `glm-5.4`), the 1M context list and the display names ("Muse Ember 1.1"). The review tier data (`review-tiers.default.json`) is version 1.4.0 with the same Tier 4 list and a name and class for the new id. Its `review-seat-5c` seat, the default review panel's third reviewer, still names `muse-ember-1.0` and is not changed. The tests, the packaged golden fixture and the docs that name Tier 4 follow.
