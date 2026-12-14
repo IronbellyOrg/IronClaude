@@ -10,7 +10,9 @@
 #           refs/remotes/origin/<base>.
 # Usage   : probe-merge.sh --repo <owner/repo> --ops-only
 #           probe-merge.sh --repo <owner/repo> --base <branch> [--program <name>]...
-# Output  : exactly one stdout line. Success is one JSON object:
+#           Either form takes [--worktree <path>]: probe that linked worktree (a folder
+#           of the same repository) instead of the current folder.
+# Output : exactly one stdout line. Success is one JSON object:
 #           ops mode  {"ok":true,"mode":"ops","foreign_op":..,"merge_head":..}
 #           full mode {"ok":true,"mode":"full","merge_tree_supported":..,"base_ref":..,
 #           "base_sha":..,"head_sha":..,"merge_base":..,"behind":N,"ahead":N,
@@ -58,14 +60,17 @@ REPO=""
 BASE=""
 OPS_ONLY=0
 PROGRAMS=()
+WORKTREE=""
+WORKTREE_SET=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --repo|--base|--program)
+        --repo|--base|--program|--worktree)
             [ $# -ge 2 ] || fail usage "missing value for $1"
             case "$1" in
                 --repo) REPO="$2" ;;
                 --base) BASE="$2" ;;
                 --program) PROGRAMS+=("$2") ;;
+                --worktree) WORKTREE="$2"; WORKTREE_SET=1 ;;
             esac
             shift 2
             ;;
@@ -73,6 +78,12 @@ while [ $# -gt 0 ]; do
         *) fail usage "unknown argument: $1" ;;
     esac
 done
+# A passed --worktree names the linked worktree to probe; an empty value never means
+# the current folder. The probe has no relative path arguments, so entering it is safe.
+if [ "$WORKTREE_SET" -eq 1 ]; then
+    [ -n "$WORKTREE" ] && [ -d "$WORKTREE" ] || fail usage "--worktree is not a directory: $WORKTREE"
+    cd -- "$WORKTREE" || fail usage "cannot enter $WORKTREE"
+fi
 [ -n "$REPO" ] || fail usage "missing required --repo <owner/repo>"
 [ "$OPS_ONLY" -eq 1 ] || [ -n "$BASE" ] || fail usage "missing required --base <branch> (or pass --ops-only)"
 command -v jq >/dev/null 2>&1 || fail usage "jq not found on PATH"
