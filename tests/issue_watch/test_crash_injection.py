@@ -21,6 +21,7 @@ import pytest
 
 from superclaude.cli.issue_watch import cycle, github, record
 from superclaude.cli.issue_watch.launch import RetryOutcome
+from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN
 from superclaude.cli.issue_watch.record import Entry, FileStore
 
 from .conftest import (
@@ -32,6 +33,7 @@ from .conftest import (
     CrashingStore,
     FakeLauncher,
     launched_outcome,
+    orca_id_at,
 )
 
 ISSUE = 9
@@ -172,7 +174,11 @@ class Rig:
         assert entry is not None
         assert (entry.state, entry.launches, entry.attempts) == ("pending", 1, 0)
         assert (entry.consumed_at, entry.pending_at) == (when, when)
-        assert (entry.operation_id, entry.last_reason) == (None, None)
+        # The watcher-made id is saved with the pending entry, before any launch.
+        # The first cycle's injected maker gives ``orca_id_at(when, 1)``.
+        assert ORCA_ID_PATTERN.fullmatch(entry.operation_id or "")
+        assert entry.operation_id == orca_id_at(when, 1)
+        assert entry.last_reason is None
         assert (entry.approver_id, entry.approval_event_id) == (
             APPROVER_ID,
             int(T_APPROVED.timestamp()),  # a field event's id is its epoch second
@@ -208,7 +214,9 @@ def _assert_swept_by_first_rerun(rig: Rig, runs: list[Run], when_pending) -> Non
     entry = runs[0].entry
     assert (entry.state, entry.last_reason) == ("abandoned", "pending_orphan")
     assert entry.launches == 1
-    assert entry.operation_id is None
+    # The sweep keeps the saved id and never replays it (the gate is closed).
+    assert entry.operation_id == orca_id_at(when_pending, 1)
+    assert rig.rerun_launcher.retry_calls == []
     assert (entry.consumed_at, entry.pending_at) == (when_pending, when_pending)
     assert entry.updated_at == runs[0].when
     assert rig.launched_decisions() == []
@@ -323,6 +331,8 @@ def test_c4_crash_after_the_spawn_is_swept_and_never_launched_again__nfr005(
     doc = rig.doc()
     assert (doc.considered, doc.last_completed_cycle_at) == ({}, None)
     assert [call[2] for call in rig.crash_launcher.calls] == [PROMPT]
+    # the id that was sent is the id that was saved before the call
+    assert rig.crash_launcher.operation_ids == [rig.entry().operation_id]
     rig.assert_untouched_audit()
     rig.check_at_most_once("after the crash")
     _assert_swept_by_first_rerun(rig, rig.reruns(), CYCLE_NOW)
@@ -338,6 +348,7 @@ def test_an_exception_out_of_the_launcher_leaves_the_same_state_as_c4__nfr005(
     assert str(error) == "fake: launcher failed"
     rig.assert_pending(rig.entry(), CYCLE_NOW)
     assert [call[2] for call in boom.calls] == [PROMPT]
+    assert boom.operation_ids == [rig.entry().operation_id]  # sent id == saved id
     rig.assert_untouched_audit()
     rig.check_at_most_once("after the exception")
     _assert_swept_by_first_rerun(rig, rig.reruns(), CYCLE_NOW)
@@ -387,7 +398,7 @@ def test_c5_crash_after_the_outcome_save_loses_only_the_audit_lines__nfr005(
 # and a fresh launch never runs (T-14 is saved before the process may start).
 # ==============================================================================
 
-RETRY_OP = f"{1764662400000 + ISSUE}-{ISSUE:032x}"
+RETRY_OP = orca_id_at(CYCLE_NOW - timedelta(minutes=10), ISSUE)
 REPLAYED = RetryOutcome("launched", "ok")
 
 

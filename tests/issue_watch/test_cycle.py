@@ -21,9 +21,10 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.issue_watch import audit, cycle, github, predicates, record
+from superclaude.cli.issue_watch import audit, cycle, github, launch, predicates, record
 from superclaude.cli.issue_watch.launch import LaunchOutcome, RetryOutcome
 from superclaude.cli.issue_watch.predicates import (
+    ORCA_ID_PATTERN,
     ApproverSnapshot,
     format_utc,
     verdict,
@@ -50,6 +51,7 @@ from .conftest import (
     make_config,
     make_deps,
     marker_comment,
+    orca_id_at,
     role_reply,
     spawn_error_outcome,
     unknown_outcome,
@@ -1127,9 +1129,11 @@ def test_load_config_rejects_a_bad_launch_account_allowed__t_cfg(tmp_path, value
 
 def test_load_config_launch_account_allowed_values__t_cfg(tmp_path):
     absent = cycle.load_config(_write_config(tmp_path))
-    assert absent.approval_launch_account_allowed is False
+    assert absent.approval_launch_account_allowed is True  # the default
     on = _write_config(tmp_path, approval_launch_account_allowed=True)
     assert cycle.load_config(on).approval_launch_account_allowed is True
+    off = _write_config(tmp_path, approval_launch_account_allowed=False)
+    assert cycle.load_config(off).approval_launch_account_allowed is False  # opt-out
 
 
 def test_load_config_unknown_key_is_still_refused_with_the_new_keys__t_cfg(tmp_path):
@@ -1186,7 +1190,7 @@ def test_approver_policy_fields__t_cfg(tmp_path):
         repo="octo/repo",
         approval_excluded_ids=frozenset({9}),
         approver_roles=True,
-        approval_launch_account_allowed=True,
+        approval_launch_account_allowed=False,
     )
     policy = cycle.approver_policy(config, frozenset({1, 2}), launch_ids=frozenset({3}))
     assert policy.repo == "octo/repo"
@@ -1194,12 +1198,12 @@ def test_approver_policy_fields__t_cfg(tmp_path):
     assert policy.excluded_ids == frozenset({9})
     assert policy.launch_ids == frozenset({3})
     assert policy.role_rule == "on"
-    assert policy.launch_by_role is True
+    assert policy.launch_by_role is False  # the explicit opt-out
     plain = cycle.approver_policy(
         make_config(tmp_path), frozenset(), launch_ids=frozenset()
     )
     assert plain.role_rule == "off"
-    assert plain.launch_by_role is False
+    assert plain.launch_by_role is True  # the default
 
 
 def test_validate_setup_reasons_exit_2__fr027():
@@ -1483,8 +1487,9 @@ def test_load_approvers_failed_cache_write_only_loses_the_fallback__issue900(tmp
 def test_approver_policy_source_mode_drops_the_launch_account_from_the_list__issue900(
     tmp_path,
 ):
+    config = replace(_src_config(tmp_path), approval_launch_account_allowed=False)
     policy = cycle.approver_policy(
-        _src_config(tmp_path), frozenset({1001, 2002}), launch_ids=frozenset({2002})
+        config, frozenset({1001, 2002}), launch_ids=frozenset({2002})
     )
     assert policy.static_ids == frozenset({1001})
     snapshot = ApproverSnapshot(policy)
@@ -1493,12 +1498,10 @@ def test_approver_policy_source_mode_drops_the_launch_account_from_the_list__iss
     assert (host.allowed, host.reason) == (False, "launch_account")
 
 
-def test_approver_policy_source_mode_leaves_the_role_route_to_an_opted_in_host__issue900(
+def test_approver_policy_source_mode_leaves_the_role_route_to_the_launch_host_by_default__issue900(
     tmp_path,
 ):
-    config = replace(
-        _src_config(tmp_path, roles=True), approval_launch_account_allowed=True
-    )
+    config = _src_config(tmp_path, roles=True)
     policy = cycle.approver_policy(
         config, frozenset({1001, 2002}), launch_ids=frozenset({2002})
     )
@@ -1525,7 +1528,9 @@ def test_policy_with_launch_account_drops_a_live_host_id_in_source_mode_only__is
 ):
     listed = frozenset({1001, 2002})
     source = cycle.approver_policy(
-        _src_config(tmp_path), listed, launch_ids=frozenset()
+        replace(_src_config(tmp_path), approval_launch_account_allowed=False),
+        listed,
+        launch_ids=frozenset(),
     )  # no owner_account_id: nothing is dropped yet
     assert source.static_ids == listed
     live = source.with_launch_account(2002)
@@ -4106,13 +4111,17 @@ def test_the_launch_steps_run_in_the_fr014_order_and_pending_is_durable__fr010_f
     # Every read and probe call is done when the launch call starts.
     ((entries, calls_at_launch),) = seen
     assert calls_at_launch == len(_LAUNCH_TRACE) + _approval_calls(world)
+    # The watcher-made id is in the entry at call time and is the id sent.
+    (sent,) = launcher.operation_ids
+    assert ORCA_ID_PATTERN.fullmatch(sent or "")
+    assert sent == orca_id_at(CYCLE_NOW, 1)  # the injected maker, first call
     assert entries == {
         "9": {
             "issue": 9,
             "state": "pending",
             "attempts": 0,
             "launches": 1,
-            "operation_id": None,
+            "operation_id": sent,
             "approver_id": APPROVER_ID,
             "approval_event_id": _APPROVAL_ID,
             "approved_at": "2026-11-07T12:02:00Z",
@@ -4130,6 +4139,8 @@ def test_the_launch_steps_run_in_the_fr014_order_and_pending_is_durable__fr010_f
         }
     }
     assert launcher.calls == [(ORCA_PATH, str(world.config.worktree), _CLAIM_9, 120.0)]
+    assert len(launcher.argvs[0]) == 14  # the id travels as ``--retry-launch <id>``
+    assert launcher.argvs[0][-3:] == ["--retry-launch", sent, "--json"]
     # After the launch the stored prompt is the one the launcher received.
     assert _entry(tmp_state, 9).launch_prompt == launcher.calls[0][2]
     probe_at = next(i for i, (a, _) in enumerate(world.runner.calls) if "skills" in a)
@@ -4220,7 +4231,13 @@ def test_an_unknown_launch_outcome_is_exit_7_and_consumes_the_slot__fr014(
     assert [(p["state"], p["launches"]) for p in pending_seen] == [("pending", 1)]
     entry = _entry(tmp_state, 9)
     assert (entry.state, entry.launches, entry.attempts) == ("unknown", 1, 0)
-    assert entry.operation_id == operation_id
+    # The entry holds the id saved before the call, whatever the outcome supplied
+    # (``operation_id`` is what the outcome carried, None or a different id).
+    (sent,) = launcher.operation_ids
+    assert ORCA_ID_PATTERN.fullmatch(sent or "")
+    assert pending_seen[0]["operation_id"] == sent
+    assert entry.operation_id == sent
+    assert operation_id != sent
     assert entry.last_reason == "launch_unknown"
     assert (entry.consumed_at, entry.pending_at) == (CYCLE_NOW, CYCLE_NOW)
     lines = _lines_of(tmp_state, res)
@@ -4236,7 +4253,13 @@ def test_a_spawn_error_is_abandoned_spawn_error_and_exit_7__fr014(
 ):
     world = gh_world()
     world.issue(9)
-    launcher = FakeLauncher([spawn_error_outcome()])
+    held: list[str | None] = []
+
+    def peek():
+        raw = json.loads((tmp_state.state_dir / "dispatch.json").read_text("utf-8"))
+        held.append(raw["entries"]["9"]["operation_id"])
+
+    launcher = FakeLauncher([spawn_error_outcome()], on_call=peek)
     res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
     assert (res.exit_code, res.reason, res.launched_issue) == (7, "spawn_error", None)
     entry = _entry(tmp_state, 9)
@@ -4245,12 +4268,180 @@ def test_a_spawn_error_is_abandoned_spawn_error_and_exit_7__fr014(
         1,
         "spawn_error",
     )
+    # The id was saved before the call; nothing was sent, so the outcome clears it,
+    # and an abandoned entry is never replayable.
+    assert launcher.operation_ids == held and ORCA_ID_PATTERN.fullmatch(held[0] or "")
     assert entry.operation_id is None
+    assert record.retry_due(entry, CYCLE_NOW) == "not_unknown"
     assert entry.pending_at == CYCLE_NOW
     lines = _lines_of(tmp_state, res)
     (decision,) = _of_kind(lines, "decision")
     assert (decision["reason"], decision["state"]) == ("spawn_error", "abandoned")
     assert _the_cycle_line(lines)["exit"] == 7
+
+
+# ==============================================================================
+# Issue 1062: the watcher makes the operation id, saves it with the pending entry
+# before the call, and sends it as ``--retry-launch <id>``
+# ==============================================================================
+
+# The first id the injected maker of ``make_deps`` returns for a cycle at CYCLE_NOW.
+_SAVED_ID = orca_id_at(CYCLE_NOW, 1)
+_OTHER_ID = orca_id_at(CYCLE_NOW, 2)
+
+
+def test_the_pending_entry_holds_the_id_prompt_and_approval_when_the_call_starts__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    seen: list[dict] = []
+
+    def peek():
+        raw = json.loads((tmp_state.state_dir / "dispatch.json").read_text("utf-8"))
+        seen.append(raw["entries"]["9"])
+
+    launcher = FakeLauncher([launched_outcome()], on_call=peek)
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert res.launched_issue == 9
+    (at_call,) = seen
+    (sent,) = launcher.operation_ids
+    assert sent == _SAVED_ID and ORCA_ID_PATTERN.fullmatch(sent)
+    assert at_call["state"] == "pending"
+    assert at_call["operation_id"] == sent  # saved before the call, the id passed
+    assert at_call["launch_prompt"] == _CLAIM_9 == launcher.calls[0][2]
+    assert (
+        at_call["approver_id"],
+        at_call["approval_event_id"],
+        at_call["approved_at"],
+    ) == (APPROVER_ID, _APPROVAL_ID, "2026-11-07T12:02:00Z")
+
+
+def test_a_failed_pending_save_makes_one_id_and_never_calls_the_launcher__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    store = FailingStore(tmp_state, fail_saves=(1,), error=OSError("fake: disk full"))
+    deps = world.deps(tmp_path, tmp_state)
+    made: list[str] = []
+    maker = deps.new_operation_id
+    deps = replace(
+        deps,
+        store=store,
+        new_operation_id=lambda when: made.append(maker(when)) or made[-1],
+    )
+    res = cycle.run_cycle(deps, False)
+    assert (res.exit_code, res.reason, res.launched_issue) == (
+        6,
+        "state_dir_unwritable",
+        None,
+    )
+    assert made == [_SAVED_ID]
+    assert deps.launcher.calls == [] and deps.launcher.operation_ids == []
+    assert store.saves == 1
+    assert tmp_state.load().entries == {}  # no entry, so no id on disk
+
+
+def test_a_deadline_passed_after_the_pending_save_drops_the_id_and_the_next_cycle_makes_a_new_one__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_doc(tmp_state)  # dispatch.json exists before the cycle
+    store = _SlowPendingSaveStore(tmp_state, world.clock, 121)
+    deps = replace(world.deps(tmp_path, tmp_state), store=store)
+    res = cycle.run_cycle(deps, False)
+    assert res.launched_issue is None
+    assert deps.launcher.calls == [] and deps.launcher.operation_ids == []
+    dropped = store.saved[0].entries[9].operation_id  # the pending save held it
+    assert dropped == _SAVED_ID
+    assert 9 not in store.saved[1].entries  # the restore dropped entry and id
+    assert tmp_state.load().entries == {}
+    # The next cycle (a later clock, a working store) makes and sends a fresh id.
+    launcher = FakeLauncher([launched_outcome()])
+    again, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert again.launched_issue == 9
+    (fresh,) = launcher.operation_ids
+    assert ORCA_ID_PATTERN.fullmatch(fresh or "") and fresh != dropped
+
+
+def _success_reply(op_id: str):
+    reply = load_fixture("orca_launch_success.json")["payload"]
+    reply["result"]["operationId"] = op_id  # the captured fixture stays as it is
+    return command_result(stdout=json.dumps(reply))
+
+
+_FIRST_SEND_REPLIES = [
+    # A fake runner that times out: the call never reaches the host.
+    pytest.param(lambda: command_result(timed_out=True), "unknown", id="timeout"),
+    pytest.param(lambda: command_result(stdout="not json"), "unknown", id="non_json"),
+    pytest.param(
+        lambda: command_result(
+            stdout=json.dumps(
+                load_fixture("orca_launch_no_operation_id.json")["payload"]
+            )
+        ),
+        "unknown",
+        id="no_reply_id",
+    ),
+    pytest.param(lambda: command_result(returncode=1), "unknown", id="non_zero_exit"),
+    pytest.param(lambda: _success_reply(_SAVED_ID), "launched", id="matching_id"),
+    pytest.param(lambda: _success_reply(_OTHER_ID), "unknown", id="mismatched_id"),
+]
+
+
+@pytest.mark.parametrize(("reply", "state"), _FIRST_SEND_REPLIES)
+def test_every_first_send_outcome_leaves_the_saved_id_in_the_entry__issue_1062(
+    tmp_path, tmp_state, gh_world, reply, state
+):
+    world = gh_world()
+    world.issue(9)
+    worktree = world.config.worktree
+    key = tuple(launch.retry_argv(ORCA_PATH, worktree, _CLAIM_9, _SAVED_ID))
+    world.runner.script[key] = reply()
+    deps = replace(
+        world.deps(tmp_path, tmp_state, launcher=launch.OrcaLauncher(world.runner)),
+        new_operation_id=lambda when: _SAVED_ID,
+    )
+    res = cycle.run_cycle(deps, False)
+    assert world.runner.unexpected == []
+    # exactly one launch call: the 14-element argv, 120 s, in the worktree
+    assert [c for c in world.runner.calls if c[0] == key] == [(key, str(worktree))]
+    assert world.runner.calls[-1][0] == key
+    # The ``gh_world`` teardown allows only the 5 to 20 s of gh, git and the probe,
+    # so the launch's own 120 s (never shortened) is taken out after the check.
+    assert world.runner.timeouts.pop() == 120.0
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.launches) == (state, 1)
+    assert entry.operation_id == _SAVED_ID  # a launched reply id equals it too
+    decisions = _decisions(_lines_of(tmp_state, res))
+    if state == "unknown":
+        assert (res.exit_code, res.reason) == (7, "launch_unknown")
+        assert decisions == [(9, "launch_unknown")]
+    else:
+        assert (res.exit_code, res.launched_issue) == (0, 9)
+        assert decisions == [(9, "launched")]
+    # a store reload gives an equal entry
+    tmp_state.save(tmp_state.load())
+    assert _entry(tmp_state, 9) == entry
+
+
+def test_a_dry_run_makes_no_id_and_calls_no_launcher__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    made: list[datetime] = []
+    deps = replace(
+        world.deps(tmp_path, tmp_state),
+        new_operation_id=lambda when: made.append(when) or _SAVED_ID,
+    )
+    res = cycle.run_cycle(deps, True)
+    assert res.would_launch == 9
+    assert made == []  # the id maker is never called
+    assert deps.launcher.calls == [] and deps.launcher.operation_ids == []
+    assert tmp_state.load().entries == {}
 
 
 @pytest.mark.parametrize("how", ["non_json", "timeout", "failed"])
@@ -7421,6 +7612,16 @@ def _status_roles_warning(i: int, kind: str, wait: int | None = None) -> dict:
     )
 
 
+def _seed_status_unknown(tmp_state, world, n: int = 9):
+    """An ``unknown`` entry whose id was made at ``FIXED_NOW``.
+
+    The status cases read at ``FIXED_NOW`` plus 120 s. ``retry_due`` refuses an id
+    time more than 5 minutes after ``now``, and ``_seed_unknown`` makes its id at
+    ``CYCLE_NOW`` minus 10 minutes (50 minutes after these cases' ``now``).
+    """
+    return _seed_unknown(tmp_state, world, n, op=orca_id_at(FIXED_NOW, n))
+
+
 def _pending_retry_item(report: dict, issue: int = 9) -> dict:
     """The ``retry`` row of ``issue``; asserts the retry is pending first."""
     (item,) = [r for r in report["retry"] if r["issue"] == issue]
@@ -7435,7 +7636,7 @@ def test_status_report_reads_the_tail_once(
     now = FIXED_NOW + timedelta(seconds=120)
     log = audit.AuditLog(tmp_state.state_dir)
     log.append(_bad_audit_line(1, 3, "gh_timeout"))
-    _seed_unknown(tmp_state, world, 9)
+    _seed_status_unknown(tmp_state, world, 9)
     store = _status_store(tmp_state)
     real_read_tail = audit.AuditLog.read_tail
     calls: list[int] = []
@@ -7467,7 +7668,7 @@ def test_status_report_feeds_every_consumer_from_the_one_tail_it_read(
     tmp_state, gh_world, gate_open, monkeypatch
 ):
     world = gh_world()
-    _seed_unknown(tmp_state, world, 9)
+    _seed_status_unknown(tmp_state, world, 9)
     store = _status_store(tmp_state)
     files = ("audit.jsonl",)
     first = audit.AuditTail(
@@ -7524,7 +7725,7 @@ def test_status_report_keeps_the_streak_retry_reason_and_roles_warning_values(
     tmp_state, gh_world, gate_open
 ):
     world = gh_world()
-    _seed_unknown(tmp_state, world, 9)
+    _seed_status_unknown(tmp_state, world, 9)
     store = _status_store(tmp_state)
     log = audit.AuditLog(tmp_state.state_dir)
     for line in (
@@ -7570,7 +7771,7 @@ def test_status_report_ignores_a_list_or_dict_reason_for_a_pending_retry(
     tmp_state, gh_world, gate_open
 ):
     world = gh_world()
-    _seed_unknown(tmp_state, world, 9)
+    _seed_status_unknown(tmp_state, world, 9)
     store = _status_store(tmp_state)
     log = audit.AuditLog(tmp_state.state_dir)
     log.append(dict(_status_decision(1, 9, "not_approved"), reason=["x"]))
@@ -8201,8 +8402,8 @@ def test_the_store_is_read_first_so_a_store_error_wins_over_any_audit_file(
 
 
 def _op(n: int = 9) -> str:
-    """An operation id in Orca's (unverified) format: 13 digits, a dash, 32 hex."""
-    return f"{1764662400000 + n}-{n:032x}"
+    """An operation id in Orca's (unverified) format, made ten minutes before the cycle."""
+    return orca_id_at(CYCLE_NOW - timedelta(minutes=10), n)
 
 
 _OP = _op(9)
@@ -8278,7 +8479,11 @@ def test_retry_first_lost_then_retry_launched(tmp_path, tmp_state, gh_world, gat
     res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)  # a real first launch
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launch_unknown")]
     first = _entry(tmp_state, 9)
-    assert (first.state, first.operation_id, first.launches) == ("unknown", _OP, 1)
+    # The entry keeps the id the watcher made and sent, not the one the lost
+    # outcome carried (``_OP``), and the replay below uses that saved id.
+    (saved,) = launcher.operation_ids
+    assert saved == orca_id_at(CYCLE_NOW, 1) and saved != _OP
+    assert (first.state, first.operation_id, first.launches) == ("unknown", saved, 1)
     assert first.launch_prompt == _rprompt(9) and first.retry_at is None
 
     res, _ = _again(tmp_path, tmp_state, world, launcher)
@@ -8286,16 +8491,16 @@ def test_retry_first_lost_then_retry_launched(tmp_path, tmp_state, gh_world, gat
     assert (res.exit_code, res.launched_issue, res.attempted_issue) == (0, 9, None)
     worktree = str(world.config.worktree)
     assert launcher.retry_calls == [
-        (ORCA_PATH, worktree, _rprompt(9), _OP, cycle.LAUNCH_TIMEOUT_S)
+        (ORCA_PATH, worktree, _rprompt(9), saved, cycle.LAUNCH_TIMEOUT_S)
     ]
     assert launcher.retry_argvs == [
-        cycle.launch.retry_argv(ORCA_PATH, worktree, _rprompt(9), _OP)
+        cycle.launch.retry_argv(ORCA_PATH, worktree, _rprompt(9), saved)
     ]
     assert len(launcher.calls) == 1  # the replay is not a fresh launch
     now = world.clock.now()
     entry = _entry(tmp_state, 9)
     assert (entry.state, entry.last_reason) == ("launched", "retry_launched")
-    assert (entry.operation_id, entry.launches) == (_OP, 1)
+    assert (entry.operation_id, entry.launches) == (saved, 1)
     assert (entry.retry_at, entry.updated_at) == (now, now)
     assert entry.lease_expires_at == now + record.LEASE
     assert entry.pending_at == first.pending_at
@@ -8466,7 +8671,7 @@ def test_returned_recovery_text_is_never_executed(
     _seed_unknown(tmp_state, world)
     worktree = world.config.worktree
     argv = tuple(cycle.launch.retry_argv(ORCA_PATH, worktree, _rprompt(9), _OP))
-    other = "1764662499999-ffffffffffffffffffffffffffffffff"
+    other = orca_id_at(CYCLE_NOW - timedelta(minutes=10), 0xFFFF)
     reply = {
         "ok": False,
         "error": {"code": "operation_unknown", "message": "no such launch"},
@@ -9081,7 +9286,7 @@ def test_retry_success_then_lease_expiry_and_late_marker(
 
 # -- the reply envelopes, mapped by ``retry_outcome_of`` and never to launched wrongly --
 
-_OTHER_ID = "1764662499999-ffffffffffffffffffffffffffffffff"
+_OTHER_ID = orca_id_at(CYCLE_NOW - timedelta(minutes=10), 0xFFFF)
 _ENVELOPES = {
     "id_on_stderr_only": dict(
         stdout="", stderr=json.dumps({"result": {"operationId": _OP}}), code=0
@@ -9757,7 +9962,12 @@ def test_two_hosts_never_share_a_snapshot__t_iso(tmp_path, tmp_state, gh_world):
 def test_a_changed_credential_builds_a_fresh_snapshot__t_iso(
     tmp_path, tmp_state, gh_world
 ):
-    world, _ = _roles_world(gh_world, tmp_path, maintain=[_ROLE_ONLY, 1002])
+    world, _ = _roles_world(
+        gh_world,
+        tmp_path,
+        maintain=[_ROLE_ONLY, 1002],
+        approval_launch_account_allowed=False,  # so the new launch account is refused
+    )
     world.issue(9, events=_ev(world, approver=1002))
     res, _ = _run(tmp_path, tmp_state, world)
     assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]  # a role
@@ -9768,6 +9978,89 @@ def test_a_changed_credential_builds_a_fresh_snapshot__t_iso(
     res, _ = _run(tmp_path, tmp_state, world)
     assert (10, "not_approved") in _decisions(_lines_of(tmp_state, res))
     assert len(_role_calls(world)) == 4  # a second read, not the first snapshot
+
+
+@pytest.mark.parametrize(
+    ("over", "expect"),
+    [
+        pytest.param({}, (True, "allowed", "role"), id="key-absent-role-held"),
+        pytest.param(
+            {"approval_launch_account_allowed": False},
+            (False, "launch_account", "none"),
+            id="explicit-false-opts-out",
+        ),
+        pytest.param(
+            {"approval_excluded_ids": frozenset({OWN_ID})},
+            (False, "excluded", "none"),
+            id="excluded-id-still-refused",
+        ),
+        pytest.param(
+            {"approver_roles": False},
+            (False, "not_member", "none"),
+            id="role-rule-off-no-role-approval",
+        ),
+    ],
+)
+def test_the_launch_account_approves_through_its_role_by_default__t_launchrole(
+    tmp_path, over, expect
+):
+    """The key absent: a launch account holding maintain or admin approves; ``false`` opts out."""
+    config = make_config(tmp_path, **{"approver_roles": True, **over})
+    policy = cycle.approver_policy(
+        config, frozenset({4242}), launch_ids=frozenset({OWN_ID})
+    )
+    snapshot = ApproverSnapshot(policy, role_ids=frozenset({OWN_ID}), role_state="ok")
+    got = verdict(snapshot, OWN_ID)
+    assert (got.allowed, got.reason, got.source) == expect
+
+
+def _launch_account_mover_world(gh_world, tmp_path, **config_over):
+    """Issue 9 approved by 4242; the launch account (a maintain holder) moves it to Implement.
+
+    The default status event is a User move by ``OWN_ID``, the world's launch account,
+    and the approvers file lists only 4242, so ``OWN_ID`` can approve only through its role.
+    """
+    config = make_config(tmp_path, approver_roles=True, **config_over)
+    config.approvers_file.write_text("4242\n", encoding="utf-8")
+    config.approvers_file.chmod(0o600)
+    world = gh_world(config=config)
+    _Roles(world, maintain=[OWN_ID])
+    world.issue(
+        9,
+        items=[{"status": "Implement", "pipeline": "Worktree"}],
+        markers=[_mark(_T_MARK)],
+        events=_ev(world, approver=4242),
+    )
+    return world
+
+
+def test_a_launch_account_move_to_implement_re_arms_by_default__t_launchrole(
+    tmp_path, tmp_state, gh_world
+):
+    """The Implement re-arm judges the Status mover with the same verdict (``implement_mover``)."""
+    world = _launch_account_mover_world(gh_world, tmp_path)
+    _claimed_run(tmp_state)
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+    assert _prompts(deps) == [_PROMPT]
+    assert tmp_state.load().rearmed == {9: CYCLE_NOW}
+
+
+def test_a_launch_account_move_to_implement_is_refused_after_the_opt_out__t_launchrole(
+    tmp_path, tmp_state, gh_world
+):
+    world = _launch_account_mover_world(
+        gh_world, tmp_path, approval_launch_account_allowed=False
+    )
+    seeded = _claimed_run(tmp_state)
+    before = tmp_state.load()
+    res, deps = _run(tmp_path, tmp_state, world)
+    assert _decisions(_lines_of(tmp_state, res)) == [
+        (9, "implement_mover_unauthorized")
+    ]
+    assert deps.launcher.calls == []
+    _untouched(tmp_state, seeded, before)
+    assert tmp_state.load().rearmed == {}
 
 
 def test_a_replayed_approval_keeps_the_fail_closed_answer__t_replay(
@@ -9979,3 +10272,279 @@ def test_read_prompts_returns_a_valid_file_unchanged__i770(tmp_state):
     data = {"7": "/sc:issue --claim 7 --pipeline none --stage plan"}
     prompts.write_text(json.dumps(data), encoding="utf-8")
     assert cycle.read_prompts(tmp_state.state_dir) == data
+
+
+# ==============================================================================
+# Task 6 (issue 1062): the id-maker dependency and the launcher fake's keyword
+# ==============================================================================
+
+
+def test_deps_without_new_operation_id_uses_the_real_id_maker__i1062(
+    tmp_path, tmp_state
+):
+    deps = make_deps(tmp_path, tmp_state)
+    bare = cycle.Deps(
+        runner=deps.runner,
+        store=deps.store,
+        launcher=deps.launcher,
+        clock=deps.clock,
+        audit=deps.audit,
+        config=deps.config,
+        which=deps.which,
+        host=deps.host,
+    )
+    assert bare.new_operation_id is launch.new_operation_id
+
+
+def test_make_deps_ids_match_the_strict_pattern_and_differ_per_call__i1062(
+    tmp_path, tmp_state
+):
+    deps = make_deps(tmp_path, tmp_state)
+    ids = [deps.new_operation_id(CYCLE_NOW) for _ in range(3)]
+    assert all(ORCA_ID_PATTERN.fullmatch(i) for i in ids)
+    assert len(set(ids)) == 3
+    # the id's time stays at the time asked for
+    assert predicates.orca_id_time(ids[0]) - CYCLE_NOW < timedelta(seconds=1)
+
+
+def test_fake_launcher_records_the_operation_id_and_a_14_element_argv__i1062():
+    op_id = orca_id_at(CYCLE_NOW)
+    fake = FakeLauncher([launched_outcome(), launched_outcome()])
+    work = Path("/work/tree")
+    prompt = "/sc:issue --claim 9 --pipeline none --stage research"
+    fake.launch(ORCA_PATH, work, prompt, 120.0, operation_id=op_id)
+    fake.launch(ORCA_PATH, work, prompt, 120.0)
+    assert fake.operation_ids == [op_id, None]
+    assert len(fake.argvs[0]) == 14
+    assert fake.argvs[0][fake.argvs[0].index("--retry-launch") + 1] == op_id
+    assert len(fake.argvs[1]) == 12
+    assert all(len(call) == 4 for call in fake.calls)
+
+
+# ==============================================================================
+# Task 8 (issue 1062): one legacy relaunch when the host refuses the replay marker
+# locally (nothing was started, so a send without the id cannot duplicate)
+# ==============================================================================
+
+
+def _refusal_outcome(sent_id: str = _SAVED_ID) -> LaunchOutcome:
+    """The ``unknown``/``replay_refused_locally`` outcome of the assumed refusal reply."""
+    fixture = load_fixture("orca_launch_replay_refused_locally.json")
+    return launch.outcome_of(
+        command_result(
+            stdout=json.dumps(fixture["payload"]), returncode=fixture["exit"]
+        ),
+        sent_id=sent_id,
+    )
+
+
+def _on_disk(tmp_state) -> dict:
+    return json.loads((tmp_state.state_dir / "dispatch.json").read_text("utf-8"))
+
+
+class _FailSecondPendingSave:
+    """A ``Store`` over ``real`` whose second save of a pending issue-9 entry raises."""
+
+    def __init__(self, real) -> None:
+        self._real = real
+        self.pending_saves = 0
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def save(self, doc) -> None:
+        entry = doc.entries.get(9)
+        if entry is not None and entry.state == "pending":
+            self.pending_saves += 1
+            if self.pending_saves == 2:
+                raise OSError("fake: disk full")
+        self._real.save(doc)
+
+
+def test_the_refusal_outcome_is_the_local_refusal_from_the_assumed_fixture__issue_1062():
+    got = _refusal_outcome()
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_a_local_replay_refusal_clears_the_id_and_relaunches_once_without_it__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    seen: list[dict] = []
+    launcher = FakeLauncher(
+        [_refusal_outcome(), launched_outcome()],
+        on_call=lambda: seen.append(_on_disk(tmp_state)),
+    )
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (res.exit_code, res.launched_issue) == (0, 9)
+    # exactly two calls: the first with the saved id (14 elements), then none (12)
+    assert launcher.operation_ids == [_SAVED_ID, None]
+    assert [len(a) for a in launcher.argvs] == [14, 12]
+    assert launcher.calls[0] == launcher.calls[1]  # same orca, worktree, prompt, 120 s
+    # the entry written for the second call equals the first, whole document and
+    # every field, except operation_id (the seen-status write is repeated too)
+    first, second = seen
+    assert first["entries"]["9"]["operation_id"] == _SAVED_ID
+    assert second["entries"]["9"]["operation_id"] is None
+    assert second["entries"]["9"]["state"] == "pending"
+    first["entries"]["9"]["operation_id"] = None
+    assert first == second
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.launches) == ("launched", 1)
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, "launched")]
+
+
+def test_the_legacy_relaunch_goes_through_the_real_launcher_argvs__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    worktree = world.config.worktree
+    with_id = tuple(launch.retry_argv(ORCA_PATH, worktree, _CLAIM_9, _SAVED_ID))
+    legacy = tuple(launch.launch_argv(ORCA_PATH, worktree, _CLAIM_9))
+    fixture = load_fixture("orca_launch_replay_refused_locally.json")
+    world.runner.script[with_id] = command_result(
+        stdout=json.dumps(fixture["payload"]), returncode=fixture["exit"]
+    )
+    world.runner.script[legacy] = command_result(
+        stdout=json.dumps(load_fixture("orca_launch_success.json")["payload"])
+    )
+    deps = replace(
+        world.deps(tmp_path, tmp_state, launcher=launch.OrcaLauncher(world.runner)),
+        new_operation_id=lambda when: _SAVED_ID,
+    )
+    res = cycle.run_cycle(deps, False)
+    assert world.runner.unexpected == []
+    sent = [c[0] for c in world.runner.calls if c[0] in (with_id, legacy)]
+    assert sent == [with_id, legacy]
+    assert (len(with_id), len(legacy)) == (14, 12)
+    assert world.runner.timeouts[-2:] == [120.0, 120.0]
+    del world.runner.timeouts[-2:]  # the teardown allows only the 5 to 20 s calls
+    assert (res.exit_code, res.launched_issue) == (0, 9)
+    assert _entry(tmp_state, 9).state == "launched"
+
+
+@pytest.mark.parametrize(
+    ("second", "state", "reason"),
+    [
+        pytest.param(
+            lambda: launch.outcome_of(command_result(timed_out=True)),
+            "unknown",
+            "launch_unknown",
+            id="timeout",
+        ),
+        pytest.param(spawn_error_outcome, "abandoned", "spawn_error", id="spawn_error"),
+    ],
+)
+def test_a_failed_legacy_relaunch_ends_with_no_id__issue_1062(
+    tmp_path, tmp_state, gh_world, second, state, reason
+):
+    world = gh_world()
+    world.issue(9)
+    launcher = FakeLauncher([_refusal_outcome(), second()])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (res.exit_code, res.reason, res.launched_issue) == (7, reason, None)
+    assert launcher.operation_ids == [_SAVED_ID, None]  # no third call
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.launches, entry.last_reason) == (state, 1, reason)
+    assert entry.operation_id is None
+    assert _decisions(_lines_of(tmp_state, res)) == [(9, reason)]
+    # a store reload gives an equal entry
+    tmp_state.save(tmp_state.load())
+    assert _entry(tmp_state, 9) == entry
+
+
+def test_a_disable_marker_made_during_the_refused_call_stops_the_second_call__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    launcher = FakeLauncher(
+        [_refusal_outcome(), launched_outcome()],
+        on_call=lambda: (tmp_state.state_dir / "DISABLED").write_text(
+            "", encoding="utf-8"
+        ),
+    )
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (res.exit_code, res.reason, res.launched_issue) == (
+        0,
+        "disabled_mid_cycle",
+        None,
+    )
+    assert launcher.operation_ids == [_SAVED_ID]  # no second call
+    assert tmp_state.load().entries == {}  # the pending entry went back
+
+
+def test_a_deadline_passed_after_the_refusal_makes_no_second_call__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    _seed_doc(tmp_state)  # dispatch.json exists before the cycle
+    before = tmp_state.load()
+    store = _SlowPendingSaveStore(tmp_state, world.clock, 0)
+    launcher = FakeLauncher(
+        [_refusal_outcome()], on_call=lambda: world.clock.advance(121)
+    )
+    deps = replace(world.deps(tmp_path, tmp_state, launcher=launcher), store=store)
+    res = cycle.run_cycle(deps, False)
+    assert res.exit_code == 0 and res.launched_issue is None
+    assert launcher.operation_ids == [_SAVED_ID]  # zero further launcher calls
+    pending = [d for d in store.saved if 9 in d.entries]
+    assert [d.entries[9].operation_id for d in pending] == [_SAVED_ID, None]
+    restored = store.saved[store.saved.index(pending[-1]) + 1]  # the undo's save
+    assert 9 not in restored.entries  # the earlier document, no entry and no id
+    assert restored == replace(before, seen_status=restored.seen_status)
+    (decision,) = _of_kind(_lines_of(tmp_state, res), "decision")
+    assert (decision["issue"], decision["reason"]) == (9, "budget_exhausted")
+    assert "state" not in decision
+    stored = tmp_state.load()
+    assert stored.entries == {} and 9 not in stored.considered
+
+
+def test_a_failed_save_while_clearing_the_id_makes_no_second_call__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    store = _FailSecondPendingSave(tmp_state)
+    launcher = FakeLauncher([_refusal_outcome()])
+    deps = replace(world.deps(tmp_path, tmp_state, launcher=launcher), store=store)
+    res = cycle.run_cycle(deps, False)
+    assert (res.exit_code, res.reason, res.launched_issue) == (
+        6,
+        "state_dir_unwritable",
+        None,
+    )
+    assert store.pending_saves == 2
+    assert launcher.operation_ids == [_SAVED_ID]  # zero further launcher calls
+    assert _entry(tmp_state, 9).operation_id == _SAVED_ID  # the file is as it was
+
+
+def test_a_refusal_with_other_wording_keeps_the_id_and_makes_one_call__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    fixture = load_fixture("orca_launch_replay_refused_locally.json")
+    reworded = json.dumps(fixture["payload"]).replace(
+        "This host cannot replay", "This machine is unable to replay"
+    )
+    other = launch.outcome_of(
+        command_result(stdout=reworded, returncode=fixture["exit"]),
+        sent_id=_SAVED_ID,
+    )
+    assert other == LaunchOutcome("unknown", None, "op_unknown")
+    launcher = FakeLauncher([other])
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (res.exit_code, res.reason) == (7, "launch_unknown")
+    assert launcher.operation_ids == [_SAVED_ID]
+    entry = _entry(tmp_state, 9)
+    assert (entry.state, entry.launches) == ("unknown", 1)
+    assert entry.operation_id == _SAVED_ID
+
+
+def test_the_launch_cutoff_leaves_room_for_one_more_launch_call__issue_1062():
+    # launch_allowed() alone caps the legacy relaunch only while this holds
+    assert cycle.DEADLINE_TOTAL_S - cycle.LAUNCH_CUTOFF_S >= cycle.LAUNCH_TIMEOUT_S

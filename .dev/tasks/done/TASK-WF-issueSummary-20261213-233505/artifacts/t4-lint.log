@@ -1,0 +1,4 @@
+$ uv run ruff check tests/skills/test_workflow_launch_context.py
+All checks passed!
+$ uv run ruff format --check tests/skills/test_workflow_launch_context.py
+1 file already formatted

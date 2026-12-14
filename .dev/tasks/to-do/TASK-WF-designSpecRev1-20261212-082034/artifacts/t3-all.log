@@ -1,0 +1,60 @@
+K2: PASS  expect: accepted; Zero, One and Many read `n/a: no lookup`
+K3: PASS  expect: accepted as not applicable
+T1: PASS  expect: rejected: run:<validated run id> at 248, <automation-id> at 243, run:<id> at brainstorm-decision.md:39
+    line 74: unsourced id placeholder `ask1:<session_id>:tu:<tool_use.id>` and no Launch contexts block
+    line 88: unsourced id placeholder `ask1:<sid>:tu:<id>` and no Launch contexts block
+    line 184: unsourced id placeholder `<id>` and no Launch contexts block
+T10: PASS  expect: rejected: an LC- id in Constraints
+    line 30: an LC- id on a plan line that is not a Start state bullet
+T11: PASS  expect: rejected: evidence file t2-lc9.log with no row 9
+    Task 2: evidence path `./artifacts/t2-lc9.log` names another row than LC-1
+    evidence path names LC-9, which the source does not hold
+T12: PASS  expect: rejected: unknown Trigger or Session
+    LC-2: unknown Trigger value `robot`
+    LC-2: unknown Session value `nowhere`
+T13: PASS  expect: carve-out task accepted; a verify-everything task with no Start state bullet is still flagged by the existing rule text
+    Task 9: verification-only task
+T16: PASS  expect: rejected: two ids in one row
+    LC-2: the Runtime id cell holds two ids
+    line 25: placeholder `run:<validated run id>` is named by no row Runtime id
+    line 25: placeholder `run:<id>` is named by no row Runtime id
+T17: PASS  expect: M1 to M6 behave as stated
+T18: PASS  expect: evidence, PR body and false-none cases each rejected
+    evidence: ['a not run result with neither #N nor `issue: pending coordinator`']
+    pr_body: ['LC-2: a not run row without #N']
+    false_none: ['Task 1: a none bullet, and the diff of `src/superclaude/cli/asks/relay.py` adds an id read']
+T19: PASS  expect: hashes match and the done folder is unchanged
+T2: PASS  expect: rejected with no block and with one LC row
+    Task 2: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+    LC-1: the row is on no Start state bullet
+    Task 2: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+T3: PASS  expect: rejected: no Start state bullet on Tasks 3 and 4
+    Task 3: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+    Task 4: edits `src/superclaude/core/HOW-WE-WORK.md` (a launch surface) and holds no `- Start state:` bullet
+    LC-1: the row is on no Start state bullet
+T4: PASS  expect: accepted
+T5: PASS  expect: accepted
+T6: PASS  expect: rejected: Id source cell `assumed`
+    LC-1: cell defect id-source has no HIGH line
+T7: PASS  expect: rejected: Id source cell blank
+    LC-1: cell defect id-source has no HIGH line
+T8: PASS  expect: rejected: blank Many cell on a lookup row
+    LC-1: cell defect many-cell has no HIGH line
+    LC-1: cell defect many-cell has no HIGH line
+T9: PASS  expect: rejected: a dropped row
+    LC-1: the row is on no Start state bullet
+    Task 2: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+false-none-980: PASS  expect: rejected
+    not-applicable line with an id placeholder (clause d)
+    line 76: unsourced id placeholder `ask1:<session_id>:tu:<tool_use.id>` and no Launch contexts block
+    line 90: unsourced id placeholder `ask1:<sid>:tu:<id>` and no Launch contexts block
+M1: PASS  every verdict stays the same
+M2: PASS  the corrected example still passes
+M3: PASS  blank Zero cell of a cmd: row fails
+M4: PASS  scope host with a One cell that sends without a project filter fails
+M5: PASS  adding --run to the argv of a no-id-bound row fails
+M6: PASS  changing one copied cell of a plan bullet is rejected
+answer key: confirmed all flagged = True {'980': {'2': True, '3': True, '9': True, '11': True}, '755': {'2': True}, '1094': {'3': True, '4': True}}
+flagged without label: {'980': [], '755': [], '1094': []}
+totals: {'passed': 27, 'failed': 0}
+all-cases exit=0

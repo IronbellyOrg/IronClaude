@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1272
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 122 items
+
+tests/commands/test_workflow_command.py .......................          [ 18%]
+tests/skills/test_workflow_criteria_citation.py ...........              [ 27%]
+tests/core/test_default_branch_agreement.py .                            [ 28%]
+tests/skills/test_brainstorm_protocol.py ....                            [ 31%]
+tests/skills/test_codegraph_adoption.py ................................ [ 58%]
+...............................................                          [ 96%]
+tests/skills/test_primitive_dual_surface_lookup.py ....                  [100%]
+
+============================= 122 passed in 0.56s ==============================
+exit=0

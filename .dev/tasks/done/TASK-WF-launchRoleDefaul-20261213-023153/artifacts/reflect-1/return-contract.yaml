@@ -1,0 +1,46 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/launch-role-default/.dev/tasks/to-do/TASK-WF-launchRoleDefaul-20261213-023153/artifacts/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/launch-role-default/.dev/tasks/to-do/TASK-WF-launchRoleDefaul-20261213-023153/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.79
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+input_tree_sha256: 2be25ca1f454ac3e4a49cb0cdec6fae6982ce7869708f82f5fa29796c6fa235c
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/launch-role-default/.dev/tasks/to-do/TASK-WF-launchRoleDefaul-20261213-023153/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 41
+citations_revalidated: 41
+citations_dropped: 3
+citations_dropped_extrapolated: 3
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards: []
+adversarial_artifacts_dir: null
+adversarial_convergence_score: null
+adversarial_unavailable: false
+merge_method: null
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 1, note: 2}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+needs_human_decision: false
+user_decision_required: false
+degraded_components: [graph:stale]
+telemetry:
+  note: "Tier 1 pinned by --depth quick over the parsed-sparse pre-filter; no reviewer ensemble. Memory persistence and the runs.jsonl append were skipped on purpose: they would write tracked files outside this change's scope."

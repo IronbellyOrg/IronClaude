@@ -1,0 +1,5 @@
+Task 8: the workflow gate entry of the decision section is NO ADOPTION (.dev/issues/1272/eval-report.md line 71), so neither quality-gates file is edited and the report says so (same line).
+owner scope go: NOT RECORDED (plan Constraints line 20); no edit is needed, so the go is not needed in this branch.
+cmp: the two files are byte-identical (exit 0)
+git diff --stat of both files: []
+git status --porcelain of both files: []

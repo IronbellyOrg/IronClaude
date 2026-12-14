@@ -1,0 +1,51 @@
+T1: PASS  expect: rejected: run:<validated run id> at 248, <automation-id> at 243, run:<id> at brainstorm-decision.md:39
+    line 74: unsourced id placeholder `ask1:<session_id>:tu:<tool_use.id>` and no Launch contexts block
+    line 88: unsourced id placeholder `ask1:<sid>:tu:<id>` and no Launch contexts block
+    line 184: unsourced id placeholder `<id>` and no Launch contexts block
+    line 243: unsourced id placeholder `<automation-id>` and no Launch contexts block
+    line 248: unsourced id placeholder `run:<validated run id>` and no Launch contexts block
+    line 248: unsourced id placeholder `<[ASK-RELAY] id and question>` and no Launch contexts block
+    line 248: unsourced id placeholder `run:<id>` and no Launch contexts block
+    line 248: unsourced id placeholder `dispatch:<id>` and no Launch contexts block
+    line 280: unsourced id placeholder `<id>` and no Launch contexts block
+    line 218: an automations create command and no Launch contexts block
+    line 231: an automations create command and no Launch contexts block
+    line 23: unsourced id placeholder `ask1:<session_id>:tu:<tool_use.id>` and no Launch contexts block
+    line 31: unsourced id placeholder `<id>` and no Launch contexts block
+    line 39: unsourced id placeholder `run:<id>` and no Launch contexts block
+    line 39: an automations create command and no Launch contexts block
+T10: PASS  expect: rejected: an LC- id in Constraints
+    line 30: an LC- id on a plan line that is not a Start state bullet
+T11: PASS  expect: rejected: evidence file t2-lc9.log with no row 9
+    Task 2: evidence path `./artifacts/t2-lc9.log` names another row than LC-1
+    evidence path names LC-9, which the source does not hold
+T12: PASS  expect: rejected: unknown Trigger or Session
+    LC-2: unknown Trigger value `robot`
+    LC-2: unknown Session value `nowhere`
+T16: PASS  expect: rejected: two ids in one row
+    LC-2: the Runtime id cell holds two ids
+    line 25: placeholder `run:<validated run id>` is named by no row Runtime id
+    line 25: placeholder `run:<id>` is named by no row Runtime id
+T2: PASS  expect: rejected with no block and with one LC row
+    Task 2: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+    LC-1: the row is on no Start state bullet
+    Task 2: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+T3: PASS  expect: rejected: no Start state bullet on Tasks 3 and 4
+    Task 3: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+    Task 4: edits `src/superclaude/core/HOW-WE-WORK.md` (a launch surface) and holds no `- Start state:` bullet
+    LC-1: the row is on no Start state bullet
+    Task 3: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+    Task 4: edits `src/superclaude/core/HOW-WE-WORK.md` (a launch surface) and holds no `- Start state:` bullet
+T4: PASS  expect: accepted
+T5: PASS  expect: accepted
+T6: PASS  expect: rejected: Id source cell `assumed`
+    LC-1: cell defect id-source has no HIGH line
+T7: PASS  expect: rejected: Id source cell blank
+    LC-1: cell defect id-source has no HIGH line
+T8: PASS  expect: rejected: blank Many cell on a lookup row
+    LC-1: cell defect many-cell has no HIGH line
+    LC-1: cell defect many-cell has no HIGH line
+T9: PASS  expect: rejected: a dropped row
+    LC-1: the row is on no Start state bullet
+    Task 2: edits `src/superclaude/core/WORKER-CONTRACT.md` (a launch surface) and holds no `- Start state:` bullet
+exit=0

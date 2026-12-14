@@ -1,0 +1,6 @@
+runner files present:
+  46936 bytes .dev/issues/1272/eval/runner/host-reads.md
+  401683 bytes .dev/issues/1272/eval/runner/layer-m-results.json
+layer-m-results.json: runner="runner": "coordinator session, forked runner, 2026-12-12" ; session ids recorded: 1 list
+host-reads.md line 3: Runner: coordinator session, forked runner, 2026-12-12. Written at 2026-12-12T13
+host-reads.md line 4: Runner session and transcript ids: the runner shell belongs to the coordinator session `5aea13b8-a0c1-4c1d-834

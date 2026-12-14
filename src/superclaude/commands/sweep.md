@@ -19,7 +19,7 @@ The report also states, as facts to review, `Safe to close`, `Removable` and `Ne
 
 ## Triggers
 
-Explicit only: the coordinator runs `/sc:sweep` inside its liveness sweep pass, at most once every 5 minutes (WC-16 in `~/.claude/WORKER-CONTRACT.md`), or a person types it. Nothing starts it automatically.
+Explicit only: the coordinator runs `/sc:sweep` inside its liveness sweep pass, at most once every 5 minutes (WC-16 in `~/.claude/WORKER-CONTRACT.md`), or a person types it. Nothing starts it automatically. The sweep module's interval is set by the engine: its declared cadence is 300 seconds (`cadence_s`), the cadence of an engine tick that is not yet scheduled, and `superclaude engine status` shows it. The coordinator's five-minute rule above stays the live rule.
 
 ## Usage
 
