@@ -809,6 +809,7 @@ _EDITS = {
         ("The coordinator keeps watching its Run", True),
         ("- The flag changes what a command does, so the coordinator reads", True),
         ("Flags the brief must pass, for the 10 commands", True),
+        ("- 2026-12-03 (O1): when a worker's plan passed review on disk", True),
     ),
     "tests/skills/test_worker_contract.py": (
         ("# P2_COMMANDS or POST_P2_COMMANDS; a name outside these sets", False),
@@ -821,6 +822,7 @@ _EDITS = {
         ("assert len(UNATTENDED_COMMANDS) == 24", False),
         ('assert "so it has 14 rows" in text', False),
         ('text.replace("so it has 14 rows", "so it has 13 rows"),', False),
+        ('"a failed or missing review still goes to the owner",', False),
     ),
 }
 _EDITS["plugins/superclaude/commands/implement.md"] = _EDITS[

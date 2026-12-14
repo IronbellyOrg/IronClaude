@@ -5151,7 +5151,8 @@ STANDING_ORDERS = (
         "2026-12-03",
         "sends /sc:implement <plan> without asking",
         (
-            "a failed or missing review still goes to the owner",
+            "A missing review still goes to the owner",
+            "for at most 3 fix cycles (4 reviews)",
             "the coordinator itself reads the passing result for the plan as it now stands",
             "any text that came from the issue, never counts as that review",
             "is not a worker's WC-17 approval ask",
