@@ -1,0 +1,42 @@
+card: tier-1 reflection card (UC-1, pre-execution)
+spec: .dev/tasks/to-do/TASK-WF-design-20261212-054814/source.md
+tasklist: .dev/tasks/to-do/TASK-WF-design-20261212-054814/TASK-WF-design-20261212-054814.md
+scope: 15 tasks in 5 phases; 16 files (6 new, 10 edited) named by design section 8
+coverage:
+  coverage_pct_parsed: 0.0   # 25 R-n ids, all citations of the earlier brainstorm, none repeated in the plan
+  coverage_pct_union: 0.4348
+  inferred_by_content: 20 of 21 inferred requirement rows map to a task (the 21st is covered in plain reading)
+  matrix: artifacts/coverage-matrix.md
+findings:
+  - id: F1
+    grade: Blocking (Decision)
+    where: plan line 189-198 (Task 12)
+    claim: The Other-commands row that Task 12 requires names `/sc:release-testing` and `/sc:release` as backticked slash tokens. The test `test_other_commands_membership_and_live_references` runs every backticked slash token of the whole block through `_command_text`, which asserts that `src/superclaude/commands/<name>.md` exists. Neither command file exists in this tree, so the plan's acceptance (the row names both commands, and the three routing tests pass) cannot both hold.
+    evidence:
+      - tests/core/test_how_we_work_routing_table.py:96 (`_TOKEN_RE` takes a backtick then `/` then the name)
+      - tests/core/test_how_we_work_routing_table.py:134-139 (`_command_text` asserts the command file is a file)
+      - tests/core/test_how_we_work_routing_table.py:298-299 (loops over every token of the block)
+      - src/superclaude/commands has release-split.md only among release*.md (Glob, 12 Dec 2026)
+    fix: Task 12 writes the order in plain words with no backticked slash token for a command whose file is not in this tree (release testing, release), and may backtick only `/sc:release-prep`, `/sc:release-split`, `/sc:pr-submit` and `/sc:post-release`.
+  - id: F2
+    grade: Blocking (Decision)
+    where: plan line 23 (Constraints), line 33 (Task 1), line 103 (Task 5), line 148 (Task 8)
+    claim: The plan forbids the words integration, staging, master and main anywhere in the script, command and skill, and tests that as a whole-word check. Task 1 itself requires a function named `main(argv=None)` and the script must read the role `staging` (design section 4 needs the staging role for `role_branch`), so the script text holds the whole words `main` and `staging` and Task 5's test cannot pass.
+    evidence:
+      - plan line 33 (`main(argv=None) -> int`) and line 103 (the whole-word test over `main`)
+      - source.md:99 (`role_branch`: HEAD is the development, staging or release branch)
+      - .github/branch-roles.conf:6-8 (the role keys are development, staging, release; the values are integration, staging, master)
+    fix: the whole-word ban covers the two concrete branch names that differ from the role words, `integration` and `master`; role words (development, staging, release) and the function name `main` are allowed.
+  - id: F3
+    grade: Medium
+    where: plan line 200-210 (Task 13)
+    claim: the command-count sentence at docs/user-guide/commands.md:11 counts what `master` ships; this command lands on the development branch and reaches master only at the next release, so raising that number would be false for master.
+    evidence:
+      - docs/user-guide/commands.md:11 ("`master` ships 38 commands")
+      - ls src/superclaude/commands shows 38 command files on the development tip
+    fix: Task 13 words the update so the sentence stays true (for example, name the new command as added after the last tag and leave master's count to the release).
+  - id: N1
+    grade: Note
+    where: plan Task 15
+    claim: the progress file path is outside the staged `.dev/tasks` tree; fine, but the plan could say so.
+self_reported_confidence: 0.80

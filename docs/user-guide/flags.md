@@ -260,6 +260,15 @@ On `--create` the command sets the GitHub issue type and the Complexity issue fi
 
 There is no repository, dry-run or close option. A person or the orchestrator runs it; a dispatched worker never does.
 
+### Release-Prep Command Flags (`/sc:release-prep`)
+
+| Argument | Purpose | Values |
+|----------|---------|--------|
+| `[X.Y.Z]` | The version to prepare; with none the run only proposes one | Three numbers, no leading `v` |
+| `--pr` | The prep pull request, when its title is not the fixed one; needs a version | Pull request number |
+
+There is no dry-run, yes or unattended option, because running it with no argument is the dry run. A person runs it; a dispatched worker never does.
+
 ### Sweep Command Flags (`/sc:sweep`)
 
 | Flag | Purpose | Values |
@@ -288,7 +297,7 @@ No flags: any argument prints the usage block and stops with nothing written. Op
 
 ### Spec Panel Stoprule Command Flags (`/sc:spec-panel-stoprule`, experimental)
 
-The same flags as `/sc:spec-panel` (`--mode`, `--experts`, `--focus` including `correctness`, `--iterations`, `--format`, `--re-review` with `--baseline`, `--target-release`, `--output`, `--improve`), except that it takes no `--unattended` and no `--report-dir`. See [the commands reference](commands.md#scspec-panel-stoprule---experimental-spec-panel-variant).
+The same flags as `/sc:spec-panel` (`--mode`, `--experts`, `--focus` including `correctness`, `--iterations`, `--format`, `--re-review` with `--baseline`, `--target-release`, `--output`, `--improve`), and it also takes `--unattended` and `--report-dir <dir>` (with `--mode critique` only) to run as a worker. See [the commands reference](commands.md#scspec-panel-stoprule---experimental-spec-panel-variant).
 
 ## Advanced Control Flags
 

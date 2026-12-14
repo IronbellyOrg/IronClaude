@@ -11,7 +11,7 @@ Mode detection (in SKILL.md) found a prior manifest. Read it. It tells you the l
 Compute what changed between the previous release and this one from two sources:
 
 1. **Code diff:** `git diff <prev_tag>..<this_tag>` (name-only first to scope, then per-file where a workstream needs detail). This is the ground truth for "what actually changed."
-2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus the `<version>` section of `CHANGELOG.md`. This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
+2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus every `CHANGELOG.md` section above the baseline up to `<version>`, read from the file at the tag (`git show <tag>:CHANGELOG.md`; the headings may omit the leading `v`). This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
 
 Cross the two: the code diff catches changes the PRD forgot to mention; the PRD catches intent the diff can't express. Build a **delta feature list** — new capabilities, changed capabilities, removed capabilities — each tagged with the audience(s) it touches (user / sysop / implementer / installer).
 
@@ -21,10 +21,10 @@ For each delta item, decide which workstreams it touches, using the manifest's c
 
 | Delta item type | Workstreams to touch |
 |---|---|
-| New user-facing capability | A (document it), D (test guide), maybe C (if install/config changed) |
-| Changed user-facing behavior/flag | A (update), D (update guide) |
-| Removed capability | A/D (remove or mark deprecated — don't leave dangling docs/guides) |
-| New/changed sysop capability | B and/or E |
+| New user-facing capability | A (document it), maybe C (if install/config changed) |
+| Changed user-facing behavior/flag | A (update) |
+| Removed capability | A (remove or mark deprecated — don't leave dangling docs/guides) |
+| New/changed sysop capability | B |
 | Implementation/architecture change | B (update the affected ADR/runbook/reference) |
 | Install/deploy/packaging change | C (update scripts + **re-run e2e** for the changed path) |
 | No external-surface effect | none — record as "internal only" so the next run knows it was considered |
@@ -49,9 +49,10 @@ Produce the new `post-release-manifest.json` for `<version>` by evolving the pri
 - Update entries for artifacts you touched.
 - Add entries for artifacts you created.
 - Mark removed capabilities so their now-deleted docs/guides aren't flagged as gaps next time.
+- A manifest written before the guide workstreams were removed may carry `D_user_e2e_guides`, `E_sysop_e2e_guides` and the guide fields of its coverage checklist (any field whose name contains `guide`). Drop them when carrying entries forward; leave earlier guide folders in place as history.
 - Set `previous_version`/`previous_tag` to the baseline you diffed against, `run_mode: "additive"`, and refresh `generated_at`.
 
-The report still summarizes all five workstreams, but each section leads with the delta ("since `<prev_tag>`: 2 new user features, 1 changed flag, install unchanged") so a reader sees at a glance what this release moved.
+The report still summarizes all three workstreams, but each section leads with the delta ("since `<prev_tag>`: 2 new user features, 1 changed flag, install unchanged") so a reader sees at a glance what this release moved.
 
 ## Guard against silent drift
 

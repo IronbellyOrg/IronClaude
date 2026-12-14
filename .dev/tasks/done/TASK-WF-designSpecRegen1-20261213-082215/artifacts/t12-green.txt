@@ -1,0 +1,23 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py tests/agents/test_workflow_reviser_readonly.py -q -k "remediation_ref or reviser or rows_match or link_calls or stop_definition or final_review"  (the reviser-agent test is task 15 and still red)
+tests/skills/test_workflow_remediation.py::test_remediation_ref_coordinator_supplies_diff PASSED [  6%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_route_usage_lines_name_the_package_and_the_cycle_count PASSED [ 12%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_states_the_clamp_over_a_forced_route PASSED [ 18%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_rows_match_route PASSED [ 25%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_states_the_routing_rule_after_issue_1319 PASSED [ 31%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_medium_route_and_briefs PASSED [ 37%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_final_review_retry_then_partial PASSED [ 43%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_holds_the_stop_definition_once PASSED [ 50%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_links_a_regenerated_package_before_its_review_is_routed PASSED [ 56%]
+tests/skills/test_workflow_remediation.py::test_the_link_calls_of_a_regenerate_chain_write_the_audit_counter_and_route_surgical PASSED [ 62%]
+tests/agents/test_workflow_reviser_readonly.py::test_agent_tools_are_exactly_read_edit_grep_glob PASSED [ 68%]
+tests/agents/test_workflow_reviser_readonly.py::test_tools_check_fails_when_bash_is_added PASSED [ 75%]
+tests/agents/test_workflow_reviser_readonly.py::test_remediation_pins_reviser_fail_closed_and_untrusted PASSED [ 81%]
+tests/agents/test_workflow_reviser_readonly.py::test_remediation_checks_agent_precedence_and_untouched_files PASSED [ 87%]
+tests/agents/test_workflow_reviser_readonly.py::test_agent_is_bundled_with_the_plugin_byte_for_byte PASSED [ 93%]
+tests/agents/test_workflow_reviser_readonly.py::test_agent_names_both_passes_and_rejects_a_mixed_brief FAILED [100%]
+FAILED tests/agents/test_workflow_reviser_readonly.py::test_agent_names_both_passes_and_rejects_a_mixed_brief
+================= 1 failed, 15 passed, 248 deselected in 0.35s =================
+cmp: pair equal
+--- cap of 3 or REGEN_CAP in sections 5 and 6 (none expected):
+no match
+--- stop-definition phrase count (2 expected): 2

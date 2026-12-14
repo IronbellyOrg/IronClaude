@@ -1,0 +1,21 @@
+# Wave 1D: blind calibration of the T1 card (confidence-calibrator, model class opus; run 2026-12-13; the calibrator's now_iso value 07:35:00Z was supplied by the orchestrator and is later than the real clock, about 07:26Z)
+card_path: t1-card.md
+card_tier: 1
+self_reported_confidence: 0.78
+calibration: agent
+calibrator_model_class: opus
+calibrator_diversity: full        # reviewers are sonnet and haiku classes (disjoint-set rule, SKILL.md 11.3)
+dimensions:
+  citation_grounding: 0.88
+  coverage_completeness: 0.85
+  deviation_classification_clarity: 0.35   # UC-1 gap registry carries no Aligned/Refinement/Drift/Regression label
+  risk_surface_coverage: 0.80
+  recommendation_actionability: 0.75
+calibrated_confidence_C: 0.73
+delta_vs_self_report: -0.05
+escalation_verdict: ESCALATE      # C below 0.85; S_domains 4; S_scope 21
+spot_check_notes:
+  - "G2 premise doubtful: task 3 sits in phase 1 and the five-Medium loop needs only the default surgical place (remediate.py:748 writes prior-findings.md, :761 writes remediation_route); only the 'say how the fixture is built' half stands"
+  - "source.md:36 and :40 are component rows (gate and mark unchanged; O8), covered by plan:21 and task 18, not document-shape rows"
+  - "the 135-row reuse claim rests on a cmp of source.md lines 1-232 against the archived first source (FIRST232_SAME), which the card does not cite"
+  - "plugin-twin claim verified for rf-qa, reflect-reviewer, pragmatic (none) and workflow-reviser (exists)"

@@ -1,0 +1,53 @@
+input_tree_sha256: c7c949fda63ee19e43f700890c3ab11870d1e9ceecade8e88e5bcfe0eb47917a
+file_list:
+  - path: .dev/designs/20261210-post-release-update/design.md
+    sha256: 0b21d35909a1d2bf3eb8df83be5e287a6245075f075f4c01b8da89928eea40cc
+  - path: .dev/designs/20261210-post-release-update/summary.md
+    sha256: 7e19cb88d8a628c14dbda3ac5868b5e7d7ecd3d2407ceeb05186c1e0a6ed6b2e
+  - path: .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/TASK-WF-planTheBuildOfTh-20261212-155110.md
+    sha256: 65fab4cb5a66b5d3076fcf4618aa00e7557e32f34cb1a1a8a3e49dbbd93a3c58
+  - path: .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/codegraph-grounding.md
+    sha256: 7497298c97bc1f5bfd2e5e0b5d934ee45fba16e962fa97272846b9ed0cda82cc
+  - path: .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/source.md
+    sha256: b987f0940868a361163bd730e90a6115f4def663c7bc3451a38e21ab42680063
+  - path: CHANGELOG.md
+    sha256: 98c6a02b2397188f38dcbb46a889885d75258d7d3a6828134b8dfbc8aae7eba1
+  - path: docs/developer-guide/release-procedure.md
+    sha256: 2b991b6934b65c30e5908982b2e65dd539d1a50b0070ff35ded808cd3de5c9a4
+  - path: docs/user-guide/commands.md
+    sha256: 76c36b27b76e9fd0cb61d62e368af85243c31ffbd1735391e57d99514770221b
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: ec3f63944175aa90f6123671d2754f149dd6cd3ce4f66d60f1b4c5bb8b4a2b48
+  - path: src/superclaude/cli/eval/suites/post_release_command_contract.yaml
+    sha256: 0b20b134002a8dac727abe0493ce4be6891ee99d6ea363d6c3b3b88f8937b94c
+  - path: src/superclaude/commands/post-release.md
+    sha256: da43987cc7256e5bd9b5b89ebb81536c978e5133eb36e2cea372baa7ac0ee7cf
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: ec3f63944175aa90f6123671d2754f149dd6cd3ce4f66d60f1b4c5bb8b4a2b48
+  - path: src/superclaude/skills/sc-post-release-protocol/SKILL.md
+    sha256: 0a90c3234011f1114dfc38cd9b75045de6703820e7530fa621ac685532be85c2
+  - path: src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md
+    sha256: 915fb64e3b6674fcaf87f701a3783d5ad5a6e7085f19d6762a93d7fc639754bb
+  - path: src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md
+    sha256: f7053bb1e73ef942f4a3879af3e56b7fb45f8e66596249dd19b6bfb61c767bae
+  - path: src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md
+    sha256: 956d8a6a8d871393fbfaa5758de4383dfb546d639603d9e385398a34386bcbaa
+  - path: src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+    sha256: 12ce01c308f607d4f61544e6725783c9535e57b4a0e53464eb4236a7c8ca040c
+  - path: src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+    sha256: ad378db6d18fb5db053f68367f05c8098b0632b16a7e0e58b0f686a09324d851
+  - path: src/superclaude/skills/sc-post-release-protocol/templates/sysop-test-guide.md
+    sha256: bcdb3c543effa4f7b65bea3f55f26f8ab02d746c7864c9638b87df77e08b2f00
+  - path: src/superclaude/skills/sc-post-release-protocol/templates/user-test-guide.md
+    sha256: 7349decd8e41e73e9af1903b69d16954e0f6f5893a3b603aa31c38982c994f70
+  - path: tests/docs/test_release_procedure.py
+    sha256: d0bd97cb47b562d9e4305372a30ac7095809710a7035cc3c62a6f4eccaefe512
+  - path: tests/recommend/fixtures/routing_refresh_cases.json
+    sha256: 3fd98b6bb291c75459174549a005970f2215ec32d1a2e8283434a351983f36ab
+  - path: tests/skills/test_post_release_base_branch.py
+    sha256: 9224f84da8654387a5d9d4fc1e87cce5524bc6c5c9ed2e4e9fae69ba4be3e38f
+  - path: tests/skills/test_worker_contract.py
+    sha256: f59de0541e1c89f1f14dc148418295593095b086f0ad42df8e67bf4bc7affae4
+  - path: tests/unit/test_cli_install.py
+    sha256: 242a583821ba29f09e8580ea2bc0928d6812c1dd36db9e3a5b2aac6630e06f2c
+file_count: 25
