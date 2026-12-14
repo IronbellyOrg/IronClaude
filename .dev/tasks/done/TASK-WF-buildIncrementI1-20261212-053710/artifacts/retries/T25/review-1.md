@@ -1,0 +1,3 @@
+30abc73fcc130053fa6b345a0785af0b1c8a1528 tree=11fe1d1338e17e781420eeef2f69389610448703
+AC marks (reviewer): T25.AC1 unmet (F1.1); T25.AC2 met; T25.AC3 met.
+F1.1 sev=blocking trigger=B2 ac=T25.AC1 at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/brief.py:267 anchor="shows `brief` refusing for each missing part named above" chk=y,n,n,n family=watcher-paragraph-parts first=start origin=new: check_brief tests only seven line-start labels and two phrases; the Approved statement and each story Pipeline line with its reason and four card facts are not checked, and no test removes the coordinator or without approved phrase

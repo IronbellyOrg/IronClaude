@@ -65,7 +65,7 @@ T<id>: <status> verdict=<verdict> ac=<ac-list> evidence=<ev-list> extras=lint:<l
 T<id>: Ruling: <what> — <why> — <cost-if-wrong>
 ```
 
-Em dashes as shown. Three non-empty fields. On a clear confirmation by the user through a chat message, a dashboard response or a coordinator's specific relay (the three channels `~/.claude/WORKER-CONTRACT.md` defines in WC-3; the dashboard channel applies only once the dashboard answer path is released, and the relay has no release gate) the executor MUST automatically append this line; the confirmation gate is the Halt table in `refs/qa.md`. The `<what>` field carries the provenance: the user's quoted chat words, the dashboard answer row id, or for a relay the person's words as relayed and the relaying coordinator's name. A coordinator's own word, or a relay that does not quote the person's words and name the exact scope, is never the provenance.
+Em dashes as shown. Three non-empty fields. On a clear confirmation by the user through a chat message, a dashboard response or a coordinator's specific relay (the three channels `~/.claude/WORKER-CONTRACT.md` defines in WC-3; the dashboard channel applies only once the dashboard answer path is released, and the relay has no release gate) the executor MUST automatically append this line; the confirmation gate is the Halt table in `refs/qa.md`. The `<what>` field carries the provenance: the user's quoted chat words, the dashboard answer row id, or for a relay the person's words as relayed (naming the task and what is accepted), the exact scope, the date and the relaying coordinator's name. Which relay counts, and by which route, is the Relay limit of WC-3 and is not restated here. For a relay the recorder is the recording step of the designated resume Task (`~/.claude/WORKER-CONTRACT.md`, After an `/sc:implement` stop), before the executor starts. A coordinator's own word, or a relay that does not quote the person's words and name the exact scope, is never the provenance.
 
 ```
 ^T([0-9A-Za-z.-]+): Ruling: .+ — .+ — .+$
@@ -202,10 +202,10 @@ The same Ruling recorded from a dashboard response (the answer row and its quest
 T2: Ruling: accept T2 missing pagination; user confirmed by dashboard answer row ans_0000042 (question q_0000017) — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
 ```
 
-A relay that quotes the person's own confirmation is recorded in the same form (the person's words as relayed and the relaying coordinator are the provenance):
+A relay that quotes the person's own confirmation is recorded in the same form (the person's words as relayed, the date and the relaying coordinator are the provenance):
 
 ```
-T2: Ruling: accept T2 missing pagination; user confirmed through a relay by COORD-ProjectName, who quoted the person's words "yes, accept T2 as explained" — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
+T2: Ruling: accept T2 missing pagination; user confirmed through a relay by COORD-ProjectName on 2026-12-08, who quoted the person's words "yes, accept T2 missing pagination as explained" — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated
 ```
 
 The earlier operator-written form (`T2: Ruling: drop pagination — AC-2 deferred to next spec — cost-if-wrong: list stays unpaginated`) remains valid.

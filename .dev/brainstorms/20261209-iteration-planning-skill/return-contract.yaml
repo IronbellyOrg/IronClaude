@@ -1,0 +1,16 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/nested/adversarial-1/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+handoff_action: design
+handoff_output_path: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md
+unresolved_conflicts: []

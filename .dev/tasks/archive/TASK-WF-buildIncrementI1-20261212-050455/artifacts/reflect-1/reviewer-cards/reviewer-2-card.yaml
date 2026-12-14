@@ -1,0 +1,34 @@
+persona: qa
+model_class: haiku
+model: claude-gw-tier2[1m]
+agent_type: reflect-reviewer
+note: "condensed by the orchestrator from the reviewer's final message; claims, locations and quoted evidence kept, wording shortened"
+verdict: FAIL (3 blocking)
+findings:
+  - id: F-1
+    class: Drift
+    severity: "Blocking (Missing); affected action: recording an approval after live facts or review went stale"
+    location: "plan:302-306"
+    claim: "B-9 only partly repaired: the three refusals with one test each are specified for `brief` (lines 302, 305) but not for `ruling approve`; line 302's approval refusal list omits stale live facts and line 306 tests only paraphrase, wrong plan code, non-approver and accept-findings of a safety row."
+    evidence: "source.md:17 'The brief task and the approval task must name and test' the three refusals; plan line 305 assigns the tests to 'brief refusing'."
+  - id: F-2
+    class: Drift
+    severity: "Blocking (Missing); affected action: accepting the write-plan task as complete"
+    location: "plan:257-261"
+    claim: "Task 21 names three conditions that withhold the approved row (an open blocker, an after-dependency story with an open prerequisite, a failed blocker read) but its acceptance lines 260-261 test none of them."
+    evidence: "design-spec.md:884 requires each 'get no approved row ... each beside a passing case'."
+  - id: F-3
+    class: Drift
+    severity: "Blocking (Missing); affected action: delivering the recorded interpretations to the coordinator"
+    location: "plan:27, 313, 339"
+    claim: "'The result file' is named three times with no path, no writer task and no completion check."
+    evidence: "source.md:12 and 25 require the two recorded choices; source.md:5 requires each task to name each file it needs."
+  - id: F-4
+    class: Drift
+    severity: "Medium (consumer-unknown)"
+    location: "reflect-1/artifacts/coverage-matrix.json"
+    claim: "The 50 matrix rows omit two requirement-bearing spans: 'keep its eight phases and thirty tasks in outline' and 'The links target needs no apply-plan.tsv.'"
+unverified:
+  - "whether the original plan's outline was preserved beyond the eight-phase and thirty-task counts"
+  - "row-level requirements of merged-requirements.md beyond the approval detail"
+self_scores: {citation_grounding: 0.98, coverage_completeness: 0.85, deviation_classification: 0.93, risk_surface: 0.86, recommendation_actionability: 0.95}

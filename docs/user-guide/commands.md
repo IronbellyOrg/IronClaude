@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-08, checked against `master` commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0).
 
-**Command count**: `master` ships 38 commands. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The four commands that `master` added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
+**Command count**: `master` ships 39 commands. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The five commands that `master` added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:iteration-plan`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
 
 ---
 
@@ -43,6 +43,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new on `master` after the `v6.1.0` tag) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
+| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief (new on `master` after the `v6.1.0` tag) | `iteration-plan.md` | Writes only its run folder; nothing is written to GitHub in this version |
 
 ### 2. DISCOVERY
 
@@ -454,6 +455,32 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 **Rules it holds (from the command file):** it never stores or paraphrases the Orca guide in a file; `~/.claude/WORKER-CONTRACT.md` and the approved plan win over any broader permission in the guide; it never tags or publishes a release, never interrupts a worker or answers its permission prompts, never reads or relays the sessions of another project, and does not restart work that was handed back without a new approval. It shows the merge-gate output and waits for the person's typed go, except on the owner's own pull requests under standing order O5.
 
 **Related:** [`/sc:issue`](#scissue---github-issue-claim-and-create) (the claim writes the handoff the coordinator reads), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (wave 8 calls it), [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) (a read-only snapshot), and the [Orchestrator mode guide](orchestrator-mode.md).
+
+**MCP servers:** none
+
+---
+
+### `/sc:iteration-plan` - Plan the Next Iteration
+
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. This is the first increment: it plans up to an approval brief and writes nothing to GitHub.
+
+**When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
+
+**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per issue and group the issues into themes and features. The session then selects and assigns the stories, builds a work map with one task per person and feature, has a fresh reviewer check the links and the plan against live GitHub (up to three rounds), re-reads GitHub, plans the board writes and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`. Waves 8 (handoff files), 11 (board write) and 12 (publication) and the refresh are not built yet: the run records "wave <n> not built in this version" and ends `partial`.
+
+**Syntax:**
+
+```
+/sc:iteration-plan [--config <path>] [--iteration "<title>"]
+/sc:iteration-plan --resume <run-id> [--take-over] [--amend-config] [--refresh]
+/sc:iteration-plan --status <run-id>
+```
+
+Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--take-over` or `--amend-config` without `--resume` prints the usage block and stops with nothing written. `--refresh` is not built in this version.
+
+**Output:** a run folder (under the config's `run_root`) with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last. A wait ends with one `DECISION NEEDED:` line.
+
+**Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over).
 
 **MCP servers:** none
 

@@ -1,0 +1,543 @@
+{
+  "ruling_kinds": [
+    "include",
+    "exclude",
+    "move",
+    "person",
+    "theme-owner",
+    "umbrella-real-work",
+    "dependency",
+    "gate",
+    "route",
+    "scope",
+    "note",
+    "start",
+    "goal",
+    "answer",
+    "card",
+    "branch-role",
+    "config-change",
+    "pipeline",
+    "release-status",
+    "launch",
+    "assignee-remove",
+    "feature",
+    "task-merge"
+  ],
+  "ruling_kinds_approver_only": [
+    "include",
+    "move",
+    "theme-owner",
+    "branch-role",
+    "pipeline",
+    "release-status",
+    "launch",
+    "assignee-remove",
+    "feature",
+    "task-merge"
+  ],
+  "ruling_kinds_approver_or_cited": [
+    "exclude",
+    "person",
+    "umbrella-real-work",
+    "gate",
+    "answer",
+    "card"
+  ],
+  "ruling_kinds_session": [
+    "dependency",
+    "route",
+    "scope",
+    "note",
+    "start",
+    "goal",
+    "config-change"
+  ],
+  "retired_ruling_kinds": [
+    "assignee-keep"
+  ],
+  "write_kinds": [
+    "board-add",
+    "iteration",
+    "assignee-add",
+    "assignee-remove",
+    "trigger-label",
+    "pipeline",
+    "status",
+    "approved",
+    "blocked-by",
+    "blocked-by-remove"
+  ],
+  "write_kinds_default_off": [
+    "blocked-by",
+    "blocked-by-remove"
+  ],
+  "card_fields": [
+    "review-check",
+    "theme",
+    "kind",
+    "still-relevant",
+    "size",
+    "architecture-change",
+    "hard-depends-on",
+    "blocks",
+    "soft-related",
+    "overlap-candidates",
+    "gate",
+    "priority-proposal",
+    "priority-change",
+    "priority-evidence",
+    "iteration-fit",
+    "fit-reason",
+    "evidence-read",
+    "unverified",
+    "area",
+    "needs",
+    "open-questions"
+  ],
+  "card_review_check": [
+    "confirmed",
+    "corrected",
+    "no-review",
+    "could-not-check"
+  ],
+  "card_still_relevant": [
+    "yes",
+    "partly",
+    "stale",
+    "already-done"
+  ],
+  "card_priority": [
+    "Urgent",
+    "High",
+    "Medium",
+    "Low"
+  ],
+  "card_priority_change": [
+    "same",
+    "raise",
+    "lower"
+  ],
+  "card_overlap_types": [
+    "duplicate",
+    "overlaps",
+    "supersedes",
+    "superseded-by",
+    "related"
+  ],
+  "card_kinds": [
+    "gap-closer",
+    "enhancement",
+    "bug-fix",
+    "docs",
+    "test",
+    "chore",
+    "decision"
+  ],
+  "light_exclude_tags": [
+    "architecture-change",
+    "dependency",
+    "shared-scope",
+    "permission",
+    "owned-by-other",
+    "design-shaping",
+    "security",
+    "ruleset",
+    "worker-contract"
+  ],
+  "branch_kind_prefixes": [
+    "feature",
+    "fix",
+    "bugfix",
+    "hotfix",
+    "docs",
+    "chore",
+    "test",
+    "refactor",
+    "release"
+  ],
+  "card_sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+  ],
+  "card_gate_kinds": [
+    "none",
+    "hold",
+    "permission",
+    "spend",
+    "removal"
+  ],
+  "card_fit": [
+    "ready",
+    "needs-dependency",
+    "needs-decision",
+    "too-large",
+    "hold",
+    "stale",
+    "close-candidate"
+  ],
+  "card_architecture_change": [
+    "none",
+    "moderate",
+    "large"
+  ],
+  "question_kinds": [
+    "scope",
+    "design",
+    "safety",
+    "gate"
+  ],
+  "question_answers": [
+    "not-now",
+    "issue-owner-decides"
+  ],
+  "select_reasons_out": [
+    "closed",
+    "owner-excluded",
+    "moved",
+    "other-iteration",
+    "release-milestone",
+    "held-outside-team",
+    "umbrella",
+    "close-candidate",
+    "stale",
+    "hold",
+    "too-large",
+    "not-now",
+    "question-too-large",
+    "no-writer",
+    "behind-left-out"
+  ],
+  "select_reasons_in": [
+    "owner-added",
+    "carried-over",
+    "ready",
+    "after-dependency",
+    "answered-in-work"
+  ],
+  "finding_categories": [
+    "safety",
+    "data-loss",
+    "missing-requirement",
+    "other"
+  ],
+  "finding_categories_blocking": [
+    "safety",
+    "data-loss",
+    "missing-requirement"
+  ],
+  "finding_categories_by_strictness": [
+    "safety",
+    "data-loss",
+    "missing-requirement",
+    "other"
+  ],
+  "ledger_row_states": [
+    "open",
+    "resolved_check",
+    "resolved",
+    "deferred"
+  ],
+  "prior_statuses": [
+    "open",
+    "resolved",
+    "regressed"
+  ],
+  "theme_feature_reasons": [
+    "listed",
+    "meaning",
+    "none",
+    "approver-choice"
+  ],
+  "feature_other_id": "other",
+  "dependency_kinds": [
+    "hard",
+    "partial",
+    "conditional",
+    "completion",
+    "after-state",
+    "planned-order"
+  ],
+  "link_types": [
+    "needs",
+    "blocks",
+    "merge-scope",
+    "settle-together",
+    "conflicts",
+    "duplicate",
+    "related",
+    "none"
+  ],
+  "launch_routes": [
+    "watcher",
+    "manual"
+  ],
+  "outcomes": [
+    "complete",
+    "partial",
+    "stopped"
+  ],
+  "waves": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "unbuilt_waves": [
+    8,
+    11,
+    12
+  ],
+  "unbuilt_wave_line": "wave {n} not built in this version",
+  "unbuilt_wave_escalation": "wave {n} is not built",
+  "approval_channels": [
+    "chat",
+    "relay"
+  ],
+  "approval_drop_kinds": [
+    "board-add",
+    "iteration",
+    "assignee-add",
+    "assignee-remove",
+    "trigger-label",
+    "pipeline",
+    "status",
+    "approved",
+    "blocked-by",
+    "blocked-by-remove"
+  ],
+  "branch_roles": [
+    "daily",
+    "staging",
+    "release"
+  ],
+  "access_levels": [
+    "read",
+    "triage",
+    "write",
+    "maintain",
+    "admin",
+    "unknown"
+  ],
+  "person_status": [
+    "active",
+    "leaving",
+    "left"
+  ],
+  "person_profile": [
+    "normal",
+    "light"
+  ],
+  "assign_rules": [
+    "person-ruling",
+    "picked-up",
+    "area-owner",
+    "github-assignee",
+    "same-owner",
+    "theme-owner",
+    "light-rule"
+  ],
+  "split_rules": [
+    "person-ruling",
+    "picked-up",
+    "area-owner",
+    "github-assignee",
+    "same-owner",
+    "light-rule",
+    "no-access",
+    "no-capability"
+  ],
+  "worker_prompt_kinds": [
+    "card",
+    "merge",
+    "links",
+    "re-check",
+    "qa"
+  ],
+  "review_targets_built": [
+    "links",
+    "plan"
+  ],
+  "review_targets_unbuilt": [
+    "handoffs",
+    "refresh"
+  ],
+  "stub_first_line": "Status: incomplete",
+  "stub_fill_markers": [
+    "{{RF_PLACEHOLDER:name}}",
+    "<!-- fill -->"
+  ],
+  "ruling_kinds_by_wave": {
+    "5": [
+      "include",
+      "exclude",
+      "move",
+      "umbrella-real-work",
+      "gate",
+      "dependency",
+      "card",
+      "answer"
+    ],
+    "6": [
+      "person",
+      "theme-owner"
+    ],
+    "7": [
+      "feature",
+      "task-merge",
+      "goal",
+      "route",
+      "scope",
+      "note",
+      "start",
+      "assignee-remove",
+      "pipeline",
+      "release-status",
+      "launch",
+      "branch-role"
+    ]
+  },
+  "pipeline_levels_rulable": [
+    "Worktree",
+    "Full",
+    "Full Submit"
+  ],
+  "approver_quote_note": "an approver-only ruling carries the approver's own words in double quotes as its source",
+  "config_first_wave": {
+    "*": 1,
+    "areas": 2,
+    "capability_tags": 2,
+    "features": 3,
+    "tasks": 7,
+    "people": 5,
+    "people[].launch": 8,
+    "light_profile": 6,
+    "minimum_stories": 7,
+    "repositories": 1,
+    "repositories[].watched": 8,
+    "handoff": 8,
+    "writes": 10,
+    "release": 10,
+    "writer": 10,
+    "time_zone": 10,
+    "publish_skill": 12,
+    "publish_monitor": 12,
+    "clickup_skill": 13
+  },
+  "config_amend_refused": [
+    "schema",
+    "organization",
+    "project_number",
+    "iteration_field",
+    "run_root"
+  ],
+  "config_amend_repository_keys_allowed": [
+    "watched"
+  ],
+  "identity_file_path": ".github/iteration-plan-identity.json",
+  "roles_needed_in_scope": [
+    "daily"
+  ],
+  "approver_rules": [
+    "yes",
+    "no",
+    "unknown"
+  ],
+  "review_engine": {
+    "command": "superclaude",
+    "version_args": [
+      "--version"
+    ],
+    "help_args": [
+      "review",
+      "--help"
+    ],
+    "subcommands": [
+      "merge",
+      "ledger",
+      "fixcheck"
+    ]
+  },
+  "board_size_field": "Size",
+  "link_adjustment_forms": [
+    "none",
+    "confirmed",
+    "add-dependency",
+    "add-overlap",
+    "same-owner"
+  ],
+  "title_stopwords": [
+    "about",
+    "above",
+    "after",
+    "again",
+    "also",
+    "and",
+    "are",
+    "because",
+    "before",
+    "being",
+    "between",
+    "cannot",
+    "could",
+    "does",
+    "doing",
+    "each",
+    "every",
+    "from",
+    "have",
+    "having",
+    "into",
+    "issue",
+    "make",
+    "more",
+    "must",
+    "need",
+    "needs",
+    "only",
+    "other",
+    "over",
+    "should",
+    "some",
+    "than",
+    "that",
+    "their",
+    "them",
+    "then",
+    "there",
+    "these",
+    "they",
+    "this",
+    "those",
+    "through",
+    "under",
+    "until",
+    "using",
+    "very",
+    "want",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "will",
+    "with",
+    "within",
+    "without",
+    "would"
+  ]
+}

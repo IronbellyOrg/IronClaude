@@ -31,6 +31,7 @@ _OTHER_COMMANDS = {
     "sc:graph",
     "sc:impact",
     "sc:issue",
+    "sc:iteration-plan",
     "sc:sweep",
     "sc:worktrees",
     "sc:agent",

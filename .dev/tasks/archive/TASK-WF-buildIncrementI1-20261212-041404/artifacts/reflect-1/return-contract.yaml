@@ -1,0 +1,99 @@
+contract_version: "1.9.0"
+status: partial   # blocking findings open; 6 HIGH invariants unaddressed
+mode: pre
+tier_reached: 2
+report_path: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-041404/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-041404/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.64
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.70
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-002, INF-007, INF-011, INF-015, INF-018, INF-020]   # single-task containment misses; checked by hand against the plan, see REPORT.md
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 10, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+input_sha256: {tasklist: aa10d67aef563feb82f7d2474de61dd4b9ee8609989aa2fb9c5fb8d008e77bc3, spec: 281ca1b1af8897c0aaacaaa7cc57bcf888f097204892f61cc86a6a9b66215169}
+input_tree_sha256: 46a6c22052cbbed31735cf62270f37eafc1ab871992f9309617d6d64a4ab5b3b
+input_tree_file_count: 5
+input_tree_snapshot_path: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-041404/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false   # the plan, source.md, codegraph-grounding.md and both design files were re-hashed before synthesis; unchanged
+input_drift_diff: null
+citations_total: 69
+citations_revalidated: 69
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 3
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - reviewer-cards/reviewer-3-card.yaml
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-041404/artifacts/reflect-1/adversarial   # remapped from the skill's artifacts_dir (which ends in adversarial/adversarial)
+adversarial_convergence_score: 0.76
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 10, label_high: 10, medium: 10, note: 8}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: true   # B-4 (the move ruling's scope) needs a ruling if the coordinator wants the row kept in I-1
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+unaddressed_invariants: [INV-001, INV-002, INV-003, INV-007, INV-014, INV-015]
+telemetry:
+  degraded_components: [env-aliases-single-vendor, executor-class-unresolved, panel-engine-gateway-fallback, adversarial-abbreviated, memory-tracked-write-skipped, runs-jsonl-skipped]
+  t2_engine_requested: panel
+  t2_engine_effective: legacy
+  panel_fallback_reason: "all aliases are gateway model ids (rule D4)"
+  reviewer_models: [claude-gw-tier1b, claude-gw-tier2, claude-gw-tier1a]
+  reviewer_personas: [analyzer, qa, refactorer]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  fallback_path: null
+  notes:
+    - "reviewer isolation was off; reviewers and advocates read the live worktree (read-only agents)"
+    - "advocates ran as read-only general-purpose agents; the merge was done inline by the orchestrator; scoring was abbreviated (see adversarial/adversarial/base-selection.md)"
+    - "the tracked memory file docs/memory/reflect/deviation-patterns-*.md and .dev/reflect/runs.jsonl were not written, so no tracked or untracked file outside the package enters this increment's diff"
+    - "Step 4a reuse sweep and Step 1B.3 were not run (UC-1; no existing symbol is changed)"

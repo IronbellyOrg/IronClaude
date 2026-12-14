@@ -1,0 +1,4 @@
+5565f1e82f1f1e9e48a3fd59ab42eb1b6834483e tree=852866813c82cf71f2c9c06d12e0e8d2b7b63318
+AC marks (reviewer): T19.AC1 unmet (F1.1); T19.AC2 met (test_map.py).
+F1.1 sev=blocking trigger=B1 ac=T19.AC1 at=tests/skills/iteration_plan/test_map.py:474 anchor="one failing fixture per MAP check from MAP-1 to MAP-26" chk=y,n,n,n family=map12-dv13 first=start origin=new: MAP-12 has one fixture, which trips only the owner clause; the DV13 clause (an assignee stays with no ruled removal and no start check) has none
+F1.2 sev=blocking trigger=B4 ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/mapcheck.py:254-261 anchor="Implement MAP-1 to MAP-24 of `[REQ 7.6]`" chk=n,n,n,y family=map20-zone first=start origin=new: MAP-20 checks that a label follows a time, not that the label names the configured time_zone

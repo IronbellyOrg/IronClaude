@@ -12,6 +12,10 @@ eggs/
 .eggs/
 lib/
 !src/superclaude/skills/*/scripts/lib/
+# the iteration planning skill keeps its library modules in scripts/lib (the rule above would hide them)
+!src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/
+# and its generated-file templates sit in templates/build (the build/ rule at the top would hide them)
+!src/superclaude/skills/sc-iteration-plan-protocol/templates/build/
 lib64/
 parts/
 sdist/

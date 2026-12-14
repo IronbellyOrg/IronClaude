@@ -1,0 +1,240 @@
+coverage_matrix:
+  - requirement_id: REQ-1
+    source: parsed
+    spec_line: 14
+    matched_task_ids: []
+    match_method: none
+  - requirement_id: REQ-14
+    source: parsed
+    spec_line: 14
+    matched_task_ids: []
+    match_method: none
+  - requirement_id: REQ-1078001
+    source: parsed
+    spec_line: 164
+    matched_task_ids: [1, 2, 3, 4, 7]
+    match_method: exact
+  - requirement_id: INF-001
+    source: inferred
+    spec_line: 31
+    label: E1
+    quote: "**E1. Clause (c), line 60.** Replace the tail `recorded with the channel (relay), the relaying coordinator's name, the person's quoted words and the time.` with `recorded with the channel (relay), the relaying coordinator's name, the person's quoted words and the date.` Clause (b) keeps \"the time\"."
+    containment_ratio: 0.95
+    matched_task_ids: [1]
+    match_method: containment
+  - requirement_id: INF-002
+    source: inferred
+    spec_line: 35
+    label: E2
+    quote: "**Relay limit:** for a Ruling, a relay counts only when it comes from the coordinator now bound to the Run the worker is bound to, only in the brief of a Task of that Run (a Ruling halt is never asked), and only when the person's quoted words name the task and the exact scope and the relay carries the date; a relay from a peer coordinator (WC-18), from a coordinator that no longer holds that Run, by any other route, or whose ownership cannot be resolved never counts, and a Ruling recorded earlier that was eligible stays valid. A WC-17 plan approval keeps its reply route."
+    containment_ratio: 1.0
+    matched_task_ids: [1]
+    match_method: containment
+  - requirement_id: INF-003
+    source: inferred
+    spec_line: 39
+    label: E3
+    quote: "**E3. Recording bullet, line 64.** Replace `naming the exact scope, the person's quoted words (chat), or for a relay the person's quoted words as relayed and the relaying coordinator's name, or the answer row id (dashboard) and the date,` with:"
+    containment_ratio: 0.957
+    matched_task_ids: [1]
+    match_method: containment
+  - requirement_id: INF-004
+    source: inferred
+    spec_line: 47
+    label: E4
+    quote: "**E4. Freeze procedure, item 2 introduction, line 349.** Replace `The freeze lifts only when the person's explicit hand-back (a confirmation as WC-3 defines it) is recorded in the coordinator's run notes **and** the ledger shows the matching state:` with:"
+    containment_ratio: 0.875
+    matched_task_ids: [2]
+    match_method: containment
+  - requirement_id: INF-005
+    source: inferred
+    spec_line: 55
+    label: E5
+    quote: "- \"Ruling relayed\" (a hand-back that is a relay under WC-3 clause (c); the ledger has no Ruling line yet). The coordinator first checks clause (c), that it is the coordinator now bound to the worker's Run, and conditions (1), (5), (6) and (7) of item 3."
+    containment_ratio: 1.0
+    matched_task_ids: [2]
+    match_method: containment
+  - requirement_id: INF-006
+    source: inferred
+    spec_line: 57
+    label: E6
+    quote: "**E6. Item 3 failure sentence, line 354.** Replace `On any failure it tells the person which condition failed and sends them to run /sc:implement in their own session.` (keep the backticks around `/sc:implement` as in the file) with:"
+    containment_ratio: 0.905
+    matched_task_ids: [2]
+    match_method: containment
+  - requirement_id: INF-007
+    source: inferred
+    spec_line: 63
+    label: E7
+    quote: "A `relay record refused:` body is not a brief-guard refusal: no WC-6 retry, the plan stays frozen, and the coordinator tells the person which check failed. After the designated Task settles, the coordinator reads the contract and the ledger and verifies the Ruling and the resulting continuation against the recorded hand-back; on a mismatch it admits no dependent result."
+    containment_ratio: 1.0
+    matched_task_ids: [2]
+    match_method: containment
+  - requirement_id: INF-008
+    source: inferred
+    spec_line: 69
+    label: L1
+    quote: "**L1. Line 68.** Replace the sentence `The \\`<what>\\` field carries the provenance: the user's quoted chat words, the dashboard answer row id, or for a relay the person's words as relayed and the relaying coordinator's name.` with:"
+    containment_ratio: 0.957
+    matched_task_ids: [3]
+    match_method: containment
+  - requirement_id: INF-009
+    source: inferred
+    spec_line: 75
+    label: L2
+    quote: "**L2. Line 208 (relay example).** Replace with:"
+    containment_ratio: 0.667
+    matched_task_ids: [3]
+    match_method: containment
+  - requirement_id: INF-010
+    source: inferred
+    spec_line: 85
+    label: Q1
+    quote: "**Q1. Line 256 only.** Replace `or for a relay quoting the person's words as relayed and naming the relaying coordinator, in \\`<what>\\`` with:"
+    containment_ratio: 0.923
+    matched_task_ids: [4]
+    match_method: containment
+  - requirement_id: INF-011
+    source: inferred
+    spec_line: 97
+    label: mirrors
+    quote: "`plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md` and `.../qa.md` get the new bytes of L1, L2 and Q1. `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md` gets the new bytes of H1."
+    containment_ratio: 0.5
+    matched_task_ids: []
+    match_method: none
+  - requirement_id: INF-012
+    source: inferred
+    spec_line: 101
+    label: H1
+    quote: "**H1. Line 114.** Replace `by a coordinator's relay of your lead's own words that names the exact step,` with `by a coordinator's relay of your lead's own words that names the exact step and the date,`."
+    containment_ratio: 0.917
+    matched_task_ids: [5]
+    match_method: containment
+  - requirement_id: INF-013
+    source: inferred
+    spec_line: 105
+    label: A1
+    quote: "**A1, line 719.** `D2 (only the person gives a Ruling)` becomes `D2 (only the person gives a Ruling, through one of the three channels of WC-3)`."
+    containment_ratio: 0.833
+    matched_task_ids: [6]
+    match_method: containment
+  - requirement_id: INF-014
+    source: inferred
+    spec_line: 106
+    label: A2
+    quote: "**A2, line 725.** In the table row, after `(no release gate)` add `, limited to the coordinator now bound to the worker's Run, in the brief of a Task of that Run, with the person's quoted words, the exact scope and the date`."
+    containment_ratio: 0.909
+    matched_task_ids: [6]
+    match_method: containment
+  - requirement_id: INF-015
+    source: inferred
+    spec_line: 107
+    label: A3
+    quote: "**A3, line 888.** `Only the person gives a Ruling (D2);` becomes `Only the person gives a Ruling (D2), through one of the three channels of WC-3 (chat, dashboard, relay);`."
+    containment_ratio: 0.867
+    matched_task_ids: [6]
+    match_method: containment
+  - requirement_id: INF-016
+    source: inferred
+    spec_line: 114
+    label: pin1
+    quote: "`CHANNELS[2]` (clause (c) tail) changes from \"the person's quoted words and the time\" to \"...and the date\". `CLAUSE_C_DEFINITION` is a prefix and stays."
+    containment_ratio: 0.929
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-017
+    source: inferred
+    spec_line: 115
+    label: pin2
+    quote: "New constants, added to the list the checker uses (`missing_from_contract`): `RELAY_LIMIT` pieces (\"the coordinator now bound to the Run the worker is bound to\", \"a peer coordinator (WC-18)\", \"a Ruling halt is never asked\", \"never counts\"), `\"Ruling relayed\"`, `\"first step of the resume Task\"`, `\"relay record refused:\"`, `\"An `--unattended` run never writes a Ruling line itself.\"`, `\"never supplies it\"`."
+    containment_ratio: 0.857
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-018
+    source: inferred
+    spec_line: 116
+    label: pin3
+    quote: "Date test: the contract Recording line, `ledger.md` and `qa.md` each carry the four relay record parts (quote, exact scope, date, coordinator's name), found by the word \"the date\" next to \"the relaying coordinator's name\"; a throwaway copy without \"the date\" is reported."
+    containment_ratio: 0.769
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-019
+    source: inferred
+    spec_line: 117
+    label: pin4
+    quote: "Example test: the relay example in `ledger.md` (the line that starts `T2: Ruling:` and contains \"relay\") has an ISO date (`\\d{4}-\\d{2}-\\d{2}`), has \"T2\" inside the quote, and matches `RULING_REGEX`."
+    containment_ratio: 0.947
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-020
+    source: inferred
+    spec_line: 118
+    label: pin5
+    quote: "Mirror test: the plugin `ledger.md` and `qa.md` equal their sources in full."
+    containment_ratio: 0.778
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-021
+    source: inferred
+    spec_line: 119
+    label: pin6
+    quote: "`src/superclaude` must still not appear in `qa.md`; the same ban is added for `ledger.md`."
+    containment_ratio: 0.778
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-022
+    source: inferred
+    spec_line: 120
+    label: pin7
+    quote: "No new line may carry the exact phrase \"coordinator's relay\" without a negator. The existing `test_no_rule_text_lets_a_coordinator_relay_count` stays unchanged and passes because the new text says \"a relay from a peer coordinator ... never counts\" and \"which relay counts\"."
+    containment_ratio: 0.75
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-023
+    source: inferred
+    spec_line: 122
+    label: keep-worker-contract-pins
+    quote: "`tests/skills/test_worker_contract.py:549-552` pins `*Freeze.* A plan is frozen when`, `*Lifting the freeze.* The freeze lifts only when`, `dispatches only if all of the following hold` and `*Placement.* The resume Task starts in the halted worktree by selector`. E4 to E7 keep all four strings."
+    containment_ratio: 0.821
+    matched_task_ids: [2]
+    match_method: containment
+  - requirement_id: INF-024
+    source: inferred
+    spec_line: 153
+    label: verify1
+    quote: "`uv run pytest tests/skills/test_confirmation_channels.py tests/skills/test_worker_contract.py -q`, then the wider `tests/skills/` run."
+    containment_ratio: 0.923
+    matched_task_ids: [7]
+    match_method: containment
+  - requirement_id: INF-025
+    source: inferred
+    spec_line: 154
+    label: verify2
+    quote: "`make sync-dev` then `make verify-sync`; `cmp` of the three plugin copies against their sources."
+    containment_ratio: 0.556
+    matched_task_ids: []
+    match_method: none
+  - requirement_id: INF-026
+    source: inferred
+    spec_line: 155
+    label: verify3
+    quote: "`grep -rn 'src/superclaude' src/superclaude/skills/sc-implement-protocol/refs/qa.md src/superclaude/skills/sc-implement-protocol/refs/ledger.md` prints nothing."
+    containment_ratio: 0.846
+    matched_task_ids: [3]
+    match_method: containment
+  - requirement_id: INF-027
+    source: inferred
+    spec_line: 156
+    label: verify4
+    quote: "`git diff` shows no line added in WC-3 (lines 55 to 67 keep their numbers)."
+    containment_ratio: 0.909
+    matched_task_ids: [1]
+    match_method: containment
+  - requirement_id: INF-028
+    source: inferred
+    spec_line: 160
+    label: pr-notes
+    quote: "The exact new sentences are E2 (Relay limit), the E3 unattended sentence and the \"Ruling relayed\" sub-bullet of E5. The PR also states that WC-17, `--commit-tasks` and the never-counts list are unchanged, that governed issue-pipeline agents are out of the relay route, and that no live run was observed."
+    containment_ratio: 0.429
+    matched_task_ids: []
+    match_method: none

@@ -1,0 +1,89 @@
+{
+  "status_words": {
+    "backlog": "Backlog",
+    "research": "Research",
+    "spec": "Spec",
+    "plan": "Plan",
+    "debug": "Debug",
+    "ready": "Ready"
+  },
+  "refused_status_words": [
+    "implement",
+    "in-progress",
+    "in-review",
+    "done"
+  ],
+  "acting_statuses": [
+    "Research",
+    "Spec",
+    "Plan",
+    "Implement",
+    "Debug",
+    "Ready"
+  ],
+  "stage_of_status": {
+    "Research": "research",
+    "Spec": "spec",
+    "Plan": "plan",
+    "Implement": "implement",
+    "Debug": "debug"
+  },
+  "ready_status": "Ready",
+  "level_words": {
+    "none": "None",
+    "worktree": "Worktree",
+    "full": "Full",
+    "full-submit": "Full Submit"
+  },
+  "pipeline_args": {
+    "None": "none",
+    "Worktree": "worktree",
+    "Full": "full",
+    "Full Submit": "full --submit"
+  },
+  "approval_field_name": "Approved",
+  "approval_field_value": "Yes",
+  "builtin_trigger_label": "issue-watch:trigger",
+  "launch_routes": [
+    "watcher",
+    "manual"
+  ],
+  "pipeline_reasons": [
+    "pipeline-ruling",
+    "needs-plan-approval",
+    "bug",
+    "complex-or-large-feature",
+    "feature",
+    "facts-unreadable"
+  ],
+  "watcher_skip_words": [
+    "unassigned",
+    "assigned_other",
+    "approval_before_trigger",
+    "not_approved",
+    "project_mismatch",
+    "ready_level_none",
+    "edited_after_approval",
+    "events_incomplete",
+    "revalidation_failed"
+  ],
+  "own_skip_word": "blocked",
+  "write_order_per_story": [
+    "board-add",
+    "iteration",
+    "assignee-remove",
+    "assignee-add",
+    "trigger-label",
+    "pipeline",
+    "status",
+    "approved"
+  ],
+  "watcher_pieces": [
+    "trigger-label",
+    "pipeline",
+    "status",
+    "approved"
+  ],
+  "approvers_dir": ".github/issue-watch-approvers",
+  "approvers_suffix": ".txt"
+}
