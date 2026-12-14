@@ -811,12 +811,16 @@ _EDITS = {
         ("Flags the brief must pass, for the 10 commands", True),
     ),
     "tests/skills/test_worker_contract.py": (
-        ("# P2_COMMANDS; a name outside both sets", False),
-        ("assert set(commands) <= set(expect) <= set(commands)", False),
-        ("both = set(p1) | set(p2)", False),
-        ('f"UNATTENDED_EXPECT differs from P1 + P2', False),
-        ("assert len(expect) == 23", False),
-        ("for name in (*p1, *p2):", False),
+        ("# P2_COMMANDS or POST_P2_COMMANDS; a name outside these sets", False),
+        ("allowed = set(commands) | set(P2_COMMANDS) | set(POST_P2_COMMANDS)", False),
+        ('assert set(post).isdisjoint(set(p1) | set(p2)), "POST_P2', False),
+        ("both = set(p1) | set(p2) | set(post)", False),
+        ('f"UNATTENDED_EXPECT differs from P1 + P2 + post-P2', False),
+        ("assert len(expect) == 24", False),
+        ("for name in (*p1, *p2, *post):", False),
+        ("assert len(UNATTENDED_COMMANDS) == 24", False),
+        ('assert "so it has 14 rows" in text', False),
+        ('text.replace("so it has 14 rows", "so it has 13 rows"),', False),
     ),
 }
 _EDITS["plugins/superclaude/commands/implement.md"] = _EDITS[
