@@ -10,7 +10,7 @@ handoff_action: none
 handoff_output_path: null
 reflect_status: partial
 reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-144102/artifacts/reflect-3/REPORT.md
-unresolved: ["review cap reached: one blocking finding open (R3-F1: two acceptance checks expect outcome complete, but waves 8 and 12 stay unbuilt so a clean run ends partial)", "the reflect reviews were shortened: no calibration agent, no adversarial debate, no separate evidence-validator"]
+unresolved: ["review cap reached: one blocking finding open (R3-F1: two acceptance checks expect outcome complete, but waves 8 and 12 stay unbuilt so a clean run ends partial)", "the reflect reviews were shortened: no calibration agent, no adversarial debate, no separate evidence-validator", "SUPERSEDED by TASK-WF-buildIncrementI2-20261214-174417: do not run /sc:implement on this package."]
 supersedes: TASK-WF-buildIncrementI2-20261214-143041
 remediation_route: regenerate
 finding_counts: {"blocking": 7, "label_high": 0, "medium": 7, "note": 2}
@@ -19,3 +19,4 @@ review_verdict: FAIL
 open_blockers: ["R3-F1"]
 fix_cycles: 2
 reviewed_plan_sha256: 1088dc9521b4b452244e9e2eda0f392f4a42ade345f3d80b6932a4c170dc8d06
+superseded_by: TASK-WF-buildIncrementI2-20261214-174417

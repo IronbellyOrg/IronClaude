@@ -1,6 +1,17 @@
 # Result of the I-2 build run: iteration planning skill, increment I-2 (board write with read-back)
 
-Status: STOPPED AT THE PLAN REVIEW CAP. The plan exists and its review has one open blocking finding; nothing was implemented, no test was run, no code changed. One question for Clay is at the end ("What needs Clay").
+Status: STOPPED AT THE PLAN REVIEW CAP, AGAIN, AFTER THE ONE EXTRA ROUND CLAY ALLOWED. The plan exists and its review has two open blocking findings (new ones, R4-F1 and R4-F2); nothing was implemented, no test was run, no code changed. One question for Clay is in "Update after the extra round" and "What needs Clay".
+
+## Update after the extra round (Clay's yes, relayed by the coordinator)
+
+- Clay allowed one extra repair round (answer "1. extra repair round, yes"). I made plan 4 by the surgical route: `.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-174417/TASK-WF-buildIncrementI2-20261214-174417.md` (23 tasks). Only the three `complete` expectations of tasks 17 and 19 were changed (R3-F1); the reviser edited only the copy (checkout digest and review report unchanged), plan 3 is archived with a SUPERSEDED line.
+- One fresh reviewer (opus, read-only): R3-F1 resolved; two NEW blocking findings in the same acceptance text (report: `.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-174417/artifacts/reflect-4/REPORT.md`):
+  - R4-F1, task 17: a result block read right after `apply` or `ready-check` also carries "wave 11 has not ended" or "wave 13 has not ended"; only the block `status --final` writes has exactly the two not-built items. Fix: say it is the `status --final` block (or expect the extra item).
+  - R4-F2, tasks 16, 17, 19: `ready-check.md` also lists the writer's own stories ("start left to a person"); task 17 would escalate them, so task 19's "no other escalation" fails. Fix: escalate only stories listed with a skip word or `blocked`, or expect the "start left to a person" items in task 19.
+- The plan contract now says `review_verdict: FAIL`, `open_blockers: [R4-F1, R4-F2]`, `fix_cycles: 3`, so `/sc:implement` refuses it. I did not run it: Clay's yes covered one repair and one review, and that review did not pass; a second repair would be a second extra round, and I did not take it without a word.
+- Nothing else changed: no code, no tests, no pull request, nothing written to GitHub or `~/.claude`.
+
+The text below is the earlier result (before the extra round); where it says plan 3 or R3-F1 read it as superseded by this section.
 
 ## Summary
 
@@ -45,7 +56,7 @@ Everything of I-2: `apply`, `set_approved()`, `ready-check`, the journal, `restr
 
 ## What needs Clay
 
-One question. The plan review is at its cap with one small blocking finding (R3-F1 above: the "complete" expectation in two acceptance checks). What should I do?
+One question (updated after the extra round: the open findings are now R4-F1 and R4-F2 of plan 4, both small wording fixes to the same acceptance text; the options below read the same with "plan 4" and "those two sentences" in place of the old ones). Allow one more repair round, run plan 4 as it stands, or stop?
 
 - Yes, allow one extra repair: I make a fourth package that changes only those two sentences (plus the four medium wording fixes if you want), have one fresh reviewer check it, then run `/sc:implement` on it. Costs one more review; nothing outside the plan changes.
 - No, run the plan as it stands: the plan's owner clears `review_verdict` by an explicit decision, and the executor's per-task review will meet the two wrong "complete" expectations and must resolve them by asserting `partial`. I would not do this without your word, because `/sc:implement` is built to refuse a FAIL plan.
