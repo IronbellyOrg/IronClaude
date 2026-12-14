@@ -101,6 +101,7 @@ class World:
             "title": f"chore(release): prepare {version}",
             "state": state,
             "mergeCommit": {"oid": SHA} if state == "MERGED" else None,
+            "baseRefName": DEV,
         }
         self.prs.append(row)
         return row

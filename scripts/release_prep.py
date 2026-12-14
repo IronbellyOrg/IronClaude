@@ -213,7 +213,7 @@ def _gh_json(sub: str, repo: str, *extra: str):
 def _find_prep_pr(repo: str, version: str, number: int | None) -> list[dict] | None:
     """The prep PRs of this version (exact title, or the one --pr names); None when gh failed."""
     title = TITLE_PREFIX + version
-    fields = ("--json", "number,title,state,mergeCommit")
+    fields = ("--json", "number,title,state,mergeCommit,baseRefName")
     if number is not None:
         row = _gh_json("view", repo, str(number), *fields)
         return [row] if isinstance(row, dict) else None
@@ -256,7 +256,12 @@ def _pr_step(ctx: dict, version: str | None, number: int | None) -> int | None:
         rows = _find_prep_pr(repo, version, number)
         if rows is None:
             return refuse("gh_failed", failed, version=version, base=base)
-        merged = [row for row in rows if row.get("state") == "MERGED"]
+        # Only a PR merged into the development branch counts as landed prep.
+        merged = [
+            row
+            for row in rows
+            if row.get("state") == "MERGED" and row.get("baseRefName") == base
+        ]
         if len(merged) > 1:
             return refuse(
                 "open_prep_pr",
@@ -593,7 +598,11 @@ LEGS = [
 def _merge_commit(ctx: dict, number: int) -> tuple[int | None, str | None]:
     """The merge commit of a merged prep PR, or a refusal code."""
     row = _gh_json(
-        "view", ctx["repo"], str(number), "--json", "number,state,mergeCommit"
+        "view",
+        ctx["repo"],
+        str(number),
+        "--json",
+        "number,state,mergeCommit,baseRefName",
     )
     fields = {"version": ctx["version"], "base": ctx["base"], "pr": number}
     if not isinstance(row, dict):
@@ -612,6 +621,13 @@ def _merge_commit(ctx: dict, number: int) -> tuple[int | None, str | None]:
     if row.get("state") != "MERGED" or not commit:
         return refuse(
             "gh_failed", f"PR {number} was closed without a merge", **fields
+        ), None
+    if row.get("baseRefName") != ctx["base"]:
+        return refuse(
+            "gh_failed",
+            f"PR {number} was merged into {row.get('baseRefName')}, not {ctx['base']}; "
+            "prep has not landed on the development branch",
+            **fields,
         ), None
     return None, commit
 

@@ -260,3 +260,10 @@ def test_no_fetch_runs_when_the_role_file_is_missing(world, call):
 def test_the_fetch_runs_once_after_the_checks_pass(world, call):
     call("propose")
     assert _fetches(world) == [["git", "fetch", "origin", "--tags", "--quiet"]]
+
+
+def test_a_pr_merged_into_another_branch_is_not_landed_prep(world, call):
+    world.pr(5, "6.2.0", "MERGED")
+    world.prs[0]["baseRefName"] = "some-feature"
+    _, last, _ = call("propose", "6.2.0")
+    assert "PREP_PR_MERGED" not in last

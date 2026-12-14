@@ -264,3 +264,11 @@ def test_the_notes_leg_accepts_links_and_checkboxes(world, call):
     prep(world, **{"docs/releases/v6.2.0.md": notes})
     code, _, out = call("check", "6.2.0")
     assert code == 0 and _legs_in(out)["notes"] == "pass"
+
+
+def test_a_pr_merged_into_another_branch_is_refused_by_check(world, call):
+    prep(world)
+    world.prs[0]["baseRefName"] = "some-feature"
+    code, last, _ = call("check", "6.2.0", "--pr", "7")
+    assert code == 1 and "REFUSED" in last
+    assert "some-feature" in last and DEV in last
