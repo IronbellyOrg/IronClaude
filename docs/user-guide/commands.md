@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-08, checked against `master` commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0).
 
-**Command count**: `master` shipped 38 commands at the checked commit, and a tree that also holds `/sc:release-prep` (issue 1321, not on `master` until its pull request merges) ships 39. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The six commands added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
+**Command count**: `master` shipped 38 commands at the checked commit, and a tree that also holds `/sc:release-prep` (issue 1321) and `/sc:release-testing` (issue 1267), neither on `master` until its pull request merges, ships 40. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The six commands added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
 
 ---
 

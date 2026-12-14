@@ -674,6 +674,9 @@ def test_run_pushes_the_bookmark_and_prints_next_open_pr(repo: ScratchRepo) -> N
         f"--base {repo.roles.staging} "
     )
     assert f"Parent: #{PARENT}" in submit
+    # The review log must outlive the checkout that step_cleanup removes (row R1 reads it).
+    assert f" --output-dir {path}-pr-monitor " in submit
+    assert not f"{path}-pr-monitor".startswith(f"{path}/")
     assert_kept(repo, path)
     tip = [
         r for r in repo.remote_refs() if r.startswith(f"refs/heads/{bookmark(repo)} ")
@@ -1197,9 +1200,10 @@ def gh_pr_whose_base_moves(
 
 # good_reads: how many reads still show staging. merge reads once in cmd_merge, then once at the
 # start of the wait, then once after the checks; run has no cmd_merge read. 1 = the gap between
-# the earlier staging check and the wait's own first read; 2 = during the checks.
+# the earlier staging check and the wait's own first read; 2 = during the checks; 3 = after the
+# slow check, at the last read before the merge call.
 @pytest.mark.parametrize("moved_state", ["OPEN", "MERGED"])
-@pytest.mark.parametrize("good_reads", [1, 2])
+@pytest.mark.parametrize("good_reads", [1, 2, 3])
 def test_merge_refuses_when_the_base_changes_after_the_staging_check(
     repo: ScratchRepo, good_reads: int, moved_state: str
 ) -> None:
@@ -1215,7 +1219,7 @@ def test_merge_refuses_when_the_base_changes_after_the_staging_check(
 
 
 @pytest.mark.parametrize("moved_state", ["OPEN", "MERGED"])
-@pytest.mark.parametrize("good_reads", [0, 1])
+@pytest.mark.parametrize("good_reads", [0, 1, 2])
 def test_run_refuses_when_the_base_changes_after_the_staging_filter(
     repo: ScratchRepo, good_reads: int, moved_state: str
 ) -> None:
@@ -1225,6 +1229,30 @@ def test_run_refuses_when_the_base_changes_after_the_staging_filter(
     line = run_refused(run_cmd(repo, poll), "gh_failed")
     assert f"now goes into {repo.roles.development}" in line
     assert merge_calls(repo) == []
+
+
+def test_run_never_reports_a_promotion_merged_into_another_branch(
+    repo: ScratchRepo,
+) -> None:
+    """The base can change inside the merge call itself: the read after it must catch that."""
+    gh_pr(repo)
+    repo.gh.on(
+        MERGE_CALL
+    )  # the merge succeeds; the pull request is then found on another base
+    repo.gh.on(
+        rf"^pr view {PR_NUMBER} ",
+        stdout=view_json(
+            "MERGED", repo.x, "APPROVED", "f" * 40, repo.roles.development
+        ),
+        after=MERGE_CALL,
+    )
+    poll = Poll(repo, [poll_json(repo.x)])
+    res = run_cmd(repo, poll)
+    line = run_refused(res, "gh_failed")
+    assert f"into {repo.roles.development}, not into the staging branch" in line
+    assert "Nothing was promoted" in line
+    assert not any(ln.startswith(("MERGED ", "PROMOTED ")) for ln in res.lines)
+    assert len(merge_calls(repo)) == 1
 
 
 def test_merge_refuses_when_the_checks_ran_on_another_head(repo: ScratchRepo) -> None:

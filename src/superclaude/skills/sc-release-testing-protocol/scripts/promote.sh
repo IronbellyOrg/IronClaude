@@ -470,6 +470,15 @@ wait_and_merge() {
     if [ "$PRE_MERGE_CHECK" -eq 1 ]; then
         do_check
     fi
+    # The last read before the merge call, after the slow check: the base, the state, the head
+    # and the approval are all taken from it, so the window left is the call itself.
+    read_pr "$pr"
+    check_base_is_staging "$pr"
+    if wait_merged "$pr"; then
+        return 0
+    fi
+    [ "$PR_HEAD" = "$expect" ] ||
+        refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Run again."
     if [ "$PR_REVIEW" != "APPROVED" ]; then
         printf 'WAITING needs_approval pr=%s\n' "$pr"
         printf 'a reviewer or the owner approves or merges %s by hand (this script never approves and has no bypass); then run the same command again.\n' "$PR_URL"
@@ -480,6 +489,10 @@ wait_and_merge() {
     read_pr "$pr"
     { [ "$PR_STATE" = "MERGED" ] && [ -n "$PR_MERGE_SHA" ]; } ||
         refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"
+    # A base switched inside the merge call itself cannot be stopped from here, but it must not
+    # be reported as a promotion: the merge went into another branch.
+    [ "$PR_BASE" = "$STG" ] ||
+        refuse gh_failed "pull request $pr was merged (commit ${PR_MERGE_SHA:0:7}) into ${PR_BASE:-an unknown branch}, not into the staging branch ($STG): its base changed at the last moment. Nothing was promoted; check both branches by hand."
     MERGE_SHA=$PR_MERGE_SHA
     printf 'MERGED pr=%s commit=%s head=%s\n' "$pr" "$MERGE_SHA" "$expect"
 }
@@ -618,10 +631,12 @@ cmd_run() {
         step_bookmark
         step_checkout
         if [ -z "$PR" ]; then
+            # The review log goes next to the checkout, not into it: step_cleanup removes the
+            # checkout, and row R1 reads the log of this pull request after the promotion.
             printf 'NEXT open_pr\n'
             printf 'cd %s\n' "$WT"
-            printf '/sc:pr-submit --monitor 3 --frozen-head --head %s --base %s --title "Promote %s to %s" --body "Promotes %s from %s onto %s for release testing. Parent: #%s"\n' \
-                "$BM" "$STG" "${X:0:7}" "$STG" "$X" "$DEV" "$STG" "$PARENT"
+            printf '/sc:pr-submit --monitor 3 --frozen-head --head %s --base %s --output-dir %s-pr-monitor --title "Promote %s to %s" --body "Promotes %s from %s onto %s for release testing. Parent: #%s"\n' \
+                "$BM" "$STG" "$WT" "${X:0:7}" "$STG" "$X" "$DEV" "$STG" "$PARENT"
             printf 'when the pull request is open, run this same promote.sh run command again.\n'
             exit 1
         fi
