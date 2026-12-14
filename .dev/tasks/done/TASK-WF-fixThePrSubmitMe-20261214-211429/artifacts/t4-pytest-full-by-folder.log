@@ -1,0 +1,39 @@
+full suite, split by top-level test folder (single run timed out at 71% after 1700s); 37 folder runs
+_loose: 62 passed in 0.61s 
+adversarial: 181 passed in 7.46s 
+agents: 246 passed, 2 skipped in 1.77s 
+asks: 141 passed in 9.56s 
+audit-trail: 22 passed in 0.47s 
+audit: 1093 passed, 2 warnings in 11.57s 
+cli: 2409 passed, 5 skipped, 5 warnings in 143.32s (0:02:23) 
+commands: 491 passed in 5.10s 
+complexity_facts: 62 passed in 9.30s 
+contracts: 19 passed in 1.48s 
+core: 316 passed in 4.79s 
+docs: 102 passed, 1 skipped in 6.07s 
+engine: 355 passed in 53.72s 
+estimate: 350 passed, 2 skipped in 12.38s 
+hooks: 5781 passed, 8 skipped in 878.25s (0:14:38) 
+identity: 72 passed in 7.79s 
+integration: 19 passed in 0.54s 
+issue_pipeline: 1175 passed in 36.23s 
+issue_watch: 4394 passed in 82.51s (0:01:22) 
+lifecycle: 52 passed in 42.58s 
+merged_pr_log: 79 passed in 1.83s 
+observe: 1722 passed in 62.17s (0:01:02) 
+org_rulesets: 162 passed, 1 skipped in 4.96s 
+paid: 164 passed, 8 skipped in 7.64s 
+pipeline: 422 passed, 1 skipped, 2 warnings in 13.83s 
+pr_submit: 2626 passed, 1 skipped in 118.82s (0:01:58) 
+recommend: 207 passed in 13.31s 
+release_prep: 85 passed in 0.64s 
+review: 801 passed, 1 skipped in 19.29s 
+run_ledger: 80 passed in 5.86s 
+skills: 6566 passed, 2 skipped, 2 xfailed in 829.19s (0:13:49) 
+swarm: 3315 passed, 23 skipped in 87.70s (0:01:27) 
+sweep: 1206 passed in 29.15s 
+troubleshoot: 404 passed in 49.56s 
+unit: 1076 passed, 2 skipped in 491.60s (0:08:11) 
+vcs: 847 passed, 14 skipped in 176.24s (0:02:56) 
+worktree_cleanup: 928 passed in 114.00s (0:01:53) 
+ALL rc=0: 37 of 37

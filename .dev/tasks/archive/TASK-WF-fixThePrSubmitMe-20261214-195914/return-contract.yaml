@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-fixThePrSubmitMe-20261214-195914
+plan_path: ./TASK-WF-fixThePrSubmitMe-20261214-195914.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1047-guard/.dev/reflect/pre-fixThePrSubmitMe-20261214200317/REPORT.md
+unresolved:
+  - "Plan review FAIL: three blocking findings are open (C-001, INV-001, INV-002); no fix cycle was run because INV-001 and INV-002 are owner decisions (what answered means, fresh poll or bounded wait); /sc:implement refuses this package until a revision passes review"
+  - "Reflect status partial: the evidence validator dropped 11 of 103 citations (form defects, listed in the report under Grounding Gaps)"
+  - "SUPERSEDED by TASK-WF-fixThePrSubmitMe-20261214-211429: do not run /sc:implement on this package."
+review_verdict: FAIL
+open_blockers: ["C-001", "INV-001", "INV-002"]
+fix_cycles: 0
+reviewed_plan_sha256: fe419c3f6b0128099f13104c90a466473d22a3543bf4a20b38f95e5484066227
+superseded_by: TASK-WF-fixThePrSubmitMe-20261214-211429

@@ -20,13 +20,20 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from superclaude.pr_submit import DetectionContract
 from superclaude.pr_submit import merge_guard as mg
 from superclaude.pr_submit.ci import classify_checks
 from superclaude.pr_submit.fsm import push_idempotency_key, transition
 from superclaude.pr_submit.models import MonitorState
 from superclaude.pr_submit.recovery import detect_crash_window, resolve_crash_window
-from superclaude.pr_submit.reviewers import pending_retriggers, retrigger_phrase
+from superclaude.pr_submit.reviewers import (
+    codex_security_review,
+    pending_retriggers,
+    retrigger_phrase,
+)
 from superclaude.pr_submit.run_log import RunLog
+from tests.pr_submit.test_codex_security_review import HEAD as PROBE_HEAD
+from tests.pr_submit.test_codex_security_review import REAL_RECEIPT, REAL_SUMMARY
 from tests.pr_submit.test_set_draft_state import HEAD, REPO, FakeGh
 
 
@@ -537,7 +544,8 @@ class Guarded:
         """``FinalEvidence`` from the run log; any field can be overridden by keyword.
 
         ``security_review`` is ``absent`` when Codex is not a configured stream and
-        ``unobservable`` otherwise (the signal is undefined until the probe row D7).
+        ``unobservable`` otherwise, because this harness holds no poll payload; a scenario
+        overrides it with the result of ``codex_security_review`` over a payload it builds.
         """
         read = read if read is not None else self.read()
         events = self.events()
@@ -2040,6 +2048,86 @@ def test_security_review_is_absent_without_codex_and_unobservable_with_it(
     # An explicit override still wins, so a scenario can model an answered security review.
     d = with_codex.final_release(security_review="answered")
     assert (d.action, d.reason) == (A.RELEASE, "final")
+
+
+# --- the security evidence read from a poll payload (issue 1047) ----------------------
+
+CODEX_LOGIN = "chatgpt-codex-connector"
+CODEX_CONTRACT = DetectionContract.load()
+
+
+def real_summary(sha, status="completed"):
+    """The real Codex summary comment of the probe PR, with its head (and status) swapped."""
+    body = REAL_SUMMARY.replace(PROBE_HEAD, sha)
+    return body.replace(
+        '"repository":"IronbellyOrg/IronClaude","status":"completed"}',
+        '"repository":"IronbellyOrg/IronClaude","status":"%s"}' % status,
+    )
+
+
+def codex_comment(body, login=CODEX_LOGIN):
+    return {"author": {"login": login}, "body": body}
+
+
+def security_of(run, *comments):
+    """``security_review`` as the skill derives it: the marker of the live head in a poll."""
+    head = run.live_read().head_sha
+    payload = {"head_sha": head, "comments": list(comments)}
+    return codex_security_review(payload, CODEX_CONTRACT, current_head_sha=head)
+
+
+def codex_run(tmp_path, gh, name="codex"):
+    return created(tmp_path, gh, name=name, reviewers=("augment", "codex"))
+
+
+def test_a_completed_security_marker_of_the_live_head_releases(fake_gh, tmp_path):
+    run = codex_run(tmp_path, fake_gh)
+    security = security_of(run, codex_comment(real_summary(HEAD)))
+    assert security == "answered"
+    d = run.final_release(security_review=security)
+    assert (d.action, d.reason, d.cause) == (A.RELEASE, "final", "final")
+    assert len(run.ready_calls()) == 1
+
+
+@pytest.mark.parametrize(
+    "comments",
+    [
+        [],
+        [(real_summary(TARGET), CODEX_LOGIN)],
+        [(real_summary(HEAD, status="in_progress"), CODEX_LOGIN)],
+        [(REAL_RECEIPT, CODEX_LOGIN)],
+        [(real_summary(HEAD), "octocat")],
+    ],
+    ids=["no-marker", "other-commit", "incomplete", "receipt-only", "other-author"],
+)
+def test_missing_incomplete_or_other_commit_security_evidence_holds(
+    fake_gh, tmp_path, comments
+):
+    run = codex_run(tmp_path, fake_gh)
+    security = security_of(run, *(codex_comment(b, login) for b, login in comments))
+    assert security == "unobservable"
+    d = run.final_release(security_review=security)
+    assert (d.action, d.reason) == (A.HOLD, "review_pending")
+    assert d.notes == ("security_review_unobservable",)
+    assert run.ready_calls() == [] and fake_gh.is_draft() is True
+
+
+def test_answered_security_evidence_leaves_every_other_hold_in_force(fake_gh, tmp_path):
+    run = codex_run(tmp_path, fake_gh)
+    answered = security_of(run, codex_comment(real_summary(HEAD)))
+    d = run.final_release(security_review=answered, reviews_unanswered=1)
+    assert (d.action, d.reason, d.notes) == (A.HOLD, "review_pending", ())
+    d = run.final_release(security_review=answered, threads_blocking=1)
+    assert (d.action, d.reason) == (A.HOLD, "threads_blocking")
+    assert run.ready_calls() == []
+    # Someone pushed on top: the marker names the new live head, the guard expects the old.
+    run.head = "c" * 40
+    run.sync()
+    moved = security_of(run, codex_comment(real_summary("c" * 40)))
+    assert moved == "answered"
+    d = run.final_release(security_review=moved)
+    assert (d.action, d.reason) == (A.HOLD, "head_mismatch")
+    assert run.ready_calls() == [] and fake_gh.is_draft() is True
 
 
 def test_a_review_of_another_head_does_not_answer_a_stream(fake_gh, tmp_path):

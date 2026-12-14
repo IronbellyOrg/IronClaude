@@ -207,6 +207,55 @@ def codex_review_state(
     }
 
 
+_SECURITY_TOKEN = "codex-security-review:v1"
+_SECURITY_MARKER = re.compile(
+    r"<!--\s*codex-security-review:v1\s+(.{1,8192}?)\s*-->", re.DOTALL
+)
+
+
+def codex_security_review(
+    payload: dict, contract: Any, *, current_head_sha: str | None = None
+) -> str:
+    """``answered`` when Codex's security review of the head is completed, else ``unobservable``.
+
+    Evidence is one Codex-authored comment whose body holds the bounded
+    ``codex-security-review:v1`` marker exactly once, with ``status`` ``completed`` and
+    a full ``headSha`` equal to the head (``current_head_sha``, else the payload's
+    ``head_sha``). The receipt comment is not read. Every other case, including a
+    malformed marker, a duplicate key, another author or an unusable head, fails closed.
+    """
+    # shortcut: the evidence is tied to the head only, not to when a trigger was posted
+    # (Codex also starts a security review with a code review, so a completed marker
+    # for the head answers it however it began) and two Codex comments naming the head
+    # are not ranked against each other; upgrade when a trigger-time answer is needed.
+    if not isinstance(payload, dict):
+        return "unobservable"
+    identities = reviewer_identities(contract, "codex")
+    head = _sha(
+        current_head_sha if current_head_sha is not None else payload.get("head_sha")
+    )
+    if not identities or head is None:
+        return "unobservable"
+    for comment in _augment_entries(payload.get("comments"), identities):
+        body = comment.get("body")
+        if not isinstance(body, str) or body.count(_SECURITY_TOKEN) != 1:
+            continue
+        match = _SECURITY_MARKER.search(body)
+        if not match:
+            continue
+        try:
+            marker = json.loads(match[1], object_pairs_hook=_json_object)
+        except (ValueError, RecursionError):
+            continue
+        if (
+            isinstance(marker, dict)
+            and marker.get("status") == "completed"
+            and _sha(marker.get("headSha")) == head
+        ):
+            return "answered"
+    return "unobservable"
+
+
 def _codex_selection(
     payload: dict, contract: Any, watermark: Any, current_head_sha: str | None
 ) -> tuple[str, list[dict]]:

@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-fixThePrSubmitMe-20261214-211429
+plan_path: ./TASK-WF-fixThePrSubmitMe-20261214-211429.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1047-guard/.dev/tasks/to-do/TASK-WF-fixThePrSubmitMe-20261214-211429/artifacts/re-review.md
+unresolved: []
+supersedes: TASK-WF-fixThePrSubmitMe-20261214-195914
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 3, "medium": 6, "note": 8}
+fix_cycles: 1
+reviewed_plan_sha256: a5e8c0850e720c0c51bfe1455cf809fa5e87201b0d37764e4c647bf5a9be3e6b
