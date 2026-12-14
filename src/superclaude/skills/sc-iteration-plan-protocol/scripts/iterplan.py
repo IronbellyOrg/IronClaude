@@ -429,6 +429,12 @@ def ruling_context(run: state.Run) -> dict:
             ctx["assignees"][row["key"]] = [
                 a for a in row["assignees"].replace(",", " ").split() if a
             ]
+    # the newest live read wins: the brief offers an `assignee-remove` ruling for a login added after the snapshot, and one that
+    # GitHub has since dropped is refused
+    for row in live.previous_projection(run) or []:
+        ctx["assignees"][row["key"]] = [
+            a for a in row["assignees"].replace(",", " ").split() if a
+        ]
     mp = run.p("plan", "map.json")
     if mp.is_file():
         try:

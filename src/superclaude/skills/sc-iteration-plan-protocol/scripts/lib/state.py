@@ -405,7 +405,7 @@ WAVE_INPUTS: dict[int, list[str]] = {
         "plan/connected.tsv",
         "carryover.tsv",
         "ongoing.tsv",
-        "live/plan-facts.tsv",
+        "@live-overlay",
         "@rulings:5",
         "keys.tsv",
         "manifest.tsv",
@@ -458,6 +458,17 @@ def wave_input_hash(run: Run, wave: int) -> str:
             continue
         if pat == "@config":
             pairs.append(("config", config_slice(run, wave)))
+            continue
+        if pat == "@live-overlay":
+            # what the live projection changes in the selection's inputs, not the file: creating a projection that agrees with the
+            # snapshot (the first drift-free `live`) adds nothing and leaves the selection current
+            from . import (
+                selection,
+            )  # here, not at the top: selection imports this module
+
+            delta = selection.live_delta(run)
+            if delta:
+                pairs.append(("live-overlay", json.dumps(delta).encode()))
             continue
         if pat.startswith("@rulings:"):
             # only the rulings of the kinds that wave reads (vocabulary.json ruling_kinds_by_wave), so a `feature` ruling

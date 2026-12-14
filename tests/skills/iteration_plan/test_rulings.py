@@ -446,6 +446,71 @@ def test_driver_ruling_add_checks_assignee_remove_against_the_ongoing_file(
     assert code == 0 and "id=R1" in lines[0]
 
 
+def test_driver_ruling_add_checks_assignee_remove_against_the_newest_live_read(
+    driven, capsys
+):
+    from lib import live
+
+    def ongoing(assignees):
+        tables.write(
+            driven.path / "ongoing.tsv",
+            [
+                {
+                    "key": "WEB-12",
+                    "state": "open",
+                    "assignees": assignees,
+                    "pull_requests": "",
+                    "branches": "",
+                    "picked_up": "none",
+                    "evidence": "",
+                }
+            ],
+        )
+
+    def projection(assignees):
+        row = {c: "" for c in live.FACT_COLUMNS}
+        row.update(
+            key="WEB-12",
+            state="open",
+            assignees=assignees,
+            board_value=live.NO_ITERATION,
+            blocker_read="ok",
+            carry="no",
+            picked_up="no",
+        )
+        (driven.path / "live").mkdir(exist_ok=True)
+        tables.write(driven.path / "live" / "plan-facts.tsv", [row], "plan-facts.tsv")
+
+    def remove(login):
+        return _driver(
+            capsys,
+            driven,
+            "ruling",
+            "add",
+            "--kind",
+            "assignee-remove",
+            "--key",
+            "WEB-12",
+            "--value",
+            login,
+            "--reason",
+            "r",
+            "--source",
+            f'Kim: "remove {login}"',
+        )
+
+    ongoing("")  # unassigned when the snapshot was read
+    code, lines, _ = remove("lou-sample")
+    assert code == 2 and "E-ITER-RULING-INVALID" in lines[0]  # no live read yet
+    projection("lou-sample")  # assigned since: the brief offers this ruling
+    code, lines, _ = remove("lou-sample")
+    assert code == 0 and "id=R1" in lines[0], lines
+    ongoing("old-login")  # assigned in the snapshot, dropped on GitHub since
+    projection("")
+    code, lines, _ = remove("old-login")
+    assert code == 2 and "E-ITER-RULING-INVALID" in lines[0]
+
+
 def test_driver_ruling_add_checks_task_merge_against_the_map_proposals_and_records_before(
     driven, capsys
 ):

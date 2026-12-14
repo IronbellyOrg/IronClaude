@@ -194,8 +194,7 @@ def run_with_every_wave_recorded(tmp_path):
         "issues.tsv",
         "cards/batch-01.md",
         "apply-plan.tsv",
-        "live/plan-facts.tsv",
-    ):
+    ):  # the live projection is not here: on the normal first pass `live` creates it after selection was recorded
         put(run, rel, rel)
     tables.write(run.path / "rulings.tsv", [])  # a valid, empty rulings file
     verbs = {
@@ -229,6 +228,25 @@ def test_a_changed_apply_plan_marks_waves_9_and_10_stale_and_leaves_0_to_8_curre
     )  # every wave ended: only staleness decides
     wave, reason = state.next_wave(run)
     assert wave == 9 and reason.startswith("stale:")
+
+
+def test_the_first_live_projection_leaves_the_selection_current_unless_it_differs(
+    tmp_path, monkeypatch
+):
+    from lib import selection  # noqa: E402
+
+    run = run_with_every_wave_recorded(tmp_path)
+    assert state.stale_waves(run) == []
+    put(run, "live/plan-facts.tsv", "created by the first live read")
+    monkeypatch.setattr(
+        selection, "live_delta", lambda r: []
+    )  # it agrees with the snapshot
+    # wave 10 (the brief) reads the projection file itself, and its receipt here was recorded before the file existed
+    assert set(state.stale_waves(run)) <= {10}
+    monkeypatch.setattr(
+        selection, "live_delta", lambda r: [["WEB-1", "Iteration 99", "open", ""]]
+    )  # a story moved to another iteration: the selection stands on old facts
+    assert state.stale_waves(run)[0] == 5
 
 
 def test_a_changed_input_marks_that_wave_and_every_later_wave_stale(tmp_path):

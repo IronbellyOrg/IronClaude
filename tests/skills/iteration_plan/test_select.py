@@ -315,6 +315,69 @@ def test_a_rebuild_reads_the_live_projection_over_the_snapshot(box):
     assert verdict(inp, "WEB-2")[:2] == ("out", "closed")
 
 
+def test_the_live_delta_is_what_the_projection_changes_in_the_selection_inputs(box):
+    from lib import live
+
+    assert selection.live_delta(box) == []  # no projection file
+    tables.write(
+        box.p("keys.tsv"),
+        [
+            {
+                "key": "WEB-12",
+                "repo": "sample-org/web",
+                "repo_node_id": "R_1",
+                "number": "12",
+                "issue_node_id": "I_12",
+                "state": "open",
+                "title": "Fix the invoice total",
+                "assignees": "lou-sample",
+                "board_item_id": "",
+                "iteration": "Iteration 3",
+            }
+        ],
+        "keys.tsv",
+    )
+    tables.write(
+        box.p("issues.tsv"),
+        [
+            {
+                "key": "WEB-12",
+                "title": "Fix the invoice total",
+                "state": "open",
+                "labels": "",
+                "assignees": "lou-sample",
+                "issue_type": "",
+                "milestone": "",
+                "parent": "",
+                "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+            }
+        ],
+        "issues.tsv",
+    )
+
+    def projection(**kw):
+        tables.write(
+            box.p("live", "plan-facts.tsv"),
+            [_fact("WEB-12", board_value="Iteration 3", **kw)],
+            "plan-facts.tsv",
+        )
+
+    box.p("live").mkdir(exist_ok=True)
+    projection()  # the first read agrees with the snapshot
+    assert selection.live_delta(box) == []
+    projection(assignees="max-sample")  # a column the selection does not read
+    assert selection.live_delta(box) == []
+    projection(state="closed")
+    assert selection.live_delta(box) == [["WEB-12", "Iteration 3", "closed", ""]]
+    tables.write(
+        box.p("live", "plan-facts.tsv"),
+        [_fact("WEB-12", board_value=live.NOT_ON_BOARD)],
+        "plan-facts.tsv",
+    )
+    assert selection.live_delta(box) == [["WEB-12", "", "open", ""]]
+
+
 def test_a_rebuild_without_a_live_projection_changes_nothing(box):
     board, state_of = {"WEB-1": "Iteration 4"}, {"WEB-1": "open"}
     rows = [{"key": "WEB-1", "title": "t", "state": "open"}]

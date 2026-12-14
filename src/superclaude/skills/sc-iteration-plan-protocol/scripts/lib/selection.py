@@ -337,9 +337,42 @@ def _overlay_live(
     ]
 
 
+def _snapshot_values(run: state.Run) -> tuple:
+    """(keys.tsv rows by key, iteration title by key, open or closed by key, issues.tsv rows by key) as the snapshot holds them."""
+    keys_rows = {r["key"]: r for r in tables.read(run.p("keys.tsv"))}
+    board = {k: r["iteration"] for k, r in keys_rows.items() if r["iteration"]}
+    board.update(
+        {r["key"]: r["iteration"] for r in _read(run, "board.tsv") if r["iteration"]}
+    )
+    state_of = {k: r["state"] for k, r in keys_rows.items()}
+    issues = {r["key"]: r for r in _read(run, "issues.tsv")}
+    return keys_rows, board, state_of, issues
+
+
+def live_delta(run: state.Run) -> list:
+    """[key, iteration, state, milestone] of each planned key whose live value differs from the snapshot's, sorted; empty without a
+    live projection or snapshot. Wave 5 hashes this and not the projection file, so the first live read that agrees with the
+    snapshot (a new file with no difference) does not mark the selection stale, and a real difference does."""
+    facts = {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
+    if not facts or not run.p("keys.tsv").is_file():
+        return []
+    _keys, board, state_of, issues = _snapshot_values(run)
+
+    def values(k: str) -> list:
+        return [
+            board.get(k, ""),
+            state_of.get(k, ""),
+            issues.get(k, {}).get("milestone", ""),
+        ]
+
+    before = {k: values(k) for k in facts}
+    _overlay_live(run, [], board, state_of, issues)
+    return sorted([k, *values(k)] for k in facts if values(k) != before[k])
+
+
 def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     manifest = {m["key"] for m in tables.read(run.p("manifest.tsv"))}
-    keys_rows = {r["key"]: r for r in tables.read(run.p("keys.tsv"))}
+    keys_rows, board, state_of, issues = _snapshot_values(run)
     rows = [
         keys_rows[k] for k in sorted(manifest, key=keymod.parse_key) if k in keys_rows
     ]
@@ -348,12 +381,6 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         card_map.update(cards.parse_cards(f.read_text(encoding="utf-8")))
     all_rulings = rulings.read_effective(run)
     apply_card_rulings(card_map, all_rulings)
-    board = {k: r["iteration"] for k, r in keys_rows.items() if r["iteration"]}
-    board.update(
-        {r["key"]: r["iteration"] for r in _read(run, "board.tsv") if r["iteration"]}
-    )
-    state_of = {k: r["state"] for k, r in keys_rows.items()}
-    issues = {r["key"]: r for r in _read(run, "issues.tsv")}
     rows = _overlay_live(run, rows, board, state_of, issues)
     children: dict = {}
     for p in _read(run, "parents.tsv"):
