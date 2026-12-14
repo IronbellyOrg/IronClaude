@@ -87,3 +87,4 @@ These are edits in other designs and issues that design section 10 lists. They a
 
 - The Generator-Constraint section: item 7 above says the workflow does not select any new file, so the body carries a short "not applicable" section anyway, to be safe.
 - Order: the pull request body states it lands before the release page pull request (issue 1269).
+- 2026-12-14 08:09 CT: pull request D opened: https://github.com/IronbellyOrg/IronClaude/pull/1353 (base integration, head clayphi/issue-1321). `/sc:pr-submit --monitor 3` armed; run log `.dev/pr-monitor/pr-1353-20261214T140852/monitor-run-1353.jsonl`.
