@@ -1,0 +1,64 @@
+{
+  "variant-1-opus-architect": [
+    {
+      "id": "CORR-5",
+      "claim": "Claims supported by evidence or rationale within the document is not met in variant-1-opus-architect",
+      "evidence": "Most citations hold, but two claims that carry the rebuttal of the steelman are contradicted by the lines they cite. Variant line 90 says 'For E-SOURCE-MISSING and E-NO-SOURCE there is no plan to freeze, so the freeze is empty' and cites WORKER-CONTRACT.md:343, which re-reads as 'A plan is frozen when its latest implement contract is blocked, or failed with any STOP code other than E-RESUME-NEEDED' (the freeze fires). Variant line 95 says 'check-dir enforces every UI-03 condition' and cites source.md:33, which lists 'it contains neither the source nor the ledger', a condition that cannot run before a source exists; the conclusion 'YES therefore degrades to NO at worst; it never does worse' rests on that premise. Both are confirmed wrong in diff-analysis X-001 and X-003.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "variant-2-sonnet-analyzer": [
+    {
+      "id": "STR-1",
+      "claim": "Logical section ordering (prerequisites before dependents) is met in variant-2-sonnet-analyzer",
+      "evidence": "The sections run: terms block (lines 7 to 11), Position summary (line 15), Steelman of the opposing position (line 25), Evidence A to D (lines 39 to 72), Weighing 1 to 5 (lines 74 to 108), Concessions (line 110), Recommended answer (line 122), Conditions under which my answer would change (line 131). Each section depends only on earlier ones: the weighing cites the evidence, the concessions cite the weighing, and the recommendation item 4 is titled 'Two edits to remove the concessions'. The late abbreviation note on line 37 is a term-definition fault (criterion CLR-4), not a section-ordering fault; the full path of source.md is already given on line 23.",
+      "verdict": "MET"
+    },
+    {
+      "id": "CLR-4",
+      "claim": "Acronyms and domain terms defined on first use is not met in variant-2-sonnet-analyzer",
+      "evidence": "The terms block (lines 7 to 11) and some inline glosses exist, but several terms are used before or without any definition. Line 33 uses 'plan Task 3, plan line 73' and the definition comes after it on line 37 ('Plan abbreviation used below: plan means ...'). Line 86 uses 'WC-10 says missing evidence is absence, never death' with no gloss. 'WC-6' (lines 68, 69), 'the brief guard' (line 33), 'the brief' (line 23), 'freeze rule' (line 72) and 'Ruling halts' (line 118) are never defined in the header block or at first use.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "variant-3-opus-qa": [
+    {
+      "id": "CLR-1",
+      "claim": "Unambiguous language is met in variant-3-opus-qa",
+      "evidence": "Every statement that tells the reader what to do is exact. Recommended answer item 3 (line 77): the blocked_question 'is a fixed sentence and never invented from ledger data ... and it ends Next: fix with no ruling option'. Item 1 (line 75): 'every pre-plan refusal ... writes <report-dir>/return-contract.yaml through the same single write call as every other exit'. The weighing gives plain verdicts: 'Clear loss for NO' (line 57), 'I count this as a clear loss for NO' (line 53). The hedges pass 2 quotes ('Roughly even', 'E3 may be the intended design', 'a price the owner may already accept') are stated uncertainty about the owner's intent inside the weighing and the concessions, each tied to a named change condition (lines 82 to 86); none is a vague instruction of the 'should consider' or 'as appropriate' kind the criterion names.",
+      "verdict": "MET"
+    },
+    {
+      "id": "RISK-2",
+      "claim": "Provides a mitigation for each identified risk is not met in variant-3-opus-qa",
+      "evidence": "The criterion needs a mitigation for each risk, and two of the paper's own risks have none. E3 (line 37: a mistyped plan path 'freezes the plan and needs the person') is left as it is: C7 (line 69) says only 'E3 may be the intended design', and no item of the Recommended answer changes the freeze. E5 (line 41: the containment rule 'cannot run when the pre-plan record is written', called 'a real gap') is not closed: Recommended answer item 4 (line 78) tests only that a refused line 'never writes a record outside a directory check-dir accepted', which covers E6, not the missing containment check. Searched Recommended answer items 1 to 4 and the five change conditions. E1, E2 and E4 are mitigated (items 2 and 3), but accepting a risk is not a mitigation.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "variant-4-sonnet-architect": [
+    {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately is not met in variant-4-sonnet-architect",
+      "evidence": "The citation short names (WC, ISSUE, PLAN, SKILL, line 33) are used consistently, but the paper's central object is not. The one file return-contract.yaml is called 'one result file' (line 7), 'the result file' (line 9), 'a record about nothing' (line 12), 'the file is written once' (line 13), 'the worker contract' (line 24), 'the contract' (lines 78, 91) and 'a permanent null-plan record' (line 47), with no sentence saying these are the same thing. Accuracy also fails in one place: line 37 labels the SKILL:42 row for E-NO-RULING as 'Ledger? No', while that row reads 'Unchanged except existing blocked line' (diff-analysis X-004).",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CORR-5",
+      "claim": "Claims supported by evidence or rationale within the document is not met in variant-4-sonnet-architect",
+      "evidence": "The freeze argument is well supported (WC:343, WC:354 and ISSUE:79 re-read as quoted), but two citations do not support the claims attached to them. Line 37 cites 'SKILL:35, 36, 39, 42' for 'Ledger? No and Product writes? No' on all four codes; SKILL.md:42 (E-NO-RULING) reads 'No T{i+1}' and 'Unchanged except existing blocked line', a mid-run row. Line 64 cites PLAN:73 for 'a header-only ledger gives counts of 0' as a second meaning of tasks_total 0; plan line 73 says 'gives counts of 0 for tasks_complete', so the claim 'A reader cannot tell no plan from empty plan' rests on a misread line (diff-analysis X-010). The same standard was applied to variant 1: a cited line that does not say what the claim needs leaves the claim unsupported.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CLR-1",
+      "claim": "Unambiguous language is met in variant-4-sonnet-architect",
+      "evidence": "The operative statements are exact. Recommended answer (line 99): a pre-plan refusal 'is printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence. No return-contract.yaml is written.' The fallback is ranked without hedging (line 103): 'Plain YES, with the freeze rule untouched, is the one option I advise against.' The phrases pass 2 quotes ('Weight: low to moderate for NO', 'largely disappears', 'but only if the owner values that over the written rule') are graded weights and a named value choice inside the weighing and concessions, each with a stated condition (lines 107 to 110); none is a vague instruction of the 'should consider' or 'as appropriate' kind the criterion names. The same standard was applied to variant 3.",
+      "verdict": "MET"
+    },
+    {
+      "id": "CLR-4",
+      "claim": "Acronyms and domain terms defined on first use is not met in variant-4-sonnet-architect",
+      "evidence": "Some terms are explained (coordinator on line 7, freeze on line 11, the four file short names on line 33, Ruling on line 43), but the paper has no terms section and many codes and terms are used with no definition anywhere. 'WC-4' (line 22), 'UI-06' and 'UI-08' (line 23), 'UI-07' (line 26), 'UI-29' (line 46), 'WC-5' and 'WC-6' (lines 50, 51) appear as bare codes. 'A brief' (line 11), 'the sweep' (line 25), 'ledger' (line 13) and 'guard refused' (line 50) are never explained. 'Blocked question' is used on line 12, before 'Ruling' is defined on line 43. The same standard was applied to variant 2.",
+      "verdict": "NOT MET"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+calibrator_model_class: sonnet   # reported by the calibrator as tier1b (the gateway alias of sonnet)
+calibrator_diversity: full       # sonnet is not a reviewer class; it is the executor class (executor_calibrator_collision: true)
+per_dimension:
+  citation_grounding: 0.85
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.80
+  risk_surface_coverage: 0.85
+  recommendation_actionability: 0.60
+C: 0.78
+calibration_notes: "Weakest dimension is recommendation actionability: only one of three recommendations has a concrete verifier; thin delivery of UI-26 and UI-28, the gate check order, WRK-05 staying open and the issue 957 hash interaction have no recommended action. The calibrator did not open the cited files; scores reflect internal verifiability only. Not decisive for the tier: rule 4 and the coverage_degraded pre-filter already forced Tier 2."

@@ -1,0 +1,1612 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "variant-1-opus-architect",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the question is met in variant-1-opus-architect",
+          "evidence": "Sections 'Steelman of the opposing position' (6 points, placed before the evidence), 'Evidence for my position (file:line each)' E1 to E5, 'Weighing' with five subsections (Safety; silent worker versus failed one; Cost and risk of the special case in the helper; Consistency; Departure from UI-07, consumers and tests), 'Recommended answer' and 'Conditions under which my answer would change'. Named files are cited by line, for example WORKER-CONTRACT.md:38, workflow.md:91, refs/return-contract.md:51-53, task.md:175, source.md:41, and a Grep over src/superclaude/cli/issue_watch/.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1-opus-architect",
+          "evidence": "Weighing, silent worker: 'If the worker session dies after the refusal but before worker_done, YES leaves the record on disk'. Helper cost: 'The worst case is a record in a directory the coordinator did not expect'. Concession 4 covers the parse-refusal path.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1-opus-architect",
+          "evidence": "Recommended answer: 'once parse has found exactly one --report-dir and check-dir accepts it', plus 'Two small companions, both inside the plan's existing tasks' naming Tasks 6 and 7 (UI-07 amendment) and Task 9 (WORKER-CONTRACT.md sentence).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is not met in variant-1-opus-architect",
+          "evidence": "No evidence found. Searched sections Recommended answer, Concessions and Conditions. The paper only points at the plan's existing MF-1 fixture ('it is: MF-1, TASK-WF-...md:100') and states no check that would show its own rule and its two companion edits are done, and no test for the E-NO-RULING blocked record or the freeze sentence.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1-opus-architect",
+          "evidence": "Recommended answer, last sentence of the rule: 'A missing, duplicated or unusable --report-dir stays chat-only and writes nothing (WC-4, UI-03).' Concession 6 also states what was not read: 'I did not read every converted command's Unattended mode section in full'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1-opus-architect",
+          "evidence": "Two verified false claims. (1) Weighing, line 90: 'For E-SOURCE-MISSING and E-NO-SOURCE there is no plan to freeze, so the freeze is empty'. WORKER-CONTRACT.md:343 freezes on 'failed with any STOP code other than E-RESUME-NEEDED' and source.md:79 exempts only E-RESUME-NEEDED and E-PLAN-NOT-REVIEWED (diff-analysis X-001; re-read). (2) Line 95: 'check-dir enforces every UI-03 condition'. source.md:33 includes 'it contains neither the source nor the ledger' and plan line 39 makes --source optional, so that rule has no input before a source exists (X-003; re-read). Also E5 says 'the only reader today is the coordinator itself', but src/superclaude/cli/sweep/probes.py:851-867 and src/superclaude/cli/contract.py:246-248 read the record's top-level keys (X-002).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in variant-1-opus-architect",
+          "evidence": "The recommended rule writes worker_status blocked for E-NO-RULING ('failed, or blocked for E-NO-RULING') and never says how blocked_question is filled. WORKER-CONTRACT.md:34 requires blocked_question when blocked, plan line 91 builds it only from a task question file, and src/superclaude/cli/sweep/classify.py:159-160 flags an empty one as an invalid record (X-009). As written the rule produces an invalid or invented record for the --force refusal.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-1-opus-architect",
+          "evidence": "Section 'Terms used' defines Worker, Coordinator, Result record (the 'contract'), Report directory, Pre-plan refusal and UI-07, and the body keeps to 'record', 'pre-plan refusal' and 'report directory' throughout (for example the quoted rule in Recommended answer).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1-opus-architect",
+          "evidence": "The one tension is reconciled in the text: line 90 calls the freeze 'empty' and Concession 3 says 'As written ... a failed pre-plan record freezes the plan ... In practice the freeze is empty (no plan) or fail-closed', then proposes the Task 9 sentence. Position summary, the quoted rule and the conditions all state the same YES with the same chat-only carve-out.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1-opus-architect",
+          "evidence": "E1 to E5 give a file:line for each claim (WORKER-CONTRACT.md:14, :38, :39; source.md:41, :77, :71, :164, :166; workflow.md:91; tests/skills/test_worker_contract.py:2336-2343, all re-read and accurate), and the unsupported breadth claim is labelled: 'treat no command anywhere as UNVERIFIED beyond the files listed'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1-opus-architect",
+          "evidence": "Order of headings: Terms used, Position summary, Steelman of the opposing position, Evidence for my position, Weighing, Concessions, Recommended answer, Conditions under which my answer would change. Terms come before any use.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1-opus-architect",
+          "evidence": "Eight level-2 headings; level-3 headings appear only under Evidence (E1 to E5) and Weighing (five subsections), each with body text. No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1-opus-architect",
+          "evidence": "Evidence is grouped by source layer (E1 shared rules, E2 the issue, E3 sibling commands, E4 null encoding, E5 consumers); the Weighing section holds the five required judgments; weaknesses sit only in Concessions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1-opus-architect",
+          "evidence": "Numbered labels E1 to E5 and numbered steelman points, with cross-references such as 'This answers steelman point 4 directly', 'no code reader exists (E5)' and 'see the recommended rule'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1-opus-architect",
+          "evidence": "Header block states the debate, 'Side argued: YES' and the persona; the paper then has steelman, evidence, weighing, concessions, a recommendation and change conditions, which is the position-paper form the question asks for.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1-opus-architect",
+          "evidence": "Recommended answer gives one quoted rule with exact values: 'plan_path: null, plan_sha256: null, ledger_path: null, tasks_total: 0, tasks_complete: 0, with no substitute source file created'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1-opus-architect",
+          "evidence": "The companion edits give the literal wording: amend plan_path to '<path as run ...> | null (no plan was read)' and add to Task 9 'an implement record with plan_path: null and a failed code freezes no plan'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-1-opus-architect",
+          "evidence": "Each heading names its job and opens with it, for example 'E3. The nearest sibling command does exactly this, and a test pins it' and 'Safety: can a null or zero value be read as real?'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-1-opus-architect",
+          "evidence": "Section 'Terms used' defines six terms including 'UI-07: the field list the issue's source gives for the implement part of the result record', and later codes are glossed where used: 'liveness state S9 finished but unreported', 'UI-36 and UI-37 (the --plan-only preflight)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1-opus-architect",
+          "evidence": "Recommended answer lists two edits tied to plan Tasks 6, 7 and 9, and 'Conditions under which my answer would change' lists four decision points, one of which narrows YES to post-parse refusals.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks of the proposed rule with likelihood and impact is met in variant-1-opus-architect",
+          "evidence": "Concessions 1 to 4: plan_path null departs from UI-07 ('small and breaks nothing today'); tasks_total 0 leaves 'room for an arithmetic misreading'; the freeze rule read literally 'could freeze the brief's named plan over a brief typo and wait for a person' while 'In practice the freeze is empty'; the parse-refusal path 'is a heuristic ... the worst case equals NO'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is met in variant-1-opus-architect",
+          "evidence": "plan_path: the UI-07 amendment (Recommended answer, first companion). tasks_total: 'plan_path: null plus the stop code disambiguates' and condition 1 moves to null if a reader appears. Freeze: the Task 9 sentence. Parse path: 'check-dir bounds the damage' plus the MF-1 test, and condition 3 narrows YES.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1-opus-architect",
+          "evidence": "Weighing, silent worker: 'The coordinator knows at once that nothing ran and the brief is wrong, and can fix the brief in a new Task', and for a dead session 'liveness state S9 ... lets the coordinator read it and nudge for worker_done (WORKER-CONTRACT.md:171)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1-opus-architect",
+          "evidence": "Conditions 1 and 3: 'If a code or test reader of implement result records appears ... that uses plan_path, plan_sha256 or tasks_total without first checking worker_status' and 'If parse cannot report the --report-dir together with a refusal without re-implementing argument parsing'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism is met in variant-1-opus-architect",
+          "evidence": "E5 and Concession 4 rely on the plan's tests as the check: 'Task 4's acceptance line MF-1 requires two no-source fixtures to produce a failed contract with plan_sha256 null, plan_path null and tasks_total 0' and the MF-8 key-set test (TASK-WF-...md:98).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-1-opus-architect",
+          "evidence": "Covers a missing source, an inline prompt, a missing and a duplicated --report-dir (Recommended answer) and the empty plan: 'An E-NO-TASKS record has a real plan_path, a 64-hex plan_sha256 and stop_code: E-NO-TASKS; a pre-plan record has plan_path: null'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across components is met in variant-1-opus-architect",
+          "evidence": "Weighing, silent worker: ties the helper's record to the coordinator's admission list (WORKER-CONTRACT.md:336-337), the liveness states S8 and S9 (:170-171), the WC-6 circuit breaker (:89) and the freeze rule's 'latest implement contract' (:343).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is not met in variant-1-opus-architect",
+          "evidence": "The paper asserts the guard is complete where it is not: 'check-dir enforces every UI-03 condition' (line 95). It never notes that the 'contains neither the source nor the ledger' rule cannot run before a source exists, and never notes that a blocked record for --force has no defined blocked_question. Searched sections Weighing, Concessions and Conditions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-1-opus-architect",
+          "evidence": "Steelman point 2: 'A careless reader that compares tasks_complete to tasks_total sees 0 == 0'. Weighing, safety: 'tasks_total: 0 cannot be confused with E-NO-TASKS by a reader that looks at the record'. Concession 2 weighs 0 against null.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-1-opus-architect",
+          "evidence": "E2 combines --plan-only with a refusal: 'Under NO, a preflight asked can this build start would return no record for the most basic reason it cannot'. Helper cost combines write-once with a pre-plan record: 'a pre-plan record can never replace a real run's record'. Concession 3 combines the freeze with a null plan.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the source input is met in variant-1-opus-architect",
+          "evidence": "Named files are cited with file and line (WORKER-CONTRACT.md:14, 38, 39, 68, 89, 171, 337, 343; workflow.md:91; refs/return-contract.md:51-53, 66, 71; task.md:170, 175; source.md:33 to 166; plan lines 28, 73, 76, 98, 100, 142; a Grep of src/superclaude/cli/issue_watch/ with cycle.py:1521-1573); the steelman section precedes the evidence; the Weighing section has the five required heads; the paper ends with 'Recommended answer' and 'Conditions under which my answer would change'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1-opus-architect",
+          "evidence": "Weighing on the coordinator: 'If the worker session dies after the refusal but before worker_done, YES leaves the record on disk, and liveness state S9 ... lets the coordinator read it'; Concession 4: 'Pulling a --report-dir out of an argument string the parser refused is a heuristic'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1-opus-architect",
+          "evidence": "The rule states its gate ('once parse has found exactly one --report-dir and check-dir accepts it') and the Recommended answer places its two companion edits in named plan tasks: 'Amend the UI-07 description of plan_path ... (Tasks 6 and 7)' and 'In Task 9's WORKER-CONTRACT.md update, add one sentence'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is not met in variant-1-opus-architect",
+          "evidence": "No evidence found - searched sections Recommended answer, Concessions, Weighing (helper cost; UI-07 and tests), Conditions. The paper points at the plan's existing MF-1 fixtures ('it must be tested (it is: MF-1, TASK-WF-...md:100)') but defines no check for its own additions: the 'freezes no plan' sentence and the blocked record for E-NO-RULING have no stated test or acceptance condition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1-opus-architect",
+          "evidence": "The rule ends 'A missing, duplicated or unusable --report-dir stays chat-only and writes nothing (WC-4, UI-03)'; Concession 6 bounds what was examined: 'I did not read every converted command's ## Unattended mode section in full; my consistency claim covers the ten files cited above'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-1-opus-architect",
+          "evidence": "Line 90 says 'For E-SOURCE-MISSING and E-NO-SOURCE there is no plan to freeze, so the freeze is empty', but WORKER-CONTRACT.md:343 freezes on 'failed with any STOP code other than E-RESUME-NEEDED' and classify.py:533-535 returns the frozen policy for any such record (re-read; diff-analysis X-001). Line 95 says 'check-dir enforces every UI-03 condition', but source.md:33 includes 'it contains neither the source nor the ledger', which has no input when no source exists (X-003). E5 says 'the only reader today is the coordinator itself', which omits the sweep (probes.py:851-867) and contract keep (contract.py:246-248) (X-002).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in variant-1-opus-architect",
+          "evidence": "The rule writes 'worker_status from the closed UI-08 mapping (failed, or blocked for E-NO-RULING)' and never says how blocked_question is filled (searched the rule, the two companions and the Concessions). WORKER-CONTRACT.md:34 requires blocked_question when blocked and classify.py:159-160 flags an empty one as invalid, and the plan defines no question for a parse-time --force refusal (diff-analysis X-009), so the rule as written yields an invalid or invented record. The 'freezes no plan' sentence is also a text-only edit that leaves the sweep's hard-coded frozen policy (classify.py:533-535) unchanged.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-1-opus-architect",
+          "evidence": "The 'Terms used' section fixes Worker, Coordinator, Result record ('the contract'), Report directory, Pre-plan refusal and UI-07, and the body keeps to them; the package record and the worker record of /sc:workflow are kept apart in E3 ('workflow keeps two records apart').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1-opus-architect",
+          "evidence": "The summary, the quoted rule and the conditions all say YES with the same field values. The one tension (line 90 'the freeze is empty' against the written rule) is reconciled in the text, not left standing: Concession 3 'As written ... a failed pre-plan record freezes the plan ... In practice the freeze is empty ... One sentence in Task 9's WORKER-CONTRACT.md update would close this', and the rule's second companion adds that sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in variant-1-opus-architect",
+          "evidence": "On re-reading, the lines cited for two claims that carry the rebuttal of the steelman do not support them: 'the freeze is empty' cites WORKER-CONTRACT.md:343, which states that such a record freezes the plan, and 'check-dir enforces every UI-03 condition' cites source.md:33, which lists a containment condition that cannot run without a source. The conclusion built on the second ('YES therefore degrades to NO at worst; it never does worse') therefore rests on an unsupported premise.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1-opus-architect",
+          "evidence": "Sections run Terms used, Position summary, Steelman of the opposing position, Evidence (E1 to E5), Weighing, Concessions, Recommended answer, Conditions under which my answer would change; terms come before their first use.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1-opus-architect",
+          "evidence": "H2 sections with H3 subsections used uniformly under Evidence ('### E1.' to '### E5.') and under Weighing (five H3 heads); the other sections use numbered or bulleted lists; no heading skips a level.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1-opus-architect",
+          "evidence": "Evidence is grouped by source layer (E1 shared rules, E2 the issue, E3 sibling commands, E4 the null encoding, E5 consumers and tests), the Weighing by the five required heads, weaknesses in a numbered Concessions list, and the rule only in the Recommended answer as one quoted block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1-opus-architect",
+          "evidence": "Labelled evidence items and cross-references: 'This answers steelman point 4 directly', 'The freeze concern (steelman point 3)', 'Nothing breaks: no code reader exists (E5)', '(see the recommended rule)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1-opus-architect",
+          "evidence": "Header states the debate, the side argued and the persona; a glossary, a steelman before the evidence, file and line citations, and the closing sections 'Recommended answer' and 'Conditions under which my answer would change', as question.md requires.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1-opus-architect",
+          "evidence": "The recommendation is one exact quoted rule ('every pre-plan refusal ... ends with one write call, once and last, that produces <report-dir>/return-contract.yaml with worker_status from the closed UI-08 mapping ... plan_path: null, plan_sha256: null, ledger_path: null, tasks_total: 0, tasks_complete: 0'); the weighing verdicts are stated flatly ('NO is the less safe choice', 'This is the strongest structural argument for YES'); none of the rubric's hedge phrases appear in the rule.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1-opus-architect",
+          "evidence": "The companions give the exact wording to add: 'Amend the UI-07 description of plan_path ... to <path as run ...> | null (no plan was read)' and 'an implement record with plan_path: null and a failed code freezes no plan; the coordinator fixes the brief in a new Task (WC-6)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-1-opus-architect",
+          "evidence": "Subsection headings state the point in one sentence, for example 'E1. The shared worker rules already decide this, for every command' and 'E3. The nearest sibling command does exactly this, and a test pins it'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-1-opus-architect",
+          "evidence": "The 'Terms used' section defines Worker, Coordinator, Result record, Report directory, Pre-plan refusal (each stop code glossed, for example 'E-LEGACY (a removed flag)') and UI-07 ('the field list the issue's source gives for the implement part of the result record'); S9 is glossed where used ('finished but unreported').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1-opus-architect",
+          "evidence": "Recommended answer: the quoted rule plus 'Two small companions, both inside the plan's existing tasks' (Tasks 6 and 7 for UI-07, Task 9 for the freeze sentence); four change conditions each name the alternative to adopt, for example 'I would narrow YES to the refusals that happen after a successful parse'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with likelihood and impact is met in variant-1-opus-architect",
+          "evidence": "Concession 1 (plan_path null: 'It is small and breaks nothing today'); Concession 3 (freeze: 'a coordinator reading the rule literally could freeze the brief's named plan over a brief typo and wait for a person'); Concession 4 (parse path: 'check-dir bounds the damage, and the worst case equals NO'); Concession 2 (tasks_total 0: 'room for an arithmetic misreading', with E5 stating no reader exists today).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is met in variant-1-opus-architect",
+          "evidence": "Concession 1 is answered by the first companion (UI-07 '| null (no plan was read)'); Concession 3 by the second ('freezes no plan; the coordinator fixes the brief in a new Task'); Concession 4 by check-dir and the MF-1 fixtures, with a narrowing in the third change condition; Concession 2 by the discriminator fields and the offer 'tasks_total: null ... I would not oppose it'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1-opus-architect",
+          "evidence": "Weighing on the coordinator: a session that dies after the write is recovered through S9, which 'lets the coordinator read it and nudge for worker_done (WORKER-CONTRACT.md:171)'; a misplaced record 'leaves the coordinator with no record at its path: the NO outcome'; the helper 'refuses to overwrite an existing record and writes atomically'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1-opus-architect",
+          "evidence": "First change condition: 'If a code or test reader of implement result records appears (for example in src/superclaude/cli/issue_watch/) that uses plan_path, plan_sha256 or tasks_total without first checking worker_status, I would want tasks_total: null and a separate explicit marker'; fourth: a change in the coordinator design for 'no contract with a non-guard body'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism for risk detection is met in variant-1-opus-architect",
+          "evidence": "E5 and the Weighing name the tests that check the record shape: 'Task 4's acceptance line MF-1 requires two no-source fixtures to produce a failed contract with plan_sha256 null, plan_path null and tasks_total 0 ... a missing and a duplicate --report-dir write no contract' and 'the MF-8 key-set test the plan adds checks keys, not values'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-1-opus-architect",
+          "evidence": "The rule covers a missing source and an inline prompt ('E-NO-SOURCE including an inline prompt, E-SOURCE-MISSING') and the flag given zero or two times ('A missing, duplicated or unusable --report-dir stays chat-only'); the safety weighing covers the empty plan ('An E-NO-TASKS record has a real plan_path, a 64-hex plan_sha256') and the header-only ledger.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across component boundaries is met in variant-1-opus-architect",
+          "evidence": "Weighing on the coordinator ties the helper's write to coordinator state: 'The freeze rule reads its latest implement contract (WORKER-CONTRACT.md:343). Under NO there is no new record, so latest silently means the previous Task's record, which describes a different run', and to liveness states S8 and S9 (WORKER-CONTRACT.md:170-171).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is not met in variant-1-opus-architect",
+          "evidence": "The paper asserts the directory guard is complete ('check-dir enforces every UI-03 condition') when the containment rule of source.md:33 cannot run without a source (diff-analysis X-003), and it never raises the missing content rule for a blocked record's question (searched the rule, the Weighing and Concessions 1 to 6; X-009). Concession 4 names the parse path as a heuristic but treats check-dir as a full bound on it.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-1-opus-architect",
+          "evidence": "Steelman point 2 states the 0 == 0 misreading and the safety weighing answers it: 'tasks_total: 0 cannot be confused with E-NO-TASKS by a reader that looks at the record ... The two null fields are the discriminator'; Concession 2 adds 'tasks_total: null would carry the same meaning with less room for an arithmetic misreading'; the rule separates exactly one --report-dir from a duplicated one.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-1-opus-architect",
+          "evidence": "E2 combines --plan-only with a refusal: 'Under NO, a preflight asked can this build start? would return no record for the most basic reason it cannot (the plan file is missing), and the same issue would contradict itself' (source.md:164, 166); the helper weighing combines write-once with an earlier record: 'a pre-plan record can never replace a real run's record'.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in variant-1-opus-architect",
+          "evidence": "Most citations hold, but two claims that carry the rebuttal of the steelman are contradicted by the lines they cite. Variant line 90 says 'For E-SOURCE-MISSING and E-NO-SOURCE there is no plan to freeze, so the freeze is empty' and cites WORKER-CONTRACT.md:343, which re-reads as 'A plan is frozen when its latest implement contract is blocked, or failed with any STOP code other than E-RESUME-NEEDED' (the freeze fires). Variant line 95 says 'check-dir enforces every UI-03 condition' and cites source.md:33, which lists 'it contains neither the source nor the ledger', a condition that cannot run before a source exists; the conclusion 'YES therefore degrades to NO at worst; it never does worse' rests on that premise. Both are confirmed wrong in diff-analysis X-001 and X-003.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "E1 to E5 give a file:line for each claim (WORKER-CONTRACT.md:14, :38, :39; source.md:41, :77, :71, :164, :166; workflow.md:91; tests/skills/test_worker_contract.py:2336-2343, all re-read and accurate), and the unsupported breadth claim is labelled: 'treat no command anywhere as UNVERIFIED beyond the files listed'.",
+          "pass_2_evidence": "On re-reading, the lines cited for two claims that carry the rebuttal of the steelman do not support them: 'the freeze is empty' cites WORKER-CONTRACT.md:343, which states that such a record freezes the plan, and 'check-dir enforces every UI-03 condition' cites source.md:33, which lists a containment condition that cannot run without a source. The conclusion built on the second ('YES therefore degrades to NO at worst; it never does worse') therefore rests on an unsupported premise."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 5,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.99468085,
+      "variant_score": 0.9140070916666667,
+      "eligible": true
+    },
+    {
+      "id": "variant-2-sonnet-analyzer",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the question is met in variant-2-sonnet-analyzer",
+          "evidence": "Sections 'Steelman of the opposing position' (before the evidence), 'Evidence for my position' A to D, 'Weighing' with five numbered subsections (1 Safety, 2 silent worker versus failed one, 3 helper cost and risk, 4 consistency, 5 UI-07 departure, consumers and tests), 'Recommended answer' and 'Conditions under which my answer would change'. Named files cited by line: WORKER-CONTRACT.md:14, :38, :39, :68; workflow.md:91; refs/return-contract.md:53, :59, :71; task.md:171, :173; source.md:41; and a search of src/superclaude/cli/issue_watch/.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2-sonnet-analyzer",
+          "evidence": "Evidence D: 'A crash and a refusal look identical without a record ... For a pre-plan refusal there is no ledger, so even that fallback is empty.' Concessions 5 and 7 cover the --force refusal with no halted task and check-dir running before a source is known.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 1 (Trigger): 'When --unattended is a real switch ... AND exactly one --report-dir is present AND check-dir accepts it', and item 4 names the two edits the rule depends on (UI-07 plan_path, the freeze rule at WORKER-CONTRACT.md:343).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is not met in variant-2-sonnet-analyzer",
+          "evidence": "No evidence found. Searched sections Recommended answer, Concessions and Conditions. The paper quotes the plan's existing acceptance test (plan line 100) as proof the design is 'complete and testable as written' but states no criterion for its own four limits, and leaves the --force question as 'a small gap to close in Task 4'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 3: 'Chat only, nothing written, in all of these cases: no --report-dir; two --report-dir flags; a directory check-dir refuses; --report-dir, --plan-review or --plan-only without --unattended (UI-02, source.md:31).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-2-sonnet-analyzer",
+          "evidence": "One verified false claim. Weighing 5: 'The only code in src/superclaude/cli/ that reads a worker record is the sweep.' src/superclaude/cli/contract.py:246-248 ('contract keep') also reads the record through probes.contract_status and refuses a source with no usable worker_status (diff-analysis X-002; re-read). The other key citations re-read as accurate (WORKER-CONTRACT.md:38, :39, :343; classify.py:91, :533-539; report.py:75; test_worker_contract.py:2341), so this is a narrow error, but it is a false 'only' statement.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 2 requires 'blocked for E-NO-RULING, with a non-empty blocked_question', which satisfies the sweep check the paper cites (classify.py:159-160), and Weighing 3 shows the write path reuses the plan's existing order: 'parse, then check-dir, then at most one write for a refusal (plan line 142)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-2-sonnet-analyzer",
+          "evidence": "Header block defines 'Result record', 'Pre-plan refusal' and 'Usable report directory', and the paper keeps the worker record apart from the package record by name: 'The worker contract is a different file in a different directory' (Evidence B).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2-sonnet-analyzer",
+          "evidence": "The freeze is used as evidence in D ('The implement freeze rule needs a record to fire ... See Concessions for the cost of that rule') and the cost is then stated in Concession 2 and removed by Recommended answer item 4b; the summary, the four limits and the conditions state the same YES.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2-sonnet-analyzer",
+          "evidence": "Every bullet in Evidence A to D carries a file:line, and unsupported points are labelled, for example 'UNVERIFIED: I did not read each of those sections' (Evidence B), 'my inference, not a quoted rule' (Weighing 2) and 'I note this is the position under debate, not independent proof' (Evidence C).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is not met in variant-2-sonnet-analyzer",
+          "evidence": "The abbreviations 'plan' and 'source.md' are defined in a parenthetical after the steelman ('Plan abbreviation used below ...', line 37), but the steelman already uses them: 'plan Task 3, plan line 73' and 'source.md:49' (line 32 to 33). The definition comes after its first dependents.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2-sonnet-analyzer",
+          "evidence": "Seven level-2 headings; level-3 headings appear only under Evidence (A to D) and Weighing (1 to 5), each with body text. No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2-sonnet-analyzer",
+          "evidence": "Evidence is split by layer: 'A. The shared rules', 'B. The sibling commands', 'C. The issue's own requirements', 'D. What the coordinator and the sweep actually do'; the five required judgments sit in Weighing 1 to 5; weaknesses sit in Concessions 1 to 7.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2-sonnet-analyzer",
+          "evidence": "Lettered and numbered sections with cross-references: 'See Concessions' (Evidence C), 'see Recommended answer, item 4' (Concession 2), 'My concession 7 is the nearest such case' (Condition 4).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2-sonnet-analyzer",
+          "evidence": "Header states the debate, 'Position: YES' and the persona; then steelman, evidence, weighing, concessions, a recommendation and change conditions, the position-paper form the question asks for.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in variant-2-sonnet-analyzer",
+          "evidence": "The rule leaves two things open. Item 1 covers 'the parse refusals that name a stop code' without saying which those are, and item 2 demands 'a non-empty blocked_question' whose text the paper says it cannot state: 'I did not find text for a --force refusal's question. UNVERIFIED, and a small gap to close in Task 4' (Concession 5). Evidence D also hedges: 'might retry it'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 2 lists exact values: 'implement.plan_sha256: null, implement.plan_path: null, implement.tasks_total: 0, implement.tasks_complete: 0, implement.ledger_path: null, report_path: null, artifacts: [], staging: deferred. No substitute source file, no hash of an empty file.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-2-sonnet-analyzer",
+          "evidence": "Headings state the purpose as a claim or a question, for example 'B. The sibling commands write a record for stops before their work product exists' and '5. Do the null values depart from UI-07 in a way that breaks a consumer or an existing test?'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-2-sonnet-analyzer",
+          "evidence": "Header: 'Terms used below, defined once' (result record, coordinator, worker, pre-plan refusal, usable report directory). Later terms are glossed where they appear: 'The sweep (the read-only report the coordinator runs, WORKER-CONTRACT.md:373)', 'the implement: mapping (UI-07, source.md:45-62)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 4: 'Two edits to remove the concessions. (a) Amend UI-07's plan_path to <path or null> ... (b) State that the implement freeze rule ... applies to a pre-plan failed record as ...'. Five numbered change conditions follow.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks of the proposed rule with likelihood and impact is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 2: a freeze on a plan that does not exist, 'an escalation the NO position avoids'. Concession 3: 0 of 0 'can look like all done to a naive reader ... No such script exists in the code I searched'. Concession 5: the blocked record 'needs the helper to supply a question for a refusal that has no halted task'. Concession 6: 'Extra helper surface is real, if small'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is not met in variant-2-sonnet-analyzer",
+          "evidence": "Only two of seven concessions get a fix: 'Two edits to remove the concessions' covers plan_path (4a) and the freeze (4b). Concession 5 is left as 'a small gap to close in Task 4' with no text, Concession 7 (check-dir before a source is known) ends 'the text does not spell that out. UNVERIFIED', and Concession 3 has no mitigation beyond 'No such script exists'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 4b gives the recovery: 'the coordinator shows the person the record and creates a corrected-brief Task; it is a brief fix (like the guard route at :337)'. Weighing 1 bounds a bad write: 'The helper refuses to overwrite an existing record and writes by temporary file then rename'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-2-sonnet-analyzer",
+          "evidence": "Condition 3: 'Evidence that the freeze rule (WORKER-CONTRACT.md:343, classify.py:533-539) cannot be narrowed for a pre-plan record'. Condition 1: 'a reader outside src/ that I did not search (a coordinator skill, a dashboard) would change the safety weighing'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism is met in variant-2-sonnet-analyzer",
+          "evidence": "Weighing 1: 'The sweep's own validity check demands a legal status and, for blocked, a non-empty question (classify.py:155-160)'. Evidence C cites the acceptance test at plan line 100, and Evidence B says 'a test would be the natural place to pin the same for implement'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-2-sonnet-analyzer",
+          "evidence": "Recommended answer item 3 lists the missing, doubled and refused --report-dir and the three flags without --unattended; Evidence C covers the inline prompt and the missing source (source.md:37, :77); Weighing 3 covers 'An absent --ledger, or a ledger with only a header, gives counts of 0'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across components is met in variant-2-sonnet-analyzer",
+          "evidence": "Evidence D follows one refusal through the worker (WC-5, :68), the coordinator's reading rules (:336-337), the WC-6 circuit breaker (:89), the sweep ('no contract read for this row', classify.py:91, :472) and the freeze rule mirrored in classify.py:533-539.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 7: 'the contains neither source nor ledger rule, source.md:33, cannot be checked without a source'. Concession 5: 'A blocked record whose blocked_question must be non-empty (classify.py:159-160) needs the helper to supply a question for a refusal that has no halted task.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 3: 'tasks_complete: 0 with tasks_total: 0 can look like all done to a naive reader ... a script that only compares the two counts would be wrong.' Evidence D counts starts under NO: 'the coordinator spends up to three Tasks learning what one record would have said'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 2 combines the freeze with a null plan: 'A pre-plan record with reason: E-NO-SOURCE would match it, so the coordinator would show the person the record and dispatch nothing for that plan'. Weighing 1 combines write-once with check-dir: 'a pre-plan record cannot clobber an earlier one. check-dir already refuses a directory that holds a record'.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the source input is met in variant-2-sonnet-analyzer",
+          "evidence": "Named files are cited with file and line (WORKER-CONTRACT.md:14, 33, 38, 39, 68, 89, 336, 337, 343; workflow.md:90-91; refs/return-contract.md:53, 59, 66, 71; task.md:170-173; source.md:29 to 79; plan lines 39, 73, 100, 142; a search of src/superclaude/cli/issue_watch/); the steelman precedes the evidence; Weighing has five numbered heads matching the question; the paper ends with 'Recommended answer' and 'Conditions under which my answer would change'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 7: the 'contains neither source nor ledger' rule 'cannot be checked without a source'; Concession 3: 'tasks_complete: 0 with tasks_total: 0 can look like all done to a naive reader'; Section D: 'A crash and a refusal look identical without a record'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2-sonnet-analyzer",
+          "evidence": "Rule item 1 states the preconditions: '--unattended is a real switch (a standalone, unquoted token in the option prefix, source.md:29) AND exactly one --report-dir is present AND check-dir accepts it'; item 4 names the two edits the rule depends on (UI-07 plan_path, the freeze sentence).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is not met in variant-2-sonnet-analyzer",
+          "evidence": "No evidence found - searched sections Recommended answer, Concessions, Weighing 3 and 5, Conditions. The paper quotes the plan's existing acceptance line (plan line 100) and says 'a test would be the natural place to pin the same for implement', but defines no check for its own additions (the non-empty blocked_question for --force, the narrowed freeze, the --unattended switch condition).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2-sonnet-analyzer",
+          "evidence": "Rule item 3: 'Chat only, nothing written, in all of these cases: no --report-dir; two --report-dir flags; a directory check-dir refuses; --report-dir, --plan-review or --plan-only without --unattended'; change condition 5 states what was not read: 'I read WORKER-CONTRACT.md sections 1 to 4 selectively (lines 10 to 99, 320 to 380, 474 to 482), not the whole file'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-2-sonnet-analyzer",
+          "evidence": "Weighing 5 states 'The only code in src/superclaude/cli/ that reads a worker record is the sweep'. Re-read of src/superclaude/cli/contract.py:246-248 shows the contract keep command also reads the record and requires a usable worker_status (probes.contract_status), so the 'only' claim is false; diff-analysis X-002 records the omission. The other re-read lines (WORKER-CONTRACT.md:38, 39, 343; classify.py:91, 472, 533-539, 960-961; models.py:27-35) match the paper.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-2-sonnet-analyzer",
+          "evidence": "Weighing 3: 'The special case is one branch: write with --plan and --tasks-total omitted. The plan has already specified and tested it (plan lines 73 and 100)' and 'the plan already runs parse, then check-dir, then at most one write for a refusal (plan line 142)'. Re-read of plan line 73 confirms the optional flags.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-2-sonnet-analyzer",
+          "evidence": "The header block defines 'Result record', 'Pre-plan refusal' and 'Usable report directory' and the body keeps the same senses ('a usable directory is known', 'pre-plan record', 'the record'); the package contract and the worker contract are kept apart in terms in Section B ('the right file for the wrong contract').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2-sonnet-analyzer",
+          "evidence": "The summary ('YES, with a narrow trigger'), the rule ('YES, with four limits') and the conditions agree; the freeze is stated the same way in Section D ('mirrored in classify.py:533-539') and Concession 2 ('A pre-plan record with reason: E-NO-SOURCE would match it'), and rule item 4(b) is offered as the fix for that concession.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2-sonnet-analyzer",
+          "evidence": "Claims carry their lines and the re-read lines support them (for example 'no contract read for this row; finished needs a parsed contract (classify.py:91, applied at :472)' and 'failed result (classify.py:960-961)'); inferences and unread items are labelled: 'my inference, not a quoted rule', 'UNVERIFIED: I did not read each of those sections'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2-sonnet-analyzer",
+          "evidence": "Sections run Position summary, Steelman of the opposing position, Evidence (A shared rules, B siblings, C issue, D coordinator and sweep), Weighing 1 to 5, Concessions, Recommended answer, Conditions under which my answer would change.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2-sonnet-analyzer",
+          "evidence": "H2 sections with H3 subsections used uniformly under Evidence ('### A.' to '### D.') and Weighing ('### 1.' to '### 5.'); the other sections use numbered lists; no heading skips a level.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2-sonnet-analyzer",
+          "evidence": "Evidence is grouped by source layer (shared rules, sibling commands, the issue, coordinator and sweep behaviour), Weighing by the five required heads, and weaknesses are held in a separate numbered Concessions list that the rule then points back to ('Two edits to remove the concessions').",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2-sonnet-analyzer",
+          "evidence": "Lettered and numbered subsections with cross-references: 'See Concessions', 'A narrower rule can fix it (see Recommended answer, item 4)', 'My concession 7 is the nearest such case'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2-sonnet-analyzer",
+          "evidence": "Header states the debate, the question, the position and the persona; the steelman is written in the opposing side's own voice before the evidence; the paper closes with 'Recommended answer' and 'Conditions under which my answer would change' as question.md requires.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in variant-2-sonnet-analyzer",
+          "evidence": "Section D: 'the coordinator would treat a refused brief as an ordinary failed Task and might retry it'; the rule leaves two things undefined: item 2 requires 'blocked for E-NO-RULING, with a non-empty blocked_question' without saying what the question says (Concession 5: 'I did not find text for a --force refusal's question'), and item 1 covers 'the parse refusals that name a stop code' without listing them.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2-sonnet-analyzer",
+          "evidence": "Rule item 2 lists every field value: 'implement.plan_sha256: null, implement.plan_path: null, implement.tasks_total: 0, implement.tasks_complete: 0, implement.ledger_path: null, report_path: null, artifacts: [], staging: deferred. No substitute source file, no hash of an empty file'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-2-sonnet-analyzer",
+          "evidence": "Subsection headings state the point in one sentence, for example 'A. The shared rules put pre-plan stops inside the record, and give one exit' and '5. Do the null values depart from UI-07 in a way that breaks a consumer or an existing test?'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2-sonnet-analyzer",
+          "evidence": "The steelman (line 33) uses the shorthand 'plan Task 3, plan line 73' and line 29 uses 'source.md:45-62' and 'UI-07' before the paper defines them; the definition comes afterwards on line 37 ('Plan abbreviation used below: plan means ...'). 'MF-1', 'WC-10' and 'UI-27' are used with no gloss (searched the header terms block and all sections).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2-sonnet-analyzer",
+          "evidence": "Rule item 4: '(a) Amend UI-07's plan_path to <path or null> and say null when no source was resolved. (b) State that the implement freeze rule (WORKER-CONTRACT.md:343) applies to a pre-plan failed record as the coordinator shows the person the record and creates a corrected-brief Task'; five numbered change conditions follow.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with likelihood and impact is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 1 (plan_path null: 'small and unread by any code I found'); Concession 2 (freeze: a pre-plan record 'would match it', so the coordinator would 'dispatch nothing for that plan when the real fault is a typo in the brief'); Concession 3 (0 of 0: 'a script that only compares the two counts would be wrong. No such script exists in the code I searched'); Concession 6 ('Extra helper surface is real, if small').",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is not met in variant-2-sonnet-analyzer",
+          "evidence": "Rule item 4 ('Two edits to remove the concessions') covers Concessions 1 and 2 only. Concession 5 (no text for the --force question) is left as 'a small gap to close in Task 4' with no proposed content, and Concession 7 (check-dir cannot check containment without a source) ends 'UNVERIFIED' with no mitigation in the Recommended answer; Concession 3 has none beyond 'No such script exists'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2-sonnet-analyzer",
+          "evidence": "Weighing 1: 'A bad write is also bounded. The helper refuses to overwrite an existing record and writes by temporary file then rename'; rule item 4(b) gives the recovery for a failed pre-plan record: 'the coordinator shows the person the record and creates a corrected-brief Task'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-2-sonnet-analyzer",
+          "evidence": "Change condition 1: 'a reader outside src/ that I did not search (a coordinator skill, a dashboard) would change the safety weighing'; change condition 3 names the sweep code as a dependency of the freeze fix: 'Evidence that the freeze rule (WORKER-CONTRACT.md:343, classify.py:533-539) cannot be narrowed for a pre-plan record'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism for risk detection is met in variant-2-sonnet-analyzer",
+          "evidence": "Weighing 1 points to the checks that would catch a bad record: 'The sweep's own validity check demands a legal status and, for blocked, a non-empty question (classify.py:155-160)' and 'The no write verb and stdlib only tests (plan line 45) apply to the pre-plan path unchanged'; Section C quotes the acceptance fixtures at plan line 100.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-2-sonnet-analyzer",
+          "evidence": "Rule item 3 covers no flag, the flag twice and an unusable directory; Weighing 3 covers the empty ledger: 'An absent --ledger, or a ledger with only a header, gives counts of 0'; Section C covers the missing source and the inline prompt ('UI-05 makes an inline prompt an E-NO-SOURCE refusal').",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across component boundaries is met in variant-2-sonnet-analyzer",
+          "evidence": "Section D follows the record across the worker (WC-5, WORKER-CONTRACT.md:68), the coordinator's reading rules (:336, :337), the retry breaker (:89), the sweep classification (classify.py:91, :472, :960-961) and the freeze rule with its code mirror (WORKER-CONTRACT.md:343, classify.py:533-539).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 7: 'Writing a record after a refusal requires check-dir to accept a directory before the source is known (the contains neither source nor ledger rule, source.md:33, cannot be checked without a source)'; Concession 5: a blocked record 'needs the helper to supply a question for a refusal that has no halted task'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 3: 'tasks_complete: 0 with tasks_total: 0 can look like all done to a naive reader ... a script that only compares the two counts would be wrong'; rule items 1 and 3 separate 'exactly one --report-dir' from 'two --report-dir flags'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-2-sonnet-analyzer",
+          "evidence": "Concession 2 combines the freeze with a null plan ('A freeze on a plan that does not exist'); Weighing 1 combines write-once with check-dir ('a pre-plan record cannot clobber an earlier one. check-dir already refuses a directory that holds a record'); rule item 3 combines --plan-only and --plan-review with a missing --unattended.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering (prerequisites before dependents) is met in variant-2-sonnet-analyzer",
+          "evidence": "The sections run: terms block (lines 7 to 11), Position summary (line 15), Steelman of the opposing position (line 25), Evidence A to D (lines 39 to 72), Weighing 1 to 5 (lines 74 to 108), Concessions (line 110), Recommended answer (line 122), Conditions under which my answer would change (line 131). Each section depends only on earlier ones: the weighing cites the evidence, the concessions cite the weighing, and the recommendation item 4 is titled 'Two edits to remove the concessions'. The late abbreviation note on line 37 is a term-definition fault (criterion CLR-4), not a section-ordering fault; the full path of source.md is already given on line 23.",
+          "verdict": "MET",
+          "pass_1_evidence": "The abbreviations 'plan' and 'source.md' are defined in a parenthetical after the steelman ('Plan abbreviation used below ...', line 37), but the steelman already uses them: 'plan Task 3, plan line 73' and 'source.md:49' (line 32 to 33). The definition comes after its first dependents.",
+          "pass_2_evidence": "Sections run Position summary, Steelman of the opposing position, Evidence (A shared rules, B siblings, C issue, D coordinator and sweep), Weighing 1 to 5, Concessions, Recommended answer, Conditions under which my answer would change."
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-2-sonnet-analyzer",
+          "evidence": "The terms block (lines 7 to 11) and some inline glosses exist, but several terms are used before or without any definition. Line 33 uses 'plan Task 3, plan line 73' and the definition comes after it on line 37 ('Plan abbreviation used below: plan means ...'). Line 86 uses 'WC-10 says missing evidence is absence, never death' with no gloss. 'WC-6' (lines 68, 69), 'the brief guard' (line 33), 'the brief' (line 23), 'freeze rule' (line 72) and 'Ruling halts' (line 118) are never defined in the header block or at first use.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Header: 'Terms used below, defined once' (result record, coordinator, worker, pre-plan refusal, usable report directory). Later terms are glossed where they appear: 'The sweep (the read-only report the coordinator runs, WORKER-CONTRACT.md:373)', 'the implement: mapping (UI-07, source.md:45-62)'.",
+          "pass_2_evidence": "The steelman (line 33) uses the shorthand 'plan Task 3, plan line 73' and line 29 uses 'source.md:45-62' and 'UI-07' before the paper defines them; the definition comes afterwards on line 37 ('Plan abbreviation used below: plan means ...'). 'MF-1', 'WC-10' and 'UI-27' are used with no gloss (searched the header terms block and all sections)."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 3,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 25,
+      "denominator": 30,
+      "qual_score": 0.8333333333333334,
+      "quant_score": 0.97992257,
+      "variant_score": 0.9066279516666667,
+      "eligible": true
+    },
+    {
+      "id": "variant-3-opus-qa",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the question is met in variant-3-opus-qa",
+          "evidence": "Sections 'Steelman of the opposing position (YES)' (6 points, before the evidence), 'Evidence for my position' E1 to E8, 'Weighing' with five bold paragraphs (Safety; silent versus failed; cost and risk of a special case in the helper; consistency; UI-07 and existing tests), 'Recommended answer' and 'Conditions under which my answer would change'. Named files cited by line: WORKER-CONTRACT.md:14, :38, :39, :68, :337, :343; workflow.md:91; refs/return-contract.md:53, :59, :71; task.md:170-171; source.md:41, :71, :77; and a grep over src/superclaude/cli/issue_watch/.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-3-opus-qa",
+          "evidence": "E2 (a blocked record with no task to ask about), E5 ('for E-NO-SOURCE (inline prompt) and E-SOURCE-MISSING there is no source file to pass, so that containment rule cannot run'), E6 (a record written from a rejected argument string) and the last condition (an unbalanced quote).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 1: 'Once parse and check-dir have accepted exactly one usable --report-dir'. Item 2 names the needed text changes: UI-07 gains 'or null before a plan is read' and the reference states what tasks_total 0 means. Terms section notes the helper 'does not exist yet'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 4: 'Tests added to the MF-1 set: the --force parse refusal gives blocked, a non-empty blocked_question, reason: E-NO-RULING, and no ruling word in its Next: line; an E-LEGACY parse refusal gives failed; a refused argument line never writes a record outside a directory check-dir accepted.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 1: 'A missing, duplicate or unusable --report-dir stays chat-only with the exact WC-4 text'. Item 3: 'keeps UI-08's blocked (no change to the issue or to WC-3)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-3-opus-qa",
+          "evidence": "Key citations re-read and accurate: SKILL.md:61 ('--force -> STOP E-NO-RULING'); WORKER-CONTRACT.md:343, :344, :354, :337; classify.py:159-160 (empty blocked_question is a problem), :403-407 (guard refused first line), :91; probes.py:851-867 and contract.py:246-248 as the two code readers. diff-analysis rates this variant right on X-002, X-003, X-004, X-009 and X-010. E8 (the workflow package rule) is quoted correctly and its weight is withdrawn in Concession C3, so it is an argument conceded, not a false statement.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 3 supplies a fixed blocked_question sentence that ends 'Next: fix with no ruling option', so 'The record is then valid for the sweep (classify.py:159-160)', and item 1 uses 'the same single write call as every other exit'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-3-opus-qa",
+          "evidence": "Section 'Terms used' defines Result record, Pre-plan refusal, The helper and Sweep, and the paper keeps 'worker record' apart from workflow's 'package record' (Concession C3: 'Workflow keeps no yaml only for its own package record; it still writes the worker record').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-3-opus-qa",
+          "evidence": "The gap between the assigned side and the recommendation is declared, not hidden. Position summary: 'my final recommendation is a narrower YES, not NO'. Concession C3 withdraws E8 in terms, and C6 states 'E1 and E2 are not arguments for chat-only; they are arguments about the --force mapping', which is what the recommendation then acts on.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-3-opus-qa",
+          "evidence": "Each of E1 to E8 and C1 to C7 carries file:line support, and negative claims state the search used: 'I searched tests/ for plan_sha256, pre-creation, chat only and no contract: the only hits that bear on this question are the workflow pins at tests/skills/test_worker_contract.py:1080 and 2341'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-3-opus-qa",
+          "evidence": "Order of headings: Terms used, Position summary, Steelman of the opposing position (YES), Evidence for my position, Weighing, Concessions, Recommended answer, Conditions under which my answer would change. Terms come before use.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-3-opus-qa",
+          "evidence": "Eight level-2 headings and no deeper heading; items inside a section are uniformly bold-labelled paragraphs (E1 to E8, the five weighing paragraphs, C1 to C7). No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-3-opus-qa",
+          "evidence": "Evidence holds only defects of YES (E1 to E8); Weighing holds the five required judgments with a verdict each ('I count this as a clear loss for NO'); Concessions C1 to C7 hold only what cuts against the assigned side.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-3-opus-qa",
+          "evidence": "Labels E1 to E8 and C1 to C7 with cross-references: '(E2)', '(E1)', 'see Concessions C4', 'see steelman point 5', 'That removes NO's main operational cost (C5)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-3-opus-qa",
+          "evidence": "Header states the advocate, 'Assigned position: NO' and the question file; then steelman, evidence, weighing, concessions, a recommendation and change conditions, the position-paper form the question asks for.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-3-opus-qa",
+          "evidence": "Recommended answer items 1 to 4 are stated as fixed behaviour, for example 'its blocked_question is a fixed sentence and never invented from ledger data: it says the brief passed --force ... that the Command: line must drop --force, and it ends Next: fix with no ruling option'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 2 names every field value: null for 'plan_path, plan_sha256, ledger_path, plan_review, halted_task' and 'tasks_total: 0, tasks_complete: 0', and item 4 names three tests with their expected results.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-3-opus-qa",
+          "evidence": "Each evidence item opens with its claim in bold, for example 'E2. The blocked record would need a question that does not exist.' and each weighing paragraph ends with a verdict such as 'Clear loss for NO' or 'Roughly even'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-3-opus-qa",
+          "evidence": "Section 'Terms used' defines Result record ('worker mode, no person at the keyboard', 'the coordinator (the session that dispatched the worker ...)'), Pre-plan refusal with each stop code glossed, The helper and Sweep before any of them is used.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-3-opus-qa",
+          "evidence": "Recommended answer lists four numbered actions, and the five conditions each name the resulting answer: 'To plain NO', 'To YES with stricter values', 'Away from my point 3', 'Toward NO for parse refusals only'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks of the proposed rule with likelihood and impact is met in variant-3-opus-qa",
+          "evidence": "E4: tasks_total 0 would make a summing reader 'count the refusal as an empty plan' with '(No such reader exists today ...)'. E5: the containment rule cannot run, 'the harm is bounded; it is a real gap, not a fatal one'. E6: a record written from a rejected argument string, 'an edge case to test, not a reason by itself'. E3 and C7: a mistyped path freezes the plan, 'a brief typo costing one person round-trip'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is not met in variant-3-opus-qa",
+          "evidence": "Two identified risks are left open in the recommended rule. E3 (a failed pre-plan record 'freezes the plan and needs the person') gets no fix: C7 says only 'E3 may be the intended design'. E5 (the containment check 'cannot run when the pre-plan record is written') is called 'a real gap' and no item of Recommended answer closes it. Searched Recommended answer items 1 to 4 and the five conditions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 3 states the recovery inside the record: the fixed question says 'the Command: line must drop --force, and it ends Next: fix'. The weighing on the silent worker describes what the coordinator and the sweep can and cannot do with no record (classify.py:410-422, :91).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-3-opus-qa",
+          "evidence": "Conditions: 'a consumer appears that reads implement: values (sums tasks_total, keys on plan_path)'; 'a test or review shows that parse can return a --report-dir value from an argument string it could not tokenize (for example an unbalanced quote)'; and the dependency on the sweep's validity check (classify.py:159-160).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism is met in variant-3-opus-qa",
+          "evidence": "Recommended answer item 4 adds three tests to the MF-1 set, including 'a refused argument line never writes a record outside a directory check-dir accepted', and item 3 ties validity to the sweep check at classify.py:159-160.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-3-opus-qa",
+          "evidence": "E4: 'tasks_total: 0 ... means a plan with zero tasks, which is the E-NO-TASKS condition (File exists but is empty/whitespace only, SKILL.md:37), not unknown'. E5 covers the inline prompt and the missing source file; item 1 covers the missing and duplicate --report-dir.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across components is met in variant-3-opus-qa",
+          "evidence": "E1 traces one flag through four components: the protocol's token walk (SKILL.md:61), the helper's parse (plan line 37), the status mapping (source.md:71) and the coordinator's freeze (WORKER-CONTRACT.md:343, :344, :354); E2 and E7 add the sweep (classify.py:159-160, :403-407).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-3-opus-qa",
+          "evidence": "E5: 'The directory safety check is partly blind before a source exists.' E6: 'The --report-dir value is trusted from the same token scan that refused the line.' E2: the blocked record 'would need a question that does not exist'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-3-opus-qa",
+          "evidence": "E4: 'A reader that sums tasks_total across records, or a later dashboard, would count the refusal as an empty plan.' Recommended answer item 2 fixes the meaning: 'tasks_total: 0 with a pre-plan stop_code means no plan was read, not an empty plan'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-3-opus-qa",
+          "evidence": "E1 and E2 combine the parse-time --force refusal, the blocked mapping, the freeze and the sweep's question check: 'a coordinator brief that wrongly carries --force freezes a plan that was never opened and waits for the person', and the record's Next: line 'offers ruling, which is meaningless for a flag typo'.",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the source input is met in variant-3-opus-qa",
+          "evidence": "All named files are cited with file and line (WORKER-CONTRACT.md:14, 38, 39, 68, 337, 343; workflow.md:91; refs/return-contract.md:53, 59, 71; task.md:170-171; source.md:41, 71, 77, 83; plan lines 37, 39, 73, 100, 142; a grep of src/superclaude/cli/issue_watch/); the steelman section precedes the evidence; the Weighing section has the five required heads; the paper ends with 'Recommended answer' and 'Conditions under which my answer would change'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-3-opus-qa",
+          "evidence": "E5: 'for E-NO-SOURCE (inline prompt) and E-SOURCE-MISSING there is no source file to pass, so that containment rule cannot run'; last change condition: 'parse can return a --report-dir value from an argument string it could not tokenize (for example an unbalanced quote)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-3-opus-qa",
+          "evidence": "Terms section states the precondition that the helper 'does not exist yet: the scripts folder holds only archive_workspace.py'; rule item 1 states the gate: 'Once parse and check-dir have accepted exactly one usable --report-dir'; item 2 names the UI-07 wording change the rule depends on.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is met in variant-3-opus-qa",
+          "evidence": "Rule item 4: 'Tests added to the MF-1 set: the --force parse refusal gives blocked, a non-empty blocked_question, reason: E-NO-RULING, and no ruling word in its Next: line; an E-LEGACY parse refusal gives failed; a refused argument line never writes a record outside a directory check-dir accepted'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-3-opus-qa",
+          "evidence": "Rule item 1: 'A missing, duplicate or unusable --report-dir stays chat-only with the exact WC-4 text'; item 3: 'keeps UI-08's blocked (no change to the issue or to WC-3)'; the last change condition sets tokenizer failures outside the rule: 'a tokenizer failure, as distinct from a recognised refusal, should stay chat-only'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-3-opus-qa",
+          "evidence": "Re-read lines match the paper: WORKER-CONTRACT.md:343 (freeze on blocked, or failed with any code other than E-RESUME-NEEDED), SKILL.md:61 ('--force -> STOP E-NO-RULING'), SKILL.md:37 (E-NO-TASKS 'File exists but is empty/whitespace only'), classify.py:159-160 ('worker_status blocked with an empty blocked_question'), classify.py:91, probes.py:851-867 and contract.py:246-248. diff-analysis marks this variant right on X-001, X-002, X-003, X-004, X-009 and X-010 and records no wrong claim; its E8 precedent is withdrawn by its own Concession C3, as X-008 confirms.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-3-opus-qa",
+          "evidence": "Rule item 1 reuses the planned single exit ('through the same single write call as every other exit') and item 3 fills the one field the plan left undefined with fixed text ('its blocked_question is a fixed sentence and never invented from ledger data ... ends Next: fix'), so the record passes the sweep check at classify.py:159-160.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-3-opus-qa",
+          "evidence": "The 'Terms used' section fixes 'Result record', 'Pre-plan refusal', 'The helper' and 'Sweep', and the body keeps to them ('the record', 'pre-plan record', 'the helper', 'the sweep') through E1 to E8, the Weighing and the rule.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-3-opus-qa",
+          "evidence": "The switch from the assigned side is announced before any argument (line 18: 'my final recommendation is a narrower YES, not NO') and each reversed point is withdrawn in terms, not left standing: C3 'My strongest precedent (E8) cuts the other way on inspection', C6 'E1 and E2 are not arguments for chat-only; they are arguments about the --force mapping'. The recommendation follows from the concessions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-3-opus-qa",
+          "evidence": "Each evidence item carries the line it rests on and the re-read lines support them, for example E2 (WORKER-CONTRACT.md:34, classify.py:159-160, source.md:83) and the consumer claim in the Weighing ('probes.py:837-867; contract.py:246-248; classify.py:149-160'); search claims state the terms searched ('I searched tests/ for plan_sha256, pre-creation, chat only and no contract').",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-3-opus-qa",
+          "evidence": "Sections run Terms used, Position summary, Steelman of the opposing position (YES), Evidence for my position, Weighing, Concessions, Recommended answer, Conditions under which my answer would change; terms come before their first use.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-3-opus-qa",
+          "evidence": "One H1 and eight H2 sections; items inside sections are bold labels at one level (E1 to E8, C1 to C7, numbered rule items 1 to 4), with no orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-3-opus-qa",
+          "evidence": "Evidence items E1 to E8 state defects of YES only; the Weighing section holds the verdicts per required head ('I count this as a clear loss for NO'); the Concessions hold what cuts against the assigned side (C1 to C7); the rule appears only in the Recommended answer.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-3-opus-qa",
+          "evidence": "Labelled items with cross-references throughout: '(E2)', '(E1)', '(see Concessions C4)', 'see steelman point 5', '(see Recommended answer)', 'That removes NO's main operational cost (C5)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-3-opus-qa",
+          "evidence": "Header names the advocate, the assigned position and the question file; the body has the steelman before its own evidence, file and line citations, and closes with 'Recommended answer' and 'Conditions under which my answer would change', the form question.md asks for.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in variant-3-opus-qa",
+          "evidence": "Hedged verdicts appear in the Weighing and the Concessions: 'Cost and risk of a special case in the helper. Roughly even', 'C7. E3 may be the intended design', 'a price the owner may already accept', 'mostly placeholders'; the --force status is also left open in the fourth change condition ('map it to failed ... which I would accept as the better form').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-3-opus-qa",
+          "evidence": "Rule item 3 gives the content of the fixed text: 'it says the brief passed --force, that /sc:implement never continues past a non-compliant verdict because of a flag, that the Command: line must drop --force, and it ends Next: fix with no ruling option'; item 2 lists each null field by name.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-3-opus-qa",
+          "evidence": "Every evidence item opens with a one-sentence thesis in bold, for example 'E2. The blocked record would need a question that does not exist.' and 'E5. The directory safety check is partly blind before a source exists.'; each weighing head ends with a verdict sentence.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-3-opus-qa",
+          "evidence": "The 'Terms used' section defines Result record, Pre-plan refusal (with each stop code glossed, for example 'E-LEGACY (a removed flag)'), The helper and Sweep, and explains --unattended as 'worker mode, no person at the keyboard' and the coordinator as 'the session that dispatched the worker'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-3-opus-qa",
+          "evidence": "The Recommended answer is four numbered actions (when to write, which fields are null, the fixed --force question, the tests to add), and the Conditions section names the owner decisions that would change it ('the owner rules that a parse-time --force should not freeze the plan named in the brief').",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with likelihood and impact is met in variant-3-opus-qa",
+          "evidence": "E1 and E2 (trigger: 'a coordinator brief that wrongly carries --force'; impact: 'freezes a plan that was never opened and waits for the person'); E4 (likelihood: 'No such reader exists today'; impact: 'would count the refusal as an empty plan'); E5 (occurs for E-NO-SOURCE and E-SOURCE-MISSING; impact: 'the harm is bounded; it is a real gap, not a fatal one'); E6 ('an edge case to test, not a reason by itself').",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is met in variant-3-opus-qa",
+          "evidence": "E1 and E2 are answered by rule item 3 (fixed question, 'Next: fix with no ruling option'); E4 by item 2 ('the reference states that tasks_total: 0 with a pre-plan stop_code means no plan was read'); E5 and E6 by item 4 ('a refused argument line never writes a record outside a directory check-dir accepted'); E3 is accepted with a stated reason in C7 and a change condition for it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-3-opus-qa",
+          "evidence": "Weighing on the silent worker names the failure mode ('the coordinator cannot tell a brief defect from a crash at start ... pre-plan there is no ledger') and the rule gives the recovery for the --force case: the question says 'the Command: line must drop --force' and ends 'Next: fix'; E3 states the recovery route for a failed record (the freeze, lifted by the person, WORKER-CONTRACT.md:354).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-3-opus-qa",
+          "evidence": "The sweep as a dependency: 'the sweep flags worker_status blocked with an empty blocked_question as an invalid record (classify.py:159-160)'; future readers: 'A reader that sums tasks_total across records, or a later dashboard, would count the refusal as an empty plan'; third change condition: 'a consumer appears that reads implement: values'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism for risk detection is met in variant-3-opus-qa",
+          "evidence": "Rule item 4 adds three named tests to the MF-1 set, and item 3 ties the record to an existing detector: 'The record is then valid for the sweep (classify.py:159-160)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-3-opus-qa",
+          "evidence": "Empty plan against no plan: 'tasks_total: 0 ... means a plan with zero tasks, which is the E-NO-TASKS condition (File exists but is empty/whitespace only, SKILL.md:37), not unknown'; missing and duplicate flag: 'A missing, duplicate or unusable --report-dir stays chat-only'; missing source: E5.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across component boundaries is met in variant-3-opus-qa",
+          "evidence": "E1 follows one refusal through four components: the protocol parse (SKILL.md:61), the helper mapping (source.md:71; plan line 91), the coordinator freeze (WORKER-CONTRACT.md:343, 344, 354) and, in E2, the sweep validity check (classify.py:159-160).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-3-opus-qa",
+          "evidence": "E5: 'that containment rule cannot run when the pre-plan record is written'; E6: 'The --report-dir value is trusted from the same token scan that refused the line'; E2: the required blocked_question has no defined content before a plan is read.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-3-opus-qa",
+          "evidence": "E4: 'tasks_total: 0 is inside the form but means a plan with zero tasks ... A reader that sums tasks_total across records ... would count the refusal as an empty plan'; third change condition: 'tasks_total and tasks_complete should also be null before a plan is read'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-3-opus-qa",
+          "evidence": "E1 and E2 combine the parse-time --force refusal with the blocked mapping, the freeze and the sweep's empty-question check; E3 combines a failed null-plan record with the freeze ('a mistyped plan path (E-SOURCE-MISSING) freezes the plan and needs the person'); E6 combines a refused parse with the write.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-3-opus-qa",
+          "evidence": "Every statement that tells the reader what to do is exact. Recommended answer item 3 (line 77): the blocked_question 'is a fixed sentence and never invented from ledger data ... and it ends Next: fix with no ruling option'. Item 1 (line 75): 'every pre-plan refusal ... writes <report-dir>/return-contract.yaml through the same single write call as every other exit'. The weighing gives plain verdicts: 'Clear loss for NO' (line 57), 'I count this as a clear loss for NO' (line 53). The hedges pass 2 quotes ('Roughly even', 'E3 may be the intended design', 'a price the owner may already accept') are stated uncertainty about the owner's intent inside the weighing and the concessions, each tied to a named change condition (lines 82 to 86); none is a vague instruction of the 'should consider' or 'as appropriate' kind the criterion names.",
+          "verdict": "MET",
+          "pass_1_evidence": "Recommended answer items 1 to 4 are stated as fixed behaviour, for example 'its blocked_question is a fixed sentence and never invented from ledger data: it says the brief passed --force ... that the Command: line must drop --force, and it ends Next: fix with no ruling option'.",
+          "pass_2_evidence": "Hedged verdicts appear in the Weighing and the Concessions: 'Cost and risk of a special case in the helper. Roughly even', 'C7. E3 may be the intended design', 'a price the owner may already accept', 'mostly placeholders'; the --force status is also left open in the fourth change condition ('map it to failed ... which I would accept as the better form')."
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is not met in variant-3-opus-qa",
+          "evidence": "The criterion needs a mitigation for each risk, and two of the paper's own risks have none. E3 (line 37: a mistyped plan path 'freezes the plan and needs the person') is left as it is: C7 (line 69) says only 'E3 may be the intended design', and no item of the Recommended answer changes the freeze. E5 (line 41: the containment rule 'cannot run when the pre-plan record is written', called 'a real gap') is not closed: Recommended answer item 4 (line 78) tests only that a refused line 'never writes a record outside a directory check-dir accepted', which covers E6, not the missing containment check. Searched Recommended answer items 1 to 4 and the five change conditions. E1, E2 and E4 are mitigated (items 2 and 3), but accepting a risk is not a mitigation.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Two identified risks are left open in the recommended rule. E3 (a failed pre-plan record 'freezes the plan and needs the person') gets no fix: C7 says only 'E3 may be the intended design'. E5 (the containment check 'cannot run when the pre-plan record is written') is called 'a real gap' and no item of Recommended answer closes it. Searched Recommended answer items 1 to 4 and the five conditions.",
+          "pass_2_evidence": "E1 and E2 are answered by rule item 3 (fixed question, 'Next: fix with no ruling option'); E4 by item 2 ('the reference states that tasks_total: 0 with a pre-plan stop_code means no plan was read'); E5 and E6 by item 4 ('a refused argument line never writes a record outside a directory check-dir accepted'); E3 is accepted with a stated reason in C7 and a change condition for it."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 29,
+      "denominator": 30,
+      "qual_score": 0.9666666666666667,
+      "quant_score": 0.99264706,
+      "variant_score": 0.9796568633333333,
+      "eligible": true
+    },
+    {
+      "id": "variant-4-sonnet-architect",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the question is not met in variant-4-sonnet-architect",
+          "evidence": "Two requirements are missed. (1) Read the named files: the question names src/superclaude/commands/task.md and the 'When no contract is written' section of refs/return-contract.md; neither appears anywhere in the paper (searched Steelman, E1 to E6, Weighing 4, Concessions; only refs/return-contract.md:71 is cited). (2) File and line for every factual claim: Weighing 4 names 'cleanup, research, recommend, auggie-review, adversarial, brainstorm and others' as writing the record and gives lines for only explain, test and research. The steelman, five weighings, recommendation and conditions are present.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-4-sonnet-architect",
+          "evidence": "E3: 'if it forgets --plan on a later exit, the helper accepts it and writes a permanent null-plan record for a run that had a plan.' E5 covers a source that 'is missing or is an inline prompt' at the directory check.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer: 'Two edits come with it, so NO is not left half-done: (a) one sentence in the WC-4 text and in the implement Unattended mode section naming this exception; (b) one sentence in the coordinator section (WC:337 area)'. Concession 1 adds that UI-06 'has to be narrowed'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is not met in variant-4-sonnet-architect",
+          "evidence": "No evidence found. Searched sections Recommended answer, Concessions and Conditions. No test or check is named for the NO rule; E6 says only 'Dropping YES means deleting those' (the MF-1 fixtures).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer draws the boundary of the rule: 'From that point (a plan file that can be read and hashed, including E-NO-TASKS, E-NO-AC, E-MANAGED-*, E-LEDGER-*), the record is written on every outcome as UI-06 says.' Concession 7 lists what was not read (the helper, check-dir with a nonexistent source, HOW-WE-WORK.md, docs/).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-4-sonnet-architect",
+          "evidence": "Three verified errors. (1) E1: 'SKILL:35, 36, 39, 42 give Ledger? No and Product writes? No for E-NO-SOURCE, E-SOURCE-MISSING, E-LEGACY, E-NO-RULING'. SKILL.md:42 (E-NO-RULING) reads 'No T{i+1}' and 'Unchanged except existing blocked line' (X-004; re-read). (2) Weighing 1: tasks_total 0 'also appears ... for a plan with no recorded tasks (a header-only ledger gives counts of 0, PLAN:73)'. Plan line 73 says a header-only ledger 'gives counts of 0 for tasks_complete'; tasks_total 'is the number the executor passes' (X-010; re-read). (3) Steelman: 'the only code reader of the file, contract keep' citing probes.py:837-848; that function is a shared helper and the sweep also reads the file at probes.py:851-867 (X-002; re-read).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer: 'The helper's write keeps one mode: a readable plan exists', with the refusal 'reported through worker_done --outcome failed with the STOP code in the first sentence', which uses the existing channel at WORKER-CONTRACT.md:68, and it names the two text edits the rule needs.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is not met in variant-4-sonnet-architect",
+          "evidence": "The same file is called by five names with no glossary: 'result file' (Position summary), 'record' ('a record about nothing'), 'the worker contract' (Steelman), 'the file' ('the only code reader of the file'), and 'contract' (E3, E4: 'No contract'). 'Silent' is redefined part way through Weighing 2 ('Silent in the liveness sense means no heartbeat and no worker_done').",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-4-sonnet-architect",
+          "evidence": "The paper holds one line throughout and states its limit up front: 'the text of the shared rules points the other way ... I argue NO because it is still the lower-risk answer'. Concession 5 ('a gap in YES's draft, not a proof against YES') matches the ranked fallback in Recommended answer and the first change condition.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-4-sonnet-architect",
+          "evidence": "The central argument is supported by lines that re-read as accurate: WC:343 ('A plan is frozen when its latest implement contract is blocked, or failed with any STOP code other than E-RESUME-NEEDED'), WC:354, ISSUE:79, WC:337, WC:68, PLAN:73 for write-once, ISSUE:143 for the UI-29 signature. Unsupported points are labelled UNVERIFIED (E3, E5, Concession 7).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-4-sonnet-architect",
+          "evidence": "Order of headings: Position summary (which opens 'Plain words first' and explains the setting), Steelman of the opposing position, Evidence for my position (short names defined in its first paragraph before E1 uses them), Weighing, Concessions, Recommended answer, Conditions.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-4-sonnet-architect",
+          "evidence": "Seven level-2 headings and no deeper heading; items inside a section are uniformly bold-labelled (E1 to E6, weighing 1 to 5, concessions 1 to 7). No orphaned subsection.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-4-sonnet-architect",
+          "evidence": "E1 to E6 each hold one defect of YES (freeze, invented content, write-once mis-call, existing path, parse errors, nothing forces YES); Weighing 1 to 5 hold the five required judgments, each ending in a 'Weight:' line; Concessions hold what cuts against NO.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-4-sonnet-architect",
+          "evidence": "Short names WC, ISSUE, PLAN and SKILL defined once (Evidence, first paragraph) and labels E1 to E6 cross-referenced: '(E4 below)', '(E1)', '(E2)', '(E3)', 'See Concessions', 'my E1 argument largely disappears, and only E2 and E3 remain'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-4-sonnet-architect",
+          "evidence": "Header states 'Position: NO'; then a summary, a steelman of YES, evidence, weighing, concessions, a recommendation with a ranked fallback, and change conditions, the position-paper form the question asks for.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer states the rule as fixed behaviour: a pre-plan refusal 'is printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence. No return-contract.yaml is written.' The fallback is ranked plainly: 'Plain YES, with the freeze rule untouched, is the one option I advise against.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-4-sonnet-architect",
+          "evidence": "The fallback names the exact change: 'add E-NO-SOURCE, E-SOURCE-MISSING, E-LEGACY and E-NO-RULING raised before a plan exists to the freeze exemption beside E-PLAN-NOT-REVIEWED (ISSUE:79 and WC:343), and make --force before a plan failed, not blocked'. Edit (b) gives the numbers: 'new Task, at most 2 fixes, then the person'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-4-sonnet-architect",
+          "evidence": "Each evidence item opens with its claim in bold ('E3. The write once, never overwrite design makes the extra call shape risky.') and each weighing item closes with a one-line 'Weight:' summary.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-4-sonnet-architect",
+          "evidence": "There is no terms section, and several codes are used with no definition anywhere: 'D2' (E1, Weighing 4), 'MF-1' and 'MF-4' (Steelman, E6, quoted text), 'S8 and S9' (Weighing 2), 'UI-07' and 'UI-29' (Steelman, E3). 'Ruling' is used in Position summary point 2 by implication ('blocked question') and defined only later in E2. Searched Position summary and the first paragraph of Evidence.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer gives edits (a) and (b) for NO and a named fallback ('YES with a freeze carve-out'); 'Conditions under which my answer would change' lists four decision points, the last marked as 'a value choice, not an evidence point'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks of the proposed rule with likelihood and impact is not met in variant-4-sonnet-architect",
+          "evidence": "Concessions 1 to 4 list costs of the NO rule (an exception written into WORKER-CONTRACT.md, implement as 'the odd one out', the under-specified no-contract path, a chat body that is 'the fragile thing') but none carries a likelihood or a sized impact. The 'Weight:' lines in Weighing rate the arguments against YES, not the risks of NO. Searched Concessions, Weighing and Conditions.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is not met in variant-4-sonnet-architect",
+          "evidence": "Edits (a) and (b) answer Concessions 1 and 3 only. Concession 2 (implement the odd one out among siblings) and Concession 4 ('A coordinator that has to parse a sentence for E-SOURCE-MISSING is doing the fragile thing') have no mitigation; the rule keeps the code in a free-text first sentence. The sweep's 'no contract read' row for such a worker is never raised.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer edit (b): 'a pre-plan refusal with no contract is handled like a brief fix (new Task, at most 2 fixes, then the person), and is never a freeze', modelled on WC:337 quoted in E4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-4-sonnet-architect",
+          "evidence": "Condition 3: 'Evidence that coordinators in practice cannot act on a worker_done body alone for non-guard refusals (for example a test or a real run where the coordinator stalls on no contract).' Concession 7 names the unwritten helper and the unverified check-dir behaviour as dependencies.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism is not met in variant-4-sonnet-architect",
+          "evidence": "No evidence found. Searched Recommended answer, Concessions and Conditions. The NO rule comes with two text edits and no test, fixture or sweep rule that would show a pre-plan refusal wrote no record or that the coordinator took the brief-fix route.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-4-sonnet-architect",
+          "evidence": "E5 covers a source that 'is missing or is an inline prompt'; Weighing 2 covers the missing report directory ('the one refusal where the directory is unknown must be chat-only regardless'); Weighing 1 raises the empty-plan boundary: 'A reader cannot tell no plan from empty plan except by plan_path: null'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across components is met in variant-4-sonnet-architect",
+          "evidence": "E1 ties the helper's record to the coordinator's freeze and its lifting: 'a typo in the source path writes failed + E-SOURCE-MISSING, which the freeze rule reads as a frozen plan that only a person can unfreeze. There is no plan to freeze and no ledger for the ledger must show the matching state check (WC:349).'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-4-sonnet-architect",
+          "evidence": "E3: 'the plan does not say the helper rejects a null-plan call when a ledger exists'. E5: the rule 'an ancestor of, or equal to, the source cannot be checked properly when the source is missing or is an inline prompt'. E1: the freeze exemption list omits the four pre-plan codes.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-4-sonnet-architect",
+          "evidence": "Weighing 1: 'tasks_total: 0 is a real number that also appears, with a different meaning ... A reader cannot tell no plan from empty plan except by plan_path: null.' The scenario is covered, although the line it cites (PLAN:73) is about tasks_complete, which is counted against CORR-1.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-4-sonnet-architect",
+          "evidence": "E3 combines the write-once rule with the newly optional --plan: 'no plan given becomes a legal call ... writes a permanent null-plan record for a run that had a plan'. E2 combines --force, the blocked mapping and the required blocked_question: 'The writer would have to invent a question for a Ruling that no task is waiting for.'",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the source input is not met in variant-4-sonnet-architect",
+          "evidence": "The paper has the steelman first, the five weighings, a recommended answer and change conditions, but question.md line 15 names src/superclaude/commands/task.md as a file to read and the paper never cites it (searched all sections: steelman, E1-E6, Weighing 1-5, Concessions; sibling evidence uses only workflow.md:91, test.md:104, explain.md:104, research.md:124). Concession 7 also admits unread material: 'I did not open HOW-WE-WORK.md or the docs under docs/'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-4-sonnet-architect",
+          "evidence": "E3: 'if it forgets --plan on a later exit, the helper accepts it and writes a permanent null-plan record for a run that had a plan'; E1: 'a typo in the source path writes failed + E-SOURCE-MISSING, which the freeze rule reads as a frozen plan that only a person can unfreeze'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer: 'Two edits come with it, so NO is not left half-done: (a) one sentence in the WC-4 text and in the implement ## Unattended mode section naming this exception; (b) one sentence in the coordinator section (WC:337 area)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success or completion criteria is not met in variant-4-sonnet-architect",
+          "evidence": "No evidence found - searched sections Recommended answer, Conditions under which my answer would change, Concessions, E6. The paper names two text edits but no test, fixture or acceptance check that would show the NO rule is correctly in place (for example a test that no record appears after a pre-plan refusal).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer bounds the rule: 'From that point (a plan file that can be read and hashed, including E-NO-TASKS, E-NO-AC, E-MANAGED-*, E-LEDGER-*), the record is written on every outcome as UI-06 says'; Concession 7 lists what was not examined: 'I did not read the not-yet-written helper ... I did not verify how check-dir behaves with a nonexistent --source'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is not met in variant-4-sonnet-architect",
+          "evidence": "E1 cites 'SKILL:35, 36, 39, 42 give Ledger? No and Product writes? No' for all four codes, but SKILL.md:42 (E-NO-RULING) reads 'No T{i+1}' and 'Unchanged except existing blocked line' (re-read; diff-analysis X-004). Weighing 1 says a header-only ledger 'gives counts of 0, PLAN:73' for tasks_total, but plan line 73 gives that for tasks_complete only (X-010). The steelman calls probes.py:837-848 'the only code reader of the file, contract keep', which omits the sweep reader at probes.py:851-867 (X-002).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer: the refusal 'is printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence. No return-contract.yaml is written. The helper's write keeps one mode: a readable plan exists'. This uses only the existing no-contract path of WC:68 and removes code from the plan instead of adding it.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is met in variant-4-sonnet-architect",
+          "evidence": "Line 33 defines the short names WC, ISSUE, PLAN and SKILL once and every later citation uses them in the same sense (for example 'WC:343', 'ISSUE:79', 'PLAN:73'); 'freeze' is defined in the summary ('the rule that stops all work on a plan after a bad outcome') and used the same way in E1, Concession 5 and the fallback.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-4-sonnet-architect",
+          "evidence": "The position (NO), the recommended answer ('NO, stated as a narrow rule') and the change conditions agree; where the evidence cuts against it the paper says so instead of asserting both: Concession 5 'My strongest argument (the freeze, E1) is a gap in YES's draft, not a proof against YES', matching the first change condition.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in variant-4-sonnet-architect",
+          "evidence": "On re-reading the cited lines, two citations do not support the claims they are attached to: 'SKILL:35, 36, 39, 42' for 'Ledger? No' on E-NO-RULING (line 42 says 'Unchanged except existing blocked line'), and 'PLAN:73' for a tasks_total of 0 on a header-only ledger (the line speaks of tasks_complete). E3's central mis-call claim is flagged by the paper itself as 'UNVERIFIED'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-4-sonnet-architect",
+          "evidence": "Sections run Position summary, Steelman of the opposing position, Evidence for my position, Weighing, Concessions, Recommended answer, Conditions under which my answer would change; the short names are defined at the top of the Evidence section before first use.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-4-sonnet-architect",
+          "evidence": "One H1 title and seven H2 sections; evidence items are bold labels E1 to E6 and weighings are bold numbered items 1 to 5 at one level, with no stray deeper heading.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-4-sonnet-architect",
+          "evidence": "The Weighing section refers back to evidence by label instead of restating it ('the freeze rule then treats it as a real plan (E1)', 'blocked_question for --force would be invented (E2)'), and costs of its own side are kept in Concessions ('This is a cost of NO, and I count it').",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-4-sonnet-architect",
+          "evidence": "Labelled evidence items E1 to E6 with cross-references ('E4 below', 'See Concessions', 'E6, weighing 5') and a short-name key for the four main files on line 33.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-4-sonnet-architect",
+          "evidence": "Position paper form requested by question.md: stated position on line 3, steelman before its own evidence, file and line citations, 'Recommended answer' and 'Conditions under which my answer would change' as the closing sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is not met in variant-4-sonnet-architect",
+          "evidence": "The weighing verdicts are hedged: 'Weight: low to moderate for NO', 'Weight: moderate', 'my E1 argument largely disappears', 'The null values are mostly already legal', and the consistency verdict is left conditional: 'NO wins on semantic consistency, but only if the owner values that over the written rule'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-4-sonnet-architect",
+          "evidence": "The rule names the exact stops and action: 'E-NO-SOURCE, E-SOURCE-MISSING, E-LEGACY, the --force refusal E-NO-RULING, and the parse refusals ... printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence'; the fallback names the exact change: 'make --force before a plan failed, not blocked'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose is met in variant-4-sonnet-architect",
+          "evidence": "Each section opens with its purpose, for example the steelman: 'The strongest honest case for YES, as I would make it if I were assigned that side', and each evidence item has a one-sentence title such as 'E1. The freeze rule has no way to say there was no plan'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-4-sonnet-architect",
+          "evidence": "Summary line 7 explains the coordinator ('an automated Orca session that hands out work') and the result file; 'freeze' is explained in reason 1; line 33 defines WC, ISSUE, PLAN, SKILL; E2 defines a Ruling ('a person's accept-or-reject decision on a halted task'); Weighing 2 defines silent ('no heartbeat and no worker_done').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-4-sonnet-architect",
+          "evidence": "Recommended answer gives the rule, edits (a) and (b), and a ranked fallback for the owner: 'If the owner rejects NO, the closest acceptable alternative is YES with a freeze carve-out ... Plain YES, with the freeze rule untouched, is the one option I advise against'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks of its own rule with probability and impact is not met in variant-4-sonnet-architect",
+          "evidence": "No evidence found - searched sections Concessions, Recommended answer, Conditions. Concessions 1 to 4 name costs of adopting NO (an exception in WORKER-CONTRACT.md, implement as 'the odd one out', the under-specified no-contract path, a chat body being 'the fragile thing') but none carries a likelihood or a sized impact. The 'Weight:' ratings in the Weighing section grade the risks of YES, not of the paper's own rule.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides a mitigation for each identified risk is not met in variant-4-sonnet-architect",
+          "evidence": "Edits (a) and (b) answer Concessions 1 and 3 only. Concession 2 ('A coordinator that learns every command leaves a file when it can would find implement the odd one out') and Concession 4 ('A coordinator that has to parse a sentence for E-SOURCE-MISSING is doing the fragile thing that WC-4 was written to avoid') have no mitigation anywhere in the paper.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-4-sonnet-architect",
+          "evidence": "Edit (b): 'a pre-plan refusal with no contract is handled like a brief fix (new Task, at most 2 fixes, then the person), and is never a freeze', based on WC:337 quoted in E4.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-4-sonnet-architect",
+          "evidence": "Third change condition: 'Evidence that coordinators in practice cannot act on a worker_done body alone for non-guard refusals (for example a test or a real run where the coordinator stalls on no contract)'; E3 names the executor as a dependency: 'The executor is an LLM following prose; if it forgets --plan on a later exit'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes a monitoring or validation mechanism for risk detection is not met in variant-4-sonnet-architect",
+          "evidence": "No evidence found - searched sections Recommended answer, Concessions, Conditions, E6. The paper proposes no test, sweep rule or check that would detect a pre-plan refusal that left no record, or that would confirm no record is written; E6 only notes that dropping YES means deleting the plan's MF-1 fixtures.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions is met in variant-4-sonnet-architect",
+          "evidence": "The rule sets its boundary at an empty but readable plan: 'From that point (a plan file that can be read and hashed, including E-NO-TASKS, E-NO-AC ...) the record is written'; Weighing 1 covers the empty collection: 'A reader cannot tell no plan from empty plan except by plan_path: null'; Weighing 2 covers the unknown directory: 'the one refusal where the directory is unknown must be chat-only regardless'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state interactions across component boundaries is met in variant-4-sonnet-architect",
+          "evidence": "E1 traces a helper write into coordinator state: a failed pre-plan record meets WC:343, the coordinator 'dispatches no Task for that plan', the worktree 'is not merged or removed', and under WC:354 'only the person's recorded instruction lifts it'; Weighing 2 ties this to liveness states S8 and S9.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-4-sonnet-architect",
+          "evidence": "E5: the rule 'an ancestor of, or equal to, the source cannot be checked properly when the source is missing or is an inline prompt (PLAN:39 lists --source <f> as an input to that check)'; E3: 'the plan does not say the helper rejects a null-plan call when a ledger exists'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios is met in variant-4-sonnet-architect",
+          "evidence": "Weighing 1: 'tasks_total: 0 is a real number that also appears, with a different meaning, for a plan with no recorded tasks ... A reader cannot tell no plan from empty plan except by plan_path: null'. The scenario is covered, although its PLAN:73 citation is wrong (counted under CORR-1).",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features combine is met in variant-4-sonnet-architect",
+          "evidence": "E3 combines the write-once rule with the optional flags: 'no plan given becomes a legal call ... writes a permanent null-plan record for a run that had a plan'; E1 combines the freeze with a null plan: 'There is no plan to freeze and no ledger for the ledger must show the matching state check (WC:349)'.",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately is not met in variant-4-sonnet-architect",
+          "evidence": "The citation short names (WC, ISSUE, PLAN, SKILL, line 33) are used consistently, but the paper's central object is not. The one file return-contract.yaml is called 'one result file' (line 7), 'the result file' (line 9), 'a record about nothing' (line 12), 'the file is written once' (line 13), 'the worker contract' (line 24), 'the contract' (lines 78, 91) and 'a permanent null-plan record' (line 47), with no sentence saying these are the same thing. Accuracy also fails in one place: line 37 labels the SKILL:42 row for E-NO-RULING as 'Ledger? No', while that row reads 'Unchanged except existing blocked line' (diff-analysis X-004).",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "The same file is called by five names with no glossary: 'result file' (Position summary), 'record' ('a record about nothing'), 'the worker contract' (Steelman), 'the file' ('the only code reader of the file'), and 'contract' (E3, E4: 'No contract'). 'Silent' is redefined part way through Weighing 2 ('Silent in the liveness sense means no heartbeat and no worker_done').",
+          "pass_2_evidence": "Line 33 defines the short names WC, ISSUE, PLAN and SKILL once and every later citation uses them in the same sense (for example 'WC:343', 'ISSUE:79', 'PLAN:73'); 'freeze' is defined in the summary ('the rule that stops all work on a plan after a bad outcome') and used the same way in E1, Concession 5 and the fallback."
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is not met in variant-4-sonnet-architect",
+          "evidence": "The freeze argument is well supported (WC:343, WC:354 and ISSUE:79 re-read as quoted), but two citations do not support the claims attached to them. Line 37 cites 'SKILL:35, 36, 39, 42' for 'Ledger? No and Product writes? No' on all four codes; SKILL.md:42 (E-NO-RULING) reads 'No T{i+1}' and 'Unchanged except existing blocked line', a mid-run row. Line 64 cites PLAN:73 for 'a header-only ledger gives counts of 0' as a second meaning of tasks_total 0; plan line 73 says 'gives counts of 0 for tasks_complete', so the claim 'A reader cannot tell no plan from empty plan' rests on a misread line (diff-analysis X-010). The same standard was applied to variant 1: a cited line that does not say what the claim needs leaves the claim unsupported.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "The central argument is supported by lines that re-read as accurate: WC:343 ('A plan is frozen when its latest implement contract is blocked, or failed with any STOP code other than E-RESUME-NEEDED'), WC:354, ISSUE:79, WC:337, WC:68, PLAN:73 for write-once, ISSUE:143 for the UI-29 signature. Unsupported points are labelled UNVERIFIED (E3, E5, Concession 7).",
+          "pass_2_evidence": "On re-reading the cited lines, two citations do not support the claims they are attached to: 'SKILL:35, 36, 39, 42' for 'Ledger? No' on E-NO-RULING (line 42 says 'Unchanged except existing blocked line'), and 'PLAN:73' for a tasks_total of 0 on a header-only ledger (the line speaks of tasks_complete). E3's central mis-call claim is flagged by the paper itself as 'UNVERIFIED'."
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-4-sonnet-architect",
+          "evidence": "The operative statements are exact. Recommended answer (line 99): a pre-plan refusal 'is printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence. No return-contract.yaml is written.' The fallback is ranked without hedging (line 103): 'Plain YES, with the freeze rule untouched, is the one option I advise against.' The phrases pass 2 quotes ('Weight: low to moderate for NO', 'largely disappears', 'but only if the owner values that over the written rule') are graded weights and a named value choice inside the weighing and concessions, each with a stated condition (lines 107 to 110); none is a vague instruction of the 'should consider' or 'as appropriate' kind the criterion names. The same standard was applied to variant 3.",
+          "verdict": "MET",
+          "pass_1_evidence": "Recommended answer states the rule as fixed behaviour: a pre-plan refusal 'is printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence. No return-contract.yaml is written.' The fallback is ranked plainly: 'Plain YES, with the freeze rule untouched, is the one option I advise against.'",
+          "pass_2_evidence": "The weighing verdicts are hedged: 'Weight: low to moderate for NO', 'Weight: moderate', 'my E1 argument largely disappears', 'The null values are mostly already legal', and the consistency verdict is left conditional: 'NO wins on semantic consistency, but only if the owner values that over the written rule'."
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is not met in variant-4-sonnet-architect",
+          "evidence": "Some terms are explained (coordinator on line 7, freeze on line 11, the four file short names on line 33, Ruling on line 43), but the paper has no terms section and many codes and terms are used with no definition anywhere. 'WC-4' (line 22), 'UI-06' and 'UI-08' (line 23), 'UI-07' (line 26), 'UI-29' (line 46), 'WC-5' and 'WC-6' (lines 50, 51) appear as bare codes. 'A brief' (line 11), 'the sweep' (line 25), 'ledger' (line 13) and 'guard refused' (line 50) are never explained. 'Blocked question' is used on line 12, before 'Ruling' is defined on line 43. The same standard was applied to variant 2.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "There is no terms section, and several codes are used with no definition anywhere: 'D2' (E1, Weighing 4), 'MF-1' and 'MF-4' (Steelman, E6, quoted text), 'S8 and S9' (Weighing 2), 'UI-07' and 'UI-29' (Steelman, E3). 'Ruling' is used in Position summary point 2 by implication ('blocked question') and defined only later in E2. Searched Position summary and the first paragraph of Evidence.",
+          "pass_2_evidence": "Summary line 7 explains the coordinator ('an automated Orca session that hands out work') and the result file; 'freeze' is explained in reason 1; line 33 defines WC, ISSUE, PLAN, SKILL; E2 defines a Ruling ('a person's accept-or-reject decision on a halted task'); Weighing 2 defines silent ('no heartbeat and no worker_done')."
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 21,
+      "denominator": 30,
+      "qual_score": 0.7,
+      "quant_score": 0.97194901,
+      "variant_score": 0.835974505,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "variant-3-opus-qa"
+}
