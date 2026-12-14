@@ -40,7 +40,23 @@ def _printed(view, policy) -> str:
     return strip_sgr(buffer.getvalue())
 
 
+RECORDED_VERSION = "6.1.0"  # the producer version the goldens were recorded with
+
+
 def surface() -> dict:
+    """The surface with the producer version pinned to the recorded one, so a release
+    bump (the version string is part of ``snapshot_json``) does not break the goldens."""
+    from superclaude.cli.observe import view as view_module
+
+    live = view_module.__version__
+    view_module.__version__ = RECORDED_VERSION
+    try:
+        return _surface()
+    finally:
+        view_module.__version__ = live
+
+
+def _surface() -> dict:
     out: dict = {}
     for variant in VARIANTS:
         clock = FakeClock()

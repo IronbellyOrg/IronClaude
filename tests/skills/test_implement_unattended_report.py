@@ -834,6 +834,16 @@ WC4_NAMES = [
 CMD = "/sc:implement --unattended --report-dir .dev/stories/1/impl-1 plan.md"
 
 
+GOOD_REVIEW = {
+    "report": "review-1.md",
+    "review": 1,
+    "verdict": "PASS",
+    "spec12": "0123456789ab",
+    "check_exit": 0,
+    "waived": False,
+}  # what `gate` prints for a passing report
+
+
 def l_start(t):
     return f"T{t}: start sha={SHA40}"
 
@@ -893,8 +903,23 @@ class WEnv:
         return self.text_file(name, json.dumps(data))
 
     def argv(self, stop="none", ledger=True, plan=True, total=2, mode=True,
-             final="n/a", archive="n/a", extra=(), command=CMD):  # fmt: skip
+             final="n/a", archive="n/a", extra=(), command=CMD, proof=True):  # fmt: skip
+        """The ``write`` arguments. A finished run (``--stop none``) must carry the
+        plan-review proof, so ``gate``'s answer is passed unless ``extra`` has one, the
+        command waives, or ``proof`` is False."""
         a = ["write", "--report-dir", str(self.rd), "--root", str(self.repo)]
+        if (
+            proof
+            and stop == "none"
+            and "--plan-review-json" not in extra
+            and "--plan-only" not in extra
+            and not ur.command_waives(command)
+        ):
+            extra = [
+                *extra,
+                "--plan-review-json",
+                str(self.json_file("proof.json", GOOD_REVIEW)),
+            ]
         a += ["--command", command, "--stop", stop]
         if ledger:
             a += ["--ledger", str(self.led)]
@@ -1003,6 +1028,75 @@ def test_a_complete_line_with_no_start_line_is_not_a_finished_task(
     # the helper refuses to write a `succeeded` contract: no task is complete
     assert code == 2
     assert "--stop none needs every task complete" in err
+
+
+def test_a_finished_run_without_plan_review_proof_is_refused(capsys, wenv):
+    wenv.ledger(l_start(1), l_done(1))
+    code, _, err = wenv.run(capsys, "none", total=1, proof=False)
+    assert code == 2
+    assert "a finished run needs --plan-review-json" in err
+    assert not wenv.contract_file.exists()  # no contract, so nothing to admit
+    code, _, err = wenv.run(capsys, "none", total=1)  # the same run with gate's answer
+    assert code == 0, err
+    assert wenv.contract()["implement"]["plan_review"]["verdict"] == "PASS"
+
+
+@pytest.mark.parametrize(
+    "review",
+    [
+        {},  # an empty object is not gate's answer
+        {"waived": False},
+        {**GOOD_REVIEW, "verdict": "FAIL"},
+        {**GOOD_REVIEW, "verdict": None},
+        {**GOOD_REVIEW, "check_exit": 1},
+        {**GOOD_REVIEW, "check_exit": None},
+        {**GOOD_REVIEW, "review": None},
+        {**GOOD_REVIEW, "spec12": None},
+    ],
+    ids=[
+        "empty",
+        "waived-false",
+        "fail",
+        "no-verdict",
+        "exit-1",
+        "no-exit",
+        "no-n",
+        "no-hash",
+    ],
+)
+def test_a_finished_run_needs_a_passing_gate_result_not_just_any_object(
+    capsys, wenv, review
+):
+    wenv.ledger(l_start(1), l_done(1))
+    extra = ["--plan-review-json", str(wenv.json_file("weak.json", review))]
+    code, _, err = wenv.run(capsys, "none", total=1, extra=extra)
+    assert code == 2 and "a finished run needs --plan-review-json" in err
+    assert not wenv.contract_file.exists()
+
+
+def test_a_halted_ledger_with_stop_none_still_writes_blocked_without_proof(
+    capsys, wenv
+):
+    wenv.ledger(l_start(1), l_done(1, verdict="missing", status="blocked"), l_halt(1))
+    extra = [
+        "--question-file",
+        str(wenv.text_file("q2.txt", "Fix T1. Next: fix | resume")),
+    ]
+    code, _, err = wenv.run(capsys, "none", total=1, proof=False, extra=extra)
+    assert code == 0, err
+    c = wenv.contract()
+    assert c["worker_status"] == "blocked" and c["reason"] == "E-HALT-QA"
+
+
+def test_a_stop_that_is_not_a_finish_needs_no_plan_review_proof(capsys, wenv):
+    wenv.ledger(l_start(1), l_done(1, verdict="missing", status="blocked"), l_halt(1))
+    extra = [
+        "--question-file",
+        str(wenv.text_file("q.txt", "Fix T1. Next: fix | resume")),
+    ]
+    code, _, err = wenv.run(capsys, "E-HALT-QA", total=1, proof=False, extra=extra)
+    assert code == 0, err
+    assert wenv.contract()["worker_status"] == "blocked"
 
 
 def test_write_names_the_first_open_task_for_operator_review_not_run(capsys, wenv):
@@ -1139,7 +1233,8 @@ def test_write_a_succeeded_contract_has_the_exact_keys(capsys, wenv, monkeypatch
     assert list(impl) == UI07_KEYS  # exactly the UI-07 keys, in order
     assert impl["staging"] == "deferred" and impl["stop_code"] is None
     assert (impl["tasks_total"], impl["tasks_complete"]) == (2, 2)
-    assert impl["plan_path"] == str(wenv.plan) and impl["plan_review"] is None
+    assert impl["plan_path"] == str(wenv.plan)
+    assert impl["plan_review"] == GOOD_REVIEW  # a finished run carries gate's answer
     assert impl["plan_sha256"] == hashlib.sha256(wenv.plan.read_bytes()).hexdigest()
     assert (impl["final_review"], impl["archive"]) == ("pass", "n/a")
     assert impl["followups"] == {
@@ -2396,7 +2491,7 @@ def pf_run(env, capsys, name, stop="none", *, review=None, question=True, plan_o
            command=_PF_CMD, extra=(), **kw):  # fmt: skip
     """Run ``write`` (plan-only by default) into ``.dev/stories/1/<name>``; return the
     exit code, the error text and the contract (None when nothing was written)."""
-    argv = env.argv(stop, command=command, extra=list(extra), **kw)
+    argv = env.argv(stop, command=command, extra=list(extra), proof=False, **kw)
     rd = env.repo / ".dev/stories/1" / name
     argv[argv.index("--report-dir") + 1] = str(rd)
     if plan_only:

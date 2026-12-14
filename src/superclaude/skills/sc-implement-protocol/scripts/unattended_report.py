@@ -881,6 +881,27 @@ def collect_artifacts(root, report_dir, ledger, mode, facts, exclude) -> list:
     return out
 
 
+def check_review_proof(review) -> None:
+    """A run that finished every task must carry the answer of `gate` (a passing review)
+    or the waiver: `gate` is the only step that checks the review, so a null, an empty
+    object or a failing result is no proof. Raises Refuse."""
+    ok = review is not None and (
+        review.get("waived") is True
+        or (
+            review.get("verdict") == "PASS"
+            and review.get("check_exit") == 0
+            and review.get("review") is not None
+            and bool(review.get("spec12"))
+        )
+    )
+    if not ok:
+        raise Refuse(
+            "a finished run needs --plan-review-json with a passing gate result "
+            "(verdict PASS, check_exit 0, review and spec12) or --waive-plan-review "
+            "in --command: it has no plan-review proof"
+        )
+
+
 def build_contract(a) -> dict:
     """The whole contract as a dict, or Refuse. Reads files; writes nothing."""
     stop, reason = a.stop, a.reason
@@ -978,6 +999,7 @@ def build_contract(a) -> dict:
             status = "succeeded"  # nothing runs: the checks all passed
         elif total > 0 and done == total:
             check_finished(a, total, facts)
+            check_review_proof(review)
             status = "succeeded"
         elif facts["halted"] is not None:
             status, stop = (
