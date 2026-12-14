@@ -12,8 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from . import gh as ghmod
-from . import keys as keymod
 from . import (
+    journal,
     live,
     planrecord,
     render,
@@ -24,6 +24,7 @@ from . import (
     state,
     tables,
 )
+from . import keys as keymod
 
 TEMPLATES = state.SKILL_BASE / "templates" / "build"
 BLOCK_KEYS = (
@@ -49,6 +50,12 @@ JOURNAL_COUNT = {
     "drift": "mismatches",
     "failed": "mismatches",
 }
+PROJECT_KINDS = (
+    "board-add",
+    "iteration",
+    "pipeline",
+    "status",
+)  # the writes that need access to the Project
 CLICKUP_LINE = "ClickUp: not called (not built in this version)"
 NEXT_UNBUILT = "install a later increment of the skill, then resume this run"
 
@@ -114,23 +121,11 @@ def board_counts(run: state.Run) -> dict:
     """The five counts of the apply journal, from the last state of each action: written, unchanged, closed, restricted and mismatches.
     A row `left-alone` or `intent` counts nowhere."""
     counts = dict.fromkeys(BOARD_KEYS, 0)
-    p = run.p("apply-journal.tsv")
-    if p.is_file():
-        lines = p.read_text(encoding="utf-8").splitlines()
-        head = lines[0].split("\t") if lines else []
-        if "state" in head:
-            i = head.index("state")
-            a = head.index("action id") if "action id" in head else None
-            last: dict = {}
-            for n, ln in enumerate(lines[1:]):
-                cells = ln.split("\t")
-                if len(cells) > i:
-                    last[cells[a] if a is not None and len(cells) > a else n] = cells[
-                        i
-                    ]  # the last row of an action is its state
-            for st in last.values():
-                if st in JOURNAL_COUNT:
-                    counts[JOURNAL_COUNT[st]] += 1
+    for st in journal.last_states(
+        run
+    ).values():  # the last row of an action is its state
+        if st in JOURNAL_COUNT:
+            counts[JOURNAL_COUNT[st]] += 1
     return counts
 
 
@@ -139,6 +134,89 @@ def stop_of(run: state.Run, forced: str | None = None) -> str | None:
         return forced
     stopped = state.load_state(run).get("stopped")
     return stopped["code"] if stopped else None
+
+
+def skipped_by_the_watcher(run: state.Run) -> list:
+    """The stories of the section "Would be skipped by the watcher" of `ready-check.md`, as (story key, the rest of its line). The section
+    "Start left to a person" is never read: those stories are not failures (design section 11.1)."""
+    p = run.p("ready-check.md")
+    if not p.is_file():
+        return []
+    out, inside = [], False
+    for ln in p.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("## "):
+            inside = ln[3:] == "Would be skipped by the watcher"
+        elif inside and ln.startswith("- "):
+            key, _, rest = ln[2:].partition(": ")
+            out.append((key, rest))
+    return out
+
+
+def write_items(run: state.Run) -> list:
+    """What the writes leave for a person, each with its one next step: a failed action (the story and why), a drifted one (the piece and the
+    value now), a restricted one (who can make the write), each story the watcher would skip, and the board counts when any is not clean."""
+    out: list = []
+    rows = journal.last_rows(run)
+    again = "run `apply --approved` again with the same approval id"
+    for aid, r in rows.items():
+        st, key, kind = r["state"], r.get("story key", "?"), r.get("kind", "row")
+        detail = render.untrusted_title(r.get("detail", ""), 200)
+        if st == "failed":
+            action = f"fix what the reason names, then {again}"
+            out.append(
+                (
+                    f"{key} {kind}: failed ({detail or 'no reason recorded'}): {action}.",
+                    action,
+                )
+            )
+        elif st == "intent":
+            action = f"{again}: it reads the value first and settles the row"
+            out.append(
+                (
+                    f"{key} {kind}: interrupted, its call was never settled: {action}.",
+                    action,
+                )
+            )
+        elif st == "drift":
+            now = render.untrusted_title(
+                r.get("observed after") or r.get("observed before") or "not set", 100
+            )
+            action = f"look at {key} on the board, decide it by hand, then {again}"
+            out.append(
+                (
+                    f"{key} {kind}: drift, the value is now {now} and not the planned one: {action}.",
+                    action,
+                )
+            )
+        elif st == "restricted":
+            who = (
+                "an owner of the organization, or a member the Project grants write access"
+                if kind in PROJECT_KINDS
+                else "a collaborator with write access to the repository"
+            )
+            action = (
+                f"ask {who} to make the write by hand (restricted-writes.md names who)"
+            )
+            out.append(
+                (
+                    f"{key} {kind}: the writer's account may not make this write: {action}.",
+                    action,
+                )
+            )
+    for key, rest in skipped_by_the_watcher(run):
+        action = "make the change the skip word names, then run `ready-check` again"
+        out.append(
+            (
+                f"{key}: the watcher would skip it ({render.untrusted_title(rest, 200)}): {action}.",
+                action,
+            )
+        )
+    counts = board_counts(run)
+    if any(counts[k] for k in ("closed", "restricted", "mismatches")):
+        action = "read apply-log.md and restricted-writes.md for each row"
+        said = ", ".join(f"{k} {counts[k]}" for k in BOARD_KEYS)
+        out.append((f"board counts: {said}: {action}.", action))
+    return out
 
 
 def escalations(run: state.Run, held: dict) -> list:
@@ -168,6 +246,7 @@ def escalations(run: state.Run, held: dict) -> list:
                 action,
             )
         )
+    out += write_items(run)
     for n in unbuilt_waves(run):
         out.append(
             (
@@ -381,17 +460,27 @@ def new_status_path(run: state.Run, now) -> tuple[Path, str]:
 
 
 # ---------------------------------------------------------------- closing the run
-def close(run: state.Run, session: str) -> None:
-    """`status --final`: the ClickUp line (once), then the record's first line last, then the lock. The caller writes `result.md` before and after."""
+def check_lock(run: state.Run, session: str) -> None:
+    """Another session's lock refuses `status --final` (E-ITER-RUN-LOCKED, exit 4), before any file of the close is written."""
     holder = state.lock_holder(run)
-    if holder is None:
-        return
-    if holder["session"] != session and not state.load_state(run).get("stopped"):
+    if (
+        holder is not None
+        and holder["session"] != session
+        and not state.load_state(run).get("stopped")
+    ):
         raise state.StateError(
             "E-ITER-RUN-LOCKED",
             "another session holds this run; resume with --take-over",
             4,
         )
+
+
+def close(run: state.Run, session: str) -> None:
+    """`status --final`: the ClickUp line (once), then the record's first line last, then the lock. The caller writes `result.md` before and after."""
+    holder = state.lock_holder(run)
+    if holder is None:
+        return
+    check_lock(run, session)
     if not any(ln.startswith("ClickUp:") for ln in state.record_text(run).split("\n")):
         state.append_record(run, CLICKUP_LINE)
     text = state.record_text(run)

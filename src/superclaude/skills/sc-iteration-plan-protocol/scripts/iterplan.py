@@ -39,6 +39,7 @@ from lib import (  # noqa: E402
     mapcheck,
     planrecord,
     qa,
+    readycheck,  # noqa: E402
     render,
     review,
     rulings,
@@ -109,7 +110,6 @@ ALL_VERBS = [
 NOT_BUILT_WAVE = {
     "build handoffs": 8,
     "check handoffs": 8,
-    "ready-check": 11,
     "publish-prep": 12,
     "prepare place": None,
     "prs": None,
@@ -2410,6 +2410,40 @@ def _apply(ctx: Ctx) -> Result:
     )
 
 
+def _ready_check(ctx: Ctx) -> Result:
+    """Wave 11, read only: would the watcher start each story this run approved? Writes `ready-check.md`; exit 1 only when a story this run approved is skipped."""
+    cfg, facts = ctx.config(), _facts(ctx)
+    got = readycheck.check(
+        ctx.run, cfg, facts, readycheck.ReadOnly(ghmod.Gh(cfg)), ctx.now
+    )
+    kv = {
+        "checked": got["checked"],
+        "skipped": len(got["skipped"]),
+        "left_to_a_person": len(got["left"]),
+    }
+    extra = {
+        "ready_skipped": [f"{k}: {w}" for k, w in got["skipped"]],
+        "left_to_a_person": [k for k, _ in got["left"]],
+    }
+    if got["skipped"]:
+        first = got["skipped"][0]
+        message = f"{first[0]} would be skipped by the watcher ({first[1]})"
+        return Result(
+            "failed",
+            1,
+            {"code": "E-ITER-WATCH-NOT-READY", "message": message, **kv},
+            errors=[f"E-ITER-WATCH-NOT-READY: {message}"],
+            inputs=["apply-plan.tsv"],
+            outputs=[readycheck.FILE],
+            extra=extra,
+        )
+    return Result(
+        "ok", 0, kv, inputs=["apply-plan.tsv"], outputs=[readycheck.FILE], extra=extra
+    )
+
+
+register("ready-check", _ready_check, 11, writes=(readycheck.FILE,))
+
 register(
     "apply",
     _apply,
@@ -2487,6 +2521,7 @@ def _status(ctx: Ctx) -> Result:
         )
     run = state.open_run(a.run)
     if a.final:
+        closeout.check_lock(run, ctx.session)  # a refused --final leaves no result.md
         first = closeout.values_for(run, a.stop or None)
         run.p("result.md").write_text(
             closeout.render_block(first), encoding="utf-8"

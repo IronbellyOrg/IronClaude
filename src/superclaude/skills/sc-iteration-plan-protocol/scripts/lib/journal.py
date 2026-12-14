@@ -43,12 +43,29 @@ def append(run: state.Run, row: dict, now: datetime | None = None) -> dict:
     return out
 
 
+def last_rows(run: state.Run) -> dict[str, dict]:
+    """The last row of each action id (the columns the file holds, as text), in the order the actions first appear.
+
+    The reader needs only the `action id` and `state` columns, so a journal with fewer columns than the schema is read too."""
+    p = run.p(NAME)
+    if not p.is_file():
+        return {}
+    lines = p.read_text(encoding="utf-8").splitlines()
+    head = lines[0].split("\t") if lines else []
+    if "action id" not in head or "state" not in head:
+        return {}
+    last: dict[str, dict] = {}
+    for ln in lines[1:]:
+        cells = ln.split("\t")
+        if len(cells) >= len(head):
+            row = dict(zip(head, cells))
+            last[row["action id"]] = row
+    return last
+
+
 def last_states(run: state.Run) -> dict[str, str]:
     """The last state of each action id, in the order the actions first appear."""
-    last: dict[str, str] = {}
-    for r in rows(run):
-        last[r["action id"]] = r["state"]
-    return last
+    return {a: r["state"] for a, r in last_rows(run).items()}
 
 
 def open_intents(run: state.Run) -> list[str]:

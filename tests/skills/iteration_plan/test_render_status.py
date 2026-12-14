@@ -160,8 +160,5 @@ def test_status_says_where_the_run_resumes_and_what_waits_on_a_person(
     report = report_files(live_box)[0].read_text(encoding="utf-8")
     wave, reason = state.next_wave(live_box)
     assert f"Resume at wave {wave} ({reason})." in report
-    assert (
-        "wave 8 is not built" in report
-        and "wave 11 is not built" in report
-        and "wave 12 is not built" in report
-    )
+    assert "wave 8 is not built" in report and "wave 12 is not built" in report
+    assert "wave 11 is not built" not in report

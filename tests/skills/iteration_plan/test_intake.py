@@ -286,9 +286,13 @@ def test_a_clean_intake_leaves_a_lock_facts_a_config_copy_and_a_stub_record(
         and "RF_PLACEHOLDER" not in record
         and "Models: session=" in record
     )
-    for w in (8, 11, 12):
+    for w in (8, 12):
         assert f"wave {w} not built in this version" in record.splitlines()
         assert state.ENDS[w](run), w
+    assert (
+        "wave 11 not built in this version" not in record.splitlines()
+    )  # wave 11 is built: it ends by its own checks
+    assert not state.ENDS[11](run)
     assert state.ENDS[0](run) and state.latest(run, "intake", 0)["status"] == "ok"
     facts = json.loads(run.p("facts.json").read_text())
     web = facts["repositories"]["WEB"]

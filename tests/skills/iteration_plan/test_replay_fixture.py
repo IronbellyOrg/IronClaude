@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import iterplan  # noqa: E402
@@ -82,6 +83,10 @@ class Replay:
 
     def __init__(self, tmp_path, monkeypatch, capsys):
         self.tmp, self.capsys, self.monkeypatch = tmp_path, capsys, monkeypatch
+        # the invented board starts Iteration 4 on 14 December 2026: the day the driver reads as `today` is fixed, so the run does not age with the calendar
+        monkeypatch.setattr(
+            state, "utc_now", lambda: datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc)
+        )
         self.world = ReplayWorld()
         monkeypatch.setattr(gh, "default_transport", lambda: self.world)
         real = gh.Gh
@@ -297,7 +302,7 @@ def test_the_replay_reaches_the_approval_brief_offline(tmp_path, monkeypatch, ca
     # the record, the guard logs and the folders
     record = run.p("record.md").read_text(encoding="utf-8").splitlines()
     assert record[0] == "Status: complete" and all(
-        f"wave {w} not built in this version" in record for w in (8, 11, 12)
+        f"wave {w} not built in this version" in record for w in (8, 12)
     )
     logs = sorted(run.p("guard").glob("*.log"))
     assert len(logs) >= 14 and all(

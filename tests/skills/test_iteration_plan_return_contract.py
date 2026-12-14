@@ -114,11 +114,10 @@ def test_each_fixture_is_a_block_of_nine_keys_in_order(name, outcome):
     assert check_block(fixture(name))["outcome"] == outcome
 
 
-def test_the_partial_fixture_names_the_three_unbuilt_waves_and_the_early_stop_has_no_run():
+def test_the_partial_fixture_names_the_two_unbuilt_waves_and_the_early_stop_has_no_run():
     body = check_block(fixture("partial"))
     assert [e.split(":")[0] for e in body["escalations"]] == [
         "wave 8 is not built",
-        "wave 11 is not built",
         "wave 12 is not built",
     ]
     stop = check_block(fixture("early_stop"))
@@ -228,7 +227,7 @@ def made_run(world, engine, tmp_path, capsys, edit=None):  # noqa: F811
     return state.open_run(runs(tmp_path)[0])
 
 
-def test_status_of_an_i1_run_is_partial_with_the_three_unbuilt_waves_and_the_block_is_last_and_once(
+def test_status_of_a_fresh_run_is_partial_with_the_two_unbuilt_waves_and_the_block_is_last_and_once(
     world, engine, tmp_path, capsys
 ):  # noqa: F811
     run = made_run(world, engine, tmp_path, capsys)
@@ -256,9 +255,8 @@ def test_status_of_an_i1_run_is_partial_with_the_three_unbuilt_waves_and_the_blo
     ]
     assert [e.split(":")[0] for e in unbuilt] == [
         "wave 8 is not built",
-        "wave 11 is not built",
         "wave 12 is not built",
-    ]
+    ]  # wave 11 is built now
     assert (
         body["escalations"][0].startswith("wave 1 has not ended")
         and body["board"] == dict.fromkeys(BOARD, 0)

@@ -19,7 +19,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 from lib import review, state, tables  # noqa: E402
 
 NOW = datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc)
-UNBUILT = [8, 11, 12]
+UNBUILT = [8, 12]
 
 
 def make_run(tmp_path, title="Iteration 4", session="s1"):
@@ -400,11 +400,14 @@ def test_unbuilt_waves_end_only_with_their_record_line(tmp_path):
         assert not state.ENDS[w](run)
     for w in UNBUILT:
         state.append_record(run, f"wave {w} not built in this version")
-    assert state.ends_8(run) and state.ends_11(run) and state.ends_12(run)
-    assert state.has_unbuilt_line(run, 11) and not state.has_unbuilt_line(run, 9)
+    assert state.ends_8(run) and state.ends_12(run)
+    assert state.has_unbuilt_line(run, 12) and not state.has_unbuilt_line(run, 9)
+    assert 11 not in UNBUILT and not state.ends_11(
+        run
+    )  # wave 11 is built: a record line does not end it
     run2 = make_run(tmp_path, "Other")
-    state.append_record(run2, "wave 11 not built in this version (extra words)")
-    assert not state.ends_11(run2)  # the line must be exact
+    state.append_record(run2, "wave 12 not built in this version (extra words)")
+    assert not state.ends_12(run2)  # the line must be exact
 
 
 def test_wave_10_needs_an_approval_row_for_the_current_plan_hash_and_wave_13_a_complete_record(

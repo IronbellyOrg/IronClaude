@@ -126,8 +126,13 @@ def test_lib_journal_is_the_only_writer_of_the_journal_file():
         for p in (SKILL / "scripts").rglob("*.py")
         if "apply-journal" in p.read_text(encoding="utf-8")
     }
-    # closeout only reads it, and the driver only names it in the `writes=` of the `apply` registration
-    assert named == {"lib/journal.py", "lib/closeout.py", "iterplan.py"}
+    # closeout and state only read it, and the driver only names it in the `writes=` of the `apply` registration and in a receipt output
+    assert named == {"lib/journal.py", "lib/closeout.py", "iterplan.py", "lib/state.py"}
+    for rel in ("lib/closeout.py", "lib/state.py"):
+        src = (SKILL / "scripts" / rel).read_text(encoding="utf-8")
+        for ln in src.splitlines():
+            if "apply-journal" in ln:
+                assert not re.search(r"write|open\(|append|unlink|touch", ln), (rel, ln)
     text = (SKILL / "scripts" / "lib" / "closeout.py").read_text(encoding="utf-8")
     assert "write_text" not in text.split("def board_counts")[1].split("\ndef ")[0]
     driver = (SKILL / "scripts" / "iterplan.py").read_text(encoding="utf-8")
@@ -251,6 +256,89 @@ class Hub:
 
     def __init__(self, world):
         self.world, self.mode, self.labels = world, {}, {TRIGGER}
+        self.timeline: dict = {}  # (repo, number) -> the issue-field events of the issue
+        self.edits: dict = {}  # (repo, number) -> {"createdAt", "lastEditedAt", "comments"} of the issue
+
+    APPROVED_AT = "2026-12-12T06:00:00Z"
+
+    def graphql(self, text):
+        """The three reads `ready-check` makes with GraphQL: the Approved field events, the edit times and the Project items of one issue."""
+        wanted = (
+            "ISSUE_FIELD_ADDED_EVENT" in text
+            or ("lastEditedAt" in text and "comments(first" in text)
+            or "projectItems(first" in text
+        )
+        if not wanted:
+            return None
+        repo = (
+            re.search(r"owner=(\S+)", text).group(1)
+            + "/"
+            + re.search(r"name=(\S+)", text).group(1)
+        )
+        number = int(re.search(r"number=(\d+)", text).group(1))
+        slot = (repo, number)
+        if "ISSUE_FIELD_ADDED_EVENT" in text:
+            block = {
+                "timelineItems": {
+                    "nodes": self.timeline.get(slot, []),
+                    "pageInfo": {"hasNextPage": False},
+                }
+            }
+        elif "lastEditedAt" in text and "comments(first" in text:
+            edits = self.edits.get(
+                slot,
+                {
+                    "createdAt": "2026-11-01T00:00:00Z",
+                    "lastEditedAt": None,
+                    "comments": [],
+                },
+            )
+            block = {
+                "createdAt": edits["createdAt"],
+                "lastEditedAt": edits["lastEditedAt"],
+                "comments": {
+                    "nodes": edits["comments"],
+                    "pageInfo": {"hasNextPage": False},
+                },
+            }
+        elif "projectItems(first" in text:
+            node = next(
+                (
+                    i
+                    for i in self.world.board
+                    if i["content"]["number"] == number
+                    and i["content"]["repository"]["nameWithOwner"] == repo
+                ),
+                None,
+            )
+            values = {
+                (n.get("field") or {}).get("name"): n.get("name")
+                for n in (node["fieldValues"]["nodes"] if node else [])
+            }
+            nodes = (
+                [
+                    {
+                        "isArchived": False,
+                        "project": {"id": "PVT_sample"},
+                        "status": {"name": values["Status"]}
+                        if "Status" in values
+                        else None,
+                        "pipeline": {"name": values["Pipeline"]}
+                        if "Pipeline" in values
+                        else None,
+                    }
+                ]
+                if node
+                else []
+            )
+            block = {
+                "projectItems": {"nodes": nodes, "pageInfo": {"hasNextPage": False}}
+            }
+        else:
+            return None
+        return ghmod.Result(
+            0, json.dumps({"data": {"repository": {"issue": block}}}), ""
+        )
 
     @staticmethod
     def slot(path):
@@ -286,6 +374,15 @@ class Hub:
                     }
                 )
             elif what == "issue-field-values":
+                self.timeline.setdefault((repo, number), []).append(
+                    {
+                        "__typename": "IssueFieldAddedEvent",
+                        "createdAt": self.APPROVED_AT,
+                        "actor": {"__typename": "User", "login": "kim-sample"},
+                        "issueField": {"name": "Approved"},
+                        "value": body["issue_field_values"][0]["value"],
+                    }
+                )
                 issue["issue_field_values"] = [
                     {
                         "issue_field_name": "Approved",
@@ -315,6 +412,10 @@ class Hub:
             return ghmod.Result(
                 0, f"HTTP/2.0 200 OK\r\nDate: {self.CLOCK}\r\n\r\n{body}", ""
             )
+        if args[:2] == ["api", "graphql"]:
+            answer = self.graphql(" ".join(args))
+            if answer is not None:
+                return answer
         if args[:1] == ["api"] and "-X" in args:
             self.world.calls.append(list(args))
             return self.rest(args)
@@ -1603,10 +1704,16 @@ def test_only_apply_writes_restricted_writes_md():
         for p in (SKILL / "scripts").rglob("*.py")
         if "restricted-writes" in p.read_text(encoding="utf-8")
     }
-    assert named == {
-        "iterplan.py",
-        "lib/apply.py",
-    }  # the driver only names it in the `writes=` of `apply`
+    assert named == {"iterplan.py", "lib/apply.py", "lib/closeout.py"}
+    for ln in (
+        (SKILL / "scripts" / "lib" / "closeout.py")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ):
+        if (
+            "restricted-writes" in ln
+        ):  # the status report names the file in an escalation, as text
+            assert not re.search(r"write_text|open\(|append|unlink|touch", ln), ln
     driver = (SKILL / "scripts" / "iterplan.py").read_text(encoding="utf-8")
     assert driver.count("restricted-writes") == 1
     assert (

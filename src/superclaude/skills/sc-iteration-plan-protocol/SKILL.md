@@ -23,7 +23,7 @@ The command (`~/.claude/commands/sc/iteration-plan.md`; the project `.claude/com
 - Scripts decide; workers only judge. `Task` starts the `iterplan-worker` agent and nothing else. Each worker fills the stub file the driver wrote with `Edit`; the next stage reads only that file, never the worker's reply.
 - Every run file the session writes starts as a stub (first line `Status: incomplete`); only a checker verb flips it to `Status: complete`.
 - A ruling is appended with `ruling add` (never edited), and each rule that needs the approver carries the approver's own words. Approval is `ruling approve` with the exact approval line.
-- This version reads GitHub and writes only the run folder. Wave 11 (the board write) is not built, so an approval records the go and changes nothing on the board.
+- This version writes the run folder and, only in wave 11 (`apply --approved`), the approved board and issue rows; a value already set is never overwritten, except the Iteration a `move` ruling names and a login an `assignee-remove` ruling names, and `Approved` is written only by the guarded function and only from the approver's account.
 - The skill makes no Orca call, names no person, repository, organization or branch, and fixes no other skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
 - Resume with `--resume <run-id>`: every wave records input and output hashes, and the run continues at the first unfinished or stale wave.
 
@@ -44,7 +44,7 @@ Run the waves in order. Read each ref only when the session reaches that wave.
 | 8 | Handoffs | `refs/handoffs.md` | not built in this version | G9 |
 | 9 | Independent review | `refs/review.md` | the plan ledger holds PASS with no deferred row, or the cap wait is answered | G10 |
 | 10 | Live check and approval | `refs/approve.md` | an approval line carries the current plan hash | G11, G12 |
-| 11 | Apply to the board | `refs/apply.md` | not built in this version | G13 |
+| 11 | Apply to the board | `refs/apply.md` | every row journaled and read back, the counts add up, `ready-check` lists no story the watcher would skip | G13 |
 | 12 | Publish brief and messages | `refs/publish.md` | not built in this version | G14 |
 | 13 | Close and return | `refs/return-contract.md` | record says `Status: complete` and the result block is printed | none |
 | R | Refresh | `refs/refresh.md` | not built in this version | none |
