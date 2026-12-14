@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1330/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1330
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 67 items / 52 deselected / 15 selected
+
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_executable-real] PASSED [  6%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_executable-passthrough] PASSED [ 13%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_path_entry-real] PASSED [ 20%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_path_entry-passthrough] PASSED [ 26%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[empty_path_element-real] PASSED [ 33%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[empty_path_element-passthrough] PASSED [ 40%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_orca_command-real] PASSED [ 46%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_orca_command-passthrough] PASSED [ 53%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[module_built_path-real] PASSED [ 60%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[module_built_path-passthrough] PASSED [ 66%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[bash_env-real] PASSED [ 73%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[bash_env-passthrough] PASSED [ 80%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[node_options-real] PASSED [ 86%]
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[node_options-passthrough] PASSED [ 93%]
+tests/engine/test_worker.py::test_the_probe_runs_when_a_module_chooses_the_checkout_as_cwd PASSED [100%]
+
+====================== 15 passed, 52 deselected in 6.96s =======================
+
+## Revert check (run by hand once): only cwd=cwd of the Popen call in run_tick changed back to cwd=resolved
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-781/test_a_relative_executable_or_0/marker.log').exists
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-781/test_a_relative_executable_or_1/marker.log').exists
+E   AssertionError: assert '/tmp/pytest-...or_2/checkout' == '/'
+E     
+Revert result: with cwd=resolved the relative_executable case failed in both cleaning modes (marker file written by the checkout probe; test ids 0 and 1 above). cwd=cwd is restored: see the check below.

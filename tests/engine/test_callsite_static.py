@@ -1,0 +1,104 @@
+"""The static layer of the call-site checks (issue 1210, Task 16 of the Stage 1 plan).
+
+It reads the source, not the running code: every argv-shaped list literal in ``asks/*.py`` and
+``sweep/ledger.py`` (a list that starts with an Orca verb or ``git``) must fit the policy of the
+file that holds it. It is the only check that sees the ``git`` call, which goes through
+``subprocess.run`` and not through a runner, and it sees an argv that is built in a helper and
+handed on. The self-test shows it failing on a literal outside the policy.
+"""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+from .callsites import CLI, _consts, shape_ok, tokens
+from .test_callsite_inventory import (
+    CONTROL,
+    GIT,
+    READ,
+    RUN_LEDGER,
+    SEND,
+)
+
+VERBS = {"orchestration", "worktree", "terminal", "automations", "git"}
+ASK_POLICIES = {"read": READ, "control": CONTROL, "send": SEND}
+ASKS = sorted((CLI / "asks").glob("*.py"))
+LEDGER = CLI / "sweep" / "ledger.py"
+
+
+def argv_literals(source: str) -> list[tuple[int, tuple[str | None, ...]]]:
+    tree = ast.parse(source)
+    consts = _consts(tree)
+    found = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.List)
+            and len(node.elts) >= 2
+            and isinstance(node.elts[0], ast.Constant)
+            and node.elts[0].value in VERBS
+        ):
+            found.append((node.lineno, tokens(node, consts)))
+    return found
+
+
+def misfits(source: str, family: str) -> list[str]:
+    """The literals of ``source`` that fit no policy of ``family`` (``asks`` or ``ledger``)."""
+    out = []
+    for line, argv in argv_literals(source):
+        if family == "ledger":
+            fits = shape_ok(RUN_LEDGER, argv)
+        elif argv[0] == "git":
+            fits = shape_ok(GIT, argv[1:])
+        else:
+            fits = any(shape_ok(p, argv) for p in ASK_POLICIES.values())
+        if not fits:
+            out.append(f"line {line}: {argv}")
+    return out
+
+
+def test_every_ask_literal_argv_fits_an_ask_policy():
+    for path in ASKS:
+        assert misfits(path.read_text(encoding="utf-8"), "asks") == [], path.name
+
+
+def test_every_run_ledger_literal_argv_fits_the_run_ledger_policy():
+    assert misfits(LEDGER.read_text(encoding="utf-8"), "ledger") == []
+
+
+def test_the_git_call_is_seen_here_and_is_the_only_one():
+    gits = [
+        (path.name, line, argv)
+        for path in (*ASKS, LEDGER)
+        for line, argv in argv_literals(path.read_text(encoding="utf-8"))
+        if argv[0] == "git"
+    ]
+    assert [(n, a) for n, _, a in gits] == [
+        ("relay.py", ("git", "remote", "get-url", "origin"))
+    ]
+
+
+def test_the_literals_are_found_at_all():
+    # a floor, so a changed walker cannot pass with zero literals
+    asks = sum(len(argv_literals(p.read_text(encoding="utf-8"))) for p in ASKS)
+    assert (
+        asks >= 4
+    )  # run-list, send, git, automations list (create is built in a helper)
+    assert len(argv_literals(LEDGER.read_text(encoding="utf-8"))) >= 4
+
+
+def test_a_literal_outside_the_policy_is_flagged(tmp_path: Path):
+    relay = (CLI / "asks" / "relay.py").read_text(encoding="utf-8")
+    assert misfits(relay, "asks") == []
+    # shown once: an added literal outside every ask policy, then it is gone again
+    worse = relay + '\n\ndef added():\n    return ["worktree", "rm", "--force"]\n'
+    assert len(misfits(worse, "asks")) == 1
+    with_git = relay.replace('"get-url", "origin"]', '"get-url", "upstream"]')
+    assert len(misfits(with_git, "asks")) == 1  # the git call is checked too
+    assert misfits(relay, "asks") == []  # the real file is unchanged
+
+    ledger = LEDGER.read_text(encoding="utf-8")
+    worse_ledger = (
+        ledger + '\n\ndef added():\n    return ["orchestration", "send", "--to", "x"]\n'
+    )
+    assert len(misfits(worse_ledger, "ledger")) == 1

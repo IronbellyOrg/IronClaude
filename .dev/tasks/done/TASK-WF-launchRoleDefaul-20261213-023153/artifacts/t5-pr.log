@@ -1,0 +1,40 @@
+$ git remote get-url origin ; gh repo view IronbellyOrg/IronClaude --json nameWithOwner -q .nameWithOwner
+https://github.com/IronbellyOrg/IronClaude
+IronbellyOrg/IronClaude
+$ git fetch origin && git log --oneline HEAD..origin/integration   (no output = nothing to rebase)
+# PR created with: gh pr create --repo IronbellyOrg/IronClaude --base integration --head ironbelly/launch-role-default
+$ gh pr view 1336 --repo IronbellyOrg/IronClaude --json url,baseRefName,headRefName,state
+{"baseRefName":"integration","headRefName":"ironbelly/launch-role-default","state":"OPEN","url":"https://github.com/IronbellyOrg/IronClaude/pull/1336"}
+# monitor (--monitor 3): Augment clean + Codex clean on head a87aa243fed26a083e4594258d053ea640481a24 after 166 s, 0 findings, round_counter 0, push_count 0; CI clean after 829 s (6 of 6 checks SUCCESS); merge state MERGEABLE, BLOCKED by REVIEW_REQUIRED (needs a human approval). Verdict: terminal_clean.
+# no SuperClaude-Org call, no Orca link flag, no merge, no force push
+$ gh pr view 1336 --repo IronbellyOrg/IronClaude --json body -q .body
+## Summary
+
+The issue watcher's launch account (the account the watcher is logged in as) now approves through its maintain or admin role by default. Setting `approval_launch_account_allowed` to `false` in the config opts out. Refs #753 (the closed issue that built the role rule).
+
+## What changed
+
+- Three defaults flipped from false to true: the `Config` field `approval_launch_account_allowed` and the `load_config` default for that key (both in `src/superclaude/cli/issue_watch/cycle.py`), and `ApproverPolicy.launch_by_role` (`src/superclaude/cli/issue_watch/predicates.py`). An explicit `false` still opts out. A non-boolean value is still refused with the same `config_invalid` error.
+- Dropped the check-config warning `approver_is_launch_account (role_opt_in)`. It described the old opt-in and would now print on every setup. The `static_list` and `static_list_ignored` warnings stay.
+
+## Safeguards that did not change
+
+- An id in `approval_excluded_ids` never approves.
+- An approval must still come strictly after the trigger label (`approval_before_trigger`).
+- The role rule still needs `approver_roles` on. With it off the launch account does not approve through a role; its refusal reason is now `not_member` instead of `launch_account`.
+
+## Implement re-arm
+
+The re-arm of a claimed issue (`_Cycle._rearm` in `cycle.py`) judges the Status mover with the same verdict (`implement_mover` over the same approver snapshot). With the new default, a Status move to Implement made by the launch account counts as an approver's move and re-arms the issue when that account holds maintain or admin and `approver_roles` is on. The watcher's own moves are still skipped first by the advance-marker check (`implement_coordinator_move`). With `approval_launch_account_allowed` false the move is refused as `implement_mover_unauthorized`, as before.
+
+## Tests and docs
+
+- New tests: the verdict for a launch account with a role (key absent allowed, explicit false refused, excluded id refused, role rule off not approved) and two re-arm cases (default re-arms, opt-out refused). The default and re-arm cases fail on the old defaults.
+- Updated tests that pinned the old default: `test_cycle.py`, `test_cli.py` (the `role_opt_in` warning test is replaced by one that expects no such warning) and `test_membership_parity.py` (adds an explicit opt-out row).
+- Updated docs: `docs/designs/issue-watcher-setup.md`, `issue-watcher.md` and `issue-watcher-zero-setup-coder-handoff.md`.
+- Gate: `tests/issue_watch` and `tests/issue_pipeline` 5450 passed, `make lint` passed, `make verify-sync` passed after `make sync-dev` (this fresh worktree had no gitignored `.claude` mirrors yet; no primitive changed).
+
+The task package under `.dev/tasks/to-do` records the plan, ledger and review evidence.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+

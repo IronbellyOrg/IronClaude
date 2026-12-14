@@ -1,0 +1,15 @@
+make sync-dev was not run: the launch-level guard of this session refuses it (it writes hook files under the project .claude folder, which the guard treats as reinstalling the hooks). The plan's own wording runs it only when the module exists (it does not).
+=== Output styles ===
+  ❌ MISSING in .claude/output-styles/: pragmatic-helper.md (run 'make sync-dev')
+  ❌ MISSING in .claude/output-styles/: pragmatic.md (run 'make sync-dev')
+
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+verify-sync-exit=2
+staged paths under .claude/: []

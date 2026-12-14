@@ -1,0 +1,17 @@
+{
+  "_assumed_shape": true,
+  "source": "/opt/Orca/resources/app.asar.unpacked/out/cli/agent-launch-request.js lines 81-83 (callAgentLaunch: the RuntimeClientError thrown when a launch carries an operation id and the host lacks the replay capability) and cli-error.js lines 112-126 (the --json error envelope): UNVERIFIED",
+  "note": "The reply is assumed, not captured: built from the Orca source text, never seen from a real host. The CLI throws this refusal before any host call, so nothing was started. The envelope is the one cli-error.js prints for a local RuntimeClientError (code, message, data); data and _meta are guessed. The code text and the sentence 'This host cannot replay' are what launch.outcome_of reads; a changed wording leaves an ordinary op_unknown outcome.",
+  "exit": 1,
+  "payload": {
+    "id": "local",
+    "ok": false,
+    "error": {
+      "code": "agent_session_operation_unknown",
+      "message": "This host cannot replay the earlier launch. Return to the original execution host; do not retry without --retry-launch."
+    },
+    "_meta": {
+      "runtimeId": null
+    }
+  }
+}

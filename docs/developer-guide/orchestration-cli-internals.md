@@ -49,7 +49,7 @@ It is the one command group of the three that sends Orca messages. `asks relay -
 - **`--check`** is the precheck of the timer. Exit 0 means "run the relay agent": something is pending, coverage of the scan is unknown, or the scan failed. Exit 1 means a complete scan found nothing to relay. Every error exits 0, so a broken scan is never read as "nothing to relay".
 - **`--send`** relays every unrelayed ask once and prints a JSON summary with `scan` (`complete`, `coverage-unknown` or `failed`), `relayed`, `failed` and `skipped`. Exit 0 when the scan did not fail and nothing failed, 1 otherwise, and 3 (message `lock-timeout: ...` on stderr) when the ledger lock is not free. When the sweep read no single Run, each ask is reported as failed with "no single Run to send to".
 - The body of a message starts with `[ASK-RELAY] <ask id>`, then `Kind`, `Handle` and `First seen`, then the question and numbered options word for word. It adds a line saying a copy may already have been sent when a send is uncertain.
-- A complete scan records its time as `last_scan_at` in the Run ledger (see [Run ledger](../user-guide/run-ledger.md)). The sweep report shows that time and flags it when it is older than the delivery limit.
+- A complete scan records its time as `last_scan_at` in the Run ledger (see [Run ledger](../user-guide/run-ledger.md)). `--check` records it only when it finds nothing to relay; `--send` records it after a complete scan. A payload without a usable `scope.root` is unknown coverage, never a complete scan, so it records nothing. The sweep report shows that time and flags it when it is older than the delivery limit.
 
 ### The ask ledger (`store.py`)
 
@@ -65,7 +65,7 @@ The same ask id with a different payload (kind, question or options) is quaranti
 The "net" is one recurring Orca automation that runs the relay on a timer (`net.py`). Its fixed values: name `ironclaude-ask-net`, trigger `*/5 * * * *` (every 5 minutes), provider `claude`, extra agent argument `--model sonnet`, a fresh session each time, a precheck of `superclaude asks relay --check` with a 120 second timeout, and a prompt that tells the agent to run `superclaude asks relay --send`, report its output and change nothing else.
 
 - `asks install-net --workspace <selector>` (the selector names the coordinator's worktree, for example `path:/x`) lists Orca automations and creates the job only when none with that name exists. It prints JSON with `status` `exists`, `created`, `would-create` (with `--dry-run`, which creates nothing and prints the Orca argv) or `failed`. An existing job that is disabled is reported, never switched on. The help text says the first creation needs the owner's go in chat first; the command itself does not ask.
-- `asks net-status` prints JSON with `installed`, `enabled`, `last_scan_at` and `lapsed`, and exits 0 only when the job exists, is not disabled, and a complete scan time exists that is 600 seconds old or less (the delivery limit). Otherwise it exits 1.
+- `asks net-status` prints JSON with `installed`, `enabled`, `last_scan_at` and `lapsed`, and exits 0 only when the job exists, is not disabled, and a complete scan time exists that is 600 seconds old or less (the delivery limit). Otherwise it exits 1. While an ask is waiting to be relayed, `--check` leaves the time alone, so the age grows until `--send` has scanned and recorded it.
 
 ## `superclaude estimate`
 
