@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
+from . import render
+
 ROLES = ("daily", "staging", "release")
 
 
@@ -44,7 +46,7 @@ class Unresolved:
 
     def wait_text(self) -> str:
         shown = (
-            f" The repository's live default branch is {self.default_branch}; that is a fact, not a role."
+            f" The repository's live default branch is {render.fenced(self.default_branch)}; that is a fact, not a role."
             if self.default_branch
             else ""
         )

@@ -81,7 +81,7 @@ def test_unresolved_role_is_the_wait_with_the_default_branch_as_a_fact_only():
     got = branches.resolve("WEB", "daily", None, None, [], default_branch="trunk")
     assert got.code == "E-ITER-ROLE-UNRESOLVED" and got.exit_code == 5
     text = got.wait_text()
-    assert "live default branch is trunk" in text and "a fact, not a role" in text
+    assert "live default branch is <<trunk>>" in text and "a fact, not a role" in text
     assert text.splitlines()[-1].startswith("DECISION NEEDED:")
     assert (
         "default branch"

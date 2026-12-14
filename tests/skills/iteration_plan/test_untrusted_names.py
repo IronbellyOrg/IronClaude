@@ -245,7 +245,9 @@ def test_the_record_stub_names_the_iteration_neutrally():
     )
     clean(text, "record.md")
     line = next(ln for ln in text.splitlines() if ln.startswith("Iteration:"))
-    assert len(line) <= len("Iteration: ") + render.TITLE_CAP
+    # fenced as data, and still bounded
+    assert line.startswith("Iteration: <<") and line.endswith(">>")
+    assert len(line) <= len("Iteration: ") + render.TITLE_CAP + 4
 
 
 @pytest.mark.parametrize("kind", ["issue", "pull request"])

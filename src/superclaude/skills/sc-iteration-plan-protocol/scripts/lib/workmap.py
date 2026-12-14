@@ -460,6 +460,24 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
         lanes_out[person] = [
             {"id": lid, "stories": lane} for lid, lane in all_lanes[person]
         ]
+    if not problems:
+        # a lane only holds one owner's stories, so a cycle through two owners shows in no lane: look over the whole graph
+        # (an in-lane cycle is reported above and a cross-owner one on the rebuild after it is fixed)
+        cross = themes.find_cycle(
+            [
+                e
+                for e in inp.edges
+                if e["kind"] in LANE_KINDS
+                and e["from"] in owner_of
+                and e["to"] in owner_of
+            ]
+        )
+        if cross:
+            problems.append(
+                ", ".join(sorted({owner_of[k] for k in cross}))
+                + ": a cycle among "
+                + ", ".join(sorted(set(cross)))
+            )
     # the order every list shows: a prerequisite before its dependent (lane position), lanes by their best story, then the sort key
     place = {
         k: (min(sorts[x] for x in lane), pos)

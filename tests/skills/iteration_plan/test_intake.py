@@ -546,7 +546,7 @@ def test_an_unresolved_branch_role_waits_and_a_ruling_lets_the_same_run_continue
     assert (
         out.count("DECISION NEEDED:") == 1
         and "WEB:daily" in out
-        and "live default branch is main" in out
+        and "live default branch is <<main>>" in out
     )
     (run_dir,) = runs(tmp_path)
     run = state.open_run(run_dir)

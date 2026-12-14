@@ -63,7 +63,7 @@ def map_2(inp, data, plan, ov, run):
         board = inp.sel.board.get(k, "")
         if board and k not in owner_added and board not in (data["iteration"], ending):
             out.append(
-                f"{k} is on the board in another iteration ({render.untrusted_title(board)})"
+                f"{k} is on the board in another iteration ({render.fenced(board)})"
             )
     return out
 
@@ -249,7 +249,7 @@ def map_12(inp, data, plan, ov, run):
         removes - approved
     ):  # a login leaves an issue only on an approved ruling
         out.append(
-            f"the planned removal of {login} from {story} has no approved assignee-remove ruling"
+            f"the planned removal of {render.fenced(login)} from {story} has no approved assignee-remove ruling"
         )
     for k, s in data["stories"].items():
         owner = people[s["owner"]]["login"].lower()
@@ -260,7 +260,7 @@ def map_12(inp, data, plan, ov, run):
         for login in (a for a in now if a != owner):
             if (k, login) not in removes and login not in checks:
                 out.append(
-                    f"{login} stays on {k} with no ruled removal and no start check"
+                    f"{render.fenced(login)} stays on {k} with no ruled removal and no start check"
                 )
     return out
 
@@ -478,7 +478,11 @@ def map_22(inp, data, plan, ov, run):
         token = re.compile(rf"(?<!\w){re.escape(n)}(?!\w)")
         return any(token.search(t) for t in texts)
 
-    return [f"a branch name ({n}) in a story's text" for n in sorted(names) if named(n)]
+    return [
+        f"a branch name ({render.fenced(n)}) in a story's text"
+        for n in sorted(names)
+        if named(n)
+    ]
 
 
 def map_23(inp, data, plan, ov, run):

@@ -289,6 +289,37 @@ def test_a_cycle_among_hard_edges_is_reported_as_a_problem():
     assert data["problems"] and "cycle" in data["problems"][0]
 
 
+def test_a_cycle_through_two_owners_is_reported_whatever_made_the_edges():
+    def problems(spec, edges):
+        return workmap.build(mkmap(spec, edges=edges))["problems"]
+
+    two = {"WEB-1": story("lou"), "WEB-2": story("max")}
+    got = problems(two, [("WEB-1", "WEB-2", "hard"), ("WEB-2", "WEB-1", "hard")])
+    assert got == ["lou, max: a cycle among WEB-1, WEB-2"], got
+    three = {"WEB-1": story("lou"), "WEB-2": story("max"), "WEB-3": story("lou")}
+    got = problems(
+        three,
+        [
+            ("WEB-1", "WEB-2", "hard"),
+            ("WEB-2", "WEB-3", "partial"),
+            ("WEB-3", "WEB-1", "planned-order"),
+        ],
+    )
+    assert len(got) == 1 and "lou, max: a cycle among WEB-1, WEB-2, WEB-3" in got[0]
+    # a one-way edge between owners, and a cycle made of edges that hold no start, plan fine
+    assert problems(two, [("WEB-2", "WEB-1", "hard")]) == []
+    assert (
+        problems(
+            two, [("WEB-1", "WEB-2", "completion"), ("WEB-2", "WEB-1", "completion")]
+        )
+        == []
+    )
+    # a cycle inside one lane is reported once, by the lane
+    same = {"WEB-1": story("lou"), "WEB-2": story("lou")}
+    got = problems(same, [("WEB-1", "WEB-2", "hard"), ("WEB-2", "WEB-1", "hard")])
+    assert len(got) == 1 and got[0].startswith("lou: a cycle among")
+
+
 def test_a_closed_prerequisite_does_not_hold_the_start_and_an_open_outside_one_does():
     inp = mkmap({"WEB-1": story("lou")}, edges=[("WEB-1", "WEB-8", "hard")])
     inp.sel.state_of["WEB-8"] = "closed"
@@ -1051,7 +1082,7 @@ def test_map_22_matches_a_branch_name_as_a_whole_word():
     assert mapcheck.map_22(inp, data, plan + "\n| Remaining | 2 |", ov, None) == []
     assert mapcheck.map_22(
         inp, data, plan + "\nmerge it into main today", ov, None
-    ) == ["a branch name (main) in a story's text"]
+    ) == ["a branch name (<<main>>) in a story's text"]
     assert mapcheck.map_22(inp, data, plan + "\nmain.", ov, None) != []
     assert mapcheck.map_22(inp, data, plan, {"lou": "mainstream"}, None) == []
     assert mapcheck.map_22(inp, data, plan, {"lou": "on main"}, None) != []

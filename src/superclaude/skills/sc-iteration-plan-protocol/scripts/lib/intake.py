@@ -103,7 +103,7 @@ def read_repositories(g: ghmod.Gh, cfg: dict, recorded: dict | None = None) -> d
         if live_name.lower() != r["repo"].lower():
             raise IntakeError(
                 "E-ITER-REPO-RENAMED",
-                f"repository {r['key']} is configured as {r['repo']} but GitHub says {live_name or 'nothing'}",
+                f"repository {r['key']} is configured as {r['repo']} but GitHub says {render.fenced(live_name) if live_name else 'nothing'}",
                 4,
             )
         was = ((recorded or {}).get(r["key"]) or {}).get("node_id")
@@ -607,7 +607,7 @@ def record_stub(facts: dict, run_id: str, session_model: str, now: datetime) -> 
         {
             "built_at": state.iso(now),
             "run_id": run_id,
-            "iteration": render.untrusted_title(facts["iteration"]["title"]),
+            "iteration": render.fenced(facts["iteration"]["title"], render.TITLE_CAP),
             "config_path": facts["config"]["path"],
             "config_sha": facts["config"]["sha256"],
             "models": f"session={session_model}; workers=none started; reviewers=none started",
