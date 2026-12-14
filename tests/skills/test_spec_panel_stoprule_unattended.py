@@ -124,8 +124,13 @@ SKILL_PHRASES = (
     "saves each reply verbatim under `<report-dir>/replies/`",
     "The Reviser edits only the revised copy.",
     "the original is read once and never written",
-    # no report written (a refusal before any work, or begin exit 4): the mapping is all null
-    "every field of the `stoprule:` mapping is `null`",
+    # no report written (a refusal before any work, begin exit 4 or 5): the mapping is all null
+    "`begin` exit 4 or `begin` exit 5",
+    "`report_path` is `null`, every field of the `stoprule:` mapping is `null`",
+    # an uncovered hunk is a failed review whatever the verdict reason is
+    "an `uncovered hunk` line in the output of `status`",
+    # edits outside the Reviser range are reported in the blocked_question
+    "applied outside D1..Dk: <ids>",
 )
 
 
@@ -207,6 +212,8 @@ def classify(begin_exit, check_exit, report_text):
         or not sentinel
         or sentinel["reason"] == "incomplete"
         or int(sentinel["unconfirmed"]) > 0
+        or "\n- uncovered hunk "
+        in report_text  # the report's ## Computed result lists it
     ):
         return "failed", "failed"
     if last == "verdict: PASS" and check_exit == sr.EXIT_OK:
@@ -332,6 +339,19 @@ def outcomes(tmp_path_factory):
     )
     out["fail-review-2-open-prior"] = outcome(report2, spec2, "blocked")
 
+    # FAIL at review 2 with an open prior finding AND an uncovered changed hunk (line 9 is not
+    # checked): the verdict reason stays unresolved-prior, the review is still incomplete.
+    du = sub(root, "uncovered")
+    ureport1, uspec1 = T.full_review(du, 1, base, [CLAIM_LINE3], lambda cid: True)
+    uclaims = [
+        T.claim("R2-1", "now releases a locker only after the rider scans out"),
+        OPEN_PRIOR,
+    ]
+    ureport2, uspec2 = T.full_review(
+        du, 2, spec2_text, uclaims, lambda cid: False, prior=ureport1, baseline=uspec1
+    )
+    out["fail-review-2-uncovered-hunk"] = outcome(ureport2, uspec2, "failed")
+
     # FAIL at review 3, carrying the escalation section.
     spec3_text = spec_variant(spec2_text, {5: LINE5})
     claims3 = [{"k": "checked", "lines": "5"}, OPEN_PRIOR]
@@ -410,6 +430,13 @@ def test_the_fixtures_have_the_shape_the_table_assumes(outcomes):
     assert sentinel("fail-review-1")["review"] == "1/3"
     assert sentinel("fail-review-2-open-prior")["review"] == "2/3"
     assert sentinel("fail-review-2-open-prior")["reason"] == "unresolved-prior"
+    uncovered = sentinel("fail-review-2-uncovered-hunk")
+    assert (
+        uncovered["reason"] == "unresolved-prior" and int(uncovered["unconfirmed"]) == 0
+    )
+    assert (
+        "\n- uncovered hunk " in outcomes["fail-review-2-uncovered-hunk"]["report_text"]
+    )
     assert sentinel("fail-review-3")["review"] == "3/3"
     assert "## Escalation to the user" in outcomes["fail-review-3"]["report_text"]
     assert "## Reviser brief" in outcomes["fail-review-1"]["report_text"]
