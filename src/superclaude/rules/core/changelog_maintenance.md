@@ -130,6 +130,8 @@ git tag -a vX.Y.Z -m "Release vX.Y.Z - Brief Description"
 git push origin vX.Y.Z
 ```
 
+In the IronClaude repository, run `/sc:release X.Y.Z` (or Steps 4 and 5 of `docs/developer-guide/release-procedure.md`) instead of tagging from this rule.
+
 #### Step 5: GitHub Release (if using GitHub)
 
 **Option A - CLI** (recommended):
@@ -142,6 +144,8 @@ gh release create vX.Y.Z \
 ```
 
 Always pass `--repo`: in a fork, gh defaults to the parent repository. For IronClaude: `--repo IronbellyOrg/IronClaude`.
+
+In the IronClaude repository, run `/sc:release X.Y.Z` (or Steps 4 and 5 of `docs/developer-guide/release-procedure.md`) instead of tagging from this rule.
 
 **Option B - Web UI**: Create the release on the repository's Releases page and attach `docs/releases/vX.Y.Z.md` as the release body.
 
