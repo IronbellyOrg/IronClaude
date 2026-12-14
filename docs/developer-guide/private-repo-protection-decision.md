@@ -223,7 +223,7 @@ The values of F1, F2, F3, F6 and F10 were read on 2026-12-11 by read-only GitHub
 | FU-8 | Apply rulesets per repository, following the #702 steps with `scripts/apply_org_rulesets.py` | unassigned (Q-13) | None | not needed for option C; nothing is applied |
 | FU-9 | Record F10 (visibility of the sibling decision issue's repository) | unassigned (Q-2) | Before any link or name is added (REQ-39) | done 2026-12-11: F10 recorded as private |
 
-None of FU-5 to FU-8 is needed for option C, and this record authorizes none of them (REQ-42, REQ-45). No protection is active on the private repositories and none is planned.
+None of FU-5 to FU-8 is needed for option C, and this record authorizes none of them (REQ-42, REQ-45). This record applies no protection to the private repositories and plans none. Whether any private repository has protection today is UNVERIFIED, because this record did not check.
 
 ## Open questions
 
@@ -247,7 +247,7 @@ None of FU-5 to FU-8 is needed for option C, and this record authorizes none of 
 
 | Id | Risk | Impact | Mitigation | FU | Q |
 |---|---|---|---|---|---|
-| R-1 | The record is read as authorization, or protection is assumed active after the decision | An upgrade, move or ruleset proceeds without approval; false sense of protection | Not-authorized sentence first; this record says no protection is active and none is planned | FU-5, FU-8 | none |
+| R-1 | The record is read as authorization, or protection is assumed active after the decision | An upgrade, move or ruleset proceeds without approval; false sense of protection | Not-authorized sentence first; this record applies no protection and plans none, and says whether any private repository has protection today is UNVERIFIED | FU-5, FU-8 | none |
 | R-3 | The two issues drift apart | Conflicting answers on two issues | Bounded body, byte comparison, receipt | FU-4 | Q-3 |
 | R-4 | A private name leaks, including inside a quotation | Public exposure of a private name | Whole-payload name check, quotations cut or paraphrased | FU-9 | Q-6 |
 | R-5 | The sibling decision issue's repository is private (F10) | A name or link leaks | Neutral wording kept; this page never names that repository | FU-9 | Q-2 |
