@@ -383,6 +383,13 @@ now_s() {
     printf '%s\n' "$t"
 }
 
+# check_base_is_staging <pr>: after read_pr. Refuses unless the pull request goes into the staging
+# branch (the merge call is pinned to the head with --match-head-commit, not to the base).
+check_base_is_staging() {
+    [ "$PR_BASE" = "$STG" ] ||
+        refuse gh_failed "pull request $1 now goes into ${PR_BASE:-an unknown branch}, not into the staging branch ($STG): its base is not the staging branch. Nothing was merged. Check the pull request, then run again."
+}
+
 # wait_and_merge <pr> <expected head or empty>: steps 3 and 4 of D3.3, shared by run and merge.
 #   - merged already: prints already_final and sets MERGE_SHA (no wait, no write);
 #   - waits for the checks of the head. After each poll that is not green it measures the wall
@@ -398,15 +405,18 @@ now_s() {
 #   - a pull request without an approving review prints WAITING needs_approval and exits 1;
 #   - otherwise merges pinned to the head and sets MERGE_SHA. It never approves anything.
 wait_and_merge() {
-    local pr=$1 expect=$2 bound interval start elapsed green=0 why out state head failed base0
+    local pr=$1 expect=$2 bound interval start elapsed green=0 why out state head failed
     read_pr "$pr"
-    base0=$PR_BASE
     if wait_merged "$pr"; then
         return 0
     fi
     if [ -n "$expect" ] && [ "$PR_HEAD" != "$expect" ]; then
         refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Close that pull request and run again."
     fi
+    # The base is bound to the staging branch itself on every read of this function, never to a
+    # value remembered from an earlier read: the earlier checks (find_pr's filter, cmd_merge) run
+    # before this read, so a retarget in that gap would otherwise become the accepted base.
+    check_base_is_staging "$pr"
     expect=$PR_HEAD
 
     bound=${RELEASE_TESTING_POLL_BOUND:-1800}
@@ -455,9 +465,8 @@ wait_and_merge() {
     [ "$PR_HEAD" = "$expect" ] ||
         refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Run again."
     # The head pin does not pin the base: a base switched during the wait would merge the pull
-    # request into another branch (release included), so the base read at the start must still hold.
-    [ "$PR_BASE" = "$base0" ] ||
-        refuse gh_failed "pull request $pr now goes into ${PR_BASE:-an unknown branch}, not into ${base0:-the branch it had when the wait began}: its base changed while the checks ran. Nothing was merged. Check the pull request, then run again."
+    # request into another branch (release included).
+    check_base_is_staging "$pr"
     if [ "$PRE_MERGE_CHECK" -eq 1 ]; then
         do_check
     fi
