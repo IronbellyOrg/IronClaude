@@ -1,0 +1,8 @@
+{
+  "log_case": "in-root",
+  "exit_code": 0,
+  "exception": "NoneType",
+  "state": "terminal",
+  "marker": true,
+  "contract_unchanged": false
+}

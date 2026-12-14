@@ -5,7 +5,7 @@ category: quality
 complexity: advanced
 mcp-servers: [litellm, auggie]
 personas: [analyzer, architect, security, qa, devops]
-argument-hint: "[--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--output-dir <dir>] [--resume <run-log.jsonl>]"
+argument-hint: "[--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--output-dir <dir>] [--resume <run-log.jsonl>]"
 version: "1.0"
 ---
 
@@ -36,6 +36,7 @@ Explicit only — two activation paths:
 /sc:pr-submit --monitor 1 --head feature/x                                 # arm + poll + propose (no edits)
 /sc:pr-submit --monitor 2 --head feature/x                                 # + fix locally, HALT before push
 /sc:pr-submit --monitor 3 --max-rounds 3 --head feature/x                  # full loop: fix→push→reply→resolve
+/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>    # review only: the PR head never changes
 /sc:pr-submit --resume <repo-root>/.dev/pr-monitor/pr-42-.../monitor-run-42.jsonl
 ```
 
@@ -52,7 +53,8 @@ Explicit only — two activation paths:
 | `--head <branch>` | — | PR head branch. |
 | `--pr <N>` | — | Attach to an existing PR instead of opening one. |
 | `--conflict-max-tier {0,1,2}` | 0 | Highest merge-conflict tier to act on: 0 (default) detect and report only; 1 also regenerate a conflicted root `uv.lock` (Tier 1, opt-in because `uv lock` can run the PR's build code); 2 also resolve text conflicts by stated intent (Tier 2, off by default). Tier 3 always halts at L3. Tier 1 halts before `uv lock` when the merged `pyproject.toml` declares `build-system.backend-path`, a non-empty `project.dynamic`, or a path or editable `[tool.uv.sources]` entry. Conflict resolution and validation run the project's build and test code, so run pr-submit only on PRs from collaborators you trust with your credentials. |
-| `--merge-guard {draft,off}` | draft | Effective only at `--monitor 3`. `draft` holds the PR as a draft while a fix cycle runs and marks it ready again once the fix push is confirmed (see "Merge guard"); `off` leaves the PR untouched and prints "Remediation is unprotected: --merge-guard off." once. |
+| `--merge-guard {draft,off}` | draft | Effective only at `--monitor 3`. `draft` holds the PR as a draft from create or attach until the verified final decision, then marks it ready once (see "Merge guard"); `off` leaves the PR untouched and prints "Remediation is unprotected: --merge-guard off." once. |
+| `--frozen-head` | off | For a PR whose head must not change (a promotion or release PR). Takes no value. Before any wave it caps the effective `--monitor` at 1 (0 stays 0) and forces `--conflict-max-tier` to 0, and it skips the Wave 0 plan gate. The run still polls both reviewers, verifies and diagnoses findings, and waits for CI only when the review outcome arms the CI wait (a run that ends proposed with verified findings does not), but never edits, commits, pushes, replies, resolves, re-triggers a reviewer or toggles draft state; the report says the head is frozen and replaces "fix these? y/n". Type it with `--monitor 3` (the repo rule) and again with `--resume`. |
 | `--title` / `--body` | — | PR title / body. |
 | `--output-dir <dir>` | `.dev/pr-monitor/pr-<N>-<ts>/` | Run-log + artifacts dir. |
 | `--resume <jsonl>` | — | Reconstruct state from a write-ahead run-log. |
@@ -82,16 +84,16 @@ The protocol's `refs/conflict-mechanical.md` owns detection, validation and reco
 
 `--merge-guard {draft,off}` is on by default (`draft`) and acts only at `--monitor 3`. Below that, and with `off`, the skill makes no draft or ready change. A run at `--monitor 2` that applies fixes and halts before the push reports that the PR is still mergeable and the fixes are local only.
 
-- **When the PR becomes a draft:** at the end of Wave 3, when at least one verified finding of Medium severity or higher is routed to a fix, once per fix cycle (a CI-fix cycle counts as its own cycle). The PR becomes a draft before any edit, so nobody merges it while the fix exists only locally. A PR that was already a draft is left alone and this run never makes it ready.
-- **When it becomes ready:** only after the cycle's fix push is confirmed on the PR head (or a cycle that applied no edit is proven), and before any reply, resolve or re-trigger comment, so the reviewers see a ready PR.
-- **Held outcome:** an exit with unpublished or uncertain work (a validation failure, a halt before the push, a rejected or failed push, a push whose landing is unknown, a release that could not be confirmed, a PR that was merged or closed) leaves the PR a draft. The output then reports `merge_guard: held` with the reason and the clear command, which marks the PR ready by hand once you have checked it:
+- **When the PR becomes a draft:** at create or attach, before anything else can fail. A PR this run creates is opened as a draft; a PR it attaches to with `--pr <N>` is made a draft first, before the plan gate. It stays a draft through every review, fix, push, reply and the CI wait, so nobody merges it by mistake. A PR that was already a draft is left alone, is treated as human-owned, and this run never makes it ready.
+- **When it becomes ready:** only at the final decision, once, after every review and every check on the final head is answered: the reviewers are clean, CI is clean, the head is the one the run pushed and no review thread is left unanswered. No fix cycle, push, reply or re-trigger makes the PR ready. After that call the run keeps watching for late reviews: a new finding, a moved head or an armed auto-merge puts the PR back to a draft, and when it cannot the run says "ready, not clean".
+- **Held outcome:** every other exit (a validation failure, a halt before the push, a rejected or failed push, a push whose landing is unknown, a final decision that holds, a ready call that could not be confirmed, a PR that was merged or closed) leaves the PR a draft. The output then reports `merge_guard: held` with the reason and the clear command, which marks the PR ready by hand once you have checked it:
 
 ```text
 gh pr ready <N> --repo "$REPO"
 ```
 
-- **Unreadable timeline:** the guard decides from the PR's draft and ready history. If that history cannot be read, the guard never marks the PR ready: at the start of a cycle the run halts with reason `draft_guard_unavailable` before any edit, and at a later checkpoint it keeps the PR a draft and reports `held`. If someone else changes the draft state, the guard stands down and reports `user_override`.
-- **Effects on reviewers and workflows:** drafts and ready transitions may change which reviews and workflows run. Whether the Augment and Codex reviews and the CI workflows behave as expected on a draft or on a ready transition (release gates G4 and G5 of the design) is unverified until the owner's run on a disposable PR; do not rely on it, and the PR body states this release gate. Pass `--merge-guard off` to run without the guard.
+- **Unreadable timeline:** the guard decides from the PR's draft and ready history. If that history cannot be read, the guard never marks the PR ready: at create or attach the run halts with reason `draft_guard_unavailable` before any edit, at a later checkpoint it keeps the PR a draft and reports `held`, and in the window after the ready call it retries the read with backoff and then ends with the PR ready, not re-drafted, and says so. If someone else changes the draft state, the guard stands down and reports `user_override`.
+- **Effects on reviewers and workflows:** drafts and ready transitions may change which reviews and workflows run. Whether the Augment and Codex reviews and the CI workflows behave as expected on a draft or on a ready transition (release gates G4 and G5 of the design) is unverified until the owner's run on a disposable PR; do not rely on it, and the PR body states this release gate. A draft is a workflow barrier, not a universal lock. Pass `--merge-guard off` to run without the guard; it is also the supported path for a repository whose workflows skip drafts, which the guard can never prove green.
 
 ## Behavioral Flow
 
@@ -110,6 +112,7 @@ Pass the following context:
 
 - `--monitor` ordinal (0/1/2/3) and `--max-rounds` / `--poll-interval` / `--timeout` / `--silence-timeout` / `--conflict-max-tier` / `--merge-guard`.
 - PR context: `--base` / `--head` / `--title` / `--body`, or the existing PR number (`--pr <N>`).
+- `--frozen-head`, when typed (it takes no value).
 - `--output-dir` and `--resume` if supplied.
 
 Do NOT attempt to execute the monitor using only this command file. The deterministic decisions defer to the importable `superclaude.pr_submit` core; the orchestration, the attended poll loop, and `gh`/`git` I/O live in the protocol skill.
@@ -118,7 +121,7 @@ Do NOT attempt to execute the monitor using only this command file. The determin
 
 **Will:** open the PR on the resolved origin repo with `--repo <owner/repo>` pinned on every `gh` call (the pin is computed from origin, never bare); arm an in-session monitor at L1+ that handles the Augment and Codex reviews the same way (one poll snapshot, merged results, one fix commit per cycle, reply to and resolve every remediated, verified thread of either reviewer, one re-trigger comment per present reviewer); verify before remediating; respect the ordinal ceiling; after a clean review or `terminal_augment_no_response`, wait on PR checks (silence is wait-only, never claimed as `terminal_clean` for the review).
 
-**Will Not:** run headless / imply a daemon; push to an upstream parent remote or to the repo's default/protected branch; force-push; push any commit besides the cycle's one fix commit (it halts with `push_range_mismatch` instead, so unreviewed local commits are never published), except a conflict cycle's one merge commit, whose parents must be exactly the PR head and the recorded base tip (`merge_parent_ok`); rebase a published PR head (at L1+ the create path no longer rebases); emit `--depth quick --fix`; apply edits at L1 or push/reply at L2.
+**Will Not:** run headless / imply a daemon; push to an upstream parent remote or to the repo's default/protected branch; force-push; push any commit besides the cycle's one fix commit (it halts with `push_range_mismatch` instead, so unreviewed local commits are never published), except a conflict cycle's one merge commit, whose parents must be exactly the PR head and the recorded base tip (`merge_parent_ok`); rebase a published PR head (at L1+ the create path no longer rebases); emit `--depth quick --fix`; apply edits at L1 or push/reply at L2. With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value.
 
 ## Related Commands
 

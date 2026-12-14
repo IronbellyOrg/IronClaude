@@ -362,3 +362,42 @@ def sweep_root(tmp_path, sweep_home) -> SweepRoot:
     return SweepRoot(
         root=root, home=sweep_home.home, state=sweep_home.state, base=tmp_path
     )
+
+
+class _CountingFile:
+    """A file handle that records the size of every ``read`` call."""
+
+    def __init__(self, handle, log: list[int]):
+        self._handle, self._log = handle, log
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._handle.close()
+
+    def read(self, *args):
+        data = self._handle.read(*args)
+        self._log.append(len(data))
+        return data
+
+    def __getattr__(self, name):
+        return getattr(self._handle, name)
+
+
+@pytest.fixture
+def reads(monkeypatch) -> list[int]:
+    """The size of each ``read`` call the sweep reader makes through ``probes.open``."""
+    import builtins
+
+    from superclaude.cli.sweep import probes
+
+    log: list[int] = []
+    real = builtins.open
+    monkeypatch.setattr(
+        probes,
+        "open",
+        lambda path, mode="r": _CountingFile(real(path, mode), log),
+        raising=False,
+    )
+    return log

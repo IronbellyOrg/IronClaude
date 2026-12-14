@@ -74,6 +74,14 @@ def test_output_style_installs(tmp_path: Path) -> None:
     assert style.read_bytes() == (PKG / "output-styles" / "pragmatic.md").read_bytes()
 
 
+def test_helper_output_style_installs(tmp_path: Path) -> None:
+    ok, message = setup.install_output_styles(home=tmp_path)
+    assert ok, message
+    helper = tmp_path / ".claude" / "output-styles" / "pragmatic-helper.md"
+    source = PKG / "output-styles" / "pragmatic-helper.md"
+    assert helper.read_bytes() == source.read_bytes()
+
+
 def test_settings_defaults_fill_only_missing_values(tmp_path: Path) -> None:
     claude = tmp_path / ".claude"
     claude.mkdir()

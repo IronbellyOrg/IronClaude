@@ -1,0 +1,6 @@
+$ uv run pytest tests/skills/test_worker_contract.py tests/skills/test_confirmation_channels.py -q -p no:cacheprovider
+tests/skills/test_confirmation_channels.py ...........                   [100%]
+
+============================= 1244 passed in 8.53s =============================
+$ uv run ruff check tests/skills/test_confirmation_channels.py
+All checks passed!

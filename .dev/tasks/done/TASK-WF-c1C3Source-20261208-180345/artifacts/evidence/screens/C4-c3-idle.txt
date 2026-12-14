@@ -1,0 +1,23 @@
+HOME=/tmp/pytest-of-coder/pytest-103/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.loc
+al/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-
+coder/pytest-103/paid-work0/asks.json claude --model haiku --session-id fd90e3f9-7913-40d6-af2d-b42bc1e5a77b 'Reply with
+ the single word ready.'aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary
+issue-980-paid-f77967 ironbelly/issue-980-paid-f77967 > HOME=/tmp/pytest-of-coder/pytest-103/paid-work0/home XDG_CONFIG_
+HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/
+home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-coder/pytest-103/paid-work0/asks.json claude --model haiku --ses
+sion-id fd90e3f9-7913-40d6-af2d-b42bc1e5a77b 'Reply with the single word ready.'
+claude: ccsession-orca not found, starting claude without session naming
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  glm-5.3 · API Usage Billing
+ ▝▝   ▝▝   /home/coder/workspaces/worktrees/IronClaude/issue-980-paid-f77967
+⚠ 26 instruction files add up to 332.4k chars, over the 150.0k-char total limit · largest:
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k), /home/coder/.claude/rules/core/ib_agent_core.md (45.5k),
+  /home/coder/.claude/rules/prompts/doc_code_analyst_worker_prompt.md (20.7k) · /memory to free up context
+⚠ Model "glm-5.3" isn't recognized · context assumed to be 1m tokens · update Claude Code, or see the docs
+❯ Reply with the single word ready.
+● ready
+✻ Brewed for 3s · done 7:36 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ run the full test suite now
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

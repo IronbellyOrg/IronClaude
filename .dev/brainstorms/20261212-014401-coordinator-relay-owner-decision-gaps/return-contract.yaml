@@ -1,0 +1,42 @@
+contract_version: "1.0"
+status: partial            # adversarial returned partial: convergence blocked by 6 HIGH-severity invariant findings; diff-point agreement 0.91
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/issue-1078/.dev/brainstorms/20261212-014401-coordinator-relay-owner-decision-gaps/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-1078/.dev/brainstorms/20261212-014401-coordinator-relay-owner-decision-gaps/merged-requirements.md
+convergence_score: 0.91
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1078/.dev/brainstorms/20261212-014401-coordinator-relay-owner-decision-gaps/adversarial/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "S-001 decisions-section layout (cosmetic, unresolved)"
+  - "C-001 where the owner limit is written: separate Relay limit bullet or a sentence at the end of the Scope bullet at WORKER-CONTRACT.md:61"
+  - "INV-001, INV-002, INV-003, INV-007, INV-009: HIGH invariant findings; wording added in the merge, not re-debated"
+  - "INV-015: governed issue-pipeline work agents have no resume Task brief that can carry the relay; needs an owner decision"
+  - "Recorder design: the resume Task checks conditions (2) to (4) itself instead of a coordinator pre-check (left open)"
+  - "No live run that records a Ruling from a relay was observed"
+# Telemetry (non-stable)
+wave_durations_ms:
+  wave_0: null
+  wave_1: null
+  wave_2a: null
+  wave_2b: null
+  wave_3: null
+  wave_4: null
+wave_times_utc:                 # measured from command timestamps
+  start: "2026-12-12T01:44:01Z"
+  wave_3_start: "2026-12-12T01:45:42Z"
+  wave_3_end: "2026-12-12T02:18:00Z"
+token_usage: not measured
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+enrichment_artifact_sizes:
+  codebase-context.md: 2733
+  research-light.md: 0
+merged_requirements_bytes: 30760

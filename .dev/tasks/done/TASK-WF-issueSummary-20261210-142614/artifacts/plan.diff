@@ -1,0 +1,46 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueSummary-20261210-135541
++slug: TASK-WF-issueSummary-20261210-142614
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-10"
+@@ -27,11 +27,11 @@
+ 
+ ## Task 1: Add the red regression test for the fresh-session relay
+ 
+-Create `tests/asks/test_run_discovery.py`. Drive the real command with click's `CliRunner` against `superclaude.cli.main.main` (`["asks", "relay", "--send", "--ledger", <tmp file>]`, as `tests/asks/test_asks.py` does around its `test_relay_needs_a_mode`), with these stand-ins patched by `monkeypatch`: the terminal binding reports no bound Run; `relay.orca_runner` answers `orchestration run-list --json` with several Runs of which exactly one has an objective starting `COORD-IronClaude: ` and answers `orchestration send` with an accepted reply; `relay.run_sweep` is replaced by a recorder that returns a payload holding one pending ask (build it with the `payload_of`, `an_ask` and `sweep_of` helpers and the `files` fixture already in `tests/asks/test_asks.py`, importing them or copying the few lines needed) whose `scope.runs` lists that one id; the `origin` lookup returns an IronClaude GitHub URL. Because `relay.send` binds `orca_send` at definition time, patch `relay.orca_runner` (which `orca_send` calls), not `orca_send`. Assert that the recorded sweep call received the matching Run id, that the send went to `run:<that id>`, and that the summary lists the ask under `relayed`. Run it against the unmodified code and save the output.
++Create `tests/asks/test_run_discovery.py`. Drive the real command with click's `CliRunner` against `superclaude.cli.main.main` (`["asks", "relay", "--send", "--ledger", <tmp file>]`, as `tests/asks/test_asks.py` does around its `test_relay_needs_a_mode`), with these stand-ins patched by `monkeypatch`: the terminal binding reports no bound Run; `relay.orca_runner` answers `orchestration run-list --json` with several Runs of which exactly one has an objective starting `COORD-IronClaude: ` and answers `orchestration send` with an accepted reply; `relay.run_sweep` is replaced by a recorder that returns a payload holding one pending ask (build it with the `payload_of`, `an_ask` and `sweep_of` helpers and the `files` fixture already in `tests/asks/test_asks.py`, importing them or copying the few lines needed) whose `scope.runs` lists that one id; the `origin` lookup returns an IronClaude GitHub URL. Because `relay.send` binds `orca_send` at definition time, patch `relay.orca_runner` (which `orca_send` calls), not `orca_send`. Assert that the recorded sweep call received the matching Run id, that the send went to `run:<that id>`, and that the summary lists the ask under `relayed`. The module also holds an autouse fixture that sets the `SUPERCLAUDE_RUN_LEDGER` environment variable (via `monkeypatch.setenv`) to a file under `tmp_path`, so the scan's Run-ledger writes never reach the developer's real state folder; it applies to every test in the module, including the red run and the Task 4 cases (B1). Run it against the unmodified code and save the output.
+ 
+ Acceptance criteria:
+ - `tests/asks/test_run_discovery.py` holds one test named for the fresh unbound single-match case and it fails against the current code because the sweep recorder is called without a Run id (or the summary shows `no single Run to send to`); the failing output is saved at ./artifacts/t1-red.log.
+-- The test uses only fakes: no real `orca`, `git` call outside the patched seams, or network access, and it passes `--ledger` so nothing outside `tmp_path` is written.
++- The test uses only fakes: no real `orca`, `git` call outside the patched seams, or network access, and no file outside `tmp_path` is created or changed (`--ledger` moves only the ask ledger; the Run ledger is moved by the autouse fixture) (B1).
+ - `tests/asks/test_asks.py` still passes unchanged (`uv run pytest tests/asks/test_asks.py -q`).
+ 
+ ## Phase 2: Read-only Run discovery in the relay module
+@@ -62,8 +62,9 @@
+ In `relay_command()` of `src/superclaude/cli/asks/commands.py`, before the line that builds `functools.partial(relay.run_sweep, run_opt)`, resolve the Run when `--run` is absent:
+ 
+ - Bound Run second: ask the terminal for its binding through the existing `probes.bind_run(probes.Budget())` of `src/superclaude/cli/sweep/probes.py` (it raises `BindingError` when none is bound or Orca cannot answer). When a Run is bound, leave `run_opt` as `None` so the sweep binds it exactly as today and general sweep behaviour is unchanged.
+-- When nothing is bound, call the Task 2 resolver. On a single match set `run_opt` to that id so the same id reaches the sweep (via `relay.run_sweep`) and delivery (`relay.single_run` reads the sweep scope, which now holds that one Run).
+-- On a missing, ambiguous or unreadable result: with `--send`, do not run the sweep and send nothing; print the summary JSON with `scan` `failed`, empty `relayed`, `failed` and `skipped`, and a `reason` holding the diagnostic, and exit 1 (the existing exit rule for a failed scan). With `--check`, keep the fail-open policy: write the diagnostic to stderr and exit 0 so the agent runs; never exit 1 for a discovery problem.
++- Tell the two `BindingError` cases apart without editing `probes.py`: `bind_run` raises the message starting `no Run bound` only for a confirmed no-binding answer; any other `BindingError` (its message starts `Orca unavailable`) is an unreadable binding (B2). Test the start of the message with `str(exc).startswith("no Run bound")` (B2).
++- Only on a confirmed `no Run bound` call the Task 2 resolver. On a single match set `run_opt` to that id so the same id reaches the sweep (via `relay.run_sweep`) and delivery (`relay.single_run` reads the sweep scope, which now holds that one Run).
++- On a missing, ambiguous or unreadable result, or on an unreadable binding (the resolver is not called then, so no send can reach the project Run) (B2): with `--send`, do not run the sweep and send nothing; print the summary JSON with `scan` `failed`, empty `relayed`, `failed` and `skipped`, and a `reason` holding the diagnostic, and exit 1 (the existing exit rule for a failed scan). With `--check`, keep the fail-open policy: write the diagnostic to stderr and exit 0 so the agent runs; never exit 1 for a discovery problem.
+ - Update the `--run` option help to say: explicit Run id wins, then the Run bound to this terminal, then the one Run whose objective starts with `COORD-<repo>` read from `origin`.
+ 
+ Acceptance criteria:
+@@ -85,6 +86,8 @@
+ - Project match: exactly one match is used for both the sweep and the send; a Run whose objective names another project (`COORD-Other: x`) is never chosen; a longer lookalike (`COORD-IronClaude-tools: x`) is not a match; two matches are ambiguous and zero are missing, each sending nothing and printing a diagnostic that contains `--run`, with distinct wording for missing and ambiguous.
+ - Bad input: invalid Run id in a matching row, malformed `run-list` JSON, `ok` false, non-zero exit, a timeout, and an unreadable or non-GitHub `origin` each produce no send and a diagnostic.
+ - Modes: under `--check` every discovery failure exits 0 (fail open, never 1) and the sweep is not mistaken for a complete empty scan; under `--send` every failure exits 1 with `scan` `failed` and `relayed` empty.
++- Binding read failure: the binding stand-in raises `BindingError` with the real `Orca unavailable (...)` message while `run-list` would return one matching Run; nothing is sent, `run-list` is never called, `--send` exits 1 with `scan` `failed`, and `--check` writes stderr and exits 0 (B2).
++- Binding message pin: a case raises the real `bind_run` no-binding message by driving `probes.bind_run` with a fake `run-current` answer for no binding (not a hand-written string), and asserts discovery then runs; a future wording change of `no Run bound` fails this test (B2).
+ - Read-only: the fake `orca_runner` fails the test if it is ever asked for `run-create` or `run-use`.
+ 
+ Acceptance criteria:

@@ -101,14 +101,17 @@ wire.
 | Flag | Arg | Meaning |
 |---|---|---|
 | `--lens` | TEXT (**required**) | Lens to scaffold. `custom` and unknown names are rejected (custom has no registry defaults to expand). |
-| `-o`, `--output` | FILE | Write the spec atomically to PATH. Omitted → print to stdout (pipe into `validate` / `run --stdin`). |
+| `-o`, `--output` | FILE | Write the spec atomically to PATH. Omitted → print to stdout (pipe into `run --stdin`; `validate` needs a file, so use `--output` first). |
 
 **Exit:** `0` rendered · `2` unknown/`custom` lens, or unwritable `--output`.
 
 ```bash
 superclaude swarm scaffold --lens bare-review --output job.json
-superclaude swarm scaffold --lens spec-completeness | superclaude swarm validate -
+superclaude swarm scaffold --lens spec-completeness --output job.json
+superclaude swarm validate job.json
 ```
+
+`validate` takes a file path only. It does not read standard input, so `... | superclaude swarm validate -` fails with `Invalid value for 'JOBSPEC_PATH': File '-' does not exist` and exit `2`. Use `--output` and then validate the file.
 
 ---
 

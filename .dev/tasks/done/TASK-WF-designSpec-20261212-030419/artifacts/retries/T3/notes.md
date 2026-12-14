@@ -1,0 +1,2 @@
+f1be83cf1c950f0060ef74d18d8f96c5b6dcc402
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-implement-protocol/refs/ledger.md:68 ac=scope chk=n,n,n,n Line 68 still says the executor MUST automatically append the Ruling line on a confirmation by any of the three channels, while the new sentence says that for a relay the recorder is the recording step of the designated resume Task before the executor starts; the newer, more specific sentence decides who records, so this is a wording ambiguity only (the earlier clause was kept as the task required).

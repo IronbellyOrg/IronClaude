@@ -1,0 +1,20 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1263/.dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/adversarial/merged-reviewer-card.md"
+  convergence_score: 1.0            # 7 of 7 diff points (S, C, X, A); finding level 10 of 11 fully agreed, R2-F6 settled by orchestrator ruling (grade ceiling Note agreed)
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1263/.dev/tasks/to-do/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/adversarial/adversarial"
+  status: "success"
+  base_variant: "sonnet:qa"         # Variant 2, reviewer-2-card.yaml; combined score 0.900 against 0.743
+  unresolved_conflicts: 0
+  fallback_mode: false              # advocates, fault-finder and merge-executor all ran as sub-agents
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []        # INV-001 and INV-004 (HIGH) verified and resolved by incorporation (B1 fix, M4)
+  merged_card:
+    verdict: "FAIL"
+    blocking: 2
+    medium: 7
+    note: 4
+    dropped_as_not_real: ["R2-F5", "INV-006 (rollover half)", "INV-008"]
+  notes:
+    - "Round 2 rebuttals ran as fresh advocate sub-agents carrying a faithful Round 1 summary; messaging the Round 1 agents was refused by the session's launch-level guard."
+    - "M4 to M7 and N4 come from the Round 2.5 invariant probe, not from either reviewer; each was re-read by the orchestrator and is labelled so in the card."

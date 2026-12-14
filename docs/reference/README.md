@@ -18,6 +18,8 @@ This folder holds reference material: troubleshooting guides, diagnostic procedu
 | [pm-agent-autonomous-reflection.md](./pm-agent-autonomous-reflection.md) | How the PM agent reflects on its own work and saves tokens |
 | [claude-code-history-management.md](./claude-code-history-management.md) | How Claude Code stores conversation history and how to rotate it |
 | [model-aliases.md](./model-aliases.md) | How `opus`, `sonnet` and `haiku` map to ccsession tiers, and the allow-list of the model-alias policy test |
-| [complexity-framework.md](./complexity-framework.md) | How complexity is scored: seven factors from 0 to 3, the area rule, the bands, the labelled examples, the consumers and the tier rule for issue templates (a document only; nothing reads it yet) |
+| [complexity-framework.md](./complexity-framework.md) | How complexity is scored: seven factors from 0 to 3, the area rule, the bands, the labelled examples, the consumers and the tier rule for issue templates (the tier rule ships as the core file `ISSUE-TIERS.md`; no other consumer reads a score yet) |
 | [complexity-evaluator-evaluation.md](./complexity-evaluator-evaluation.md) | Where the complexity evaluator should live (Review Panel, skill or script library) and how to compare a script baseline, a small model and Jev |
 | [complexity-rescore-evidence.md](./complexity-rescore-evidence.md) | The evidence of the blind re-scores of the complexity framework: 5 fit items by the same model family and all 12 holdout items by another model family, with the figures and the proxy-log lines |
+| [review-panel-callers.md](./review-panel-callers.md) | How the four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, and who decides the verdict |
+| [review-panel-live7.md](./review-panel-live7.md) | The shape of the live 7-reviewer panel (`@live7`), its `tier2b` model list and how to switch it on (issue 346) |

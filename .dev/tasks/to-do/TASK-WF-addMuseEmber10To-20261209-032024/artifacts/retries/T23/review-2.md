@@ -1,0 +1,7 @@
+e41908ccba87eefe4d13545c90f346857c1c2f94 81ed7827a78fbb08b1f318001946cfb5a7707530
+F2.1 resolved
+F2.2 resolved
+T23.AC1 unmet (T23.AC1@.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/false-sentences.md:1-205 with finding F3.2)
+T23.AC2 met (T23.AC2@.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/t23-unedited-check.txt:1-27)
+F3.1 sev=note trigger=none ac=T23.AC1 at=src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:278-280 anchor=src/superclaude/skills/ccsession-tag/MODEL-TIERS.md:140-144 chk=n,y,n,n family=missing-candidate fix=add a worksheet entry for section 5 rule 1 first=start origin=inherited: rule 1 of section 5 (never tier a superseded model) is contradicted by GPT-6.2 Astra (62) and GPT-6.2 Sol (57) in table 2a while GPT-6 Astra and GPT-6.1 Sol stay in tiers. The flagged page text is present in the start snapshot, so the finding is capped at note.
+F3.2 sev=blocking trigger=B2 ac=T23.AC1 at=.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/false-sentences.md:149 anchor=.dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/v5-evidence.csv:139 chk=n,y,n,n family=evidence-precision fix=change the C25 note to say input and output prices and the 6.95 cost per task come from the muse-wonder page and add the muse-wonder article URL first=A2 origin=fix-induced: the C25 note says the Wonder prices are from the muse-wonder page, but the cached input 0.20 comes from the AA article muse-wonder.

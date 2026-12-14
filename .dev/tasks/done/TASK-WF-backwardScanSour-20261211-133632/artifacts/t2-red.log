@@ -1,0 +1,31 @@
+# command: uv run pytest tests/sweep/test_asks.py -q -p no:cacheprovider (unchanged probes.py)
+# started: 2026-12-11T17:09:13Z
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collected 39 items
+
+tests/sweep/test_asks.py ...................................FF..         [100%]
+
+=================================== FAILURES ===================================
+_____ test_a_reply_far_before_the_end_of_a_long_transcript_reads_as_known ______
+tests/sweep/test_asks.py:530: in test_a_reply_far_before_the_end_of_a_long_transcript_reads_as_known
+    assert tail.ask_coverage_unknown is False
+E   AssertionError: assert True is False
+E    +  where True = TranscriptTail(path=PosixPath('/tmp/pytest-of-coder/pytest-120/test_a_reply_far_before_the_en0/11111111-2222-3333-4444...nknown=True, ask_coverage_excluded=False, start_ts=datetime.datetime(2026, 12, 2, 9, 59, tzinfo=datetime.timezone.utc)).ask_coverage_unknown
+______________ test_an_open_ask_right_after_a_far_reply_is_found _______________
+tests/sweep/test_asks.py:537: in test_an_open_ask_right_after_a_far_reply_is_found
+    assert [a.question for a in tail.asks] == ["ship it today?"]
+E   AssertionError: assert [] == ['ship it today?']
+E     
+E     Right contains one more item: 'ship it today?'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_reply_far_before_the_end_of_a_long_transcript_reads_as_known
+FAILED tests/sweep/test_asks.py::test_an_open_ask_right_after_a_far_reply_is_found
+========================= 2 failed, 37 passed in 0.91s =========================
+# exit-code-of-pytest: 1

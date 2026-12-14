@@ -1,0 +1,17 @@
+ src/superclaude/skills/ccsession-tag/MODEL-TIERS.md | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+-switched to another model); one such model, `muse-ember-1.0`, was served on 2026-11-30 for one
+-user, which does not establish acceptance for every user. Agent files may name such a model
++switched to another model); on 2026-11-30 `muse-ember-1.0` was such a model and was served for
++one user, which does not establish acceptance for every user; it joined Tier 4 on 2026-12-09
++(issue 523), so it now has a tier fallback chain, while a named request for it has none because
++its 1,000,000 window is above every other Tier 4 slot. Agent files may name such a model
+-| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Claude Haiku 5.5 (`claude-haiku-5-5`, unscored, placed by the owner), Grok 4.7 (`grok-4.7`, last because its own window is 500K) | 38.1 (Luna); Haiku 5.5 not scored yet | $0.10 / $0
++| **Tier 4** | Budget. Bulk and low-stakes work. | GPT-6 Luna (`gpt-6-luna`), Muse Ember 1.0 (`muse-ember-1.0`, own window 1M, second place per issue 523), Claude Haiku 5.5 (`claude-haiku-5-5`, unscored, placed by the owner), Grok 4.7 (`grok-4.7`, last becaus
+== forbidden words in added text:
+0
+== dashes in added text:
+0
+== dates in added text:
+      1 2026-11-30
+      1 2026-12-09

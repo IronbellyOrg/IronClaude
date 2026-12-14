@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1047
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 237 items
+
+tests/pr_submit/test_merge_guard.py .................................... [ 15%]
+........................................................................ [ 45%]
+...........................................................              [ 70%]
+tests/pr_submit/test_merge_guard_scenarios.py ..............             [ 76%]
+tests/pr_submit/test_merge_guard_protocol.py ........................... [ 87%]
+.............................                                            [100%]
+
+============================= 237 passed in 5.32s ==============================
+rc=0

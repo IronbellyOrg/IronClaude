@@ -1,0 +1,482 @@
+[
+ {
+  "id": "INF-001",
+  "quote": "After a done closeout of a merged pull request, `/sc:closeout` itself ends the finished worker's terminal with Orca's `worker-release`, reports what it did in a new `terminal` field of its result, and keeps the terminal, saying why, in every other case.",
+  "line": 10,
+  "kind": "must"
+ },
+ {
+  "id": "INF-002",
+  "quote": "closeout releases on the done path, and the coordinator releases only a terminal that closeout kept, before a hand-back round or on the person's own order (decision D2 of the owner's block).",
+  "line": 10,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-003",
+  "quote": "new `cmd_terminal`, helpers, header, usage line, dispatcher",
+  "line": 14,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-004",
+  "quote": "wave 2 step (e); Will Not line 118; Orca scope line 124; Will Do line; files row line 41",
+  "line": 15,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-005",
+  "quote": "option `--handback-clear`; `--dispatch` row; Usage and argument-hint; Will Not line 75; Orca scope line 81; Will line",
+  "line": 16,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-006",
+  "quote": "`closeout.terminal` field, the `TERMINAL` line, token rows, direct-script route",
+  "line": 17,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-007",
+  "quote": "O9 (326); Closeout (451); Merge check (458); Terminal settlement (461)",
+  "line": 18,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-008",
+  "quote": "regenerated, never hand-edited (they hold the old lines at 75, 81, 118 and 124)",
+  "line": 21,
+  "kind": "never"
+ },
+ {
+  "id": "INF-009",
+  "quote": "Not touched: `scripts/worktree_cleanup.py` (the lock file is never whitelisted, #881), `cmd_task` output, `check` (still two items), the coordinator's Terminal accounting duty (WC:462).",
+  "line": 23,
+  "kind": "never"
+ },
+ {
+  "id": "INF-010",
+  "quote": "One new subcommand `settle.sh terminal`, called as wave 2 step (e). `cmd_task` stays as it is.",
+  "line": 50,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-011",
+  "quote": "Interface: `settle.sh terminal <PR> [--dispatch ID] [--handback-clear] [--match M]`, with the `ISSUE`, `TASK` and `AUDIT` lines on standard input.",
+  "line": 51,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-012",
+  "quote": "The `other_run` token and the `runId` comparison are dropped. Every page must report `scope.source` `bound`.",
+  "line": 52,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-013",
+  "quote": "Completeness: all pages together must hold exactly `page.total` rows, every page must report the same `total`, a cursor seen twice is a cycle, at most 10 pages. Any breach is `lookup_failed`.",
+  "line": 53,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-014",
+  "quote": "Only `completed` passes; any other value gives `dispatch_not_completed` (renamed from the requirements' `worker_not_settled`, because a `failed` Dispatch is settled but not completed).",
+  "line": 54,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-015",
+  "quote": "Release predicate: exactly one row with the given `dispatchId`; `terminalState` is `reclaimable`; `projection.nextAction.kind` is `release`; and no other row has the same non-empty `agentTerminalHandle` with a `terminalState` other than `released`. A `released` row is `already_gone` and makes no call.",
+  "line": 55,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-016",
+  "quote": "The line carries the handle from `agentTerminalHandle`. A row with an empty handle is `identity_uncertain`.",
+  "line": 56,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-017",
+  "quote": "The readback decides: after one `worker-release`, re-read all pages; the row must show `terminalState` `released`. The answer of `worker-release` itself is not parsed.",
+  "line": 57,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-018",
+  "quote": "The attestation flag is `--handback-clear` (no value, default off).",
+  "line": 58,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-019",
+  "quote": "`issue.handback: none` alone is never clearance (`refs/result.md:46`), so absent means keep.",
+  "line": 58,
+  "kind": "never"
+ },
+ {
+  "id": "INF-020",
+  "quote": "Order: issue, task, audit, terminal, check, result.",
+  "line": 59,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-021",
+  "quote": "The contract edits keep every pinned clause word for word and only add sentences (section 8).",
+  "line": 60,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-022",
+  "quote": "The pull request body says `Refs #1209`, not `Fixes #1209`, until V-2 is recorded.",
+  "line": 61,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-023",
+  "quote": "`check` is untouched. A `TERMINAL` line is not an item and never turns `complete` into `partial`.",
+  "line": 62,
+  "kind": "decision"
+ },
+ {
+  "id": "INF-024",
+  "quote": "An empty value, a leading `-` (so `--run` and `--json` can never become an Orca flag), or any other character is `SETTLE_FAIL usage`, exit 2.",
+  "line": 90,
+  "kind": "must"
+ },
+ {
+  "id": "INF-025",
+  "quote": "Stdout: exactly one line. Stderr: details. Exit 0 for `released`, `already_gone`, `not_applicable` and `kept`; exit 1 for `failed`; exit 2 for usage.",
+  "line": 91,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-026",
+  "quote": "`merge_differs`, `receipt_invalid`, `not_done`, `unclear`, `done_unproven`, `handback_pending`, `audit_escalated`, `audit_missing`, `task_open`, `dispatch_not_completed`, `handback_unknown`, `not_merged`, `issue_changed`, `lookup_failed`, `no_orca`, `no_orca_run`, `identity_uncertain`, `shared_handle`, `not_releasable` (19 printed by the script), and `not_reached` (set only by the skill, never printed by the script)",
+  "line": 107,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-027",
+  "quote": "One token per gate; the person's keep order and an open S14 ask have no token of their own because the attestation covers them (DD-9).",
+  "line": 110,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-028",
+  "quote": "First match wins. Nothing is read or written past the gate that matched.",
+  "line": 114,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-029",
+  "quote": "receipts malformed: a line that is not `ISSUE`, `TASK` or `AUDIT`; no `ISSUE` line; more than two `ISSUE` lines or more than one `TASK` or `AUDIT` line",
+  "line": 121,
+  "kind": "must"
+ },
+ {
+  "id": "INF-030",
+  "quote": "final `ISSUE` line: `settled how=left_open` is `not_done`; any `escalated` line is `unclear`; no done proof (4.4) is `done_unproven`",
+  "line": 122,
+  "kind": "must"
+ },
+ {
+  "id": "INF-031",
+  "quote": "audit: `AUDIT flagged` is `handback_pending`; `AUDIT escalated` is `audit_escalated`; a final `ISSUE` with `links=closing` and no `AUDIT` line is `audit_missing`",
+  "line": 123,
+  "kind": "must"
+ },
+ {
+  "id": "INF-032",
+  "quote": "task: no `TASK` line, `escalated`, `none_found`, or `already_final how=already_failed` is `task_open`; a `dispatch=` value on the `TASK` line other than `completed` (or none) is `dispatch_not_completed`",
+  "line": 124,
+  "kind": "must"
+ },
+ {
+  "id": "INF-033",
+  "quote": "| 7 | no `--handback-clear` | none | `kept why=handback_unknown` |",
+  "line": 125,
+  "kind": "must"
+ },
+ {
+  "id": "INF-034",
+  "quote": "fresh reads: `gh pr view <PR> --repo <R> --json mergedAt` as at `settle.sh:1192-1194` (empty is `not_merged`; failed or malformed is `lookup_failed`)",
+  "line": 126,
+  "kind": "must"
+ },
+ {
+  "id": "INF-035",
+  "quote": "snapshot (4.5): any page failed, not `ok`, not `bound`, total changed, cursor cycle, over 10 pages, or rows collected not equal to the total is `lookup_failed`; zero rows or more than one row for the Dispatch, or an empty handle is `identity_uncertain`",
+  "line": 128,
+  "kind": "must"
+ },
+ {
+  "id": "INF-036",
+  "quote": "the row: `terminalState` `released` is `already_gone how=already_released` with no release call; another row with the same handle and a `terminalState` other than `released` is `shared_handle`",
+  "line": 129,
+  "kind": "must"
+ },
+ {
+  "id": "INF-037",
+  "quote": "re-read all pages right before the release and run gates 10 and 11 again; a change is reported by the gate it trips",
+  "line": 130,
+  "kind": "must"
+ },
+ {
+  "id": "INF-038",
+  "quote": "Gates 0 to 7 make no `gh` and no `orca` call. Gates 3 to 7 never authorize a release; they only keep.",
+  "line": 133,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-039",
+  "quote": "No title, issue number, worktree name or first-row fallback identifies the target. A remote row never authorizes the release of a local terminal (no `--include-remote`).",
+  "line": 135,
+  "kind": "never"
+ },
+ {
+  "id": "INF-040",
+  "quote": "(a) `settled` with `how=closed_now`;",
+  "line": 141,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-041",
+  "quote": "(b) `already_final` with `how=already_closed` and `note=posted` or `note=already_there`;",
+  "line": 142,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-042",
+  "quote": "(c) `already_final` with `how=already_closed` and an `AUDIT clear` line with `how=done` and the same `n=`.",
+  "line": 143,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-043",
+  "quote": "In every case the line must not carry `reason=NOT_PLANNED` (the line prints `reason=` at `settle.sh:858`), and gate 8 re-reads the issue.",
+  "line": 145,
+  "kind": "must"
+ },
+ {
+  "id": "INF-044",
+  "quote": "Every page must have `ok` true, `scope.source` `bound`, the same `page.total` as page 1, and a cursor not seen before (matching `^[A-Za-z0-9_=-]+$` and not starting with `-`). At most 10 pages.",
+  "line": 152,
+  "kind": "must"
+ },
+ {
+  "id": "INF-045",
+  "quote": "`orca orchestration worker-release --dispatch <ID> --json`, once. Exit 1 is `failed why=release_unknown`; any other non-zero exit is `failed why=release_failed`; the answer is not parsed.",
+  "line": 154,
+  "kind": "must"
+ },
+ {
+  "id": "INF-046",
+  "quote": "A row showing `terminalState` `released` is `released how=released state=released`; an unreadable or incomplete snapshot is `failed why=readback_failed`; any other state is `failed why=release_failed state=<state>`.",
+  "line": 155,
+  "kind": "must"
+ },
+ {
+  "id": "INF-047",
+  "quote": "No retry and no `--retry-request`. The only flags passed are those above.",
+  "line": 157,
+  "kind": "never"
+ },
+ {
+  "id": "INF-048",
+  "quote": "Never `--run`, `--terminal-state`, `--include-remote`, `--limit`, `--retry-request`, `--pairing-code`, `--environment`, `--issue` or `--pr`.",
+  "line": 157,
+  "kind": "never"
+ },
+ {
+  "id": "INF-049",
+  "quote": "`settle.sh` may call exactly `run-current`, `worker-list`, `task-list`, `task-update` and `worker-release`; `worker-release` appears once in the file, inside `cmd_terminal`.",
+  "line": 157,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-050",
+  "quote": "Second, `cmd_task` is not refactored: the merged check and the Orca-run check (`settle.sh:1190-1201`) are copied into `cmd_terminal` with a comment that they mirror `cmd_task`",
+  "line": 250,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-051",
+  "quote": "the usage block (`:14-18`) gains the `terminal` line",
+  "line": 252,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-052",
+  "quote": "the main usage string (`:1256`) and the dispatcher (`:1259-1266`) gain `terminal`.",
+  "line": 252,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-053",
+  "quote": "Pass `--dispatch` and `--handback-clear` exactly when the command received them.",
+  "line": 260,
+  "kind": "must"
+ },
+ {
+  "id": "INF-054",
+  "quote": "Run it on every run that did not stop, so the block always says what happened to the terminal.",
+  "line": 260,
+  "kind": "must"
+ },
+ {
+  "id": "INF-055",
+  "quote": "Stop, abandon or message a worker or its Dispatch, or release a worker's terminal in any way other than `settle.sh terminal`.",
+  "line": 266,
+  "kind": "never"
+ },
+ {
+  "id": "INF-056",
+  "quote": "Under the owner's standing order of 2026-12-04 (O9) that step releases only the one Dispatch passed as `--dispatch`, with Orca's release operation, only after a done closeout of a merged pull request with no hand-back pending, and never ends a terminal with the terminal close command.",
+  "line": 266,
+  "kind": "never"
+ },
+ {
+  "id": "INF-057",
+  "quote": "Pass an Orca link flag, or call `orca` anywhere but in `settle.sh task` and `settle.sh terminal`.",
+  "line": 268,
+  "kind": "never"
+ },
+ {
+  "id": "INF-058",
+  "quote": "Release the finished worker's terminal after a done closeout, or keep it and say why, in the `terminal` field of the result.",
+  "line": 270,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-059",
+  "quote": "Attests that you read the coordinator's run note and found no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order to keep or not release this terminal or issue, and no open terminal ask. Without it closeout keeps the terminal.",
+  "line": 274,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-060",
+  "quote": "The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal",
+  "line": 275,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-061",
+  "quote": "Line budget: 98 lines today; the option row and the Will bullet make exactly 100, the cap tested at `tests/commands/test_closeout_command.py:107-108`.",
+  "line": 277,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-062",
+  "quote": "gains, after `closeout.task`: `| closeout.terminal | status, detail, dispatch_id, handle, state |`",
+  "line": 283,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-063",
+  "quote": "A skill STOP prints all five keys `null` (no terminal step ran, so nothing is observed). A usage stop still prints no block.",
+  "line": 286,
+  "kind": "must"
+ },
+ {
+  "id": "INF-064",
+  "quote": "The terminal is not an item, like `closeout.audit` (`refs/result.md:26`): it adds no `escalations` entry and never turns `complete` into `partial`, also when it is `failed`.",
+  "line": 287,
+  "kind": "never"
+ },
+ {
+  "id": "INF-065",
+  "quote": "after the `task:` group (`:22-26`) and before `escalations` (`:27`)",
+  "line": 291,
+  "kind": "deliverable"
+ },
+ {
+  "id": "INF-066",
+  "quote": "Rule for all of them: every phrase a test pins stays word for word, and the closed vocabulary of the Terminal settlement lines stays exactly the 13 backticked hyphenated tokens of `tests/skills/test_worker_contract.py:5995-6034`.",
+  "line": 306,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-067",
+  "quote": "it never uses the terminal close command, closeout does not either",
+  "line": 310,
+  "kind": "never"
+ },
+ {
+  "id": "INF-068",
+  "quote": "It passes `--handback-clear` with it only after it read its run note and found no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order of the person to keep that terminal or issue, and no open terminal ask.",
+  "line": 314,
+  "kind": "must"
+ },
+ {
+  "id": "INF-069",
+  "quote": "The release asks the person nothing. It happens only when all three hold at a wake: the closeout issue item is `closed_now` or `already_closed`, the pull request is merged, and no hand-back is pending.",
+  "line": 321,
+  "kind": "must"
+ },
+ {
+  "id": "INF-070",
+  "quote": "a Dispatch whose field shows `released` or `already_gone` is never released again by the coordinator.",
+  "line": 322,
+  "kind": "never"
+ },
+ {
+  "id": "INF-071",
+  "quote": "`/sc:closeout` stays on the never-as-worker list: a worker never runs it, so closeout never releases a worker's own terminal.",
+  "line": 323,
+  "kind": "never"
+ },
+ {
+  "id": "INF-072",
+  "quote": "A terminal kept this way is released by the coordinator only before a hand-back round starts, or on the person's own order.",
+  "line": 324,
+  "kind": "must"
+ },
+ {
+  "id": "INF-073",
+  "quote": "`not_applicable` writes no mark and is reported once.",
+  "line": 325,
+  "kind": "must"
+ },
+ {
+  "id": "INF-074",
+  "quote": "it adds the acceptance requirement that no send ever targets a released terminal.",
+  "line": 329,
+  "kind": "acceptance"
+ },
+ {
+  "id": "INF-075",
+  "quote": "`scripts/worktree_cleanup.py` never names `scheduled_tasks` (true today, a static test keeps it true)",
+  "line": 361,
+  "kind": "acceptance"
+ },
+ {
+  "id": "INF-076",
+  "quote": "`test_settle_script_source_scan` (`:1433`): drops `worker-release` from its list (`:1438`) and asserts it occurs once, inside `cmd_terminal`.",
+  "line": 365,
+  "kind": "acceptance"
+ },
+ {
+  "id": "INF-077",
+  "quote": "The closed vocabulary test (`:6030`) must pass unchanged. No existing pin or mutation (`:5691-5700`) is removed.",
+  "line": 377,
+  "kind": "acceptance"
+ },
+ {
+  "id": "INF-078",
+  "quote": "one end-to-end done closeout on a test Run with `--dispatch` and `--handback-clear`.",
+  "line": 400,
+  "kind": "acceptance"
+ },
+ {
+  "id": "INF-079",
+  "quote": "Until V-2 is recorded, the pull request says `Refs #1209` and states in its body that REQ-1209001 and REQ-1209005 are not yet shown on a live Run.",
+  "line": 402,
+  "kind": "constraint"
+ },
+ {
+  "id": "INF-080",
+  "quote": "Stage the changed files and `.dev/tasks`; never anything under `.claude/` or `.dev/issues/`.",
+  "line": 424,
+  "kind": "never"
+ }
+]

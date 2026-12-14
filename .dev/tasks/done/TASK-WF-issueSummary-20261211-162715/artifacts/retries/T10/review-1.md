@@ -1,0 +1,5 @@
+5972c115428e71b04e470ffa2f1204f8d5ad7be5 tree=690ca462a4f72d20e994095ec6955fd9cca271bd
+T10.AC1 unmet at=.dev/tasks/to-do/TASK-WF-issueSummary-20261211-162715/artifacts/live-acceptance-results.md:26 (10 rows all 'not observed'; F1.1)
+T10.AC2 met at=.dev/tasks/to-do/TASK-WF-issueSummary-20261211-162715/artifacts/live-acceptance-results.md:12-16
+T10.AC3 met at=.dev/tasks/to-do/TASK-WF-issueSummary-20261211-162715/artifacts/live-acceptance-results.md:3,26-37
+F1.1 sev=blocking trigger=B1 ac=T10.AC1 at=.dev/tasks/to-do/TASK-WF-issueSummary-20261211-162715/artifacts/live-acceptance-results.md:26 anchor="10 rows, each with a confirmed tier-2 served model, a saved file created with the Write tool, and a transcript showing the helper style inline" chk=y,n,n,n family=live-run-blocked fix="run superclaude install in an interactive Orca session that can start tier-2 helpers and read their transcripts, then fill the rows from observations" first=start origin=new: environmental blocker; the sheet follows the task's blocked path (rows marked not observed)

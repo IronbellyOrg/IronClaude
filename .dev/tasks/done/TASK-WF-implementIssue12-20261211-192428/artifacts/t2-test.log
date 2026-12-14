@@ -1,0 +1,12 @@
+$ mutation check: clamp bypassed in memory (the frozen fallback would then push)
+mutated clamp -> push calls 1 state MonitorState.TERMINAL_CLEAN
+$ uv run pytest tests/pr_submit/test_autonomy_gates.py -k frozen_head -q
+
+======================= 2 passed, 8 deselected in 0.06s ========================
+$ uv run pytest tests/pr_submit -q
+tests/pr_submit/test_validation_gate.py .........                        [100%]
+
+====================== 2262 passed, 26 skipped in 59.91s =======================
+$ ruff
+All checks passed!
+2 files already formatted

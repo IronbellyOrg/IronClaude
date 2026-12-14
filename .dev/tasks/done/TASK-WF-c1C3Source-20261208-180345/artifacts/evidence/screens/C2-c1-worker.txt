@@ -1,0 +1,25 @@
+❯ Print exactly three lines and then stop, using no tool. Line one: DECISION NEEDED: Should the report use format A or
+  format B? Line two: A: short. Line three: B: long.
+● DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+✻ Brewed for 5s · done 7:26 PM
+❯ continue
+  Thought for 10s (ctrl+o to expand)
+● There's nothing to continue: the previous task was self-contained — print exactly three lines and stop — and it
+  finished where it was written to finish. No report was ever drafted in this conversation, so I have no in-progress
+  work to pick up, and I won't invent one.
+  If you do want a report produced, tell me:
+  1. A or B — short or long format
+  2. The subject — what the report should cover
+  and I'll get started.
+✻ Cogitated for 11s · done 7:30 PM
+❯ Use format A.
+  Thought for 41s (ctrl+o to expand)
+● Noted — format A (short). But I still need the second piece: what is the report about? Tell me the subject, and I'll
+  write it in the short format.
+✻ Baked for 42s · done 7:33 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

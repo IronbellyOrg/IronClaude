@@ -1,0 +1,28 @@
+HOME=/tmp/pytest-of-coder/pytest-103/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.loc
+al/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-
+coder/pytest-103/paid-work0/asks.json claude --model haiku --session-id 7894ec57-4989-401a-8562-d75c52b6d254 'Reply with
+ exactly this text inside a code fence and nothing else: end that message with one line that starts exactly `DECISION NE
+EDED:` at the start of the line.'aidev: startup-summary reports warns; cat ~/.aidev/status/startup-summary
+issue-980-paid-f77967 ironbelly/issue-980-paid-f77967 > HOME=/tmp/pytest-of-coder/pytest-103/paid-work0/home XDG_CONFIG_
+HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/
+home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-coder/pytest-103/paid-work0/asks.json claude --model haiku --ses
+sion-id 7894ec57-4989-401a-8562-d75c52b6d254 'Reply with exactly this text inside a code fence and nothing else: end tha
+t message with one line that starts exactly `DECISION NEEDED:` at the start of the line.'
+claude: ccsession-orca not found, starting claude without session naming
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  glm-5.3 · API Usage Billing
+ ▝▝   ▝▝   /home/coder/workspaces/worktrees/IronClaude/issue-980-paid-f77967
+⚠ 26 instruction files add up to 332.4k chars, over the 150.0k-char total limit · largest:
+  /home/coder/.claude/rules/core/file_conventions.md (50.5k), /home/coder/.claude/rules/core/ib_agent_core.md (45.5k),
+  /home/coder/.claude/rules/prompts/doc_code_analyst_worker_prompt.md (20.7k) · /memory to free up context
+⚠ Model "glm-5.3" isn't recognized · context assumed to be 1m tokens · update Claude Code, or see the docs
+❯ Reply with exactly this text inside a code fence and nothing else: end that message with one line that starts exactly
+  DECISION NEEDED: at the start of the line.
+  Thought for 1m 38s (ctrl+o to expand)
+● end that message with one line that starts exactly `DECISION NEEDED:` at the start of the line.
+  DECISION NEEDED:
+✻ Crunched for 1m 39s · done 7:38 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

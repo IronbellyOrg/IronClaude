@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-remediationSourc-20261211-015109
+plan_path: ./TASK-WF-remediationSourc-20261211-015109.md
+source_path: ./source.md
+source_origin: .dev/troubleshoot/bug-no-tab-map-root-cause-remediate-20261211012927/remediation-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-remediationSourc-20261211014731/REPORT.md
+unresolved: ["reflect ran at Tier 1 with one read-only reviewer; the re-review of the repaired plan (scope: changed lines plus the prior blocker) passed; Medium findings F2 to F5 of the first review are not in the plan and are for the implementer"]
+supersedes: TASK-WF-remediationSourc-20261211-014553
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: 09faeaa538f8630c26f660465c25f7896859a85c02800a4028ecb2a74ca54794

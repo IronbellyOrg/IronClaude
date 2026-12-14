@@ -1,0 +1,8 @@
+## make lint
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+## uv run ruff format --check src/ tests/
+1237 files already formatted

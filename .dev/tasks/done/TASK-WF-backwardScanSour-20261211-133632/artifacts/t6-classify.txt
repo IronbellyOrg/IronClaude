@@ -1,0 +1,1 @@
+{"files": 1857, "over_tail": 351, "reached_byte_0": 21, "stopped_at_reply": 330, "cap_hit": 0, "seconds": 9.35, "largest_mib": 160.1, "cap_files_mib": []}

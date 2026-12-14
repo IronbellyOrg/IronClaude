@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261210-142614
+plan_path: ./TASK-WF-issueSummary-20261210-142614.md
+source_path: ./source.md
+source_origin: .dev/issues/1263/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # the re-review of the placed plan: PASS, scope changed lines plus prior blockers (./artifacts/re-review-1.md); the first full review of the superseded plan was FAIL with 2 blockers, both repaired
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1263/.dev/tasks/archive/TASK-WF-issueSummary-20261210-135541/artifacts/reflect-pre/REPORT.md
+unresolved:
+  - "Follow-up candidates, never repaired by workflow: 7 Medium (M1 to M7 of the first review, in the reflect REPORT.md) and 1 Medium (C1 of ./artifacts/re-review-1.md); the default-suite and repo-wide lint run (M1) is to be done by the executor in the final task"
+supersedes: TASK-WF-issueSummary-20261210-135541
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 7, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: 7659dddc5fa5bc02eb25242624c7156656ff395e59f516936b7ff81b03508d48

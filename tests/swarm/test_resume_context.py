@@ -87,11 +87,28 @@ def _resume(output: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.mark.parametrize("explicit", [False, True])
+@pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
 def test_fresh_and_completed_resume_keep_populated_context(
-    tmp_path, monkeypatch, explicit
+    tmp_path, monkeypatch, explicit, reference_stage
 ):
     output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+    contracts = {"fresh": fresh}
+    (tmp_path / "fresh.yaml").write_bytes(
+        (output / "return-contract.yaml").read_bytes()
+    )
     resumed = _resume(output, monkeypatch)
+    contracts["completed"] = resumed
+    (tmp_path / "completed.yaml").write_bytes(
+        (output / "return-contract.yaml").read_bytes()
+    )
+    repeated = _resume(output, monkeypatch)
+    contracts["repeated"] = repeated
+    (tmp_path / "repeated.yaml").write_bytes(
+        (output / "return-contract.yaml").read_bytes()
+    )
+    assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+        key: fresh[key] for key in CONTEXT_FIELDS
+    }
     assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
         key: fresh[key] for key in CONTEXT_FIELDS
     }
@@ -117,6 +134,20 @@ def test_fresh_and_completed_resume_keep_populated_context(
         assert "/sc:adversarial" in fresh["recommended_next_command"]
         assert ".final.md" in fresh["recommended_next_command"]
         assert "{suspect_files}" not in fresh["recommended_next_command"]
+
+    for field, filename in {
+        "manifest_path": "manifest.json",
+        "state_path": ".swarm-state.json",
+        "event_log_jsonl": "execution-log.jsonl",
+        "event_log_md": "execution-log.md",
+    }.items():
+        expected = (output / filename).resolve()
+        assert expected.is_file()
+        assert contracts[reference_stage]["artifacts"][field] == str(expected)
+        saved = Path(contracts[reference_stage]["artifacts"][field])
+        assert saved.is_absolute()
+        assert saved.is_file()
+        assert saved.is_relative_to(output.resolve())
 
 
 def test_preflight_persists_context_before_any_dispatch(tmp_path, monkeypatch):
@@ -699,3 +730,227 @@ def test_partial_resume_keeps_accepted_normalization_provenance(
     assert resumed["target"] == fresh["target"]
     assert {name: (output / name).read_bytes() for name in preserved} == preserved
     assert (output / "manifest.json").read_bytes() == manifest_before
+
+
+@pytest.mark.parametrize("mode", ["completed", "repeated", "partial"])
+@pytest.mark.parametrize("relative", [False, True])
+@pytest.mark.parametrize(
+    "unavailable",
+    [
+        "none",
+        "manifest_path",
+        "state_path",
+        "event_log_jsonl",
+        "event_log_md",
+        "both-logs",
+        "log-directory",
+    ],
+)
+def test_resume_saved_reference_availability(
+    tmp_path, monkeypatch, mode, relative, unavailable
+):
+    from superclaude.cli.swarm import commands, dispatch, normalize, reduce
+
+    output, _, fresh = _fresh(tmp_path, monkeypatch)
+    if mode == "repeated":
+        _resume(output, monkeypatch)
+    manifest_before = (output / "manifest.json").read_bytes()
+    paths = {
+        "manifest_path": output / "manifest.json",
+        "state_path": output / ".swarm-state.json",
+        "event_log_jsonl": output / "execution-log.jsonl",
+        "event_log_md": output / "execution-log.md",
+    }
+    missing = {unavailable} if unavailable in paths else set()
+    if unavailable == "both-logs":
+        missing = {"event_log_jsonl", "event_log_md"}
+    if unavailable == "log-directory":
+        missing = {"event_log_jsonl"}
+    logs_before = {
+        field: paths[field].read_bytes()
+        for field in ("event_log_jsonl", "event_log_md")
+    }
+    if mode == "partial":
+        meta = next(p for p in output.glob("*.meta.json") if "-01-" in p.name)
+        payload = json.loads(meta.read_text())
+        payload["status"] = "timeout"
+        meta.write_text(json.dumps(payload))
+    preserved = {
+        p.name: p.read_bytes()
+        for p in output.iterdir()
+        if p.name.endswith((".raw.md", ".final.md", ".meta.json"))
+        and "-01-" not in p.name
+    }
+    real_state, real_dispatch = commands._write_swarm_state, dispatch.dispatch_wave1
+    real_normalize, real_emit = normalize.normalize_wave2, reduce.emit_contract
+    calls, observations = [], []
+
+    def unavailable_now():
+        assert not (output / "done.json").exists()
+        assert json.loads(paths["state_path"].read_text())["state"] == "dispatching"
+        for field in missing:
+            paths[field].unlink()
+        if unavailable == "log-directory":
+            paths["event_log_jsonl"].mkdir()
+
+    def state(root, value, job_id):
+        real_state(root, value, job_id)
+        if value == "dispatching" and mode != "partial":
+            unavailable_now()
+
+    def workers(*args, **kwargs):
+        assert mode == "partial", "completed resume must not redispatch"
+        assert kwargs["logger"] is None
+        calls.append(True)
+        return real_dispatch(*args, **kwargs)
+
+    def normalized(*args, **kwargs):
+        workers = real_normalize(*args, **kwargs)
+        unavailable_now()
+        return workers
+
+    def observe_emit(contract, directory):
+        available = {field: path.is_file() for field, path in paths.items()}
+        assert available == {field: field not in missing for field in paths}
+        expected = {
+            field: str(path.resolve()) if available[field] else ""
+            for field, path in paths.items()
+        }
+        result = real_emit(contract, directory)
+        saved = yaml.safe_load(result.read_text())["artifacts"]
+        assert {field: saved[field] for field in paths} == expected
+        assert saved["done_sentinel"] == ""
+        observations.append({"available": available, "artifacts": saved})
+        (tmp_path / "reference-boundary.json").write_text(
+            json.dumps(observations, indent=2)
+        )
+        return result
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("resume must not consult live lens state")
+
+    monkeypatch.setattr(preflight_mod, "resolve_lens", forbidden)
+    monkeypatch.setattr(commands, "_write_swarm_state", state)
+    monkeypatch.setattr(dispatch, "dispatch_wave1", workers)
+    monkeypatch.setattr(normalize, "normalize_wave2", normalized)
+    monkeypatch.setattr(reduce, "emit_contract", observe_emit)
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(
+        run_cmd,
+        ["--resume", "stored-context", "--output", "out" if relative else str(output)],
+    )
+    assert result.exit_code == 0, (result.output, result.exception)
+    assert len(observations) == 1
+    assert len(calls) == (1 if mode == "partial" else 0)
+    saved = yaml.safe_load((output / "return-contract.yaml").read_text())
+    assert saved["artifacts"] == observations[0]["artifacts"]
+    assert {field: saved[field] for field in CONTEXT_FIELDS} == {
+        field: fresh[field] for field in CONTEXT_FIELDS
+    }
+    assert [worker["index"] for worker in saved["output_files"]] == [0, 1, 2]
+    assert {name: (output / name).read_bytes() for name in preserved} == preserved
+    if "manifest_path" not in missing:
+        assert paths["manifest_path"].read_bytes() == manifest_before
+    else:
+        assert not paths["manifest_path"].exists()
+    assert json.loads(paths["state_path"].read_text())["state"] == "terminal"
+    for field, path in paths.items():
+        if field not in missing:
+            reference = Path(saved["artifacts"][field])
+            assert reference == path.resolve()
+            assert reference.is_absolute() and reference.is_file()
+            assert reference.is_relative_to(output.resolve())
+    for field, body in logs_before.items():
+        if field not in missing:
+            assert paths[field].read_bytes() == body
+        else:
+            assert not paths[field].is_file()
+            assert paths[field].is_dir() is (unavailable == "log-directory")
+
+
+@pytest.mark.parametrize("log_case", ["missing", "escape", "in-root"])
+def test_partial_resume_log_confinement_at_capture(tmp_path, monkeypatch, log_case):
+    from superclaude.cli.swarm import dispatch, normalize
+    from superclaude.cli.swarm.state import OutputConfinementError
+
+    output, _, _ = _fresh(tmp_path, monkeypatch)
+    meta = next(p for p in output.glob("*.meta.json") if "-01-" in p.name)
+    data = json.loads(meta.read_text())
+    data["status"] = "timeout"
+    meta.write_text(json.dumps(data))
+    prior_contract = (output / "return-contract.yaml").read_bytes()
+    completed = {
+        p.name: p.read_bytes()
+        for p in output.iterdir()
+        if p.name.endswith((".raw.md", ".meta.json", ".final.md"))
+        and "-01-" not in p.name
+    }
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    outside_file = outside / "inert.jsonl"
+    outside_file.write_text("inert outside file\n")
+    real_dispatch, real_normalize = dispatch.dispatch_wave1, normalize.normalize_wave2
+    calls = []
+
+    def workers(*args, **kwargs):
+        assert kwargs["logger"] is None
+        calls.append(True)
+        return real_dispatch(*args, **kwargs)
+
+    def normalized(*args, **kwargs):
+        workers = real_normalize(*args, **kwargs)
+        assert not (output / "done.json").exists()
+        assert (
+            json.loads((output / ".swarm-state.json").read_text())["state"]
+            == "dispatching"
+        )
+        log = output / "execution-log.jsonl"
+        if log_case != "in-root":
+            log.unlink()
+        if log_case == "escape":
+            log.symlink_to(outside_file)
+        return workers
+
+    monkeypatch.setattr(dispatch, "dispatch_wave1", workers)
+    monkeypatch.setattr(normalize, "normalize_wave2", normalized)
+    result = CliRunner().invoke(
+        run_cmd, ["--resume", "stored-context", "--output", str(output)]
+    )
+    state = json.loads((output / ".swarm-state.json").read_text())["state"]
+    (tmp_path / "confinement-boundary.json").write_text(
+        json.dumps(
+            {
+                "log_case": log_case,
+                "exit_code": result.exit_code,
+                "exception": type(result.exception).__name__,
+                "state": state,
+                "marker": (output / "done.json").exists(),
+                "contract_unchanged": (output / "return-contract.yaml").read_bytes()
+                == prior_contract,
+            },
+            indent=2,
+        )
+    )
+    assert calls == [True]
+    assert outside_file.read_text() == "inert outside file\n"
+    assert {name: (output / name).read_bytes() for name in completed} == completed
+    if log_case == "escape":
+        assert result.exit_code != 0
+        assert isinstance(result.exception, OutputConfinementError)
+        assert (output / "return-contract.yaml").read_bytes() == prior_contract
+        assert state == "dispatching"
+        assert not (output / "done.json").exists()
+    else:
+        assert result.exit_code == 0, (result.output, result.exception)
+        saved = yaml.safe_load((output / "return-contract.yaml").read_text())
+        expected = (
+            ""
+            if log_case == "missing"
+            else str((output / "execution-log.jsonl").resolve())
+        )
+        assert saved["artifacts"]["event_log_jsonl"] == expected
+        assert saved["artifacts"]["done_sentinel"] == ""
+        assert state == "terminal"
+        assert (output / "done.json").is_file()
+        if log_case == "missing":
+            assert not (output / "execution-log.jsonl").exists()

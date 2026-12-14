@@ -1,0 +1,20 @@
+# Wave 1D blind calibration of t1-card.md (confidence-calibrator, model class opus; reviewers sonnet+haiku; executor opus -> calibrator_diversity degraded by the three-way partition)
+calibration:
+  citation_grounding: 0.90
+  coverage_completeness: 0.75
+  deviation_classification_clarity: 0.85
+  risk_surface_coverage: 0.80
+  recommendation_actionability: 0.80
+  C: 0.80
+  rationale: >-
+    20 cited refs spot-checked, all matched (classify.py:42, :768-777, :1040, :1056-1059, :1068-1076; probes.py:926-935, :949;
+    test_classify.py:1643-1650, :1683-1693; relay.py:77-80, :315, :340; report.py:24-25, :84; models.py:241-244;
+    WORKER-CONTRACT.md:145, :157; test_worker_contract.py:19, :302-316; conflicts.py:114; merge_cmd.py:52). T1-F1 holds
+    mechanically: under path B Orca-joined rows can never carry an unknown coverage flag. Weakest: the card never cites the
+    plan file itself; T1-F1 option (a)'s gating outcome is not spelled out for the owner; the orchestrator's appended note
+    cited :822-830 for j.left assignment (path B sets it at :776, :798, :801) - corrected in the card; no captured run of the
+    stale-exclusion path.
+  escalation_recommendation: stop_at_t1
+calibrator_note: >-
+  Read only the card and its cited files; not the plan, source.md, coverage.yaml, sweep-stdout.json, merged-output.md,
+  test_coordinator_startup_contract.py, test_confirmation_channels.py, test_brief.py; did not verify joins.left membership; ran nothing.

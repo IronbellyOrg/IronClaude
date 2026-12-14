@@ -1,0 +1,29 @@
+## T5 checks
+### pytest -k ledger_fixture or oracles_name
+
+tests/lifecycle/test_launch_paths.py ..                                  [100%]
+
+======================= 2 passed, 8 deselected in 1.55s ========================
+### pytest -k rejected_receipt_line
+
+tests/lifecycle/test_launch_paths.py .                                   [100%]
+
+======================= 1 passed, 9 deselected in 0.07s ========================
+### whole tests/lifecycle
+
+tests/lifecycle/test_fake_orca.py ....................                   [ 58%]
+tests/lifecycle/test_jobs.py ....                                        [ 70%]
+tests/lifecycle/test_launch_paths.py ..........                          [100%]
+
+============================== 34 passed in 3.34s ==============================
+### collect (names only, no tests from tests/asks)
+0
+### evidence hook set vs unset
+
+======================= 2 passed, 8 deselected in 0.50s ========================
+tests_lifecycle_test_launch_paths.py__test_row_environment_is_built_from_scratch
+tests_lifecycle_test_launch_paths.py__test_row_layout_is_a_linked_checkout
+### ruff
+All checks passed!
+8 files already formatted
+### src/tests diff stat (want empty)

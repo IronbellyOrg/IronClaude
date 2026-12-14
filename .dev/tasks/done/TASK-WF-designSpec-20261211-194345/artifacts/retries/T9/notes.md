@@ -1,0 +1,5 @@
+391a8cb2e35b841e2452cc84204754d50524ca5f
+A1 r1-1 F1.1 minor tests/issue_watch/test_cli.py:2227 ac=scope n,n,n,n The limited fixture holds a count of 85 but no skip decision, so skips together with limited evidence are not exercised; the partial case covers skips and the exit-0 rule does not depend on them.
+A1 r1-1 F1.2 minor tests/issue_watch/test_cli.py:2267 ac=scope n,n,n,n The agreement test and the ignored-lines test run both formats through run_readonly (mtimes checked) but do not assert runner_calls == [] themselves; the autouse guard raises on any subprocess call, so a call would still fail them.
+A1 r1-1 F1.3 note tests/issue_watch/test_cli.py:2236 ac=scope n,n,n,n One five-token parametrization covers the JSON tokens and the printed ones; the printed four-token set is not a separate constant. Behaviour asserted.
+A1 r1-1 F1.4 note tests/issue_watch/test_cli.py:2209 ac=scope n,n,n,n The error case patches audit.open on the module, which works because the reader looks up open as a module global; it would stop working if the reader moved to Path.open or os.open.

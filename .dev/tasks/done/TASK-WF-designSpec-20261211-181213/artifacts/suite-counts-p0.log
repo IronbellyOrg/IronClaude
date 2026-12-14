@@ -1,0 +1,5 @@
+# P0 baseline (before any file of this plan was created; tests/lifecycle not collected)
+command: uv run pytest tests/asks tests/sweep tests/paid -p no:cacheprovider -q
+
+======================= 1345 passed, 8 skipped in 31.41s =======================
+rc=0

@@ -157,6 +157,18 @@ def once_command(dry_run: bool, config_path: Path) -> None:
     sys.exit(result.exit_code)
 
 
+def _evidence_tag(evidence: str, ignored: int = 0) -> str:
+    """The `` [evidence: <token>]`` suffix of a status line; empty for ``complete``.
+
+    ``ignored`` (the skips line only) adds ``; ignored lines: <n>`` when above 0.
+    """
+    if evidence == "complete":
+        return ""
+    if ignored > 0:
+        return f" [evidence: {evidence}; ignored lines: {ignored}]"
+    return f" [evidence: {evidence}]"
+
+
 def _print_status(report: dict) -> None:
     """The text form of ``status`` (design 10.2)."""
     age = report["last_completed_cycle_age_seconds"]
@@ -178,6 +190,24 @@ def _print_status(report: dict) -> None:
         if roles["wait_s"] is not None:
             line += f" (wait {roles['wait_s']}s)"
         click.echo(line)
+    discovery = report["last_discovery"]
+    count = discovery["count"]
+    line = f"last discovery: {'unknown' if count is None else count}"
+    if discovery["sample"] == "previous":
+        line += ", previous sample"
+    if discovery["warning"]:
+        line += f" (warning: {cycle.DISCOVERY_WARN} or more)"
+    click.echo(line + _evidence_tag(discovery["evidence"]))
+    skips = report["skip_counts"]
+    by_reason = skips["by_reason"]
+    if by_reason is None:
+        shown = "unknown"
+    else:
+        shown = ", ".join(f"{k}={by_reason[k]}" for k in sorted(by_reason)) or "none"
+    click.echo(
+        f"skips in audit tail: {shown}"
+        + _evidence_tag(skips["evidence"], skips["ignored_lines"])
+    )
     counts = report["counts"]
     click.echo(
         "counts: " + (", ".join(f"{k}={counts[k]}" for k in sorted(counts)) or "none")

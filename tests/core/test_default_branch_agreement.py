@@ -24,6 +24,6 @@ def test_base_branch_is_the_same_everywhere() -> None:
     )
     hook = _find(
         "src/superclaude/hooks/scripts/launch-level-pre-push.sh",
-        r"^L2_PROTECTED=\((.*)\)$",
+        r"^L2_PROTECTED=\((.*)\)",  # the line ends with an identity-floor tag
     )
     assert f"refs/heads/{_DEFAULT_BASE_BRANCH}" in hook.split(), hook

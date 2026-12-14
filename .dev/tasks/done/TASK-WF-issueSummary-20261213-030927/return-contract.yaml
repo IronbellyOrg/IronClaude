@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261213-030927
+plan_path: ./TASK-WF-issueSummary-20261213-030927.md
+source_path: ./source.md
+source_origin: .dev/issues/1324/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1324/.dev/reflect/pre-TASK-WF-issueSummary-20261213-023043-20261213023748/REPORT.md
+unresolved:
+  - "reflect_status is the re-review of the repaired plan: PASS, scope changed lines plus the prior blockers (.dev/reflect/pre-TASK-WF-issueSummary-20261213-023043-20261213023748/rereview/result.md); the full review of the plan it repaired is the report named above (2 blocking findings, now repaired; 1 medium, 7 notes). The full review ran at Tier 2 and finished with status partial because the evidence validator dropped 1 of 45 citations."
+  - "Follow-up candidates, not repaired (Medium and Note findings never start a fix pass): F-3 (Medium) tests/lifecycle is in no test run of the plan; notes F-4 to F-8, F-10, F-11 and re-review note N-1 (Task 1 says send lists any pending ask as failed with 'no single Run to send to', but pending_relays with no Run lists only rows that have no Run)."
+  - "Reflect ran its Tier 2 reviewers with the legacy rotation because the model aliases are gateway names; the sc-adversarial scoring was adapted to YAML cards (see adversarial/adversarial/base-selection.md in the report folder)."
+supersedes: TASK-WF-issueSummary-20261213-023043
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 7}
+fix_cycles: 1
+reviewed_plan_sha256: 4a08f6c9a44470d9eb5396c5f772fa3352f8745a815e413c95b6fb58259003c0

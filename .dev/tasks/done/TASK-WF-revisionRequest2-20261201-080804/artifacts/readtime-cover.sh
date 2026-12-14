@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ARCHIVED, NOT RERUNNABLE: a one-off check of the revision package TASK-WF-revisionRequest2-20261201-080804 (issue 1081).
+# It reads the draft .dev/issues/761/gap-coverage-761.draft.md, which was never committed, and its package path (PKG below)
+# names the old to-do folder of a package that now sits under .dev/tasks/done/. Kept as a record only; do not run it.
 # Task 2 read-time cover script. Run from the worktree root: bash <this file>
 # Part 1 and Part 2 checks are in readtime-cover.py (see its header); this wrapper adds the section check:
 # every section of the draft except `register` (and the `whole` hash) equals its D1 hash.

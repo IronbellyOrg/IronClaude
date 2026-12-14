@@ -1,0 +1,6 @@
+T2 check, run 2026-12-09T03:43:56Z
+origin/master:   "version": "2026-11-30.1",
+origin/integration:   "version": "2026-11-30.1",
+version 2026-12-09.1 key ['', 2026, '-', 12, '-', 9, '.', 1, '']
+_NAME pattern ok: True
+OK

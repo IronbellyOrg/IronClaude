@@ -1,0 +1,22 @@
+{
+ "case": "C4",
+ "started": "2026-12-08T19:43:57.986824+00:00",
+ "lost_push": "not exercised in this run (no way to drop a push on demand)",
+ "push_seconds": 0.49,
+ "mailbox_seconds": null,
+ "relay_message_ids": [],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": null,
+ "coordinator_tools": [
+  "Bash",
+  "Bash",
+  "Bash",
+  "Bash",
+  "Bash"
+ ],
+ "costs": {},
+ "total_usd": 0.0
+}

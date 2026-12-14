@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261212-225625
+plan_path: ./TASK-WF-designSpec-20261212-225625.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261211-173532-watcher-coordinator-chain-map/design-spec.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-777/.dev/reflect/pre-designSpec-20261212225227/re-review-1.md
+unresolved: []
+supersedes: TASK-WF-designSpec-20261212-224813
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 1}
+fix_cycles: 1
+reviewed_plan_sha256: 8afaddda774b0c32fe976817ebb2e6f1a4957a13d025fd32c52b751aec31f345

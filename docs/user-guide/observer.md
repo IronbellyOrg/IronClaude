@@ -6,7 +6,7 @@ For the one-line option table see [CLI groups](cli-groups.md#superclaude-observe
 
 ## What you need
 
-- Orca installed, with `orca` on your `PATH`. The observer finds it there.
+- Orca installed, with `orca-ide` or `orca` on your `PATH`. The observer tries `orca-ide` first, then `orca`, and uses the first one that answers `skills list` and lists the `orca-cli` topic, so a program that merely has the name `orca` (for example a screen reader) is never used. (`superclaude sweep run` is different: it uses `orca-ide`, or the program named by the `ORCA_CLI_COMMAND` environment variable, and never a bare `orca`.)
 - A terminal at least 80 columns wide. Below 80 it prints `terminal too narrow (min 80)` and still shows the gap notice.
 - For the questions screen: the terminal that already holds the Orca Run (see [Coordinator questions](#coordinator-questions)).
 
@@ -55,10 +55,14 @@ ORCA OBSERVER  SYNTHETIC FIXTURE base, not Orca data  scope=all                 
 | Human questions: source UNVERIFIED, 0 rows interpreted, not "no questions"  26 historical hidden (h)             |
 +------------------------------------------------------------------------------------------------------------------+
 +- OBSERVATION WINDOW -------------------------------------------------------------------------------------------+
-| worker-list OK 0s  messages UNVERIFIED (not read)                                                                |
+| worker-list OK 0s  messages UNVERIFIED (not read)  sweep file: age 731h, stale                                   |
 | collected 80 / reported 80  no source: settled, frozen, cost                                                     |
+| source counts: active 54 / reclaimable 0 / retained 13 / released 13                                             |
+| new baseline at 23:21 (observer started) | changed since 23:21 (0)                                               |
 +------------------------------------------------------------------------------------------------------------------+
 ```
+
+In this fixture the sweep file is the fixture's own old file, so its age (731h here; it grows each day) and `stale` always show. The `source counts` line shows the four counts the snapshot carries (active, reclaimable, retained, released); one that is missing reads `unknown`. The baseline line is the `m` mark described under [Keys](#keys); the observer sets one when it starts.
 
 ### Coordinator questions
 
@@ -161,7 +165,7 @@ The observer is built so that missing data is shown as missing:
 
 | You see | Meaning and fix |
 |---|---|
-| `worker-list NOT AVAILABLE (no Orca CLI validated)` and `collected unknown / reported unknown` | `orca` is not on `PATH`, or it did not validate. Install Orca or fix `PATH`. |
+| `worker-list NOT AVAILABLE (no Orca CLI validated)` and `collected unknown / reported unknown` | Neither `orca-ide` nor `orca` is on `PATH`, or neither validated. Install Orca or fix `PATH`. |
 | `worker-list STALE` | The last read is older than about 45 seconds. Orca may be busy or stopped. The values shown are the last good ones. It recovers by itself. |
 | `--questions needs --run <runId>: it reads the questions of one named Run only` | Add `--run`. |
 | `--questions needs a live source; it cannot be combined with --fixture` | Remove `--fixture`. |
