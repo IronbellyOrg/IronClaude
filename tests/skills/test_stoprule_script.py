@@ -941,6 +941,11 @@ def test_parse_audit_reply_accepts_the_finding_grader_reply_shape():
         {"cid": "A9", "blocking": True, "q2": "na", "why": "x"},  # unknown id
         {"cid": "A1", "real": True, "why": "x"},  # mixed keys: real needs aid
         {"aid": "A1", "blocking": True, "why": "x"},  # mixed keys: blocking needs cid
+        # both shapes at once: no key wins silently, even when the values agree
+        {"cid": "A1", "aid": "A1", "blocking": False, "real": True, "why": "x"},
+        {"aid": "A1", "real": True, "blocking": False, "why": "x"},
+        {"cid": "A1", "aid": "A1", "blocking": True, "real": True, "why": "x"},
+        {"cid": "A1", "blocking": True, "real": True, "why": "x"},
     ],
 )
 def test_parse_audit_reply_still_rejects_a_bad_line(line):

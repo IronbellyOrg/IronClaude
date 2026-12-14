@@ -137,6 +137,7 @@ SKILL_PHRASES = (
     "This is an audit, not a claim batch",
     "`apply-audit` reads either shape",
     "`blocking` (read as `real`)",
+    "even when the values agree",
     "this mode adds no sandbox around it",
     "the Reviser is a `workflow-reviser` agent",
     "Never fall back to a general-purpose agent",
