@@ -295,9 +295,21 @@ def deliver(
                 # snapshot, or accepting the event would announce the removal and keep the row in the
                 # baseline: the same removal would then be announced again. If the row comes back later
                 # it is simply announced as a new row.
+                fresh_keys = {(c["kind"], c["row_id"]) for c in fresh}
                 for change in merged:
-                    if change["kind"] == "row_gone":
-                        snapshot.pop(change["row_id"], None)
+                    kind, row_id = change["kind"], change["row_id"]
+                    if kind == "row_gone":
+                        snapshot.pop(row_id, None)
+                    elif (
+                        kind in ("result_changed", "class_changed")
+                        and (kind, row_id) not in fresh_keys
+                        and row_id in slot["snapshot"]
+                    ):
+                        # A kept change of a row's fields: the detector compares with the undelivered
+                        # baseline, so its snapshot still holds the old fields. Keep the event's own
+                        # record, or accepting the event would leave the old fields in the baseline
+                        # and the same change would be announced again.
+                        snapshot[row_id] = slot["snapshot"][row_id]
                 new = build_event(
                     s,
                     merged,

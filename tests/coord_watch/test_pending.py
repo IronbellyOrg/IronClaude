@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -497,6 +498,93 @@ def test_a_removal_kept_in_a_combined_event_also_leaves_the_delivered_baseline(
             send=quiet,
             now=at(seconds),
         )
+    assert quiet.calls == []
+
+
+def test_a_removed_row_that_comes_back_is_announced_as_new_after_the_removal_is_delivered(
+    folder, root
+):
+    """Review of PR 1358 (Augment): the removal is delivered, then the row's return is a new row."""
+    seed(folder, root, row("orca:base"), row("orca:x"))
+    send = Sender(REFUSED, REFUSED, ACCEPTED, ACCEPTED)
+    gone = [row("orca:base")]
+
+    tick(folder, root, obs(300, *gone), send=send, now=at(300))
+    tick(
+        folder, root, obs(540, *gone), send=send, now=at(540)
+    )  # row_gone confirmed, refused
+    # the row is back and a new row appears: the resend is refused, the event is replaced
+    tick(
+        folder,
+        root,
+        obs(600, *gone, row("orca:x"), row("orca:y")),
+        send=send,
+        now=at(600),
+    )
+    assert "orca:x" not in stored(folder).pending["snapshot"]
+
+    tick(
+        folder,
+        root,
+        obs(900, *gone, row("orca:x"), row("orca:y")),
+        send=send,
+        now=at(900),
+    )
+    assert (
+        "orca:x" not in stored(folder).baseline
+    )  # the removal was delivered with the event
+
+    tick(
+        folder,
+        root,
+        obs(1200, *gone, row("orca:x"), row("orca:y")),
+        send=send,
+        now=at(1200),
+    )
+
+    kinds = [(c["kind"], c["row_id"]) for c in send.calls[-1][2]["changes"]]
+    assert kinds == [
+        ("new_row", "orca:x")
+    ]  # the return is announced once, as a new row
+    assert "orca:x" in stored(folder).baseline
+
+
+def test_a_result_change_kept_in_a_combined_event_keeps_its_new_result_in_the_baseline(
+    folder, root
+):
+    """Review of PR 1358 (Codex): accepting the combined event must not restore the old result."""
+    seed(folder, root, row("orca:base"), row("orca:r"))
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+    changed = replace(row("orca:r"), result="done")
+
+    tick(folder, root, obs(300, row("orca:base"), changed), send=send, now=at(300))
+    tick(
+        folder, root, obs(540, row("orca:base"), changed), send=send, now=at(540)
+    )  # confirmed
+    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["result_changed"]
+    scan = obs(600, row("orca:base"), changed, row("orca:q"))
+    tick(folder, root, scan, send=send, now=at(600))  # a new row: the event is replaced
+    combined = stored(folder).pending
+    assert sorted(c["kind"] for c in combined["changes"]) == [
+        "new_row",
+        "result_changed",
+    ]
+    assert combined["snapshot"]["orca:r"]["result"] == "done"
+
+    tick(
+        folder,
+        root,
+        obs(900, row("orca:base"), changed, row("orca:q")),
+        send=send,
+        now=at(900),
+    )
+
+    after = stored(folder)
+    assert after.pending is None and after.baseline["orca:r"]["result"] == "done"
+    quiet = Sender()  # and the same result change is not announced a second time
+    for seconds in (1200, 1500, 1800):
+        scan = obs(seconds, row("orca:base"), changed, row("orca:q"))
+        tick(folder, root, scan, send=quiet, now=at(seconds))
     assert quiet.calls == []
 
 
