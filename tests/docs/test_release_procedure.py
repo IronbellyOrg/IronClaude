@@ -272,8 +272,8 @@ def test_the_by_hand_record_line_has_the_form_of_the_contract():
     # together.
     lines = _fenced_lines(_section("Step 3"))
     assert (
-        "record.sh check --staging <staging> --repo IronbellyOrg/IronClaude --head <head-sha>"
-        in lines
+        "bash ~/.claude/skills/sc-release-testing-protocol/scripts/record.sh check --staging"
+        " <staging> --repo IronbellyOrg/IronClaude --head <head-sha>" in lines
     )
 
 

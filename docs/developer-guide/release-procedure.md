@@ -107,10 +107,10 @@ Every read must pass. **Any failure is a no-go: stop and take the result back to
 | Package build | G6 | Dropped: nothing is published |
 | Open pull requests meant for this release | G9 | An information line, never a stop |
 
-Release testing's record is read by `record.sh`, found the way the skill finds it: the installed copy `~/.claude/skills/sc-release-testing-protocol/scripts/record.sh` first, the project copy `.claude/skills/sc-release-testing-protocol/scripts/record.sh` second. Run from the repo root:
+Release testing's record is read by `record.sh`, found the way the skill finds it: the installed copy `~/.claude/skills/sc-release-testing-protocol/scripts/record.sh` first, the project copy `.claude/skills/sc-release-testing-protocol/scripts/record.sh` second. The script is not on the command path, so call it by its full path through `bash`; in a checkout that has no installed copy, use the project copy path instead. Run from the repo root:
 
 ```bash
-record.sh check --staging <staging> --repo IronbellyOrg/IronClaude --head <head-sha>
+bash ~/.claude/skills/sc-release-testing-protocol/scripts/record.sh check --staging <staging> --repo IronbellyOrg/IronClaude --head <head-sha>
 ```
 
 It prints `RECORD ok commit=<sha> version=X.Y.Z parent=<n>` when the record is a go for exactly `<head-sha>`; anything else (a refusal, a missing script) is a no-go. Then check that the release branch holds nothing that staging lacks:
