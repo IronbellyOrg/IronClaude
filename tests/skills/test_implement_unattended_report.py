@@ -710,21 +710,40 @@ def test_gate_missing_verifier_is_not_a_pass(capsys, genv):
     assert code == 2 and out["ok"] is False and out["reason"] == "verifier-missing"
 
 
-def test_find_verifier_prefers_the_installed_copy_then_the_project_copy(tmp_path):
+def test_find_verifier_uses_the_installed_copy_and_never_one_from_the_checkout(
+    tmp_path, monkeypatch
+):
     rel = ur.VERIFIER_REL
     home, proj = tmp_path / "home", tmp_path / "proj"
     for base in (home, proj):
         (base / ".claude" / rel).parent.mkdir(parents=True)
         (base / ".claude" / rel).write_text("# verifier\n", encoding="utf-8")
-    assert ur.find_verifier(None, home, proj) == home / ".claude" / rel
+    monkeypatch.chdir(proj)  # a copy under the working directory must never be chosen
+    assert ur.find_verifier(None, home) == home / ".claude" / rel
     (home / ".claude" / rel).unlink()
-    assert ur.find_verifier(None, home, proj) == proj / ".claude" / rel
-    (proj / ".claude" / rel).unlink()
-    assert ur.find_verifier(None, home, proj) is None
+    assert ur.find_verifier(None, home) is None  # fails closed, no checkout fallback
     own = tmp_path / "own.py"
     own.write_text("# own\n", encoding="utf-8")
-    assert ur.find_verifier(own, home, proj) == own
-    assert ur.find_verifier(tmp_path / "none.py", home, proj) is None  # no fallback
+    assert ur.find_verifier(own, home) == own
+    assert ur.find_verifier(tmp_path / "none.py", home) is None  # no fallback
+
+
+@pytest.mark.parametrize(
+    "order",
+    [
+        ("done",),  # a complete line with no start line
+        ("done", "start"),  # the start line follows the complete line
+        ("start", "done", "start"),  # a later start reopens the task
+    ],
+    ids=["orphan", "start-after-complete", "reopened"],
+)
+def test_ledger_facts_counts_a_task_complete_only_after_its_latest_start(
+    order, tmp_path
+):
+    lines = [l_start(1) if kind == "start" else l_done(1) for kind in order]
+    path = tmp_path / "progress.md"
+    path.write_text(ledger_text(*lines), encoding="utf-8")
+    assert ur.ledger_facts(ur.read_ledger(path))["complete"] == []
 
 
 def test_gate_waiver_with_a_readable_plan_runs_no_verifier(capsys, genv):

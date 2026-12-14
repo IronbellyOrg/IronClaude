@@ -324,19 +324,19 @@ def last_sentinel(text: str):
     return found
 
 
-def find_verifier(override=None, home=None, cwd=None):
-    """The stoprule.py to run: the override, else the installed copy, else the
-    project .claude/ copy. None when there is none (the gate then fails closed)."""
+def find_verifier(override=None, home=None):
+    """The stoprule.py to run: the override, else the copy installed under the user's
+    home. Never a copy found in the checkout being worked on: the verifier runs as
+    code, and a target repository must not choose which code runs. None when there is
+    none (the gate then fails closed)."""
     if override:
         return Path(override) if Path(override).is_file() else None
     try:
         installed = Path(home) if home else Path.home()
     except RuntimeError:
-        installed = None
-    for base in (installed, Path(cwd) if cwd else Path(".")):
-        if base is not None and (base / ".claude" / VERIFIER_REL).is_file():
-            return base / ".claude" / VERIFIER_REL
-    return None
+        return None
+    candidate = installed / ".claude" / VERIFIER_REL
+    return candidate if candidate.is_file() else None
 
 
 def _result(ok, status, reason, **extra) -> dict:
@@ -355,7 +355,7 @@ def _result(ok, status, reason, **extra) -> dict:
     return out
 
 
-def gate(report, plan, stoprule_script=None, waive=False, home=None, cwd=None) -> dict:
+def gate(report, plan, stoprule_script=None, waive=False, home=None) -> dict:
     """Decide whether the build may start. Without the waiver the plan needs a
     stoprule report with verdict PASS, no confirmed blocker, review 1 to 3, a spec
     hash equal to the plan's, and a verifier (run without --spec) that exits 0."""
@@ -408,7 +408,7 @@ def gate(report, plan, stoprule_script=None, waive=False, home=None, cwd=None) -
     seen["spec12"] = plan12
     if plan12 != fields.get("spec"):
         return refuse("failed", "plan-changed", **seen)
-    script = find_verifier(stoprule_script, home, cwd)
+    script = find_verifier(stoprule_script, home)
     if script is None:
         return refuse("failed", "verifier-missing", **seen)
     if confirmed != 0:
@@ -572,8 +572,13 @@ def ledger_facts(records) -> dict:
     complete, ruled, halted, halt_reason = [], [], None, None
     for tid in order:
         verdicts = [m for k, m in tasks[tid] if k == "verdict"]
-        started = any(k == "start" for k, _ in tasks[tid])
-        # A complete line with no start line for its task is an orphan: no task ran.
+        kinds = [k for k, _ in tasks[tid]]
+        # A complete line counts only when the task's latest start line comes BEFORE its
+        # latest verdict: an orphan complete line, or one that a later start line reopens,
+        # ran no task (the resume table in ledger.md reads the records after the latest start).
+        last_v = max((i for i, k in enumerate(kinds) if k == "verdict"), default=-1)
+        last_s = max((i for i, k in enumerate(kinds) if k == "start"), default=-1)
+        started = 0 <= last_s < last_v
         if started and verdicts and verdicts[-1].group(2) == "complete":
             complete.append(tid)
             if verdicts[-1].group(3) != "compliant":

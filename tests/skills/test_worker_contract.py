@@ -7035,7 +7035,11 @@ IMPLEMENT_PINS = (
         "and equals `tasks_total`",
     ),
     # a preflight ran no task and wrote no ledger, so it is not held to the count check
-    ("result", "A `succeeded` contract with `implement.plan_only: true` (a preflight)"),
+    (
+        "result",
+        "A contract with `implement.plan_only: true` (a preflight) is not checked this way",
+    ),
+    ("result", "`ready-gate-waived` with status `partial`"),
     ("result", "treats `ready-gate-not-checked` as not ready to build"),
 )
 
