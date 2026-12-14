@@ -40,3 +40,5 @@ T18: retry n=3 step=open checkpoint=4587e12b1200d3a23cbcc2037fea932bf7520eb4 tie
 T18: retry n=3 step=revert brief=./artifacts/retries/T18_brief-3.md supersedes=none
 T18: retry n=3 step=review
 T18: complete verdict=compliant ac=T18.AC1,T18.AC2 evidence=T18.AC1@tests/skills/iteration_plan/test_release_order.py:685,T18.AC1@tests/skills/iteration_plan/test_never_overwrite.py:158,T18.AC2@./artifacts/t18-test.log:17,notes@./artifacts/retries/T18/notes.md:1-1 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/iteration_plan/test_release_order.py,tests/skills/iteration_plan/test_never_overwrite.py,tests/skills/iteration_plan/test_apply.py,tests/skills/iteration_plan/test_ongoing_live.py
+T19: start sha=b4b1c98da9ed8d2c6b931a8e97b6b2c9cae73fc9
+T19: complete verdict=compliant ac=T19.AC1,T19.AC2 evidence=T19.AC1@tests/skills/iteration_plan/test_replay_fixture.py:459,T19.AC2@tests/skills/iteration_plan/test_replay_fixture.py:263,T19.AC1@./artifacts/t19-test.log:17,notes@./artifacts/retries/T19/notes.md:1-4 extras=lint:pass,typecheck:skip,test:pass files=tests/skills/iteration_plan/test_replay_fixture.py,tests/skills/iteration_plan/test_apply.py

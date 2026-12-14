@@ -272,6 +272,11 @@ class Hub:
 
     def __init__(self, world):
         self.world, self.mode, self.labels = world, {}, {TRIGGER}
+        self.project_id = "PVT_sample"  # the Project the item reads name
+        self.iteration_ids, self.field_options = (
+            ITERATION_IDS,
+            FIELD_OPTIONS,
+        )  # a world with other ids sets its own
         self.timeline: dict = {}  # (repo, number) -> the issue-field events of the issue
         self.edits: dict = {}  # (repo, number) -> {"createdAt", "lastEditedAt", "comments"} of the issue
 
@@ -335,7 +340,7 @@ class Hub:
                 [
                     {
                         "isArchived": False,
-                        "project": {"id": "PVT_sample"},
+                        "project": {"id": self.project_id},
                         "status": {"name": values["Status"]}
                         if "Status" in values
                         else None,
@@ -498,19 +503,21 @@ class Hub:
         name = (
             "iteration"
             if flag == "--iteration-id"
-            else {"F_pipe": "pipeline", "F_status": "status"}[field_id]
+            else self.field_options[field_id][0].lower()
         )
         if self.fail(name):
             return self.fail(name)
         mode = self.mode.get(name)
         if mode != "lost":
             if name == "iteration":
-                title = ITERATION_IDS[value_id]
+                title = self.iteration_ids[value_id]
                 if mode == "third":
                     title = "Iteration 5" if title != "Iteration 5" else "Iteration 3"
                 set_iteration(self.world, node["content"]["number"], title)
             else:
-                field, options = FIELD_OPTIONS[field_id]
+                field, options = self.field_options[field_id]
+                if mode == "third":  # another option than the one asked for
+                    value_id = next(k for k in options if k != value_id)
                 nodes = [
                     n
                     for n in node["fieldValues"]["nodes"]
