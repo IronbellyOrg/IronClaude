@@ -4,6 +4,14 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### New command: `/sc:release-testing` and the `sc-release-testing-protocol` skill (issue 1267)
+
+- `/sc:release-testing [--commit <sha>] [--team <path>]` is the owner's "promote now" for a release candidate. On the repository that `origin` points at it puts one development commit on the staging branch through a pull request pinned to that commit, opens one candidate parent issue and one issue per catalogue test, runs the `agent` and `live` tests and posts each result as evidence on its issue, turns each Blocking failure into a bug issue and a fix pull request into staging (at most 2 fix cycles, 3 passes), then builds the Release Candidate Record and its verdict, asks the owner for go or no-go in chat, posts the record and runs the one check that `/sc:release` runs. `--commit` is 7 to 40 hex digits and defaults to the tip of the development branch; `--team` names the team file (or its pointer file) that proposes who each issue is assigned to. The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run. The one question asked before anything is filed is who each issue is assigned to. The command is for a person or the orchestrator and is never run as a worker.
+- Three scripts do the writes, each reading GitHub before it writes and taking the three role values as arguments (they type no branch name and never read the identity file): `scripts/promote.sh` (`check`, `run`, `merge`), `scripts/file-tests.sh` (`propose`, `open`, `rows`) and `scripts/record.sh` (`result`, `build`, `post`, `check`). The skill reads the identity file only in its Wave 0. The test catalogue, the issue bodies and the record are templates in the skill folder.
+- It does not merge by hand, approve a pull request, run a `human` row, waive a `safety` row, write to the Coder repo or type a verdict, and it does not build the identity file, the staging branch or the Coder test template: those are separate items.
+- Carried change to `/sc:issue --prepare` (shipped in the separate pull request 1328): `issue_prepare.py` gains `--assignee`, `--no-assign`, `--no-label`, `--complexity`, `--priority` and `--iteration current`, and its call cap goes from 20 to 30.
+- The design is `docs/designs/sc-release-testing.md`. The command is on the never-as-worker list.
+
 ### Breaking: /sc:post-release no longer writes hand-test guides
 
 - Workstreams D and E (the human-run test guides for users and for system operators) are no longer written, and the two guide templates are removed. Release-testing owns the pre-tag test set now. Guide folders written by earlier runs stay where they are as history. `/sc:post-release` now has three workstreams: user docs, technical docs, and install and deploy scripts.

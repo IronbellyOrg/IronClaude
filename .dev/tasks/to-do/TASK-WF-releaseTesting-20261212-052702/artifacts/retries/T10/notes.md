@@ -1,0 +1,5 @@
+b0675133d108e1e97aa3c6c40415f5cea9f64469
+A1 r1-1 F5.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:40 ac=scope amiss:n,false:n,harm:n,constraint:n a confirmed block copied inside a code fence reads as confirmed; the first block in the body wins; documented only as sitting alone on its own lines
+A1 r1-1 F7.2 minor tests/skills/test_release_testing_file_tests.py:184 ac=T10.AC1 amiss:n,false:n,harm:n,constraint:n three mutants survived (leading word boundary, closed block, 64 KB cap); tests for all three were added in the fix pass
+A1 r1-1 F8.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:280 ac=scope amiss:n,false:n,harm:n,constraint:n a human GnnC row would take its group person; no step file has a PERSON step today; decide when Task 12 lands
+A1 r1-1 F8.2 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:361 ac=scope amiss:n,false:n,harm:n,constraint:n design contradicts itself (D4.6 runs check for a parent with no confirmed block but also says such a parent makes propose ask); owner to settle

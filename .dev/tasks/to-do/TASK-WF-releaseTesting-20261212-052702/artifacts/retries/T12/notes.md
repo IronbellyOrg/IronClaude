@@ -1,0 +1,7 @@
+1c4f9e33a11d6260511abaf21d1adb4c40114007
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:897 ac=T12.AC1 amiss:n,false:n,harm:n,constraint:n test gap for the closing-marker replacement; a test was added in the fix pass
+A1 r1-1 F1.3 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:432 ac=scope amiss:n,false:n,harm:n,constraint:n a GnnC row whose Tier C steps are all PERSON in a file that also has Tier A or B steps gets Runner live; Task 18 README must say where PERSON goes
+A1 r1-1 F1.5 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1220 ac=scope amiss:n,false:n,harm:n,constraint:n a repeated catalogue id files that row twice; the Task 25 id-uniqueness test covers it
+A1 r1-1 F1.6 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1068 ac=scope amiss:n,false:n,harm:n,constraint:n promotion pull request lookup is sound and read-only; the body reads #none found when none is found
+A1 r1-1 F1.7 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1147 ac=scope amiss:n,false:n,harm:n,constraint:n tokens no_parent, no_steps, bad_catalogue and too_many_rows are not in the design token list; document them in the skill text (Task 16)
+A2 r2-1 F2.1 note src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:1188 ac=scope amiss:n,false:n,harm:n,constraint:n removing the dry-run loop survives the tests because the first row own build_body also refuses before its create; the dry run is defensive
