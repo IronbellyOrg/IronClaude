@@ -63,7 +63,7 @@ Behaviour is tested through `cmd: release-testing` (Tier C usage stop); a full r
 ```bash
 B=~/.claude/skills/sc-release-testing-protocol
 test -f "$B/SKILL.md"; echo "exit=$?"
-sed -n '1,4p' "$B/SKILL.md" | grep -c '^name: sc-release-testing-protocol'
+sed -n '1,4p' "$B/SKILL.md" | grep -c '^name: sc:release-testing-protocol'
 grep -c 'Skill sc:release-testing-protocol' ~/.claude/commands/sc/release-testing.md
 for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/promote.sh scripts/file-tests.sh scripts/record.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
 ```
