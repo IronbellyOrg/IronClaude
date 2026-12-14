@@ -19,9 +19,10 @@ from pathlib import Path
 import pytest
 
 from superclaude.cli.coord_watch import module, state
-from superclaude.cli.coord_watch.changes import HEALTH_LIMIT
+from superclaude.cli.coord_watch.changes import HEALTH_LIMIT, STUCK_TICKS
 from superclaude.cli.engine import orca
 from superclaude.cli.engine.contract import ModuleContext, ModuleOutput
+from superclaude.cli.sweep.classify import NOTE_TRANSCRIPT_UNREADABLE
 from superclaude.cli.sweep.models import JSON_SCHEMA_VERSION
 
 RUN = "run_0123456789ab"
@@ -172,6 +173,25 @@ def test_a_first_scan_that_is_read_but_not_complete_is_not_seeded_and_says_so(wo
     assert (out.ok, out.reason) == (True, "not_seeded")
     assert world.calls == [] and not (world.folder / state.STATE_NAME).exists()
     assert world.go(world.scan(BASE)).reason is None  # a complete scan seeds it
+
+
+def test_a_row_that_stays_unread_for_six_scans_is_stuck_partial_until_it_is_read(world):
+    """Review of PR 1358 (Codex, round 4): stalled coverage must not look like a healthy watcher."""
+    world.go(world.scan(BASE))
+
+    def unread():
+        data = world.scan(BASE)
+        data["rows"][0]["notes"] = [
+            NOTE_TRANSCRIPT_UNREADABLE
+        ]  # the row was not read this scan
+        return data
+
+    reasons = [world.go(unread()).reason for _ in range(STUCK_TICKS)]
+
+    assert reasons == [None] * (STUCK_TICKS - 1) + ["stuck_partial"]
+    assert world.go(unread()).reason == "stuck_partial"  # and it stays so
+    assert world.go(world.scan(BASE)).reason is None  # read again: healthy again
+    assert world.calls == []
 
 
 def test_a_scan_that_cannot_be_read_is_input_unusable(world):

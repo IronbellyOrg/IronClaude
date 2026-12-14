@@ -244,6 +244,16 @@ def _combined_snapshot(
     snapshot = {**{k: v for k, v in old.items() if k not in new}, **new}
     fresh_keys = {(c["kind"], c["row_id"]) for c in fresh}
     for change in merged:
+        # A kept new_row or new_decision: the event's own record of the row holds what announcing it
+        # set (for example that a row seen in a terminal ask is announced, or that it became a
+        # decision); the detector's record is the undelivered baseline, which does not.
+        if (
+            change["kind"] in ("new_row", "new_decision")
+            and (change["kind"], change["row_id"]) not in fresh_keys
+            and change["row_id"] in old
+        ):
+            snapshot[change["row_id"]] = old[change["row_id"]]
+    for change in merged:
         kind, row_id, to = change["kind"], change["row_id"], change.get("to")
         if (
             kind == "result_changed"

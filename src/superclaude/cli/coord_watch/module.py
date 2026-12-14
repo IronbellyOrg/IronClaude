@@ -17,7 +17,9 @@ The four stages:
 Reason tokens (DA-6). With a single valid Run they win in this order: ``state_invalid``,
 ``send_refused``, ``send_uncertain`` (also a send skipped for lack of time), ``not_seeded`` (a first
 scan that was read but is not complete, so no ``watch.json`` exists yet), ``input_unusable``,
-``watch_degraded``. Without one, ``run_mismatch`` ends the tick before ``watch.json`` is read.
+``watch_degraded``, ``stuck_partial`` (a row left unread for ``STUCK_TICKS`` scans in a row; the
+detector counts it in ``unread_ticks``). Without one, ``run_mismatch`` ends the tick before
+``watch.json`` is read.
 """
 
 from __future__ import annotations
@@ -37,11 +39,13 @@ from superclaude.cli.engine.contract import (
 from superclaude.cli.sweep.ledger import RUN_ID_RE
 
 from . import pending, state
+from .changes import STUCK_TICKS
 from .observation import RUN_MISMATCH, Observation, Unusable, observe
 from .policy import WATCH_SEND
 from .send import send_wake
 
 WATCH_DEGRADED = "watch_degraded"
+STUCK_PARTIAL = "stuck_partial"
 
 
 def _sender(ctx: ModuleContext) -> pending.Sender:
@@ -61,6 +65,10 @@ def _reason(obs: Observation | Unusable, result: pending.TickResult) -> str | No
         return obs.reason
     if result.state is not None and result.state.degraded:
         return WATCH_DEGRADED
+    if result.state is not None and any(
+        count >= STUCK_TICKS for count in result.state.unread_ticks.values()
+    ):
+        return STUCK_PARTIAL  # a row nobody could read for 6 scans in a row: coverage has stalled
     return None
 
 

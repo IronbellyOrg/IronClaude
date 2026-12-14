@@ -661,6 +661,51 @@ def test_a_kept_result_change_does_not_bring_back_a_row_whose_removal_the_event_
     assert quiet.calls == []  # the removal is not announced a second time
 
 
+def test_a_kept_new_row_keeps_the_announcement_record_of_a_row_that_went_back_into_a_terminal_ask(
+    folder, root
+):
+    """Review of PR 1358 (Codex, round 4): the row is announced once, however the event is replaced."""
+    seed(folder, root, row("orca:base"))
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+    base = row("orca:base")
+    asking = row("orca:r", rule="terminal_ask")
+    running = row("orca:r")
+
+    tick(
+        folder, root, obs(300, base, asking), send=Sender(), now=at(300)
+    )  # first seen in an ask
+    assert (
+        stored(folder).baseline["orca:r"]["entered_in_ask"] is True
+    )  # kept back, not announced
+    tick(
+        folder, root, obs(600, base, running), send=send, now=at(600)
+    )  # left it: new_row, refused
+    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["new_row"]
+    # back in the ask, and another new row: the resend is refused and the event is replaced
+    tick(folder, root, obs(900, base, asking, row("orca:q")), send=send, now=at(900))
+    combined = stored(folder).pending
+    assert sorted(c["row_id"] for c in combined["changes"]) == ["orca:q", "orca:r"]
+    assert (
+        combined["snapshot"]["orca:r"]["entered_in_ask"] is False
+    )  # the announced record
+
+    tick(
+        folder, root, obs(1200, base, asking, row("orca:q")), send=send, now=at(1200)
+    )  # accepted
+
+    assert stored(folder).baseline["orca:r"]["entered_in_ask"] is False
+    quiet = (
+        Sender()
+    )  # leaving the ask again announces nothing: the row was announced once
+    tick(
+        folder, root, obs(1500, base, running, row("orca:q")), send=quiet, now=at(1500)
+    )
+    tick(
+        folder, root, obs(1800, base, running, row("orca:q")), send=quiet, now=at(1800)
+    )
+    assert quiet.calls == []
+
+
 def test_a_class_change_is_not_kept_as_an_obligation():
     old = {
         "changes": [
