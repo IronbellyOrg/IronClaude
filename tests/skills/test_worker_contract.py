@@ -6912,7 +6912,7 @@ IMPLEMENT_PINS = (
     (
         "slot",
         "a review-panel report with verdict PASS and no blocker replaces a person's plan approval, "
-        "at most 3 reviews, then the owner decides, and the owner's approval authorizes "
+        "at most 4 reviews, then the owner decides, and the owner's approval authorizes "
         "`--unattended` on `/sc:implement` briefs",
     ),
     ("slot", "No live check gates it."),
@@ -6924,7 +6924,7 @@ IMPLEMENT_PINS = (
     ("slot", "The coordinator owns the review loop"),
     (
         "slot",
-        "after 3 reviews with open blocking findings takes the question to the owner",
+        "after 4 reviews with open blocking findings takes the question to the owner",
     ),
     (
         "slot",

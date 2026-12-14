@@ -214,8 +214,8 @@ ROW_KEYS = {  # outcome -> text that identifies its row of the skill's table
     "begin4": "`begin` exit 4",
     "failed": "`check` exit 6",
     "pass": "verdict PASS",
-    "fail12": "at review 1 or 2",
-    "fail3": "at review 3",
+    "fail123": "at review 1, 2 or 3",
+    "fail4": "at review 4",
 }
 
 
@@ -271,7 +271,7 @@ def classify(begin_exit, check_exit, report_text):
         "confirmed",
         "unresolved-prior",
     ), (last, sentinel)
-    return ("fail12" if review in (1, 2) else "fail3"), "blocked"
+    return ("fail123" if review in (1, 2, 3) else "fail4"), "blocked"
 
 
 def check_status_table(skill_body, outcomes):
@@ -304,10 +304,10 @@ def check_table_codes(skill_body):
     assert "`reason=incomplete`" in by_key["failed"]
     assert "`unconfirmed=`" in by_key["failed"]
     assert (
-        "`confirmed`" in by_key["fail12"] and "`unresolved-prior`" in by_key["fail12"]
+        "`confirmed`" in by_key["fail123"] and "`unresolved-prior`" in by_key["fail123"]
     )
-    assert "`confirmed`" in by_key["fail3"] and "`unresolved-prior`" in by_key["fail3"]
-    order = [conds.index(by_key[k]) for k in ("failed", "pass", "fail12", "fail3")]
+    assert "`confirmed`" in by_key["fail4"] and "`unresolved-prior`" in by_key["fail4"]
+    order = [conds.index(by_key[k]) for k in ("failed", "pass", "fail123", "fail4")]
     assert order == sorted(order), "the failed row is not first among the verdict rows"
 
 
@@ -343,6 +343,7 @@ def spec_variant(base, changes):
 LINE3 = "Line 3: the Pedalbay kiosk now releases a locker only after the rider scans out (fixed text)."
 LINE9 = "Line 9: refunds are paid to the original card within two days of the dispute (fixed text)."
 LINE5 = "Line 5: the Pedalbay kiosk now charges the deposit when the rider scans in (fixed text)."
+LINE7 = "Line 7: the Pedalbay kiosk now logs every scan out (fixed text)."
 OPEN_PRIOR = {"k": "prior", "id": "R1-1", "status": "open", "resolved_by": None}
 CLAIM_LINE3 = T.claim("R1-1", "Line 3: the Pedalbay kiosk rule number 3 applies")
 
@@ -400,21 +401,29 @@ def outcomes(tmp_path_factory):
     )
     out["fail-review-2-uncovered-hunk"] = outcome(ureport2, uspec2, "failed")
 
-    # FAIL at review 3, carrying the escalation section.
+    # FAIL at review 3: not the cap, so a Reviser brief and no escalation section.
     spec3_text = spec_variant(spec2_text, {5: LINE5})
     claims3 = [{"k": "checked", "lines": "5"}, OPEN_PRIOR]
     report3, spec3 = T.full_review(
         d, 3, spec3_text, claims3, lambda cid: False, prior=report2, baseline=spec2
     )
-    out["fail-review-3"] = outcome(report3, spec3, "blocked")
+    out["fail-review-3-open-prior"] = outcome(report3, spec3, "blocked")
 
-    # begin on that review-3 FAIL report exits 4 and writes no report.
-    report4 = d / "report-r4.md"
+    # FAIL at review 4, carrying the escalation section.
+    spec4_text = spec_variant(spec3_text, {7: LINE7})
+    claims4 = [{"k": "checked", "lines": "7"}, OPEN_PRIOR]
+    report4, spec4 = T.full_review(
+        d, 4, spec4_text, claims4, lambda cid: False, prior=report3, baseline=spec3
+    )
+    out["fail-review-4"] = outcome(report4, spec4, "blocked")
+
+    # begin on that review-4 FAIL report exits 4 and writes no report.
+    report5 = d / "report-r5.md"
     code, printed = T.run(
-        "begin", "--report", report4, "--spec", spec3,
-        "--re-review", report3, "--baseline", spec3,
+        "begin", "--report", report5, "--spec", spec4,
+        "--re-review", report4, "--baseline", spec4,
     )  # fmt: skip
-    assert code == sr.EXIT_HALT and not report4.exists(), printed
+    assert code == sr.EXIT_HALT and not report5.exists(), printed
     out["begin-exit-4"] = {
         "begin": code,
         "check": None,
@@ -494,8 +503,8 @@ def test_the_fixtures_have_the_shape_the_table_assumes(outcomes):
         return sr.parse_sentinel(outcomes[name]["report_text"])
 
     assert sr.last_line(outcomes["pass"]["report_text"]) == "verdict: PASS"
-    assert sentinel("fail-review-1")["review"] == "1/3"
-    assert sentinel("fail-review-2-open-prior")["review"] == "2/3"
+    assert sentinel("fail-review-1")["review"] == "1/4"
+    assert sentinel("fail-review-2-open-prior")["review"] == "2/4"
     assert sentinel("fail-review-2-open-prior")["reason"] == "unresolved-prior"
     uncovered = sentinel("fail-review-2-uncovered-hunk")
     assert (
@@ -504,8 +513,14 @@ def test_the_fixtures_have_the_shape_the_table_assumes(outcomes):
     assert (
         "\n- uncovered hunk " in outcomes["fail-review-2-uncovered-hunk"]["report_text"]
     )
-    assert sentinel("fail-review-3")["review"] == "3/3"
-    assert "## Escalation to the user" in outcomes["fail-review-3"]["report_text"]
+    assert sentinel("fail-review-3-open-prior")["review"] == "3/4"
+    assert "## Reviser brief" in outcomes["fail-review-3-open-prior"]["report_text"]
+    assert (
+        "## Escalation to the user"
+        not in outcomes["fail-review-3-open-prior"]["report_text"]
+    )
+    assert sentinel("fail-review-4")["review"] == "4/4"
+    assert "## Escalation to the user" in outcomes["fail-review-4"]["report_text"]
     assert "## Reviser brief" in outcomes["fail-review-1"]["report_text"]
     assert sentinel("fail-incomplete")["reason"] == "incomplete"
     mixed = sentinel("mixed-confirmed-and-unconfirmed")
@@ -523,8 +538,8 @@ def test_status_per_outcome_matches_the_skill_table(outcomes):
         ("`check` exit 6", "`blocked`"),  # incomplete (and exit 5, 6) mapped to blocked
         ("`begin` exit 4 (no report", "`failed`"),  # the exit 4 row mapped to failed
         ("verdict PASS", "`blocked`"),
-        ("at review 1 or 2", "`failed`"),
-        ("at review 3", "`succeeded`"),
+        ("at review 1, 2 or 3", "`failed`"),
+        ("at review 4", "`succeeded`"),
     ],
 )
 def test_status_check_fails_when_a_table_row_is_changed(outcomes, row_marker, wrong):

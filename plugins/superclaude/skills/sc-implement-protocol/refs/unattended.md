@@ -52,17 +52,17 @@ On a refusal, map it to `E-PLAN-NOT-REVIEWED` with `--reason <r>`, where `r` is 
 | `failed` | `no-report` | the brief gave no `--plan-review` |
 | `failed` | `unreadable` | the report is not a readable file |
 | `failed` | `not-stoprule` | no stoprule sentinel, or no `verdict:` last line |
-| `failed` | `over-cap` | the review number is outside 1 to 3 |
+| `failed` | `over-cap` | the review number is outside 1 to 4 |
 | `failed` | `plan-changed` | the plan changed after the review |
 | `failed` | `verifier-missing` | the stoprule verifier is not installed (never a pass) |
 | `failed` | `tampered` | the verifier exited non-zero, timed out, or a PASS names a confirmed blocker |
 | `failed` | `plan-unreadable` | the plan cannot be read |
 | `failed` | `waiver-conflict` | the waiver was given together with a report |
-| `blocked` | `fail-review-1`, `fail-review-2`, `fail-review-3` | the panel's last verdict was FAIL at that review |
+| `blocked` | `fail-review-1`, `fail-review-2`, `fail-review-3`, `fail-review-4` | the panel's last verdict was FAIL at that review |
 
-A `blocked` refusal needs a question file (section 5). For `fail-review-1` and `fail-review-2` the hint says to revise the plan and run the next review. For `fail-review-3` the loop ended with open blocking findings: the question names the report's `## Escalation to the user` section, and the coordinator takes it to the owner. Implement runs no review, never retries one and never grades one. The result writes only the contract: no ledger line, no product write.
+A `blocked` refusal needs a question file (section 5). For `fail-review-1`, `fail-review-2` and `fail-review-3` the hint says to revise the plan and run the next review. For `fail-review-4` the loop ended with open blocking findings: the question names the report's `## Escalation to the user` section, and the coordinator takes it to the owner. Implement runs no review, never retries one and never grades one. The result writes only the contract: no ledger line, no product write.
 
-**What passes the gate.** All of: a readable report whose last non-empty line is `verdict: PASS`; its last stoprule sentinel has `review=N/3` with N from 1 to 3 and `confirmed=0`; the sentinel's `spec=` equals the first 12 hex of the SHA-256 of the plan read as UTF-8 text; and the stoprule verifier, run without `--spec`, exits 0. The report is bound to the plan by that hash, so a plan edited after the review is `plan-changed`. Without `--spec` the verifier does not re-read files the report cites, so a resume or a re-run of finished work passes the same gate after the build edited them.
+**What passes the gate.** All of: a readable report whose last non-empty line is `verdict: PASS`; its last stoprule sentinel has `review=N/4` with N from 1 to 4 and `confirmed=0`; the sentinel's `spec=` equals the first 12 hex of the SHA-256 of the plan read as UTF-8 text; and the stoprule verifier, run without `--spec`, exits 0. The report is bound to the plan by that hash, so a plan edited after the review is `plan-changed`. Without `--spec` the verifier does not re-read files the report cites, so a resume or a re-run of finished work passes the same gate after the build edited them.
 
 **Only two things pass the gate besides a passing report.** `--plan-only` makes `--plan-review` optional (section 4). `--waive-plan-review` skips the report checks (section 3).
 

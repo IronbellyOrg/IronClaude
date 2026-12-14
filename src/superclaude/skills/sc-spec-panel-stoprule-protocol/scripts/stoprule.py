@@ -1161,7 +1161,7 @@ def cmd_apply_audit(args):
 
 CONFIRMED = ("confirmed", "confirmed-audit")
 CM = ("critical", "major")
-CAP_SENTENCE = "at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings"
+CAP_SENTENCE = "at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings"
 
 
 def defect_key(claim, begin):
@@ -1478,7 +1478,7 @@ def render_escalation(records, finals, verdict, cap):
         out.append(f"- review {n}: {size} bytes{growth}")
     out += [
         "",
-        "(f) Not looped on: minor notes, late-found items, any fourth review, any fix cycle beyond two. This command will not run review 4.",
+        "(f) Not looped on: minor notes, late-found items, any fifth review, any fix cycle beyond three. This command will not run review 5.",
         "",
         "(g) Only you can choose: accept the spec with the (b) items as known issues, or start a new user-authorized run whose first sentinel records this run's ledger= hash as parent=.",
         "",
@@ -1948,7 +1948,7 @@ def build_parser():
         default=str(DEFAULT_CANARIES),
         help="canary claims file (default: the skill's refs/canaries.json)",
     )
-    p.add_argument("--cap", type=int, default=3, help="review cap (default 3)")
+    p.add_argument("--cap", type=int, default=4, help="review cap (default 4)")
     p.add_argument(
         "--root",
         default=".",

@@ -303,7 +303,7 @@ def check_dir(report_dir, root=None, ledger_dir=None, package=None, source=None)
 SENTINEL_RE = re.compile(r"^<!-- stoprule v1 (.*) -->$")
 VERIFIER_REL = Path("skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py")
 VERIFIER_TIMEOUT = 120  # seconds
-REVIEW_CAP = 3
+REVIEW_CAP = 4
 ESCALATION_HEADING = "## Escalation to the user"
 
 
@@ -357,7 +357,7 @@ def _result(ok, status, reason, **extra) -> dict:
 
 def gate(report, plan, stoprule_script=None, waive=False, home=None) -> dict:
     """Decide whether the build may start. Without the waiver the plan needs a
-    stoprule report with verdict PASS, no confirmed blocker, review 1 to 3, a spec
+    stoprule report with verdict PASS, no confirmed blocker, review 1 to 4, a spec
     hash equal to the plan's, and a verifier (run without --spec) that exits 0."""
 
     def refuse(status, reason, **extra):
@@ -396,7 +396,7 @@ def gate(report, plan, stoprule_script=None, waive=False, home=None) -> dict:
     if verdict == "verdict: FAIL":
         hint = (
             f"The loop ended with open blocking findings: read the section "
-            f"'{ESCALATION_HEADING}' of {report}; the owner decides, run no fourth review."
+            f"'{ESCALATION_HEADING}' of {report}; the owner decides, run no fifth review."
             if n == REVIEW_CAP
             else "Revise the plan, then run the next review; implement runs none."
         )
@@ -444,7 +444,7 @@ MODES = ("managed", "legacy-file")
 FINAL_VALUES = ("pass", "issues", "skipped", "not-run", "n/a")
 ARCHIVE_VALUES = ("archived", "already-archived", "blocked", "n/a")
 SAFETY_VALUES = ("clean", "hit", "unavailable", "not-run")
-FAIL_REVIEW = ("fail-review-1", "fail-review-2", "fail-review-3")
+FAIL_REVIEW = ("fail-review-1", "fail-review-2", "fail-review-3", "fail-review-4")
 # Stops that happen before any plan is read: no plan, no task count, no ledger.
 PRE_PLAN_STOPS = ("E-NO-SOURCE", "E-SOURCE-MISSING", "E-LEGACY", "E-NO-RULING")
 BLOCKED_STOPS = ("E-HALT-QA", "E-NO-RULING", "index-locked")
