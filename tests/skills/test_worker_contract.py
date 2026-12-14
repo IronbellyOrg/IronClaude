@@ -7083,6 +7083,13 @@ IMPLEMENT_PINS = (
     ),
     ("result", "`ready-gate-waived` with status `partial`"),
     ("result", "treats `ready-gate-not-checked` as not ready to build"),
+    # the coordinator re-checks the plan-review proof itself: the worker writes the contract
+    ("result", "`implement.plan_review` must be non-null"),
+    (
+        "result",
+        "re-runs the helper's `gate` on the plan and on the report its own brief named",
+    ),
+    ("result", "a waiver its brief did not carry is handled as `failed`"),
 )
 
 # Text the repaired resume route and the converted command must no longer carry.

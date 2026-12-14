@@ -33,6 +33,10 @@ CONTROL_OK = ["automations", "list", "--json"]
 WATCH_OK = [
     *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
     *("--subject", "s", "--body", "b", "--payload", '{"source":"coord-watch"}'),
+    *(
+        "--from",
+        "coord-watch",
+    ),  # Orca refuses a send from cron without a sender (X-006)
     "--json",
 ]
 
@@ -107,10 +111,18 @@ def _watch_variants():
         "type escalation": swap(WATCH_OK.index("status"), "escalation"),
         "to a dispatch": swap(WATCH_OK.index("--to") + 1, "dispatch:x"),
         "to a malformed run id": swap(WATCH_OK.index("--to") + 1, "run:x"),
-        "an extra flag": [*WATCH_OK, "--from", "someone"],
-        "an extra flag before json": [*WATCH_OK[:-1], "--from", "someone", "--json"],
+        "an extra flag": [*WATCH_OK, "--priority", "high"],
+        "a second --from": [*WATCH_OK[:-1], "--from", "someone", "--json"],
+        "another sender name": swap(WATCH_OK.index("--from") + 1, "someone"),
+        "a terminal handle as the sender": swap(
+            WATCH_OK.index("--from") + 1, "term_2ccef6e3-5594-458c-bc64-2d3d2b0670ac"
+        ),
+        "no --from": [*WATCH_OK[: WATCH_OK.index("--from")], "--json"],
         "no --json": WATCH_OK[:-1],
-        "no --payload": [*WATCH_OK[:-3], "--json"],
+        "no --payload": [
+            *WATCH_OK[: WATCH_OK.index("--payload")],
+            *WATCH_OK[WATCH_OK.index("--from") :],
+        ],
         "a changed verb": swap(1, "check"),
     }
 

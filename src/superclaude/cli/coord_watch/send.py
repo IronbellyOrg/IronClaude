@@ -53,6 +53,8 @@ def send_wake(
         body,
         "--payload",
         json.dumps(payload, sort_keys=True, separators=(",", ":")),
+        "--from",
+        "coord-watch",  # the same literal as policy.WATCH_FROM: a fixed name that is no terminal
         "--json",
     ]
     try:
