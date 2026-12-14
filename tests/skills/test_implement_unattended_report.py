@@ -962,6 +962,18 @@ def test_write_derives_the_ledger_facts(capsys, repo, tmp_path, monkeypatch, cas
     assert json.loads(out)["tasks_complete"] == want["done"]
 
 
+def test_a_complete_line_with_no_start_line_is_not_a_finished_task(
+    capsys, repo, tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    env = WEnv(repo, tmp_path, False)
+    env.ledger(l_done(1))  # an orphan: no `T1: start` line, so no task ran
+    code, out, err = env.run(capsys, "none", ledger=True, total=1, final="n/a")
+    # the helper refuses to write a `succeeded` contract: no task is complete
+    assert code == 2
+    assert "--stop none needs every task complete" in err
+
+
 def test_write_names_the_first_open_task_for_operator_review_not_run(capsys, wenv):
     wenv.ledger(
         l_start(1),

@@ -572,7 +572,9 @@ def ledger_facts(records) -> dict:
     complete, ruled, halted, halt_reason = [], [], None, None
     for tid in order:
         verdicts = [m for k, m in tasks[tid] if k == "verdict"]
-        if verdicts and verdicts[-1].group(2) == "complete":
+        started = any(k == "start" for k, _ in tasks[tid])
+        # A complete line with no start line for its task is an orphan: no task ran.
+        if started and verdicts and verdicts[-1].group(2) == "complete":
             complete.append(tid)
             if verdicts[-1].group(3) != "compliant":
                 ruled.append(tid)
