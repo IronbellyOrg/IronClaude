@@ -1,0 +1,7 @@
+merged_verdict:
+  base_variant: variant-1
+  merge_method: adversarial
+  finding_counts: {blocking: 3, medium: 4, note: 4}
+  blocking: [B1, B2, B3]
+  convergence_blocking_question: 1.0
+  convergence_exact_grade: 0.75

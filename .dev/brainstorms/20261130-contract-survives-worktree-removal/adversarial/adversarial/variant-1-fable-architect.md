@@ -1,0 +1,11 @@
+# Variant 1 (architect, Fable): keep the copy in the coordinator's feature worktree
+
+Summary: the coordinator keeps a copy of each worker's `return-contract.yaml` at admit time, in a tracked folder under `.dev/tasks/` of its own feature worktree. The sweep falls back to it only when the original's worktree is gone, after three read-only checks.
+
+- Where: `<feature worktree>/.dev/tasks/kept-contracts/<run id>/<dispatch id>/` with `return-contract.yaml` (byte copy) and `kept.yaml` (`dispatch`, `original_path`, `sha256`, `kept_at`). `.dev/tasks/` is always staged, so it travels with the feature branch. `.dev/issues/` ruled out (never committed).
+- Who/when: the coordinator, not the worker (the worker commit route needs a per-Task grant and failed in practice). At admit it runs one new command, `superclaude contract keep --dispatch <id> --from <abs path>`, which copies, writes `kept.yaml` and runs `git add .dev/tasks`. Before `orca worktree rm` the same command with `--check` recomputes the original's hash; a mismatch means the worker rewrote its report after admit.
+- Sweep (read-only): when a candidate's reason is the worktree-gone reason, look in each allowed root for `.dev/tasks/kept-contracts/*/<obs.dispatch>/`. Accept only if `kept.yaml` dispatch equals the row's dispatch, `original_path` is one of the row's candidates, and the copy's SHA-256 equals `kept.yaml` sha256. Time comes from `kept_at`. The source row reads "read (kept copy)". A live original always wins.
+- Failure modes: no copy gives the current gone-reason; hash, dispatch or path mismatch is unscanned with the failed check named; two copies with different hashes is unscanned.
+- Limit: catches stale, damaged or misfiled copies, not forgery of both files by someone with write access (same trust as a live contract).
+- Tests: keep then delete the worktree gives finished; one changed byte refused; copy under another dispatch refused; edited `original_path` refused; live original wins; sweep leaves `git status` unchanged; a kept `failed` contract is not finished.
+- Not checked: whether the Run id is available at admit; `contract keep` does not exist yet. Smaller option: two sentences in section 4 (`cp`, `sha256sum`), cheaper but instruction-only.

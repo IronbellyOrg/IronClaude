@@ -1,0 +1,32 @@
+# Draft notes
+
+Leave a list empty (write "None") when there is nothing to report. "None" is the empty marker, never an item, and `- None` under both headings is the same state as empty notes. Items under New material cause no question: they are kept in the issue body and printed in the final output. One or more supported items under Contradictions cause exactly one question to the user.
+
+## New material
+
+<!-- Facts added to the issue body that the description did not contain, one per line, each with its source (path:line or command). List an assumption as `Assumption: <text>`. A contradiction line that lacks its category, the user's own words or its conflicting evidence belongs here instead. -->
+
+- The only source line holding the number is `DAY_CAP = 6` at `src/superclaude/cli/issue_watch/cycle.py:36` (`origin/integration`); `_day_cap_reached` (`cycle.py:943-952`), both `raise _Skip("day_cap")` sites (`cycle.py:1133-1134`, `:1300-1301`) and `day_cap_used` (`cycle.py:1632`) read the constant, so no other `src/` change is needed (`git grep -n 'DAY_CAP\|day_cap' origin/integration -- src`).
+- `record.py` holds no cap number, only the window and the counter: `DAY_CAP_WINDOW = timedelta(hours=24)` (`record.py:478`), `day_cap_count` (`record.py:734`) — added to Out of Scope and Components Affected.
+- Doc lines that state 6, found by grep on `origin/integration` and not named in the description: `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1742`, `docs/designs/issue-watcher.md:380,794,823`, `docs/designs/issue-watcher-setup.md:215,234,366,443`, `docs/designs/issue-watcher-status-pipelines.md:149`. The description pointed only at `docs/designs/` generally.
+- The tech reference line `docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:1742` also carries two stale line references (`cycle.py:867-876`, `record.py:443`); refreshing them is folded into Step 5 as an optional same-cell correction.
+- Exact test lines that pin 6, from `origin/integration`: `tests/issue_watch/test_cycle.py:3152-3157` (fixture `[CYCLE_NOW - _HOUR] * 6`, ids `six_in_the_last_day`/`six_now`), `:3177` (5 + one 24 h-old entry), `:3188` (5 entries + `consumed_log`), `:4405` (`assert would == [1, 2, 3, 4, 5, 6, None]  # the 7th is the day cap`), `:4626,4629` (`assert len(inside) <= 6`), `:4638-4643` (`@pytest.mark.parametrize("count", [1, 2, 6, 7, 50, 99])`, `capped = min(count, 6)`, docstring "six per rolling day"), `:4674,4677` (`second_day = min(count - capped, 6)`); `tests/issue_watch/test_record.py:1596,1598,1599,1604-1605,1627-1628,1634`.
+- Unrelated `6`s that must not be touched, found while grepping: exit code 6 and "exactly the six commands" in `tests/issue_watch/test_cli.py:287,291,818,1107,...`, and the exit-precedence list `[2, 6, 7, 5, 3, 4]` in `tests/issue_watch/test_cycle.py:976-977,1020-1024`.
+- `tests/issue_watch/test_cli.py:917,963` assert `day_cap_used` = 2 and the line `"day cap used: 2\n"`, both below the old and the new cap, so no change is needed there; `test_audit.py:79,143` and `test_slo_helper.py:163,169` carry only the reason string.
+- The cap is a code constant by design, not configuration: `docs/designs/issue-watcher-setup.md:234` ("fixed in the code, not in the configuration file … that is a code change, not a configuration edit") — used to rule out a config-only fix and to put "make it configurable" in Out of Scope.
+- `docs/designs/issue-watcher-setup.md:679` (FU-11) sizes store growth "by about 2,200 a year at the day cap"; raising the cap changes that estimate, listed as optional wording in Out of Scope.
+- The coordinator already worked around the cap by hand on 2026-12-01 for issues 446, 695, 718, 818 and 890 (`.dev/coordinator-review/ownership-20261201.md:14`); used as the workaround evidence in the Priority reason.
+- Issue #819's findings ask whether a retry counts against "the six-per-repo-per-day cap (`DAY_CAP = 6` at `cycle.py:36`)" (`.dev/issuecleanup/b/11/819/findings.md:10`); added to Related Issues as a one-line relation.
+- Issue #774 (watcher/coordinator docs refresh) edits the same `docs/designs/issue-watcher*.md` files; added to Related Issues from `scout.md`.
+- Codegraph was not used: this worker ran no readiness check, so the pass stayed on Grep, Glob, Read and `git show origin/integration:<path>`; recorded on the Codegraph line of Components Affected as `index_state=unknown; degraded: graph:not-checked`.
+- Assumption: `/sc:workflow` is the right first command for a change this size; if planning is skipped, `/sc:implement` on a branch off `origin/integration` also works because the steps are already file-level.
+- Assumption: the three `test_ac10_*__fr024` tests in `test_record.py` may keep six-entry fixtures with reworded comments, because `day_cap_count` does not read `DAY_CAP`; rescaling them to 50 entries is equally acceptable if the reviewer wants the fixture to mirror the cap.
+- Assumption: `test_acceptance_property` keeps its parametrization `[1, 2, 6, 7, 50, 99]` and 48 cycles per simulated day (one cycle per 30 minutes is exactly 24 h), which still exercises under, at and over the new cap of 50.
+- Assumption: no test drives the CLI `status` output above `day_cap_used` = 2, so `tests/issue_watch/test_cli.py` needs no change.
+- Assumption: the checkout being behind `origin/integration` means the change is branched from `origin/integration`, so every line number in the body is the `origin/integration` one, not the local checkout's.
+
+## Contradictions
+
+<!-- Only a supported contradiction of the user's own description, instruction or flag, one per line, in this form: category (reversed choice, dropped requirement, changed flag, or user-stated fact contradicted by verified code), the user's own words in quotes (or the flag as passed), and the conflicting evidence (draft text, or a path:line the worker read). A line missing any of the three parts belongs under New material. A worker's disagreement with a user-supplied flag is not a contradiction when the issue is filed with the user's flag. An addition that is the only evidence of a contradiction is listed here. Secrets rule: the worker never copies anything that looks like a secret (a key, token, password, credential, or a connection string with a password) or any text from ~/.env, environment variables or credential files into the issue body or these notes; if the draft would contain such material, list that here (the place, never the value) so the contradiction question is asked. -->
+
+- None

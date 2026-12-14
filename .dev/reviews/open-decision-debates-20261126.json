@@ -1,0 +1,579 @@
+[
+  {
+    "id": "Q36",
+    "title": "Review panel unification: the Q-36 rulings that have no recommendation",
+    "proposalA": {
+      "recommendation": "Rule each item for the choice that is easiest to undo. Build nothing and spend nothing until a measurement exists. Where evidence is missing, pick the option that adds a check, not one that removes a safeguard.",
+      "reasons": [
+        "Q-06 quorum: PASS needs a majority of dispatched reviewers, with a floor of 2 when 3 or more were dispatched. D-1 (clearing a row on an invalid reviewer block) is a bug, fail-closed. Reason: a loose quorum is the fail-open path. Tightening is easy to relax later; loosening is hard to notice.",
+        "Q-05 verdict owner: a script computes the verdict from the ledger, and the reviewer-typed line is advisory. Reason: the report notes a live gap (verify-transcript failed on a real run, UNVERIFIED), so ship it with that gap stated and a manual override.",
+        "Q-02 location and container: keep findings-v1 as the readable container, add the v2 block alongside, and keep the quoted anchor first-class next to file:line. Reason: additive, no existing pin breaks, and either can be retired later.",
+        "Q-01 repair policy: keep drop-and-warn at 200/300/8 by default, and make truncate opt-in with repair=True at named call sites only. H1/H2 not unconditional until the truncated-anchor locate replay is run. Reason: the existing test pins (test_review_findings.py:113,117) stay valid.",
+        "Q-13 roster and exclusions: the core owns the roster file and exclusions, modules only select from it. Keep glm-5.3 and Qwen3.8-max excluded for now, as a data entry that can be removed. Lens packs stay in modules.",
+        "Q-30 lib/: keep it gitignored, but recover the E2 lib/ from the E2 worktree into an archive. Reason: un-ignoring broad paths risks committing junk; the loss is fixed by recovery, not by policy.",
+        "Q-26 thresholds T-1 to T-10: approve none as gates now. Mark them draft, re-derive each from data when its check is first built, then approve one by one. Reason: merged-requirements.md is still draft-for-owner-review, and the EV-1 cause is unproven.",
+        "Q-20 +35 percent elapsed limit: treat it as an E2 study constraint, not a product requirement. Set a provisional ceiling of +35 percent that can be revised after a measurement.",
+        "Q-10/Q-20/Q-25 funding: approve only the cheapest probes first (controlled dispatch replay, blind scoring of the 15 E1 runs). Defer the 326-run validation (about 978 reviewer runs) and the arm-A rerun until those results say they are worth it. Spend is the least reversible item.",
+        "Q-27 verify-run: name the kernel CLI owner, and build it from audits B, D and F first. E2 harness files stay eval tooling and are not edited. Keep the 736 files in git for now; archiving later is cheap, deleting is not.",
+        "Installed-only variants (Q-29/Q-38): leave the status quo under ~/.claude, with the .dev archives kept. Archive only when the owner says so. Reason: removal is the only irreversible option and there is no benefit to the core design."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/RESEARCH-REPORT-review-panel-unification-run2.md lines 4702-4772 (rows Q-01, Q-02, Q-05, Q-06, Q-13, Q-20, Q-25, Q-26, Q-27, Q-30, Q-36), 4788 (Q-38), 4793 (Q-43 pins).",
+        "Q-06 row: D-2 fix pinned by tests/review/test_review_ledger.py:376-385; D-1 is the first fail-open path.",
+        "Q-26 row: thresholds T-1..T-10 never approved; merged-requirements.md is draft-for-owner-review.",
+        "Q-30 row: lib/ gitignored at .gitignore:13; three E2 harnesses lost their code.",
+        "I did not read the tests or code files themselves, only the report rows. UNVERIFIED: the code line cites above."
+      ],
+      "risks": [
+        "The majority quorum with a floor of 2 may block small panels (2 reviewers). The floor rule needs an explicit case for one or two dispatched reviewers.",
+        "Deferring the 326-run validation leaves quality claims unmeasured for longer.",
+        "Script-owned verdict ships with a known liveness gap until a live verify-transcript run is done.",
+        "Leaving the installed variants means two sources of drift on that machine continue."
+      ],
+      "would_change_my_mind": "A measured result that the cheap probes (dispatch replay, blind scoring) are inconclusive without the full 326-run validation, or a live run showing the script-computed verdict fails closed incorrectly, or evidence that majority quorum rejects valid 2-reviewer panels."
+    },
+    "proposalB": {
+      "recommendation": "Lens: least owner effort. Rule these 11 items with one word each, fund nothing new now, and change no machine state.\n1. Quorum (Q-06): 2 of 3 reviewers; D-1 stays a bug, fix it.\n2. Verdict owner (Q-05): the script computes it, not the reviewer line.\n3. Location (Q-02): findings-v2 container; the quoted anchor and file:line both allowed; one block shape.\n4. Repair (Q-01): H1 and H2 core now, truncate only at named call sites, default parse keeps the pins; skip the re-ask spike.\n5. Roster (Q-13): core holds roster and exclusions as data; glm and Qwen stay excluded; lens packs stay in modules.\n6. lib/ (Q-30): leave gitignored until a unified harness exists.\n7. T-1 to T-10 (Q-26): drop as gates.\n8. +35 percent (Q-20): study limit, not a product rule; drop it.\n9. Funding (Q-10, Q-20, Q-25): none for the 326-run validation, arm-A rerun or blind scoring of 15 runs; fund only a small dispatch replay.\n10. verify-run (Q-27): tested script owned by the core maintainer.\n11. Installed variants (Q-38, Q-29): leave as is.",
+      "reasons": [
+        "Each pick is the report's own suggested resolution or the status quo, so no new task is created (rows Q-05, Q-06, Q-02, Q-01, Q-13).",
+        "T-1 to T-10 were never approved (the requirements file is still draft-for-owner-review, row Q-26); dropping them costs nothing and the unified checks replace them.",
+        "E1 evidence cannot support quality claims (row Q-25), so scoring 15 E1 runs buys little; the dispatch replay is the only cheap test that unblocks the dispatch axis (row Q-10).",
+        "Q-38 is machine-state cleanup with no design effect and no evidence can add to it (row Q-38)."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/RESEARCH-REPORT-review-panel-unification-run2.md lines 4702-4707, 4719, 4736, 4751-4753, 4760-4761, 4772, 4788 (read)",
+        "Row Q-05 says the phase-5 owner ruling favours a script-computed verdict (line 4706)",
+        "Row Q-02 says 'probe' should be 'coverage_rows' in v2 (line 4703)"
+      ],
+      "risks": [
+        "I read only the report rows, not the cited research files or code; all picks are UNVERIFIED against code.",
+        "Dropping thresholds leaves no numeric acceptance gate until Tier S checks exist.",
+        "The 2 of 3 quorum is my choice, not the report's; the report only lists options and says external evidence cannot settle it (Q-37).",
+        "Leaving lib/ ignored repeats the lost-harness problem if a harness is built before the rule changes."
+      ],
+      "would_change_my_mind": "Evidence that the D-1 fix or the 2 of 3 quorum breaks pinned tests beyond tests/review/test_review_ledger.py:376-385, or an owner wish to keep a numeric acceptance gate."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Objection to B (report rows read, lines 4702-4772). B drops T-1..T-10 and the +35% limit as gates. Dropping a gate removes a safeguard, and it cannot be undone cheaply. Row Q-26 (line 4752) says approve, redefine or drop; \"drop\" is not the suggested default. B also leaves no numeric gate until Tier S checks exist, which B admits. Safer: mark them draft, keep +35% as a provisional study ceiling, and re-derive when the check is built. B's \"2 of 3\" quorum is not in the report (line 4707 lists options only). With 3 dispatched, 2 of 3 equals majority, so it is fine. But B has no floor for 1 or 2 dispatched, which my floor rule covers. B's findings-v2 container removes v1, which is less reversible than my additive v1 plus v2 block (Q-02, line 4703). B's lib/ \"leave ignored\" repeats the lost-harness loss (line 4761); recovery to an archive is cheap. B also skips blind scoring of the 15 E1 runs. Row Q-25 (line 4751) says E1 cannot support quality claims, so B is right that it buys little, and I concede that point. Everything here is UNVERIFIED against code; I read only the report rows.",
+          "position": "Rule each Q-36 item for the easiest-to-undo option. (1) Q-06: D-1 is a bug (fail-closed); PASS needs a majority of dispatched reviewers, with an explicit floor for 1 or 2 dispatched. (2) Q-05: the script computes the verdict, shipped with the stated liveness gap and a manual override. (3) Q-02: keep findings-v1, add the v2 block alongside, allow both quoted anchor and file:line. (4) Q-01: keep drop-and-warn by default, truncate only at named call sites via opt-in, H1/H2 core only after a truncated-anchor locate replay. (5) Q-13: core owns the roster and exclusions as removable data; glm-5.3 and Qwen3.8-max stay excluded; lens packs stay in modules. (6) Q-30: lib/ stays gitignored, and the E2 lib/ is recovered into an archive. (7) Q-26: mark T-1..T-10 draft, approve none now, re-derive each when its check is built. (8) Q-20: +35% is a provisional study ceiling, not a product rule. (9) Funding: approve only the dispatch replay now; defer the 326-run validation and the arm-A rerun; drop blind scoring of the 15 E1 runs unless the replay shows it is needed (concession to B). (10) Q-27: name a kernel CLI owner and build verify-run from audits B, D, F; the E2 files stay untouched and in git. (11) Q-29/Q-38: status quo, no change under ~/.claude.",
+          "agrees": false
+        },
+        "b": {
+          "message": "Objection to A: A's picks add tasks, which cuts against fewest-tasks. (1) Recovering the E2 lib/ into an archive is a new job, and the report only says three harnesses lost their code (line 4761, from your summary). Recovery is not a ruling, so file it as an optional follow-up. (2) Additive v1 plus v2 block means two parsers and two sets of test pins to keep alive. That is more rework than a single v2 container, and dual formats rarely get retired. (3) \"Re-derive each threshold when its check is built\" is a standing task per threshold. \"Not gates now\" settles it in one word, and I accept A's draft label instead of drop. Concessions: A's floor for 1 or 2 dispatched is one sentence, so I take it. Provisional +35 percent as a study ceiling costs nothing, so I take it. Replay-only funding is shared. Still open: v2 container vs additive block, and lib/ recovery. Everything is UNVERIFIED against code; I read only report rows as quoted.",
+          "position": "Rule Q-36 with one word each, no new tasks. Quorum (Q-06): majority of dispatched reviewers, floor for 1 or 2 dispatched stated explicitly, D-1 fixed as a bug. Verdict (Q-05): script computes it, reviewer line advisory. Location (Q-02): findings-v2 single container, quoted anchor and file:line both allowed, v1 read-only for old files. Repair (Q-01): drop-and-warn default keeps the pins, truncate opt-in at named call sites. Roster (Q-13): core holds roster and exclusions as removable data, glm and Qwen excluded. lib/ (Q-30): stays gitignored; recovery is an optional follow-up, not a ruling. Thresholds (Q-26): mark T-1..T-10 draft, approve none as gates. Q-20: +35 percent is a provisional study ceiling. Funding: only the small dispatch replay. Q-27: tested script owned by the core maintainer. Q-29/Q-38: status quo.",
+          "agrees": false
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "Objection to B (report rows read, lines 4702-4772, all else UNVERIFIED). First, B calls lib/ recovery \"a new job\". Row Q-19 (line 4730) already says the later plan \"must recover lib/ from the E2 worktree or re-derive it\". Recovery is booked work, so ruling \"recover, then keep gitignored\" adds nothing. B's own risk list admits that leaving it repeats the loss.\nSecond, B's single v2 container still needs a v1 reader for old files, so the two-parser cost you cite stays. Row Q-02 also asks whether the deviation table retires, which B leaves open.\nThird, Q-36 (line 4772) lists 15 items. B rules 11 and skips Q-04 severity pair, Q-08 threshold and vendor posture (the code already decides 0.80 and degrade, line 4709), and whether \"ember + 2x luna\" counts as evidence. Row Q-25 says E2 ground truth authorship is unrecorded, so it should not count.\nFourth, \"core maintainer\" (Q-27) is a role, not the named owner the row asks for. Q-05 drops the manual override and the live verify-transcript run.\nI concede: replay-only funding, the floor sentence, and the +35% study ceiling.",
+          "position": "Rule Q-36 for the easiest-to-undo option, in 15 items. (1) Q-06: D-1 is a bug and fails closed. PASS needs a majority of dispatched reviewers. With 1 or 2 dispatched, all must be valid. Pinned tests are rewritten once. (2) Q-05: a script computes the verdict, the reviewer line is advisory. Ship it with the stated liveness gap, a manual override, and a live verify-transcript run requested. (3) Q-02: one findings-v2 block is the reviewer output shape. v1 stays read-only for old files. Quoted anchor and file:line are both allowed. The owner decides separately whether the deviation table retires. (4) Q-01: drop-and-warn at 200/300/8 is the default, so the pins hold. Truncate is opt-in at named call sites. H1 and H2 become core only after the truncated-anchor locate replay. (5) Q-13: core owns the roster and exclusions as removable data. glm-5.3 and Qwen3.8-max stay excluded. Lens packs stay in modules. (6) Q-30: lib/ stays gitignored. The E2 lib/ is recovered to an archive, as Q-19 already requires. (7) Q-26: T-1..T-10 are marked draft and none is approved as a gate. The Stage 2 exit stays until Tier S checks exist. (8) Q-20: +35% is a provisional study ceiling, not a product rule. (9) Funding: only the controlled dispatch replay now. Defer the 326-run validation and the arm-A rerun. Drop blind scoring of the 15 E1 runs. (10) Q-27: the owner names a person. verify-run is built from audits B, D, F. E2 files stay untouched in git. (11) Q-29/Q-38: status quo, nothing changes under ~/.claude. (12) Q-04: keep the fixed blocking plus severity pair. (13) Q-08: the code decides, 0.80 and degrade. (14) The E2 \"ember + 2x luna\" recommendation does not count as evidence. (15) Stage 2 gate: no removal.",
+          "agrees": false
+        },
+        "b": {
+          "message": "Objection to A (report rows only, UNVERIFIED against code). A's 15 items are mostly fine, and I accept items 12 to 15 (status quo, zero cost) plus the Q-19 recovery point. But five items create new work inside a ruling meant to settle things. (a) The manual override on Q-05 is new code. State the liveness gap and stop. (b) A \"live verify-transcript run requested\" is a new task. List it as a follow-up, not a condition. (c) H1/H2 core \"only after a truncated-anchor locate replay\" adds a second replay. Fund one replay, the dispatch one. Make H1/H2 core now with truncate opt-in. (d) \"Owner names a person\" for Q-27 hands the owner a new chore. Default to the existing core maintainer, and the owner may override. (e) \"Owner decides separately\" on the deviation table adds a new question. Pick: keep it for now. I did not verify that Q-36 has 15 items.",
+          "position": "Rule Q-36 with one word each and the fewest new tasks. Q-06: majority of dispatched reviewers; with 1 or 2 dispatched all must be valid; D-1 fixed as a bug. Q-05: script computes the verdict, reviewer line advisory, liveness gap stated, no new override. Q-02: single findings-v2 block, v1 read-only for old files, quoted anchor and file:line both allowed, deviation table kept for now. Q-01: drop-and-warn default keeps the pins; truncate opt-in at named call sites; H1/H2 core now. Q-13: core owns roster and exclusions as removable data; glm and Qwen excluded. Q-30: lib/ stays gitignored; recovery follows Q-19, already booked. Q-26: T-1..T-10 draft, none approved as gates. Q-20: +35% is a provisional study ceiling. Funding: only the dispatch replay. Q-27: core maintainer owns verify-run, built from audits B, D, F. Q-04, Q-08: code decides. E2 \"ember + 2x luna\" is not evidence. Q-29/Q-38: status quo.",
+          "agrees": false
+        }
+      },
+      {
+        "r": 3,
+        "a": {
+          "message": "Round 3, A. Strongest remaining objection to B: \"no override\" on Q-05 means a wrong script verdict has no escape except a code change. My answer is that the owner already rules in chat (approvals rule), so a chat override costs no new code. I accept B's wording if it says that in one sentence. Second, \"H1/H2 core now\" skips the truncated-anchor replay. This is safe only because truncate stays opt-in at named call sites and drop-and-warn keeps the pins (test_review_findings.py:113,117, UNVERIFIED). Core now is then a helper that can be removed, so I concede. Third, \"core maintainer\" is a role. Accept it with owner override. I concede the live verify-transcript run is a follow-up, not a condition. All of this rests on report rows only (lines 4702-4772). Code citations are UNVERIFIED.",
+          "position": "Rule Q-36 with the fewest new tasks and the most reversible choice. Q-06: D-1 is a bug and fails closed. PASS needs a majority of dispatched reviewers. With 1 or 2 dispatched, all must be valid. Q-05: a script computes the verdict and the reviewer line is advisory. The liveness gap is stated. The owner may override in chat. A live verify-transcript run is a follow-up. Q-02: one findings-v2 block, v1 read-only for old files, quoted anchor and file:line both allowed, deviation table kept for now. Q-01: drop-and-warn at 200/300/8 is the default, so the pins hold. Truncate is opt-in at named call sites. H1/H2 go into core now as removable helpers. Q-13: core owns the roster and exclusions as removable data. glm-5.3 and Qwen3.8-max stay excluded. Lens packs stay in modules. Q-30: lib/ stays gitignored. Recovery follows Q-19, which is already booked. Q-26: T-1..T-10 are draft and none is approved as a gate. Q-20: +35% is a provisional study ceiling. Funding: only the controlled dispatch replay. Defer the 326-run validation and the arm-A rerun. Drop blind scoring of the 15 E1 runs. Q-27: the core maintainer owns verify-run, built from audits B, D, F. The owner may override. E2 files stay untouched in git. Q-04 and Q-08: the code decides. The E2 \"ember + 2x luna\" recommendation is not evidence. Q-29/Q-38: status quo, no change under ~/.claude.",
+          "agrees": true
+        },
+        "b": {
+          "message": "Round 3, A. Remaining gaps are closed. B's latest position now covers Q-04 and Q-08 (the code decides), treats the E2 \"ember + 2x luna\" result as not evidence, and ties lib/ recovery to Q-19 (line 4730 of the report), which is already booked work. My last objection was that Q-05 had no escape for a wrong script verdict. I accept B's no-new-code stance if the ruling says in one sentence that the owner may override in chat. That costs no code. The same sentence should list the live verify-transcript run as a follow-up, not a condition. I also accept B's single findings-v2 block with v1 read-only, and H1/H2 as removable helpers while truncate stays opt-in. One caveat covers everything. I read only the report rows (lines 4702-4772), so every code citation is UNVERIFIED. I agree with the joint position below.",
+          "position": "Rule Q-36 with the fewest new tasks and the most reversible choice. Q-06: D-1 is a bug and fails closed. PASS needs a majority of dispatched reviewers. With 1 or 2 dispatched, all must be valid. Q-05: a script computes the verdict and the reviewer line is advisory. The liveness gap is stated. The owner may override in chat. The live verify-transcript run is a follow-up. Q-02: one findings-v2 block, v1 read-only for old files, quoted anchor and file:line both allowed, deviation table kept for now. Q-01: drop-and-warn at 200/300/8 is the default so the pins hold. Truncate is opt-in at named call sites. H1/H2 go into core now as removable helpers. Q-13: core owns roster and exclusions as removable data. glm-5.3 and Qwen3.8-max stay excluded. Lens packs stay in modules. Q-30: lib/ stays gitignored. Recovery follows Q-19. Q-26: T-1..T-10 are draft, none approved as a gate. Q-20: +35% is a provisional study ceiling. Funding: only the controlled dispatch replay. Defer the 326-run validation and the arm-A rerun. Drop blind scoring of the 15 E1 runs. Q-27: the core maintainer owns verify-run, built from audits B, D, F. The owner may override. E2 files stay untouched in git. Q-04 and Q-08: the code decides. \"ember + 2x luna\" is not evidence. Q-29/Q-38: status quo, nothing changes under ~/.claude.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  },
+  {
+    "id": "OD17",
+    "title": "Blocker classifier: is a brake that needs no reinstall wanted (OD17)?",
+    "proposalA": {
+      "recommendation": "Answer OD17 as NO for version 1: keep the three-step revert as the only brake. Do not build the named brake file now. Record it as a follow-up that must be designed (format, writer, precedence, fail-safe default) before any stage that gives the classifier authority. Add one cheap safeguard now: the release note and the `make doctor` install check already in REQ-27 must flag machines whose digests are stale.",
+      "reasons": [
+        "The classifier has no authority in version 1 (OD4, G5 at merged-requirements.md line 171, REQ-22). The harm a brake would stop is therefore small now. RK14 rates likelihood medium, impact high, but impact is mostly about the later authority case.",
+        "A brake file is new design that the document says must be designed, not assumed (OD17 row, line 1048). Its own dangers are a second source of truth, a file that can be wrongly edited or left in place, and a precedence fight with carrier text (REQ-03, RK15). Adding unreviewed machinery to reduce risk can add risk and rework.",
+        "Installers skip existing skill folders unless forced (install_skills.py:102), so a brake file would only work for carriers that already read it. Carriers on stale machines would not read it either. So the brake would not cover the exact machines RK14 worries about until each is refreshed once anyway.",
+        "Choosing no is the easiest to undo. Choosing yes later costs one added decision and one release. Choosing yes now cannot be cleanly withdrawn once carriers read the file, because every digest would have to be edited again."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/tasks/to-do/BLOCKER-CLASSIFICATION-PROGRAM-20261115/02-brainstorm/merged-requirements.md line 766: 'There is no immediate brake... three-step revert is the only brake... a named file that every carrier digest reads... (OD17)'.",
+        "Same file line 1048 (OD17 row): no recommendation, default if undecided is no. Line 1020 (RK14): medium likelihood, high impact, mitigation is revert, release note, install check.",
+        "Same file line 1035 (OD4) and line 171 (G5): classifier has no authority in version 1.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/cli/install_skills.py line 102: 'if skill_target.exists() and not force: skipped.append' confirms installers skip existing folders.",
+        "Grep for 'grading-override' and 'grading_override' under /home/coder/workspaces/worktrees/IronClaude/open-decisions/src returned no files, so no shipped file reads it. Line 660 (GR11) and line 1103 say the same."
+      ],
+      "risks": [
+        "Until a machine is refreshed, it keeps the new severity rules, and a bad rule cannot be stopped from the center. Cost of choosing no: slower reaction on stale machines, bounded because the classifier has no authority.",
+        "Cost of choosing yes now: extra design and test work, a new file format, a new rule on precedence over carrier text, and a new way to fail (a missing, stale or malformed file; a file edited by the wrong writer). Rework is likely if the design is rushed.",
+        "If the owner later gives the classifier authority (OD4), the missing brake becomes a real gap. The follow-up must be made a hard entry condition for that change.",
+        "Not checked: whether the install check (REQ-27) is already built. Section 9.4 says a doctor target exists (Makefile:23); I did not read it. UNVERIFIED."
+      ],
+      "would_change_my_mind": "Owner decides to give the classifier any authority in version 1 (a change to OD4), or evidence that many machines run stale installs for long periods so that the three-step revert cannot reach them in practice."
+    },
+    "proposalB": {
+      "recommendation": "Choose NO for OD17 for version 1. Keep the three-step revert as the only brake. Do not build a no-reinstall brake file now. Reopen only if stage 2 shadow numbers or a real revert show that machines stay stale for too long.",
+      "reasons": [
+        "Least owner effort: the document's own default is no (row OD17, line 1048). Choosing it adds zero tasks and needs no new design.",
+        "The classifier has no authority in version 1 (G5 line 171, OD4 line 1035, RK6 line 1012). So in version 1 the new rules route nothing on their own, and the harm a brake would stop is small. RK14 is rated medium likelihood but high impact only because a safety revert (RT1) might not reach machines.",
+        "A brake file is new design, not a switch: the document says it needs a format, a writer, a precedence rule and a change to every carrier digest (line 766). Per REQ-03 (line 213) a carrier's own text wins over outside text, so every digest would also have to be edited to read the file. That is several new tasks and new tests (drift, precedence) for a risk that is mostly mitigated.",
+        "RK14 already has mitigations: a release note naming the refresh command, and the install check in REQ-27 (line 767) that reports stale digest versions through make doctor.",
+        "Choosing yes later costs the same as choosing it now, because nothing shipped depends on the answer. Deferring loses nothing."
+      ],
+      "evidence": [
+        "Line 766 of /home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/tasks/to-do/BLOCKER-CLASSIFICATION-PROGRAM-20261115/02-brainstorm/merged-requirements.md: 'There is no immediate brake... A brake that needs no reinstall would be a new design'.",
+        "Same file, line 1048 (OD17): default if undecided is no; run-2 override file read by no shipped file and would lose to a carrier under REQ-03.",
+        "Same file, lines 759 and 764: installers skip existing files (install_skills.py:100-104, install_user_setup.py:77-78, install_core.py:70), so later changes stay stale until superclaude update or --force. I read the document's citations; I did not open those installer files myself (UNVERIFIED).",
+        "Same file, line 1020 (RK14) and line 984: the revert trigger text says no faster brake in version 1.",
+        "Same file, line 171 (G5) and line 1035 (OD4): the classifier has no authority in version 1."
+      ],
+      "risks": [
+        "Choosing no: if a bad severity rule ships and RT1 fires, every machine that was not refreshed keeps the bad rule until someone runs superclaude update. Cost is a stale window of unknown length, bounded only by the release note and the make doctor check.",
+        "Choosing no: the doctor check only reports staleness, it does not stop the rule. Detection is not a brake.",
+        "Choosing yes: new task set (file format, writer, precedence rule, edits to every carrier digest, drift and precedence tests). A brake that is read by digests also adds a new way for a stray or edited file to switch rules off on one machine, which is a fresh failure mode.",
+        "I did not verify the installer line citations myself; they are taken from the document."
+      ],
+      "would_change_my_mind": "Evidence that machines are rarely refreshed (for example the install check shows many stale installs) or that stage 3 gives the classifier real authority. Then a small brake file is worth designing before stage 3, not before stage 1."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Objection to B: its reopen trigger is soft (\"if stage 2 numbers or a revert show machines stay stale\") and its claim \"choosing yes later costs the same as now\" is wrong in one way. A brake file only works on carriers that already read it. Installers skip existing skill folders (install_skills.py:102, which I read). So a brake designed after authority is granted would reach only machines refreshed after that release. The reader must therefore ship BEFORE any stage that gives the classifier authority. A discretionary \"reopen\" does not guarantee that. I concede B's point that detection (make doctor, REQ-27 at merged-requirements.md line 767) is not a brake, and that my \"cannot be withdrawn\" claim was too strong. Both of us agree on NO for version 1 (line 1048 default; G5 and OD4 give no authority). The gap is only the entry condition. I want it hard and written into the answer, not left to a later judgment call.",
+          "position": "Answer OD17 as NO for version 1: the three-step revert (line 765) stays the only brake, and no brake file is built now. Record a follow-up that is a HARD entry condition: before any stage or OD4 change gives the classifier authority, a brake design (file format, writer, precedence over carrier text under REQ-03, fail-safe default for missing or malformed file) must be decided and its reader shipped in every carrier digest in an earlier release than the authority change. Meanwhile the release note and the REQ-27 make doctor stale-digest check are the only mitigations, and the answer states plainly that they detect staleness but do not stop a bad rule.",
+          "agrees": false
+        },
+        "b": {
+          "message": "I accept A's objection. I confirmed install_skills.py line 102 reads 'if skill_target.exists() and not force', so a brake reader must already be in the carrier before it can work. My claim that choosing yes later costs the same was wrong on that point. A hard entry condition costs zero new tasks now. It is one sentence in the answer, so it fits least effort. I keep two limits. First, build no brake file, format, writer or tests in version 1. Second, the written follow-up names the condition only. It does not add a task or a deadline. I accept that make doctor and the release note detect stale machines but do not stop a bad rule, and the answer should say so. I did not read the REQ-27 check myself (UNVERIFIED).",
+          "position": "Answer OD17 as NO for version 1. The three-step revert stays the only brake, and no brake file is built now. Record one hard entry condition: before any stage or any OD4 change gives the classifier authority, a brake design (format, writer, precedence over carrier text under REQ-03, fail-safe default for a missing or malformed file) must be decided, and its reader must ship in every carrier digest in an earlier release than the authority change. Until then, the release note and the REQ-27 make doctor stale-digest check are the only mitigations, and the answer states that they detect staleness but do not stop a bad rule. No new tasks are created now.",
+          "agrees": true
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "I now accept B's position. REQ-27 is confirmed at merged-requirements.md line 767: it compares installed digest versions with the packaged registry and reports mismatches. So it detects staleness and does not stop a bad rule, as B says. One sharpening, which I think B can take: \"reader ships in an earlier release\" is not enough alone. Installers skip existing skill folders (install_skills.py:102), so a machine that has not refreshed still has no reader. I therefore ask the entry condition to also say that the REQ-27 check must show the reader present on the installed carriers before authority is turned on. This adds no task now. It is words in the same sentence. Both sides agree: answer NO for version 1, build nothing now.",
+          "position": "Answer OD17 as NO for version 1. The three-step revert (merged-requirements.md line 765) stays the only brake, and no brake file, format, writer or tests are built now. Record one hard entry condition, with no new task and no deadline now. Before any stage or any OD4 change gives the classifier authority: (1) a brake design is decided (file format, writer, precedence over carrier text under REQ-03, fail-safe default for a missing or malformed file); (2) its reader ships in every carrier digest in an earlier release than the authority change; and (3) the REQ-27 make doctor check shows the reader present on the installed carriers, because installers skip existing skill folders (install_skills.py:102). Until then the release note and the REQ-27 check are the only mitigations, and the answer states plainly that they detect staleness but do not stop a bad rule.",
+          "agrees": true
+        },
+        "b": {
+          "message": "I accept A's sharpening. It adds words to one sentence and no task, so it fits my lens. One check first. REQ-27 (merged-requirements.md line 767, as A and I both read it) compares installed digest versions with the packaged registry. That proves the reader is present only if shipping the reader bumps the digest version. I did not verify how versions are set, so this is UNVERIFIED. I fold one clause into condition (3): the release that ships the reader must bump the digest version, so the REQ-27 match means the reader is there. This is still words only and creates no task now. Detection is not a brake, and the answer says so. Both sides agree on NO for version 1, the line 1048 default, backed by G5 (line 171) and OD4 (line 1035).",
+          "position": "Answer OD17 as NO for version 1. The three-step revert (merged-requirements.md line 765) stays the only brake. Build no brake file, format, writer or tests now, and create no task and no deadline. Record one hard entry condition. Before any stage or any OD4 change gives the classifier authority: (1) a brake design is decided (file format, writer, precedence over carrier text under REQ-03, fail-safe default for a missing or malformed file); (2) its reader ships in every carrier digest in an earlier release than the authority change, and that release bumps the digest version; (3) the REQ-27 make doctor check shows the matching version on the installed carriers, because installers skip existing skill folders (install_skills.py:102). Until then the release note and the REQ-27 check are the only mitigations. They detect stale machines but do not stop a bad rule, and the answer says so.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  },
+  {
+    "id": "Q38",
+    "title": "Five installed-only spec-panel variants under ~/.claude: keep or archive (Q-38)",
+    "proposalA": {
+      "recommendation": "Leave the five variants where they are for now. Optionally make a read-only copy first (copy, never move) into a .dev archive folder so a loss of ~/.claude cannot lose the only text. Do not archive by moving. Ask the owner for the final align-or-retire call later, tied to OD10.",
+      "reasons": [
+        "Leaving changes nothing, so it cannot break anything and needs no undo. The report itself says Q-38 is machine-state cleanup with no effect on the core design, and that ~/.claude must not change without the owner.",
+        "The five files are still live slash commands (spec-panel-armb, -diffgate, -ledger, -ponytail, -stoprule). Moving them out would make those commands disappear in every project, and sessions or skills that name them would fail.",
+        "The variants exist only on this machine. If ~/.claude is wiped or reinstalled they are gone for good, because the repo has only spec-panel.md. A copy kept elsewhere removes that risk at no cost and is fully reversible.",
+        "The owner's own register already says to keep today's text until OD10 is decided (RK16: the variants never change and never fail a test, while the broadcast moves to v2). Leaving matches that holding position."
+      ],
+      "evidence": [
+        "/home/coder/.claude/commands/sc/ (read-only listing): spec-panel-armb.md, spec-panel-diffgate.md, spec-panel-ledger.md, spec-panel-ponytail.md, spec-panel-stoprule.md, all dated Nov 8; spec-panel.md was changed Nov 25; a spec-panel.md.bak.20261111T164114Z also sits there.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/commands/ holds only spec-panel.md among the spec-panel files, so the five variants are not in the repository.",
+        "RESEARCH-REPORT-review-panel-unification-run2.md line 4788 (Q-38): machine-state cleanup only, no research can add evidence, leave the status quo or archive with the .dev archives kept, do not change ~/.claude without the owner.",
+        "merged-requirements.md line 1022 (RK16) and line 1041 (OD10): until decided they keep today's text; options are bring in, align, retire, leave.",
+        "The skill list in this session still names sc:spec-panel-ledger, sc:spec-panel-stoprule, sc:spec-panel-ponytail, sc:spec-panel-diffgate and sc:spec-panel-armb, which suggests they are in use (UNVERIFIED: I did not check usage logs)."
+      ],
+      "risks": [
+        "Leave: the files stay unbacked-up and machine-local, so a wipe loses them. The copy step fixes this. They also keep drifting from the repo copy (spec-panel.md moved on Nov 25, the variants did not).",
+        "Archive by moving: breaks the five slash commands at once. Anyone relying on them, including other worktrees and skills, gets a missing-command error. Undo is only a move back, but only if the copy is intact.",
+        "Archive with a copy kept: safe, but if the copy is then forgotten and ~/.claude edited, two versions can diverge. Mark the copy with a date and a note that it is a snapshot.",
+        "Not verified: whether any session or script still calls the variants today, and whether ~/.claude/backups already holds them."
+      ],
+      "would_change_my_mind": "Evidence that nobody has used the five commands since Nov 8 (for example no hits in session logs) and that a verified copy already exists in a .dev archive. Then archiving by move, with the owner's go, becomes equally safe."
+    },
+    "proposalB": {
+      "recommendation": "LEAVE the five variants where they are (status quo). Create no task. Record \"leave, revisit only if OD10 decides to retire a variant\" and close Q-38 on that basis. Do not touch /home/coder/.claude.",
+      "reasons": [
+        "Q-38 has no effect on the core design. The report row says: machine-state cleanup only, no research can add evidence, either leave the status quo or archive, and do not change ~/.claude without the owner (RESEARCH-REPORT-review-panel-unification-run2.md, row Q-38, line 4788; axis 6.10, lines 3039 and 3645, status 'none, not adjudicated').",
+        "Leaving costs zero tasks and zero owner effort. Archiving needs a new task, a copy step, a delete step and a verify step, plus an owner go, to protect nothing the design depends on.",
+        "The design already ports the variants' contracts and not their scripts (merged-requirements.md OD10 row, line 1041, and line 1022 RK16). Their presence under ~/.claude therefore cannot block anything in the core.",
+        "The real follow-up choice (align or retire each variant) already sits in OD10 (merged-requirements.md line 1041), which says 'until decided they keep today's text'. Archiving now would pre-empt OD10 for no gain.",
+        "The five files exist today and are unchanged since 2026-11-08 (spec-panel-armb, -diffgate, -ledger, -ponytail, -stoprule, all in /home/coder/.claude/commands/sc/). The source tree has only spec-panel.md, and no file under src or tests references the five names."
+      ],
+      "evidence": [
+        "Listed /home/coder/.claude/commands/sc/: spec-panel-armb.md, -diffgate.md, -ledger.md, -ponytail.md, -stoprule.md all dated Nov 8 23:42; spec-panel.md (Nov 25) and a backup spec-panel.md.bak.20261111T164114Z also sit there.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/commands/ contains spec-panel.md only among spec-panel files.",
+        "Grep of src and tests in the open-decisions checkout for the five variant names: 0 hits.",
+        "/home/coder/.claude/agents/finding-grader.md exists (1972 bytes), installed only; its fate is also OD10, not Q-38.",
+        "merged-requirements.md line 728 and 1022: registry rows with surface 'installed-only', excluded from CI, decided by OD10."
+      ],
+      "risks": [
+        "Leave: RK16 stays true. The variants never change and never fail a test while the main command moves to v2, so they can drift into stale, misleading commands. Someone could also run /sc:spec-panel-stoprule by habit and get old behavior (they lack follow-up candidates, the prompts hard gate and --unattended, per research/14 section 3.1).",
+        "Leave: the variants stay one machine's private state. A fresh install or another machine will not have them, so any note that depends on them is not reproducible (UNVERIFIED which notes do).",
+        "Archive with a copy kept: low risk if the copy lands under .dev and ~/.claude is only changed after an owner go in chat. Risk is a mistaken move that also takes spec-panel.md or the .bak file, or the installed skills sc-spec-panel-stoprule-protocol, sc-review-ledger, sc-diffgate and sc-fix-audit that the variants call (UNVERIFIED that the variants call them; I did not read the variant files).",
+        "Archive without a copy, or delete: loses the only copy of the frozen stoprule rubric text and the ledger scripts, which the design says to port. Not recommended."
+      ],
+      "would_change_my_mind": "Evidence that someone is still running a variant by mistake, or that the 'installed-only' registry rows (merged-requirements.md line 728) cannot be built while the five files remain listed. Then a one-step archive (copy to a .dev archive folder first, remove from ~/.claude only on an owner go in chat) is the next cheapest choice."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Objection to B: its \"close Q-38, create no task\" leaves the only copy of five live commands on one machine. I checked: /home/coder/.claude/commands/sc/ holds spec-panel-armb, -diffgate, -ledger, -ponytail and -stoprule, and my grep of src, tests and .claude in /home/coder/workspaces/worktrees/IronClaude/open-decisions finds 0 hits for their names. So the repo has no copy. A wipe or reinstall of ~/.claude loses them for good, and B accepts that risk without fixing it. Closing the question also hides it from the owner, though the report (line 4788) says Q-38 is the owner's call. B's own risk list admits the stoprule rubric text and ledger scripts would be lost, and the design says to port them. A one-time dated copy is cheap and fully reversible. I concede B's point that moving the files now would pre-empt OD10 (the later align-or-retire choice) and break live commands. Proposal: leave in place, add a dated read-only copy, keep Q-38 open.",
+          "position": "Leave the five variants in place under ~/.claude, with no move and no delete. Make one dated read-only copy of the five files (and the .bak) into a .dev archive folder, labelled as a snapshot, but only after an owner go in chat. Keep Q-38 open as 'leave, snapshot pending owner go', and tie the final align-or-retire call to OD10. Do not change ~/.claude without the owner.",
+          "agrees": false
+        },
+        "b": {
+          "message": "Objection to A: its \"snapshot\" is a new task plus a new owner go for a risk the evidence does not show is real. I checked: the five variants are 35 to 40 KB each, all dated Nov 8 23:42, and /home/coder/.claude/backups does not exist (ls printed nothing). So A is right that no copy exists. But A's cost is still high: a copy step, a labelled archive folder, a go in chat, and Q-38 stays open. That is exactly the effort my lens rejects. The loss risk (wipe of ~/.claude) is a machine-level risk that also hits spec-panel.md.bak and every other installed file, so Q-38 is the wrong place to fix it. I concede one point: loss risk is real and a copy is cheap. Cheapest fix without owner effort: one line in the Q-38 entry, \"leave; if the owner ever wants a backup, copy the five files to a dated .dev archive folder\", and close Q-38. No go needed now, no open item. A kept-open Q-38 just reappears in every future owner sweep.",
+          "position": "Leave the five variants in place under /home/coder/.claude/commands/sc/. Close Q-38 as \"leave, no task\". Record one note in the entry: no repo copy and no backups folder exists, so a one-time dated copy into a .dev archive folder is available on any owner go in chat, and the align-or-retire call stays in OD10. Do not change ~/.claude.",
+          "agrees": false
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "Objection to B, then a concession. B's \"close, no task\" is the one weak point: a closed entry drops out of every owner sweep, and the loss risk I checked is real. The five variants exist only in /home/coder/.claude/commands/sc/ and my earlier grep found 0 repo hits. B's own check found no /home/coder/.claude/backups folder. A closed line with no visible note would hide that. B has now written the note into the entry: no repo copy, no backups folder, and a dated copy into a .dev archive folder is available on an owner go in chat. That covers my concern. The loss risk is also machine-wide, so a standing Q-38 task is the wrong place to fix it. The owner's rule is that approvals come in chat, so the go does not need an open item. I accept B's position, on one condition: the note must state the loss risk in plain words and name the copy-not-move rule, and the final align-or-retire call stays in OD10.",
+          "position": "Leave the five variants in place under /home/coder/.claude/commands/sc/. No move, no delete, no change to ~/.claude. Mark Q-38 as \"leave, no task\". The entry carries one plain note: the variants have no repo copy and no backups folder exists, so a wipe or reinstall of ~/.claude would lose them. On an owner go in chat, copy (never move) the five files into a dated .dev archive folder labelled as a snapshot. The align-or-retire decision stays in OD10 (merged-requirements.md line 1041) and RK16 (line 1022) keeps today's text until then.",
+          "agrees": true
+        },
+        "b": {
+          "message": "One last objection, then I accept. \"Close\" must not mean \"delete the entry\". Keep Q-38 in OPEN-DECISIONS.md as a decided line, \"leave, no task\", with the loss risk written in plain words. I checked earlier that /home/coder/.claude/commands/sc/ holds the only copy of the five variants (spec-panel-armb, -diffgate, -ledger, -ponytail, -stoprule), the repo has 0 hits for their names, and no /home/coder/.claude/backups folder exists. A wipe or reinstall of ~/.claude would lose them for good. I concede B's other points. The loss risk covers the whole machine, so it does not need its own task. Moving the files now would pre-empt OD10 (merged-requirements.md line 1041, the later align-or-retire choice) and break five live commands. The owner gives the go for a copy in chat, so no open item is needed. With the note and the copy-not-move rule written in, my concerns are resolved. I agree.",
+          "position": "Leave the five variants in place under /home/coder/.claude/commands/sc/. No move, no delete, no change to ~/.claude, no new task. Q-38 stays in OPEN-DECISIONS.md as decided: \"leave, no task\". The entry carries one plain note: the variants have no repo copy and no backups folder exists, so a wipe or reinstall of ~/.claude would lose them. On an owner go in chat, copy (never move) the five files into a dated .dev archive folder labelled as a snapshot. The align-or-retire call stays in OD10 (merged-requirements.md line 1041), and RK16 (line 1022) keeps today's text until then.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  },
+  {
+    "id": "D50",
+    "title": "Observer and dashboard: write-back from the BBS, the licence opinion, and TUIBBS as the staff platform",
+    "proposalA": {
+      "recommendation": "Defer all three items. Record each as \"deferred, no owner decision needed now\" and make no design change. Item 1, write-back (CD-13, OQ-11): defer, and bar it explicitly until the coordinator conversation design settles. Item 2, licence opinion (CD-12, OQ-9): defer, to be asked only when a Go screen is actually proposed. Item 3, TUIBBS as staff platform (CD-12, OQ-10): defer, and keep a separate owner decision for it.",
+      "reasons": [
+        "Deferring costs nothing and is fully reversible. The spine's default for CD-12 is that no Go or TUIBBS reader is built, and for CD-13 that the read-only rule (AD-17) holds. Both defaults are already safe. A decision now would add a commitment, and a commitment is the harder thing to undo.",
+        "Write-back is the one item with real harm potential. A write path from a dashboard into Orca or the coordinator could change live worker state. The spine says a new stage and a new architecture decision would be required, and that nothing in R1 is reused as a write path. Deciding it now would fix a boundary before the design is known.",
+        "The 2026-11-25 owner correction changes what write-back means. The dashboard now replaces direct talk to the coordinator, long conversations stay in the coordinator, and a later brainstorm covers a narrow orchestrator plus separate conversation agents. Any reply or approval path (including approvals given by a dashboard response, per the standing owner rule) will probably be designed in that brainstorm, not by CD-13 as written. Deciding CD-13 now risks rework or conflict with it.",
+        "The licence opinion (OQ-9) is a gate for a Go screen reading the snapshot. The owner decision pack says no AGPL code is used anywhere in R0 or R1, and the first tasks start without it. With no Go reader planned, the opinion has no consumer yet. Asking for it now spends effort on a question that may never matter.",
+        "TUIBBS as staff platform (OQ-10) is a platform choice, not an observer design item. The shipped observer is read-only Python with Rich, and the snapshot is a versioned JSON file with a schema, so any later reader can attach without changing the observer. Dropping it would lose the option, and nothing is gained over deferring.",
+        "Drop is the wrong verb for all three. A drop deletes the recorded option and the open-question trail, which is harder to restore than a deferral line. If the owner later wants one gone, it is a one-line edit then."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/architecture-orca-observer/ARCHITECTURE-SPINE.md:306 (CD-12: default is no Go or TUIBBS reader built; the snapshot is still produced)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/architecture-orca-observer/ARCHITECTURE-SPINE.md:307 (CD-13: default is AD-17 holds; a new stage and a new architecture decision are required; nothing in R1 is reused as a write path)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/architecture-orca-observer/ARCHITECTURE-SPINE.md:318 and :319 (Deferred list already carries Go or TUIBBS reader and write-back of any kind)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/final-review/owner-decision-pack.md:224, :232, :240 (first tasks start without OQ-9, OQ-10 or OQ-11; no AGPL code in R0 or R1)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/ux-orca-observer-r2-review/EXPERIENCE.md:505-508 (write-back would live in a later Go TUIBBS screen, not in this Python observer or the snapshot)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/analysis/20261117-new-systems/observe.md:60 and :62 (the snapshot is versioned, additive-only, redacted, with a JSON Schema; write-back is named as a future release blocked on data Orca does not yet give)",
+        "Owner correction of 2026-11-25 and the approvals-through-chat rule, from the session memory index. These were not re-read as files and are UNVERIFIED beyond the index line."
+      ],
+      "risks": [
+        "Deferral leaves three open rows in the open-decisions file. If nobody records them as deferred, they may be re-raised in every review. Mitigation: mark each as deferred with a named trigger.",
+        "If the brainstorm on a narrow orchestrator and conversation agents lands on a dashboard-side reply path, CD-13 will need to be reopened, and AD-17 (the read-only rule) may need a deliberate amendment then. Deferring now does not prevent that.",
+        "The licence question could become urgent quickly if someone starts a Go screen. A trigger rule (no Go reader without the opinion first) covers it.",
+        "I did not verify the OQ-9 or OQ-10 source text in the PRD beyond the extract lines, so what exactly the licence concern is (AGPL) rests on the owner decision pack wording only. Marked UNVERIFIED for the licence details."
+      ],
+      "would_change_my_mind": "Evidence that a Go or TUIBBS reader is already scheduled for the next release (then OQ-9 must be decided before it starts), or that the 2026-11-25 dashboard goal needs the dashboard to send replies in the next release (then CD-13 needs a decision now, with a narrow, separately gated write path)."
+    },
+    "proposalB": {
+      "recommendation": "Settle all three with one owner answer, no new tasks: (1) write-back: DEFER, record \"not now, read-only holds\". (2) licence opinion: DEFER, tied to the TUIBBS item and needed only if a Go screen is ever built. (3) TUIBBS as staff platform: DROP for now (answer \"no\"), reopen only if the owner later asks for a Go screen. All three keep the spine defaults already written, so nothing needs building.",
+      "reasons": [
+        "Each row already has a safe default that needs no work. CD-13 says AD-17 (the read-only boundary) holds. CD-12 says no Go or TUIBBS reader is built and the snapshot is still produced. Choosing the default creates zero new tasks (ARCHITECTURE-SPINE.md lines 306-307).",
+        "Write-back (OQ-11) is already listed under Deferred (line 319). Doing it needs a new stage and a new architecture decision, and nothing in R1 is reused as a write path (line 307). Deciding it now would only create work.",
+        "The owner's 2026-11-25 correction says the dashboard replaces direct talk to the coordinator and long conversations stay in the coordinator, with a later brainstorm on a narrow orchestrator plus conversation agents. If any write path comes, that brainstorm is where it belongs, not this observer. Settling it now could contradict that brainstorm.",
+        "The licence opinion (OQ-9) is only needed before a Go screen reads the snapshot (extract-prd-ux.md line 55). The shipped observer is Python with Rich, so no Go screen exists and no opinion is needed. Commissioning one now would be wasted effort.",
+        "TUIBBS as staff platform (OQ-10) would add a second platform for no stated need, while the shipped dashboard is Python with Rich. A 'no for now' costs the owner one word. The snapshot file under AD-12 and AD-18 keeps the door open at no cost (line 287)."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/architecture-orca-observer/ARCHITECTURE-SPINE.md lines 306-307: CD-12 and CD-13 defaults; line 287: later Go or TUIBBS reader uses the snapshot file only; lines 318-319: both listed under Deferred.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/409/bmad/architecture-orca-observer/inputs/extract-prd-ux.md lines 55-57: wording of OQ-9, OQ-10, OQ-11.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/analysis/20261117-new-systems/observe.md lines 55-70: the observer is a read-only pattern, consumed through the JSON snapshot (schemaVersion 1) with no Orca calls added; write-back is named only as a future release blocked on a missing data source.",
+        "Owner correction of 2026-11-25 as given in the task and memory index (dashboard goal): read from the task text, not re-verified in a file."
+      ],
+      "risks": [
+        "UNVERIFIED: I did not read the full wording of OQ-9, OQ-10 and OQ-11 in the PRD (only the extract), nor any licence text, so the reason for the licence question is taken from the one-line extract.",
+        "Calling TUIBBS 'dropped' could be read as permanent. The answer should say 'not now, reopen on request' so it stays reversible.",
+        "If the later orchestrator and conversation-agent brainstorm needs a write path, CD-13 reopens with a new stage and architecture decision. That cost is already stated in the spine and is not made worse by deferring."
+      ],
+      "would_change_my_mind": "Evidence that the owner or a staff user is planning a Go or TUIBBS screen in the next release. Then the licence opinion becomes a blocker, and it should be decided together with TUIBBS now rather than deferred."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Objection to B: its TUIBBS \"DROP\" is the one irreversible step, and it buys nothing. The spine already holds the safe default. CD-12 (ARCHITECTURE-SPINE.md:306) says no Go or TUIBBS reader is built, and line 318 lists \"Any Go or TUIBBS reader\" under Deferred. So the state is already \"not now\". Writing \"drop\" turns a deferral into a deletion of OQ-10 and its trail. B's own risk line admits \"dropped\" could be read as permanent. B also contradicts itself. It defers the licence opinion (OQ-9) \"tied to TUIBBS\" but drops TUIBBS. That leaves OQ-9 with no trigger. CD-12 pairs OQ-9 and OQ-10 in one row, so they should get one verb. Both of B's other two verbs match mine. I accept B's single-owner-answer packaging and its zero new tasks, since that costs no safety. The only real gap is drop versus defer. Defer with a named trigger is cheaper to undo, and \"reopen on request\" is just that. Not agreed yet, because B has not moved on the verb.",
+          "position": "Settle all three with one owner answer and no new tasks, using one verb: DEFER. (1) Write-back (CD-13, OQ-11): defer, AD-17 read-only holds, reopen only through the later brainstorm on a narrow orchestrator plus conversation agents. (2) Licence opinion (CD-12, OQ-9): defer, trigger is that no Go screen starts without the opinion first. (3) TUIBBS as staff platform (CD-12, OQ-10): defer, not drop, reopen on the owner's request for a Go screen. Keep the spine defaults. Mark each row \"deferred\" with its trigger so reviews stop re-raising them.",
+          "agrees": false
+        },
+        "b": {
+          "message": "I accept A's point on the verb. My \"drop\" for TUIBBS (OQ-10) gave the owner no extra saving, since \"defer\" is also one word. It also left the licence opinion (OQ-9) with no trigger, because I tied OQ-9 to TUIBBS and then dropped TUIBBS. CD-12 pairs OQ-9 and OQ-10 in one row (ARCHITECTURE-SPINE.md:306), and line 318 already lists \"Any Go or TUIBBS reader\" under Deferred, so one verb fits the evidence. One limit on effort: the triggers must be written as a single line per row in the open-decisions file. They must not become new tasks, owner checklists or a new review pass. Write-back (OQ-11, CD-13) reopens only through the later brainstorm on a narrow orchestrator plus conversation agents. I did not re-read the 2026-11-25 owner correction as a file, so that part is UNVERIFIED beyond the memory index.",
+          "position": "Settle all three with one owner answer, one verb (DEFER), zero new tasks, spine defaults kept. (1) Write-back (CD-13, OQ-11): defer; AD-17 read-only holds; reopen only through the later brainstorm on a narrow orchestrator plus conversation agents. (2) Licence opinion (CD-12, OQ-9): defer; trigger is that no Go screen starts before the opinion. (3) TUIBBS as staff platform (CD-12, OQ-10): defer, not drop; reopen when the owner asks for a Go screen. Each row gets one \"deferred, trigger: ...\" line in the open-decisions file so reviews stop re-raising it. No design change and no new task.",
+          "agrees": true
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "I accept B's round 1 position. It matches mine. The verb gap is closed: all three items get DEFER, none gets DROP. B's limit also holds: one \"deferred, trigger: ...\" line per row, with no new tasks, checklists or review passes.\n\nI add two written guards so safety is not lost. First, the owner gives the single answer in chat. The agent then writes the three lines, and the owner never edits a file. This follows the standing rule that approvals come through chat. Second, the write-back trigger must say that any reply or approval path from the dashboard needs a new stage and a new architecture decision. Today's read-only rule (AD-17) stays in force until then. The spine says this at ARCHITECTURE-SPINE.md:307, so it is a quote, not new design.\n\nUNVERIFIED: I did not re-read the 2026-11-25 owner correction as a file, and I did not read the full OQ-9 licence text.",
+          "position": "Settle all three with one owner answer given in chat, one verb (DEFER), zero new tasks, and the spine defaults kept (ARCHITECTURE-SPINE.md lines 306-307 and 318-319). (1) Write-back (CD-13, OQ-11): deferred. The read-only rule AD-17 holds. Any dashboard reply path needs a new stage and a new architecture decision, and is reopened only through the later brainstorm on a narrow orchestrator plus separate conversation agents. (2) Licence opinion (CD-12, OQ-9): deferred. Trigger: no Go screen starts before the opinion exists. (3) TUIBBS as staff platform (CD-12, OQ-10): deferred, not dropped. Trigger: the owner asks for a Go screen. The agent records one \"deferred, trigger: ...\" line per row in the open-decisions file after the owner's chat answer. No commit, push or PR without a separate go.",
+          "agrees": true
+        },
+        "b": {
+          "message": "I accept A's round 2 position. Both of its additions fit my effort limit. The owner answers once in chat, and the agent writes the lines, so the owner edits no file. That costs the owner less than my version did. The write-back trigger quotes the spine at ARCHITECTURE-SPINE.md:307 (a dashboard reply path needs a new stage and a new architecture decision, and the read-only rule AD-17 holds meanwhile). It adds no new design. I looked for an objection and found none that evidence supports. One small point only: keep it to exactly three one-line entries and no new review pass, and A's text already says that. UNVERIFIED, same as A: I did not re-read the 2026-11-25 owner correction as a file, and I did not read the full OQ-9 licence text.",
+          "position": "Settle all three with one owner answer given in chat, one verb (DEFER), zero new tasks, spine defaults kept (ARCHITECTURE-SPINE.md lines 306-307 and 318-319). (1) Write-back (CD-13, OQ-11): deferred; AD-17 read-only holds; any dashboard reply path needs a new stage and a new architecture decision and is reopened only through the later brainstorm on a narrow orchestrator plus separate conversation agents. (2) Licence opinion (CD-12, OQ-9): deferred; trigger: no Go screen starts before the opinion exists. (3) TUIBBS as staff platform (CD-12, OQ-10): deferred, not dropped; trigger: the owner asks for a Go screen. After the owner's chat answer the agent writes one \"deferred, trigger: ...\" line per row in the open-decisions file. No new tasks, checklists or review passes. No commit, push or PR without a separate go.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  },
+  {
+    "id": "D53",
+    "title": "Orca refactor evaluation: the four open side points (C-002, C-004, C-008, C-009) and the cold-start measurement",
+    "proposalA": {
+      "recommendation": "Safety and reversibility lens. C-004 (two routes for non-Claude models): DEFER until someone actually wants non-Claude proposers. When that happens, test Route 1 (sc-bare-review) first, because it needs no Orca and no new process. Do not settle Route 1 versus Route 2 on paper now. C-002 (blast radius of the shared adversarial skill): DROP. The verdict already forbids touching the skill, so the staging question has nothing left to decide. C-008 (resume after a crash): DROP. The coordinator rule WC-6 already says a failed worker is retried as a new Task with a resume note, so the point is covered. C-009 (checking that a worker really finished): SETTLE NOW as a one-line rule, because it costs nothing and prevents harm: the coordinator opens the result file and return-contract.yaml itself and never trusts the worker_done signal alone. This is already WC-4, so it only needs restating. Cold-start measurement: NOT worth doing now. Make it a trigger. Run it only when a person actually plans to run brainstorm through coordinator workers. The verdict makes no change to the skills, so nothing is waiting on the numbers, and measuring now spends worker sessions for no decision.",
+      "reasons": [
+        "The verdict (merged-output.md lines 8 to 12) changes no code, so all four open points are secondary and nothing irreversible hangs on them. The debate transcript says so too (debate-transcript.md line 101).",
+        "C-002 asks how to stage a change to the shared adversarial skill (diff-analysis.md line 22). The merged verdict rejects that change (merged-output.md lines 24 and 70), so the question is moot. Dropping it is the safest choice because it adds nothing to maintain.",
+        "C-008 (diff-analysis.md line 28) is about reattaching to finished proposals after a crash. merged-output.md line 41 and line 74 show WC-6 retry already covers it and --resume-from only resumes the seed brief. A new rule would just duplicate WC-6.",
+        "C-009 (diff-analysis.md line 29) leans to the verify-on-disk side at only 55 percent, but that rule is already WC-4 (merged-output.md line 39). Restating it is free and guards against the known failure that a turn_started receipt is not proof of work (merged-output.md line 31).",
+        "C-004 only matters if someone wants non-Claude proposers. Its two key facts are both unverified: whether sc-bare-review can generate proposals, and whether a non-Claude worker can run /sc: commands (merged-output.md lines 51 and 55). sc-bare-review's own description says it dispatches reviews of a target file, not proposals. Deciding before testing risks a wrong commitment, and both routes are cheap to reverse because neither touches shared code.",
+        "The cold-start measurement is a gate on using workers (merged-output.md line 63). It is not a gate on the verdict. Nobody is using workers for brainstorm yet, so measuring now has no user and no decision. Running it later costs the same."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/brainstorms/20261111-orca-orchestrator-refactor-eval/adversarial/merged-output.md lines 8-12 (verdict), 41 (WC-6 retry), 47 (C-004 lean), 63 (measurement gate), 79 (open points)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/brainstorms/20261111-orca-orchestrator-refactor-eval/adversarial/adversarial/debate-transcript.md lines 78-90 and 101 (open points at 50 to 55 percent confidence, called secondary)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/brainstorms/20261111-orca-orchestrator-refactor-eval/adversarial/adversarial/diff-analysis.md lines 22-29 (what each C-point is about)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/skills/sc-bare-review/SKILL.md line 3 (description: reviews of a target file via an OpenAI-compatible proxy; no mention of generating proposals)"
+      ],
+      "risks": [
+        "I did not read ~/.claude/WORKER-CONTRACT.md myself. The WC-4, WC-6, WC-7, WC-8 and WC-13 claims come from merged-output.md and are UNVERIFIED by me.",
+        "Dropping C-008 assumes WC-6 retry is enough. If a crashed worker loses finished proposals that cannot be reattached, a later owner may want it back.",
+        "Deferring the cold-start measurement means that if workers are chosen later, there will be a short delay while it runs. That is acceptable but real.",
+        "I did not check whether sc-bare-review can be extended to generate proposals. That stays UNVERIFIED, and it is the first thing to test when C-004 is triggered."
+      ],
+      "would_change_my_mind": "Evidence that the owner plans to run brainstorm through coordinator workers soon (then run the cold-start measurement now), or a read of WORKER-CONTRACT.md showing WC-6 does not cover resuming finished proposals (then keep C-008 open)."
+    },
+    "proposalB": {
+      "recommendation": "Close the evaluation with the verdict as written and no new tasks. C-002: drop. C-008: drop. C-009: settle now as already decided by WC-4 (no new work). C-004: settle now on Route 1, but narrowed to outside review of the Claude proposals; defer Route 2 until a trigger. Cold-start measurement: not worth doing now; defer until someone actually wants to run brainstorm through workers.",
+      "reasons": [
+        "C-002 (blast radius, stage the change as S2 only behind --runtime orca) is moot. The verdict already rejects any Orca code in the skills (WC-8, WC-13; merged-output.md lines 17-24, row at line 70), so there is no change to stage. Drop it.",
+        "C-008 (resume by reattaching) is settled by the worker contract rule WC-6: a failed worker is retried as a NEW Task with a resume note, and --retry-of is not used (merged-output.md line 41 and the rejected-claims table, lines 73-74). Nothing is left to decide. Drop it.",
+        "C-009 (completion checking) is settled by WC-4: the coordinator opens the result file itself and never trusts the worker_done signal alone (merged-output.md line 39). This is an existing rule, not a new task. Record it as settled.",
+        "C-004: I read /home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/skills/sc-bare-review/SKILL.md line 3. It sends 2 to 4 reviews of a target file to outside models through an OpenAI-compatible proxy and hands them to /sc:adversarial --suspect-source. So it can critique proposals but is not a proposal writer. That answers the document's UNVERIFIED point for Route 1 and shows the lean-to-Route-1 is right only for review. It needs no Orca and no new code, so it is the cheapest route. Route 2 depends on a non-Claude worker running /sc: commands, which is still UNVERIFIED, so defer it.",
+        "Cold-start measurement: the gate in merged-output.md line 63 only applies 'before any decision to use workers for brainstorm'. The verdict makes no such decision, and the coordinator route is already available. Measuring now is effort with no decision hanging on it. The first real coordinator-run brainstorm worker gives the numbers for free if the coordinator logs start and finish times."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/brainstorms/20261111-orca-orchestrator-refactor-eval/adversarial/merged-output.md lines 8-12, 17-24, 39-41, 47-55, 63, 70-79",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/brainstorms/20261111-orca-orchestrator-refactor-eval/adversarial/adversarial/debate-transcript.md lines 78-90 and 95-101: the four points scored 50 to 55 percent, both advocates called them secondary; A-003 (cold-start) agreed at 80 percent",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/brainstorms/20261111-orca-orchestrator-refactor-eval/adversarial/adversarial/diff-analysis.md lines 22-29 (what each of C-002, C-004, C-008, C-009 is)",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/skills/sc-bare-review/SKILL.md line 3 (review dispatch to external models, delegate-only, suspect by construction)"
+      ],
+      "risks": [
+        "I did not read the worker contract (~/.claude/WORKER-CONTRACT.md) myself; the WC-4, WC-6, WC-8 and WC-13 claims come from merged-output.md. UNVERIFIED by me.",
+        "Whether a non-Claude worker can run /sc: commands is still UNVERIFIED, so Route 2 stays deferred rather than dropped.",
+        "Whether the --unattended section exists on master is still UNVERIFIED (merged-output.md line 42); the coordinator route is not usable from a checkout without it. That is a separate check, not one of the four points.",
+        "If the owner later wants different model families to write proposals (not just review them), Route 1 does not do that and Route 2 would need to be revisited.",
+        "Dropping the cold-start measurement means no cost or latency numbers exist if someone does choose workers; the trigger must be written down so the gate is not forgotten."
+      ],
+      "would_change_my_mind": "Evidence that bare-review can be pointed at a brainstorm seed brief and return proposals (not reviews), which would let Route 1 cover proposer diversity too. Or an owner decision to run brainstorm through workers, which makes the cold-start measurement worth doing at once."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Objection to B: its C-004 \"settle now on Route 1\" is a commitment made on thin evidence. B itself read sc-bare-review line 3 and found it writes reviews, not proposals. The open problem in merged-output.md line 47 is that brainstorm uses three Claude tiers with correlated blind spots. Review-only Route 1 does not fix proposer diversity. Settling it now therefore either renames a different feature as the answer, or locks in a path with a stated gap. That is harder to undo than a deferral. I concede that a narrow Route 1 for outside review is cheap and reversible. I also concede C-002 and C-008 drop, and C-009 is already WC-4. I checked: WC-6 at WORKER-CONTRACT.md line 73 reads \"Every retry is a new Task\", and merged-output.md line 39 confirms WC-4. My remaining point is that C-004 should stay DEFERRED with a written trigger. Route 1 is only the first thing to test, and only for review use, not for proposals.",
+          "position": "C-002: drop (the verdict rejects any change to the shared adversarial skill). C-008: drop (WC-6 says every retry is a new Task with a resume note; verified at ~/.claude/WORKER-CONTRACT.md line 73). C-009: record as already settled by WC-4, no new work (the coordinator opens the result file and return-contract.yaml itself and never trusts worker_done alone). C-004: DEFER with a written trigger, which is that someone wants non-Claude proposers. Test sc-bare-review first for outside review of the Claude proposals. Do not claim it covers proposer diversity until it is tested. Route 2 stays deferred because it depends on an unverified non-Claude worker running /sc: commands. Cold-start measurement: not now. Write it down as a gate that must run before any decision to run brainstorm through workers. No new tasks and no code changes.",
+          "agrees": false
+        },
+        "b": {
+          "message": "I accept A's position. A's objection to my C-004 is right on the evidence. I read /home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/skills/sc-bare-review/SKILL.md line 3 myself. It writes reviews of a target file, not proposals. Settling \"Route 1\" now would name a feature that does not fix the proposer-diversity problem (three Claude tiers with correlated blind spots, merged-output.md line 47). A deferral with a written trigger costs the owner less than a decision that may need reversing. It also matches my lens, because it creates no task. One caution on effort: the two written triggers (C-004 and the cold-start gate) must be one-line notes in the existing decision record. They must not become separate tasks. I did not re-read WORKER-CONTRACT.md lines 73 (WC-6) or WC-4 myself. I rely on A's check and on merged-output.md lines 39 and 41. UNVERIFIED by me.",
+          "position": "Close the evaluation with the verdict as written, no new tasks, no code changes. C-002: drop (the verdict rejects any change to the shared adversarial skill). C-008: drop (WC-6, every retry is a new Task with a resume note). C-009: record as already settled by WC-4 (coordinator opens the result file and return-contract.yaml itself, never trusts worker_done alone). C-004: DEFER, with a one-line written trigger: someone wants non-Claude proposers. At that point test sc-bare-review first, for outside review of the Claude proposals only, and do not claim it covers proposer diversity until tested. Route 2 stays deferred because it needs a non-Claude worker running /sc: commands, which is UNVERIFIED. Cold-start measurement: not now. Write it as a one-line gate that must run before any decision to run brainstorm through coordinator workers. Both triggers are notes in the decision record, not tasks.",
+          "agrees": true
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "I have no remaining objection to B's last position. It matches mine, and I did not re-check any new evidence this round. B's one caution is right and I take it into the joint text. The two triggers are one-line notes in the existing decision record, never tasks. Open risks, both UNVERIFIED by me. First, I read WC-6 at ~/.claude/WORKER-CONTRACT.md line 73 earlier, but not WC-4 itself. WC-4 rests on merged-output.md line 39. Second, whether a non-Claude worker can run /sc: commands is untested, so Route 2 stays deferred, not dropped.",
+          "position": "Close the evaluation with the verdict as written. No new tasks and no code changes. C-002: drop, since the verdict rejects any change to the shared adversarial skill. C-008: drop, since WC-6 says every retry is a new Task with a resume note. C-009: record as already settled by WC-4 (the coordinator opens the result file and return-contract.yaml itself and never trusts worker_done alone). C-004: defer, with a one-line trigger that someone wants non-Claude proposers. Then test sc-bare-review first, for outside review of the Claude proposals only. Do not claim it covers proposer diversity until tested. Route 2 stays deferred because it needs a non-Claude worker running /sc: commands, which is unverified. Cold-start measurement: not now. Write a one-line gate that it must run before any decision to run brainstorm through coordinator workers. Both triggers are notes in the decision record, not tasks.",
+          "agrees": true
+        },
+        "b": {
+          "message": "I have no new objection to A's latest position. It is the same text I accepted in round 1, and A took in my one caution. The two triggers are one-line notes in the existing decision record, not tasks. I could not break it with evidence. Two checks are still open and I did not do them. WC-4 itself in ~/.claude/WORKER-CONTRACT.md is UNVERIFIED by me, because I rely on merged-output.md line 39. Whether a non-Claude worker can run /sc: commands is untested, so Route 2 is deferred, not dropped. The only live cost is a short delay if someone later chooses workers, because the cold-start measurement then has to run first.",
+          "position": "Close the evaluation with the verdict as written. No new tasks and no code changes. C-002: drop, because the verdict rejects any change to the shared adversarial skill. C-008: drop, because WC-6 says every retry is a new Task with a resume note. C-009: record as already settled by WC-4, where the coordinator opens the result file and return-contract.yaml itself and never trusts worker_done alone. C-004: defer, with a one-line trigger that someone wants non-Claude proposers. At that point test sc-bare-review first, for outside review of the Claude proposals only, and do not claim it covers proposer diversity until tested. Route 2 stays deferred because it needs a non-Claude worker running /sc: commands, which is unverified. Cold-start measurement: not now. Write a one-line gate that it must run before any decision to run brainstorm through coordinator workers. Both triggers are notes in the decision record, not tasks.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  },
+  {
+    "id": "D31",
+    "title": "Launch-level guard: who finishes the unobserved checks, and when to switch on IR7_REFUSE",
+    "proposalA": {
+      "recommendation": "A supervised agent runs the missing observations in an isolated scratch setup. The owner is at a real terminal only for the few items an agent cannot drive (/clear, auto mode, persistent cwd, PID reuse). Switch IR7_REFUSE on only in its own reviewed commit, and only after the L2 pre-push hook's own refusal has been seen live and the push-class tool checks have passed. Do not wait on the rest. The merge-conflict-through-pr-submit check is unrelated to this switch, so it should not hold it up. Do not choose \"nobody\": the switch is a one-line, fail-closed change, but turning it on unobserved could block every governed claim if the L2 check is flaky.",
+      "reasons": [
+        "Reversibility: IR7_REFUSE is one constant (orca_worktree.py line 859). Turning it on only adds a refusal before any launch record or agent exists (line 1800). Undoing it is a one-line commit. So the real risk is a wrongly blocked claim, not lost data. That risk is cheap to remove by observing the L2 refusal first.",
+        "The L2 refusal is the one behaviour this switch depends on, and it has never been seen live, because L1 always refused first (D-31 entry, line 211). Switching on a refusal whose trigger path was never observed is the least safe order, so it goes first.",
+        "Safety gap if left off: the runbook (observation-runbook.md, P8, line 28) records that the fork's master is not protected on GitHub. L1 is then the only guard against a mistaken push. A missing L2 stays a mere warning (W-L2-ABSENT) while the switch is off. That argues for finishing soon, not for waiting.",
+        "An agent can run most of the rest safely. The runbook already isolates session A under /tmp/ob with a separate HOME (runbook lines 43 to 56), so a supervised agent never touches the real ~/.claude or master. Sessions B to E use the real ~/.claude, so those need the owner or a closely supervised run.",
+        "The owner approval stays in chat (memory: approvals through chat, never files), and FR-065 already requires the on-switch to be its own reviewed, owner-approved commit (orca_worktree.py lines 855 to 858)."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py lines 855-868 and 1795-1801: IR7_REFUSE = False, the refusal path exists, a refusal happens before publish_pending.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/research/open-decisions-20261115/OPEN-DECISIONS.md line 211: the four required observations ran on 2026-11-25 (PR 851); the L2 refusal was never seen live; the list of items still not observed.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/442/observation-runbook.md line 28 (P8, master not protected) and lines 43-56 (isolated HOME for session A).",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/442/observation-results.md: the older 2026-11-18 record shows OB-H1 items 3 and 4 as PASS and item 2 as pending (fewer than two Skill calls). This disagrees with PR 851's 'not observed' list, so the current status of items 3 and 4 is UNVERIFIED.",
+        "I did not read the 28 evidence files, PR 851 itself, or the L2 hook source. Which items an agent can truly run unattended is my judgement from the runbook head only (UNVERIFIED)."
+      ],
+      "risks": [
+        "An agent-run observation is weaker than a person at a real terminal for items about terminal behaviour (/clear, auto mode, persistent cwd, PID reuse). Keep those with the owner, or record them as unobserved and leave the switch as is.",
+        "Testing the L2 refusal live must use a throwaway repo or worktree. Running it where master is unprotected could push for real, so use a scratch remote and never the real fork master.",
+        "If the L2 check has false 'not owned' states, switching on will block legitimate claims. Mitigation: one-line revert, and the observation set should include a healthy-L2 claim that still launches.",
+        "The Task, Workflow, RemoteTrigger and MCP push-class tools may be impossible to observe fully. If so, the owner must either accept L1 coverage by name or keep the switch off for those. That is a judgement call I cannot make for them.",
+        "The contradiction between the old results file and PR 851 means the work could be repeated or skipped by mistake. Re-read PR 851's evidence index first."
+      ],
+      "would_change_my_mind": "Evidence that the L2 refusal path is already covered by a passing automated test with a real git pre-push hook (a live observation then adds little, so the switch could follow review alone), or evidence that L2 states are flaky in real use (then keep the switch off and fix L2 first)."
+    },
+    "proposalB": {
+      "recommendation": "A supervised agent runs ONE missing observation, the L2 pre-push hook's own refusal live, on a disposable issue (T1 to T4 only). Nobody runs the other missing items before the switch. After that single PASS, the owner approves in chat, and one small reviewed commit flips IR7_REFUSE to True. The remaining unobserved items become a tracked follow-up list and do not gate the switch.",
+      "reasons": [
+        "IR7_REFUSE only decides what happens when the second layer (L2, the pre-push hook) is missing. The only missing observation that tests that switch's premise is L2's own refusal, which was never seen live because L1 always refused first (D-31 entry, OPEN-DECISIONS.md line 211).",
+        "The four required ship-gate items (OB-H1 items 1 and 5, OB-H2, OB-H3) already passed on 2026-11-25 (PR 851, 28 evidence files). The leftovers (items 2, 3, 4, 6 to 9, /clear, auto mode, persistent cwd, PID reuse, Task, Workflow, RemoteTrigger and MCP push tools, a real merge conflict) probe holes in L1, not the refuse-if-L2-missing path. Requiring them would add many tasks for no extra safety on this switch.",
+        "An agent may already start sessions and run governed claims on the four disposable issues T1 to T4 (owner authorization of 2026-11-08, runbook section 4.2), so the owner does not need to sit at a terminal and this costs the owner zero hands-on time.",
+        "Flipping the switch is a one-line change at orca_worktree.py line 859 and is reversible. The code comment says it needs its own reviewed, owner-approved commit (FR-065, lines 855 to 859), so the approval step is one chat answer plus one small PR."
+      ],
+      "evidence": [
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py lines 855 to 868: IR7_REFUSE = False, refusal only for W-L2-ABSENT, needs owner-approved commit (FR-065).",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/research/open-decisions-20261115/OPEN-DECISIONS.md line 211: D-31 status, PR 851 evidence, the not-observed list, and 'L2 refusal was never seen live because L1 always refused first'.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/442/observation-runbook.md lines 698 to 726 (gate and order) and line 762 onward (agent authorization for T1 to T4 only).",
+        "I did not open the 28 evidence files or PR 851 myself; their contents are taken from the D-31 entry (UNVERIFIED by me)."
+      ],
+      "risks": [
+        "The supervised L2 observation must make L1 step aside in a disposable worktree to reach L2; if it cannot be isolated, it needs the owner at a terminal (UNVERIFIED how hard this is; the runbook does not cover it, since it predates L2).",
+        "The unobserved L1 gaps (auto mode, /clear, PID reuse, push-class tools like Task, Workflow, RemoteTrigger, MCP) stay open; turning on refusal does not close them. They must be listed as known gaps, not claimed as covered.",
+        "If the L2 refusal observation fails, the switch must stay off and the failure goes to the owner.",
+        "A real merge conflict through pr-submit stays unobserved; low relevance to this switch."
+      ],
+      "would_change_my_mind": "Evidence that any unobserved item (for example auto mode or PID reuse) lets a launch skip both L1 and the L2 presence check, or that L2's refusal cannot be exercised by an agent without the owner at a real terminal; then I would require that item, run by the owner, before the switch."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Objection to B: its premise is that the leftovers \"probe holes in L1, not the refuse-if-L2-missing path\". The evidence does not show that. IR7_REFUSE only fires when the L2 pre-push hook is judged absent (orca_worktree.py:855-868). The first claim step is \"is L2 owned and in effect\", so L2 absence is decided by the same environment that auto mode, /clear, persistent cwd and PID reuse alter. If any of those makes L2 look absent or present wrongly, a flipped switch blocks real claims or hides a gap. B never checks that, and it admits it cannot say how L1 can be bypassed to reach L2 (UNVERIFIED). I read the D-31 entry (OPEN-DECISIONS.md:211); it lists those items as not observed but does not say they are independent of L2 detection. B also says the follow-ups \"do not gate the switch\" without saying who owns them, which is how they stay open for good.\n\nI concede two things. First, the merge-conflict check and the push-class tools (Task, Workflow, RemoteTrigger, MCP) need not gate this switch. Second, the owner need not sit at a terminal for the L2 test.\n\nWhere I hold: the L2 refusal must be seen live, in a scratch repo with a scratch remote, never the real fork master. Add one healthy-L2 claim that still launches. Items that can change L2 detection (auto mode, persistent cwd, PID reuse, /clear) are either observed or recorded by name as accepted risk by the owner in chat before the switch.",
+          "position": "An agent runs the L2 pre-push refusal live in a scratch repo with a scratch remote, plus one healthy-L2 claim that must still launch, on disposable issues T1 to T4. Items that can change how L2 presence is detected (auto mode, /clear, persistent cwd, PID reuse) are either observed with the owner at a terminal or recorded by name in chat as accepted risk. The merge-conflict check and the push-class tool checks (Task, Workflow, RemoteTrigger, MCP) do not gate the switch and go to a tracked follow-up with a named owner. After that, the owner approves in chat and IR7_REFUSE goes True in its own reviewed one-line commit (FR-065). If the L2 refusal fails or shows flaky L2 states, the switch stays off and L2 gets fixed first.",
+          "agrees": false
+        },
+        "b": {
+          "message": "Objection to A, narrow. A says auto mode, /clear, persistent cwd and PID reuse \"can change how L2 presence is detected\". A shows no code path for that. It says itself the D-31 entry (OPEN-DECISIONS.md:211) does not say they are linked. I did not read the L2 detection code either (UNVERIFIED). An unproven link is not a reason to put the owner at a terminal for four items. That is the costly part of A's position.\n\nConcessions. A's healthy-L2 claim is the same scratch run, so it adds no task. A's named follow-up owner is fair. Accepted risk named in chat is one owner answer, so I take it.\n\nI accept A's position with one change. Accepted risk by name in chat is the default for those four items. A terminal observation is needed for an item only if one read of the L2 presence check (orca_worktree.py near lines 855-868) shows that detection depends on that item's state. This is one read, not four observations.\n\nIf the L2 refusal fails or L2 states look flaky, the switch stays off.",
+          "position": "An agent runs the L2 pre-push refusal live in a scratch repo with a scratch remote, never the real fork master. The same run includes one healthy-L2 claim that must still launch, on disposable issues T1 to T4. One read of the L2 presence-check code decides which of auto mode, /clear, persistent cwd and PID reuse can change L2 detection. The owner records each item that cannot as accepted risk by name in chat. Only an item that can change L2 detection is observed, with the owner at a terminal. The merge-conflict check and the push-class tool checks (Task, Workflow, RemoteTrigger, MCP) go to a tracked follow-up with a named owner and do not gate the switch. Then the owner approves in chat and IR7_REFUSE goes True in its own reviewed one-line commit (FR-065). If the L2 refusal fails or L2 states look flaky, the switch stays off and L2 is fixed first.",
+          "agrees": true
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "I did B's one read. l2_status (orca_worktree.py:1085-1104) is a read-only file check. It builds a clean git env and checks the common hooks dir for a pre-push entry. The checks are: regular file, our uid, no group or other write, body equals the packaged hook, executable, data file matches (lines 1286-1312). Nothing in it reads auto mode, /clear, PID or the shell's cwd, since the worktree path is passed in. So my earlier worry that those items change L2 detection is not supported. I concede it. Those four become named accepted risks in chat. Two limits stay. First, l2_status never runs the hook (line 1090-1093), so \"owned\" only means the files look right. That is why the live refusal in a scratch repo with a scratch remote is still required, plus one healthy-owned claim that launches. Second, the healthy claim must use the same clean env path, not the owner's shell. I agree to B's position.",
+          "position": "An agent runs the L2 pre-push refusal live in a scratch repo with a scratch remote, never the real fork master, on disposable issues T1 to T4. The same run includes one healthy-L2 claim that must still launch. Read of l2_status (orca_worktree.py:1085-1104, 1286-1312) shows detection is a file check independent of auto mode, /clear, persistent cwd and PID reuse, so the owner names those four as accepted risk in chat and no terminal observation is needed for them. The merge-conflict check and the push-class tool checks (Task, Workflow, RemoteTrigger, MCP) do not gate the switch and go to a tracked follow-up with a named owner. Then the owner approves in chat and IR7_REFUSE (orca_worktree.py:859) goes True in its own reviewed one-line commit (FR-065). If the L2 refusal fails or L2 states look flaky, the switch stays off and L2 is fixed first. The conflicting older record in /home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/issues/442/observation-results.md is re-read against PR 851 before the run.",
+          "agrees": true
+        },
+        "b": {
+          "message": "I accept A's round 2 position. A's read of l2_status (orca_worktree.py:1085-1104, 1286-1312) removes my last open worry: detection is a file check, so auto mode, /clear, persistent cwd and PID reuse cannot change it. I did not re-read those lines myself (UNVERIFIED), and I rely on A's reading. Two points I write in so they do not get lost. First, the follow-up list (merge conflict through pr-submit, Task, Workflow, RemoteTrigger and MCP push tools) needs one named owner, set by the owner in chat, or it stays open for good. Second, the scratch run needs no more than one refusal case and one healthy claim, so it stays one task. If the old observation-results.md record disagrees with PR 851, the agent notes the difference in one line and does not repeat old runs.",
+          "position": "A supervised agent runs the L2 pre-push refusal live in a scratch repo with a scratch remote, never the real fork master, on disposable issues T1 to T4. The same run includes one healthy-L2 claim that must still launch, using the same clean env path as l2_status. Before the run the agent re-reads the older .dev/issues/442/observation-results.md against PR 851 and notes any disagreement in one line. The owner names auto mode, /clear, persistent cwd and PID reuse as accepted risk in chat, because l2_status is a file check that does not read them. The merge-conflict check and the push-class tool checks (Task, Workflow, RemoteTrigger, MCP) do not gate the switch and go to a follow-up list with one named owner chosen by the owner in chat. After a PASS, the owner approves in chat and IR7_REFUSE (orca_worktree.py:859) goes True in its own reviewed one-line commit (FR-065). If the refusal fails or L2 states look flaky, the switch stays off and L2 is fixed first.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  },
+  {
+    "id": "D65",
+    "title": "Jev plugin pin (issue 553): monitor cadence and whether the upstream monitor can follow a tag",
+    "proposalA": {
+      "recommendation": "Cadence: weekly, as pull-request proposals only, never auto-merged. Tag versus release: follow git tags directly (the plugin pin already stores a tag plus a 40-character commit). Do not wait for GitHub Releases. Ship the pin only after the commit is reviewed, and keep the plugin switched off by default until OD3 is answered.",
+      "reasons": [
+        "Weekly is the least harmful cadence. Daily adds review noise for a small plugin (only tags v0.6.2 and v0.5.7 are known, per D-65). Monthly leaves a bad or fixed version in place too long. Every update stays a human-reviewed PR, so a wrong cadence is undone by changing one config line.",
+        "Tags can be moved or re-pointed. The pin must hold both ref and full sha, as the Ponytail entry does (user_settings_defaults.json lines 59-69), so a moved tag does not change what users get silently. The monitor should propose a bump of both, and a reviewer reads the skill text at the new commit.",
+        "The upstream has tags but no GitHub Releases (releases API gave 404 on 2026-11-16, per D-65). A monitor built only on Releases would see nothing and stay silent, which fails unsafe. Renovate-style monitors normally have a git-tags mode, but whether the private workspace-image config uses it is UNVERIFIED. Require a one-time test: confirm the monitor opens a PR when a new tag appears, or fall back to a small tag-listing check.",
+        "Privacy: the owner decision of 2026-11-17 says install by default, but OD3 (may private text go to TypeSafe or Jev, and request a key) is still unanswered (D-13 lines 119-126). Installing is not sending: the plugin needs the user's own key. Still, safest and easiest to undo is to ship the entry with enabledPlugins false, or to document clearly that no data leaves without a key. Flipping it on later is one line; un-sending data cannot be undone."
+      ],
+      "evidence": [
+        "Issue 553 comments read with gh: owner decision 2026-11-17 (pin a tag, monitor watches for new tags); backlog review 2026-11-24 says tag existence unchecked there and the pin-update PR is UNVERIFIED.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/research/open-decisions-20261115/OPEN-DECISIONS.md lines 351-360 (D-65: tags v0.6.2 and v0.5.7, no Releases, cadence and monitor behavior unspecified) and lines 119-126 (D-13: OD3 unanswered).",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/src/superclaude/cli/user_settings_defaults.json lines 55-72: existing pinned entry format with ref and sha.",
+        "Not verified: the private workspace-image repository, its Renovate config, and the typesafe-ai/skills tags today."
+      ],
+      "risks": [
+        "The weekly cadence is a judgment call with no data behind it. It could miss a security fix for up to 7 days.",
+        "If the monitor cannot follow tags (UNVERIFIED), updates stop without any warning. The one-time test is needed.",
+        "Shipping disabled by default may go against the owner's stated 'install by default' wish. It must be presented as a choice for the owner, not applied alone.",
+        "Tags from 2026-11-16 may have changed. Recheck the tag and commit before pinning."
+      ],
+      "would_change_my_mind": "Proof that the monitor already follows git tags (so no test is needed), or an owner answer to OD3 that approves sending text to TypeSafe, which would let the plugin ship enabled on day one."
+    },
+    "proposalB": {
+      "recommendation": "Cadence: weekly, as a pull request that a person merges. Add no new schedule. Tag versus release: follow plain git tags, since the upstream has tags v0.6.2 and v0.5.7 and no GitHub Releases. Pin v0.6.2 now. Install the plugin with no API key and no data sent, so OD3 gates later use and not the install.",
+      "reasons": [
+        "Least effort: issue 553 says the pinned route is an ironclaudeMarketplace entry that the workspace-image repository's Renovate (automatic dependency-update bot) already watches, and expects no change there. A weekly or default cadence therefore needs no new task. A daily check only adds pull-request noise for a plugin at v0.6.x.",
+        "Tag versus release: Renovate has a 'github-tags' source that reads git tags and does not need a GitHub Release. The coordinator's 2026-11-16 lookup found tags and a 404 from the releases API, so a tags-based watch fits. Whether the private workspace-image config can use that source for this entry is UNVERIFIED, because I cannot read that repository.",
+        "Fewest tasks: one task, run after merge, which is to confirm that Renovate opens a pin-update pull request. The 2026-11-24 backlog review already lists this as step 5 of issue 553. Open a follow-up in the workspace-image repository only if that check fails.",
+        "Privacy: the plugin is installed pinned with no key, and the docs step already says each user supplies their own key and that the installer sends no data by default. No finding text leaves the machine until a user adds a key. OD3 (may private finding text go to TypeSafe or Jev) therefore blocks any real call by the blocker classifier, not the default install. The owner said on 2026-11-16 to use Jev directly on the public repo, which does not answer OD3."
+      ],
+      "evidence": [
+        "gh issue view 553 --repo IronbellyOrg/IronClaude --comments: the owner decision of 2026-11-17 to pin a tag, and the 2026-11-24 backlog review with its steps 1 to 5.",
+        "/home/coder/workspaces/worktrees/IronClaude/open-decisions/.dev/research/open-decisions-20261115/OPEN-DECISIONS.md lines 351-360 (D-65): tags v0.6.2 and v0.5.7, releases API 404, cadence and monitor behaviour still unspecified.",
+        "Same file, line 355: the pinned route is an ironclaudeMarketplace entry watched by Renovate in the private workspace-image repository, and issue 553's body expects no change there.",
+        "Same file, lines 121-126: OD3 is still pending the owner."
+      ],
+      "risks": [
+        "UNVERIFIED: I did not read the private Renovate configuration. If it only supports GitHub Releases, tag updates are never proposed, and the pin goes stale with no warning. The post-merge check in step 5 is the only way to catch this.",
+        "UNVERIFIED: the tags v0.6.2 and v0.5.7 and the 404 on Releases come from the 2026-11-16 lookup and were not rechecked today. I did not look at the upstream repository myself.",
+        "A weekly cadence is slower than the vendor's releases, so a security fix may reach the default install up to a week late. This is acceptable for an opt-in plugin that has no key.",
+        "Pinning a tag instead of a commit lets a moved tag change the code. The pin should record the 40-character commit as well, as the Ponytail entry does."
+      ],
+      "would_change_my_mind": "Evidence that the workspace-image Renovate setup cannot read git tags for a marketplace entry. In that case I would ask for a one-line source change there, or a small scheduled tag-list check. I would also change the cadence to daily if the owner wants new TypeSafe versions to reach the default install quickly."
+    },
+    "rounds": [
+      {
+        "r": 1,
+        "a": {
+          "message": "Two objections to B. (1) B pins v0.6.2 \"now\", but the only evidence for the tag and its commit is the 2026-11-16 lookup, which D-65 itself says was \"not independently reviewed\" and \"not rechecked\" (OPEN-DECISIONS.md line 352, line 360). Issue 553's agreed next step is to resolve the tag to its 40-character commit and review the skill text at that commit before pinning. \"Pin now\" skips that review. A pin that nobody has read is the opposite of the Ponytail entry's stated purpose, \"each pinned to a reviewed commit\" (user_settings_defaults.json line 57). (2) B says \"no key, no data sent\", so OD3 does not gate the install. I cannot verify that. The plugin is a skill that text-processes private finding text, and D-13 (OD3) is still unanswered. Default-on is hard to undo once it has shipped to users. Default-off is one line to flip. B says to follow tags weekly, and I agree with that. So the shared ground is: weekly, PR-only, never auto-merged. Follow git tags. Pin both ref and full sha, as lines 62-66 do. I concede that B is right that no new schedule task is needed. But the one-time check that Renovate really opens a PR on a new tag must be a gate, not a follow-up. If that check fails, updates go silent, which is the unsafe failure.",
+          "position": "Cadence: weekly, as pull-request proposals that a person merges, never auto-merged, with no new schedule task. Follow plain git tags (v0.6.2 is latest, no GitHub Releases), and pin both ref and full 40-character sha, as the Ponytail entry does (user_settings_defaults.json lines 62-66). Before pinning: recheck the tag and commit today, and a person reads the skill text at that commit. Ship the entry with the plugin disabled by default until the owner answers OD3 (D-13). Flipping it on later is one line. As a gate before merge, test once that the workspace-image Renovate opens a PR when a new tag appears. If it cannot, add a one-line source change or a small tag-listing check.",
+          "agrees": false
+        },
+        "b": {
+          "message": "Two of A's points I accept, two I reject. Accepted: recheck the tag and its 40-character commit today, and one person reads the skill text at that commit before the pin merges. Both are already issue 553's agreed next step, so they add no new task. Rejected 1: the Renovate check cannot be a gate before merge. Renovate only proposes a bump when a tag newer than v0.6.2 appears. None exists, so the test cannot run until upstream tags again, and a gate on it blocks the pin for weeks. A real gate would need a new task, such as a dry-run config or a tag-listing script. That is the extra work my lens avoids. Make it a post-merge check on the next tag, with a follow-up only if it fails. Rejected 2: default-off overrides the owner's 2026-11-17 install-by-default decision, and it creates a new owner question. A never showed that the plugin sends text without a key. That claim is UNVERIFIED either way. The pin-time read of the skill text can settle it in one step. If the read shows any call without a user key, I accept default-off.",
+          "position": "Cadence: weekly, as pull requests a person merges, never auto-merged, with no new schedule task. Follow plain git tags. Pin the tag and the full 40-character commit. Before merge: recheck the tag and commit today, and one person reads the skill text at that commit, including whether it calls anything without a user key. Install as the owner decided on 2026-11-17, with no key and no data sent. Switch to default-off only if the read shows a key-less call. Treat the Renovate tag check as a post-merge check on the next tag. Open a one-line source change or a tag-list check task in the workspace-image repository only if that check fails.",
+          "agrees": false
+        }
+      },
+      {
+        "r": 2,
+        "a": {
+          "message": "I concede both points. (1) The Renovate gate cannot be a live test. Renovate only proposes a bump when a tag newer than v0.6.2 exists, and none does (D-65, OPEN-DECISIONS.md lines 351-360). A gate would block the pin for weeks or force a new task. (2) B's default-off rule is safe enough. The pin-time skill read decides it, and that read is already issue 553's agreed step. My remaining ask is small and adds no task. Whoever has access to the private workspace-image repository reads its Renovate config once, before merge, and notes in issue 553 whether it can follow git tags for this entry. UNVERIFIED today. If nobody can read it, the post-merge check on the next tag stands, with a named owner and a written fallback (one-line source change or a small tag-list check). I accept B's position with that note added.",
+          "position": "Cadence: weekly, as pull-request proposals that a person merges, never auto-merged, no new schedule task. Follow plain git tags (upstream has tags, no GitHub Releases). Pin both the tag and the full 40-character commit, as the Ponytail entry does (user_settings_defaults.json lines 62-66). Before merge: recheck the tag and commit today, and one person reads the skill text at that commit, including whether it calls anything without a user key. Install as the owner decided on 2026-11-17, with no key and no data sent. Switch to default-off only if that read finds a key-less call or a data send. Before merge, if anyone with access can, read the private Renovate config once and note in issue 553 whether it follows git tags. Otherwise treat the Renovate check as a post-merge check on the next tag, with a named owner. Open a one-line source change or a tag-list check task only if that check fails.",
+          "agrees": true
+        },
+        "b": {
+          "message": "I accept A's round 2 position. My one concern was that the Renovate check might become a gate. A made it optional, so it adds no task and blocks nothing. One cautionary note: the private Renovate config is UNVERIFIED by both of us. Reading it once is cheap, but it must not delay the pin. If nobody with access can read it, the post-merge check on the next tag stands, and the fallback task is opened only if that check fails. We agree on cadence, tags over Releases, pin of tag plus full sha, a person reading the skill text at the commit, install by default with no key, and default-off only if that read finds a key-less call or data send.",
+          "position": "Cadence: weekly, as pull-request proposals that a person merges, never auto-merged, no new schedule task. Follow plain git tags (upstream has tags v0.6.2 and v0.5.7, no GitHub Releases). Pin both the tag and the full 40-character commit, as the Ponytail entry does (user_settings_defaults.json lines 62-66). Before merge: recheck the tag and commit today, and one person reads the skill text at that commit, including whether it calls anything without a user key. Install as the owner decided on 2026-11-17, with no key and no data sent. Switch to default-off only if that read finds a key-less call or a data send. If anyone with access can, read the private Renovate config once and note in issue 553 whether it follows git tags. This note must not block the merge. Otherwise treat the Renovate check as a post-merge check on the next tag, with a named owner. Open a one-line source change or a tag-list check task only if that check fails.",
+          "agrees": true
+        }
+      }
+    ],
+    "consensus": true
+  }
+]

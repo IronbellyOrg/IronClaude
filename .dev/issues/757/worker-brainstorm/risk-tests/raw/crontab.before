@@ -1,0 +1,8 @@
+# aidev02-issue-watch (managed: rewritten on every boot)
+PATH=/home/coder/.local/bin:/usr/local/bin:/usr/bin:/bin
+* * * * * /usr/bin/flock -n /home/coder/.aidev/issue-watch.lock /usr/local/bin/superclaude issue-watch run-all --orca /home/coder/.config/orca/linux-orca-cli-shim/orca >> /home/coder/.aidev/logs/issue-watch.log 2>&1
+# aidev02-log-rotate (managed: rewritten on every boot)
+0 * * * * for p in /home/coder/.aidev/logs/issue-watch.log /home/coder/.aidev/logs/cron.log; do [ -n "$(find "$p" -size +1048575c 2>/dev/null)" ] && mv -f "$p" "$p.1" && : > "$p"; done
+# aidev02-coordinator-ensure (managed: rewritten on every boot)
+*/5 * * * * /usr/bin/flock -n /home/coder/.aidev/coordinator-ensure.lock /usr/local/bin/coordinator-ensure >> /home/coder/.aidev/logs/coordinator-ensure.log 2>&1
+0 * * * * p=/home/coder/.aidev/logs/coordinator-ensure.log; [ -n "$(find "$p" -size +1048575c 2>/dev/null)" ] && mv -f "$p" "$p.1" && : > "$p"

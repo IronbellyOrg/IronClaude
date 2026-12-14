@@ -1,0 +1,229 @@
+{
+ "observed_at": "2026-11-24T14:54:19Z",
+ "run": "run_3c5063203944",
+ "root": "/home/coder/workspaces/worktrees/IronClaude/Coordinator",
+ "worktrees_in_scope": 25,
+ "orca_rows": 100,
+ "by_class": {
+  "could not determine": 99,
+  "finished": 1
+ },
+ "worker_show_unscanned": 0,
+ "contract_unscanned": 35,
+ "contract_unscanned_reasons": {
+  "outside root": 35
+ },
+ "evidence_groups": [
+  [
+   "could not determine",
+   "Orca outcome succeeded; parsed contract <path> worker_status succeeded",
+   55
+  ],
+  [
+   "could not determine",
+   "no rule 1 to 8 matched (liveness_verdict exited, outcome succeeded, status completed; person_started None)",
+   20
+  ],
+  [
+   "could not determine",
+   "no rule 1 to 8 matched (liveness_verdict exited, outcome failed, status failed; person_started None)",
+   8
+  ],
+  [
+   "could not determine",
+   "Orca outcome failed; parsed contract <path> worker_status succeeded",
+   4
+  ],
+  [
+   "could not determine",
+   "no rule 1 to 8 matched (liveness_verdict live, outcome failed, status failed; person_started None)",
+   4
+  ],
+  [
+   "could not determine",
+   "no rule 1 to 8 matched (liveness_verdict live, outcome succeeded, status completed; person_started None)",
+   2
+  ],
+  [
+   "could not determine",
+   "liveness_verdict live, outcome in_progress, agentWait present and null",
+   2
+  ],
+  [
+   "could not determine",
+   "Orca outcome succeeded; parsed contract <path> worker_status partial",
+   2
+  ],
+  [
+   "could not determine",
+   "no rule 1 to 8 matched (liveness_verdict unverifiable, outcome failed, status failed; person_started None)",
+   1
+  ],
+  [
+   "finished",
+   "Orca outcome failed; parsed contract <path> worker_status succeeded",
+   1
+  ],
+  [
+   "could not determine",
+   "no rule 1 to 8 matched (liveness_verdict unverifiable, outcome in_progress, status dispatched; person_started None)",
+   1
+  ]
+ ],
+ "note_groups": [
+  [
+   "session start not observable: transcript tail only",
+   90
+  ],
+  [
+   "Orca: exited; fenced evidence not readable",
+   84
+  ],
+  [
+   "no contract read for this row; finished needs a parsed contract",
+   35
+  ],
+  [
+   "unscanned: contract not readable",
+   35
+  ],
+  [
+   "partial: usable not yet judged",
+   2
+  ]
+ ],
+ "unscanned_contract_candidate_parents": [
+  [
+   "/issuecleanup/g2/556-review",
+   false,
+   2
+  ],
+  [
+   "/issuecleanup/g2/553-review",
+   false,
+   2
+  ],
+  [
+   "/issuecleanup/g2/552-review",
+   false,
+   2
+  ],
+  [
+   "/issuecleanup/g2/549-review",
+   false,
+   2
+  ],
+  [
+   "/issuecleanup/g2/534-review",
+   false,
+   2
+  ],
+  [
+   "/issuecleanup/g2/487-review",
+   false,
+   2
+  ],
+  [
+   "/issuecleanup/g5/717-revise2",
+   false,
+   1
+  ],
+  [
+   "/issuecleanup/g3/618-revise2",
+   false,
+   1
+  ]
+ ],
+ "unscanned_contract_examples": [
+  {
+   "dispatch": "ctx_79e610feab1a",
+   "candidate": "/issuecleanup/g5/717-revise2/return-contract.yaml",
+   "status": "dispatched",
+   "outcome": "in_progress",
+   "liveness": "live",
+   "exists": false
+  },
+  {
+   "dispatch": "ctx_34f30638983a",
+   "candidate": "/issuecleanup/g3/618-revise2/return-contract.yaml",
+   "status": "dispatched",
+   "outcome": "in_progress",
+   "liveness": "live",
+   "exists": false
+  },
+  {
+   "dispatch": "ctx_65c951336fbf",
+   "candidate": "/issuecleanup/g5/722-review2/return-contract.yaml",
+   "status": "completed",
+   "outcome": "succeeded",
+   "liveness": "live",
+   "exists": false
+  },
+  {
+   "dispatch": "ctx_0b6fdde0f386",
+   "candidate": "/issuecleanup/g5/717-review2/return-contract.yaml",
+   "status": "completed",
+   "outcome": "succeeded",
+   "liveness": "live",
+   "exists": false
+  }
+ ],
+ "orca_status_outcome_liveness": [
+  [
+   [
+    "completed",
+    "succeeded",
+    "exited"
+   ],
+   75
+  ],
+  [
+   [
+    "failed",
+    "failed",
+    "exited"
+   ],
+   9
+  ],
+  [
+   [
+    "failed",
+    "failed",
+    "live"
+   ],
+   5
+  ],
+  [
+   [
+    "completed",
+    "succeeded",
+    "live"
+   ],
+   4
+  ],
+  [
+   [
+    "failed",
+    "failed",
+    "unverifiable"
+   ],
+   4
+  ],
+  [
+   [
+    "dispatched",
+    "in_progress",
+    "live"
+   ],
+   2
+  ],
+  [
+   [
+    "dispatched",
+    "in_progress",
+    "unverifiable"
+   ],
+   1
+  ]
+ ]
+}

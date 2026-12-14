@@ -1,0 +1,3 @@
+Closing as no longer relevant (owner decision in chat, 2026-11-25, after two reviewed analyses of this sub-issue).
+
+Why: R38 superseded the old home of the coordinator spec. What remains is one owner decision in chat naming where the spec lives, recorded on #716 and, if wanted, as one line in #774. If the item is revived: one decision first, one FR list taken from the IronFlow file once read (including FR-10, the interrupt exception), no FR-2 or FR-19 while the report is parked.

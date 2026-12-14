@@ -1,0 +1,20 @@
+('main', 'hookParts') 0
+('main', 'hook_no_import') 0
+('main', 'import_no_hook') 2085
+('main', 'n') 2180
+('main', 'noMD_nopolicyimport') 52
+('main', 'policyImport') 2085
+('main', 'userMD') 2128
+('sub', 'hookParts') 9574
+('sub', 'hook_no_import') 195
+('sub', 'import_no_hook') 0
+('sub', 'n') 10577
+('sub', 'noMD_nopolicyimport') 1042
+('sub', 'policyImport') 9379
+('sub', 'userMD') 9535
+main_userMD_chars n 2128 median 15925.0 max 16007
+main_policy_chars n 2085 median 4946 max 4963
+sub_userMD_chars n 9535 median 14339 max 16007
+sub_policy_chars n 9379 median 4946 max 4963
+[('hook:SubagentStart:ctx:header', 9574), ('hook:SubagentStart:ctx:bash_policy', 9573), ('hook:SubagentStart:ctx:persisted_preview', 9573), ('hook:SubagentStart:ctx:pragmatic', 9573), ('hook:SubagentStart:ctx:ponytail', 6545)]
+['file', 'project', 'sub', 'agentType', 'model', 'ts', 'fresh', 'cwrite', 'cread', 's0', 'querySource', 'sys_blocks', 'missing_blobs', 'parts', 'instr_files', 'tools', 'n_tools', 'chars_tools', 'chars_text', 'listing_groups', 'n_turns', 'units']

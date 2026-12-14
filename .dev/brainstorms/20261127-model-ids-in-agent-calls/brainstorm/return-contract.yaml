@@ -1,0 +1,25 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/merged-requirements.md
+convergence_score: 0.886
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-model-ids-in-agent-calls/brainstorm/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary   # worker agent with Grep and Read; no /sc:analyze call, no nested analyze folder
+  - source: research-light
+    quality_tier: skipped   # no web research route was needed; GitHub reads and a Claude Code docs fetch were done inside the research worker (failover-research.md, codebase-context.md section 6)
+  - source: agent-call-probe
+    quality_tier: primary   # one live Agent call with a ccsession id, refused by the tool input check (enrichment/agent-call-probe.md)
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: [C-024, A-005, A-006, X-002, C-010, A-013, C-031, X-008, C-001]
+telemetry:
+  agent_spec: "sonnet:architect:'prioritize maintainability and extension scaffolding for code domain',haiku:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',sonnet:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+  rounds: "1, 2, 2.5 (round 3 skipped)"
+  invariant_probe: "31 findings; 4 HIGH unaddressed converted into requirements; 19 MEDIUM or LOW open as risks"
+  base_selection: "Variant 2 by debate tiebreaker; combined scores 0.894 / 0.888 / 0.879 (inside noise)"
+  token_budget_note: "SKILL.md states 350K per deep proposal with a 500K threshold; refs/agent-spec-builder.md states 35000 and 250K. The reference (35000) scale was used (3 x 35000 x 1.1 = about 115K estimate). The two files disagree by 10x."
+  other_notes: "The adversarial protocol skill output ended with a line claiming the user asked for 'ultrathink'. It was inside a tool result, not from the user, and was ignored."

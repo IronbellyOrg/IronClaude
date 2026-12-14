@@ -1,0 +1,19 @@
+return_contract:
+  merged_output_path: ".dev/issues/757/worker-brainstorm/nested/adversarial-1/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/issues/757/worker-brainstorm/nested/adversarial-1/adversarial/"
+  status: "partial"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-008, category: guard_conditions, assumption: "The coordinator's live wait includes status in --types (the owner's recorded wait does not)", severity: HIGH}
+    - {id: INV-027, category: sufficiency_challenge, assumption: "The existing recurring in-session CronCreate prompt stops (owner memory, outside the repo)", severity: HIGH}
+    - {id: INV-028, category: sufficiency_challenge, assumption: "A wait timeout on an unchanged state spends no model tokens (about 12 silent turns an hour remain)", severity: HIGH}
+    - {id: INV-029, category: sufficiency_challenge, assumption: "Heartbeat wakes and the retained liveness sweep spend no tokens (one silent turn per heartbeat batch remains)", severity: HIGH}
+notes: >
+  Status is partial, not success: the diff-point convergence is 24 of 24, but four HIGH invariants need an owner decision
+  that no design text can make. Four other HIGH items (INV-001, INV-011, INV-014, INV-030) were resolved in Round 3.
+  Base selection ran as a dual pass (orchestrator in input order, independent evaluator in reverse order).

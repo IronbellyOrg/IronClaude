@@ -1,0 +1,17 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorm/ship-gate-levels/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorm/ship-gate-levels/merged-requirements.md
+convergence_score: 0.80
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorm/ship-gate-levels/adversarial/
+domain: architecture
+proposal_count: 2
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1   # native Read and Grep, not the augment search tool
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: ["C-002"]
+agent_spec: "sonnet:architect (spec asked opus; owner memory forbids automatic Opus), sonnet:analyzer"

@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorm/ship-gate-levels/merged-requirements.md
+  convergence_score: 0.80
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorm/ship-gate-levels/adversarial/
+  status: success
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 1   # C-002, a watcher-side preflight, left open until the A-001 negative run
+  fallback_mode: true       # inline scoring and merge, no separate advocate or merge-executor agents; Round 2 and Round 2.5 skipped by depth quick
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []

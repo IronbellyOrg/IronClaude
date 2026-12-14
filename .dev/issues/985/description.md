@@ -1,0 +1,9 @@
+# Description given to /sc:issue --create
+
+A claim the watcher did not make writes a handoff that no coordinator adopts and that cannot be settled by hand, so a later claim of the same issue is blocked with `handoff-open` (follow-up of pull request 968, issue 949; owner answered Yes on 2026-12-01 in chat: brainstorm a way to settle it).
+
+Context. Pull request 968 (https://github.com/IronbellyOrg/IronClaude/pull/968) makes worktree and full claims write a handoff record. A ready handoff cannot be settled by hand, and the legacy `launch` does not settle it. So a manual claim (a person typing `/sc:issue --claim`, not the watcher) leaves an open handoff, and a later claim of the same issue gets `handoff-open`. Commit 4dcecd0ad makes the claim text in src/superclaude/skills/sc-issue-protocol/refs/claim.md say exactly this. It is documented, not solved. Solving it means choosing a policy for claims the watcher did not make: write no handoff for them, or give a person a way to settle (retire) the handoff. Review thread: https://github.com/IronbellyOrg/IronClaude/pull/968#discussion_r4749877889 (left open by the 949 session as a design decision for the owner).
+
+What to do. Brainstorm the options (no handoff for manual claims; a settle or retire command for a person; the coordinator adopts the handoff when it next wakes; expiry), weigh them against the handoff safety property that a worker is never started twice, pick one, then plan and implement it. Files named in the review: src/superclaude/skills/sc-issue-protocol/refs/claim.md (around line 161), src/superclaude/cli/issue_pipeline/handoff.py and its CLI, src/superclaude/core/WORKER-CONTRACT.md (handoff steps), and the tests under tests/issue_pipeline/.
+
+Related: 949 and pull request 968, 788, 770, 772, and the follow-up issue on a per attempt adoption key.

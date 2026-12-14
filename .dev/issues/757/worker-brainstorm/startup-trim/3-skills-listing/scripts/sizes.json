@@ -1,0 +1,1971 @@
+[
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "ccsession-tag",
+"name": "ccsession-tag",
+"desc_chars": 175,
+"has_desc": true,
+"flags": [
+"user-invocable",
+"disable-model-invocation"
+],
+"file_bytes": 2395
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "computer-use",
+"name": "computer-use",
+"desc_chars": 450,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2211
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "confidence-check",
+"name": "Confidence Check",
+"desc_chars": 238,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5248
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "orca-cli",
+"name": "orca-cli",
+"desc_chars": 561,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2312
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "orchestration",
+"name": "orchestration",
+"desc_chars": 590,
+"has_desc": true,
+"flags": [],
+"file_bytes": 3876
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-adversarial-protocol",
+"name": "sc:adversarial-protocol",
+"desc_chars": 80,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 128286
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-auggie-review-protocol",
+"name": "sc:auggie-review-protocol",
+"desc_chars": 212,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 27371
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-bare-review",
+"name": "sc-bare-review",
+"desc_chars": 343,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"model"
+],
+"file_bytes": 5225
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-brainstorm-protocol",
+"name": "sc:brainstorm-protocol",
+"desc_chars": 103,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 26315
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-cleanup-audit-protocol",
+"name": "sc:cleanup-audit-protocol",
+"desc_chars": 87,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 11418
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-cli-eval-protocol",
+"name": "sc:cli-eval-protocol",
+"desc_chars": 201,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 14450
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-cli-portify-protocol",
+"name": "sc-cli-portify-protocol",
+"desc_chars": 160,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 36369
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-closeout-protocol",
+"name": "sc:closeout-protocol",
+"desc_chars": 469,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 15671
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-crash-recovery",
+"name": "sc-crash-recovery",
+"desc_chars": 986,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 12971
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-diffgate",
+"name": "sc-diffgate",
+"desc_chars": 317,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7905
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-fix-audit",
+"name": "sc-fix-audit",
+"desc_chars": 64,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4258
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-graph-protocol",
+"name": "sc:graph-protocol",
+"desc_chars": 229,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 14982
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-impact-protocol",
+"name": "sc:impact-protocol",
+"desc_chars": 242,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 21483
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-implement-protocol",
+"name": "sc:implement-protocol",
+"desc_chars": 125,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 26549
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-init-lite-protocol",
+"name": "sc:init-lite-protocol",
+"desc_chars": 182,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 7185
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-issue-protocol",
+"name": "sc:issue-protocol",
+"desc_chars": 490,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 26465
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-pm-protocol",
+"name": "sc:pm-protocol",
+"desc_chars": 133,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7857
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-post-release-protocol",
+"name": "sc:post-release-protocol",
+"desc_chars": 430,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 34684
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-pr-submit-protocol",
+"name": "sc:pr-submit-protocol",
+"desc_chars": 491,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 57332
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-recommend",
+"name": "sc-recommend",
+"desc_chars": 699,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 51100
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-reflect-protocol",
+"name": "sc:reflect-protocol",
+"desc_chars": 905,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 245554
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-release-split-protocol",
+"name": "sc:release-split-protocol",
+"desc_chars": 305,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 26324
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-review-ledger",
+"name": "sc-review-ledger",
+"desc_chars": 314,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 13990
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-review-translation-protocol",
+"name": "sc:review-translation-protocol",
+"desc_chars": 174,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 8685
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-roadmap-protocol",
+"name": "sc:roadmap-protocol",
+"desc_chars": 109,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 47883
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-spec-panel-stoprule-protocol",
+"name": "sc-spec-panel-stoprule-protocol",
+"desc_chars": 358,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 8355
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-swarm-wizard-protocol",
+"name": "sc:swarm-wizard-protocol",
+"desc_chars": 654,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 13461
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-sweep-protocol",
+"name": "sc:sweep-protocol",
+"desc_chars": 147,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7336
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-task-protocol",
+"name": "sc:task-protocol",
+"desc_chars": 204,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 21772
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-tasklist-protocol",
+"name": "sc:tasklist-protocol",
+"desc_chars": 172,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 117411
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-troubleshoot-protocol",
+"name": "sc:troubleshoot-protocol",
+"desc_chars": 619,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 130406
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-validate-roadmap-protocol",
+"name": "sc-validate-roadmap-protocol",
+"desc_chars": 366,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 64065
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-validate-tests-protocol",
+"name": "sc:validate-tests-protocol",
+"desc_chars": 123,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 12613
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "sc-workflow-protocol",
+"name": "sc:workflow-protocol",
+"desc_chars": 76,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 13592
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "setup-bmad",
+"name": "setup-bmad",
+"desc_chars": 103,
+"has_desc": true,
+"flags": [],
+"file_bytes": 3338
+},
+{
+"source": "installed-skills",
+"kind": "skill",
+"dir": "task-builder",
+"name": "task-builder",
+"desc_chars": 526,
+"has_desc": true,
+"flags": [],
+"file_bytes": 224950
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "adversarial",
+"name": "adversarial",
+"desc_chars": 80,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 9042
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "agent",
+"name": null,
+"desc_chars": 0,
+"has_desc": false,
+"flags": [],
+"file_bytes": 2803
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "analyze",
+"name": "analyze",
+"desc_chars": 91,
+"has_desc": true,
+"flags": [],
+"file_bytes": 8600
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "auggie-review",
+"name": "auggie-review",
+"desc_chars": 179,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 13928
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "brainstorm",
+"name": "brainstorm",
+"desc_chars": 95,
+"has_desc": true,
+"flags": [],
+"file_bytes": 12161
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "build",
+"name": "build",
+"desc_chars": 85,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5058
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "business-panel",
+"name": null,
+"desc_chars": 62,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5222
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "cleanup-audit",
+"name": "cleanup-audit",
+"desc_chars": 87,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7556
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "cleanup",
+"name": "cleanup",
+"desc_chars": 78,
+"has_desc": true,
+"flags": [],
+"file_bytes": 6274
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "cli-eval",
+"name": "cli-eval",
+"desc_chars": 180,
+"has_desc": true,
+"flags": [],
+"file_bytes": 7801
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "cli-portify",
+"name": "cli-portify",
+"desc_chars": 113,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7957
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "closeout",
+"name": "closeout",
+"desc_chars": 229,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 5774
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "design",
+"name": "design",
+"desc_chars": 92,
+"has_desc": true,
+"flags": [],
+"file_bytes": 9368
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "document",
+"name": "document",
+"desc_chars": 76,
+"has_desc": true,
+"flags": [],
+"file_bytes": 6052
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "explain",
+"name": "explain",
+"desc_chars": 90,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5833
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "git",
+"name": "git",
+"desc_chars": 73,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2488
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "graph",
+"name": "graph",
+"desc_chars": 186,
+"has_desc": true,
+"flags": [
+"argument-hint",
+"allowed-tools"
+],
+"file_bytes": 6292
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "help",
+"name": "help",
+"desc_chars": 116,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 8160
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "impact",
+"name": "impact",
+"desc_chars": 226,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 5776
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "implement",
+"name": "implement",
+"desc_chars": 99,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 4815
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "improve",
+"name": "improve",
+"desc_chars": 79,
+"has_desc": true,
+"flags": [],
+"file_bytes": 6789
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "index-repo",
+"name": "sc:index-repo",
+"desc_chars": 52,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5327
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "index",
+"name": "index",
+"desc_chars": 93,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5633
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "init-lite",
+"name": "init-lite",
+"desc_chars": 138,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 6839
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "issue",
+"name": "issue",
+"desc_chars": 265,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 12180
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "load",
+"name": "load",
+"desc_chars": 74,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4176
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "pm",
+"name": "pm",
+"desc_chars": 116,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4160
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "post-release",
+"name": "post-release",
+"desc_chars": 259,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 3561
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "pr-submit",
+"name": "pr-submit",
+"desc_chars": 308,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 14675
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "recommend",
+"name": "sc:recommend",
+"desc_chars": 217,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 12535
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "reflect",
+"name": "reflect",
+"desc_chars": 201,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 27666
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "release-split",
+"name": "release-split",
+"desc_chars": 94,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 8728
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "research",
+"name": "research",
+"desc_chars": 63,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5696
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "review-translation",
+"name": "review-translation",
+"desc_chars": 121,
+"has_desc": true,
+"flags": [],
+"file_bytes": 6077
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "spec-panel-armb",
+"name": "spec-panel-armb",
+"desc_chars": 111,
+"has_desc": true,
+"flags": [],
+"file_bytes": 35858
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "spec-panel-diffgate",
+"name": "spec-panel-diffgate",
+"desc_chars": 164,
+"has_desc": true,
+"flags": [],
+"file_bytes": 40181
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "spec-panel-ledger",
+"name": "spec-panel-ledger",
+"desc_chars": 170,
+"has_desc": true,
+"flags": [],
+"file_bytes": 36926
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "spec-panel-ponytail",
+"name": "spec-panel-ponytail",
+"desc_chars": 159,
+"has_desc": true,
+"flags": [],
+"file_bytes": 38027
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "spec-panel-stoprule",
+"name": "spec-panel-stoprule",
+"desc_chars": 164,
+"has_desc": true,
+"flags": [],
+"file_bytes": 37770
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "spec-panel",
+"name": "spec-panel",
+"desc_chars": 111,
+"has_desc": true,
+"flags": [],
+"file_bytes": 40197
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "swarm-wizard",
+"name": "swarm-wizard",
+"desc_chars": 509,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 5628
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "sweep",
+"name": "sweep",
+"desc_chars": 160,
+"has_desc": true,
+"flags": [
+"argument-hint",
+"allowed-tools"
+],
+"file_bytes": 3803
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "task",
+"name": "task",
+"desc_chars": 115,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 10141
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "tasklist",
+"name": "tasklist",
+"desc_chars": 111,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 8053
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "test",
+"name": "test",
+"desc_chars": 68,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5088
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "troubleshoot",
+"name": "troubleshoot",
+"desc_chars": 234,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 20110
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "validate-roadmap",
+"name": "sc:validate-roadmap",
+"desc_chars": 302,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 5324
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "validate-tests",
+"name": "validate-tests",
+"desc_chars": 70,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 4348
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "workflow",
+"name": "workflow",
+"desc_chars": 73,
+"has_desc": true,
+"flags": [
+"argument-hint"
+],
+"file_bytes": 9625
+},
+{
+"source": "installed-commands",
+"kind": "command",
+"dir": "worktrees",
+"name": "worktrees",
+"desc_chars": 222,
+"has_desc": true,
+"flags": [
+"argument-hint",
+"allowed-tools"
+],
+"file_bytes": 4980
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-advanced-elicitation",
+"name": "bmad-advanced-elicitation",
+"desc_chars": 204,
+"has_desc": true,
+"flags": [],
+"file_bytes": 6352
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-agent-analyst",
+"name": "bmad-agent-analyst",
+"desc_chars": 124,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4525
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-agent-architect",
+"name": "bmad-agent-architect",
+"desc_chars": 114,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4499
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-agent-dev",
+"name": "bmad-agent-dev",
+"desc_chars": 143,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4565
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-agent-pm",
+"name": "bmad-agent-pm",
+"desc_chars": 132,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4497
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-agent-tech-writer",
+"name": "bmad-agent-tech-writer",
+"desc_chars": 126,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4582
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-agent-ux-designer",
+"name": "bmad-agent-ux-designer",
+"desc_chars": 99,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4518
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-architecture",
+"name": "bmad-architecture",
+"desc_chars": 283,
+"has_desc": true,
+"flags": [],
+"file_bytes": 13888
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-brainstorming",
+"name": "bmad-brainstorming",
+"desc_chars": 134,
+"has_desc": true,
+"flags": [],
+"file_bytes": 9413
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-check-implementation-readiness",
+"name": "bmad-check-implementation-readiness",
+"desc_chars": 117,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4890
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-checkpoint-preview",
+"name": "bmad-checkpoint-preview",
+"desc_chars": 189,
+"has_desc": true,
+"flags": [],
+"file_bytes": 3161
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-code-review",
+"name": "bmad-code-review",
+"desc_chars": 229,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4373
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-correct-course",
+"name": "bmad-correct-course",
+"desc_chars": 118,
+"has_desc": true,
+"flags": [],
+"file_bytes": 13551
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-create-architecture",
+"name": "bmad-create-architecture",
+"desc_chars": 130,
+"has_desc": true,
+"flags": [],
+"file_bytes": 3050
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-create-epics-and-stories",
+"name": "bmad-create-epics-and-stories",
+"desc_chars": 106,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5087
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-create-prd",
+"name": "bmad-create-prd",
+"desc_chars": 112,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2877
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-create-story",
+"name": "bmad-create-story",
+"desc_chars": 178,
+"has_desc": true,
+"flags": [],
+"file_bytes": 23519
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-customize",
+"name": "bmad-customize",
+"desc_chars": 183,
+"has_desc": true,
+"flags": [],
+"file_bytes": 6703
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-dev-story",
+"name": "bmad-dev-story",
+"desc_chars": 174,
+"has_desc": true,
+"flags": [],
+"file_bytes": 26709
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-document-project",
+"name": "bmad-document-project",
+"desc_chars": 118,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2671
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-domain-research",
+"name": "bmad-domain-research",
+"desc_chars": 112,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4771
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-edit-prd",
+"name": "bmad-edit-prd",
+"desc_chars": 112,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2912
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-editorial-review-prose",
+"name": "bmad-editorial-review-prose",
+"desc_chars": 121,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5100
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-editorial-review-structure",
+"name": "bmad-editorial-review-structure",
+"desc_chars": 178,
+"has_desc": true,
+"flags": [],
+"file_bytes": 10818
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-forge-idea",
+"name": "bmad-forge-idea",
+"desc_chars": 222,
+"has_desc": true,
+"flags": [],
+"file_bytes": 10557
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-generate-project-context",
+"name": "bmad-generate-project-context",
+"desc_chars": 118,
+"has_desc": true,
+"flags": [],
+"file_bytes": 3839
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-help",
+"name": "bmad-help",
+"desc_chars": 189,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4415
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-index-docs",
+"name": "bmad-index-docs",
+"desc_chars": 153,
+"has_desc": true,
+"flags": [],
+"file_bytes": 1641
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-investigate",
+"name": "bmad-investigate",
+"desc_chars": 250,
+"has_desc": true,
+"flags": [],
+"file_bytes": 11362
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-market-research",
+"name": "bmad-market-research",
+"desc_chars": 102,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4711
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-party-mode",
+"name": "bmad-party-mode",
+"desc_chars": 295,
+"has_desc": true,
+"flags": [],
+"file_bytes": 8649
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-prd",
+"name": "bmad-prd",
+"desc_chars": 104,
+"has_desc": true,
+"flags": [],
+"file_bytes": 13728
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-prfaq",
+"name": "bmad-prfaq",
+"desc_chars": 181,
+"has_desc": true,
+"flags": [],
+"file_bytes": 10802
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-product-brief",
+"name": "bmad-product-brief",
+"desc_chars": 116,
+"has_desc": true,
+"flags": [],
+"file_bytes": 11632
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-qa-generate-e2e-tests",
+"name": "bmad-qa-generate-e2e-tests",
+"desc_chars": 123,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5652
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-quick-dev",
+"name": "bmad-quick-dev",
+"desc_chars": 293,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5662
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-retrospective",
+"name": "bmad-retrospective",
+"desc_chars": 132,
+"has_desc": true,
+"flags": [],
+"file_bytes": 65521
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-review-adversarial-general",
+"name": "bmad-review-adversarial-general",
+"desc_chars": 113,
+"has_desc": true,
+"flags": [],
+"file_bytes": 1413
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-review-edge-case-hunter",
+"name": "bmad-review-edge-case-hunter",
+"desc_chars": 238,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4024
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-shard-doc",
+"name": "bmad-shard-doc",
+"desc_chars": 142,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4142
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-spec",
+"name": "bmad-spec",
+"desc_chars": 248,
+"has_desc": true,
+"flags": [],
+"file_bytes": 14340
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-sprint-planning",
+"name": "bmad-sprint-planning",
+"desc_chars": 114,
+"has_desc": true,
+"flags": [],
+"file_bytes": 11960
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-sprint-status",
+"name": "bmad-sprint-status",
+"desc_chars": 111,
+"has_desc": true,
+"flags": [],
+"file_bytes": 12992
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-technical-research",
+"name": "bmad-technical-research",
+"desc_chars": 144,
+"has_desc": true,
+"flags": [],
+"file_bytes": 4839
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-ux",
+"name": "bmad-ux",
+"desc_chars": 145,
+"has_desc": true,
+"flags": [],
+"file_bytes": 10700
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "bmad-validate-prd",
+"name": "bmad-validate-prd",
+"desc_chars": 114,
+"has_desc": true,
+"flags": [],
+"file_bytes": 2925
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "ccsession-tag",
+"name": "ccsession-tag",
+"desc_chars": 175,
+"has_desc": true,
+"flags": [
+"user-invocable",
+"disable-model-invocation"
+],
+"file_bytes": 1237
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "confidence-check",
+"name": "Confidence Check",
+"desc_chars": 238,
+"has_desc": true,
+"flags": [],
+"file_bytes": 5188
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "operational-guide",
+"name": "operational-guide",
+"desc_chars": 726,
+"has_desc": true,
+"flags": [],
+"file_bytes": 131623
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "prd",
+"name": "prd",
+"desc_chars": 661,
+"has_desc": true,
+"flags": [],
+"file_bytes": 32097
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "readme",
+"name": "readme",
+"desc_chars": 610,
+"has_desc": true,
+"flags": [],
+"file_bytes": 161751
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "roadmap",
+"name": "roadmap",
+"desc_chars": 784,
+"has_desc": true,
+"flags": [],
+"file_bytes": 218073
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-adversarial-protocol",
+"name": "sc:adversarial-protocol",
+"desc_chars": 80,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 127767
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-auggie-review-protocol",
+"name": "sc:auggie-review-protocol",
+"desc_chars": 212,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 26366
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-bare-review",
+"name": "sc-bare-review",
+"desc_chars": 343,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"model"
+],
+"file_bytes": 5225
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-brainstorm-protocol",
+"name": "sc:brainstorm-protocol",
+"desc_chars": 103,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 23928
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-cleanup-audit-protocol",
+"name": "sc:cleanup-audit-protocol",
+"desc_chars": 87,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 10997
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-cli-eval-protocol",
+"name": "sc:cli-eval-protocol",
+"desc_chars": 201,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 11909
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-cli-portify-protocol",
+"name": "sc-cli-portify-protocol",
+"desc_chars": 160,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 34430
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-crash-recovery",
+"name": "sc-crash-recovery",
+"desc_chars": 1020,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 13314
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-graph-protocol",
+"name": "sc:graph-protocol",
+"desc_chars": 229,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 13208
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-impact-protocol",
+"name": "sc:impact-protocol",
+"desc_chars": 242,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 19985
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-implement-protocol",
+"name": "sc:implement-protocol",
+"desc_chars": 125,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 20391
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-init-lite-protocol",
+"name": "sc:init-lite-protocol",
+"desc_chars": 182,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 5300
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-issue-protocol",
+"name": "sc:issue-protocol",
+"desc_chars": 378,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 13369
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-pm-protocol",
+"name": "sc:pm-protocol",
+"desc_chars": 133,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7673
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-post-release-protocol",
+"name": "sc:post-release-protocol",
+"desc_chars": 430,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 34684
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-pr-submit-protocol",
+"name": "sc:pr-submit-protocol",
+"desc_chars": 491,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 49830
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-recommend",
+"name": "sc-recommend",
+"desc_chars": 699,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 50588
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-reflect-protocol",
+"name": "sc:reflect-protocol",
+"desc_chars": 993,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 231290
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-release-split-protocol",
+"name": "sc:release-split-protocol",
+"desc_chars": 305,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 25045
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-review-translation-protocol",
+"name": "sc:review-translation-protocol",
+"desc_chars": 174,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 7739
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-roadmap-protocol",
+"name": "sc:roadmap-protocol",
+"desc_chars": 109,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 47874
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-swarm-wizard-protocol",
+"name": "sc:swarm-wizard-protocol",
+"desc_chars": 654,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 13461
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-task-protocol",
+"name": "sc:task-protocol",
+"desc_chars": 204,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 19137
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-tasklist-protocol",
+"name": "sc:tasklist-protocol",
+"desc_chars": 172,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 115696
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-troubleshoot-protocol",
+"name": "sc:troubleshoot-protocol",
+"desc_chars": 665,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 130664
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-validate-roadmap-protocol",
+"name": "sc-validate-roadmap-protocol",
+"desc_chars": 366,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 63569
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-validate-tests-protocol",
+"name": "sc:validate-tests-protocol",
+"desc_chars": 123,
+"has_desc": true,
+"flags": [
+"allowed-tools"
+],
+"file_bytes": 12613
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "sc-workflow-protocol",
+"name": "sc:workflow-protocol",
+"desc_chars": 76,
+"has_desc": true,
+"flags": [
+"allowed-tools",
+"argument-hint"
+],
+"file_bytes": 4875
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "task-builder",
+"name": "task-builder",
+"desc_chars": 526,
+"has_desc": true,
+"flags": [],
+"file_bytes": 223787
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "task",
+"name": "task",
+"desc_chars": 708,
+"has_desc": true,
+"flags": [],
+"file_bytes": 64068
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "tdd",
+"name": "tdd",
+"desc_chars": 754,
+"has_desc": true,
+"flags": [],
+"file_bytes": 32407
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "tech-reference",
+"name": "tech-reference",
+"desc_chars": 654,
+"has_desc": true,
+"flags": [],
+"file_bytes": 116709
+},
+{
+"source": "main-checkout-skills",
+"kind": "skill",
+"dir": "tech-research",
+"name": "tech-research",
+"desc_chars": 831,
+"has_desc": true,
+"flags": [],
+"file_bytes": 122258
+}
+]

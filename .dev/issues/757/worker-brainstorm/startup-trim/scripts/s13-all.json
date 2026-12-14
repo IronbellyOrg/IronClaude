@@ -1,0 +1,699 @@
+{
+ "sessions": {
+  "main": 2134,
+  "sub": 9599
+ },
+ "units_total": 11116212702.750048,
+ "units_main": 5765974961.749991,
+ "units_sub": 5350237740.999972,
+ "s0": {
+  "main": {
+   "p10": 62592,
+   "median": 75340,
+   "p90": 123358,
+   "mean": 90011
+  },
+  "sub": {
+   "p10": 25968,
+   "median": 74839,
+   "p90": 93046,
+   "mean": 64095
+  }
+ },
+ "groups": [
+  {
+   "group": "Artifact tools (Artifact, ArtifactComments, ArtifactData)",
+   "mean_all": 7912,
+   "mean_main": 5797,
+   "mean_sub": 8382,
+   "present_main": 844,
+   "present_sub": 5167,
+   "p10_present": 10690,
+   "median_present": 16219,
+   "p90_present": 16255,
+   "bill_pct": 3.146,
+   "bill_pct_from_main": 1.53,
+   "bill_pct_from_sub": 1.616,
+   "fine_parts": [
+    "builtin_tool:Artifact tools (Artifact, ArtifactComments, ArtifactData)"
+   ]
+  },
+  {
+   "group": "IronClaude project CLAUDE.md",
+   "mean_all": 6521,
+   "mean_main": 3830,
+   "mean_sub": 7119,
+   "present_main": 1007,
+   "present_sub": 7443,
+   "p10_present": 5964,
+   "median_present": 9702,
+   "p90_present": 10094,
+   "bill_pct": 2.146,
+   "bill_pct_from_main": 0.73,
+   "bill_pct_from_sub": 1.415,
+   "fine_parts": [
+    "instr_file:IronClaude project CLAUDE.md (any checkout)"
+   ]
+  },
+  {
+   "group": "Skills listing: our entries (sc-* protocols, sc:* commands, other ours, BMad)",
+   "mean_all": 4952,
+   "mean_main": 5237,
+   "mean_sub": 4889,
+   "present_main": 2125,
+   "present_sub": 6884,
+   "p10_present": 3325,
+   "median_present": 7802,
+   "p90_present": 8294,
+   "bill_pct": 1.851,
+   "bill_pct_from_main": 0.721,
+   "bill_pct_from_sub": 1.129,
+   "fine_parts": [
+    "skills_listing:bmad",
+    "skills_listing:commands_sc",
+    "skills_listing:header",
+    "skills_listing:header+gap",
+    "skills_listing:our_other",
+    "skills_listing:our_sc_protocols"
+   ]
+  },
+  {
+   "group": "User ~/.claude/CLAUDE.md",
+   "mean_all": 4805,
+   "mean_main": 4092,
+   "mean_sub": 4963,
+   "present_main": 2128,
+   "present_sub": 9535,
+   "p10_present": 3350,
+   "median_present": 5258,
+   "p90_present": 5870,
+   "bill_pct": 1.609,
+   "bill_pct_from_main": 0.554,
+   "bill_pct_from_sub": 1.055,
+   "fine_parts": [
+    "instr_file:~/.claude/CLAUDE.md (user)"
+   ]
+  },
+  {
+   "group": "Custom agent definition body (subagent system prompt)",
+   "mean_all": 4478,
+   "mean_main": 0,
+   "mean_sub": 5474,
+   "present_main": 0,
+   "present_sub": 5677,
+   "p10_present": 1492,
+   "median_present": 5244,
+   "p90_present": 26735,
+   "bill_pct": 1.832,
+   "bill_pct_from_main": 0.0,
+   "bill_pct_from_sub": 1.832,
+   "fine_parts": [
+    "agent_body"
+   ]
+  },
+  {
+   "group": "Playwright plugin MCP tool definitions",
+   "mean_all": 4077,
+   "mean_main": 5408,
+   "mean_sub": 3781,
+   "present_main": 2096,
+   "present_sub": 5384,
+   "p10_present": 4238,
+   "median_present": 7071,
+   "p90_present": 7106,
+   "bill_pct": 1.459,
+   "bill_pct_from_main": 0.741,
+   "bill_pct_from_sub": 0.718,
+   "fine_parts": [
+    "tools:mcp:plugin_playwright_playwright"
+   ]
+  },
+  {
+   "group": "Built-in tools: core (Bash, Read, Write, Edit, Glob, Grep, NotebookEdit)",
+   "mean_all": 3395,
+   "mean_main": 2561,
+   "mean_sub": 3580,
+   "present_main": 2134,
+   "present_sub": 9599,
+   "p10_present": 1234,
+   "median_present": 4631,
+   "p90_present": 4641,
+   "bill_pct": 1.262,
+   "bill_pct_from_main": 0.462,
+   "bill_pct_from_sub": 0.8,
+   "fine_parts": [
+    "builtin_tool:Core file and shell tools (Bash, Read, Write, Edit, Glob, Grep, NotebookEdit)"
+   ]
+  },
+  {
+   "group": "BASH_INSPECTION_POLICY.md (CLAUDE.md import + SubagentStart hook copy)",
+   "mean_all": 2984,
+   "mean_main": 1379,
+   "mean_sub": 3340,
+   "present_main": 2085,
+   "present_sub": 9574,
+   "p10_present": 1227,
+   "median_present": 3586,
+   "p90_present": 3594,
+   "bill_pct": 0.895,
+   "bill_pct_from_main": 0.188,
+   "bill_pct_from_sub": 0.707,
+   "fine_parts": [
+    "hook:SubagentStart:ctx:bash_policy",
+    "instr_file:~/.claude/BASH_INSPECTION_POLICY.md (user import)"
+   ]
+  },
+  {
+   "group": "Output style 'Pragmatic' (main: full; subagent: hook preview)",
+   "mean_all": 2980,
+   "mean_main": 7430,
+   "mean_sub": 1990,
+   "present_main": 2095,
+   "present_sub": 9573,
+   "p10_present": 550,
+   "median_present": 807,
+   "p90_present": 9294,
+   "bill_pct": 1.552,
+   "bill_pct_from_main": 0.976,
+   "bill_pct_from_sub": 0.576,
+   "fine_parts": [
+    "hook:SubagentStart:ctx:persisted_preview",
+    "hook:SubagentStart:ctx:pragmatic",
+    "sysmsg:style"
+   ]
+  },
+  {
+   "group": "litellm MCP tool definitions (augment, context7, Tavily)",
+   "mean_all": 2559,
+   "mean_main": 4141,
+   "mean_sub": 2207,
+   "present_main": 1857,
+   "present_sub": 4742,
+   "p10_present": 2513,
+   "median_present": 3946,
+   "p90_present": 6624,
+   "bill_pct": 0.85,
+   "bill_pct_from_main": 0.438,
+   "bill_pct_from_sub": 0.412,
+   "fine_parts": [
+    "tools:mcp:litellm"
+   ]
+  },
+  {
+   "group": "Task prompt and its attachments (not overhead)",
+   "mean_all": 2231,
+   "mean_main": 8614,
+   "mean_sub": 812,
+   "present_main": 2128,
+   "present_sub": 9581,
+   "p10_present": 178,
+   "median_present": 703,
+   "p90_present": 3488,
+   "bill_pct": 0.802,
+   "bill_pct_from_main": 0.602,
+   "bill_pct_from_sub": 0.199,
+   "fine_parts": [
+    "reminder:other",
+    "user_prompt"
+   ]
+  },
+  {
+   "group": "Built-in tools: team/messaging (SendMessage, ListAgents)",
+   "mean_all": 2009,
+   "mean_main": 2482,
+   "mean_sub": 1904,
+   "present_main": 2134,
+   "present_sub": 7049,
+   "p10_present": 1841,
+   "median_present": 2687,
+   "p90_present": 3109,
+   "bill_pct": 0.775,
+   "bill_pct_from_main": 0.335,
+   "bill_pct_from_sub": 0.44,
+   "fine_parts": [
+    "builtin_tool:Team/messaging tools (SendMessage, ListAgents)"
+   ]
+  },
+  {
+   "group": "codegraph MCP tool definitions",
+   "mean_all": 1819,
+   "mean_main": 2284,
+   "mean_sub": 1716,
+   "present_main": 2039,
+   "present_sub": 5848,
+   "p10_present": 1864,
+   "median_present": 3148,
+   "p90_present": 3155,
+   "bill_pct": 0.624,
+   "bill_pct_from_main": 0.306,
+   "bill_pct_from_sub": 0.317,
+   "fine_parts": [
+    "tools:mcp:codegraph"
+   ]
+  },
+  {
+   "group": "Built-in tools: other (Web*, Skill, TaskStop, ReportFindings, MCP resource, AskUserQuestion, SendFeedback, LSP)",
+   "mean_all": 1695,
+   "mean_main": 3557,
+   "mean_sub": 1280,
+   "present_main": 2134,
+   "present_sub": 6911,
+   "p10_present": 1662,
+   "median_present": 1666,
+   "p90_present": 3471,
+   "bill_pct": 0.915,
+   "bill_pct_from_main": 0.626,
+   "bill_pct_from_sub": 0.289,
+   "fine_parts": [
+    "builtin_tool:AskUserQuestion tool",
+    "builtin_tool:EndConversation tool",
+    "builtin_tool:LSP tool",
+    "builtin_tool:MCP resource tools (ListMcpResources, ReadMcpResource*, WaitForMcpServers)",
+    "builtin_tool:ReportFindings tool",
+    "builtin_tool:SendFeedback tool",
+    "builtin_tool:Skill tool",
+    "builtin_tool:TaskCreate tool",
+    "builtin_tool:TaskGet tool",
+    "builtin_tool:TaskList tool",
+    "builtin_tool:TaskStop tool",
+    "builtin_tool:TaskUpdate tool",
+    "builtin_tool:Web tools (WebFetch, WebSearch)"
+   ]
+  },
+  {
+   "group": "Skills listing: harness built-in skills",
+   "mean_all": 1661,
+   "mean_main": 1840,
+   "mean_sub": 1621,
+   "present_main": 2125,
+   "present_sub": 6884,
+   "p10_present": 1390,
+   "median_present": 2353,
+   "p90_present": 2434,
+   "bill_pct": 0.635,
+   "bill_pct_from_main": 0.256,
+   "bill_pct_from_sub": 0.379,
+   "fine_parts": [
+    "skills_listing:builtin"
+   ]
+  },
+  {
+   "group": "Built-in tools: Monitor",
+   "mean_all": 1621,
+   "mean_main": 1999,
+   "mean_sub": 1537,
+   "present_main": 1906,
+   "present_sub": 5383,
+   "p10_present": 1707,
+   "median_present": 2859,
+   "p90_present": 2865,
+   "bill_pct": 0.593,
+   "bill_pct_from_main": 0.3,
+   "bill_pct_from_sub": 0.292,
+   "fine_parts": [
+    "builtin_tool:Monitor tool"
+   ]
+  },
+  {
+   "group": "Built-in tools: plan/worktree mode (Enter/ExitPlanMode, Enter/ExitWorktree)",
+   "mean_all": 1562,
+   "mean_main": 2764,
+   "mean_sub": 1295,
+   "present_main": 2134,
+   "present_sub": 5384,
+   "p10_present": 1427,
+   "median_present": 2395,
+   "p90_present": 2965,
+   "bill_pct": 0.736,
+   "bill_pct_from_main": 0.49,
+   "bill_pct_from_sub": 0.246,
+   "fine_parts": [
+    "builtin_tool:Plan/worktree mode tools (Enter/ExitPlanMode, Enter/ExitWorktree)"
+   ]
+  },
+  {
+   "group": "Retired MCP servers seen in older sessions (serena, codebase-memory-mcp, tavily, context7, gw)",
+   "mean_all": 1558,
+   "mean_main": 733,
+   "mean_sub": 1742,
+   "present_main": 189,
+   "present_sub": 1770,
+   "p10_present": 4668,
+   "median_present": 4678,
+   "p90_present": 20290,
+   "bill_pct": 0.584,
+   "bill_pct_from_main": 0.225,
+   "bill_pct_from_sub": 0.359,
+   "fine_parts": [
+    "tools:mcp:codebase-memory-mcp",
+    "tools:mcp:context7",
+    "tools:mcp:gw",
+    "tools:mcp:serena",
+    "tools:mcp:tavily"
+   ]
+  },
+  {
+   "group": "Built-in tools: Agent",
+   "mean_all": 1358,
+   "mean_main": 1575,
+   "mean_sub": 1309,
+   "present_main": 2134,
+   "present_sub": 6846,
+   "p10_present": 1253,
+   "median_present": 1926,
+   "p90_present": 1930,
+   "bill_pct": 0.513,
+   "bill_pct_from_main": 0.207,
+   "bill_pct_from_sub": 0.306,
+   "fine_parts": [
+    "builtin_tool:Agent tool"
+   ]
+  },
+  {
+   "group": "Harness context blocks (environment, git status + date, attribution, instruction preamble)",
+   "mean_all": 1312,
+   "mean_main": 851,
+   "mean_sub": 1415,
+   "present_main": 2128,
+   "present_sub": 9581,
+   "p10_present": 713,
+   "median_present": 1258,
+   "p90_present": 1994,
+   "bill_pct": 0.441,
+   "bill_pct_from_main": 0.136,
+   "bill_pct_from_sub": 0.304,
+   "fine_parts": [
+    "ctx:attribution",
+    "ctx:gitstatus+date",
+    "instr:preamble",
+    "sysmsg:env"
+   ]
+  },
+  {
+   "group": "Other repositories' instruction files (other projects' CLAUDE.md, PROJECT_INDEX.md, AGENTS.md)",
+   "mean_all": 1116,
+   "mean_main": 3962,
+   "mean_sub": 484,
+   "present_main": 1098,
+   "present_sub": 1427,
+   "p10_present": 2693,
+   "median_present": 2912,
+   "p90_present": 9673,
+   "bill_pct": 0.237,
+   "bill_pct_from_main": 0.143,
+   "bill_pct_from_sub": 0.094,
+   "fine_parts": [
+    "instr_file:other (AGENTS.md)",
+    "instr_file:other (PROJECT_INDEX.md)",
+    "instr_file:other repos' project CLAUDE.md",
+    "instr_file:~/.claude/DIRECTORY_STRUCTURE.md (user import)",
+    "instr_file:~/.claude/agent_discipline_hook.md (user import)",
+    "instr_file:~/.claude/agent_library.md (user import)",
+    "instr_file:~/.claude/anti_hallucination_task_completion_rules.md (user import)",
+    "instr_file:~/.claude/anti_sycophancy.md (user import)",
+    "instr_file:~/.claude/automated_qa_workflow_qa_prompt.md (user import)",
+    "instr_file:~/.claude/automated_qa_workflow_worker_prompt.md (user import)",
+    "instr_file:~/.claude/changelog_maintenance.md (user import)",
+    "instr_file:~/.claude/context_embedding.md (user import)",
+    "instr_file:~/.claude/doc_code_analyst_qa_prompt.md (user import)",
+    "instr_file:~/.claude/doc_code_analyst_worker_prompt.md (user import)",
+    "instr_file:~/.claude/documentation_expert_qa_prompt.md (user import)",
+    "instr_file:~/.claude/documentation_expert_worker_prompt.md (user import)",
+    "instr_file:~/.claude/file_conventions.md (user import)",
+    "instr_file:~/.claude/ib_agent_core.md (user import)",
+    "instr_file:~/.claude/quality_gates.md (user import)",
+    "instr_file:~/.claude/recruiting_expert_qa_prompt.md (user import)",
+    "instr_file:~/.claude/recruiting_expert_worker_prompt.md (user import)",
+    "instr_file:~/.claude/report_templating.md (user import)",
+    "instr_file:~/.claude/tool_selection.md (user import)"
+   ]
+  },
+  {
+   "group": "Ponytail plugin (SessionStart + SubagentStart hook text, skills listing)",
+   "mean_all": 985,
+   "mean_main": 1524,
+   "mean_sub": 865,
+   "present_main": 1887,
+   "present_sub": 6545,
+   "p10_present": 901,
+   "median_present": 1523,
+   "p90_present": 1529,
+   "bill_pct": 0.359,
+   "bill_pct_from_main": 0.162,
+   "bill_pct_from_sub": 0.197,
+   "fine_parts": [
+    "hook:SessionStart:out:ponytail",
+    "hook:SubagentStart:ctx:ponytail",
+    "skills_listing:plugin:ponytail"
+   ]
+  },
+  {
+   "group": "Agents listing: our agents (main sessions only)",
+   "mean_all": 820,
+   "mean_main": 4508,
+   "mean_sub": 0,
+   "present_main": 2095,
+   "present_sub": 0,
+   "p10_present": 3500,
+   "median_present": 4008,
+   "p90_present": 6235,
+   "bill_pct": 0.593,
+   "bill_pct_from_main": 0.593,
+   "bill_pct_from_sub": 0.0,
+   "fine_parts": [
+    "agents_listing:ours"
+   ]
+  },
+  {
+   "group": "Built-in tools: scheduling (Cron*, ScheduleWakeup, PushNotification)",
+   "mean_all": 785,
+   "mean_main": 3148,
+   "mean_sub": 259,
+   "present_main": 2134,
+   "present_sub": 1391,
+   "p10_present": 1616,
+   "median_present": 2419,
+   "p90_present": 4060,
+   "bill_pct": 0.488,
+   "bill_pct_from_main": 0.431,
+   "bill_pct_from_sub": 0.058,
+   "fine_parts": [
+    "builtin_tool:Scheduling tools (Cron*, ScheduleWakeup, PushNotification)"
+   ]
+  },
+  {
+   "group": "Harness system prompt (main, built-in agents, custom-agent header)",
+   "mean_all": 731,
+   "mean_main": 2055,
+   "mean_sub": 437,
+   "present_main": 2134,
+   "present_sub": 9599,
+   "p10_present": 23,
+   "median_present": 663,
+   "p90_present": 1599,
+   "bill_pct": 0.354,
+   "bill_pct_from_main": 0.281,
+   "bill_pct_from_sub": 0.073,
+   "fine_parts": [
+    "system_prompt"
+   ]
+  },
+  {
+   "group": "Built-in tools: DesignSync",
+   "mean_all": 719,
+   "mean_main": 2973,
+   "mean_sub": 217,
+   "present_main": 2134,
+   "present_sub": 580,
+   "p10_present": 2285,
+   "median_present": 3386,
+   "p90_present": 3835,
+   "bill_pct": 0.437,
+   "bill_pct_from_main": 0.4,
+   "bill_pct_from_sub": 0.037,
+   "fine_parts": [
+    "builtin_tool:DesignSync tool"
+   ]
+  },
+  {
+   "group": "Dropbox + Notion plugin MCP auth tools",
+   "mean_all": 535,
+   "mean_main": 390,
+   "mean_sub": 567,
+   "present_main": 845,
+   "present_sub": 5231,
+   "p10_present": 705,
+   "median_present": 1069,
+   "p90_present": 1162,
+   "bill_pct": 0.211,
+   "bill_pct_from_main": 0.102,
+   "bill_pct_from_sub": 0.109,
+   "fine_parts": [
+    "tools:mcp:plugin_Notion_notion",
+    "tools:mcp:plugin_dropbox_claude_app_mcp"
+   ]
+  },
+  {
+   "group": "Memory index MEMORY.md",
+   "mean_all": 411,
+   "mean_main": 321,
+   "mean_sub": 431,
+   "present_main": 996,
+   "present_sub": 7774,
+   "p10_present": 234,
+   "median_present": 576,
+   "p90_present": 1025,
+   "bill_pct": 0.133,
+   "bill_pct_from_main": 0.047,
+   "bill_pct_from_sub": 0.086,
+   "fine_parts": [
+    "instr_file:memory index MEMORY.md (auto-memory)"
+   ]
+  },
+  {
+   "group": "Skills listing: other plugins (Notion, dropbox, GCS, understand-anything, typesafe, frontend-design, ...)",
+   "mean_all": 294,
+   "mean_main": 325,
+   "mean_sub": 287,
+   "present_main": 2095,
+   "present_sub": 6884,
+   "p10_present": 239,
+   "median_present": 393,
+   "p90_present": 459,
+   "bill_pct": 0.111,
+   "bill_pct_from_main": 0.044,
+   "bill_pct_from_sub": 0.066,
+   "fine_parts": [
+    "skills_listing:plugin:Notion",
+    "skills_listing:plugin:dropbox",
+    "skills_listing:plugin:frontend-design",
+    "skills_listing:plugin:google-cloud-storage",
+    "skills_listing:plugin:opsx",
+    "skills_listing:plugin:typesafe",
+    "skills_listing:plugin:understand-anything"
+   ]
+  },
+  {
+   "group": "Built-in tools: Workflow",
+   "mean_all": 281,
+   "mean_main": 1547,
+   "mean_sub": 0,
+   "present_main": 2134,
+   "present_sub": 0,
+   "p10_present": 1176,
+   "median_present": 1300,
+   "p90_present": 1980,
+   "bill_pct": 0.21,
+   "bill_pct_from_main": 0.21,
+   "bill_pct_from_sub": 0.0,
+   "fine_parts": [
+    "builtin_tool:Workflow tool"
+   ]
+  },
+  {
+   "group": "Agents listing: built-in + plugin (understand-anything) + header",
+   "mean_all": 234,
+   "mean_main": 1289,
+   "mean_sub": 0,
+   "present_main": 2125,
+   "present_sub": 0,
+   "p10_present": 890,
+   "median_present": 1115,
+   "p90_present": 1889,
+   "bill_pct": 0.195,
+   "bill_pct_from_main": 0.195,
+   "bill_pct_from_sub": 0.0,
+   "fine_parts": [
+    "agents_listing:builtin",
+    "agents_listing:header+footer",
+    "agents_listing:plugin:understand-anything"
+   ]
+  },
+  {
+   "group": "MCP server instructions (codegraph, litellm)",
+   "mean_all": 223,
+   "mean_main": 1225,
+   "mean_sub": 0,
+   "present_main": 2085,
+   "present_sub": 0,
+   "p10_present": 484,
+   "median_present": 1194,
+   "p90_present": 1999,
+   "bill_pct": 0.156,
+   "bill_pct_from_main": 0.156,
+   "bill_pct_from_sub": 0.0,
+   "fine_parts": [
+    "sysmsg:mcp"
+   ]
+  },
+  {
+   "group": "Residual (measured start-up tokens minus sum of parts)",
+   "mean_all": 137,
+   "mean_main": -47,
+   "mean_sub": 178,
+   "present_main": 2121,
+   "present_sub": 9589,
+   "p10_present": -850,
+   "median_present": -4,
+   "p90_present": 1167,
+   "bill_pct": -0.045,
+   "bill_pct_from_main": -0.044,
+   "bill_pct_from_sub": -0.001,
+   "fine_parts": []
+  },
+  {
+   "group": "Our session hooks: session-context (SessionStart, UserPromptSubmit), git summary, SubagentStart header",
+   "mean_all": 50,
+   "mean_main": 214,
+   "mean_sub": 13,
+   "present_main": 2097,
+   "present_sub": 9574,
+   "p10_present": 9,
+   "median_present": 14,
+   "p90_present": 165,
+   "bill_pct": 0.032,
+   "bill_pct_from_main": 0.029,
+   "bill_pct_from_sub": 0.003,
+   "fine_parts": [
+    "hook:SessionStart:ctx:session_context",
+    "hook:SessionStart:out:git_summary",
+    "hook:SubagentStart:ctx:header",
+    "hook:UserPromptSubmit:ctx:session_context"
+   ]
+  },
+  {
+   "group": "Unclassified hook or system text",
+   "mean_all": 0,
+   "mean_main": 0,
+   "mean_sub": 0,
+   "present_main": 1,
+   "present_sub": 0,
+   "p10_present": 25,
+   "median_present": 25,
+   "p90_present": 25,
+   "bill_pct": 0.0,
+   "bill_pct_from_main": 0.0,
+   "bill_pct_from_sub": 0.0,
+   "fine_parts": [
+    "hook:UserPromptSubmit:out:other"
+   ]
+  },
+  {
+   "group": "Other MCP tool definitions",
+   "mean_all": 0,
+   "mean_main": 1,
+   "mean_sub": 0,
+   "present_main": 4,
+   "present_sub": 0,
+   "p10_present": 314,
+   "median_present": 314,
+   "p90_present": 315,
+   "bill_pct": 0.0,
+   "bill_pct_from_main": 0.0,
+   "bill_pct_from_sub": 0.0,
+   "fine_parts": [
+    "tools:mcp:orca-component-fixtures"
+   ]
+  }
+ ]
+}

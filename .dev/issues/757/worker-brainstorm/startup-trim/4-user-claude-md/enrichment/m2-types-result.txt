@@ -1,0 +1,112 @@
+agentType n with_import with_hook
+general-purpose 4114 3845 3870
+confidence-calibrator 776 718 727
+reflect-reviewer 655 589 592
+rf-qa 581 500 500
+troubleshoot-analyst 526 510 520
+evidence-validator 374 347 352
+rf-qa-qualitative 349 298 298
+merge-executor 234 214 215
+rf-analyst 197 163 163
+issue-worker-t3 143 131 131
+debate-orchestrator 122 101 102
+rf-task-researcher 108 68 68
+issue-worker-t2 77 74 74
+technical-writer 74 74 74
+types with hook and import missing:
+  general-purpose n 4114 import 3845 hook 3870
+  merge-executor n 234 import 214 hook 215
+  system-architect n 59 import 51 hook 53
+  knowledge-segregation-review n 1 import 0 hook 1
+  debate-orchestrator n 122 import 101 hook 102
+  ow-synthesis n 1 import 0 hook 1
+  auggie-migration-brainstorm n 1 import 0 hook 1
+  backend-architect n 20 import 19 hook 20
+  merge-nuance n 1 import 0 hook 1
+  auggie-migration-independent-review n 1 import 0 hook 1
+  gateway-pr-history n 1 import 0 hook 1
+  auggie-gateway-code n 1 import 0 hook 1
+  root-cause-analyst n 39 import 36 hook 39
+  quality-engineer n 47 import 42 hook 47
+  gateway-evidence-review n 1 import 0 hook 1
+  fix-split-md-4 n 1 import 0 hook 1
+  auggie-pr-history n 1 import 0 hook 1
+  validate-split-md-4 n 1 import 0 hook 1
+  validate-split-md-5 n 1 import 0 hook 1
+  fix-split-md-3 n 1 import 0 hook 1
+  specstory-evaluation n 1 import 0 hook 1
+  reflect-reviewer n 655 import 589 hook 592
+  validate-split-md-6 n 1 import 0 hook 1
+  evidence-validator n 374 import 347 hook 352
+  nuance-reflect n 1 import 0 hook 1
+  design-split-md n 1 import 0 hook 1
+  validate-feature-path n 1 import 0 hook 1
+  troubleshoot-analyst n 526 import 510 hook 520
+  brainstorm-md-size-rule n 1 import 0 hook 1
+  nuance-adversarial n 1 import 0 hook 1
+  nuance-roadmap n 1 import 0 hook 1
+  segregation-review-check-2 n 1 import 0 hook 1
+  validate-split-md-3 n 1 import 0 hook 1
+  nuance-auggie-review n 1 import 0 hook 1
+  nuance-troubleshoot n 1 import 0 hook 1
+  ow-synthesis-review n 1 import 0 hook 1
+  validate-split-md-2 n 1 import 0 hook 1
+  nuance-tdd n 1 import 0 hook 1
+  fix-split-md-2 n 1 import 0 hook 1
+  implement-split-md n 1 import 0 hook 1
+  nuance-workflow n 1 import 0 hook 1
+  fix-split-md n 1 import 0 hook 1
+  nuance-brainstorm n 1 import 0 hook 1
+  nuance-implement n 1 import 0 hook 1
+  nuance-cleanup-audit n 1 import 0 hook 1
+  nuance-pr-submit n 1 import 0 hook 1
+  nuance-release-split n 1 import 0 hook 1
+  segregation-review-check n 1 import 0 hook 1
+  nuance-design n 1 import 0 hook 1
+  nuance-validate-roadmap n 1 import 0 hook 1
+  nuance-document n 1 import 0 hook 1
+  Plan n 11 import 0 hook 11
+  auggie-requirements-debate n 1 import 0 hook 1
+  ow-synthesis-review-2 n 1 import 0 hook 1
+  confidence-calibrator n 776 import 718 hook 727
+  Explore n 35 import 0 hook 35
+  devops-architect n 2 import 1 hook 2
+  buildx-research n 1 import 0 hook 1
+  nuance-post-release n 1 import 0 hook 1
+  ow-synthesis-review-3 n 1 import 0 hook 1
+  nuance-improve n 1 import 0 hook 1
+  nuance-spec-panel n 1 import 0 hook 1
+  nuance-spawn n 1 import 0 hook 1
+  auggie-failure-record-recheck n 1 import 0 hook 1
+  nuance-swarm-wizard n 1 import 0 hook 1
+  command-value-analyst n 1 import 0 hook 1
+  specstory-evaluation-check n 1 import 0 hook 1
+  nuance-research n 1 import 0 hook 1
+  ow-synthesis-review-4 n 1 import 0 hook 1
+  validate-oneoff-path n 1 import 0 hook 1
+  nuance-test n 1 import 0 hook 1
+  self-review n 2 import 0 hook 2
+  segregation-review-check-3 n 1 import 0 hook 1
+  specstory-evaluation-check-2 n 1 import 0 hook 1
+  nuance-cleanup n 1 import 0 hook 1
+  proposer-robust n 1 import 0 hook 1
+  nuance-analyze n 1 import 0 hook 1
+  specstory-evaluation-check-3 n 1 import 0 hook 1
+  segregation-review-check-4 n 1 import 0 hook 1
+  segregation-review-check-8 n 1 import 0 hook 1
+  segregation-review-check-7 n 1 import 0 hook 1
+  nuance-build n 1 import 0 hook 1
+  segregation-review-check-6 n 1 import 0 hook 1
+  validate-split-md n 1 import 0 hook 1
+  ow-synthesis-review-5 n 1 import 0 hook 1
+  segregation-review-check-5 n 1 import 0 hook 1
+  pr-history-reviewer n 1 import 0 hook 1
+  specstory-evaluation-check-4 n 1 import 0 hook 1
+  nuance-explain n 1 import 0 hook 1
+  nuance-git n 1 import 0 hook 1
+  proposer-minimal n 1 import 0 hook 1
+  ow-evals n 1 import 0 hook 1
+  ow-integrations n 1 import 0 hook 1
+  ow-architecture n 1 import 0 hook 1
+  ow-operations n 1 import 0 hook 1
+  ow-claims-okf n 1 import 0 hook 1

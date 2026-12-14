@@ -1,0 +1,3 @@
+Closing as no longer relevant (owner decision in chat, 2026-11-25, after two reviewed analyses of this sub-issue).
+
+Why: the owner decision R38 (clause C, requirements.md:64) records Clay's tier keys and design as not adopted, and this item builds on them. If per-repo model tiers are still wanted, a new item can record the requested tiers as `launch.effective` (as D15:78 says), with no hard-coded tier names, and apply them in the worker-start work (#788).

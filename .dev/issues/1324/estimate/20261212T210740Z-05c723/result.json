@@ -1,0 +1,99 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "a52d08fde80face74",
+  "allowance_state": {
+    "added_hours": {
+      "total": 0
+    },
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "reference class all types, complex (n=5, p50 5.08, range 4.05-6.74 h, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": "Total 10.5 hours is outside the class range 4.05-6.74 h (p25 to p75 of active hours at 900 s)",
+  "class_key": {
+    "complexity": "complex",
+    "issue_type": null
+  },
+  "entries": [
+    "documentation",
+    "installer-and-cli",
+    "observe-and-sweep"
+  ],
+  "headline": {
+    "complexity": "- Complexity: complex",
+    "effort_estimate": "- Effort estimate: 5.08 hours",
+    "source": "class_p50",
+    "type": "- Type: bug (the title says FEATURE, but all seven items correct existing edge-case behaviour or test gaps)"
+  },
+  "isolation": "guarded",
+  "level": "pooled",
+  "modes": [],
+  "overhead": {
+    "downtime": {
+      "hours": {
+        "n": 5,
+        "p50": 0
+      },
+      "share": {
+        "n": 5,
+        "p50": 0
+      }
+    },
+    "human_wait": {
+      "hours": {
+        "n": 5,
+        "p50": 0.208333
+      },
+      "share": {
+        "n": 5,
+        "p50": 0.118413
+      }
+    },
+    "interruption": {
+      "hours": {
+        "n": 5,
+        "p50": 4.488056
+      },
+      "share": {
+        "n": 5,
+        "p50": 0.762603
+      }
+    }
+  },
+  "phase": 3,
+  "predicted_paths": [
+    "docs/developer-guide/sweep-engine.md",
+    "src/superclaude/cli/asks/net.py",
+    "src/superclaude/cli/asks/relay.py",
+    "src/superclaude/cli/asks/store.py",
+    "src/superclaude/cli/engine/allowlist.py",
+    "src/superclaude/cli/sweep/ledger.py",
+    "src/superclaude/cli/sweep/probes.py",
+    "tests/asks/test_asks.py",
+    "tests/engine/test_allowlist.py",
+    "tests/paid/harness.py",
+    "tests/paid/test_harness.py",
+    "tests/sweep/test_ledger_input.py",
+    "tests/sweep/test_probes_allowlist.py"
+  ],
+  "projected_hours": 5.079722,
+  "run": "20261212T210740Z-05c723",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": false,
+  "total": "10.5",
+  "working_time": {
+    "active_hours": {
+      "idle_s": 900,
+      "n": 5,
+      "p50": 5.079722
+    },
+    "elapsed_hours": {
+      "clock_end": "merge",
+      "n": 38,
+      "p50": 10.650556
+    }
+  }
+}

@@ -1,0 +1,17 @@
+== update ruleset: 1 approval, bypass = admin role, pull_request mode
+enforcement=active bypass=1 approvals=1
+https://github.com/IronbellyOrg/ruleset-scratch-test/pull/5
+mergeable=MERGEABLE state=BLOCKED review=REVIEW_REQUIRED
+-- plain merge attempt (expect blocked):
+X Pull request IronbellyOrg/ruleset-scratch-test#5 is not mergeable: the base branch policy prohibits the merge.
+To have the pull request merged after all the requirements have been met, add the `--auto` flag.
+To use administrator privileges to immediately merge the pull request, add the `--admin` flag.
+OPEN
+-- admin merge (bypass path):
+MERGED
+-- direct push still refused with bypass set to pull_request mode:
+remote: error: GH013: Repository rule violations found for refs/heads/main.        
+remote: - Changes must be made through a pull request.        
+== cleanup attempt: delete repo
+HTTP 403: Must have admin rights to Repository. (https://api.github.com/repos/IronbellyOrg/ruleset-scratch-test)
+This API operation needs the "delete_repo" scope. To request it, run:  gh auth refresh -h github.com -s delete_repo

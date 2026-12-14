@@ -1,0 +1,50 @@
+# Summary: #766 /sc:analyze sweep — current code and remaining defects
+
+- Issue: https://github.com/IronbellyOrg/IronClaude/issues/766
+- Type: bug
+- Complexity: medium (rubric: `refs/claim.md`; one sweep subsystem)
+- Effort estimate: 16 hours
+- spec-route: design — the issue states three expected outcomes and concrete regression cases; the transcript-evidence decision remains open.
+
+## What the issue asks for
+
+Make the sweep distinguish completed workers from workers whose state genuinely cannot be determined. Correct extraction of contract paths, decide how incomplete transcript evidence interacts with a proven completed outcome, and collect workers beyond one page without the fixed 50-detail-call ceiling. This is a static `/sc:analyze` pass following the installed command, with no `--depth` argument, over `src/superclaude/cli/sweep/` and `tests/sweep/`; it changes no source and runs no live sweep.
+
+## Relevant files and systems (cheatsheet)
+
+| Path or system | Why it matters |
+|---|---|
+| `src/superclaude/cli/sweep/commands.py` | Entry point: chooses Run ids, makes a Budget, collects, classifies, renders and publishes. |
+| `src/superclaude/cli/sweep/probes.py` | Contract extraction, bounded disk reads, worker listing and sequential worker details. |
+| `src/superclaude/cli/sweep/classify.py` | Associates contracts and transcripts with workers, applies rules, then overrides classifications for forced notes. |
+| `src/superclaude/cli/sweep/models.py` | Shared report-folder resolution and immutable input/output records. |
+| `src/superclaude/cli/sweep/ledger.py` | Newly merged, separate Run inventory builder; its paging and writing are not the sweep collector's paging and writing. |
+| `src/superclaude/cli/sweep/report.py` | Displays the Run-source header, classes and preserved evidence. |
+| `tests/sweep/test_probes_allowlist.py`, `tests/sweep/test_classify.py` | Existing tests intentionally pin caps, truncation and incomplete-transcript uncertainty. |
+| `tests/sweep/test_cli_contract.py`, `tests/sweep/test_ledger_input.py`, `tests/sweep/test_report.py`, `tests/sweep/test_readonly.py` | Entry-point, ledger fallback, report and read-only regression coverage. |
+| `tests/run_ledger/` | Separate regression coverage to preserve if borrowing ledger pagination logic. |
+
+## Analysis
+
+Codegraph: index_state=fresh, checked_at=2026-11-28T13:23:14Z; degraded: graph:unlisted
+
+Readiness used the guarded CLI status check because this session exposes no codegraph MCP tools. The CLI reported this checkout's index up to date, and its version is the installed guide's 1.6.2 pin. Access is CLI, so the analyze command requires discovery and all source investigation to continue with Glob, Grep and Read, not graph lookups. Augment/auggie tools are also unavailable. The timestamp was recorded after the readiness result. No index initialization or synchronization ran.
+
+Baseline: checkout HEAD `e20e8cce6d4ed41657556467783f4ffee71f3171`; fetched `origin/integration` `14a72a60c462ecbeac5257f4af03184fb3203d7a`. There are no differences between these revisions in the sweep source, sweep tests or sweep command, and no uncommitted changes in the sweep source/tests/command/skill checked here. The worker-contract document has unrelated branch differences; its local WC-16 requirement still applies.
+
+| Severity | Finding and evidence | Smallest complete correction and checks |
+|---|---|---|
+| Medium | Contract paths in prose are still misread. `probes.py:1087-1105` scans bare absolute-looking substrings without a left boundary, so a relative `.dev/issuecleanup/.../return-contract.yaml` can yield `/issuecleanup/.../return-contract.yaml`. `probes.py:1399-1442` correctly rejects that candidate outside the permitted roots, but the resulting source note forces uncertainty through `classify.py:817-836,908-913,960-961`. | First prevent matching inside relative tokens; the issue explicitly permits skipping a relative path rather than inventing an absolute one. If resolving relative paths, use the worker worktree and keep root/symlink/read bounds unchanged. Test prose paths, quotes, spaces, punctuation, no worktree, outside-root paths and repeated candidates. |
+| Medium | Resolving a candidate is not enough to attach it correctly. `classify.py:570-591` recognizes absolute path text or report-folder flags; its fallback requires a unique worker and contract in a worktree. A resolved relative prose path may not match the original text, and several workers can share the worktree. `models.py:29-42` resolves relative report-folder flags, not arbitrary prose contract paths. | If choosing resolution rather than skipping, make candidate identification consistent in collection and attachment. Add a shared-worktree fixture with several contracts and prove each worker receives only its own contract. Do not broaden the fallback to select an arbitrary contract. |
+| Medium | The incomplete-transcript override still discards independent rule evidence. `classify.py:619-628` adds forced uncertainty when the transcript start is not observable, and `classify.py:952-961` applies `_force_unknown` after rule selection. The normal finished branch at `classify.py:279-291` can therefore match settled Orca plus a parsed settled contract and then be replaced. | Obtain the issue's requested owner decision before changing precedence. If approved, downgrade only the tail-completeness reason for independently proven finished rows to an informational note. Preserve uncertainty for conflicting workers, unreadable/inconsistent sources, ambiguous joins and rows with no independent proof. Test both proven-finished and unproven rows sharing one pane. |
+| Medium | Large-Run collection is still incomplete. `probes.py:129` defaults to 50 shows; `probes.py:1150-1161` reads one worker page and flags a full page or hasMore, without following a cursor. `probes.py:1187-1191,1219-1249` then obtains shows sequentially through the shared Budget. | Add bounded page following and size detail demand from deduplicated workers while preserving time limits and explicit partial coverage. Use 101- and 250-worker fixtures, several Runs, duplicate ids, absent/repeated cursors, failures and time exhaustion. A small thread pool is a requested performance option, not a verified current speed-up; if used, synchronize Budget accounting and compare sequential/parallel results. |
+| Medium | The issue's unchanged-allowlist constraint conflicts with ordinary cursor paging. `probes.py:49-60` still holds ten exact templates and `check_orca_args` validates exact forms; the current worker-list template has neither limit nor cursor. The separate `ledger.py:260-290` already pages, with bounded repeated/missing-cursor failures, but uses its own runner. | Reconcile the acceptance requirement with the exact-template constraint before implementation. Any necessary cursor/limit allowance must remain narrowly read-only, validate its values and have refusal tests; do not bypass the collector seam or adopt the ledger runner wholesale. This is a plan decision, not permission to widen access. |
+| Informational | PR #907 changed surrounding architecture, not the three causes. `commands.py:266-285` now falls back to a saved Run ledger only when no explicit Run and no binding are available; `ledger.py:463-477,512-548` writes that separate ledger. Its worker pagination does not feed collected worker rows into `probes.collect`. | Keep explicit-Run and bound-Run precedence, ledger fallback/error behaviour, report-source text and read-only `sweep run` behaviour. The package-wide assertion that `_publish` is its only writer is obsolete; do not remove the ledger writer to satisfy it. |
+
+Static metrics and test implications: the collector still has a 256 KiB transcript tail, a 100-row full-page warning threshold, ten Orca templates, a default 50-show ceiling and a 90-second Budget. Tests `test_60_rows_give_50_worker_show_and_bound_reached_10`, `test_two_runs_of_40_rows_get_25_shows_each`, `test_collect_worker_list_source_rows_and_truncated`, `test_path_b_incomplete_tail_has_no_session_start` and the multiple-dispatch tail cases pin today's behaviour. They must be revised deliberately, not merely supplemented with contradictory tests. `test_relative_report_dir_names_the_contract_under_the_worker_worktree` covers flag-style report folders, not the prose example in this issue.
+
+Merged-change assessment: `f71fed3a8` adds the ledger, fallback entry point, context/header field and related fixtures/tests; `cbab5d757` fixes ledger executable selection and lazy locking import and updates the CLI error expectation; `e8a10c264` makes the ledger-input fixture self-contained; `f07f6d966` refreshes repeated hook-add metadata and fixes the hook's quoted executable matching. None modifies `probes.py` or `classify.py`. Quoted executable matching in the hook is unrelated to quoted contract-path extraction in the collector. PR #911 releases those changes. Other merged results were screened against the scout's complete default-branch changed-file log; documentation, installation, workflow, swarm and issue-pipeline changes do not repair these collector/classifier defects.
+
+Recommended order: correct prose-path extraction first; settle the transcript-evidence and allowlist decisions; implement bounded full collection with regression tests; then verify on a real large Run from the coordinator/person session. Estimated engineering time is 3 hours for path extraction/attachment, 3 for the approved tail policy, 6 for bounded paging/show sizing and requested concurrency, and 4 for combined regression/report checks: 16 hours in one subsystem. Owner response waiting time is not included.
+
+Verification limits: no tests, live Orca calls, transcript reads, performance benchmarks or sweep publication ran. The issue's 99/100 unknown rows, 35 bad-path rows, 61 overridden finished matches, transcript sizes and 4.6x benchmark remain dated measurements supplied by the issue, not measurements of this checkout. Current runtime totals and timings: Not known yet. No code was edited, staged or committed.

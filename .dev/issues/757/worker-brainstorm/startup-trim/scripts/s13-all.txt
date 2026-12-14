@@ -1,0 +1,39 @@
+{"sessions": {"main": 2134, "sub": 9599}, "units_total": 11116212702.750048, "units_main": 5765974961.749991, "units_sub": 5350237740.999972, "s0": {"main": {"p10": 62592, "median": 75340, "p90": 123358, "mean": 90011}, "sub": {"p10": 25968, "median": 74839, "p90": 93046, "mean": 64095}}}
+group                                                                                                  mean   main    sub   prM   prS    p10    med    p90  bill%  %main   %sub
+Artifact tools (Artifact, ArtifactComments, ArtifactData)                                              7912   5797   8382   844  5167  10690  16219  16255   3.15   1.53   1.62
+IronClaude project CLAUDE.md                                                                           6521   3830   7119  1007  7443   5964   9702  10094   2.15   0.73   1.42
+Skills listing: our entries (sc-* protocols, sc:* commands, other ours, BMad)                          4952   5237   4889  2125  6884   3325   7802   8294   1.85   0.72   1.13
+User ~/.claude/CLAUDE.md                                                                               4805   4092   4963  2128  9535   3350   5258   5870   1.61   0.55   1.05
+Custom agent definition body (subagent system prompt)                                                  4478      0   5474     0  5677   1492   5244  26735   1.83   0.00   1.83
+Playwright plugin MCP tool definitions                                                                 4077   5408   3781  2096  5384   4238   7071   7106   1.46   0.74   0.72
+Built-in tools: core (Bash, Read, Write, Edit, Glob, Grep, NotebookEdit)                               3395   2561   3580  2134  9599   1234   4631   4641   1.26   0.46   0.80
+BASH_INSPECTION_POLICY.md (CLAUDE.md import + SubagentStart hook copy)                                 2984   1379   3340  2085  9574   1227   3586   3594   0.90   0.19   0.71
+Output style 'Pragmatic' (main: full; subagent: hook preview)                                          2980   7430   1990  2095  9573    550    807   9294   1.55   0.98   0.58
+litellm MCP tool definitions (augment, context7, Tavily)                                               2559   4141   2207  1857  4742   2513   3946   6624   0.85   0.44   0.41
+Task prompt and its attachments (not overhead)                                                         2231   8614    812  2128  9581    178    703   3488   0.80   0.60   0.20
+Built-in tools: team/messaging (SendMessage, ListAgents)                                               2009   2482   1904  2134  7049   1841   2687   3109   0.78   0.34   0.44
+codegraph MCP tool definitions                                                                         1819   2284   1716  2039  5848   1864   3148   3155   0.62   0.31   0.32
+Built-in tools: other (Web*, Skill, TaskStop, ReportFindings, MCP resource, AskUserQuestion, SendFee   1695   3557   1280  2134  6911   1662   1666   3471   0.92   0.63   0.29
+Skills listing: harness built-in skills                                                                1661   1840   1621  2125  6884   1390   2353   2434   0.64   0.26   0.38
+Built-in tools: Monitor                                                                                1621   1999   1537  1906  5383   1707   2859   2865   0.59   0.30   0.29
+Built-in tools: plan/worktree mode (Enter/ExitPlanMode, Enter/ExitWorktree)                            1562   2764   1295  2134  5384   1427   2395   2965   0.74   0.49   0.25
+Retired MCP servers seen in older sessions (serena, codebase-memory-mcp, tavily, context7, gw)         1558    733   1742   189  1770   4668   4678  20290   0.58   0.23   0.36
+Built-in tools: Agent                                                                                  1358   1575   1309  2134  6846   1253   1926   1930   0.51   0.21   0.31
+Harness context blocks (environment, git status + date, attribution, instruction preamble)             1312    851   1415  2128  9581    713   1258   1994   0.44   0.14   0.30
+Other repositories' instruction files (other projects' CLAUDE.md, PROJECT_INDEX.md, AGENTS.md)         1116   3962    484  1098  1427   2693   2912   9673   0.24   0.14   0.09
+Ponytail plugin (SessionStart + SubagentStart hook text, skills listing)                                985   1524    865  1887  6545    901   1523   1529   0.36   0.16   0.20
+Agents listing: our agents (main sessions only)                                                         820   4508      0  2095     0   3500   4008   6235   0.59   0.59   0.00
+Built-in tools: scheduling (Cron*, ScheduleWakeup, PushNotification)                                    785   3148    259  2134  1391   1616   2419   4060   0.49   0.43   0.06
+Harness system prompt (main, built-in agents, custom-agent header)                                      731   2055    437  2134  9599     23    663   1599   0.35   0.28   0.07
+Built-in tools: DesignSync                                                                              719   2973    217  2134   580   2285   3386   3835   0.44   0.40   0.04
+Dropbox + Notion plugin MCP auth tools                                                                  535    390    567   845  5231    705   1069   1162   0.21   0.10   0.11
+Memory index MEMORY.md                                                                                  411    321    431   996  7774    234    576   1025   0.13   0.05   0.09
+Skills listing: other plugins (Notion, dropbox, GCS, understand-anything, typesafe, frontend-design,    294    325    287  2095  6884    239    393    459   0.11   0.04   0.07
+Built-in tools: Workflow                                                                                281   1547      0  2134     0   1176   1300   1980   0.21   0.21   0.00
+Agents listing: built-in + plugin (understand-anything) + header                                        234   1289      0  2125     0    890   1115   1889   0.20   0.20   0.00
+MCP server instructions (codegraph, litellm)                                                            223   1225      0  2085     0    484   1194   1999   0.16   0.16   0.00
+Residual (measured start-up tokens minus sum of parts)                                                  137    -47    178  2121  9589   -850     -4   1167  -0.04  -0.04  -0.00
+Our session hooks: session-context (SessionStart, UserPromptSubmit), git summary, SubagentStart head     50    214     13  2097  9574      9     14    165   0.03   0.03   0.00
+Unclassified hook or system text                                                                          0      0      0     1     0     25     25     25   0.00   0.00   0.00
+Other MCP tool definitions                                                                                0      1      0     4     0    314    314    315   0.00   0.00   0.00
+sum of group means 68810
