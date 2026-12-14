@@ -1,0 +1,14 @@
+== cmp of the two copies
+cmp exit 0
+== absence of the guide wording in both files
+src/superclaude/core/HOW-WE-WORK.md:0
+plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md:0
+== S13 test
+====================== 1 passed, 121 deselected in 0.20s =======================
+== parity and recommend tests
+============================= 213 passed in 4.35s ==============================
+== git diff of the routing guide: changed lines
+4
+ plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md | 4 ++--
+ src/superclaude/core/HOW-WE-WORK.md                         | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
