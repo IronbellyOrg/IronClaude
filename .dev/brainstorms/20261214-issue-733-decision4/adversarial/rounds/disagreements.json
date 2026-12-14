@@ -1,0 +1,145 @@
+{
+  "variant-1-opus-architect": [
+    {
+      "id": "CORR-5",
+      "pass_1": {
+        "id": "CORR-5",
+        "claim": "Claims supported by evidence or rationale within the document is met in variant-1-opus-architect",
+        "evidence": "E1 to E5 give a file:line for each claim (WORKER-CONTRACT.md:14, :38, :39; source.md:41, :77, :71, :164, :166; workflow.md:91; tests/skills/test_worker_contract.py:2336-2343, all re-read and accurate), and the unsupported breadth claim is labelled: 'treat no command anywhere as UNVERIFIED beyond the files listed'.",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "CORR-5",
+        "claim": "Claims supported by evidence or rationale within the document is not met in variant-1-opus-architect",
+        "evidence": "On re-reading, the lines cited for two claims that carry the rebuttal of the steelman do not support them: 'the freeze is empty' cites WORKER-CONTRACT.md:343, which states that such a record freezes the plan, and 'check-dir enforces every UI-03 condition' cites source.md:33, which lists a containment condition that cannot run without a source. The conclusion built on the second ('YES therefore degrades to NO at worst; it never does worse') therefore rests on an unsupported premise.",
+        "verdict": "NOT MET"
+      }
+    }
+  ],
+  "variant-2-sonnet-analyzer": [
+    {
+      "id": "STR-1",
+      "pass_1": {
+        "id": "STR-1",
+        "claim": "Logical section ordering (prerequisites before dependents) is not met in variant-2-sonnet-analyzer",
+        "evidence": "The abbreviations 'plan' and 'source.md' are defined in a parenthetical after the steelman ('Plan abbreviation used below ...', line 37), but the steelman already uses them: 'plan Task 3, plan line 73' and 'source.md:49' (line 32 to 33). The definition comes after its first dependents.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "STR-1",
+        "claim": "Logical section ordering is met in variant-2-sonnet-analyzer",
+        "evidence": "Sections run Position summary, Steelman of the opposing position, Evidence (A shared rules, B siblings, C issue, D coordinator and sweep), Weighing 1 to 5, Concessions, Recommended answer, Conditions under which my answer would change.",
+        "verdict": "MET"
+      }
+    },
+    {
+      "id": "CLR-4",
+      "pass_1": {
+        "id": "CLR-4",
+        "claim": "Acronyms and domain terms defined on first use is met in variant-2-sonnet-analyzer",
+        "evidence": "Header: 'Terms used below, defined once' (result record, coordinator, worker, pre-plan refusal, usable report directory). Later terms are glossed where they appear: 'The sweep (the read-only report the coordinator runs, WORKER-CONTRACT.md:373)', 'the implement: mapping (UI-07, source.md:45-62)'.",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "CLR-4",
+        "claim": "Acronyms and domain terms defined on first use is not met in variant-2-sonnet-analyzer",
+        "evidence": "The steelman (line 33) uses the shorthand 'plan Task 3, plan line 73' and line 29 uses 'source.md:45-62' and 'UI-07' before the paper defines them; the definition comes afterwards on line 37 ('Plan abbreviation used below: plan means ...'). 'MF-1', 'WC-10' and 'UI-27' are used with no gloss (searched the header terms block and all sections).",
+        "verdict": "NOT MET"
+      }
+    }
+  ],
+  "variant-3-opus-qa": [
+    {
+      "id": "CLR-1",
+      "pass_1": {
+        "id": "CLR-1",
+        "claim": "Unambiguous language is met in variant-3-opus-qa",
+        "evidence": "Recommended answer items 1 to 4 are stated as fixed behaviour, for example 'its blocked_question is a fixed sentence and never invented from ledger data: it says the brief passed --force ... that the Command: line must drop --force, and it ends Next: fix with no ruling option'.",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "CLR-1",
+        "claim": "Unambiguous language is not met in variant-3-opus-qa",
+        "evidence": "Hedged verdicts appear in the Weighing and the Concessions: 'Cost and risk of a special case in the helper. Roughly even', 'C7. E3 may be the intended design', 'a price the owner may already accept', 'mostly placeholders'; the --force status is also left open in the fourth change condition ('map it to failed ... which I would accept as the better form').",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "RISK-2",
+      "pass_1": {
+        "id": "RISK-2",
+        "claim": "Provides a mitigation for each identified risk is not met in variant-3-opus-qa",
+        "evidence": "Two identified risks are left open in the recommended rule. E3 (a failed pre-plan record 'freezes the plan and needs the person') gets no fix: C7 says only 'E3 may be the intended design'. E5 (the containment check 'cannot run when the pre-plan record is written') is called 'a real gap' and no item of Recommended answer closes it. Searched Recommended answer items 1 to 4 and the five conditions.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "RISK-2",
+        "claim": "Provides a mitigation for each identified risk is met in variant-3-opus-qa",
+        "evidence": "E1 and E2 are answered by rule item 3 (fixed question, 'Next: fix with no ruling option'); E4 by item 2 ('the reference states that tasks_total: 0 with a pre-plan stop_code means no plan was read'); E5 and E6 by item 4 ('a refused argument line never writes a record outside a directory check-dir accepted'); E3 is accepted with a stated reason in C7 and a change condition for it.",
+        "verdict": "MET"
+      }
+    }
+  ],
+  "variant-4-sonnet-architect": [
+    {
+      "id": "CORR-3",
+      "pass_1": {
+        "id": "CORR-3",
+        "claim": "Terminology used consistently and accurately is not met in variant-4-sonnet-architect",
+        "evidence": "The same file is called by five names with no glossary: 'result file' (Position summary), 'record' ('a record about nothing'), 'the worker contract' (Steelman), 'the file' ('the only code reader of the file'), and 'contract' (E3, E4: 'No contract'). 'Silent' is redefined part way through Weighing 2 ('Silent in the liveness sense means no heartbeat and no worker_done').",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "CORR-3",
+        "claim": "Terminology used consistently and accurately is met in variant-4-sonnet-architect",
+        "evidence": "Line 33 defines the short names WC, ISSUE, PLAN and SKILL once and every later citation uses them in the same sense (for example 'WC:343', 'ISSUE:79', 'PLAN:73'); 'freeze' is defined in the summary ('the rule that stops all work on a plan after a bad outcome') and used the same way in E1, Concession 5 and the fallback.",
+        "verdict": "MET"
+      }
+    },
+    {
+      "id": "CORR-5",
+      "pass_1": {
+        "id": "CORR-5",
+        "claim": "Claims supported by evidence or rationale within the document is met in variant-4-sonnet-architect",
+        "evidence": "The central argument is supported by lines that re-read as accurate: WC:343 ('A plan is frozen when its latest implement contract is blocked, or failed with any STOP code other than E-RESUME-NEEDED'), WC:354, ISSUE:79, WC:337, WC:68, PLAN:73 for write-once, ISSUE:143 for the UI-29 signature. Unsupported points are labelled UNVERIFIED (E3, E5, Concession 7).",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "CORR-5",
+        "claim": "Claims supported by evidence or rationale within the document is not met in variant-4-sonnet-architect",
+        "evidence": "On re-reading the cited lines, two citations do not support the claims they are attached to: 'SKILL:35, 36, 39, 42' for 'Ledger? No' on E-NO-RULING (line 42 says 'Unchanged except existing blocked line'), and 'PLAN:73' for a tasks_total of 0 on a header-only ledger (the line speaks of tasks_complete). E3's central mis-call claim is flagged by the paper itself as 'UNVERIFIED'.",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "CLR-1",
+      "pass_1": {
+        "id": "CLR-1",
+        "claim": "Unambiguous language is met in variant-4-sonnet-architect",
+        "evidence": "Recommended answer states the rule as fixed behaviour: a pre-plan refusal 'is printed in chat and reported through worker_done --outcome failed with the STOP code in the first sentence. No return-contract.yaml is written.' The fallback is ranked plainly: 'Plain YES, with the freeze rule untouched, is the one option I advise against.'",
+        "verdict": "MET"
+      },
+      "pass_2": {
+        "id": "CLR-1",
+        "claim": "Unambiguous language is not met in variant-4-sonnet-architect",
+        "evidence": "The weighing verdicts are hedged: 'Weight: low to moderate for NO', 'Weight: moderate', 'my E1 argument largely disappears', 'The null values are mostly already legal', and the consistency verdict is left conditional: 'NO wins on semantic consistency, but only if the owner values that over the written rule'.",
+        "verdict": "NOT MET"
+      }
+    },
+    {
+      "id": "CLR-4",
+      "pass_1": {
+        "id": "CLR-4",
+        "claim": "Acronyms and domain terms defined on first use is not met in variant-4-sonnet-architect",
+        "evidence": "There is no terms section, and several codes are used with no definition anywhere: 'D2' (E1, Weighing 4), 'MF-1' and 'MF-4' (Steelman, E6, quoted text), 'S8 and S9' (Weighing 2), 'UI-07' and 'UI-29' (Steelman, E3). 'Ruling' is used in Position summary point 2 by implication ('blocked question') and defined only later in E2. Searched Position summary and the first paragraph of Evidence.",
+        "verdict": "NOT MET"
+      },
+      "pass_2": {
+        "id": "CLR-4",
+        "claim": "Acronyms and domain terms defined on first use is met in variant-4-sonnet-architect",
+        "evidence": "Summary line 7 explains the coordinator ('an automated Orca session that hands out work') and the result file; 'freeze' is explained in reason 1; line 33 defines WC, ISSUE, PLAN, SKILL; E2 defines a Ruling ('a person's accept-or-reject decision on a halted task'); Weighing 2 defines silent ('no heartbeat and no worker_done').",
+        "verdict": "MET"
+      }
+    }
+  ]
+}

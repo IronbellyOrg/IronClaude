@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/brainstorms/20261214-issue-733-decision4/merged-position.md"
+  convergence_score: 0.93          # 40 of 43 diff points agreed; strict reading over the 36 substantive points: 1.00
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/brainstorms/20261214-issue-733-decision4/adversarial"
+  status: "success"                # all five steps ran; final scoring validation exit 0; post-merge validation PASS
+  base_variant: "opus:qa"          # variant-3-opus-qa, combined score margin 6.56 points over the runner-up (no tiebreaker)
+  unresolved_conflicts: 3          # S-003, S-004, S-005: form of the papers only; no decision point is unresolved
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []       # no HIGH UNADDRESSED probe row (22 findings: 0 HIGH, 8 MEDIUM and 6 LOW unaddressed, 8 addressed)

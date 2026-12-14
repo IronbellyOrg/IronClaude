@@ -1,0 +1,2 @@
+89c7630f556151ca49d4a7edc27458e159aed79d
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:627 ac=scope n,n,n,n build_question drops only a Next: that starts its own line; an inline Next: inside a sentence stays in the text, so one blocked_question can carry two option lists (the test at tests/skills/test_implement_unattended_report.py:1248 pins one such case).

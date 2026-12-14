@@ -1,0 +1,159 @@
+merge_method: adversarial
+verdict: FAIL
+verdict_basis: "FAIL because four findings stand as Blocking (MF-1 to MF-4)."
+convergence_score: 0.909
+convergence_detail: "10 of 11 diff points agreed after the forced invariant-resolution round; S-001 (grade spread of the two cards, presentation only) stayed split and affects no finding. Threshold 0.80."
+base_variant: "variant-2-reviewer-2-card (reviewer 2, opus:qa)"
+judge_class: "sonnet (alias claude-gw-tier1b); debaters: haiku (reviewer 1 card advocate) and opus (reviewer 2 card advocate); invariant-probe fault-finder: opus; merge executor: the merge-executor agent"
+calibration_weights: {reviewer_1: 0.78, reviewer_2: 0.85}
+source_cards:
+  - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml"
+  - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml"
+merged_findings_file: ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/adversarial/merged-findings.md"
+return_contract: ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/adversarial/adversarial/return-contract.yaml"
+counts: {blocking: 4, medium: 4, note: 3}
+findings:
+  - id: MF-1
+    grade: Blocking
+    claim: "Task 3 write requires --plan and --tasks-total and hashes the plan bytes, but Task 7 requires one write call for every pre-run refusal (E-NO-SOURCE, E-SOURCE-MISSING, parse refusals) where no readable plan exists, so the writer cannot report those refusals."
+    consequence: "Blocking (Missing). Correcting it changes required behaviour (UI-06, UI-07): write must take no plan and no task count for refusals before source resolution (plan_sha256 null, plan_path null which departs from UI-07 and must be shown to the owner, tasks_total 0), the intake order must let a parse refusal with a readable --report-dir run check-dir and write (a missing or duplicate --report-dir stays chat-only), and Task 4 needs a no-source fixture and a missing-path fixture that each produce a failed contract without a substitute source file."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:72"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:138"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:41"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:49"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:50"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:52"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:77"
+      - "src/superclaude/skills/sc-implement-protocol/SKILL.md:61"
+    tag: grounded
+    source_ids: [R1-1, INV-011]
+  - id: MF-2
+    grade: Blocking
+    claim: "UI-02's refusal on the attended path is wired into no protocol text: the exact refusal text lives only in the parse subcommand, which runs only from refs/unattended.md, loaded only when the invocation carries --unattended; the SKILL.md step 1 edit only says the flags are valid only with --unattended, so no protocol text the plan adds makes an attended run that carries one of the flags stop with the required exact chat text (a directory value after --report-dir may still stop it by accident as E-SOURCE-MISSING, and --plan-review or --plan-only alone get no refusal). [Narrowed after the evidence validator: the claim 'never refuses' and its SKILL.md:61 citation were dropped.]"
+    consequence: "Blocking (Decision). Correcting it changes a required behaviour and the Task 8 and Task 11 acceptance checks: either the load line or the parse call must fire when any of the four flags appears, or Wave 0 step 1 must state the refusal with its exact text (this fits inside the planned in-place edit, so the Task 8 'exactly these changes' check is no obstacle); add a Task 11 pin comparing the two copies of the text; qualify the plan:15 goal that attended runs behave exactly as before."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:31"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:15"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:37"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:122"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:138"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:149"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:154"
+      - "src/superclaude/skills/sc-implement-protocol/SKILL.md:60"
+    tag: grounded
+    source_ids: [R2-F1, INV-004]
+  - id: MF-3
+    grade: Blocking
+    claim: "Task 5 preflight over-reports in two places: (i) plan line 106 treats any first unfinished task ending in a halt or blocked line with no eligible Ruling as operator-review-not-run, but a blocked line after a retry record is resume row B, which runs the retry ladder; only rows P and H are operator reviews; (ii) plan line 110 returns E-PLAN-CHANGED whenever the pinned hash differs, but a differing hash before the first start line is re-pinned, and the pin covers both the plan and source_sha256."
+    consequence: "Blocking (Decision). Correcting it changes required behaviour (UI-37: the preflight returns what a real run would give; M-12 names only rows P and H): state rows P and H and the PLAN pin rule exactly as refs/ledger.md and refs/managed-workspace.md:44 give them and add fixtures for a blocked line after a retry record (retry 3 or 4, no halt) and a header-only ledger with a differing pinned hash, neither of which may return blocked or E-PLAN-CHANGED; keep the eligible-Ruling case. Harm is limited by the freeze rule at WORKER-CONTRACT.md:343, which does not change the required behaviour. Merged from R1-2 (Blocking) and R2-F5 (Medium) at the higher justified grade (the pre-start boundary was agreed Blocking by both advocates, and one grading standard was applied after invariant INV-006)."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:106"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:110"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:91"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:166"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:341"
+      - "src/superclaude/skills/sc-implement-protocol/refs/ledger.md:153"
+      - "src/superclaude/skills/sc-implement-protocol/refs/ledger.md:159"
+      - "src/superclaude/skills/sc-implement-protocol/refs/ledger.md:160"
+      - "src/superclaude/skills/sc-implement-protocol/refs/ledger.md:164"
+      - "src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md:44"
+      - "src/superclaude/skills/sc-implement-protocol/SKILL.md:48"
+      - "src/superclaude/core/WORKER-CONTRACT.md:343"
+    tag: grounded
+    source_ids: [R1-2, R2-F5, INV-006, INV-012]
+  - id: MF-4
+    grade: Blocking
+    claim: "check-dir (Task 1) refuses a directory only when it is the parent of, or equal to, the ledger directory, package or source; UI-03 says the directory contains neither the source nor the ledger at any depth, so a deeper ancestor such as .dev/stories/ for a source at .dev/stories/1/plan.md passes."
+    consequence: "Blocking (Decision), the weakest of the four: correcting it rewrites a stated refusal rule (plan:39) and its per-refusal test table (plan:43), so it changes a required behaviour; no safety harm was found (revert and archive do not touch ancestors), so the grade rests on the stated requirement. Say 'an ancestor of, or equal to' and add one nested-containment refusal case."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:33"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:174"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:39"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:43"
+    tag: grounded
+    source_ids: [R2-F3, INV-005]
+  - id: MF-5
+    grade: Medium
+    claim: "The plan never says how check-dir (and write, which must drop paths outside the checkout from artifacts) finds the checkout root while no git command is allowed; archive_workspace.py takes --root and requires .git."
+    consequence: "Medium: name the root source for both subcommands (for example a --root flag defaulting to the working directory) and test it from a linked-worktree layout; otherwise results depend on the working directory. No named check changes."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:39"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:44"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:72"
+      - "src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py:128"
+    tag: "grounded (check-dir part); INFERRED (write part)"
+    source_ids: [R2-F4, INV-014]
+  - id: MF-6
+    grade: Medium
+    claim: "refs/unattended.md is to replace the three existing staging sentences (SKILL.md Q2 paragraph, refs/ledger.md intro, refs/managed-workspace.md bullet), but Task 7 names only a generic staging ban and Task 11 pins no such phrase."
+    consequence: "Medium: Task 7 should name the three sentences as replaced and Task 11 should pin that phrase; otherwise the replacement depends on how a model weighs the Q2 'always staged' line against a generic ban."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:109"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:340"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:138"
+      - "src/superclaude/skills/sc-implement-protocol/SKILL.md:144"
+    tag: grounded
+    source_ids: [R2-F6]
+  - id: MF-7
+    grade: Medium
+    claim: "The plan bans only the SKILL.md:NN pointer form, while the existing test bans SKILL, qa, ledger, retry and managed-workspace .md:NN pointers; Task 7's test run does not select that test file, so a ledger.md:NN pointer passes Task 7 and fails only at Task 12."
+    consequence: "Medium: widen the Constraints and the Task 7 acceptance regex to all five file names, or add test_task_workspace_lifecycle.py to Task 7's run. Fixable at Task 12, so not Blocking."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:23"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:141"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:143"
+      - "tests/skills/test_task_workspace_lifecycle.py:261"
+      - "tests/skills/test_task_workspace_lifecycle.py:267"
+    tag: grounded
+    source_ids: [R2-F7]
+  - id: MF-8
+    grade: Medium
+    claim: "Contract key rules disagree across Tasks 3, 4 and 5: Tasks 3 and 4 require the exact UI-07 implement keys, while Task 5 adds implement.plan_only, implement.preflight and an unnamed note for ready-gate-not-checked."
+    consequence: "Medium (raised from Note by the invariant probe because the Task 12 full run exercises both rules): name the extra preflight keys in Task 5 and scope the exact-key tests of Tasks 3 and 4 to non-preflight contracts. No task is made unable to pass its own check, so not Blocking."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:77"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:96"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:106"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:111"
+    tag: grounded
+    source_ids: [R2-F8, INV-013]
+  - id: MF-9
+    grade: Note
+    claim: "Task 7 does not say what to do when parse returns unattended: false (for example a quoted --unattended in an inline prompt)."
+    consequence: "Note (lowered from Medium; conceded by its own advocate): plan:37 already says nothing else changes when unattended is false; add one clause to the Task 7 intake and pin it in Task 11 for clarity."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:29"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:37"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:138"
+    tag: INFERRED
+    source_ids: [R2-F2]
+  - id: MF-10
+    grade: Note
+    claim: "Task 2's criterion that a re-run gives the same gate result after a cited file is edited cannot fail with the stub verifier the same task prescribes; the recorded argument list without --spec carries the real requirement."
+    consequence: "None required; a real stoprule report fixture would make the re-run check meaningful."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:59"
+      - "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:1644"
+      - "src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py:2010"
+    tag: grounded
+    source_ids: [R2-F9]
+  - id: MF-11
+    grade: Note
+    claim: "Three small spec spans are thin: the safety-scan follow-up values, the M-2 hash-reporting statement carried only by key names, and the implement.md Boundaries line that Task 6's region-limited diff forbids touching."
+    consequence: "Wording additions only; no task acceptance check or decision changes."
+    citations:
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:99"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:202"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md:328"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:72"
+      - ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md:130"
+    tag: grounded
+    source_ids: [R2-F10]
+probe_observations:
+  note: "Raised by the independent fault-finder, not by either card, not debated and not graded as findings; the lead may want a reader to check them. Details in adversarial/invariant-probe.md."
+  items:
+    - {id: INV-002, severity: MEDIUM, summary: "A failed or blocked preflight contract falls under the freeze rule (WORKER-CONTRACT.md:343) although a preflight binds nothing (source.md:166), and a successful preflight has no ledger for the coordinator's 'ledger is proof' check (plan:165, source.md:154); origin is the spec"}
+    - {id: INV-003, severity: MEDIUM, summary: "Tasks 4 and 5 need an eligible-versus-ineligible Ruling test but the plan never points to the eligibility rule (refs/retry.md:504) and no fixture has an ineligible Ruling"}
+    - {id: INV-009, severity: MEDIUM, summary: "--stop none has no status for a header-only ledger with tasks left, a start-only ledger, or an eligible Ruling with no post-ruling complete (row R); plan:97 'blocked with an eligible Ruling' conflicts with plan:89 and source.md:177 ('partial')"}
+    # INV-008 and INV-010 were dropped after the evidence validator: plan:149 is prose, so five cells is not established; ledger.md:127 covers any last line that fails the grammar, so INV-010 is false as written.
