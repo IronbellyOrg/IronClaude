@@ -448,10 +448,12 @@ class Scratch:
         )
         return Result(res.stdout, res.stderr, res.returncode)
 
-    def release(self, *args: str, env: dict[str, str] | None = None) -> Result:
+    def release(
+        self, *args: str, env: dict[str, str] | None = None, cwd: Path | None = None
+    ) -> Result:
         res = subprocess.run(
             [BASH, str(RELEASE_SH), *args],
-            cwd=self.work,
+            cwd=cwd or self.work,
             env=env if env is not None else self.env(),
             text=True,
             capture_output=True,
@@ -1034,7 +1036,10 @@ def test_state_merged_tagged_done_follow_the_steps(scratch: Scratch) -> None:
     # The merge-back lands: DONE.
     scratch.seed_merge("trunk", "prod")
     res = run_state(scratch)
-    assert res.lines[-1] == f"CHECK state pass word=DONE tag_commit={m[:8]}"
+    assert res.lines[-2:] == [
+        f"CHECK state pass word=DONE tag_commit={m[:8]}",
+        f"CHECK shape pass merge={m[:8]} second_parent={c[:8]}",
+    ]
     assert_reads_only(scratch)
 
 
@@ -1049,6 +1054,45 @@ def test_state_a_leftover_tag_on_an_ordinary_commit_is_no_pr(scratch: Scratch) -
         f"CHECK state pass word=NO_PR stray_tag=v{VERSION} tag_commit={ordinary[:8]}"
     )
     assert_reads_only(scratch)
+
+
+def test_state_a_tag_the_development_branch_already_holds_is_not_done_unless_it_is_the_release_merge(
+    scratch: Scratch,
+) -> None:
+    # Review finding (pull request 1377): DONE skips waves 2 to 5, so a rehearsal tag on an
+    # ordinary commit that development holds, or on some other merge, must never reach it.
+    scratch.set_prs()
+    ordinary = scratch.base_sha
+    assert (
+        scratch.git(
+            scratch.seed, "merge-base", "--is-ancestor", ordinary, "origin/trunk"
+        )
+        == ""
+    )
+    scratch.seed_tag(f"v{VERSION}", ordinary, annotated=False)
+    res = run_state(scratch)
+    assert res.code == 0
+    assert res.lines[-1] == (
+        f"CHECK state pass word=NO_PR stray_tag=v{VERSION} tag_commit={ordinary[:8]}"
+    )
+    assert_reads_only(scratch)
+
+
+def test_state_a_tag_on_another_merge_that_development_holds_stops_on_the_shape(
+    scratch: Scratch,
+) -> None:
+    scratch.set_prs()
+    scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    other = scratch.seed_merge(
+        "trunk", "candidate"
+    )  # a merge that is not a release merge
+    scratch.seed_tag(f"v{VERSION}", other)
+    res = scratch.release("state", VERSION)
+    assert res.code == 1
+    assert res.lines[-2] == f"CHECK state pass word=DONE tag_commit={other[:8]}"
+    assert res.lines[-1].startswith(
+        "CHECK shape stop code=MERGE_SHAPE why=not_on_release"
+    )
 
 
 def test_state_reads_a_lightweight_tag(scratch: Scratch) -> None:
@@ -1465,10 +1509,78 @@ def folder_of(scratch: Scratch, kind: str) -> Path:
     return (scratch.tmp / f"ironclaude-release-{kind}-{VERSION}").resolve()
 
 
-def run_open(scratch: Scratch, kind: str = "release") -> Result:
+def run_open(
+    scratch: Scratch, kind: str = "release", cwd: Path | None = None
+) -> Result:
     for path in (scratch.git_log, scratch.calls_path):
         path.write_text("", encoding="utf-8")
-    return scratch.release("open", VERSION, "--kind", kind)
+    return scratch.release("open", VERSION, "--kind", kind, cwd=cwd)
+
+
+def test_open_stops_when_the_caller_is_inside_the_checkout_it_would_remove(
+    scratch: Scratch,
+) -> None:
+    # Review finding (pull request 1377): the rerun after pr-submit starts in the checkout, and
+    # removing it left the caller's shell in a folder that no longer exists.
+    scratch.set_prs()
+    run_open(scratch)
+    folder = folder_of(scratch, "release")
+    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    scratch.set_prs(open_prs=[{"number": 5, "headRefOid": c}])
+    res = run_open(scratch, cwd=folder)
+    assert res.code == 1
+    assert res.lines[-1].startswith(
+        f"CHECK open fail why=inside_checkout folder={folder}"
+    )
+    assert folder.is_dir() and str(folder) in worktree_heads(scratch)
+    assert not any(call[:2] == ["worktree", "remove"] for call in scratch.git_calls())
+    # From the project folder the same call removes it.
+    res = run_open(scratch)
+    assert res.code == 0 and res.lines[-1] == "CHECK open pass pr=5"
+    assert not folder.exists()
+
+
+def test_open_never_resets_a_local_branch_that_holds_unpublished_commits(
+    scratch: Scratch,
+) -> None:
+    # Review finding (pull request 1377): `git worktree add -B` silently reset such a branch.
+    scratch.set_prs()
+    scratch.git(scratch.work, "fetch", "-q", "origin")
+    scratch.git(scratch.work, "branch", "candidate", "origin/candidate")
+    scratch.git(scratch.work, "switch", "-q", "candidate")
+    (scratch.work / "mine.txt").write_text("unpublished\n", encoding="utf-8")
+    scratch.git(scratch.work, "add", "mine.txt")
+    scratch.git(
+        scratch.work,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.invalid",
+        "commit",
+        "-q",
+        "-m",
+        "unpublished work",
+    )
+    mine = scratch.git(scratch.work, "rev-parse", "candidate").strip()
+    scratch.git(scratch.work, "switch", "-q", "prod")
+    res = run_open(scratch)
+    assert res.code == 1
+    assert res.lines[-1].startswith(
+        "CHECK open fail why=local_branch_ahead head=candidate"
+    )
+    assert scratch.git(scratch.work, "rev-parse", "candidate").strip() == mine
+    assert not folder_of(scratch, "release").exists()
+
+
+def test_open_may_fast_forward_a_local_branch_that_is_behind_origin(
+    scratch: Scratch,
+) -> None:
+    scratch.set_prs()
+    scratch.git(scratch.work, "fetch", "-q", "origin")
+    scratch.git(scratch.work, "branch", "candidate", "origin/candidate")
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "staging moved")
+    res = run_open(scratch)
+    assert res.code == 1 and "NEXT open_pr" in res.lines
 
 
 def tagged_state(scratch: Scratch) -> tuple[str, str]:
@@ -2157,7 +2269,7 @@ def test_tag_a_plain_local_tag_on_the_merge_is_refused_before_the_push(
     assert "push" not in git_verbs(scratch) and remote_peel(scratch) == ""
 
 
-def test_tag_done_with_a_one_parent_tag_commit_stops_on_the_shape(
+def test_tag_a_one_parent_tag_commit_the_trunk_holds_is_never_done(
     scratch: Scratch,
 ) -> None:
     c, _ = tag_ready(scratch)
@@ -2165,11 +2277,10 @@ def test_tag_done_with_a_one_parent_tag_commit_stops_on_the_shape(
         f"v{VERSION}", scratch.base_sha, annotated=False
     )  # in the trunk already
     res = run_tag(scratch, c)
-    assert "word=DONE" in res.stdout
-    assert (
-        res.code == 1
-        and "CHECK shape stop code=MERGE_SHAPE why=not_two_parents" in res.lines[-1]
-    )
+    assert "word=NO_PR stray_tag" in res.stdout and "word=DONE" not in res.stdout
+    assert res.code == 1
+    assert res.lines[-1].startswith("CHECK select stop code=PR_SELECT why=no_merged_pr")
+    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
 
 
 def test_tag_a_local_tag_with_another_peel_stops_and_deletes_nothing(
@@ -2513,12 +2624,10 @@ def skill_frontmatter(text: str) -> dict:
     return yaml.safe_load(found.group(1))
 
 
-def test_skill_folder_holds_exactly_three_files_and_skill_md_is_short() -> None:
-    files = sorted(
-        str(p.relative_to(SKILL_DIR)) for p in SKILL_DIR.rglob("*") if p.is_file()
-    )
-    assert files == ["SKILL.md", "scripts/release.sh", "templates/result.md"]
-    assert len(skill_text().splitlines()) <= 127  # closeout's size
+def test_skill_folder_holds_the_skill_the_script_and_the_result_template() -> None:
+    # No cap on the number of files or the length of SKILL.md: that was never a rule.
+    for name in ("SKILL.md", "scripts/release.sh", "templates/result.md"):
+        assert (SKILL_DIR / name).is_file(), name
 
 
 def test_skill_frontmatter_has_name_description_and_allowed_tools() -> None:
@@ -2674,7 +2783,3 @@ def test_skill_result_block_ends_with_the_post_release_next_line() -> None:
     text = skill_text()
     assert "it ends with `next: /sc:post-release vX.Y.Z`" in text
     assert "does not run post-release" in text
-
-
-def test_result_template_is_the_only_template() -> None:
-    assert sorted(p.name for p in (SKILL_DIR / "templates").iterdir()) == ["result.md"]

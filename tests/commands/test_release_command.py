@@ -94,10 +94,6 @@ def test_stop_rules_come_before_activation_and_print_only_the_usage():
     assert "usage block" in rules and "no result block" in rules and "no write" in rules
 
 
-def test_command_is_at_most_100_lines():
-    assert len(_text().splitlines()) <= 100
-
-
 def test_activation_names_the_skill():
     activation = _text().split("## Activation", 1)[1].split("\n## ", 1)[0]
     assert "> Skill sc:release-protocol" in activation

@@ -235,13 +235,19 @@ cmd_state() {
     if [ -n "$tag_commit" ]; then
         git cat-file -e "$tag_commit^{commit}" 2>/dev/null || fail state why=tag_commit_unreadable "tag=v$VERSION"
         ST_MERGE=$tag_commit
-        if git merge-base --is-ancestor "$tag_commit" "origin/$DEV" 2>/dev/null; then
-            state_pass DONE "tag_commit=${tag_commit:0:8}"
-        elif [ "$(git rev-list --parents -n 1 "$tag_commit" | wc -w)" -eq 3 ]; then
-            state_pass TAGGED "tag_commit=${tag_commit:0:8}"
+        if [ "$(git rev-list --parents -n 1 "$tag_commit" | wc -w)" -eq 3 ]; then
+            if git merge-base --is-ancestor "$tag_commit" "origin/$DEV" 2>/dev/null; then
+                # DONE sends the skill straight to the issue closeout, so the tagged commit must be
+                # the tested release merge: shape stops here when it is some other merge commit.
+                state_pass DONE "tag_commit=${tag_commit:0:8}"
+                shape "$tag_commit" "$(git rev-parse "$tag_commit^2")"
+            else
+                state_pass TAGGED "tag_commit=${tag_commit:0:8}"
+            fi
         else
-            # A leftover tag on an ordinary commit (a rehearsal) fits no word: the PREP tag
-            # leg of `before` must see it, so the word is NO_PR.
+            # A leftover tag on an ordinary commit (a rehearsal), also one the development branch
+            # already holds, fits no word: the PREP tag leg of `before` must see it, so the word is
+            # NO_PR, and a release that is not a two-parent merge is never DONE.
             state_pass NO_PR "stray_tag=v$VERSION" "tag_commit=${tag_commit:0:8}"
         fi
         return 0
@@ -442,7 +448,12 @@ real_path() {
 }
 
 # worktree_remove <folder>: removes the script's own temporary checkout, and never forced: a dirty one stays.
+# A caller whose current folder is inside it would be left in a folder that no longer exists, so
+# that case stops first.
 worktree_remove() {
+    case "$(pwd -P)/" in
+        "$1"/*) fail open why=inside_checkout "folder=$1" "msg=change to your project folder, then run this command again; it removes this checkout" ;;
+    esac
     git worktree remove "$1" >/dev/null 2>&1 || fail open why=checkout_failed "folder=$1"
 }
 
@@ -503,6 +514,11 @@ cmd_open() {
     if [ ! -e "$folder" ]; then
         other=$(git worktree list --porcelain 2>/dev/null | awk -v b="refs/heads/$head" '$1 == "branch" && $2 == b {found = 1} END {print found + 0}')
         [ "$other" = 0 ] || fail open why=branch_checked_out_elsewhere "head=$head"
+        # -B resets an existing local branch to origin/<head>: that loses nothing only when the local
+        # branch is already contained in it, so a local branch with unpublished commits stops here.
+        if git show-ref -q --verify "refs/heads/$head" && ! git merge-base --is-ancestor "refs/heads/$head" "$tip"; then
+            fail open why=local_branch_ahead "head=$head" "msg=the local branch $head holds commits that origin/$head lacks; push or move them by hand, this script never resets it"
+        fi
         git worktree add -B "$head" "$folder" "origin/$head" >/dev/null 2>&1 || fail open why=checkout_failed step=add
     fi
     printf 'NEXT open_pr\n'
