@@ -239,22 +239,19 @@ def _combined_snapshot(
     The detector compares with the undelivered baseline, so ``new`` still holds the old fields of
     every row whose change is only kept from the old event, and it still holds a row whose removal
     is kept. Start from ``new`` (keeping the rows only ``old`` holds), apply the fields of each kept
-    ``result_changed`` (the changed fields are in its ``to``; a field that a fresh change of the same
-    row sets is newer and is not overwritten), and only then drop the row of every
+    ``result_changed`` (the changed fields are in its ``to``), and only then drop the row of every
     ``row_gone`` the event carries, so a removal is never undone by a field update. Without this,
     accepting the event would announce a change and leave the old state in the baseline, and the same
     change would be announced again after the next confirmation. A row that comes back later is
     announced as a new row.
+
+    One rule covers every kind: a row with a fresh change (new_row, new_decision, result_changed or
+    class_changed) was folded by the detector in this very scan, so its record in ``new`` holds the
+    current fields and nothing older from a kept change may overwrite them; only the announcement
+    bookkeeping of a kept new_row or new_decision is carried over.
     """
     snapshot = {**{k: v for k, v in old.items() if k not in new}, **new}
     fresh_keys = {(c["kind"], c["row_id"]) for c in fresh}
-    # The fields a fresh change of a row sets (its ``to``): they are newer than any kept change.
-    fresh_fields: dict[str, set[str]] = {}
-    for c in fresh:
-        if c["kind"] in ("result_changed", "class_changed") and isinstance(
-            c.get("to"), dict
-        ):
-            fresh_fields.setdefault(c["row_id"], set()).update(c["to"])
     # A row with any fresh change of these kinds was folded by the detector in this very scan, so its
     # record in ``new`` holds the current fields of the row.
     fresh_rows = {
@@ -283,15 +280,12 @@ def _combined_snapshot(
         kind, row_id, to = change["kind"], change["row_id"], change.get("to")
         if (
             kind == "result_changed"
-            and (kind, row_id) not in fresh_keys
+            and row_id
+            not in fresh_rows  # a fresh change of any kind holds the current fields
             and row_id in snapshot
             and isinstance(to, dict)
         ):
-            newer = fresh_fields.get(row_id, set())
-            snapshot[row_id] = {
-                **snapshot[row_id],
-                **{k: v for k, v in to.items() if k not in newer},
-            }
+            snapshot[row_id] = {**snapshot[row_id], **to}
     for change in merged:
         if change["kind"] == "row_gone":
             snapshot.pop(change["row_id"], None)
