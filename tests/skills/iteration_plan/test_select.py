@@ -260,6 +260,68 @@ def test_pull_authors_come_from_the_current_snapshot(box, monkeypatch):
     assert selection.pull_authors(box, ongoing) == {}
 
 
+def _fact(key, **kw):
+    from lib import live
+
+    row = {c: "" for c in live.FACT_COLUMNS}
+    row.update(
+        key=key,
+        state="open",
+        board_value=live.NO_ITERATION,
+        blocker_read="ok",
+        carry="no",
+        picked_up="no",
+    )
+    return {**row, **kw}
+
+
+def test_a_rebuild_reads_the_live_projection_over_the_snapshot(box):
+    from lib import live
+
+    box.p("live").mkdir(exist_ok=True)
+    tables.write(
+        box.p("live", "plan-facts.tsv"),
+        [
+            _fact("WEB-1", board_value="Iteration 99"),
+            _fact("WEB-2", state="closed", board_value="Iteration 4"),
+            _fact("WEB-3", board_value=live.NOT_ON_BOARD, milestone="v2"),
+            _fact("WEB-4", board_value=live.NO_ITERATION),
+        ],
+        "plan-facts.tsv",
+    )
+    board = {k: "Iteration 4" for k in ("WEB-1", "WEB-2", "WEB-3", "WEB-4", "WEB-5")}
+    state_of = {k: "open" for k in board}
+    issues = {"WEB-3": {"key": "WEB-3", "milestone": ""}}
+    rows = [{"key": k, "title": "t", "state": "open"} for k in board]
+    out = selection._overlay_live(box, rows, board, state_of, issues)
+    # moved to another iteration, closed, taken off the board, no iteration left: each as GitHub says now
+    assert board == {
+        "WEB-1": "Iteration 99",
+        "WEB-2": "Iteration 4",
+        "WEB-5": "Iteration 4",
+    }
+    assert state_of["WEB-2"] == "closed" and state_of["WEB-1"] == "open"
+    assert [r["state"] for r in out] == ["open", "closed", "open", "open", "open"]
+    assert issues["WEB-3"]["milestone"] == "v2"
+    # the rules then select on the live values: rule 4 and rule 1
+    inp = build(
+        {"WEB-1": {}, "WEB-2": {}},
+        board=board,
+        ending="Iteration 3",
+        target="Iteration 4",
+    )
+    inp.rows = [r for r in out if r["key"] in ("WEB-1", "WEB-2")]
+    assert verdict(inp, "WEB-1")[:2] == ("out", "other-iteration")
+    assert verdict(inp, "WEB-2")[:2] == ("out", "closed")
+
+
+def test_a_rebuild_without_a_live_projection_changes_nothing(box):
+    board, state_of = {"WEB-1": "Iteration 4"}, {"WEB-1": "open"}
+    rows = [{"key": "WEB-1", "title": "t", "state": "open"}]
+    assert selection._overlay_live(box, rows, board, state_of, {}) is rows
+    assert board == {"WEB-1": "Iteration 4"} and state_of == {"WEB-1": "open"}
+
+
 def test_rule_8_umbrella_unless_ruled_real_work():
     assert verdict(build({"WEB-1": {}}, children={"WEB-1": ["WEB-2"]})) == (
         "out",

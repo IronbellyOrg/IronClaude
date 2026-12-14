@@ -96,6 +96,9 @@ def test_nothing_that_writes_is_accepted(team_config, fake_gh):
     g = make(team_config, fake_gh)
     for args in (
         ["api", "-X", "PATCH", "repos/sample-org/web/issues/1"],
+        ["api", "-XDELETE", "repos/sample-org/web/issues/1"],
+        ["api", "repos/sample-org/web/issues/1", "-XPATCH"],
+        ["api", "-iXPOST", "repos/sample-org/web/issues/1/labels"],
         ["api", "--method", "x", "repos/sample-org/web/issues/1"],
         ["api", "repos/sample-org/web/issues/1/labels", "-f", "labels[]=x"],
         ["api", "repos/sample-org/web/issues", "--input", "body.json"],

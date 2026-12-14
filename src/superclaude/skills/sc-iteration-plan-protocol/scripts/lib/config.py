@@ -241,7 +241,7 @@ def validate(raw: dict) -> dict:
 
     # repositories
     repos = _list(c["repositories"], "repositories", 1)
-    keys, handoff_homes = set(), 0
+    keys, seen_repos, handoff_homes = set(), set(), 0
     out_repos = []
     for i, r in enumerate(repos):
         p = f"repositories[{i}]"
@@ -263,6 +263,10 @@ def validate(raw: dict) -> dict:
         repo = _pat(r["repo"], f"{p}.repo", RE_REPO, "owner/name")
         if repo.split("/")[0].lower() != org.lower():
             _bad(f"{p}.repo", "the owner must equal organization")
+        # GitHub names are case-insensitive, and the snapshot refuses two keys on one repository node
+        if repo.lower() in seen_repos:
+            _bad(f"{p}.repo", "is not unique")
+        seen_repos.add(repo.lower())
         _bool(r["in_scope"], f"{p}.in_scope")
         _bool(r["handoff_home"], f"{p}.handoff_home")
         if r["handoff_home"]:

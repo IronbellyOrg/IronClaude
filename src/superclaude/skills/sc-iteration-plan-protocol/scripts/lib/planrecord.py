@@ -427,7 +427,10 @@ def sections(inp: Inputs, data: dict) -> dict:
 def plan_text(inp: Inputs, data: dict, template: str, run_id: str) -> str:
     values = sections(inp, data)
     values.update(
-        {"ITERATION": render.untrusted_title(data["iteration"]), "RUN_ID": run_id}
+        {
+            "ITERATION": render.fenced(data["iteration"], render.TITLE_CAP),
+            "RUN_ID": run_id,
+        }
     )
     return finish(inp, fill(template, values))
 
@@ -468,7 +471,7 @@ def overview_text(
         template,
         {
             "PERSON": name_of(inp, person),
-            "ITERATION": render.untrusted_title(data["iteration"]),
+            "ITERATION": render.fenced(data["iteration"], render.TITLE_CAP),
             "RUN_ID": run_id,
             "TABLE": table(
                 ["Feature", "Theme", "Issue", "What", "Size", "Starts"], rows

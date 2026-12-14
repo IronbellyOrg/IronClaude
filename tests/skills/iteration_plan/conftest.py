@@ -6,6 +6,7 @@ for every test, so a test that forgets to pass a transport still never reaches G
 
 import copy
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -21,6 +22,13 @@ SKILL = (
 FIXTURES = Path(__file__).parent / "fixtures"
 sys.path.insert(0, str(SKILL / "scripts"))
 from lib import config, gh  # noqa: E402
+
+
+def names_method(args) -> bool:
+    """True when a `gh` call names an HTTP method or a body file: `-X`, the attached forms (`-XDELETE`, `-iXPOST`), `--method`, `--input`."""
+    return any(
+        a in ("--method", "--input") or re.match(r"^-[A-Za-z]*X", a) for a in args
+    )
 
 
 class FakeGh:
@@ -54,10 +62,7 @@ class FakeGh:
         out = []
         for c in self.calls:
             text = " ".join(c)
-            if (
-                any(f in c for f in ("-X", "--method", "--input"))
-                or "mutation" in text.lower()
-            ):
+            if names_method(c) or "mutation" in text.lower():
                 out.append(c)
             elif (
                 c[:1] == ["api"]

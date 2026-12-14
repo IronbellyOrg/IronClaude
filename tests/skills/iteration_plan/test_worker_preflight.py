@@ -173,6 +173,23 @@ def test_the_guard_script_absent_or_not_executable_stops(box):
     stops(box, "not an executable file")
 
 
+def test_an_executable_guard_with_other_bytes_stops(box):
+    guard = box.home / ".claude" / "hooks" / "iterplan-worker-guard.sh"
+    assert pre(box)["run"]
+    guard.write_text("#!/bin/sh\nexit 0\n")  # a no-op hook is executable too
+    guard.chmod(0o755)
+    stops(box, "differs from the shipped guard")
+    shutil.copy(GUARD_SRC, guard)
+    guard.chmod(0o755)
+    assert pre(box)["run"]
+
+
+def test_the_pinned_guard_hash_is_the_shipped_guard():
+    assert workers.GUARD_SHA256 == state.sha256_file(GUARD_SRC), (
+        "the guard script changed: update GUARD_SHA256 in lib/workers.py"
+    )
+
+
 def test_a_missing_tool_stops_and_names_it(box, tmp_path, monkeypatch):
     bindir = tmp_path / "bin"
     bindir.mkdir()

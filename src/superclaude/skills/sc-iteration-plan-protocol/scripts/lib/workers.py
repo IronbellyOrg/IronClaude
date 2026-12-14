@@ -36,6 +36,9 @@ GUARD_HOOKS_BLOCK = [
     "          command: ~/.claude/hooks/iterplan-worker-guard.sh",
     "          onFailure: block",
 ]
+# sha256 of the shipped guard script: an installed guard with any other bytes (a no-op hook, an older copy) is refused, because the
+# wave start would record it as the trusted baseline; a drift test compares it with the shipped file
+GUARD_SHA256 = "c0fc51ed4b96764a5ec961eee16a75eac60ae3b190bb5c846856b2f65a694778"
 NEEDED_TOOLS = ("jq", "realpath", "find", "timeout")
 FILL = re.compile(r"\{\{RF_PLACEHOLDER:[^{}]*\}\}|<!-- fill -->")
 # run-folder paths the driver or the guard writes during a wave: never counted as foreign
@@ -160,6 +163,14 @@ def preflight(
 
     if not _is_executable_file(guard):
         return skip(f"the guard script {guard} is not an executable file")
+    try:
+        guard_hash = state.sha256_file(guard)
+    except OSError as exc:
+        return skip(f"cannot read the guard script {guard}: {exc.strerror or exc}")
+    if guard_hash != GUARD_SHA256:
+        return skip(
+            f"the installed guard script {guard} differs from the shipped guard (run `superclaude install` to refresh it)"
+        )
     for tool in NEEDED_TOOLS:
         if shutil.which(tool, path=path) is None:
             return skip(

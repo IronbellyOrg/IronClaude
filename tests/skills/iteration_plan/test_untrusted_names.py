@@ -71,7 +71,9 @@ def test_the_approval_brief_heading_holds_a_neutral_iteration_name(monkeypatch):
     text = brief.build(r)
     clean(text, "brief heading")
     heading = next(ln for ln in text.splitlines() if ln.startswith("# Approval brief"))
-    assert len(heading) <= len("# Approval brief for ") + render.TITLE_CAP
+    # the name stands between the data signs, so the coordinator reads it as quoted data and not as an instruction
+    assert heading.startswith("# Approval brief for <<") and heading.endswith(">>")
+    assert len(heading) <= len("# Approval brief for ") + render.TITLE_CAP + 4
     r.data = {}
     clean(brief.build(r), "brief heading from the facts")  # no map yet: the facts name
 
@@ -81,9 +83,25 @@ def test_the_plan_record_and_every_overview_heading_hold_a_neutral_iteration_nam
     inp.facts["iteration"]["title"] = ADV
     data, plan, ov = regenerate(inp)
     clean(plan, "plan record")
-    assert plan.splitlines()[0].startswith("# Plan record: ")
+    assert plan.splitlines()[0].startswith("# Plan record: <<")
     for person, text in ov.items():
         clean(text, f"overview of {person}")
+        heading = text.splitlines()[0]
+        assert heading.startswith("# Overview for ") and heading.endswith(">>")
+
+
+def test_every_owner_facing_template_says_the_iteration_name_is_quoted_data():
+    from pathlib import Path
+
+    folder = (
+        Path(__file__).resolve().parents[3]
+        / "src/superclaude/skills/sc-iteration-plan-protocol/templates/build"
+    )
+    for name in ("approval-brief.md", "plan-record.md", "overview.md"):
+        text = (folder / name).read_text(encoding="utf-8")
+        assert (
+            "The iteration name in the heading" in text and "Project field" in text
+        ), name
 
 
 def test_the_left_out_detail_and_the_carry_over_notes_of_the_plan_record_are_neutral():

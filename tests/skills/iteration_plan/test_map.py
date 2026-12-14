@@ -1029,6 +1029,34 @@ def test_a_clean_map_passes_all_twenty_six_checks():
     assert mapcheck.check(inp, data, plan, ov) == []
 
 
+def test_map_2_lets_an_explicitly_included_story_stay_on_another_iteration():
+    inp, data, plan, ov = clean_map()
+    first = next(iter(data["stories"]))
+    inp.sel.board[first] = "Iteration 1"
+    assert mapcheck.map_2(inp, data, plan, ov, None)  # left alone, it still fails
+    row = next(r for r in inp.selection_rows if r["key"] == first)
+    row["reason"] = "owner-added"  # the approver's include ruling (selection rule 3)
+    assert mapcheck.map_2(inp, data, plan, ov, None) == []
+    other = next(k for k in data["stories"] if k != first)
+    inp.sel.board[other] = "Iteration 1"  # no include ruling for this one
+    assert len(mapcheck.map_2(inp, data, plan, ov, None)) == 1
+
+
+def test_map_22_matches_a_branch_name_as_a_whole_word():
+    inp, data, plan, ov = clean_map()
+    inp.facts["repositories"]["WEB"]["roles"] = {
+        "role": {"name": "main", "source": "c"}
+    }
+    # the carry-over table heading `Remaining` holds `main` as a part of a word: it does not name the branch
+    assert mapcheck.map_22(inp, data, plan + "\n| Remaining | 2 |", ov, None) == []
+    assert mapcheck.map_22(
+        inp, data, plan + "\nmerge it into main today", ov, None
+    ) == ["a branch name (main) in a story's text"]
+    assert mapcheck.map_22(inp, data, plan + "\nmain.", ov, None) != []
+    assert mapcheck.map_22(inp, data, plan, {"lou": "mainstream"}, None) == []
+    assert mapcheck.map_22(inp, data, plan, {"lou": "on main"}, None) != []
+
+
 def lane_of(data, key):
     return data["stories"][key]["lane"]
 

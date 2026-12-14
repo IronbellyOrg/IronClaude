@@ -890,6 +890,18 @@ def test_ruling_approve_needs_the_brief_that_was_built_for_this_plan(brief_box, 
     assert approve(brief_box, capsys, approval_line(brief_box))[0] == 0
 
 
+def test_ruling_approve_refuses_when_a_live_read_came_after_the_write_plan(
+    brief_box, capsys
+):  # noqa: F811
+    built(brief_box, capsys)
+    line = approval_line(brief_box)
+    # a later read changes nothing in the plan hash or the plan code, but the write plan was built from an older read
+    assert brief_box.drive(capsys, "live")[0] == 0
+    code, out, _ = approve(brief_box, capsys, line)
+    assert code == 4 and "E-ITER-LIVE-STALE" in out and "`plan-writes`" in out, out
+    assert approvals(brief_box) == []  # nothing was recorded
+
+
 def test_a_ruling_after_approval_changes_the_plan_hash_so_the_recorded_approval_no_longer_matches(
     brief_box, capsys
 ):  # noqa: F811

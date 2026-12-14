@@ -6,6 +6,7 @@ import iterplan  # noqa: E402
 import pytest
 from lib import live, snapshot, state, tables  # noqa: E402
 
+from .conftest import names_method  # noqa: E402
 from .snapworld import World, issue, item, make_run, pr  # noqa: E402
 from .test_select import card_text  # noqa: E402
 
@@ -445,7 +446,7 @@ def test_live_only_reads(world, live_box, capsys):
     assert world.calls
     for args in world.calls:
         text = " ".join(args)
-        assert not {"-X", "--method", "--input"} & set(args) and "mutation" not in text
+        assert not names_method(args) and "mutation" not in text
         if "graphql" not in args:
             assert not {"-f", "-F", "--field", "--raw-field"} & set(args)
 

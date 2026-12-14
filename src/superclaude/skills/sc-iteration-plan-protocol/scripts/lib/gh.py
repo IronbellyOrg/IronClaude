@@ -228,6 +228,19 @@ class Gh:
                     f"gh api {flag} is refused: this skill reads only",
                     4,
                 )
+        # the attached short forms (`-XDELETE`, and clusters such as `-iXPOST`) name the method too
+        skip = False
+        for flag in rest:
+            if skip:
+                skip = False
+            elif flag in takes_value:
+                skip = True
+            elif re.match(r"^-[A-Za-z]*X", flag):
+                raise GhError(
+                    "E-ITER-REPO-REFUSED",
+                    f"gh api {flag} is refused: this skill reads only",
+                    4,
+                )
         has_fields = any(
             a in ("-f", "-F", "--field", "--raw-field")
             or a.startswith(("-f", "-F", "--field=", "--raw-field="))

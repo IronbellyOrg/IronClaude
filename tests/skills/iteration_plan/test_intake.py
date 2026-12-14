@@ -21,7 +21,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import iterplan  # noqa: E402
 from lib import gh, state, tables  # noqa: E402
 
-from .conftest import fail  # noqa: E402
+from .conftest import fail, names_method  # noqa: E402
 
 SAMPLE = json.loads(
     (Path(__file__).parent / "fixtures" / "team-sample.json").read_text()
@@ -198,8 +198,7 @@ class World:
         return [
             c
             for c in self.calls
-            if any(f in c for f in ("-X", "--method", "--input"))
-            or "mutation" in " ".join(c).lower()
+            if names_method(c) or "mutation" in " ".join(c).lower()
         ]
 
 

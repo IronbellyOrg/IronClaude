@@ -307,6 +307,36 @@ def pull_authors(run: state.Run, ongoing: dict) -> dict:
     return out
 
 
+def _overlay_live(
+    run: state.Run, rows: list, board: dict, state_of: dict, issues: dict
+) -> list:
+    """Lay the live projection `live/plan-facts.tsv` over the snapshot values the rules read (the Iteration on the board, the
+    open or closed state and the release milestone of each planned key), so a rebuild after drift selects on what GitHub says now.
+    `board`, `state_of` and `issues` are changed in place; the rows are returned as copies. Ceiling: the projection is the newest
+    live read, so a rebuild between a fresh `pull` and the next `live` still sees the older read; that `live` then reports the
+    difference again."""
+    facts = {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
+    if not facts:
+        return rows
+    from . import (
+        live,
+    )  # here, not at the top: live imports workmap, and workmap imports this module
+
+    for k, f in facts.items():
+        if f["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
+            board.pop(k, None)
+        else:
+            board[k] = f["board_value"]
+        if k in state_of:
+            state_of[k] = f["state"]
+        if k in issues:
+            issues[k] = {**issues[k], "milestone": f["milestone"]}
+    return [
+        {**r, "state": facts[r["key"]]["state"]} if r["key"] in facts else r
+        for r in rows
+    ]
+
+
 def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     manifest = {m["key"] for m in tables.read(run.p("manifest.tsv"))}
     keys_rows = {r["key"]: r for r in tables.read(run.p("keys.tsv"))}
@@ -323,6 +353,8 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         {r["key"]: r["iteration"] for r in _read(run, "board.tsv") if r["iteration"]}
     )
     state_of = {k: r["state"] for k, r in keys_rows.items()}
+    issues = {r["key"]: r for r in _read(run, "issues.tsv")}
+    rows = _overlay_live(run, rows, board, state_of, issues)
     children: dict = {}
     for p in _read(run, "parents.tsv"):
         if state_of.get(p["child"]) == "open":
@@ -363,7 +395,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         cfg=cfg,
         rows=rows,
         board=board,
-        issues={r["key"]: r for r in _read(run, "issues.tsv")},
+        issues=issues,
         children=children,
         cards=card_map,
         ongoing=ongoing,

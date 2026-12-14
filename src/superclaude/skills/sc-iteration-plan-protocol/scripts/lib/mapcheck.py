@@ -55,11 +55,13 @@ def map_1(inp, data, plan, ov, run):
 def map_2(inp, data, plan, ov, run):
     out = []
     ending = (inp.facts.get("ending_iteration") or {}).get("title")
+    # an explicit include ruling (selection rule 3, `owner-added`) is the approver's choice to plan an issue that sits in another iteration
+    owner_added = {r["key"] for r in inp.selection_rows if r["reason"] == "owner-added"}
     for k in data["stories"]:
         if inp.keys.get(k, {}).get("state", "open") != "open":
             out.append(f"{k} is not open")
         board = inp.sel.board.get(k, "")
-        if board and board not in (data["iteration"], ending):
+        if board and k not in owner_added and board not in (data["iteration"], ending):
             out.append(
                 f"{k} is on the board in another iteration ({render.untrusted_title(board)})"
             )
@@ -469,11 +471,14 @@ def map_22(inp, data, plan, ov, run):
     body = re.sub(
         r"(?m)^- [^\n]* is [^\n]* \(from [^\n]*\)$", "", plan
     )  # the generated branch-role lines are the one allowed place
-    return [
-        f"a branch name ({n}) in a story's text"
-        for n in sorted(names)
-        if n in body or any(n in t for t in ov.values())
-    ]
+    texts = [body, *ov.values()]
+
+    def named(n: str) -> bool:
+        # a whole name, not a part of a longer word: the generated carry-over heading `Remaining` contains a short branch name inside it but does not name it
+        token = re.compile(rf"(?<!\w){re.escape(n)}(?!\w)")
+        return any(token.search(t) for t in texts)
+
+    return [f"a branch name ({n}) in a story's text" for n in sorted(names) if named(n)]
 
 
 def map_23(inp, data, plan, ov, run):

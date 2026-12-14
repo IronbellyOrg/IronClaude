@@ -2274,6 +2274,12 @@ def _approve(ctx: Ctx, cfg: dict) -> Result:
             f"the plan code {parsed['code']} is not the current one ({code}): the plan changed, read the brief again",
             4,
         )
+    # the same freshness the brief needs: a live read newer than the write plan changes what the brief says, and the plan code
+    # does not cover it (the full live read is not in the plan hash)
+    reason = live.stale_reason(run) or qa.plan_stale(run)
+    if reason:
+        reason = reason if "`plan-writes`" in reason else f"{qa.PLAN_STALE} ({reason})"
+        raise brief.BriefError("E-ITER-LIVE-STALE", reason, 4)
     problems = review.acceptance_problems(run, parsed["accept"])
     if problems:
         raise brief.BriefError(

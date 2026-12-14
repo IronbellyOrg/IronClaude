@@ -384,8 +384,8 @@ def build(r: Read) -> str:
     code = state.plan_code(r.run)
     values = {
         "FIRST_LINE": first_line(code, r.models),
-        "ITERATION": render.untrusted_title(
-            r.data.get("iteration") or r.facts["iteration"]["title"]
+        "ITERATION": render.fenced(
+            r.data.get("iteration") or r.facts["iteration"]["title"], render.TITLE_CAP
         ),
         "RUN_ID": r.run.id,
         "WHAT_YES_WRITES": what_yes_writes(r),

@@ -194,6 +194,17 @@ def test_repository_rules():
         lambda c: c["repositories"][0].update(repo="other-org/web"),
         "repositories[0].repo",
     )
+    # one repository under two keys (also when only the case differs) would fail on the first pull
+    refused(
+        lambda c: c["repositories"][1].update(repo=c["repositories"][0]["repo"]),
+        "repositories[1].repo",
+    )
+    refused(
+        lambda c: c["repositories"][1].update(
+            repo=c["repositories"][0]["repo"].upper()
+        ),
+        "repositories[1].repo",
+    )
     refused(lambda c: c["repositories"][1].update(handoff_home=True), "repositories")
     refused(
         lambda c: c["repositories"][0].update(in_scope=False),

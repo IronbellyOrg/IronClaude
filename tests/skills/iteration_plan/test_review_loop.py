@@ -16,6 +16,7 @@ from superclaude.cli.review import findings as engine_findings
 from superclaude.cli.review import ledger as engine_ledger
 from superclaude.cli.review import ledger_cmd, merge_cmd
 
+from .conftest import names_method  # noqa: E402
 from .snapworld import install_home, pr  # noqa: E402
 from .test_ongoing_live import live_box, world  # noqa: E402,F401
 from .test_select import card_text  # noqa: E402
@@ -389,15 +390,38 @@ def test_the_live_reads_of_the_links_target_hold_state_assignees_blockers_parent
     )
 
 
+def test_a_cross_repository_blocker_keeps_its_own_repository_in_the_reviewers_reads(
+    plan_box, capsys
+):
+    link_box(plan_box)
+    # the REST list names the blocker's repository in `repository_url` only
+    plan_box.world.blocked[("sample-org/web", 13)] = [
+        {
+            "number": 7,
+            "state": "open",
+            "repository_url": "https://api.github.com/repos/sample-org/docs",
+        },
+        {
+            "number": 3,
+            "state": "open",
+            "repository_url": "https://api.github.com/repos/sample-org/web",
+        },
+    ]
+    plan_box.world.blocked[("sample-org/web", 12)] = []
+    code, line, _ = plan_box.qa(capsys, "links")
+    assert code == 0, line
+    live = plan_box.run.p("qa", "live", "links")
+    rows = {r["key"]: r for r in tables.read(live / "issues.tsv", "qa-issues.tsv")}
+    # the blocker in the other configured repository is DOCS-7, not the blocked issue's own WEB-7
+    assert set(rows["WEB-13"]["blocked_by"].split(",")) == {"WEB-3", "DOCS-7"}
+
+
 def test_reads_only(plan_box, capsys):
     link_box(plan_box)
     plan_box.qa(capsys)
     plan_box.qa(capsys, "links")
     for call in plan_box.world.calls:
-        assert (
-            not ({"-X", "--method", "--input", "-f", "-F"} & set(call))
-            or "graphql" in call
-        )
+        assert not (names_method(call) or {"-f", "-F"} & set(call)) or "graphql" in call
 
 
 # ---------------------------------------------------------------- the ledger: one per loop

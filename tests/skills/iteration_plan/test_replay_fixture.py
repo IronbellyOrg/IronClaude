@@ -23,6 +23,7 @@ from lib import gh, state, tables, workers  # noqa: E402
 from superclaude.cli.review import ledger_cmd, merge_cmd
 
 from . import replay_data as data
+from .conftest import names_method
 from .snapworld import World as SnapWorld
 from .snapworld import install_home
 from .test_intake import World as IntakeWorld
@@ -72,7 +73,7 @@ class ReplayWorld:
         return [
             c
             for c in self.calls
-            if any(f in c for f in ("-X", "--method", "--input", "-f", "-F"))
+            if (names_method(c) or any(f in c for f in ("-f", "-F")))
             and "graphql" not in c
             or "mutation" in " ".join(c).lower()
         ]

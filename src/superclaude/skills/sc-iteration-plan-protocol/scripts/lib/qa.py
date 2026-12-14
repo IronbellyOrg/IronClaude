@@ -437,9 +437,7 @@ def _blocked_by(r: _Reads) -> None:
             continue
         names = []
         for blk in got:
-            brepo = str(
-                (blk.get("repository") or {}).get("full_name") or r.repos[prefix]
-            ).lower()
+            brepo = snapshot.blocker_repo(blk, r.repos[prefix])
             names.append(
                 keymod.format_key(r.repo_keys[brepo], int(blk["number"]))
                 if brepo in r.repo_keys
