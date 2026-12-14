@@ -4,6 +4,12 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### New command: /sc:release-prep and the sc-release-prep-protocol skill (issue 1321)
+
+- `/sc:release-prep [X.Y.Z] [--pr <n>]` runs the prep phase of a release in a fixed order (version, changelog, release notes, retire data), runs an early check before it commits, opens the prep pull request through `/sc:pr-submit --monitor 3` and stops at the owner's hand merge. With no version it only proposes one and writes nothing; run it again after the merge to get the commit to test.
+- The read-only script `scripts/release_prep.py` has the subcommands `propose` and `check`, and ends every call with one `RELEASE_PREP <WORD> ... next: <text>` line.
+- The command is for a person and is never a worker: it joins the never-as-worker list in the worker contract, and the routing guide, the user guide and the developer guide name it.
+
 ### ccsession: Muse Ember 1.1 joins Tier 4 (issue 523)
 
 - The ccsession model data (`ccsession-models.json`) is now version `2026-12-10.1`. Tier 4 resolves as GPT-6 Luna, Muse Ember 1.1, Claude Haiku 5.5, Grok 4.7, in that order, and `muse-ember-1.1` is added to the picker list (after `glm-5.4`), the 1M context list and the display names ("Muse Ember 1.1"). The review tier data (`review-tiers.default.json`) is version 1.4.0 with the same Tier 4 list and a name and class for the new id. Its `review-seat-5c` seat, the default review panel's third reviewer, still names `muse-ember-1.0` and is not changed. The tests, the packaged golden fixture and the docs that name Tier 4 follow.

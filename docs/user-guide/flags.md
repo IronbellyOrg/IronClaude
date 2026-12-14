@@ -260,6 +260,15 @@ On `--create` the command sets the GitHub issue type and the Complexity issue fi
 
 There is no repository, dry-run or close option. A person or the orchestrator runs it; a dispatched worker never does.
 
+### Release-Prep Command Flags (`/sc:release-prep`)
+
+| Argument | Purpose | Values |
+|----------|---------|--------|
+| `[X.Y.Z]` | The version to prepare; with none the run only proposes one | Three numbers, no leading `v` |
+| `--pr` | The prep pull request, when its title is not the fixed one; needs a version | Pull request number |
+
+There is no dry-run, yes or unattended option, because running it with no argument is the dry run. A person runs it; a dispatched worker never does.
+
 ### Sweep Command Flags (`/sc:sweep`)
 
 | Flag | Purpose | Values |
