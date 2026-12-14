@@ -407,16 +407,16 @@ check_base_is_staging() {
 wait_and_merge() {
     local pr=$1 expect=$2 bound interval start elapsed green=0 why out state head failed
     read_pr "$pr"
+    # The base is bound to the staging branch itself on every read of this function, never to a
+    # value remembered from an earlier read, and before the already-merged shortcut: a pull
+    # request retargeted and merged elsewhere is not an already-final promotion.
+    check_base_is_staging "$pr"
     if wait_merged "$pr"; then
         return 0
     fi
     if [ -n "$expect" ] && [ "$PR_HEAD" != "$expect" ]; then
         refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Close that pull request and run again."
     fi
-    # The base is bound to the staging branch itself on every read of this function, never to a
-    # value remembered from an earlier read: the earlier checks (find_pr's filter, cmd_merge) run
-    # before this read, so a retarget in that gap would otherwise become the accepted base.
-    check_base_is_staging "$pr"
     expect=$PR_HEAD
 
     bound=${RELEASE_TESTING_POLL_BOUND:-1800}
@@ -459,14 +459,14 @@ wait_and_merge() {
 
     # Read first again: a person may have merged it, or pushed, while the checks ran.
     read_pr "$pr"
+    # The head pin does not pin the base: a base switched during the wait would merge the pull
+    # request into another branch (release included), or leave it merged there.
+    check_base_is_staging "$pr"
     if wait_merged "$pr"; then
         return 0
     fi
     [ "$PR_HEAD" = "$expect" ] ||
         refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Run again."
-    # The head pin does not pin the base: a base switched during the wait would merge the pull
-    # request into another branch (release included).
-    check_base_is_staging "$pr"
     if [ "$PRE_MERGE_CHECK" -eq 1 ]; then
         do_check
     fi

@@ -1166,12 +1166,19 @@ def test_merge_refuses_when_no_tests_run_is_listed(repo: ScratchRepo) -> None:
     assert merge_calls(repo) == []
 
 
-def gh_pr_whose_base_moves(repo: ScratchRepo, head: str, good_reads: int) -> None:
-    """A pull request into staging whose base becomes development after ``good_reads`` reads."""
+def gh_pr_whose_base_moves(
+    repo: ScratchRepo, head: str, good_reads: int, moved_state: str = "OPEN"
+) -> None:
+    """A pull request into staging whose base becomes development after ``good_reads`` reads.
 
-    def view(base: str) -> dict:
+    ``moved_state``: the state the pull request has once its base moved (MERGED = it was
+    retargeted and merged elsewhere, which must not count as an already-final promotion).
+    """
+
+    def view(base: str, state: str = "OPEN") -> dict:
+        merge = "c" * 40 if state == "MERGED" else None
         return {
-            "stdout": view_json("OPEN", head, "APPROVED", None, base),
+            "stdout": view_json(state, head, "APPROVED", merge, base),
             "stderr": "",
             "code": 0,
             "run": [],
@@ -1183,20 +1190,23 @@ def gh_pr_whose_base_moves(repo: ScratchRepo, head: str, good_reads: int) -> Non
     )
     repo.gh.on_seq(
         rf"^pr view {PR_NUMBER} ",
-        [view(repo.roles.staging)] * good_reads + [view(repo.roles.development)],
+        [view(repo.roles.staging)] * good_reads
+        + [view(repo.roles.development, moved_state)],
     )
 
 
 # good_reads: how many reads still show staging. merge reads once in cmd_merge, then once at the
 # start of the wait, then once after the checks; run has no cmd_merge read. 1 = the gap between
 # the earlier staging check and the wait's own first read; 2 = during the checks.
+@pytest.mark.parametrize("moved_state", ["OPEN", "MERGED"])
 @pytest.mark.parametrize("good_reads", [1, 2])
 def test_merge_refuses_when_the_base_changes_after_the_staging_check(
-    repo: ScratchRepo, good_reads: int
+    repo: ScratchRepo, good_reads: int, moved_state: str
 ) -> None:
-    """A head pin does not pin the base: a retarget in the gap or during the wait must stop it."""
+    """A head pin does not pin the base: a retarget in the gap or during the wait must stop it,
+    also when the pull request was merged into the other branch meanwhile."""
     head = repo.base
-    gh_pr_whose_base_moves(repo, head, good_reads=good_reads)
+    gh_pr_whose_base_moves(repo, head, good_reads=good_reads, moved_state=moved_state)
     poll = Poll(repo, [poll_json(head)])
     line = run_refused(merge_cmd(repo, poll), "gh_failed")
     assert f"now goes into {repo.roles.development}" in line
@@ -1204,12 +1214,13 @@ def test_merge_refuses_when_the_base_changes_after_the_staging_check(
     assert merge_calls(repo) == []
 
 
+@pytest.mark.parametrize("moved_state", ["OPEN", "MERGED"])
 @pytest.mark.parametrize("good_reads", [0, 1])
 def test_run_refuses_when_the_base_changes_after_the_staging_filter(
-    repo: ScratchRepo, good_reads: int
+    repo: ScratchRepo, good_reads: int, moved_state: str
 ) -> None:
     """run finds its pull request by the staging base once (a list); the reads must agree."""
-    gh_pr_whose_base_moves(repo, repo.x, good_reads=good_reads)
+    gh_pr_whose_base_moves(repo, repo.x, good_reads=good_reads, moved_state=moved_state)
     poll = Poll(repo, [poll_json(repo.x)])
     line = run_refused(run_cmd(repo, poll), "gh_failed")
     assert f"now goes into {repo.roles.development}" in line
