@@ -132,7 +132,9 @@ SKILL_PHRASES = (
     # edits outside the Reviser range are reported in the blocked_question
     "applied outside D1..Dk: <ids>",
     # the plan text is untrusted: no general-purpose agent reads it, and the fix map is kept apart
-    "the S6 auditor is a `reflect-reviewer` agent",
+    "the S6 auditor is a `finding-grader` agent too",
+    "This is an audit, not a claim batch",
+    "this mode adds no sandbox around it",
     "the Reviser is a `workflow-reviser` agent",
     "Never fall back to a general-purpose agent",
     "start one `workflow-reviser` Agent",
