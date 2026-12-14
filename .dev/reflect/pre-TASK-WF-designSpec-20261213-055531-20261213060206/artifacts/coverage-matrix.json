@@ -1,0 +1,1730 @@
+{
+ "summary": {
+  "parsed_total": 10,
+  "parsed_matched": 10,
+  "coverage_pct": 1.0,
+  "inferred_total": 135,
+  "inferred_matched": 113,
+  "coverage_pct_union": 0.8483,
+  "unmapped_requirements": [],
+  "unmapped_requirements_union": [
+   "INF-007",
+   "INF-008",
+   "INF-012",
+   "INF-015",
+   "INF-016",
+   "INF-038",
+   "INF-044",
+   "INF-045",
+   "INF-062",
+   "INF-077",
+   "INF-089",
+   "INF-102",
+   "INF-110",
+   "INF-111",
+   "INF-120",
+   "INF-124",
+   "INF-125",
+   "INF-129",
+   "INF-130",
+   "INF-133",
+   "INF-134",
+   "INF-135"
+  ],
+  "S_dev_density": 0.1517,
+  "coverage_degraded": "parsed-sparse",
+  "tasks": 18,
+  "invalid_rows": [],
+  "span_dropped": [],
+  "plan_req_ids": [
+   "REQ-1319001",
+   "REQ-1319002",
+   "REQ-1319003",
+   "REQ-1319004",
+   "REQ-1319005",
+   "REQ-1319006",
+   "REQ-1319007",
+   "REQ-1319008",
+   "REQ-1319009",
+   "REQ-1319010"
+  ]
+ },
+ "matrix": [
+  {
+   "requirement_id": "REQ-1319001",
+   "source": "parsed",
+   "matched_task_ids": [
+    3,
+    7,
+    11
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319003",
+   "source": "parsed",
+   "matched_task_ids": [
+    3,
+    5,
+    6,
+    8,
+    13
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319006",
+   "source": "parsed",
+   "matched_task_ids": [
+    1,
+    5,
+    9
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319009",
+   "source": "parsed",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319002",
+   "source": "parsed",
+   "matched_task_ids": [
+    2,
+    4,
+    8,
+    10,
+    12,
+    16
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319004",
+   "source": "parsed",
+   "matched_task_ids": [
+    3,
+    6,
+    8
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319005",
+   "source": "parsed",
+   "matched_task_ids": [
+    7,
+    9
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319007",
+   "source": "parsed",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319008",
+   "source": "parsed",
+   "matched_task_ids": [
+    2,
+    3,
+    4,
+    10
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "REQ-1319010",
+   "source": "parsed",
+   "matched_task_ids": [
+    15,
+    17
+   ],
+   "match_method": "exact"
+  },
+  {
+   "requirement_id": "INF-001",
+   "source": "inferred",
+   "matched_task_ids": [
+    16
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 16,
+   "line": 11,
+   "quote": "A regeneration can only follow the first review of a package lineage; every later review with blockers is repaired surgically, whatever the counts."
+  },
+  {
+   "requirement_id": "INF-002",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 12,
+   "line": 11,
+   "quote": "The cap of three regenerations is removed."
+  },
+  {
+   "requirement_id": "INF-003",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.8947,
+   "best_task": 8,
+   "line": 12,
+   "quote": "A plan with no blocker and at least one Medium finding gets one Medium-only surgical pass on a copy, then exactly one final review, both outside the cap of 2 fix cycles and 3 reviews."
+  },
+  {
+   "requirement_id": "INF-004",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": 3,
+   "line": 13,
+   "quote": "A first review with zero blockers and ten or more Medium findings regenerates."
+  },
+  {
+   "requirement_id": "INF-005",
+   "source": "inferred",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "containment",
+   "ratio": 0.8235,
+   "best_task": 14,
+   "line": 14,
+   "quote": "The shared wording \"a Medium finding never triggers a fix pass\" changes for the workflow plan review only; `/sc:implement` keeps its own severity model."
+  },
+  {
+   "requirement_id": "INF-006",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.6667,
+   "best_task": 6,
+   "line": 16,
+   "quote": "Out of scope: any change to `gate`, `mark`, the `/sc:implement` severity model, `document_review_loop_prompts.md`, and `tests/skills/test_plan_gate.py`."
+  },
+  {
+   "requirement_id": "INF-007",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5333,
+   "best_task": 6,
+   "line": 16,
+   "quote": "The pre-existing gap that `gate` passes a placed package that was never re-reviewed goes to a follow-up issue (section 11)."
+  },
+  {
+   "requirement_id": "INF-008",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4118,
+   "best_task": 8,
+   "line": 5,
+   "quote": "This document is the component design; MR holds the long replacement prose for the protocol, command and doc files, which the plan must apply word for word where this document says \"MR n\"."
+  },
+  {
+   "requirement_id": "INF-009",
+   "source": "inferred",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "ratio": 0.9,
+   "best_task": 1,
+   "line": 33,
+   "quote": "generalised into one strict contract-key reader | `mark` (`:659`), `place` (`:736`) |"
+  },
+  {
+   "requirement_id": "INF-010",
+   "source": "inferred",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 5,
+   "line": 34,
+   "quote": "new parameter `route` (`surgical` default, or `medium`); writes `remediation_route: <route>` and `medium_pass: used`; carries lineage keys"
+  },
+  {
+   "requirement_id": "INF-011",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.6667,
+   "best_task": 6,
+   "line": 35,
+   "quote": "`medium-ids` (new subcommand, read-only) | loop-wide Medium finding set"
+  },
+  {
+   "requirement_id": "INF-012",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.2727,
+   "best_task": 8,
+   "line": 36,
+   "quote": "verdict writer; publish gate | none | `/sc:implement`, `/sc:pr-submit`, the launch guard |"
+  },
+  {
+   "requirement_id": "INF-013",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.7,
+   "best_task": 3,
+   "line": 37,
+   "quote": "protocol text | rewritten (MR 6) | the coordinator model, `/sc:workflow` users |"
+  },
+  {
+   "requirement_id": "INF-014",
+   "source": "inferred",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "ratio": 0.7778,
+   "best_task": 13,
+   "line": 38,
+   "quote": "text for two passes; tools unchanged | Wave 4R (Agent tool) |"
+  },
+  {
+   "requirement_id": "INF-015",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5455,
+   "best_task": 15,
+   "line": 39,
+   "quote": "shared severity rule | one exception clause | every reviewer; pinned by three test files |"
+  },
+  {
+   "requirement_id": "INF-016",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4,
+   "best_task": 3,
+   "line": 40,
+   "quote": "new text, same prefix | governed workers |"
+  },
+  {
+   "requirement_id": "INF-017",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 3,
+   "line": 47,
+   "quote": "FORCED_ROUTES = (\"none\", \"surgical\", \"regenerate\")   # argparse choices of --forced and its validation"
+  },
+  {
+   "requirement_id": "INF-018",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.8333,
+   "best_task": 4,
+   "line": 48,
+   "quote": "ROUTES = FORCED_ROUTES + (\"medium\",)                 # every route a package can take"
+  },
+  {
+   "requirement_id": "INF-019",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8333,
+   "best_task": 3,
+   "line": 49,
+   "quote": "PRINTED_ROUTES = ROUTES + (\"escalate\",)              # every value route can print"
+  },
+  {
+   "requirement_id": "INF-020",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.875,
+   "best_task": 3,
+   "line": 50,
+   "quote": "MAX_FIX_CYCLES = 2                                   # replaces REGEN_CAP (3)"
+  },
+  {
+   "requirement_id": "INF-021",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.9091,
+   "best_task": 3,
+   "line": 52,
+   "quote": "def route(blocking, label_high, medium, *, first_review, fix_cycles=0,"
+  },
+  {
+   "requirement_id": "INF-022",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8889,
+   "best_task": 3,
+   "line": 54,
+   "quote": "Return (route, forced). Rows R1-R9, first match wins."
+  },
+  {
+   "requirement_id": "INF-023",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.9091,
+   "best_task": 3,
+   "line": 55,
+   "quote": "# validation: counts and fix_cycles non-negative ints (bool refused); first_review,"
+  },
+  {
+   "requirement_id": "INF-024",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 3,
+   "line": 56,
+   "quote": "medium_pass_used, owner_order bools; fix_cycles <= MAX_FIX_CYCLES; forced in FORCED_ROUTES"
+  },
+  {
+   "requirement_id": "INF-025",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 3,
+   "line": 57,
+   "quote": "first_review together with fix_cycles > 0 or medium_pass_used -> ValueError"
+  },
+  {
+   "requirement_id": "INF-026",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8571,
+   "best_task": 3,
+   "line": 58,
+   "quote": "if blocking and fix_cycles >= MAX_FIX_CYCLES: return \"escalate\", False"
+  },
+  {
+   "requirement_id": "INF-027",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 3,
+   "line": 59,
+   "quote": "if forced == \"regenerate\" and not first_review: forced = None"
+  },
+  {
+   "requirement_id": "INF-028",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 3,
+   "line": 60,
+   "quote": "if forced is not None and owner_order and not (forced == \"surgical\" and blocking == 0):"
+  },
+  {
+   "requirement_id": "INF-029",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 3,
+   "line": 62,
+   "quote": "if forced == \"surgical\" and blocking == 0:                                      # R4"
+  },
+  {
+   "requirement_id": "INF-030",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8571,
+   "best_task": 3,
+   "line": 63,
+   "quote": "return (\"medium\" if medium >= 1 and not medium_pass_used else \"none\"), False"
+  },
+  {
+   "requirement_id": "INF-031",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8571,
+   "best_task": 3,
+   "line": 64,
+   "quote": "if first_review and blocking > 6: return \"regenerate\", False"
+  },
+  {
+   "requirement_id": "INF-032",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 3,
+   "line": 65,
+   "quote": "if forced is not None: return forced, True                                      # R6"
+  },
+  {
+   "requirement_id": "INF-033",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 3,
+   "line": 67,
+   "quote": "if medium == 0: return \"none\", False"
+  },
+  {
+   "requirement_id": "INF-034",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8571,
+   "best_task": 3,
+   "line": 68,
+   "quote": "if first_review and medium >= 10: return \"regenerate\", False"
+  },
+  {
+   "requirement_id": "INF-035",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8333,
+   "best_task": 3,
+   "line": 69,
+   "quote": "return (\"none\" if medium_pass_used else \"medium\"), False"
+  },
+  {
+   "requirement_id": "INF-036",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 3,
+   "line": 70,
+   "quote": "if first_review and (blocking >= 4 or label_high >= 6 or medium >= 10):"
+  },
+  {
+   "requirement_id": "INF-037",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 3,
+   "line": 72,
+   "quote": "return \"surgical\", False                                                        # R9"
+  },
+  {
+   "requirement_id": "INF-038",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4444,
+   "best_task": 8,
+   "line": 75,
+   "quote": "`first_review` is required and keyword-only so an old positional call fails loudly."
+  },
+  {
+   "requirement_id": "INF-039",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.6429,
+   "best_task": 8,
+   "line": 75,
+   "quote": "Whenever a row changes a forced route the printed `forced` is false (the existing clamp rule, `refs/remediation.md:31`)."
+  },
+  {
+   "requirement_id": "INF-040",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 3,
+   "line": 75,
+   "quote": "Truth table of 22 rows: MR 1.2; it is the oracle for the row test."
+  },
+  {
+   "requirement_id": "INF-041",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.8095,
+   "best_task": 4,
+   "line": 80,
+   "quote": "remediate.py route --blocking <B> --label-high <H> --medium <M> --package <dir> --fix-cycles <n> [--owner-order] [--forced none|surgical|regenerate]"
+  },
+  {
+   "requirement_id": "INF-042",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 6,
+   "line": 81,
+   "quote": "remediate.py medium-ids --package <dir> --review <REPORT.md> [--review <REPORT.md> ...]"
+  },
+  {
+   "requirement_id": "INF-043",
+   "source": "inferred",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 5,
+   "line": 82,
+   "quote": "remediate.py place ... --route surgical|medium      # default surgical"
+  },
+  {
+   "requirement_id": "INF-044",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5455,
+   "best_task": 3,
+   "line": 85,
+   "quote": "`route` prints `{\"route\": <PRINTED_ROUTES value>, \"forced\": <bool>}` (the shape at `:135`) and writes nothing."
+  },
+  {
+   "requirement_id": "INF-045",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4286,
+   "best_task": 4,
+   "line": 85,
+   "quote": "`--regenerated-already` and `--regenerations` are removed (`:1322`, `:1324-1329`)."
+  },
+  {
+   "requirement_id": "INF-046",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 4,
+   "line": 85,
+   "quote": "`--forced medium` is an argparse error (exit 2)."
+  },
+  {
+   "requirement_id": "INF-047",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.8571,
+   "best_task": 2,
+   "line": 86,
+   "quote": "The checkout root is derived from the package path the way `mark` derives `tasks_dir` (`pkg.resolve().parent.parent`, `:656`)"
+  },
+  {
+   "requirement_id": "INF-048",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.8889,
+   "best_task": 2,
+   "line": 86,
+   "quote": "then the existing `_tasks(root)` and `_check_tree(root, tasks)` checks (`:150-168`) run on that."
+  },
+  {
+   "requirement_id": "INF-049",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.6667,
+   "best_task": 3,
+   "line": 87,
+   "quote": "`--medium`: the review card's own Medium count at a first review with blockers; the `medium` printed by `medium-ids` whenever B == 0."
+  },
+  {
+   "requirement_id": "INF-050",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 6,
+   "line": 88,
+   "quote": "`medium-ids` prints `{\"medium\": n, \"ids\": [...], \"stale\": [...], \"unreadable\": k}`."
+  },
+  {
+   "requirement_id": "INF-051",
+   "source": "inferred",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "ratio": 0.7647,
+   "best_task": 5,
+   "line": 89,
+   "quote": "`place --route medium`: only valid when the old package's contract has no `medium_pass: used`; it writes the contract with the same single `_write_new` as today (`:758-763`)."
+  },
+  {
+   "requirement_id": "INF-052",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 4,
+   "line": 90,
+   "quote": "Exit codes: 0 ok; 1 refusal with `E-REMEDIATE-*` on stderr; 2 argparse error."
+  },
+  {
+   "requirement_id": "INF-053",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.8571,
+   "best_task": 2,
+   "line": 96,
+   "quote": "`place` (`surgical`, `medium`); link `mark` (`regenerate`) | `route` (first review = key absent), chain walk | adds `medium` |"
+  },
+  {
+   "requirement_id": "INF-054",
+   "source": "inferred",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 5,
+   "line": 97,
+   "quote": "`place --route medium`; carried by later `place` calls through `LINEAGE_KEYS = (\"regenerations\", \"medium_pass\")`"
+  },
+  {
+   "requirement_id": "INF-055",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.6667,
+   "best_task": 2,
+   "line": 98,
+   "quote": "`route` stops reading it |"
+  },
+  {
+   "requirement_id": "INF-056",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 3,
+   "line": 99,
+   "quote": "meaning documented: a regeneration counts as one; the Medium pass counts none |"
+  },
+  {
+   "requirement_id": "INF-057",
+   "source": "inferred",
+   "matched_task_ids": [
+    10
+   ],
+   "match_method": "containment",
+   "ratio": 0.7917,
+   "best_task": 10,
+   "line": 102,
+   "quote": "`refs/return-contract.md:20,24,27,33,47` and the Wave 5 keep-list (`SKILL.md:109`, seven keys today) gain the new key and meaning (MR 2.2)."
+  },
+  {
+   "requirement_id": "INF-058",
+   "source": "inferred",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "ratio": 0.9091,
+   "best_task": 1,
+   "line": 102,
+   "quote": "One strict reader replaces `_read_regenerations`: a key at most once, `medium_pass` only `used`, `remediation_route` only a `ROUTES` value, `regenerations` an integer; anything else refuses `E-REMEDIATE-CONTRACT` before anything is written."
+  },
+  {
+   "requirement_id": "INF-059",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 2,
+   "line": 106,
+   "quote": "Refuse `E-REMEDIATE-SOURCE` unless: `--package` is a real non-symlink directory; its name matches `ID_RE` (`:38`); its parent is `.dev/tasks/to-do` of this checkout;"
+  },
+  {
+   "requirement_id": "INF-060",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 2,
+   "line": 106,
+   "quote": "it holds a regular non-symlink `<name>.md` (a fresh package has its plan from Wave 3 before Wave 4 routes it, so no contract is required"
+  },
+  {
+   "requirement_id": "INF-061",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.6458,
+   "best_task": 2,
+   "line": 106,
+   "quote": "only when a `slug` key exists, the slug equals the name (`place` writes a contract with no `slug`, `:758-763`). A package under `archive/` or with `superseded_by` also refuses `E-REMEDIATE-SOURCE`. A contract that would read as a first review while some `archive/*/return-contract.yaml` names this id in `superseded_by` refuses `E-REMEDIATE-CONTRACT` (an `archive` that was never linked). `first_review` together with `fix_cycles > 0` refuses (in `route()` as `ValueError`, in the CLI as exit 1). Residual risk accepted: a well-formed path to a different live package passes, the same trust `mark --package` already needs."
+  },
+  {
+   "requirement_id": "INF-062",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5641,
+   "best_task": 2,
+   "line": 106,
+   "quote": "A package under `archive/` or with `superseded_by` also refuses `E-REMEDIATE-SOURCE`. A contract that would read as a first review while some `archive/*/return-contract.yaml` names this id in `superseded_by` refuses `E-REMEDIATE-CONTRACT` (an `archive` that was never linked). `first_review` together with `fix_cycles > 0` refuses (in `route()` as `ValueError`, in the CLI as exit 1). Residual risk accepted: a well-formed path to a different live package passes, the same trust `mark --package` already needs."
+  },
+  {
+   "requirement_id": "INF-063",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.9333,
+   "best_task": 2,
+   "line": 106,
+   "quote": "A contract that would read as a first review while some `archive/*/return-contract.yaml` names this id in `superseded_by` refuses `E-REMEDIATE-CONTRACT` (an `archive` that was never linked)."
+  },
+  {
+   "requirement_id": "INF-064",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.8333,
+   "best_task": 4,
+   "line": 106,
+   "quote": "`first_review` together with `fix_cycles > 0` refuses (in `route()` as `ValueError`, in the CLI as exit 1)."
+  },
+  {
+   "requirement_id": "INF-065",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.6667,
+   "best_task": 2,
+   "line": 110,
+   "quote": "Cycle count (CLI, `E-REMEDIATE-ARGS` when `--fix-cycles` differs): start at the package under review and follow `supersedes`, looking each ancestor up in the sibling `archive/` and then `to-do/` (the lookup `mark` already uses, `:656-664`);"
+  },
+  {
+   "requirement_id": "INF-066",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.95,
+   "best_task": 2,
+   "line": 110,
+   "quote": "add 1 for each package whose `remediation_route` is `surgical` or `regenerate`, 0 for `medium`; stop at the loop start, the first package with no `remediation_route` or one carrying `reviewed_plan_sha256` (it adds nothing)."
+  },
+  {
+   "requirement_id": "INF-067",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 2,
+   "line": 110,
+   "quote": "A missing ancestor, a cycle, or a count above 2 refuses `E-REMEDIATE-STATE`; it never defaults to zero."
+  },
+  {
+   "requirement_id": "INF-068",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.7143,
+   "best_task": 2,
+   "line": 110,
+   "quote": "A new `--revise` of a finished package therefore starts at 0."
+  },
+  {
+   "requirement_id": "INF-069",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.9412,
+   "best_task": 6,
+   "line": 112,
+   "quote": "`medium-ids`: sources are every `--review` report plus `artifacts/prior-findings.md` of the package and of each archived ancestor (`place` saves the repaired report there, `:748`);"
+  },
+  {
+   "requirement_id": "INF-070",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.8095,
+   "best_task": 6,
+   "line": 112,
+   "quote": "the walk stops at a package with no `remediation_route`, one with `reviewed_plan_sha256`, or a `regenerate` link (the regenerate source already lists those findings as text the new plan must not repeat, `refs/remediation.md:80`)."
+  },
+  {
+   "requirement_id": "INF-071",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 6,
+   "line": 112,
+   "quote": "A Medium row is a findings-block line (`document_review_loop_prompts.md:57-67`) graded `Medium:` or, on the panel path, MAJOR with `blocking` false."
+  },
+  {
+   "requirement_id": "INF-072",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 6,
+   "line": 112,
+   "quote": "Ids print as `R<k>:<id>`. A repeated source row counts once; two lines with the same `anchor` and the same `category` keep the latest report's id."
+  },
+  {
+   "requirement_id": "INF-073",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 6,
+   "line": 112,
+   "quote": "Each report's stated Medium count is reconciled with its parsed rows; a gap, a missing findings block, or a placed ancestor without `prior-findings.md` adds to `unreadable` (never zero); an empty block is zero."
+  },
+  {
+   "requirement_id": "INF-074",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.9091,
+   "best_task": 6,
+   "line": 112,
+   "quote": "`stale` lists ids whose `anchor` is no longer in the live `<id>.md`; they stay in `ids` and in the brief."
+  },
+  {
+   "requirement_id": "INF-075",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 8,
+   "line": 116,
+   "quote": "Blocking brief: first line `pass_kind: blocking`, then today's REVISE prompt; `{{IDS}}` = blocking ids only."
+  },
+  {
+   "requirement_id": "INF-076",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.7586,
+   "best_task": 8,
+   "line": 117,
+   "quote": "Medium brief: first line `pass_kind: medium`, then the text of MR 4.2 word for word (it must not use the REVISE prompt, which says to leave Medium findings alone, `document_review_loop_prompts.md:54`), plus the `stale` sentence when `medium-ids` printed stale ids."
+  },
+  {
+   "requirement_id": "INF-077",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.4667,
+   "best_task": 8,
+   "line": 118,
+   "quote": "After the reviser returns and before `archive`: the `fixmap-v1` ids must equal the brief's ids (no extra, missing or duplicate); otherwise `release` and escalate."
+  },
+  {
+   "requirement_id": "INF-078",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 9,
+   "line": 119,
+   "quote": "Final-review brief (exactly one review): candidate = the placed plan, baseline = the archived pre-pass plan, coordinator-supplied `diff -w`; surface = the changed hunks and the dependencies they touch; no prior blocking list;"
+  },
+  {
+   "requirement_id": "INF-079",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 9,
+   "line": 119,
+   "quote": "the repaired Medium ids and the fix map are \"context only; do not mark them resolved or open\"; first report line `review: final, outside the 3-review cap`; a later blocker re-review takes N from the chain cycle count plus 1."
+  },
+  {
+   "requirement_id": "INF-080",
+   "source": "inferred",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "ratio": 0.9167,
+   "best_task": 13,
+   "line": 120,
+   "quote": "Reviser agent: one agent, tools `Read, Edit, Grep, Glob` unchanged (`workflow-reviser.md:5`);"
+  },
+  {
+   "requirement_id": "INF-081",
+   "source": "inferred",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "ratio": 0.8056,
+   "best_task": 13,
+   "line": 120,
+   "quote": "description, Triggers, Role, Method 2 and Output change to `pass_kind` (MR 4.1); a brief naming both grades makes it edit nothing and reject every id with the reason `mixed brief`; plugin twin byte copy (pinned by `tests/agents/test_workflow_reviser_readonly.py:52-55`)."
+  },
+  {
+   "requirement_id": "INF-082",
+   "source": "inferred",
+   "matched_task_ids": [
+    13
+   ],
+   "match_method": "containment",
+   "ratio": 0.7857,
+   "best_task": 13,
+   "line": 120,
+   "quote": "a brief naming both grades makes it edit nothing and reject every id with the reason `mixed brief`; plugin twin byte copy"
+  },
+  {
+   "requirement_id": "INF-083",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.7778,
+   "best_task": 9,
+   "line": 129,
+   "quote": "`mark --package <pkg> --review-digest` (with `--fix-cycles C` after any repair)"
+  },
+  {
+   "requirement_id": "INF-084",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.8462,
+   "best_task": 9,
+   "line": 130,
+   "quote": "`refs/remediation.md` section 5 as today, link `mark`; C += 1; review the new package"
+  },
+  {
+   "requirement_id": "INF-085",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.8182,
+   "best_task": 8,
+   "line": 131,
+   "quote": "`reserve`, `prepare`, reviser with the blocking brief, fix-map check, Wave 3 gate on the copy, `archive`, `place --route surgical`; C += 1; re-review (header `review: N of 3`, N = C + 1)"
+  },
+  {
+   "requirement_id": "INF-086",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.8235,
+   "best_task": 9,
+   "line": 132,
+   "quote": "`mark --review-fail --open-blockers <ids> --fix-cycles 2 --review-digest`; a session with a user reports; a worker applies the stop definition"
+  },
+  {
+   "requirement_id": "INF-087",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.7333,
+   "best_task": 8,
+   "line": 133,
+   "quote": "no readable id: skip, one `unresolved` line, `medium_pass` unset; else `reserve`, `prepare`, reviser with the Medium brief, fix-map check, Wave 3 gate on the copy, `archive`, `place --route medium`; C unchanged; every id rejected: `release`, no placement, no final review"
+  },
+  {
+   "requirement_id": "INF-088",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.9333,
+   "best_task": 9,
+   "line": 134,
+   "quote": "read-only `reflect-reviewer` with the final-review brief; `incomplete`: retry once with identical inputs; a second `incomplete` or an ambiguous interruption: stop `partial`, one `unresolved` line, no digest, no handoff, marker kept, never mark FAIL with invented ids, never a second Medium repair"
+  },
+  {
+   "requirement_id": "INF-089",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5882,
+   "best_task": 9,
+   "line": 135,
+   "quote": "`surgical` goes to step 4 with the remaining budget and can never print `medium` again (U carries); Medium findings of any later review are reported, not repaired"
+  },
+  {
+   "requirement_id": "INF-090",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.76,
+   "best_task": 9,
+   "line": 136,
+   "quote": "`mark --package <final pkg> --fix-cycles C --review-digest`; the link flags `--supersedes --route regenerate --finding-counts` repeat only when the final package is the regenerated package itself (they would overwrite `remediation_route` and `supersedes` of a placed package, `:644-652`)"
+  },
+  {
+   "requirement_id": "INF-091",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.6875,
+   "best_task": 9,
+   "line": 138,
+   "quote": "Reviews counted against the cap: first review, then at most two re-reviews (a regeneration is one cycle); the final review is outside it, so the longest chain is four reviews."
+  },
+  {
+   "requirement_id": "INF-092",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.6364,
+   "best_task": 7,
+   "line": 138,
+   "quote": "`[B5 first, B7, B0M2, final B0M1]` gives regenerate, surgical, medium, none;"
+  },
+  {
+   "requirement_id": "INF-093",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 7,
+   "line": 138,
+   "quote": "`[B0M3, final B1, re-review B0M4]` gives medium, surgical, none (no second Medium pass);"
+  },
+  {
+   "requirement_id": "INF-094",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 3,
+   "line": 138,
+   "quote": "`[B2, B2, B1]` gives surgical, surgical, escalate;"
+  },
+  {
+   "requirement_id": "INF-095",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.8,
+   "best_task": 3,
+   "line": 138,
+   "quote": "`[B0M10, B0M10, B0M10]` gives regenerate, medium, none;"
+  },
+  {
+   "requirement_id": "INF-096",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.7143,
+   "best_task": 7,
+   "line": 138,
+   "quote": "`[B1, B1, B0M3, final B1]` gives surgical, surgical, medium, escalate."
+  },
+  {
+   "requirement_id": "INF-097",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.8889,
+   "best_task": 2,
+   "line": 144,
+   "quote": "package path invalid (4.4), archived or superseded | refuse, nothing written |"
+  },
+  {
+   "requirement_id": "INF-098",
+   "source": "inferred",
+   "matched_task_ids": [
+    1
+   ],
+   "match_method": "containment",
+   "ratio": 0.7273,
+   "best_task": 1,
+   "line": 145,
+   "quote": "malformed or duplicated `medium_pass`, `remediation_route` or `regenerations`; unlinked replacement | refuse before any write |"
+  },
+  {
+   "requirement_id": "INF-099",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.8333,
+   "best_task": 4,
+   "line": 146,
+   "quote": "`--fix-cycles` differs from the chain count | refuse |"
+  },
+  {
+   "requirement_id": "INF-100",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.9091,
+   "best_task": 2,
+   "line": 147,
+   "quote": "missing ancestor, cycle in the chain, count above 2 | refuse; never default to zero |"
+  },
+  {
+   "requirement_id": "INF-101",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.6667,
+   "best_task": 8,
+   "line": 148,
+   "quote": "same `release` and `restore` undo as the surgical route (`refs/remediation.md:53`) |"
+  },
+  {
+   "requirement_id": "INF-102",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5556,
+   "best_task": 9,
+   "line": 149,
+   "quote": "`release`; `medium_pass` unset; the run report lists the declined ids |"
+  },
+  {
+   "requirement_id": "INF-103",
+   "source": "inferred",
+   "matched_task_ids": [
+    9
+   ],
+   "match_method": "containment",
+   "ratio": 0.625,
+   "best_task": 9,
+   "line": 150,
+   "quote": "`partial` stop, marker kept; `gate` still passes the unreviewed placed package (case A22), so the follow-up issue owns the fix"
+  },
+  {
+   "requirement_id": "INF-104",
+   "source": "inferred",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "containment",
+   "ratio": 0.7857,
+   "best_task": 14,
+   "line": 154,
+   "quote": "Pins to keep green: S2 opening and the substrings \"never starts a fix pass\", \"Medium and Note findings are not rechecked in later rounds\", \"Only blocking findings produce FAIL.\" (`tests/skills/test_implement_severity_static.py:508-511`);"
+  },
+  {
+   "requirement_id": "INF-105",
+   "source": "inferred",
+   "matched_task_ids": [
+    15
+   ],
+   "match_method": "containment",
+   "ratio": 0.6818,
+   "best_task": 15,
+   "line": 154,
+   "quote": "S2 verbatim in 11 files (`tests/skills/test_review_severity_rule.py:181-204`); the Medium bullet strings (`tests/skills/test_review_severity_mapping.py:123-133`); S3 and S4 untouched."
+  },
+  {
+   "requirement_id": "INF-106",
+   "source": "inferred",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 14,
+   "line": 156,
+   "quote": "Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief, except that the `/sc:workflow` plan review repairs its Medium findings in one separate Medium pass after no blocking finding is open, and then runs one final review outside the cap of 2 fix cycles."
+  },
+  {
+   "requirement_id": "INF-107",
+   "source": "inferred",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "containment",
+   "ratio": 0.9286,
+   "best_task": 14,
+   "line": 157,
+   "quote": "Medium bullet (`:323`): MR 5.2 word for word (only the repair-prohibition clause changes; the consent tail stays)."
+  },
+  {
+   "requirement_id": "INF-108",
+   "source": "inferred",
+   "matched_task_ids": [
+    16
+   ],
+   "match_method": "containment",
+   "ratio": 1.0,
+   "best_task": 16,
+   "line": 158,
+   "quote": "O8 (`core/WORKER-CONTRACT.md:325`): MR 6 word for word; prefix `- 2026-12-03 (O8):` and key phrase \"no plan is pushed with any open blocker\" stay"
+  },
+  {
+   "requirement_id": "INF-109",
+   "source": "inferred",
+   "matched_task_ids": [
+    16
+   ],
+   "match_method": "containment",
+   "ratio": 0.75,
+   "best_task": 16,
+   "line": 158,
+   "quote": "the limits tuple at `:4592-4601` is replaced by the three new phrases."
+  },
+  {
+   "requirement_id": "INF-110",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5789,
+   "best_task": 14,
+   "line": 159,
+   "quote": "Scan hazards: no \"after 3 fix cycles\"; no \"if findings remain\" without \"blocking\" on the line (`test_review_severity_rule.py:310-315`, `:409-416`)."
+  },
+  {
+   "requirement_id": "INF-111",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.3684,
+   "best_task": 10,
+   "line": 177,
+   "quote": "No consumer breaks that the plan does not already list: the stale pins in `test_workflow_remediation.py` (`:20-185`, `:1091-1200`) and the O8 limits are updated in the same change."
+  },
+  {
+   "requirement_id": "INF-112",
+   "source": "inferred",
+   "matched_task_ids": [
+    4
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 4,
+   "line": 181,
+   "quote": "All new route tests pass `first_review` and `fix_cycles` by keyword; tests that fail on today's code are marked (F)."
+  },
+  {
+   "requirement_id": "INF-113",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.9091,
+   "best_task": 3,
+   "line": 182,
+   "quote": "`test_route_rows` (F): the 22 rows of MR 1.2, ids R1 to R9."
+  },
+  {
+   "requirement_id": "INF-114",
+   "source": "inferred",
+   "matched_task_ids": [
+    3
+   ],
+   "match_method": "containment",
+   "ratio": 0.7273,
+   "best_task": 3,
+   "line": 183,
+   "quote": "`test_route_issue_cases` (F): B 7 after a regeneration gives `surgical`; M 10 after a regeneration gives `medium`; B 0 M 3 gives `medium`; B 0 M 0 gives `none`; first B 0 M 10 gives `regenerate`; U with B 0 M 4 gives `none`; first B 0 H 6 M 0 gives `none`."
+  },
+  {
+   "requirement_id": "INF-115",
+   "source": "inferred",
+   "matched_task_ids": [
+    2
+   ],
+   "match_method": "containment",
+   "ratio": 0.6316,
+   "best_task": 2,
+   "line": 184,
+   "quote": "`test_route_rejects_inconsistent_state` (F), `test_cli_route_reads_lineage_from_the_package` (F), `test_cli_route_validates_the_package` (F), `test_cli_route_derives_the_cycle_count` (F), `test_cli_old_package_with_regenerations_3_routes_surgical` (F)."
+  },
+  {
+   "requirement_id": "INF-116",
+   "source": "inferred",
+   "matched_task_ids": [
+    5
+   ],
+   "match_method": "containment",
+   "ratio": 0.7059,
+   "best_task": 5,
+   "line": 185,
+   "quote": "`test_place_medium_route_writes_route_and_marker`, `test_place_surgical_route_carries_the_marker`, `test_place_refuses_a_malformed_marker_before_writing` (F); `--route surgical` output byte-equal to today's."
+  },
+  {
+   "requirement_id": "INF-117",
+   "source": "inferred",
+   "matched_task_ids": [
+    6
+   ],
+   "match_method": "containment",
+   "ratio": 0.6364,
+   "best_task": 6,
+   "line": 186,
+   "quote": "`test_medium_ids_*` (F): first B 2/M 5 then scoped B 0/M 0 selects 5 ids; a rewritten anchor lands in `stale` and still gets a fix-map line; same anchor and category collapses; a regenerate link cuts the walk; a missing findings block is `unreadable`, never zero."
+  },
+  {
+   "requirement_id": "INF-118",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.8125,
+   "best_task": 7,
+   "line": 187,
+   "quote": "`test_route_scenarios` (F): walks the five sequences of section 5; invariants: `regenerate` only at step 1 of a loop, `medium` at most once."
+  },
+  {
+   "requirement_id": "INF-119",
+   "source": "inferred",
+   "matched_task_ids": [
+    7
+   ],
+   "match_method": "containment",
+   "ratio": 0.7692,
+   "best_task": 7,
+   "line": 188,
+   "quote": "Failure injection (F for the Medium cases): interruption after `reserve`, after `archive`, after `place`; a repeated `place` on a filled leaf; legacy contracts without the keys; a malformed key; an all-ids-rejected pass runs `release` with no placement and no final review."
+  },
+  {
+   "requirement_id": "INF-120",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5938,
+   "best_task": 12,
+   "line": 189,
+   "quote": "`test_remediation_ref_rows_match_route`, `test_remediation_ref_final_review_retry_then_partial`, `test_workflow_wording_states_the_medium_pass` (F), `test_remediate_script_plugin_twin_is_byte_equal` (guard), `test_agent_names_both_passes_and_rejects_a_mixed_brief` (F), the O8 row update."
+  },
+  {
+   "requirement_id": "INF-121",
+   "source": "inferred",
+   "matched_task_ids": [
+    12
+   ],
+   "match_method": "containment",
+   "ratio": 0.7273,
+   "best_task": 12,
+   "line": 190,
+   "quote": "Updated, not deleted: every existing `route` caller and CLI test (`test_workflow_remediation.py:20-185`), the prose pins (`:1091-1134`, clamp pin `:1102-1106`, stop pin `:1152` still counting 2), the chain test (`:1172-1200`); `test_the_regeneration_cap_is_three` (`:116-117`) is deleted."
+  },
+  {
+   "requirement_id": "INF-122",
+   "source": "inferred",
+   "matched_task_ids": [
+    14
+   ],
+   "match_method": "containment",
+   "ratio": 0.9286,
+   "best_task": 14,
+   "line": 191,
+   "quote": "Must pass unedited: `test_implement_severity_static.py`, `test_review_severity_rule.py`, `test_review_severity_mapping.py`, `tests/skills/test_plan_gate.py`."
+  },
+  {
+   "requirement_id": "INF-123",
+   "source": "inferred",
+   "matched_task_ids": [
+    18
+   ],
+   "match_method": "containment",
+   "ratio": 0.6364,
+   "best_task": 18,
+   "line": 195,
+   "quote": "Edit only under `src/`, `tests/`, `docs/` and the plugin twins; never stage `.claude/` or `.dev/issues/`."
+  },
+  {
+   "requirement_id": "INF-124",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.35,
+   "best_task": 17,
+   "line": 195,
+   "quote": "Files marked \"no\" are outside the issue's allowed list (`.dev/issues/1319/issue-body.md:51`) and need the owner's clearance (section 11, OQ-4)."
+  },
+  {
+   "requirement_id": "INF-125",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5714,
+   "best_task": 18,
+   "line": 207,
+   "quote": "Order: tests first (red), then `remediate.py`, REF/SKILL/return-contract/command, the reviser, O8, S2 and the Medium bullet with the 11 copies, docs, plugin twins."
+  },
+  {
+   "requirement_id": "INF-126",
+   "source": "inferred",
+   "matched_task_ids": [
+    18
+   ],
+   "match_method": "containment",
+   "ratio": 0.7273,
+   "best_task": 18,
+   "line": 207,
+   "quote": "No Makefile target writes `plugins/` (grep of the Makefile), so twins are refreshed by byte copy and checked with `cmp`."
+  },
+  {
+   "requirement_id": "INF-127",
+   "source": "inferred",
+   "matched_task_ids": [
+    18
+   ],
+   "match_method": "containment",
+   "ratio": 0.8846,
+   "best_task": 18,
+   "line": 207,
+   "quote": "Verification: `uv run pytest tests/skills/test_workflow_remediation.py tests/agents/test_workflow_reviser_readonly.py tests/skills/test_worker_contract.py tests/skills/test_review_severity_rule.py tests/skills/test_review_severity_mapping.py tests/skills/test_implement_severity_static.py tests/skills/test_plan_gate.py tests/commands/test_workflow_command.py -q`"
+  },
+  {
+   "requirement_id": "INF-128",
+   "source": "inferred",
+   "matched_task_ids": [
+    18
+   ],
+   "match_method": "containment",
+   "ratio": 0.96,
+   "best_task": 18,
+   "line": 207,
+   "quote": "then `uv run pytest tests/skills tests/agents -q`, `make lint`, `make sync-dev`, `make verify-sync`, and an empty `git diff --stat origin/integration -- tests/skills/test_implement_severity_static.py tests/skills/test_plan_gate.py`."
+  },
+  {
+   "requirement_id": "INF-129",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.325,
+   "best_task": 2,
+   "line": 211,
+   "quote": "Risks that the plan must carry: `medium-ids` parses review reports (highest risk; rollback is to drop the subcommand and skip the pass visibly); the chain count and package checks can refuse a legacy package that routes today (visible and fixable, nothing written); a well-formed wrong path passes the package check; an interrupted final review leaves a placed, unreviewed package that `gate` passes."
+  },
+  {
+   "requirement_id": "INF-130",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 8,
+   "line": 213,
+   "quote": "B == 0 with H >= 6 at a first review: no new trigger (row 4 gives `none`), because today's HIGH trigger needs a blocker (`refs/remediation.md:19-21`) and the owner added only M >= 10 for zero blockers. Named in the pull request."
+  },
+  {
+   "requirement_id": "INF-131",
+   "source": "inferred",
+   "matched_task_ids": [
+    17
+   ],
+   "match_method": "containment",
+   "ratio": 0.7,
+   "best_task": 17,
+   "line": 214,
+   "quote": "The Medium pass once per package history (this design) or once per run. Named in the pull request."
+  },
+  {
+   "requirement_id": "INF-132",
+   "source": "inferred",
+   "matched_task_ids": [
+    8
+   ],
+   "match_method": "containment",
+   "ratio": 0.6,
+   "best_task": 8,
+   "line": 215,
+   "quote": "What `--revise` of an already repaired package may do: it never regenerates, starts a new loop at 0 when finished, and gets no second Medium pass."
+  },
+  {
+   "requirement_id": "INF-133",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5,
+   "best_task": 12,
+   "line": 216,
+   "quote": "Scope clearance in chat before `/sc:implement`: every file marked \"no\" in section 10, the new `medium-ids` subcommand, and the updated wording pins."
+  },
+  {
+   "requirement_id": "INF-134",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.5294,
+   "best_task": 6,
+   "line": 217,
+   "quote": "Follow-up issue, filed from `~/.claude/ISSUE-BACKLOG.md`, draft title \"A placed repair package that was never re-reviewed passes the plan gate\"."
+  },
+  {
+   "requirement_id": "INF-135",
+   "source": "inferred",
+   "matched_task_ids": [],
+   "match_method": "none",
+   "ratio": 0.3,
+   "best_task": 9,
+   "line": 218,
+   "quote": "Issue 905 (opt-in Medium repair) overlaps; the coordinator closes or narrows it after this merges."
+  }
+ ]
+}

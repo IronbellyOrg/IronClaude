@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-08, checked against `master` commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0).
 
-**Command count**: `master` ships 38 commands. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The four commands that `master` added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
+**Command count**: `master` shipped 38 commands at the checked commit, and a tree that also holds `/sc:release-prep` (issue 1321, not on `master` until its pull request merges) ships 39. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The five commands added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:release-prep`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
 
 ---
 
@@ -105,6 +105,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:graph`](#scgraph---code-graph-index-status) | Code-graph index status; builds the index only on `init` | `graph.md` | Only with `init` |
 | [`/sc:issue`](#scissue---github-issue-claim-and-create) | Claim a GitHub issue (assign, accuracy check, summary, next-step prompt, then an Orca worktree and a coordinator-started agent) or create a templated issue | `issue.md` | Yes (posts to GitHub; writes `.dev/issues/`) |
 | [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) | Settle a merged pull request: decide whether its issue is done, settle the worker's Orca task, then release the finished worker's terminal after a done closeout | `closeout.md` | Yes (posts to GitHub: one note, then one close or one not-done note; updates the task; releases the terminal) |
+| [`/sc:release-prep`](#screlease-prep---prepare-a-release) | Prepare a release before testing: run the release page's prep items in a fixed order, run an early check, open the prep pull request and stop at your hand merge | `release-prep.md` | Yes (edits five files, commits on the current branch, and opens a pull request through /sc:pr-submit) |
 | [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) | Read-only snapshot of a Run, its worktrees and person sessions | `sweep.md` | Report only (writes `.dev/sweeps/`) |
 | [`/sc:worktrees`](#scworktrees---remove-merged-worktrees) | List the git worktrees of our repos with the reason each is kept or removable, and remove the ones whose work is finished | `worktrees.md` | Yes with `--apply` (removes worktrees, closes their Orca terminals, writes to the evidence repo); without it plain `archive` writes to the evidence repo, `archive --as` does not (a dry run), and `prune` writes only its local report files |
 | `/sc:recommend` | Paste-ready prompt for the right command | `recommend.md` | Report only (inside an IronClaude checkout it writes its cache and telemetry under `.claude/cache/`) |
@@ -435,6 +436,43 @@ There is no repository option (the repo is always `origin`), no dry-run option a
 
 ---
 
+### `/sc:release-prep` - Prepare a Release
+
+**When to use:** At the start of a release, before release testing. The command runs the release page's prep items in a fixed order (choose the version, bump it, cut the changelog, write the release notes, regenerate the retire data), runs an early check of the result, opens the prep pull request through `/sc:pr-submit --monitor 3` and stops at your hand merge. Run it again after the merge to get the commit to test. It is for a person and is never dispatched as a worker.
+
+**Syntax:**
+
+```
+/sc:release-prep [X.Y.Z] [--pr <n>]
+```
+
+**Options:**
+
+| Argument | Required | What it does |
+|----------|----------|--------------|
+| `[X.Y.Z]` | no | The version to prepare: three numbers and no leading `v`. With no version the run only proposes one and writes nothing |
+| `--pr <n>` | no | The number of the prep pull request, when its title is not the fixed one; needs a version |
+
+A bad version, `--pr` without a version, an unknown flag, a flag with no value or a repeated flag prints the usage and stops with no write.
+
+**The last line:** every run ends with one line, `RELEASE_PREP <WORD> ... next: <text>`. The word says where prep stands and the text says what to do next. `PROPOSED`: no version was given or prep has not started. `PREP_IN_PROGRESS`: edits exist in the tree and prep is unfinished. `PREP_PR_OPEN`: the prep pull request is open and waits for your hand merge. `PREP_PR_MERGED`: it has merged and the merge commit is still to be read. `CHECKED_OK`: the early check passed. `PREP_MERGED`: the merge commit passed the check and the line carries the commit to test. `REFUSED`: the run was refused and nothing was written. `CHECK_FAILED`: a check leg failed. The skill prints `STOPPED` when it stops itself.
+
+**What it writes:** only the five prep paths (version files, changelog, release notes and retire data), then one commit on the current branch and the pull request that `/sc:pr-submit` opens. It never pushes by itself, never merges, never tags and never makes a worktree.
+
+**Examples:**
+
+```bash
+/sc:release-prep
+/sc:release-prep 6.2.0
+/sc:release-prep 6.2.0 --pr 1400
+```
+
+**Related:** `/sc:release-testing`, `/sc:release`, `/sc:post-release`
+
+**MCP servers:** none
+
+---
+
 ### `/sc:coordinator` - Project Coordinator Session (Skeleton)
 
 **Status:** Operator only, and a skeleton. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. Only Wave 0 is built. The command file says so: "Wave 0 is built. The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users, and it is not part of the plugin copy.
@@ -550,7 +588,7 @@ PM Agent:
 
 Tier 3 conflicts need human resolution: for example protected/migration paths, binary files, symlinks, mode changes, unsupported lock/generated files or unclear intent. They are reported at monitor 1 or 2 and halt at monitor 3. There is at most one conflict cycle per run; late text conflicts halt rather than triggering continuous repair. A conflict that first appears while the CI wait is running gets one more Tier 1 sync only when no conflict cycle started earlier in the run; it needs `--conflict-max-tier` of at least 1 at every monitor level (with the default cap of 0 it ends with `tier_above_cap`), and with a cap of at least 1 monitor 1 only proposes and monitor 2 only leaves a validated uncommitted merge, both only after a `clean` or `report_only` review, and only monitor 3 pushes; a late text (Tier 2) conflict halts. A Tier 1 sync push uses no review round and sends no reviewer re-trigger, reply or thread resolution; it does not clear a non-clean review outcome. After a merge push, CI follows the new head: expected-but-missing checks keep polling and may time out as `ci_not_started`; unresolved conflicts skip CI as `pr_conflicting`.
 
-**Merge guard:** `--merge-guard` defaults to `draft` and acts only at monitor `3`. The PR is a draft from the moment the run creates it or attaches to it until the final decision, so nobody can merge it by mistake while reviews, fixes, pushes and replies are in progress. It becomes ready once, at the final decision, after the reviewers and the CI checks on the final head are all answered; no fix cycle makes it ready. After that call the run watches for late reviews and puts the PR back to a draft when a late review finds something, a check on the final head fails, or the head moves; a check that is not proven green by the end of the window also leaves the PR a draft. A PR that was already a draft is never made ready by the run. If the run ends before the final decision, the final decision holds, or the run cannot read the PR's draft and ready history, the PR stays a draft and the output reports `merge_guard: held` with the reason and the clear command, `gh pr ready <N> --repo <REPO>`, which marks it ready by hand. `--merge-guard off` leaves the PR untouched and prints "Remediation is unprotected: --merge-guard off." once. Limits: the guard has no compare-and-set (a push that lands between its read and the ready call is detected afterwards, not prevented); a same-direction toggle by a person during an uncertain call looks like the run's own; concurrent guard writers are unsupported; and a repository whose workflows skip drafts never reaches a CI proof and always holds, so `--merge-guard off` is its supported path. A draft is a workflow barrier, not a universal lock. Drafts and ready transitions can change which reviews and workflows run; this behaviour is unverified until the owner runs the disposable-PR gate, so treat the guard as untested until then.
+**Merge guard:** `--merge-guard` defaults to `draft` and acts only at monitor `3`. The PR is a draft from the moment the run creates it or attaches to it until the final decision, so nobody can merge it by mistake while reviews, fixes, pushes and replies are in progress. It becomes ready once, at the final decision, after the reviewers and the CI checks on the final head are all answered; no fix cycle makes it ready. After that call the run watches for late reviews and puts the PR back to a draft when a late review finds something, a check on the final head fails, or the head moves; a check that is not proven green by the end of the window also leaves the PR a draft. A PR that was already a draft is never made ready by the run. If the run ends before the final decision, the final decision holds, or the run cannot read the PR's draft and ready history, the PR stays a draft and the output reports `merge_guard: held` with the reason and the clear command, `gh pr ready <N> --repo <REPO>`, which marks it ready by hand. `--merge-guard off` leaves the PR untouched and prints "Remediation is unprotected: --merge-guard off." once. Limits: the guard has no compare-and-set (a push that lands between its read and the ready call is detected afterwards, not prevented); a same-direction toggle by a person during an uncertain call looks like the run's own; concurrent guard writers are unsupported; and a repository whose workflows skip drafts never reaches a CI proof and always holds, so `--merge-guard off` is its supported path. A draft is a workflow barrier, not a universal lock. Drafts and ready transitions change which reviews run. The owner's run of 2026-12-14 on a disposable PR observed, on this fork: Codex reviews a draft only when asked with `@codex review` and starts no new review at the ready call; CI runs on a draft and starts nothing at the ready call. Augment is not settled: of two draft PRs, one answered an `auggie review` comment within about 3 minutes and the other did not within 10 minutes and reviewed after the ready call. These are two PRs on one day. Not verified: Augment's draft behaviour, that a draft blocks a merge through the web button, the API, auto-merge or a merge queue, and what happens to an armed auto-merge when the PR is turned into a draft. Read `isDraft` to tell a draft from a ready PR: where a review is required the merge state reads `BLOCKED` for both.
 
 **Frozen head:** `--frozen-head` is for a pull request whose head must not change, such as a promotion or release pull request. Type it with `--monitor 3`, as the repo rule requires: `/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>`. Before any step it caps the effective monitor at 1 (0 stays 0), forces `--conflict-max-tier` to 0 and skips the plan gate. The run still waits for the Augment and Codex reviews, verifies findings and records them in the run log (`finding_verified` and `route_decision`), and waits for CI only when the review outcome arms the CI wait (a run that ends proposed with verified findings does not), but it never edits, commits, pushes, replies, resolves, re-triggers a reviewer or toggles draft state. Its report says the head is frozen instead of asking "fix these? y/n". A fix goes in a separate pull request, or the candidate is dropped and a new commit is promoted. This is a rule the model follows, not a mechanical push block, and nothing records the flag for a resumed run, so type `--frozen-head` again with `--resume`. When Augment declines a very large pull request, one fallback review comment may still be posted; the head does not change.
 
@@ -826,7 +864,7 @@ A failure at any step keeps the worktree and shows the cause.
 | `--remediate none\|surgical\|regenerate` | the route the routing rule picks, run after Wave 4 | After the advisory review of the plan, the command routes the review's blocking findings. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route (the forced route is printed, not stored in any contract field) |
 | `--revise <package-dir>` with `--review <REPORT.md>` | off | Given together: run the same route for a package that was reviewed outside `/sc:workflow`, using that review report. No source is needed; Waves 0 to 4 are skipped and the run goes straight to the repair step (Wave 4R) with the package, which must already exist under `.dev/tasks/to-do/` with a plan, `source.md` and a contract (else `E-BAD-FLAG`) |
 
-**How the repair route works:** after the advisory review, Wave 4R repairs only the blocking findings, and only in the surgical route (at most 2 fix cycles); Medium and Note findings are counted and never repaired. The regenerate route builds one replacement package and runs at most once per run. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`), and the repairs are done by the `workflow-reviser` agent.
+**How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 2 fix cycles; a regeneration counts as one). Once no blocking finding is open, Medium findings get one Medium-only pass and one final review, and Note findings are never repaired. The regenerate route builds one replacement package, and a plan is regenerated only after its first review; every later review is repaired surgically, whatever the counts. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`), and the repairs are done by the `workflow-reviser` agent.
 
 `--depth shallow|normal`, `--parallel`, `--validate` and the retired `--output` are `E-LEGACY` (use `quick|standard`, omit `--parallel`; every plan goes to a new `.dev/tasks/to-do/<id>/` package, there is no destination override). The command also has a worker mode (`--unattended --report-dir <dir>`) that the coordinator uses; it writes a `return-contract.yaml` in the report directory.
 
@@ -1274,7 +1312,7 @@ MARTIN FOWLER - Interface Design:
 /sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] [--output <file>] [--improve]
 ```
 
-The flags are the same as `/sc:spec-panel`, with one difference: it has no `--unattended` and no `--report-dir`, by design, so it cannot run as a worker. The review cap is the same as for `/sc:spec-panel` (at most 2 fix cycles, 3 reviews, then it escalates to you; the report header reads `review: N of 3`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
+The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 2 fix cycles, 3 reviews, then it escalates to you; the report header reads `review: N of 3`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
 
 **MCP servers:** context7 (the command file also lists litellm)
 

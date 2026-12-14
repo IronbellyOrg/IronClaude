@@ -9,6 +9,11 @@ All notable changes to IronClaude are documented in this file.
 - Workstreams D and E (the human-run test guides for users and for system operators) are no longer written, and the two guide templates are removed. Release-testing owns the pre-tag test set now. Guide folders written by earlier runs stay where they are as history. `/sc:post-release` now has three workstreams: user docs, technical docs, and install and deploy scripts.
 - A tag is matched by its exact name, and a missing tag stops the run. The route that let a person confirm a run before the tag existed is removed.
 - The additive baseline is the last post-released tag, which is the tag recorded in the previous manifest.
+### New command: /sc:release-prep and the sc-release-prep-protocol skill (issue 1321)
+
+- `/sc:release-prep [X.Y.Z] [--pr <n>]` runs the prep phase of a release in a fixed order (version, changelog, release notes, retire data), runs an early check before it commits, opens the prep pull request through `/sc:pr-submit --monitor 3` and stops at the owner's hand merge. With no version it only proposes one and writes nothing; run it again after the merge to get the commit to test.
+- The read-only script `scripts/release_prep.py` has the subcommands `propose` and `check`, and ends every call with one `RELEASE_PREP <WORD> ... next: <text>` line.
+- The command is for a person and is never a worker: it joins the never-as-worker list in the worker contract, and the routing guide, the user guide and the developer guide name it.
 
 ### ccsession: Muse Ember 1.1 joins Tier 4 (issue 523)
 
@@ -47,7 +52,7 @@ All notable changes to IronClaude are documented in this file.
 
 ### New command: `/sc:spec-panel-stoprule` and the `sc-spec-panel-stoprule-protocol` skill (issue 877)
 
-- `/sc:spec-panel-stoprule` is an experimental variant of `/sc:spec-panel` whose review loop ends on a computed verdict. It takes `--mode`, `--experts`, `--focus`, `--iterations`, `--format` and `--re-review <prior-findings-file> --baseline <saved-copy>`, and has no `--unattended`. It stops with `E-SKILL-MISSING` when its skill is missing and never runs the plain `/sc:spec-panel` loop under this name. The `finding-grader` agent grades each review claim blind.
+- `/sc:spec-panel-stoprule` is an experimental variant of `/sc:spec-panel` whose review loop ends on a computed verdict. It takes `--mode`, `--experts`, `--focus`, `--iterations`, `--format` and `--re-review <prior-findings-file> --baseline <saved-copy>`, and `--unattended` with `--report-dir <dir>`. It stops with `E-SKILL-MISSING` when its skill is missing and never runs the plain `/sc:spec-panel` loop under this name. The `finding-grader` agent grades each review claim blind.
 
 ### `/sc:git` is a short command over a skill, and `/sc:implement` gets `--commit-tasks` (issue 326, pull request #912)
 
