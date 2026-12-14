@@ -1,0 +1,2 @@
+2d8416ade98b19518134959a81e8806f1fa50094
+[no revert-domain path changed: every change of attempt 2 is under the package folder (the two logs t5-blocked.log and t5-tests.log in .dev/tasks/to-do/TASK-WF-designSpecRev1-20261212-082034/artifacts/), which the revert never touches]

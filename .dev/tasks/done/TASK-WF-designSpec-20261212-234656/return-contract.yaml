@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpec-20261212-234656
+plan_path: ./TASK-WF-designSpec-20261212-234656.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261212-211255-sweep-engine-trusted-cwd/regenerate/designSpec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1330/.dev/reflect/pre-TASK-WF-designSpec-20261212-232055-20261212232425/REPORT.md
+unresolved:
+  - "reflect_status is the re-review of the repaired plan: PASS, scope changed lines plus the prior blocker (.dev/reflect/pre-TASK-WF-designSpec-20261212-232055-20261212232425/rereview/result.md); the full review of the plan it repaired is the report named above (1 blocking finding, now repaired; 2 medium, 4 notes)."
+  - "Follow-up candidates, not repaired (Medium and Note findings never start a fix pass): F2 Task 6 real-tick tests lack trusted_root_or_skip(); F3 Task 2 Orca-path check runs in the controller folder (the marker file is the proof); notes F4 to F7; re-review note N1 (Task 12 does not say how the check's Run ledger file is written)."
+supersedes: TASK-WF-designSpec-20261212-232055
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 4}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 64c5c423b672a1f002c07c404966809a08428630f7484eb6753bd704e19363ca

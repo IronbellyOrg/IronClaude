@@ -1,0 +1,18 @@
+## uv run pytest tests/engine tests/sweep tests/asks -q
+tests/asks/test_failclosed_sentinels.py .............                    [ 97%]
+tests/asks/test_module_check.py .........                                [ 97%]
+tests/asks/test_run_discovery.py ....................................    [ 99%]
+tests/asks/test_sentinel_pins.py ....                                    [100%]
+
+============================ 1675 passed in 45.27s =============================
+## make lint
+Running linter...
+uv run ruff check .
+All checks passed!
+## executed or skipped: the bash_env and node_options cases of the proof test
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[bash_env-real] PASSED
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[bash_env-passthrough] PASSED
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[node_options-real] PASSED
+tests/engine/test_worker.py::test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[node_options-passthrough] PASSED
+======================= 4 passed, 87 deselected in 2.74s =======================
+note: both cases ran and passed on this host (bash and node are installed); none was skipped.

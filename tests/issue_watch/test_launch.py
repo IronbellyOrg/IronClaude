@@ -10,6 +10,7 @@ import copy
 import inspect
 import json
 import shutil
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,7 @@ from superclaude.cli.issue_watch.launch import (
     check_origin,
     find_orca,
     launch_argv,
+    new_operation_id,
     outcome_of,
     parse_origin,
     retry_argv,
@@ -1352,3 +1354,213 @@ def test_the_launcher_protocol_and_both_implementations_have_retry():
     params = ["self", "orca", "worktree", "prompt", "operation_id", "timeout"]
     assert list(inspect.signature(launch.Launcher.retry).parameters) == params
     assert list(inspect.signature(OrcaLauncher.retry).parameters) == params
+
+
+# --- watcher-made operation id (issue 1062, task 5) -----------------------------
+
+ENTROPY = "0123456789abcdef0123456789abcdef"
+NOW = datetime(2026, 12, 11, 13, 30, 0, 123000, tzinfo=timezone.utc)
+SENT = "1796995800123-" + ENTROPY
+OTHER = "1796995800124-" + ENTROPY
+REFUSAL = f"{OP_UNKNOWN}: This host cannot replay a launch it did not make"
+
+
+def test_the_launch_id_pattern_text_equals_the_predicates_one():
+    """launch.py may not import predicates, so its copy is pinned to the original."""
+    assert launch.ORCA_ID_PATTERN.pattern == predicates.ORCA_ID_PATTERN.pattern
+    assert launch.ORCA_ID_PATTERN.flags == predicates.ORCA_ID_PATTERN.flags
+
+
+def test_new_operation_id_returns_the_exact_string_for_a_fixed_time_and_entropy():
+    assert new_operation_id(NOW, lambda: ENTROPY) == SENT
+
+
+def test_new_operation_id_floors_microseconds_and_honours_the_offset():
+    plus_two = timezone(timedelta(hours=2))
+    now = datetime(2026, 12, 11, 15, 30, 0, 123999, tzinfo=plus_two)
+    assert new_operation_id(now, lambda: ENTROPY) == SENT
+
+
+def test_new_operation_id_default_entropy_is_32_random_hex_digits():
+    first, second = new_operation_id(NOW), new_operation_id(NOW)
+    assert launch.ORCA_ID_PATTERN.fullmatch(first)
+    assert first.startswith("1796995800123-")
+    assert first != second
+
+
+def test_new_operation_id_accepts_the_first_and_last_valid_milliseconds():
+    low = datetime(2001, 9, 9, 1, 46, 40, tzinfo=timezone.utc)
+    high = datetime(2286, 11, 20, 17, 46, 39, 999000, tzinfo=timezone.utc)
+    assert new_operation_id(low, lambda: ENTROPY) == "1000000000000-" + ENTROPY
+    assert new_operation_id(high, lambda: ENTROPY) == "9999999999999-" + ENTROPY
+
+
+@pytest.mark.parametrize(
+    "now",
+    [
+        datetime(2001, 9, 9, 1, 46, 39, 999000, tzinfo=timezone.utc),  # 12 digits
+        datetime(2286, 11, 20, 17, 46, 40, tzinfo=timezone.utc),  # 14 digits
+        datetime(2026, 12, 11, 13, 30, 0, 123000),  # naive
+    ],
+    ids=["12-digit", "14-digit", "naive"],
+)
+def test_new_operation_id_refuses_a_time_it_cannot_write_in_13_digits(now):
+    with pytest.raises(ValueError):
+        new_operation_id(now, lambda: ENTROPY)
+
+
+@pytest.mark.parametrize(
+    "entropy",
+    ["", ENTROPY[:-1], ENTROPY + "0", ENTROPY.upper(), "g" * 32, ENTROPY[:-1] + "\n"],
+    ids=["empty", "31", "33", "upper", "non-hex", "newline"],
+)
+def test_new_operation_id_refuses_entropy_that_is_not_32_lowercase_hex(entropy):
+    with pytest.raises(ValueError):
+        new_operation_id(NOW, lambda: entropy)
+
+
+def test_launch_details_gain_the_two_new_outcomes():
+    assert {"operation_id_mismatch", "replay_refused_locally"} <= launch.LAUNCH_DETAILS
+    LaunchOutcome("unknown", None, "operation_id_mismatch")
+    LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_the_launch_method_takes_a_keyword_only_operation_id_after_timeout():
+    for cls in (launch.Launcher, OrcaLauncher):
+        params = inspect.signature(cls.launch).parameters
+        assert list(params) == [
+            "self",
+            "orca",
+            "worktree",
+            "prompt",
+            "timeout",
+            "operation_id",
+        ]
+        assert params["operation_id"].kind is inspect.Parameter.KEYWORD_ONLY
+        assert params["operation_id"].default is None
+
+
+def test_launch_with_an_id_runs_exactly_the_fourteen_element_retry_argv(
+    fake_runner, tmp_path
+):
+    argv = retry_argv(ORCA, tmp_path, PROMPT, SENT)
+    runner = fake_runner({tuple(argv): result(stdout=_id_reply(SENT))})
+    got = OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=SENT)
+    assert got == LaunchOutcome("launched", SENT, "ok")
+    assert len(argv) == 14
+    assert argv[-3:] == ["--retry-launch", SENT, "--json"]
+    assert runner.calls == [(tuple(argv), str(tmp_path))]
+    assert runner.timeouts == [120.0]
+
+
+def test_launch_without_an_id_still_runs_the_twelve_element_launch_argv(
+    fake_runner, tmp_path
+):
+    argv = launch_argv(ORCA, tmp_path, PROMPT)
+    runner = fake_runner({tuple(argv): _success_result()})
+    OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0)
+    OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=None)
+    assert len(argv) == 12
+    assert runner.calls == [(tuple(argv), str(tmp_path))] * 2
+
+
+def test_launch_with_a_malformed_id_starts_nothing(fake_runner, tmp_path):
+    runner = fake_runner()
+    with pytest.raises(ValueError):
+        OrcaLauncher(runner).launch(
+            ORCA, tmp_path, PROMPT, 120.0, operation_id="bad id"
+        )
+    assert runner.calls == []
+
+
+def test_launch_maps_a_mismatched_reply_id_and_a_local_refusal_through_the_runner(
+    fake_runner, tmp_path
+):
+    argv = tuple(retry_argv(ORCA, tmp_path, PROMPT, SENT))
+    runner = fake_runner({argv: result(stdout=_id_reply(OTHER))})
+    got = OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "operation_id_mismatch")
+    runner = fake_runner({argv: result(stderr=REFUSAL, returncode=1)})
+    got = OrcaLauncher(runner).launch(ORCA, tmp_path, PROMPT, 120.0, operation_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_outcome_of_with_the_id_that_was_sent_is_launched():
+    got = outcome_of(result(stdout=_id_reply(SENT)), sent_id=SENT)
+    assert got == LaunchOutcome("launched", SENT, "ok")
+
+
+def test_outcome_of_a_missing_reply_id_with_an_id_sent_is_unknown():
+    got = outcome_of(result(stdout=_no_id_reply()), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "no_operation_id")
+
+
+def test_outcome_of_a_malformed_reply_id_with_an_id_sent_is_unknown():
+    got = outcome_of(result(stdout=_id_reply("bad id")), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "operation_id_invalid")
+
+
+@pytest.mark.parametrize("other", [OTHER, OP_ID], ids=["orca-shaped", "loose-shaped"])
+def test_outcome_of_a_different_reply_id_is_a_mismatch_with_no_id(other):
+    got = outcome_of(result(stdout=_id_reply(other)), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "operation_id_mismatch")
+
+
+def test_outcome_of_without_an_id_sent_never_reports_a_mismatch():
+    got = outcome_of(result(stdout=_id_reply(OTHER)))
+    assert got == LaunchOutcome("launched", OTHER, "ok")
+    assert outcome_of(result(stdout=_id_reply(OTHER)), sent_id=None) == got
+
+
+def test_outcome_of_the_local_refusal_sentence_is_its_own_unknown_detail():
+    got = outcome_of(result(stderr=REFUSAL, returncode=1), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+    got = outcome_of(result(stdout=REFUSAL, returncode=2), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_outcome_of_the_local_refusal_keeps_no_id_even_when_the_text_holds_one():
+    stderr = json.dumps({"error": {"operation_id": SENT, "message": REFUSAL}})
+    got = outcome_of(result(stderr=stderr, returncode=1), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "replay_refused_locally")
+
+
+def test_outcome_of_the_refusal_sentence_needs_an_id_sent():
+    got = outcome_of(result(stderr=REFUSAL, returncode=1))
+    assert got == LaunchOutcome("unknown", None, "op_unknown")
+
+
+def test_outcome_of_the_refusal_sentence_needs_a_non_zero_exit():
+    got = outcome_of(result(stderr=REFUSAL, returncode=0), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "op_unknown")
+
+
+def test_outcome_of_the_refusal_sentence_needs_the_operation_unknown_code():
+    got = outcome_of(
+        result(stderr="This host cannot replay a launch", returncode=1), sent_id=SENT
+    )
+    assert got == LaunchOutcome("unknown", None, "exit_nonzero")
+
+
+def test_outcome_of_a_different_refusal_wording_is_the_ordinary_op_unknown():
+    stderr = f"{OP_UNKNOWN}: this machine may not resend that launch"
+    got = outcome_of(result(stderr=stderr, returncode=1), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "op_unknown")
+
+
+def test_outcome_of_a_lost_reply_keeps_its_id_with_an_id_sent():
+    got = outcome_of(_unknown_result(), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", OP_ID, "op_unknown")
+
+
+def test_outcome_of_a_timeout_or_spawn_error_with_an_id_sent():
+    assert outcome_of(result(timed_out=True), sent_id=SENT) == LaunchOutcome(
+        "unknown", None, "timeout"
+    )
+    got = outcome_of(result(spawn_error="FileNotFoundError"), sent_id=SENT)
+    assert got == LaunchOutcome("spawn_error", None, "spawn_error")
+
+
+def test_outcome_of_a_timeout_that_printed_the_refusal_stays_a_timeout():
+    got = outcome_of(result(stderr=REFUSAL, timed_out=True), sent_id=SENT)
+    assert got == LaunchOutcome("unknown", None, "timeout")

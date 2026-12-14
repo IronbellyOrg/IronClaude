@@ -10,11 +10,18 @@ from datetime import datetime, timezone
 
 import click
 
+from superclaude.cli.engine.orca import orca_runner
+from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep import probes
-from superclaude.cli.sweep.ledger import LockTimeout, orca_runner
 
+from . import module as ask_module
 from . import net, relay, store
+from .policy import ASK_CONTROL, checked_runner
+
+# The control-plane runner: checks the argv against ``ASK_CONTROL``, then calls ``orca_runner`` as
+# this module names it at that moment (so a test that patches ``commands.orca_runner`` still lands).
+control_runner = checked_runner(ASK_CONTROL, lambda: orca_runner)
 
 # ``probes.bind_run`` raises one error class for two cases; only this message start is a confirmed
 # "no Run bound" (the other starts "Orca unavailable"). A test pins the real wording.
@@ -25,8 +32,14 @@ NO_BINDING_PREFIX = "no Run bound"
 # gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep cut short is a failed
 # scan, and ``check`` fails open on it (exit 0, run the agent). After the sweep ``check`` can wait
 # on two separate locks in turn (the ask ledger, then the run ledger), each up to
-# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both.
-CHECK_BUDGET_S = net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both. The automation counts its limit from
+# process start, but ``relay_command`` starts its clock after the interpreter and the imports are up
+# (issue 1324 item e), so the budget also keeps ``STARTUP_ALLOWANCE_S`` for that start-up.
+# shortcut: fixed allowance, upgrade to a measured process age if start-up is seen to exceed it
+STARTUP_ALLOWANCE_S = 10
+CHECK_BUDGET_S = (
+    net.PRECHECK_TIMEOUT_S - STARTUP_ALLOWANCE_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+)
 MIN_SWEEP_S = 30
 _monotonic = time.monotonic
 
@@ -100,12 +113,16 @@ def relay_command(
     sweep = functools.partial(relay.run_sweep, run_id)
     if mode == "check":
         left = CHECK_BUDGET_S - (_monotonic() - started)
-        sweep = functools.partial(
-            relay.run_sweep,
-            run_id,
-            timeout_s=min(relay.SWEEP_TIMEOUT_S, max(left, MIN_SWEEP_S)),
+        sys.exit(
+            ask_module.run_check(
+                now,
+                started + CHECK_BUDGET_S,
+                ledger_file,
+                run_ledger_file,
+                run_id,
+                min(relay.SWEEP_TIMEOUT_S, max(left, MIN_SWEEP_S)),
+            )
         )
-        sys.exit(relay.check(now, ledger_file, run_ledger_file, sweep))
     try:
         summary = relay.send(now, ledger_file, run_ledger_file, sweep)
     except LockTimeout as exc:
@@ -124,7 +141,7 @@ def relay_command(
 @click.option("--dry-run", is_flag=True, help="Print the Orca command; create nothing.")
 def install_net_command(workspace: str, dry_run: bool) -> None:
     """Create the recurring Orca automation when it is absent. Needs the owner's go in chat first."""
-    result = net.install_net(orca_runner, workspace, dry_run)
+    result = net.install_net(control_runner, workspace, dry_run)
     click.echo(json.dumps(result, indent=1))
     sys.exit(0 if result["status"] != "failed" else 1)
 
@@ -133,7 +150,7 @@ def install_net_command(workspace: str, dry_run: bool) -> None:
 def net_status_command() -> None:
     """Say whether the automation exists and when the last complete scan was; exit 1 on a lapse."""
     result = net.net_status(
-        orca_runner, run_ledger.last_scan(run_ledger.ledger_path(None)), _now()
+        control_runner, run_ledger.last_scan(run_ledger.ledger_path(None)), _now()
     )
     click.echo(json.dumps(result, indent=1))
     healthy = (

@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpec-20261211-182129
++slug: TASK-WF-designSpec-20261211-182727
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -142,7 +142,7 @@
+ Acceptance criteria:
+ - The recorded live test of the watcher-made id stays in `docs/designs/issue-watcher-live-test.md` with its three PASS rows, its observed counts of sessions and submitted prompts and the single `Ruling:` line of the owner's decision in chat to build, and a search of the file for the decision line finds exactly one.
+ - `docs/designs/issue-watcher.md` no longer says the launch argv is exactly 12 elements without the 14-element case, and a search of both files finds the words "Built" and "repeat" with the Orca upgrade rule, and finds the heading "Post-build smoke (not yet run)" until Task 11 records the run and "Post-build smoke (run <date>)" after it.
+-- `uv run pytest tests/issue_watch/test_auto_retry_gate.py -q` passes with no edit to that test, no line starting with `U1`, `U2` or `U9` was added, `make verify-sync` still passes, and at the start of Task 10 the two docs files were copied into ./artifacts/task10-before/ (the live-test record already holds about 61 uncommitted lines that this task did not write, so a path-limited diff would still show them), and comparing each file with its baseline copy shows only added lines and no removed or changed line.
++- `uv run pytest tests/issue_watch/test_auto_retry_gate.py -q` passes with no edit to that test, no line starting with `U1`, `U2` or `U9` was added, `make verify-sync` still passes, and at the start of Task 10 the two docs files were copied into ./artifacts/task10-before/ (the live-test record already holds about 61 uncommitted lines that this task did not write, so a path-limited diff would still show them), and when Task 10 ends, comparing `docs/designs/issue-watcher-live-test.md` with its baseline copy shows only added lines and no removed or changed line, and comparing `docs/designs/issue-watcher.md` with its baseline copy shows changes only in the three passages named in Task 10's body (the sentence at line 636, the T10 row at line 684, the AC-8 row at line 920) and no other changed line (F1).
+ 
+ ## Task 11: Record the post-build smoke on a disposable issue
+ 
