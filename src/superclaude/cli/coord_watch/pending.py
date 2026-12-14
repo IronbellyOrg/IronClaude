@@ -291,6 +291,13 @@ def deliver(
                     },
                     **d.snapshot,
                 }
+                # A removal the event carries (fresh or kept as an obligation) must also leave the
+                # snapshot, or accepting the event would announce the removal and keep the row in the
+                # baseline: the same removal would then be announced again. If the row comes back later
+                # it is simply announced as a new row.
+                for change in merged:
+                    if change["kind"] == "row_gone":
+                        snapshot.pop(change["row_id"], None)
                 new = build_event(
                     s,
                     merged,

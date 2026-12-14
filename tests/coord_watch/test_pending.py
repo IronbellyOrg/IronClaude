@@ -458,6 +458,48 @@ def test_when_the_new_list_is_the_old_list_the_slot_stays_exactly_as_written(
     assert second["attempts"] == 2 and second["supersedes"] is None
 
 
+def test_a_removal_kept_in_a_combined_event_also_leaves_the_delivered_baseline(
+    folder, root
+):
+    """Review of PR 1358: accepting a combined event that carries row_gone must drop the row."""
+    seed(folder, root, row("orca:base"), row("orca:x"))
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+    gone = [row("orca:base")]
+
+    tick(
+        folder, root, obs(300, *gone), send=send, now=at(300)
+    )  # the row is missing: a candidate
+    tick(
+        folder, root, obs(540, *gone), send=send, now=at(540)
+    )  # confirmed: row_gone, refused
+    first = send.calls[0][2]
+    assert [c["kind"] for c in first["changes"]] == ["row_gone"]
+    # a new row appears before the retry succeeds: the resend is refused, the event is replaced
+    tick(folder, root, obs(600, *gone, row("orca:y")), send=send, now=at(600))
+    combined = stored(folder).pending
+    assert sorted(c["kind"] for c in combined["changes"]) == ["new_row", "row_gone"]
+    assert "orca:x" not in combined["snapshot"] and "orca:y" in combined["snapshot"]
+
+    tick(
+        folder, root, obs(900, *gone, row("orca:y")), send=send, now=at(900)
+    )  # accepted
+
+    after = stored(folder)
+    assert after.pending is None and "orca:x" not in after.baseline
+    assert set(after.baseline) == {"orca:base", "orca:y"}
+    # and the same removal is never announced again, however many complete scans follow
+    quiet = Sender()
+    for seconds in (1200, 1500, 1800):
+        tick(
+            folder,
+            root,
+            obs(seconds, *gone, row("orca:y")),
+            send=quiet,
+            now=at(seconds),
+        )
+    assert quiet.calls == []
+
+
 def test_a_class_change_is_not_kept_as_an_obligation():
     old = {
         "changes": [
