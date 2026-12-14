@@ -12,12 +12,12 @@
 
 | Row | What was asked | Observed | Verdict |
 |---|---|---|---|
-| D1 | Does Augment's automatic review start on a draft? | 0 Augment reviews or comments in the 10 minutes after creation (13:04:59 to 13:15:23). | CONSISTENT with "does not start". By the strict rule it was INCONCLUSIVE at the end of S5 (Augment was also silent after its trigger). It is settled by S8: Augment answered on the same pull request two minutes after the ready call, so the bot was alive and the silence was the draft. |
-| D2 | Does `auggie review` posted on a draft start an Augment review? | 0 Augment reviews or comments in the 10 minutes after TA (to 13:26). The first Augment activity came 2 minutes after the ready call (D5). | REFUTED: the comment trigger does not work on a draft. |
+| D1 | Does Augment's automatic review start on a draft? | 0 Augment reviews or comments in the 10 minutes after creation (13:04:59 to 13:15:23). | INCONCLUSIVE. Silence alone does not prove that drafts are skipped: by the procedure's rule Augment was also silent after its trigger, so the zero cannot be told from a slow or idle bot. The later cross-check on pull request 1354 (section 4a) gives no reading of this row either. |
+| D2 | Does `auggie review` posted on a draft start an Augment review? | Pull request 1349: 0 Augment reviews or comments in the 10 minutes after TA (to 13:26); the first Augment activity came 2 minutes after the ready call (D5). Pull request 1354 (section 4a), still a draft: `auggie review` at 14:16:55, Augment review at 14:20:04 on the draft head (3 min 9 s). | INCONCLUSIVE: two draft pull requests, opposite readings. The first reading (REFUTED) is withdrawn; the second shows the trigger can work on a draft. |
 | D3 | Does Codex's automatic review start on a draft? | 0 Codex reviews or comments in the 10 minutes after creation. | CONSISTENT with "does not start". |
 | D4 code | Does `@codex review` on a draft start a Codex review? | Yes. Summary comment 7700146684 at 13:15:56 (16 s after the trigger), formal review 6331285241 at 13:17:21 on `H1` with one inline P2 finding (4913555829), state marker `code_review.status` `completed` on `H1` at 13:18:57. | CONSISTENT: the trigger works on a draft. |
 | D4 security | Does `@codex security review` on a draft start a Codex security review? | Yes. New receipt comment 7700529431 at 13:29:50 (3 min 5 s after TS): "Codex Security Review ... Reviewed commit `6d8411702f`"; the state marker comment's `updated_at` moved to 13:29:52. | CONSISTENT. |
-| D5 Augment | Does marking ready start a new Augment review? | Yes. Review 6331665146 and inline comment 4913854316 on `H1` at 13:40:11 and 13:40:12 (2 min 16 s after TR). Augment had no completed review on `H1` before this, so this is its first review: "first review on ready". | CONSISTENT: `ready_starts_review` is `yes`. |
+| D5 Augment | Does marking ready start a new Augment review? | Review 6331665146 and inline comment 4913854316 on `H1` at 13:40:11 and 13:40:12 (2 min 16 s after TR, 24 min 31 s after the `auggie review` trigger of 13:15:40). Augment had no completed review on `H1` before this. | INCONCLUSIVE under the procedure's late-answer rule (step S8): an answer after the ready call to a trigger posted before it is not counted as ready-started when it is the only new activity. The earlier "CONSISTENT" is withdrawn. Pull request 1354 shows Augment answering a draft trigger in about 3 minutes, so a very late answer to the 13:15:40 trigger cannot be excluded. |
 | D5 Codex | Does marking ready start a new Codex review? | No. 0 new Codex comments, reviews or inline comments after TR in 10 minutes. The state marker's `updated_at` moved to 13:40:54 with unchanged content (an edit, not a new answer). | REFUTED for a head Codex already reviewed: `ready_starts_review` is `no`. |
 | D6 first half | Do CI workflows run on the draft head? | Yes. 6 check runs started at 13:05:06 to 13:05:07, 5 completed `success` (the swarm acceptance lanes, tests, lint and sync, doctor) and `Generator-Constraint Considered (Contract #3)` completed `failure`. A seventh run, `Test Summary`, appeared by 13:17. | CONSISTENT: CI runs on a draft. |
 | D6 second half | Does the ready call start extra CI work? | No. `comm` of the check run ids before and after TR is empty. | CONSISTENT: ready starts no CI work. D6 as a whole is supported. |
@@ -29,14 +29,13 @@
 
 ## 2. Gate verdicts
 
-### G5 (Augment, Codex, security review and the workflows on draft and ready transitions): VERIFIED for this repository
+### G5 (Augment, Codex, security review and the workflows on draft and ready transitions): PARTLY VERIFIED, the Augment rows stay OPEN
 
-Every row (D1 to D7, D9) has a verdict and none is UNOBSERVED. One note on D1 is given in the table. What it means, from the design's table:
+The Codex, security review, CI and return-to-draft rows (D3, D4, D6, D7, D9) have verdicts. The Augment rows (D1, D2, D5 Augment) are INCONCLUSIVE: two draft pull requests gave opposite readings on whether a comment trigger works on a draft (section 4a), and the one ready-transition reading cannot be told from a late answer to the draft trigger. What it means, from the design's table:
 
 | Result | Consequence |
 |---|---|
-| Augment `draft_trigger` is `no` | A guarded run posts no initial Augment trigger and no Augment review can arrive while the pull request is a draft. The existing absence rule marks Augment absent at its silence deadline (default 300 s), Codex answers on the draft, and the release is decided on the other streams. Augment then starts a review on the ready call, which the post-ready window waits for (a stream marked absent while draft that shows activity newer than the watermark blocks clean until answered, design section 5.5). So every guarded run pays one silence timeout, and Augment's review of the final head arrives only after the ready call. A finding in that review re-drafts the pull request (the `findings_fixable` path). No code change is needed; the cells are data. |
-| Augment `ready_starts_review` is `yes` | The post-ready window waits for Augment (already designed). |
+| Augment `draft_trigger` and `ready_starts_review` are `unknown` | The rules for `unknown` apply and are already conservative: the initial `auggie review` is posted once (a harmless comment), and the post-ready window waits for Augment as if the ready call started a review. Nothing is lost if Augment ignores the trigger on a draft: it is marked absent at its silence deadline while Codex carries the round. Closing this needs more draft pull requests with Augment; one more disposable run would not settle two contradicting readings. |
 | Codex code review `draft_trigger` is `yes` | The initial `@codex review` while draft works as designed. It also starts a security review by itself. |
 | Codex `ready_starts_review` is `no` | The ready call starts no new Codex round for a head Codex already reviewed. The window need not wait for Codex. It still waits while the value is `unknown` for other repositories, which the table does not cover. |
 | CI runs on a draft, and ready starts no CI | The final CI wait on the draft head is valid here. |
@@ -54,7 +53,7 @@ Every row (D1 to D7, D9) has a verdict and none is UNOBSERVED. One note on D1 is
 
 | Stream | `draft_trigger` | `ready_starts_review` | Answer signal |
 |---|---|---|---|
-| Augment | `no` | `yes` | existing classifier |
+| Augment | `unknown` | `unknown` | existing classifier |
 | Codex code review | `yes` | `no` | existing classifier |
 | Codex security review | `yes` | `no` | `unobservable` stays in the code until a design change; the observed signature is the receipt comment plus the `codex-security-review:v1` marker (D7) |
 | CI on this repository | `yes` (runs on a draft) | `no` (ready starts no run) | `ci_vacuous` / `ci_green_sha` |
@@ -67,10 +66,19 @@ Scope of these values: one disposable pull request, one head, one run, on `Ironb
 - Merge attempts through the web button, the API and a merge queue: not made.
 - `boundary-guard.yml`: not exercised (the probe did not edit its five trigger files).
 - The fourth-round test of issue 1102 (four repairable findings): not part of this brief, not run.
-- Whether Augment's answer at 13:40:11 could be a very late answer to the 13:15:40 draft trigger (24 minutes) rather than started by the ready call: not separable from this one run. Its usual latency on this fork is about 4 minutes (pull request 1320), and no Augment activity at all came in the 10 minutes after the trigger, so the ready call is the likely cause. UNVERIFIED beyond that.
+- Whether Augment's answer at 13:40:11 on pull request 1349 was a very late answer to the 13:15:40 draft trigger (24 minutes) or was started by the ready call: not separable. Pull request 1354 (section 4a) shows a draft answer in about 3 minutes, so the earlier "the ready call is the likely cause" is withdrawn. UNVERIFIED.
 - The Codex answer to `@codex review` came without the Codex review having been requested a second time; the 13:40:54 edit of the marker comment after TR is unexplained (content unchanged).
 - Bot comments, reviews and the failed `Contract #3` check stay on the closed pull request 1349 permanently.
-- One run only: no repeat to measure whether timing or outcomes vary.
+- One probe run only; the second observation (section 4a) is a by-product of the documentation pull request and contradicts the first for Augment.
+
+## 4a. Cross-check on pull request 1354 (the documentation pull request, a draft throughout the first review)
+
+Pull request 1354 (https://github.com/IronbellyOrg/IronClaude/pull/1354) was opened as a draft by `/sc:pr-submit --monitor 3` and stayed a draft until its final decision. At creation (14:16:27) the run posted `auggie review` at 14:16:55 and `@codex review` at 14:16:56 as comments. Observed, `isDraft` true throughout, head `4450f3aa299480e307cf902db2a0bf7c2a0ca6a2`:
+
+- Codex: summary comment at 14:17:14 (18 s after its trigger), review receipt at 14:19:21, no findings.
+- Augment: review 6332368259 at 14:20:04 on the draft head with two findings (3 min 9 s after its trigger).
+
+So on this fork, on a draft, `@codex review` worked on both pull requests, and `auggie review` worked on 1354 and not (within 10 minutes) on 1349. The two pull requests differ in content (a one-file Python probe against Markdown and test changes), so a content effect on whether or when Augment answers is possible; this was not tested.
 
 ## 5. Outward actions taken (the list of section 3 of the procedure, all done, none beyond it)
 

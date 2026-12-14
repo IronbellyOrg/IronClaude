@@ -930,7 +930,10 @@ def test_the_command_section_states_default_on_clear_command_and_unverified_gate
     )
     assert "release gates G4 and G5" in section
     assert "observed, on this fork" in section
-    assert "Still unverified: that a draft blocks a merge" in section
+    assert (
+        "Still unverified: Augment's draft behaviour, that a draft blocks a merge"
+        in section
+    )
     assert "the PR body states these open parts of gate G4" in section
     assert "`isDraft` is the reliable draft signal" in section
     assert "src/superclaude" not in _command()
@@ -957,7 +960,10 @@ def test_the_user_guides_document_the_flag_the_clear_command_and_the_open_gate()
     assert "`gh pr ready <N> --repo <REPO>`" in commands
     assert "`merge_guard: held`" in commands
     assert "observed, on this fork" in commands
-    assert "Not verified: that a draft blocks a merge" in commands
+    assert (
+        "Not verified: Augment's draft behaviour, that a draft blocks a merge"
+        in commands
+    )
     assert "Read `isDraft` to tell a draft from a ready PR" in commands
     assert OFF_LINE in commands
     row = next(
@@ -1184,9 +1190,10 @@ def test_the_probe_table_records_the_observed_values_of_the_2026_12_14_probe():
         "Codex security review",
         "CI on this repository",
     ]
-    # draft_trigger, ready_starts_review: issue 1047 probe, throwaway PR, 2026-12-14
+    # draft_trigger, ready_starts_review: issue 1047 probe (throwaway PR) and a second draft PR,
+    # 2026-12-14. Augment stays unknown: the two draft PRs gave opposite readings.
     observed = {
-        "Augment": ["no", "yes"],
+        "Augment": ["unknown", "unknown"],
         "Codex code review": ["yes", "no"],
         "Codex security review": ["yes", "no"],
         "CI on this repository": ["yes", "no"],

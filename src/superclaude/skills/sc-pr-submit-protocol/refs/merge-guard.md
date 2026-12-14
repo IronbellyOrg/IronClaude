@@ -383,22 +383,26 @@ and Exit report steps apply to the cycles that follow.
 
 Whether a comment trigger starts a review on a draft, and whether marking a PR ready starts one, are
 properties of the vendors. The cells below are the record of the owner's probe of 2026-12-14 (issue 1047;
-a throwaway PR on this fork, one head, one run, closed without merging); the vendor note column is
-documentation, not observed there. A cell that no probe covers is `unknown`. A cell is data: changing it
-is a documentation edit, not a code change.
+a throwaway PR on this fork, one head, one run, closed without merging) and of one later observation on a
+second draft PR; the vendor note column is documentation, not observed there. A cell that no probe
+covers, or that the observations contradict, is `unknown`. A cell is data: changing it is a
+documentation edit, not a code change.
 
 | Stream | draft_trigger | ready_starts_review | Answer signal | Vendor note (documentation, not observed here) |
 |---|---|---|---|---|
-| Augment | no | yes | existing classifier | Automatic review "when a PR comes out of draft"; `auggie review` is a comment trigger. |
+| Augment | unknown | unknown | existing classifier | Automatic review "when a PR comes out of draft"; `auggie review` is a comment trigger. |
 | Codex code review | yes | no | existing classifier | The page states no draft behaviour; `@codex review` is a comment trigger. |
 | Codex security review | yes | no | `security_review`: `unobservable` until the evidence value is defined in code; the probe found its signature (below) | `@codex security review` is a comment trigger; the completion signal is unknown. |
 | CI on this repository | yes | no | `ci_vacuous` / `ci_green_sha` | Three workflows run on `pull_request` with no draft condition and no `ready_for_review` type (files read). |
 
 What the probe observed (the cells above restate it):
 
-- Augment: no review in the 10 minutes after the PR opened as a draft, none in the 10 minutes after an
-  `auggie review` comment posted while it was a draft, and its first review 2 minutes 16 seconds after
-  the ready call. A second ready call on the same head started nothing.
+- Augment (the two readings contradict, so both cells stay `unknown`): on the probe PR no review came in
+  the 10 minutes after it opened as a draft or in the 10 minutes after an `auggie review` comment posted
+  while it was a draft, and its first review came 2 minutes 16 seconds after the ready call, 24 minutes
+  after that comment, so a late answer to the comment cannot be excluded; on a second PR, still a draft,
+  a review came 3 minutes 9 seconds after the same comment. A second ready call on the same head
+  started nothing.
 - Codex code review: no review on a draft by itself; `@codex review` on the draft started one within
   16 seconds (summary comment) and finished within about 3 minutes. The ready call started no new Codex
   review for a head Codex had already reviewed.
@@ -414,9 +418,6 @@ What the probe observed (the cells above restate it):
 - `isDraft` was correct in every read. `mergeStateStatus` said "blocked" both as a draft and as ready,
   because this repository's ruleset already needs an approving review, so it does not tell a draft from
   a ready PR: read `isDraft`.
-- With `draft_trigger: no` for Augment and Codex present, the run posts no Augment trigger, marks Augment
-  absent at its silence deadline (`refs/augment-poll.md`) and goes on with Codex; the ready call then
-  starts Augment's review, which the post-ready window waits for. A run costs one silence window more.
 
 - `ready_starts_review: unknown` is treated as `yes`: the post-ready window waits for that stream.
 - `draft_trigger: unknown` posts the initial trigger once. This departs from posting only where the row
