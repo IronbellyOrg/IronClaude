@@ -1,0 +1,68 @@
+# Wave 0 snapshot (restored: the Wave 5 drift recompute overwrote this file; the original tree hash was reproduced exactly by substituting the package return-contract.yaml as it stood at Wave 0)
+input_tree_sha256: da068a56f08a58242248424a33f4377bf40ccd9330355d8ae86424194e1d37e0
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/TASK-WF-implUnattendedR1-20261214-035117.md
+    sha256: 109b2ef65408c5f3435f9ebc8b949a70d9fcad68fa6acfa306382a627b43a815
+  - path: .dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/codegraph-grounding.md
+    sha256: 97f46ca69bcbb2a04c760947ccffcaa87529cf18f4795c91d04697fd9b3fad10
+  - path: .dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/return-contract.yaml
+    sha256: 953dd621b9e207c0f5850fe757fbe5a10617fd6d03f11effa181165d4d5c6630
+  - path: .dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/source.md
+    sha256: 0f77e40051bc34addf9eb45af031532d2cc0244403cccdedc99bcb613be24494
+  - path: docs/user-guide/orchestrator-mode.md
+    sha256: ef059ccf2b961ee1a9f1a210601c0e1b6f205d27b44fc8fc08b290f4d58a003e
+  - path: plugins/superclaude/commands/implement.md
+    sha256: f91f0cdbd072b0cd6ddf7b44fe8f874ed2f021f86ab835fe7fc0f05fb16b31d4
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: 9659572c5d6318ddfa727034ae19252a8073b24e5bc6bcf3b3cb517458d228a9
+  - path: scripts/build_superclaude_plugin.py
+    sha256: f54e81ea7fd6678392b5b65e0d62b7f16a6d5aa7fae5566b94be9ba53c99af69
+  - path: src/superclaude/cli/issue_watch/launch.py
+    sha256: 77ff9226b83a1307345725c0c6843d076428136eedd3edd30ac6e7772f1db268
+  - path: src/superclaude/commands/implement.md
+    sha256: f91f0cdbd072b0cd6ddf7b44fe8f874ed2f021f86ab835fe7fc0f05fb16b31d4
+  - path: src/superclaude/commands/spec-panel-stoprule.md
+    sha256: 369ad35fdf49fc42a28ddc132d603bce03d12e9df471a12bacc558d3632bf2c5
+  - path: src/superclaude/commands/task.md
+    sha256: f880d998cfafea07d2f54fc5cef13287650092befb1b42b627baaea78856f77f
+  - path: src/superclaude/commands/workflow.md
+    sha256: 69d18f74a4ed9910c7d09d953561b1375d7ef1f0bd69f2ad04e93bbc66737710
+  - path: src/superclaude/core/CLAUDE.md
+    sha256: 7eab6fe7c9515a4acd2f62f48e1da8d626228cb27ce092ad441e4dfa7519d490
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: 9659572c5d6318ddfa727034ae19252a8073b24e5bc6bcf3b3cb517458d228a9
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 5e9d101a06580e2314a9888602387661a238d3f022a6a0beeba93796c247dff3
+  - path: src/superclaude/skills/sc-implement-protocol/SKILL.md
+    sha256: 1089a917aa7688a841811a2b351a1db2a5cb370e5137014f35ea1e2803ea387e
+  - path: src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+    sha256: 375ea5f7495600b0cc5d42d20606004e90120fbe6801881d3ecfa0171783bece
+  - path: src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+    sha256: 15781fb9064f52c0e9860edc929fd3fd529dcbd5ecde7104db8c847f12229fc4
+  - path: src/superclaude/skills/sc-implement-protocol/refs/qa.md
+    sha256: 04f462eec4155f3f585cfaba3270e9451dbf58ae331e5d35c1556328b0bff219
+  - path: src/superclaude/skills/sc-implement-protocol/refs/retry.md
+    sha256: c457853679957abcd389617d10523330874b0d08142f389025250e51dd67ec32
+  - path: src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+    sha256: 8ca4b91f5a07b7e05e241ae7535808d684f95f37a61acfaf487520211c58f4cd
+  - path: src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+    sha256: 0d006cf596b7f43f8632aac5dcb4316101a65d3f24d012a345cefa0cfcf867e2
+  - path: src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+    sha256: d5361649665181bf399dba71935d0ddfa5e6cca885673cb1da983f08453e3a60
+  - path: tests/commands/test_workflow_command.py
+    sha256: 1cb789949595723f06c6147a77971ce3b2c83e514c5d44ba1dc4017b4e400d6b
+  - path: tests/core/test_how_we_work_routing_table.py
+    sha256: dea14ac8f7b1541e17b7761fbeb39ebbe7c5142de77a80ea1b3453e7ab2c060d
+  - path: tests/skills/test_confirmation_channels.py
+    sha256: a49122772029b85e480ea2c4922559099bddab9ee432d95c296e19d6a15ea91b
+  - path: tests/skills/test_implement_commit_option.py
+    sha256: e5c3e7601ebe25325250883345436a09b3c498cf6c4980a2201e6c79dcaa9f89
+  - path: tests/skills/test_implement_commit_rules.py
+    sha256: 08be9e965d4e4b803ddb4fd916a22d6e58cb5aa24507e2e0661940f48f3b524e
+  - path: tests/skills/test_implement_saved_prompt_rule.py
+    sha256: 28f8cf29ef5677612e904d9274b0cd8a7a6b63557a5cb84c2a939eda3ea68e59
+  - path: tests/skills/test_implement_severity_static.py
+    sha256: 03b97fa346e746fdffe589a31673ead418b6c4faf1efe56c17440ba97dd3d80d
+  - path: tests/skills/test_worker_contract.py
+    sha256: b147352f03d6cf3d19dd3b65b7336bac5875f9a827ea8778d0101cdaabfd5f7a
+file_count: 32

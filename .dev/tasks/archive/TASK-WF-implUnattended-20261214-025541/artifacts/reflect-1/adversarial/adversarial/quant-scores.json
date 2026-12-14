@@ -1,0 +1,32 @@
+{
+ "1": {
+  "RC": 1.0,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "top_level_keys": 11,
+  "findings": 4,
+  "concrete_sentences": 27,
+  "vague_sentences": 0,
+  "internal_refs": 4,
+  "resolved_refs": 4,
+  "required_keys_present": "9/9",
+  "SC": 1.0,
+  "quant_score": 1.0
+ },
+ "2": {
+  "RC": 1.0,
+  "IC": 1.0,
+  "SR": 1.0,
+  "DC": 1.0,
+  "top_level_keys": 11,
+  "findings": 7,
+  "concrete_sentences": 62,
+  "vague_sentences": 0,
+  "internal_refs": 7,
+  "resolved_refs": 7,
+  "required_keys_present": "10/10",
+  "SC": 1.0,
+  "quant_score": 1.0
+ }
+}

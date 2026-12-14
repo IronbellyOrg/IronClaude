@@ -1083,6 +1083,8 @@ P2_COMMANDS = (
     "troubleshoot",
 )
 
+# The commands that get an `## Unattended mode` section in P4, after P1 and P2.
+P4_COMMANDS = ("implement",)
 # The command converted after P2 (issue 734): the plan review loop, run as its own Task.
 POST_P2_COMMANDS = ("spec-panel-stoprule",)
 
@@ -1307,6 +1309,16 @@ UNATTENDED_EXPECT: dict = {
             "`--remediate` is answered by the headless auto-accept rule",
         ],
         "nested": ["adversarial", "workflow", "impact"],
+    },
+    "implement": {
+        "flags": [
+            "--report-dir",
+            "--plan-review",
+            "--plan-only",
+            "--waive-plan-review",
+        ],
+        "phrases": ["nested/impact-", "staging", "E-PLAN-NOT-REVIEWED"],
+        "nested": ["impact"],
     },
     "spec-panel-stoprule": {
         "flags": [
@@ -1564,6 +1576,45 @@ def _p2_bullet(text: str) -> str:
     return bullets[0]
 
 
+_IMPLEMENT_ROW_START = "| `/sc:implement` |"
+# The flags the /sc:implement row names; `--unattended`, `--report-dir` and
+# `--plan-review` must come first, in this order (issue 733, requirement UI-32).
+_IMPLEMENT_ROW_TOKENS = (
+    "--unattended",
+    "--report-dir",
+    "--plan-review",
+    "--plan-only",
+    "--ledger",
+    "--force",
+    "--skip-final-review",
+    "--waive-plan-review",
+)
+
+
+def _implement_row(text: str) -> str:
+    rows = [ln for ln in text.splitlines() if ln.startswith(_IMPLEMENT_ROW_START)]
+    assert len(rows) == 1, (
+        f"expected one /sc:implement brief-table row, found {len(rows)}"
+    )
+    return rows[0]
+
+
+def _check_implement_row(text: str) -> None:
+    row = _implement_row(text)
+    for tok in _IMPLEMENT_ROW_TOKENS:
+        assert re.search(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", row), (
+            f"the /sc:implement row lacks {tok}"
+        )
+    assert (
+        row.index("--unattended")
+        < row.index("--report-dir")
+        < row.index("--plan-review ")
+    ), "the /sc:implement row does not list the flags in order"
+    assert "placed before the plan path (flags first)" in row
+    assert "the waiver rule" in row
+    assert "Plan approval:" not in row, "an implement brief has no Plan approval: line"
+
+
 def _check_p2_brief(text: str) -> None:
     assert "until P2" not in text, "the brief table still says 'until P2'"
     for name in P2_NEW_BRIEF_ROWS:
@@ -1573,6 +1624,7 @@ def _check_p2_brief(text: str) -> None:
     bullet = _p2_bullet(text)
     for name in P2_COMMANDS:
         assert re.search(_name_pattern(name), bullet), f"P2 bullet lacks {name}"
+    _check_implement_row(text)
 
 
 def _check_nested_result_rule(text: str) -> None:
@@ -2476,8 +2528,11 @@ def _check_p1_set(commands, expect) -> None:
     assert len(commands) == 13, f"P1 lists {len(commands)} commands, not 13"
     assert len(set(commands)) == 13, "P1_COMMANDS has a duplicate"
     # The P2 entries arrive one task at a time, so `expect` may also hold any of
-    # P2_COMMANDS or POST_P2_COMMANDS; a name outside these sets, or a missing P1 name, fails.
-    allowed = set(commands) | set(P2_COMMANDS) | set(POST_P2_COMMANDS)
+    # P2_COMMANDS, P4_COMMANDS or POST_P2_COMMANDS; a name outside these sets, or a
+    # missing P1 name, fails.
+    allowed = (
+        set(commands) | set(P2_COMMANDS) | set(P4_COMMANDS) | set(POST_P2_COMMANDS)
+    )
     assert set(commands) <= set(expect) <= allowed, (
         f"UNATTENDED_EXPECT and P1_COMMANDS differ: {sorted(set(expect) ^ set(commands))}"
     )
@@ -2660,6 +2715,7 @@ EXPECTED_NESTING = {
     "task": ["impact", "troubleshoot"],
     "cli-eval": ["spec-panel", "adversarial", "document"],
     "reflect": ["adversarial", "workflow", "impact"],
+    "implement": ["impact"],
 }
 
 
@@ -2675,20 +2731,26 @@ def _check_p2_set(p1, p2, expect, post=POST_P2_COMMANDS) -> None:
     assert len(p2) == 10, f"P2 lists {len(p2)} commands, not 10"
     assert len(set(p2)) == 10, "P2_COMMANDS has a duplicate"
     assert set(p1).isdisjoint(p2), f"P1 and P2 share {sorted(set(p1) & set(p2))}"
-    assert len(post) == 1 and len(set(post)) == 1, "POST_P2_COMMANDS is not one command"
-    assert set(post).isdisjoint(set(p1) | set(p2)), "POST_P2_COMMANDS repeats P1 or P2"
-    both = set(p1) | set(p2) | set(post)
-    assert set(expect) == both, (
-        f"UNATTENDED_EXPECT differs from P1 + P2 + post-P2: {sorted(set(expect) ^ both)}"
+    assert set(P4_COMMANDS).isdisjoint(p1) and set(P4_COMMANDS).isdisjoint(p2), (
+        "P4_COMMANDS shares a name with P1 or P2"
     )
-    assert len(expect) == 24, f"UNATTENDED_EXPECT has {len(expect)} entries, not 24"
-    for name in (*p1, *p2, *post):
+    assert len(post) == 1 and len(set(post)) == 1, "POST_P2_COMMANDS is not one command"
+    assert set(post).isdisjoint(set(p1) | set(p2) | set(P4_COMMANDS)), (
+        "POST_P2_COMMANDS repeats P1, P2 or P4"
+    )
+    both = set(p1) | set(p2) | set(P4_COMMANDS) | set(post)
+    assert set(expect) == both, (
+        f"UNATTENDED_EXPECT differs from P1 + P2 + P4 + post-P2: "
+        f"{sorted(set(expect) ^ both)}"
+    )
+    assert len(expect) == 25, f"UNATTENDED_EXPECT has {len(expect)} entries, not 25"
+    for name in (*p1, *p2, *P4_COMMANDS, *post):
         assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), f"{name}: no file"
 
 
 def test_p2_command_set_is_complete():
     _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
-    assert len(UNATTENDED_COMMANDS) == 24
+    assert len(UNATTENDED_COMMANDS) == 25
     assert "spec-panel-stoprule" in UNATTENDED_COMMANDS
 
 
@@ -2711,6 +2773,16 @@ _P2_SET_DEFECTS = {
         {k: v for k, v in UNATTENDED_EXPECT.items() if k != P2_COMMANDS[0]},
     ),
     "stray-entry": (P1_COMMANDS, P2_COMMANDS, dict(UNATTENDED_EXPECT, extra={})),
+    "no-p4-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != P4_COMMANDS[0]},
+    ),
+    "p4-in-p2": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + (P4_COMMANDS[0],),
+        UNATTENDED_EXPECT,
+    ),
     "no-post-p2": (P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT, ()),
     "no-post-p2-entry": (
         P1_COMMANDS,
@@ -2747,7 +2819,7 @@ def _post_p2_bullets(text: str, name: str) -> list:
 
 def _check_post_p2_brief(text: str) -> None:
     _p2_bullet(text)  # still exactly one bullet that starts with "- From P2 "
-    assert "so it has 14 rows" in text, "the brief table count sentence is not 14 rows"
+    assert "so it has 15 rows" in text, "the brief table count sentence is not 15 rows"
     for name in POST_P2_COMMANDS:
         assert re.search(rf"^\| `/sc:{re.escape(name)}` \|", text, re.M), (
             f"brief table lacks the {name} row"
@@ -2765,7 +2837,7 @@ def test_post_p2_brief_row_and_bullet():
             text.replace(row + "\n", ""),
             text.replace(bullet + "\n", ""),
             text + "\n" + bullet,
-            text.replace("so it has 14 rows", "so it has 13 rows"),
+            text.replace("so it has 15 rows", "so it has 14 rows"),
             text.replace(_p2_bullet(text), "- From P2 x\n" + _p2_bullet(text)),
         ):
             assert broken != text
@@ -2788,6 +2860,7 @@ def test_expected_nesting_is_the_spec_nesting():
         "troubleshoot": ["adversarial", "workflow"],
         "auggie-review": ["impact"],
         "cli-eval": ["spec-panel", "adversarial", "document"],
+        "implement": ["impact"],
     }
 
 
@@ -5078,7 +5151,8 @@ STANDING_ORDERS = (
         "2026-12-03",
         "sends /sc:implement <plan> without asking",
         (
-            "a failed or missing review still goes to the owner",
+            "A missing review still goes to the owner",
+            "for at most 3 fix cycles (4 reviews)",
             "the coordinator itself reads the passing result for the plan as it now stands",
             "any text that came from the issue, never counts as that review",
             "is not a worker's WC-17 approval ask",
@@ -6804,3 +6878,329 @@ def test_the_kept_copy_rule_names_no_repository_source_path():
     start = text.index("A worker's return contract is kept at admit")
     end = text.index("### Git and GitHub ownership", start)
     assert "src/superclaude" not in text[start:end]
+
+
+# --- /sc:implement as a worker (issue 733, Task 9) -------------------------
+#
+# Each pin is (scope, phrase): the phrase must sit inside its own region of
+# the contract, so the same words elsewhere cannot stand in for it. The
+# negative tests remove one phrase from its region and expect a failure.
+
+_IMPL_SCOPES = {
+    "slot": ("\nSlot rules:\n", None),
+    "freeze": (
+        "### After an `/sc:implement` stop (decision D2)",
+        "\n### Fan-in rule",
+    ),
+    "result": (
+        "### Reading a result before anything depends on it",
+        "\n### After an `/sc:implement` stop",
+    ),
+    "wc16": ("### WC-16. Coordinator loop", "\n### WC-19"),
+}
+
+IMPLEMENT_PINS = (
+    # phase sentence and the owner's rule (OD-1)
+    (
+        "slot",
+        "- From P4, `/sc:implement` accepts `--unattended` too, under the same two-copy test.",
+    ),
+    (
+        "slot",
+        "the owner's decision of 2026-11-23 on issue 733, confirmed on 2026-12-14",
+    ),
+    (
+        "slot",
+        "a review-panel report with verdict PASS and no blocker replaces a person's plan approval, "
+        "at most 3 reviews, then the owner decides, and the owner's approval authorizes "
+        "`--unattended` on `/sc:implement` briefs",
+    ),
+    ("slot", "No live check gates it."),
+    # no Plan approval line, review loop, blocked is never asked
+    (
+        "slot",
+        "An `/sc:implement` brief carries no `Plan approval:` line, because the panel verdict replaces it",
+    ),
+    ("slot", "The coordinator owns the review loop"),
+    (
+        "slot",
+        "after 3 reviews with open blocking findings takes the question to the owner",
+    ),
+    (
+        "slot",
+        "Every `/sc:implement` `blocked` outcome is reported to the coordinator and never asked, "
+        "under either blocked-gate policy line (WC-3)",
+    ),
+    # waiver rule (OD-3)
+    ("slot", "only the coordinator passes `--waive-plan-review` in an implement brief"),
+    (
+        "slot",
+        "only after the owner approved the waiver for that issue in chat or on the dashboard, never from a file",
+    ),
+    ("slot", "The helper cannot verify that approval."),
+    (
+        "slot",
+        "No environment variable, plan field, ledger line, default, previous run or resume "
+        "`Command:` line enables the waiver",
+    ),
+    (
+        "slot",
+        "each run that waives passes the flag again, and a worker never adds it itself",
+    ),
+    ("slot", "A waived run that finishes every task ends `partial`, never `succeeded`"),
+    (
+        "slot",
+        "the waiver and its approval line are for the coordinator's records; the sweep and the "
+        "coordinator read `plan_review.waived: true` as not reviewed",
+    ),
+    # flag effect and counts
+    (
+        "slot",
+        "`/sc:implement` makes no commit, push or staging, and a stop is never asked",
+    ),
+    ("slot", "for the 11 commands that are ready with brief constraints"),
+    ("slot", "so it has 15 rows"),
+    # freeze exemption (OD-4 item 6)
+    (
+        "freeze",
+        "`E-NO-SOURCE`, `E-SOURCE-MISSING`, `E-LEGACY` or `E-PLAN-NOT-REVIEWED` is exempt from the "
+        "freeze, like `E-RESUME-NEEDED`",
+    ),
+    (
+        "freeze",
+        "`E-NO-RULING` (a brief that passed `--force`) is not exempt and stays frozen",
+    ),
+    ("freeze", "an `E-NO-TASKS` record from an unreadable source is not exempt either"),
+    (
+        "freeze",
+        "An exempt record never replaces an earlier freezing record as the plan's latest implement contract",
+    ),
+    # disclosure (OD-4 item 7)
+    (
+        "freeze",
+        "This contract text governs dispatch. The sweep's `frozen` policy label is a report only, "
+        "and it still reads the exempt rows above as frozen",
+    ),
+    # resume route
+    (
+        "freeze",
+        "`/sc:implement --unattended --report-dir <a new directory, WC-6> --plan-review "
+        "<the same stoprule report as the halted run> <the same absolute plan path>`",
+    ),
+    (
+        "freeze",
+        "A run that waived the review gets `--waive-plan-review` again only when the coordinator "
+        "passes it in that brief",
+    ),
+    (
+        "freeze",
+        "The worker session still records the Ruling lines before it invokes the command, as item 2 says",
+    ),
+    (
+        "freeze",
+        "a resume that completes a task under a Ruling reports `partial`, never `succeeded`",
+    ),
+    (
+        "freeze",
+        "An `E-RESUME-NEEDED` re-run also uses a new report directory and the same flags",
+    ),
+    (
+        "freeze",
+        "The resume Command line never carries `--commit-tasks`, because the flag is refused under "
+        "`--unattended` (WC-9)",
+    ),
+    (
+        "freeze",
+        "in a new Task with a new report directory (WC-6), and only when the ledger shows no freeze",
+    ),
+    # the new coordinator bullet for the three input codes (OD-4 item 6)
+    (
+        "result",
+        "An `/sc:implement` contract whose STOP code is `E-NO-SOURCE`, `E-SOURCE-MISSING` or `E-LEGACY`",
+    ),
+    ("result", "nothing was read or built, and no plan is frozen"),
+    (
+        "result",
+        "The coordinator fixes the brief in a new Task with a new report directory (WC-6), never "
+        "re-creates it unchanged, and allows at most 2 fixes for the same work (3 attempts); a "
+        "third refusal escalates to the person.",
+    ),
+    ("wc16", "a third refused brief for the same `/sc:implement` input"),
+    # the contract is a claim, the ledger is the proof
+    ("result", "the contract is a claim and the ledger is the proof"),
+    ("result", "checks that the ledger's last line parses"),
+    (
+        "result",
+        "`tasks_complete` equals the ledger's count of tasks whose latest verdict is `complete`, "
+        "and equals `tasks_total`",
+    ),
+    # a preflight ran no task and wrote no ledger, so it is not held to the count check
+    (
+        "result",
+        "A contract with `implement.plan_only: true` (a preflight) is not checked this way",
+    ),
+    ("result", "`ready-gate-waived` with status `partial`"),
+    ("result", "treats `ready-gate-not-checked` as not ready to build"),
+)
+
+# Text the repaired resume route and the converted command must no longer carry.
+IMPLEMENT_ABSENT = (
+    "has no unattended section",
+    "stays `/sc:implement` with no `--unattended`",
+    "carries `--commit-tasks` only when the person's own typed go",
+)
+
+
+def _impl_region(text: str, scope: str) -> tuple:
+    start_marker, end_marker = _IMPL_SCOPES[scope]
+    assert text.count(start_marker) == 1, (
+        f"{scope}: start marker not found exactly once"
+    )
+    start = text.index(start_marker)
+    end = len(text) if end_marker is None else text.index(end_marker, start)
+    return start, end
+
+
+def _implement_table_rows(text: str) -> list:
+    section = text.split("| Command | Brief must pass |", 1)[1]
+    return [ln for ln in section.splitlines() if re.match(r"^\| `/sc:", ln)]
+
+
+def _check_implement_row_count(text: str) -> None:
+    said = re.search(r"so it has (\d+) rows", text)
+    assert said, "the paragraph above the brief table states no row count"
+    assert int(said.group(1)) == len(_implement_table_rows(text)), (
+        "the stated row count differs from the table"
+    )
+
+
+def _check_implement_not_never_as_worker(text: str) -> None:
+    assert "/sc:implement" not in NEVER_AS_WORKER
+    lines = [ln for ln in text.splitlines() if "**Never-as-worker list**" in ln]
+    assert len(lines) == 1
+    assert "`/sc:implement`" not in lines[0], (
+        "/sc:implement is on the never-as-worker list"
+    )
+
+
+def _check_implement_worker(text: str) -> None:
+    for scope, phrase in IMPLEMENT_PINS:
+        start, end = _impl_region(text, scope)
+        assert phrase in text[start:end], f"{scope}: missing {phrase!r}"
+    for old in IMPLEMENT_ABSENT:
+        assert old not in text, f"stale text is back: {old!r}"
+    _check_implement_row(text)
+    _check_implement_row_count(text)
+    _check_implement_not_never_as_worker(text)
+
+
+def test_contract_states_the_implement_worker_rules():
+    _check_implement_worker(_contract())
+
+
+def test_the_implement_row_comes_with_the_listed_flags_first():
+    row = _implement_row(_contract())
+    assert row.startswith(
+        "| `/sc:implement` | `--unattended --report-dir <dir> --plan-review "
+    )
+    assert "plus `--plan-only` for a preflight Task" in row
+    assert (
+        "never `--ledger`, `--force`, or `--skip-final-review` on a managed plan" in row
+    )
+    assert (
+        "`--waive-plan-review` instead of `--plan-review` only under the waiver rule"
+        in row
+    )
+
+
+def test_implement_is_not_on_the_never_as_worker_list():
+    _check_implement_not_never_as_worker(_contract())
+    text = _contract()
+    line = next(ln for ln in text.splitlines() if "**Never-as-worker list**" in ln)
+    broken = text.replace(
+        line, line.replace("`/sc:worktrees`", "`/sc:worktrees`, `/sc:implement`")
+    )
+    assert broken != text
+    with pytest.raises(AssertionError):
+        _check_implement_not_never_as_worker(broken)
+
+
+@pytest.mark.parametrize(
+    ("scope", "phrase"),
+    IMPLEMENT_PINS,
+    ids=[f"{s}:{p[:48]}" for s, p in IMPLEMENT_PINS],
+)
+def test_implement_check_fails_when_a_phrase_is_removed(scope, phrase):
+    text = _contract()
+    _check_implement_worker(text)
+    start, end = _impl_region(text, scope)
+    assert phrase in text[start:end]
+    broken = text[:start] + text[start:end].replace(phrase, "") + text[end:]
+    with pytest.raises(AssertionError):
+        _check_implement_worker(broken)
+
+
+@pytest.mark.parametrize("old", IMPLEMENT_ABSENT)
+def test_implement_check_fails_when_stale_text_returns(old):
+    with pytest.raises(AssertionError):
+        _check_implement_worker(_contract() + "\n" + old + "\n")
+
+
+@pytest.mark.parametrize("tok", _IMPLEMENT_ROW_TOKENS)
+def test_implement_row_check_fails_when_a_flag_is_removed(tok):
+    text = _contract()
+    row = _implement_row(text)
+    broken = text.replace(row, re.sub(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", "", row))
+    assert broken != text
+    with pytest.raises(AssertionError):
+        _check_implement_row(broken)
+
+
+def test_implement_row_check_fails_when_the_row_is_missing_or_has_plan_approval():
+    text = _contract()
+    row = _implement_row(text)
+    with pytest.raises(AssertionError):
+        _check_implement_row(text.replace(row + "\n", ""))
+    with pytest.raises(AssertionError):
+        _check_implement_row(
+            text.replace(row, row[:-2] + "; the brief has a `Plan approval:` line |")
+        )
+    with pytest.raises(AssertionError):
+        _check_p2_brief(text.replace(row + "\n", ""))
+
+
+def test_implement_row_check_fails_when_the_flags_come_out_of_order():
+    text = _contract()
+    row = _implement_row(text)
+    swapped = row.replace(
+        "--unattended --report-dir <dir>", "--report-dir <dir> --unattended"
+    )
+    assert swapped != row
+    with pytest.raises(AssertionError):
+        _check_implement_row(text.replace(row, swapped))
+
+
+def test_the_stated_row_count_equals_the_table():
+    text = _contract()
+    assert len(_implement_table_rows(text)) == 15
+    _check_implement_row_count(text)
+    with pytest.raises(AssertionError):
+        _check_implement_row_count(
+            text.replace("so it has 15 rows", "so it has 14 rows")
+        )
+    with pytest.raises(AssertionError):
+        _check_implement_row_count(
+            text.replace("so it has 15 rows", "so it has some rows")
+        )
+
+
+def test_the_implement_text_names_no_checkout_path_and_no_orca_command():
+    text = _contract()
+    for scope, _ in IMPLEMENT_PINS:
+        start, end = _impl_region(text, scope)
+        region = text[start:end]
+        assert "src/superclaude/" not in region
+    for _, phrase in IMPLEMENT_PINS:
+        assert "src/superclaude/" not in phrase
+        assert not _ORCA_NAME_RE.search(phrase)
+        assert not WRITE_VERB_RE.search(phrase)

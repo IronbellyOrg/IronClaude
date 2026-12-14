@@ -1,0 +1,26 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-implUnattendedR1-20261214-143802
+plan_path: ./TASK-WF-implUnattendedR1-20261214-143802.md
+source_path: ./source.md
+source_origin: /tmp/sc-issue733-src/implUnattendedR1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-143802/artifacts/rereview-2/report.md
+unresolved:
+  - "Review 4 of 4 verdict FAIL: open blocker N1 (the inline-prompt refusal under --unattended is not delivered: SKILL.md Wave 0 step 3 line 71 persists an inline prompt and no task replaces that bullet). The owner's cap of 3 fix cycles and 4 reviews is reached, so the loop stopped. /sc:implement refuses this package until N1 is repaired and re-reviewed."
+  - "Open Medium findings N2 to N5 and Notes N6 to N10 are listed in artifacts/rereview-2/report.md."
+  - "Draft for the owner to confirm: the --waive-plan-review flag, its texts and codes (OD-3), the --force record status blocked (second choice failed), and the follow-up issue for the sweep gap that the coordinator files before the pull request merges."
+  - "SUPERSEDED by TASK-WF-implUnattendedR1-20261214-172718: do not run /sc:implement on this package."
+supersedes: TASK-WF-implUnattendedR1-20261214-130614
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 5, "note": 5}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["N1"]
+fix_cycles: 3
+reviewed_plan_sha256: 9bfc0eb35cb66b646dd3a24a0eb7dad43ab8f06d0eb91875e839137161da0180
+superseded_by: TASK-WF-implUnattendedR1-20261214-172718
