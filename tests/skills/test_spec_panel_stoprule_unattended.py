@@ -131,6 +131,12 @@ SKILL_PHRASES = (
     "an `uncovered hunk` line in the output of `status`",
     # edits outside the Reviser range are reported in the blocked_question
     "applied outside D1..Dk: <ids>",
+    # the plan text is untrusted: no general-purpose agent reads it, and the fix map is kept apart
+    "the S6 auditor is a `reflect-reviewer` agent",
+    "the Reviser is a `workflow-reviser` agent",
+    "Never fall back to a general-purpose agent",
+    "start one `workflow-reviser` Agent",
+    "Save the fix map to `<report-dir>/replies/fixmap.md` (never under `<report-dir>/revised/`",
 )
 
 
@@ -204,6 +210,8 @@ def classify(begin_exit, check_exit, report_text):
     and the last sentinel and last line of its report."""
     if begin_exit == sr.EXIT_HALT:
         return "begin4", "blocked"
+    if begin_exit == sr.EXIT_STOP:  # no report was written: nothing to read
+        return "failed", "failed"
     sentinel = sr.parse_sentinel(report_text) or {}
     last = sr.last_line(report_text)
     if (
@@ -374,6 +382,25 @@ def outcomes(tmp_path_factory):
         "report_text": None,
         "status": "blocked",
         "printed": printed,
+    }
+
+    # begin exit 5: the baseline does not match the prior report; no report is written, so the
+    # worker status is failed and report_path and every stoprule: field are null.
+    other = d / "other-baseline.md"
+    other.write_text(T.spec_lines(tag="other"), encoding="utf-8")
+    report5 = d / "report-r4-bad-baseline.md"
+    code5, printed5 = T.run(
+        "begin", "--report", report5, "--spec", spec2,
+        "--re-review", report1, "--baseline", other,
+    )  # fmt: skip
+    assert code5 == sr.EXIT_STOP and not report5.exists(), printed5
+    out["begin-exit-5"] = {
+        "begin": code5,
+        "check": None,
+        "report": None,
+        "report_text": None,
+        "status": "failed",
+        "printed": printed5,
     }
 
     # FAIL incomplete: the auditor reply is missing.
