@@ -1166,6 +1166,52 @@ def test_merge_refuses_when_no_tests_run_is_listed(repo: ScratchRepo) -> None:
     assert merge_calls(repo) == []
 
 
+def gh_pr_whose_base_moves(repo: ScratchRepo, head: str, good_reads: int) -> None:
+    """A pull request into staging whose base becomes development after ``good_reads`` reads."""
+
+    def view(base: str) -> dict:
+        return {
+            "stdout": view_json("OPEN", head, "APPROVED", None, base),
+            "stderr": "",
+            "code": 0,
+            "run": [],
+        }
+
+    repo.gh.on(
+        r"^pr list ",
+        stdout=[{"number": PR_NUMBER, "state": "OPEN", "url": PR_URL}],
+    )
+    repo.gh.on_seq(
+        rf"^pr view {PR_NUMBER} ",
+        [view(repo.roles.staging)] * good_reads + [view(repo.roles.development)],
+    )
+
+
+def test_merge_refuses_when_the_base_changes_while_the_checks_run(
+    repo: ScratchRepo,
+) -> None:
+    """A head pin does not pin the base: a retarget during the wait must stop the merge."""
+    head = repo.base
+    gh_pr_whose_base_moves(
+        repo, head, good_reads=2
+    )  # the safety read, then the wait's own
+    poll = Poll(repo, [poll_json(head)])
+    line = run_refused(merge_cmd(repo, poll), "gh_failed")
+    assert f"now goes into {repo.roles.development}" in line
+    assert "Nothing was merged" in line
+    assert merge_calls(repo) == []
+
+
+def test_run_refuses_when_the_base_changes_while_the_checks_run(
+    repo: ScratchRepo,
+) -> None:
+    gh_pr_whose_base_moves(repo, repo.x, good_reads=1)
+    poll = Poll(repo, [poll_json(repo.x)])
+    line = run_refused(run_cmd(repo, poll), "gh_failed")
+    assert f"now goes into {repo.roles.development}" in line
+    assert merge_calls(repo) == []
+
+
 def test_merge_refuses_when_the_checks_ran_on_another_head(repo: ScratchRepo) -> None:
     gh_fix_pr(repo)
     poll = Poll(repo, [poll_json(repo.x)])

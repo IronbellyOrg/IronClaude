@@ -398,8 +398,9 @@ now_s() {
 #   - a pull request without an approving review prints WAITING needs_approval and exits 1;
 #   - otherwise merges pinned to the head and sets MERGE_SHA. It never approves anything.
 wait_and_merge() {
-    local pr=$1 expect=$2 bound interval start elapsed green=0 why out state head failed
+    local pr=$1 expect=$2 bound interval start elapsed green=0 why out state head failed base0
     read_pr "$pr"
+    base0=$PR_BASE
     if wait_merged "$pr"; then
         return 0
     fi
@@ -453,6 +454,10 @@ wait_and_merge() {
     fi
     [ "$PR_HEAD" = "$expect" ] ||
         refuse pr_head_moved "pull request $pr has the head ${PR_HEAD:0:7} instead of ${expect:0:7}: a push changed it. Run again."
+    # The head pin does not pin the base: a base switched during the wait would merge the pull
+    # request into another branch (release included), so the base read at the start must still hold.
+    [ "$PR_BASE" = "$base0" ] ||
+        refuse gh_failed "pull request $pr now goes into ${PR_BASE:-an unknown branch}, not into ${base0:-the branch it had when the wait began}: its base changed while the checks ran. Nothing was merged. Check the pull request, then run again."
     if [ "$PRE_MERGE_CHECK" -eq 1 ]; then
         do_check
     fi

@@ -38,7 +38,7 @@ src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:331
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:332
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:347
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:348
-src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:465
-src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:468
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:470
+src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:473
 src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:558
 ```
