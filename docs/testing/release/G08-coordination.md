@@ -1,10 +1,10 @@
 # Coordination and observability
 
-covers: cmd:coordinator, cmd:sweep, cmd:pm, cmd:agent, skill:sc-coordinator-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, agent:pm-agent, cli:sweep, cli:asks, cli:contract, cli:observe
+covers: cmd:coordinator, cmd:sweep, cmd:pm, cmd:agent, skill:sc-coordinator-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, agent:pm-agent, cli:sweep, cli:asks, cli:contract, cli:observe, cli:engine
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here starts a worker, changes Orca or touches a real repository: the coordinator and sweep commands are only given an argument that makes them stop, and the memory and recovery entries work in a scratch folder.
 
-Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/sweep/`, `tests/asks/`, `tests/observe/`, `tests/cli/test_contract_keep.py`, `tests/commands/test_sweep_command.py`, `tests/commands/test_coordinator_command.py`, `tests/skills/test_coordinator_protocol.py`, `tests/skills/test_coordinator_startup_contract.py`, `tests/skills/test_coordinator_guide_load.py`, `tests/skills/test_coordinator_return_contract.py`, `tests/unit/test_crash_recovery_bootstrap.py`. A real coordinator session needs a running Orca and starts workers: it is never run in a release test.
+Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/sweep/`, `tests/asks/`, `tests/engine/`, `tests/observe/`, `tests/cli/test_contract_keep.py`, `tests/commands/test_sweep_command.py`, `tests/commands/test_coordinator_command.py`, `tests/skills/test_coordinator_protocol.py`, `tests/skills/test_coordinator_startup_contract.py`, `tests/skills/test_coordinator_guide_load.py`, `tests/skills/test_coordinator_return_contract.py`, `tests/unit/test_crash_recovery_bootstrap.py`. A real coordinator session needs a running Orca and starts workers: it is never run in a release test.
 
 ## Steps
 
@@ -67,6 +67,29 @@ find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
 **Expected result:** `help exit=0` and `once exit=0`; the first line of the record starts `ORCA OBSERVER  mode=fixture  SYNTHETIC FIXTURE base, not Orca data`; the last line is `0`.
 
 `--fixture` replays a built-in synthetic set and never calls Orca, and `--once` prints the record and exits. The live mode (no `--fixture`) reads a running Orca and is not run. A file under `$T/home` is a FAIL.
+
+**Result:** (the runner fills this in)
+
+#### cli: engine
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g08e.XXXXXXXX); echo "T=$T"; mkdir -p "$T/home"; git init -q "$T/root"
+fail=0
+leaves=$(superclaude engine --help | sed -n '/^Commands:/,$p' | sed 1d | awk 'NF{print $1}')
+echo "leaves=$(echo "$leaves" | wc -l)"
+for c in $leaves; do superclaude engine "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
+echo "help exit=$fail"
+env HOME="$T/home" PATH="$PATH" superclaude engine status --root "$T/root"; echo "status exit=$?"
+env HOME="$T/home" PATH="$PATH" superclaude engine status --root "$T/root" --json | head -c 200; echo
+ls -A "$T/root"
+find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
+```
+
+**Expected result:** no `FAIL` line and `help exit=0` (2 leaves on 14 Dec: `status` and `tick`); `status` prints one line per module (`sweep`, `asks`) and `status exit=0`; the `--json` call prints the start of one JSON object; the listing of the scratch root shows only `.git`; the last line is `0`.
+
+`status` writes nothing. `tick` is never run here: it runs every due module, and the sweep module reads the running Orca. A traceback, or any file under the scratch root other than `.git` or under `$T/home` outside `.cache`, is a FAIL.
 
 **Result:** (the runner fills this in)
 

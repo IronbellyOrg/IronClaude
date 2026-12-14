@@ -28,7 +28,7 @@ from click.testing import CliRunner
 
 from superclaude.cli.main import main
 
-# Every top-level command registered on `main` (19). The set is intentionally a
+# Every top-level command registered on `main` (20). The set is intentionally a
 # frozen snapshot: adding, removing or renaming a top-level command must force
 # a deliberate test update, so the roster test asserts equality, not a subset.
 EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
@@ -36,6 +36,7 @@ EXPECTED_TOP_LEVEL_COMMANDS: frozenset[str] = frozenset(
         "asks",
         "contract",
         "doctor",
+        "engine",
         "estimate",
         "eval",
         "init-lite",
