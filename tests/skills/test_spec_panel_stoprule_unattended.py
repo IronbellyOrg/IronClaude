@@ -8,6 +8,7 @@ file only reads them. The helpers of tests/skills/test_stoprule_script.py build 
 
 import hashlib
 import inspect
+import json
 import re
 import shutil
 from pathlib import Path
@@ -134,6 +135,8 @@ SKILL_PHRASES = (
     # the plan text is untrusted: no general-purpose agent reads it, and the fix map is kept apart
     "the S6 auditor is a `finding-grader` agent too",
     "This is an audit, not a claim batch",
+    "`apply-audit` reads either shape",
+    "`blocking` (read as `real`)",
     "this mode adds no sandbox around it",
     "the Reviser is a `workflow-reviser` agent",
     "Never fall back to a general-purpose agent",
@@ -168,6 +171,40 @@ def test_skill_section_check_fails_when_a_sentence_is_reworded(phrase):
 def test_mirror_parity():
     assert PLUGIN_COMMAND.read_bytes() == COMMAND.read_bytes()
     assert PLUGIN_SKILL.read_bytes() == SKILL.read_bytes()
+    script = "scripts/stoprule.py"
+    assert (PLUGIN_SKILL.parent / script).read_bytes() == (
+        SKILL.parent / script
+    ).read_bytes()
+
+
+def agent_definition(name):
+    body = text(_REPO / "src/superclaude/agents" / f"{name}.md")
+    front = body.split("---", 2)[1]
+    tools = next(ln for ln in front.splitlines() if ln.startswith("tools:"))
+    return body, [t.strip() for t in tools.split(":", 1)[1].split(",")]
+
+
+def test_the_s6_auditor_agent_has_no_bash_write_or_network_tool():
+    _, tools = agent_definition("finding-grader")
+    assert tools == ["Read"], tools
+    plugin_agent = _REPO / "plugins/superclaude/agents/finding-grader.md"
+    assert (
+        plugin_agent.read_bytes()
+        == (_REPO / "src/superclaude/agents/finding-grader.md").read_bytes()
+    )
+
+
+def test_the_s6_auditor_reply_shape_is_the_one_the_parser_reads():
+    """The auditor is the finding-grader agent, whose reply line has cid, blocking, q2 and why:
+    parse_audit_reply must read exactly that shape (see test_stoprule_script.py for the cases)."""
+    body, _ = agent_definition("finding-grader")
+    example = re.search(r'\{"cid":[^\n]*\}', body)
+    assert example, "the agent definition lost its reply example"
+    line = json.loads(example.group(0))
+    assert set(line) == {"cid", "blocking", "q2", "why"}
+    line["cid"] = "A1"
+    got, error = sr.parse_audit_reply(json.dumps(line), ["A1"])
+    assert error is None and got["A1"]["real"] is line["blocking"]
 
 
 # --- the status table and the exit codes and reasons of stoprule.py -------------------------

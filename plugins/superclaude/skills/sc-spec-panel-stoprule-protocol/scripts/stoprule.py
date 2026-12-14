@@ -1078,6 +1078,14 @@ def parse_audit_reply(text, aids):
             rec = json.loads(line)
         except json.JSONDecodeError:
             return None, f"not a JSON line: {line[:60]}"
+        if isinstance(rec, dict) and "cid" in rec and not {"aid", "real"} & rec.keys():
+            # The finding-grader agent, read-only and without Bash, answers with its own
+            # claim fields (cid, blocking, q2, why): read them as aid, real and why.
+            rec = {
+                "aid": rec["cid"],
+                "real": rec.get("blocking"),
+                "why": rec.get("why"),
+            }
         if not isinstance(rec, dict) or rec.get("aid") not in aids or rec["aid"] in got:
             return None, f"unknown or repeated aid in: {line[:60]}"
         if not isinstance(rec.get("real"), bool) or not isinstance(rec.get("why"), str):
