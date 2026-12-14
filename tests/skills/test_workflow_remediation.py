@@ -17,41 +17,472 @@ rm = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rm)
 
 
+def _route(blocking, label_high, medium, **kw):
+    """Call route() with the keyword-only state the new signature needs."""
+    return rm.route(blocking, label_high, medium, **kw)
+
+
+F = {"first_review": True}  # a first review: the package has no remediation_route
+
+
+def _later(cycles, *, used=False, **extra):
+    return {
+        "first_review": False,
+        "fix_cycles": cycles,
+        "medium_pass_used": used,
+        **extra,
+    }
+
+
+# Truth table of merged-requirements.md section 1.2 (22 rows) is the oracle. Each id carries
+# the table row and the rule row (R1 to R9) of source section 4.1 that decides it.
+_ROWS = [
+    pytest.param((0, 0, 0), F, ("none", False), id="row01-R7-first-review-clean"),
+    pytest.param(
+        (0, 20, 3), F, ("medium", False), id="row02-R7-first-review-few-medium"
+    ),
+    pytest.param(
+        (0, 0, 10), F, ("regenerate", False), id="row03-R7-first-review-10-medium"
+    ),
+    pytest.param(
+        (0, 6, 0), F, ("none", False), id="row04-R7-first-review-six-high-no-medium"
+    ),
+    pytest.param((3, 5, 9), F, ("surgical", False), id="row05-R9-first-review-small"),
+    pytest.param((4, 0, 0), F, ("regenerate", False), id="row06a-R8-four-blockers"),
+    pytest.param((1, 6, 0), F, ("regenerate", False), id="row06b-R8-six-high"),
+    pytest.param((1, 0, 10), F, ("regenerate", False), id="row06c-R8-ten-medium"),
+    pytest.param((7, 0, 0), F, ("regenerate", False), id="row07a-R5-more-than-six"),
+    pytest.param((10, 3, 3), F, ("regenerate", False), id="row07b-R5-ten-blockers"),
+    pytest.param(
+        (7, 0, 0),
+        {**F, "forced": "surgical"},
+        ("regenerate", False),
+        id="row08-R5-forced-surgical-clamped",
+    ),
+    pytest.param(
+        (7, 0, 0),
+        {**F, "forced": "none"},
+        ("regenerate", False),
+        id="row08b-R5-forced-none-clamped",
+    ),
+    pytest.param(
+        (7, 0, 0),
+        {**F, "forced": "surgical", "owner_order": True},
+        ("surgical", True),
+        id="row09-R3-owner-order-wins",
+    ),
+    pytest.param(
+        (7, 9, 12),
+        _later(1),
+        ("surgical", False),
+        id="row10-R9-later-review-after-a-cycle",
+    ),
+    pytest.param(
+        (0, 0, 10), _later(1), ("medium", False), id="row11-R7-later-zero-blockers"
+    ),
+    pytest.param((0, 0, 0), _later(1), ("none", False), id="row12-R7-later-clean"),
+    pytest.param(
+        (0, 0, 4), _later(0, used=True), ("none", False), id="row13a-R7-pass-used-c0"
+    ),
+    pytest.param(
+        (0, 0, 4), _later(2, used=True), ("none", False), id="row13b-R7-pass-used-c2"
+    ),
+    pytest.param(
+        (2, 0, 0),
+        _later(1, used=True),
+        ("surgical", False),
+        id="row14-R9-final-review-blocker",
+    ),
+    pytest.param(
+        (1, 0, 0), _later(2), ("escalate", False), id="row15a-R1-blockers-at-cap"
+    ),
+    pytest.param(
+        (5, 0, 0),
+        _later(2, used=True, forced="regenerate", owner_order=True),
+        ("escalate", False),
+        id="row15b-R1-beats-forced-and-owner-order",
+    ),
+    pytest.param(
+        (1, 0, 0),
+        _later(2, forced="surgical", owner_order=True),
+        ("escalate", False),
+        id="row15c-R1-beats-owner-order",
+    ),
+    pytest.param(
+        (0, 0, 5), _later(2), ("medium", False), id="row16-R7-zero-blockers-at-cap"
+    ),
+    pytest.param(
+        (3, 0, 0),
+        _later(1, forced="regenerate"),
+        ("surgical", False),
+        id="row17a-R2-R9-forced-regenerate-dropped",
+    ),
+    pytest.param(
+        (3, 0, 0),
+        _later(1, forced="regenerate", owner_order=True),
+        ("surgical", False),
+        id="row17b-R2-R9-forced-regenerate-dropped-owner-order",
+    ),
+    pytest.param(
+        (0, 0, 3),
+        {**F, "forced": "surgical"},
+        ("medium", False),
+        id="row18a-R4-forced-surgical-zero-blockers",
+    ),
+    pytest.param(
+        (0, 0, 0),
+        _later(1, forced="surgical"),
+        ("none", False),
+        id="row18b-R4-forced-surgical-no-medium",
+    ),
+    pytest.param(
+        (0, 0, 3),
+        _later(1, used=True, forced="surgical", owner_order=True),
+        ("none", False),
+        id="row18c-R4-forced-surgical-pass-used-owner-order",
+    ),
+    pytest.param(
+        (3, 0, 0),
+        {**F, "forced": "none"},
+        ("none", True),
+        id="row19a-R6-forced-none-first-review",
+    ),
+    pytest.param(
+        (9, 0, 0),
+        _later(1, forced="none"),
+        ("none", True),
+        id="row19b-R6-forced-none-later-review",
+    ),
+    pytest.param(
+        (5, 0, 0),
+        _later(1, forced="surgical"),
+        ("surgical", True),
+        id="row20-R6-forced-surgical-later-review",
+    ),
+    pytest.param(
+        (9, 0, 0),
+        _later(0),
+        ("surgical", False),
+        id="row22-R9-old-finished-package-regens-3",
+    ),
+]
+
+
+@pytest.mark.parametrize("args,kwargs,expected", _ROWS)
+def test_route_rows(args, kwargs, expected):
+    assert _route(*args, **kwargs) == expected
+
+
+def test_route_rows_cover_every_rule_row():
+    rows = {p.id.split("-")[1] for p in _ROWS}
+    assert {"R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"} <= rows
+
+
+# Facts the old route tests asserted that are still true under rows R1 to R9: each keeps an
+# assertion here, so none of them is dropped with the old signature.
+_KEPT_FACTS = [
+    pytest.param(
+        (1, 0, 0),
+        {**F, "forced": "regenerate"},
+        ("regenerate", True),
+        id="R6-forced-regenerate-at-the-first-review",
+    ),
+    pytest.param(
+        (1, 0, 0),
+        {**F, "forced": "regenerate", "owner_order": True},
+        ("regenerate", True),
+        id="R3-forced-regenerate-owner-order-at-the-first-review",
+    ),
+    pytest.param(
+        (5, 0, 0),
+        {**F, "forced": "surgical"},
+        ("surgical", True),
+        id="R6-forced-surgical-five-blockers",
+    ),
+    pytest.param(
+        (2, 0, 0),
+        {**F, "forced": "none"},
+        ("none", True),
+        id="R6-forced-none-two-blockers",
+    ),
+    pytest.param(
+        (7, 0, 0),
+        {**F, "forced": "none", "owner_order": True},
+        ("none", True),
+        id="R3-owner-order-forced-none-beats-the-clamp",
+    ),
+    pytest.param(
+        (7, 0, 0),
+        {**F, "owner_order": True},
+        ("regenerate", False),
+        id="R5-owner-order-without-a-forced-route-changes-nothing",
+    ),
+    pytest.param(
+        (3, 0, 0),
+        {**F, "owner_order": True},
+        ("surgical", False),
+        id="R9-owner-order-without-a-forced-route-three-blockers",
+    ),
+    pytest.param(
+        (6, 0, 0), F, ("regenerate", False), id="R8-six-blockers-is-not-the-clamp"
+    ),
+    pytest.param(
+        (6, 0, 0),
+        {**F, "forced": "surgical"},
+        ("surgical", True),
+        id="R6-six-blockers-keep-a-forced-route-seven-do-not",
+    ),
+    pytest.param((3, 0, 0), F, ("surgical", False), id="R9-three-blockers"),
+    pytest.param((1, 5, 0), F, ("surgical", False), id="R9-five-high-labels"),
+    pytest.param((1, 0, 9), F, ("surgical", False), id="R9-nine-medium"),
+    pytest.param(
+        (1, 0, 0),
+        _later(1, forced="surgical"),
+        ("surgical", True),
+        id="R6-forced-surgical-later-review",
+    ),
+    pytest.param(
+        (4, 0, 0),
+        _later(1),
+        ("surgical", False),
+        id="R9-four-blockers-after-a-cycle-no-regenerate",
+    ),
+    pytest.param(
+        (1, 0, 0),
+        _later(1, forced="regenerate"),
+        ("surgical", False),
+        id="R2-forced-regenerate-after-a-cycle-is-dropped",
+    ),
+]
+
+
+@pytest.mark.parametrize("args,kwargs,expected", _KEPT_FACTS)
+def test_route_kept_facts_of_the_old_tests(args, kwargs, expected):
+    assert _route(*args, **kwargs) == expected
+
+
 @pytest.mark.parametrize(
     "args,kwargs,expected",
     [
-        ((0, 0, 0), {}, ("none", False)),
-        ((0, 20, 30), {}, ("none", False)),
-        ((3, 0, 0), {}, ("surgical", False)),
-        ((4, 0, 0), {}, ("regenerate", False)),
-        ((1, 5, 0), {}, ("surgical", False)),
-        ((1, 6, 0), {}, ("regenerate", False)),
-        ((1, 0, 9), {}, ("surgical", False)),
-        ((1, 0, 10), {}, ("regenerate", False)),
-        ((4, 0, 0), {"regenerated_already": True}, ("escalate", False)),
-        ((1, 0, 0), {"forced": "regenerate"}, ("regenerate", True)),
-        ((5, 0, 0), {"forced": "surgical"}, ("surgical", True)),
-        ((2, 0, 0), {"forced": "none"}, ("none", True)),
-        (
-            (1, 0, 0),
-            {"forced": "regenerate", "regenerated_already": True},
-            ("escalate", True),
+        # seven blockers after a regeneration give surgical, whatever the counts
+        pytest.param(
+            (7, 0, 0),
+            _later(1),
+            ("surgical", False),
+            id="seven-blockers-after-regeneration",
         ),
-        (
-            (1, 0, 0),
-            {"forced": "surgical", "regenerated_already": True},
-            ("surgical", True),
+        pytest.param(
+            (7, 9, 30),
+            _later(1),
+            ("surgical", False),
+            id="seven-blockers-any-high-any-medium",
+        ),
+        pytest.param(
+            (30, 20, 30),
+            _later(1),
+            ("surgical", False),
+            id="thirty-blockers-after-a-cycle",
+        ),
+        # ten Medium after a regeneration give medium
+        pytest.param(
+            (0, 0, 10), _later(1), ("medium", False), id="ten-medium-after-regeneration"
+        ),
+        # zero blockers and a few Medium give medium
+        pytest.param((0, 0, 3), F, ("medium", False), id="zero-blockers-three-medium"),
+        pytest.param((0, 0, 0), F, ("none", False), id="zero-zero"),
+        # a first review with zero blockers and ten Medium regenerates
+        pytest.param(
+            (0, 0, 10),
+            F,
+            ("regenerate", False),
+            id="first-review-zero-blockers-ten-medium",
+        ),
+        # the Medium pass is used once
+        pytest.param(
+            (0, 0, 4), _later(0, used=True), ("none", False), id="pass-used-four-medium"
+        ),
+        # OQ-1: six HIGH labels alone, with zero blockers and zero Medium, give none
+        pytest.param(
+            (0, 6, 0), F, ("none", False), id="first-review-six-high-no-medium"
+        ),
+        # blockers at the cap escalate
+        pytest.param(
+            (1, 0, 0), _later(2), ("escalate", False), id="blockers-at-the-cap"
+        ),
+        pytest.param(
+            (0, 0, 0), _later(2), ("none", False), id="zero-blockers-at-the-cap"
         ),
     ],
 )
-def test_route(args, kwargs, expected):
-    assert rm.route(*args, **kwargs) == expected
+def test_route_issue_cases(args, kwargs, expected):
+    assert _route(*args, **kwargs) == expected
+
+
+def test_route_constants():
+    assert not hasattr(rm, "REGEN_CAP")
+    assert rm.MAX_FIX_CYCLES == 2
+    assert rm.FORCED_ROUTES == ("none", "surgical", "regenerate")
+    assert rm.ROUTES == ("none", "surgical", "regenerate", "medium")
+    assert rm.PRINTED_ROUTES == ("none", "surgical", "regenerate", "medium", "escalate")
 
 
 @pytest.mark.parametrize("bad", [-1, 1.5, "2", True])
 def test_route_rejects_bad_counts(bad):
+    for position in range(3):
+        counts = [0, 0, 0]
+        counts[position] = bad
+        with pytest.raises(ValueError):
+            _route(*counts, first_review=True)
+
+
+@pytest.mark.parametrize("bad", [-1, 1.5, "1", True, None, 3])
+def test_route_rejects_a_bad_fix_cycle_count(bad):
     with pytest.raises(ValueError):
-        rm.route(bad, 0, 0)
+        _route(1, 0, 0, first_review=False, fix_cycles=bad)
+
+
+@pytest.mark.parametrize("bad", [1, "yes", None])
+def test_route_rejects_a_non_bool_owner_order(bad):
+    with pytest.raises(ValueError):
+        _route(7, 0, 0, first_review=True, forced="surgical", owner_order=bad)
+
+
+@pytest.mark.parametrize("bad", [1, "yes", None])
+def test_route_rejects_a_non_bool_first_review_or_pass_flag(bad):
+    with pytest.raises(ValueError):
+        _route(1, 0, 0, first_review=bad)
+    with pytest.raises(ValueError):
+        _route(1, 0, 0, first_review=False, medium_pass_used=bad)
+
+
+def test_route_rejects_inconsistent_state():
+    # a first review cannot have used a fix cycle or the Medium pass
+    with pytest.raises(ValueError):
+        _route(1, 0, 0, first_review=True, fix_cycles=1)
+    with pytest.raises(ValueError):
+        _route(0, 0, 3, first_review=True, medium_pass_used=True)
+    # more than two fix cycles never exist
+    with pytest.raises(ValueError):
+        _route(1, 0, 0, first_review=False, fix_cycles=3)
+    # a bool count
+    with pytest.raises(ValueError):
+        _route(True, 0, 0, first_review=True)
+    # medium is never a forced route
+    with pytest.raises(ValueError):
+        _route(0, 0, 3, first_review=True, forced="medium")
+    with pytest.raises(ValueError):
+        _route(0, 0, 3, first_review=True, forced="escalate")
+
+
+def test_route_first_review_is_required_and_keyword_only():
+    # an old positional call fails loudly instead of silently getting first-review behaviour
+    with pytest.raises(TypeError):
+        rm.route(1, 0, 0)
+    with pytest.raises(TypeError):
+        rm.route(1, 0, 0, False)
+    with pytest.raises(TypeError):
+        rm.route(1, 0, 0, regenerated_already=True)
+
+
+def _walk(steps, *, forced=None):
+    """Apply each printed route to the carried state and return the printed routes.
+
+    State carried by the coordinator (source section 5): first review F, cycles C, pass used U.
+    regenerate and surgical: F off, C + 1; medium: F off, U on; none and escalate end the loop.
+    The driver asserts on every walk that regenerate occurs only at the first step of a loop and
+    medium at most once.
+    """
+    first, cycles, used = True, 0, False
+    printed = []
+    for blocking, label_high, medium in steps:
+        route, _ = rm.route(
+            blocking,
+            label_high,
+            medium,
+            first_review=first,
+            fix_cycles=cycles,
+            medium_pass_used=used,
+            forced=forced,
+        )
+        printed.append(route)
+        if route in ("regenerate", "surgical"):
+            first, cycles = False, cycles + 1
+        elif route == "medium":
+            first, used = False, True
+        else:
+            break
+    assert all(r != "regenerate" for r in printed[1:]), printed
+    assert printed.count("medium") <= 1, printed
+    return printed
+
+
+@pytest.mark.parametrize(
+    "steps,expected",
+    [
+        pytest.param(
+            [(5, 0, 0), (7, 0, 0), (0, 0, 2), (0, 0, 1)],
+            ["regenerate", "surgical", "medium", "none"],
+            id="B5-first-B7-B0M2-final-B0M1",
+        ),
+        pytest.param(
+            [(0, 0, 3), (1, 0, 0), (0, 0, 4)],
+            ["medium", "surgical", "none"],
+            id="B0M3-final-B1-rereview-B0M4-no-second-medium-pass",
+        ),
+        pytest.param(
+            [(2, 0, 0), (2, 0, 0), (1, 0, 0)],
+            ["surgical", "surgical", "escalate"],
+            id="B2-B2-B1",
+        ),
+        pytest.param(
+            [(0, 0, 10), (0, 0, 10), (0, 0, 10)],
+            ["regenerate", "medium", "none"],
+            id="B0M10-three-times",
+        ),
+        pytest.param(
+            [(1, 0, 0), (1, 0, 0), (0, 0, 3), (1, 0, 0)],
+            ["surgical", "surgical", "medium", "escalate"],
+            id="B1-B1-B0M3-final-B1",
+        ),
+    ],
+)
+def test_route_scenarios(steps, expected):
+    assert _walk(steps) == expected
+
+
+def test_route_never_regenerates_after_the_first_review_and_never_loops():
+    # every state a loop can reach, with every count shape: invariants of rows R1 to R9
+    counts = [
+        (b, h, m) for b in (0, 1, 3, 4, 7, 12) for h in (0, 6) for m in (0, 3, 10)
+    ]
+    states = [(True, 0, False)] + [
+        (False, c, u) for c in (0, 1, 2) for u in (False, True)
+    ]
+    for b, h, m in counts:
+        for first, cycles, used in states:
+            for forced in (None, "none", "surgical", "regenerate"):
+                for owner in (False, True):
+                    route, printed_forced = rm.route(
+                        b,
+                        h,
+                        m,
+                        first_review=first,
+                        fix_cycles=cycles,
+                        medium_pass_used=used,
+                        forced=forced,
+                        owner_order=owner,
+                    )
+                    assert route in rm.PRINTED_ROUTES
+                    if route == "regenerate":
+                        assert first
+                    if route == "escalate":
+                        assert b and cycles >= 2 and printed_forced is False
+                    if b and cycles >= 2:
+                        assert route == "escalate"
+                    if route == "medium":
+                        assert b == 0 and not used and m >= 1
+                    if forced is None:
+                        assert printed_forced is False
 
 
 def _run(*args):
@@ -60,128 +491,464 @@ def _run(*args):
     )
 
 
-@pytest.mark.parametrize(
-    "args,kwargs,expected",
-    [
-        # more than six blockers always regenerate until the counter reaches the cap
-        ((7, 0, 0), {}, ("regenerate", False)),
-        ((10, 0, 0), {}, ("regenerate", False)),
-        ((7, 0, 0), {"forced": "surgical"}, ("regenerate", False)),
-        ((7, 0, 0), {"forced": "none"}, ("regenerate", False)),
-        ((7, 0, 0), {"regenerated_already": True}, ("regenerate", False)),
-        (
-            (7, 0, 0),
-            {"regenerated_already": True, "regenerations": 2},
-            ("regenerate", False),
-        ),
-        (
-            (7, 0, 0),
-            {"regenerated_already": True, "regenerations": 3},
-            ("escalate", False),
-        ),
-        ((7, 0, 0), {"regenerations": 3}, ("escalate", False)),
-        ((7, 0, 0), {"regenerations": 9}, ("escalate", False)),
-        ((7, 0, 0), {"forced": "regenerate", "regenerations": 3}, ("escalate", False)),
-        # an explicit owner order lets the forced route win, whatever the counter says
-        ((7, 0, 0), {"forced": "surgical", "owner_order": True}, ("surgical", True)),
-        (
-            (7, 0, 0),
-            {"forced": "surgical", "owner_order": True, "regenerations": 3},
-            ("surgical", True),
-        ),
-        ((7, 0, 0), {"forced": "none", "owner_order": True}, ("none", True)),
-        # an owner order with no forced route changes nothing
-        ((7, 0, 0), {"owner_order": True}, ("regenerate", False)),
-        ((7, 0, 0), {"owner_order": True, "regenerations": 3}, ("escalate", False)),
-        # six or fewer blockers: today's logic, untouched by the counter or the flag
-        ((6, 0, 0), {}, ("regenerate", False)),
-        ((6, 0, 0), {"regenerations": 3}, ("regenerate", False)),
-        (
-            (4, 0, 0),
-            {"regenerated_already": True, "regenerations": 3},
-            ("escalate", False),
-        ),
-        ((3, 0, 0), {"owner_order": True}, ("surgical", False)),
-        (
-            (1, 0, 0),
-            {"forced": "regenerate", "owner_order": True},
-            ("regenerate", True),
-        ),
-    ],
-)
-def test_route_more_than_six_blockers_are_bounded(args, kwargs, expected):
-    assert rm.route(*args, **kwargs) == expected
+# ---- fixtures for the CLI tests: a checkout with real package folders ----------
+_DIGEST = "a" * 64
 
 
-def test_the_regeneration_cap_is_three():
-    assert rm.REGEN_CAP == 3
+def _rid(n):
+    """A valid package id; a higher n is a later package."""
+    return f"TASK-WF-routeDemo-20261001-{n:02d}0000"
 
 
-@pytest.mark.parametrize("bad", [-1, 1.5, "2", True, None])
-def test_route_rejects_a_bad_regeneration_counter(bad):
-    with pytest.raises(ValueError):
-        rm.route(7, 0, 0, regenerations=bad)
+@pytest.fixture
+def croot(tmp_path):
+    root = tmp_path / "checkout"
+    (root / ".git").mkdir(parents=True)
+    return root
 
 
-@pytest.mark.parametrize("bad", [1, "yes", None])
-def test_route_rejects_a_non_bool_owner_order(bad):
-    with pytest.raises(ValueError):
-        rm.route(7, 0, 0, forced="surgical", owner_order=bad)
+@pytest.fixture
+def mkroot(tmp_path):
+    """Factory for several independent checkouts inside one test."""
+    made = []
+
+    def make():
+        root = tmp_path / f"checkout{len(made)}"
+        (root / ".git").mkdir(parents=True)
+        made.append(root)
+        return root
+
+    return make
 
 
-def test_cli_more_than_six_overrides_a_forced_route_and_prints_forced_false():
-    p = _run(
+def _contract(*lines):
+    return 'contract_version: "1.1"\n' + "".join(f"{x}\n" for x in lines)
+
+
+def _mkpkg(root, pid, contract=None, *, state="to-do", plan=True):
+    pkg = root / ".dev/tasks" / state / pid
+    pkg.mkdir(parents=True)
+    if plan:
+        (pkg / f"{pid}.md").write_text(
+            f"---\nschema: workflow-plan/1.2\nslug: {pid}\n---\n# Demo\n"
+        )
+        (pkg / "source.md").write_text("the source\n")
+    if contract is not None:
+        (pkg / "return-contract.yaml").write_text(contract)
+    return pkg
+
+
+def _loop_start(root, n=1, *, state="archive", superseded_by=None, extra=()):
+    lines = ["status: success", *extra]
+    if superseded_by is not None:
+        lines.append(f"superseded_by: {_rid(superseded_by)}")
+    return _mkpkg(root, _rid(n), _contract(*lines), state=state)
+
+
+def _link(root, n, prev, route, *, state="to-do", superseded_by=None, extra=()):
+    """A placed (surgical or medium) or regenerated (regenerate) package."""
+    lines = [f"supersedes: {_rid(prev)}", f"remediation_route: {route}"]
+    if route == "regenerate":
+        lines.append("regenerations: 1")
+    lines += extra
+    if superseded_by is not None:
+        lines.append(f"superseded_by: {_rid(superseded_by)}")
+    return _mkpkg(root, _rid(n), _contract(*lines), state=state)
+
+
+def _route_cli(pkg, blocking, *extra, medium=0, cycles=0, label_high=0):
+    return _run(
         "route",
         "--blocking",
-        "8",
+        str(blocking),
         "--label-high",
-        "0",
+        str(label_high),
         "--medium",
-        "0",
-        "--forced",
-        "surgical",
+        str(medium),
+        "--package",
+        str(pkg),
+        "--fix-cycles",
+        str(cycles),
+        *extra,
     )
-    assert json.loads(p.stdout) == {"route": "regenerate", "forced": False}
 
 
-def test_cli_takes_regenerations_and_owner_order():
-    base = ["route", "--blocking", "8", "--label-high", "0", "--medium", "0"]
-    p = _run(*base, "--regenerations", "3")
-    assert json.loads(p.stdout) == {"route": "escalate", "forced": False}
-    p = _run(*base, "--regenerations", "3", "--forced", "surgical", "--owner-order")
-    assert json.loads(p.stdout) == {"route": "surgical", "forced": True}
-    p = _run(*base, "--regenerations", "-1")
-    assert p.returncode != 0
-    p = _run(*base, "--regenerations", "x")
-    assert p.returncode != 0
+def _printed(p):
+    assert p.returncode == 0, p.stderr
+    assert "Traceback" not in p.stderr
+    return json.loads(p.stdout)
 
 
-def test_cli_prints_json():
-    p = _run("route", "--blocking", "2", "--label-high", "1", "--medium", "0")
+def _refused(p, code):
+    assert p.returncode == 1, (p.returncode, p.stdout, p.stderr)
+    assert code in p.stderr, p.stderr
+    assert "Traceback" not in p.stderr, p.stderr
+    assert p.stdout == ""
+
+
+def test_cli_more_than_six_overrides_a_forced_route_and_prints_forced_false(croot):
+    pkg = _mkpkg(croot, _rid(1))  # contract-free fresh package: a first review
+    p = _route_cli(pkg, 8, "--forced", "surgical")
+    assert _printed(p) == {"route": "regenerate", "forced": False}
+
+
+def test_cli_takes_fix_cycles_and_owner_order(mkroot):
+    # first review: an explicit owner order lets the forced route beat the more-than-six rule
+    first = _mkpkg(mkroot(), _rid(1))
+    p = _route_cli(first, 8, "--forced", "surgical", "--owner-order")
+    assert _printed(p) == {"route": "surgical", "forced": True}
+    # a later review: seven blockers are repaired surgically, never regenerated
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    later = _link(root, 2, 1, "surgical")
+    assert _printed(_route_cli(later, 8, cycles=1)) == {
+        "route": "surgical",
+        "forced": False,
+    }
+    # a wrong --fix-cycles value and a bad count are refused (argparse exit 2)
+    for bad in ("3", "-1", "x"):
+        p = _run(
+            "route",
+            *("--blocking", "1", "--label-high", "0", "--medium", "0"),
+            *("--package", str(later), "--fix-cycles", bad),
+        )
+        assert p.returncode == 2
+
+
+def test_cli_prints_json(croot):
+    pkg = _mkpkg(croot, _rid(1))
+    p = _route_cli(pkg, 2, label_high=1)
     assert p.returncode == 0
     assert json.loads(p.stdout) == {"route": "surgical", "forced": False}
 
 
-def test_cli_forced_and_escalate():
-    p = _run(
-        "route",
-        "--blocking",
-        "1",
-        "--label-high",
-        "0",
-        "--medium",
-        "0",
-        "--forced",
-        "regenerate",
-        "--regenerated-already",
-    )
-    assert json.loads(p.stdout) == {"route": "escalate", "forced": True}
+def test_cli_forced_and_escalate(mkroot):
+    # R2: a forced regenerate at a later review is dropped (printed forced false)
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    later = _link(root, 2, 1, "surgical")
+    p = _route_cli(later, 1, "--forced", "regenerate", cycles=1)
+    assert _printed(p) == {"route": "surgical", "forced": False}
+    # R1: blockers still open after 2 fix cycles (a regeneration counts as one) escalate,
+    # forced false, even under an owner order
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "regenerate", state="archive", superseded_by=3)
+    head = _link(root, 3, 2, "surgical")
+    for extra in (
+        [],
+        ["--forced", "regenerate"],
+        ["--forced", "surgical", "--owner-order"],
+    ):
+        p = _route_cli(head, 1, *extra, cycles=2)
+        assert _printed(p) == {"route": "escalate", "forced": False}
 
 
 @pytest.mark.parametrize("bad", ["-1", "x", "1.5"])
-def test_cli_rejects_bad_counts(bad):
-    p = _run("route", "--blocking", bad, "--label-high", "0", "--medium", "0")
-    assert p.returncode != 0
+def test_cli_rejects_bad_counts(bad, croot):
+    pkg = _mkpkg(croot, _rid(1))
+    p = _run(
+        "route",
+        *("--blocking", bad, "--label-high", "0", "--medium", "0"),
+        *("--package", str(pkg), "--fix-cycles", "0"),
+    )
+    assert p.returncode == 2
+
+
+def test_cli_route_requires_package_and_fix_cycles_and_refuses_forced_medium(croot):
+    pkg = _mkpkg(croot, _rid(1))
+    base = ["route", "--blocking", "1", "--label-high", "0", "--medium", "0"]
+    p = _run(*base, "--fix-cycles", "0")
+    assert p.returncode == 2 and "--package" in p.stderr and "required" in p.stderr
+    p = _run(*base, "--package", str(pkg))
+    assert p.returncode == 2 and "--fix-cycles" in p.stderr and "required" in p.stderr
+    p = _route_cli(pkg, 1, "--forced", "medium")
+    assert p.returncode == 2 and "invalid choice" in p.stderr
+    for removed in (["--regenerated-already"], ["--regenerations", "0"]):
+        p = _route_cli(pkg, 1, *removed)  # the old counter flags no longer exist
+        assert p.returncode == 2 and "unrecognized arguments" in p.stderr
+
+
+def test_cli_route_reads_lineage_from_the_package(mkroot):
+    # a first review: no package contract, or a contract with no remediation_route key
+    fresh = _mkpkg(mkroot(), _rid(1))
+    assert _printed(_route_cli(fresh, 7)) == {"route": "regenerate", "forced": False}
+    keyless = _mkpkg(
+        mkroot(), _rid(1), _contract(f"slug: {_rid(1)}", "status: success")
+    )
+    assert _printed(_route_cli(keyless, 7))["route"] == "regenerate"
+    assert _printed(_route_cli(keyless, 0, medium=10))["route"] == "regenerate"
+    # a later review after a regeneration: seven blockers are repaired surgically
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    regen = _link(root, 2, 1, "regenerate")
+    assert _printed(_route_cli(regen, 7, cycles=1)) == {
+        "route": "surgical",
+        "forced": False,
+    }
+    assert _printed(_route_cli(regen, 0, medium=10, cycles=1))["route"] == "medium"
+    # the marker: a placed package that carries medium_pass: used never routes medium again
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    marked = _link(root, 3, 2, "medium", extra=["medium_pass: used"])
+    assert _printed(_route_cli(marked, 0, medium=4, cycles=1))["route"] == "none"
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    unmarked = _link(root, 3, 2, "surgical")
+    assert _printed(_route_cli(unmarked, 0, medium=4, cycles=2))["route"] == "medium"
+
+
+def _unlinked_replacement(root):
+    _mkpkg(root, _rid(1), _contract(f"superseded_by: {_rid(3)}"), state="archive")
+    return _mkpkg(
+        root, _rid(3), _contract("status: success")
+    )  # reads as a first review
+
+
+def _symlinked_package(root):
+    real = _mkpkg(root, _rid(2))
+    link = root / ".dev/tasks/to-do" / _rid(1)
+    link.symlink_to(real, target_is_directory=True)
+    return link
+
+
+def _symlinked_plan(root):
+    pkg = _mkpkg(root, _rid(1), plan=False)
+    (pkg / "elsewhere.md").write_text("# plan\n")
+    (pkg / f"{_rid(1)}.md").symlink_to(pkg / "elsewhere.md")
+    return pkg
+
+
+_BAD_PACKAGES = [
+    pytest.param(
+        lambda r: r / ".dev/tasks/to-do" / (_rid(1) + "x"),
+        "E-REMEDIATE-SOURCE",
+        id="mistyped-path",
+    ),
+    pytest.param(_symlinked_package, "E-REMEDIATE-SOURCE", id="symlinked-package"),
+    pytest.param(_symlinked_plan, "E-REMEDIATE-SOURCE", id="symlinked-plan"),
+    pytest.param(
+        lambda r: _mkpkg(r, "not-an-id"), "E-REMEDIATE-SOURCE", id="name-breaks-id-rule"
+    ),
+    pytest.param(
+        lambda r: _mkpkg(r, _rid(1), state="done"),
+        "E-REMEDIATE-SOURCE",
+        id="parent-is-not-to-do",
+    ),
+    pytest.param(
+        lambda r: _mkpkg(r, _rid(1), _contract("status: success"), state="archive"),
+        "E-REMEDIATE-SOURCE",
+        id="archived-package",
+    ),
+    pytest.param(
+        lambda r: _mkpkg(r, _rid(1), _contract(f"superseded_by: {_rid(2)}")),
+        "E-REMEDIATE-SOURCE",
+        id="superseded-package",
+    ),
+    pytest.param(
+        lambda r: _mkpkg(r, _rid(1), plan=False),
+        "E-REMEDIATE-SOURCE",
+        id="empty-reserved-leaf",
+    ),
+    pytest.param(
+        lambda r: _mkpkg(r, _rid(1), _contract(f"slug: {_rid(2)}")),
+        "E-REMEDIATE-SOURCE",
+        id="contract-slug-names-another-id",
+    ),
+    pytest.param(
+        _unlinked_replacement, "E-REMEDIATE-CONTRACT", id="unlinked-replacement"
+    ),
+]
+
+
+@pytest.mark.parametrize("build,code", _BAD_PACKAGES)
+def test_cli_route_validates_the_package(croot, build, code):
+    pkg = build(croot)
+    _refused(_route_cli(pkg, 1), code)
+
+
+def test_cli_route_accepts_a_fresh_package_and_a_slug_free_placed_contract(mkroot):
+    fresh = _mkpkg(mkroot(), _rid(1))  # no contract yet: Wave 4 routes before Wave 5
+    assert _printed(_route_cli(fresh, 0))["route"] == "none"
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    placed = _link(root, 2, 1, "surgical")  # `place` writes a contract with no slug
+    assert "slug" not in (placed / "return-contract.yaml").read_text()
+    assert _printed(_route_cli(placed, 1, cycles=1))["route"] == "surgical"
+
+
+def test_cli_route_derives_the_cycle_count(mkroot):
+    # a regenerate link plus a surgical link count 2
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "regenerate", state="archive", superseded_by=3)
+    head = _link(root, 3, 2, "surgical")
+    assert _printed(_route_cli(head, 1, cycles=2))["route"] == "escalate"
+    for wrong in (0, 1):
+        _refused(_route_cli(head, 1, cycles=wrong), "E-REMEDIATE-ARGS")
+    # a medium link adds 0
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    head = _link(root, 3, 2, "medium", extra=["medium_pass: used"])
+    assert _printed(_route_cli(head, 0, medium=3, cycles=1))["route"] == "none"
+    _refused(_route_cli(head, 0, medium=3, cycles=2), "E-REMEDIATE-ARGS")
+    # a finished package that carries a digest starts at 0 (its ancestors add nothing)
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    done = _link(root, 3, 2, "surgical", extra=[f"reviewed_plan_sha256: {_DIGEST}"])
+    assert _printed(_route_cli(done, 1, cycles=0))["route"] == "surgical"
+    _refused(_route_cli(done, 1, cycles=1), "E-REMEDIATE-ARGS")
+    # a missing ancestor refuses and never defaults to zero
+    root = mkroot()
+    orphan = _link(root, 3, 2, "surgical")
+    _refused(_route_cli(orphan, 1, cycles=0), "E-REMEDIATE-STATE")
+    _refused(_route_cli(orphan, 1, cycles=1), "E-REMEDIATE-STATE")
+    # a cycle refuses
+    root = mkroot()
+    _link(root, 2, 3, "surgical", state="archive")
+    looped = _link(root, 3, 2, "surgical")
+    _refused(_route_cli(looped, 1, cycles=0), "E-REMEDIATE-STATE")
+    # a count above 2 refuses
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    _link(root, 3, 2, "surgical", state="archive", superseded_by=4)
+    deep = _link(root, 4, 3, "surgical")
+    _refused(_route_cli(deep, 1, cycles=2), "E-REMEDIATE-STATE")
+
+
+@pytest.mark.parametrize("regenerations", ["3", "9"])
+def test_cli_old_package_with_regenerations_3_routes_surgical(mkroot, regenerations):
+    # a finished package of the old rule: the counter is audit only and is not read
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    old = _link(
+        root,
+        2,
+        1,
+        "regenerate",
+        extra=[f"reviewed_plan_sha256: {_DIGEST}"],
+    )
+    text = (
+        (old / "return-contract.yaml")
+        .read_text()
+        .replace("regenerations: 1", f"regenerations: {regenerations}")
+    )
+    (old / "return-contract.yaml").write_text(text)
+    p = _route_cli(old, 7, cycles=0)
+    assert _printed(p) == {"route": "surgical", "forced": False}
+
+
+def test_cli_route_inconsistent_state_is_a_refusal_not_a_traceback(croot):
+    # the marker without any remediation_route is inconsistent: route() raises ValueError,
+    # and _cmd_route must turn it into a coded refusal
+    pkg = _mkpkg(croot, _rid(1), _contract("medium_pass: used"))
+    p = _route_cli(pkg, 0, medium=3)
+    assert p.returncode == 1 and p.stdout == ""
+    assert "Traceback" not in p.stderr and "ValueError" not in p.stderr
+    assert "E-REMEDIATE-CONTRACT" in p.stderr or "E-REMEDIATE-STATE" in p.stderr
+
+
+def _snapshot(root):
+    return sorted(
+        (
+            str(p.relative_to(root)),
+            p.read_bytes() if p.is_file() else None,
+            p.stat().st_mtime_ns,
+        )
+        for p in root.rglob("*")
+    )
+
+
+def test_cli_route_writes_nothing(croot):
+    _loop_start(croot, 1, superseded_by=2)
+    placed = _link(croot, 2, 1, "surgical")
+    bad = _mkpkg(croot, _rid(5), _contract(f"slug: {_rid(6)}"))
+    before = _snapshot(croot)
+    assert _printed(_route_cli(placed, 1, cycles=1))["route"] == "surgical"
+    _refused(_route_cli(bad, 1), "E-REMEDIATE-SOURCE")
+    assert _snapshot(croot) == before
+
+
+# ---- the strict contract-key reader (called directly, not through the CLI) ---------
+
+
+def _contract_file(tmp_path, *lines):
+    p = tmp_path / "return-contract.yaml"
+    p.write_text(_contract(*lines))
+    return p
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("medium_pass", "used"),
+        ("remediation_route", "surgical"),
+        ("remediation_route", "regenerate"),
+        ("remediation_route", "medium"),
+    ],
+)
+def test_reader_reads_the_valid_values(tmp_path, key, value):
+    assert (
+        rm._read_contract_key(_contract_file(tmp_path, f"{key}: {value}"), key) == value
+    )
+
+
+def test_reader_reads_the_counter_as_an_integer(tmp_path):
+    assert (
+        rm._read_contract_key(
+            _contract_file(tmp_path, "regenerations: 3"), "regenerations"
+        )
+        == 3
+    )
+
+
+@pytest.mark.parametrize("key", ["medium_pass", "remediation_route", "regenerations"])
+def test_reader_reads_a_missing_contract_or_key_as_none(tmp_path, key):
+    assert rm._read_contract_key(tmp_path / "absent.yaml", key) is None
+    assert (
+        rm._read_contract_key(_contract_file(tmp_path, "status: success"), key) is None
+    )
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["medium_pass: true"],
+        ["medium_pass:"],
+        ["medium_pass: null"],
+        ["medium_pass: Used"],
+        ["medium_pass: used", "medium_pass: used"],
+        ["remediation_route:"],
+        ["remediation_route: null"],
+        ["remediation_route: none"],
+        ["remediation_route: Surgical"],
+        ["remediation_route: surgical", "remediation_route: surgical"],
+        ["regenerations: x"],
+        ["regenerations: -1"],
+        ["regenerations: 1", "regenerations: 1"],
+    ],
+)
+def test_reader_refuses_a_malformed_key(tmp_path, lines):
+    contract = _contract_file(tmp_path, *lines)
+    key = lines[0].split(":")[0]
+    with pytest.raises(rm.RemediateError) as err:
+        rm._read_contract_key(contract, key)
+    assert err.value.code == "E-REMEDIATE-CONTRACT"
+
+
+def test_reader_refuses_a_symlinked_contract(tmp_path):
+    real = tmp_path / "real.yaml"
+    real.write_text(_contract("medium_pass: used"))
+    link = tmp_path / "return-contract.yaml"
+    link.symlink_to(real)
+    with pytest.raises(rm.RemediateError) as err:
+        rm._read_contract_key(link, "medium_pass")
+    assert err.value.code == "E-REMEDIATE-CONTRACT"
 
 
 # --------------------------------------------------------------------------
@@ -1079,6 +1846,651 @@ def test_place_still_fails_for_nonexistent_review_elsewhere(repo, tmp_path):
     assert e.value.code == "E-REMEDIATE-SOURCE"
 
 
+# --------------------------------------------------------------------------
+# Task 3: place --route, the marker, medium-ids and failure injection
+# --------------------------------------------------------------------------
+_GOLDEN_OLD_SHA = "83af3b2de10666328823a8da3311d59694103e6fef47d06b01160e8784b5680a"
+_FIXMAP = '{"id": "B1", "action": "applied", "reason": "x"}\n'
+
+
+def _prepared(repo, tmp_path, contract=BASE_CONTRACT, fixmap=None):
+    """reserve, prepare (and edit the copy), archive: everything `place` needs."""
+    pkg = make_pkg(repo, contract)
+    new = rm.reserve(repo, OLD, now=STAMP)
+    info, copy = repaired_copy(repo, new=new)
+    if fixmap is not None:
+        (copy / "fixmap.md").write_text(fixmap)
+    review = review_file(tmp_path)
+    rm.archive(repo, pkg, new)
+    return new, copy, review
+
+
+def _tree(path):
+    """Every file under path with its bytes (empty folders are not listed)."""
+    return {
+        str(p.relative_to(path)): p.read_bytes()
+        for p in sorted(Path(path).rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_place_surgical_output_is_byte_equal_to_today(repo, tmp_path):
+    """Golden guard: expected text captured from `place` before issue 1319 changed it."""
+    new, copy, review = _prepared(repo, tmp_path, fixmap=_FIXMAP)
+    rm.place(repo, OLD, new, str(copy), COUNTS, str(review))
+    leaf = repo / ".dev/tasks/to-do" / new
+    got = {
+        str(p.relative_to(leaf)): p.read_text() for p in leaf.rglob("*") if p.is_file()
+    }
+    expected = {
+        f"{new}.md": (
+            f"---\nschema: workflow-plan/1.2\nslug: {new}\n---\n# Demo\n\n"
+            "New sentence.\nKeep me.\n"
+        ),
+        "source.md": (
+            "the source\n\n## Revision 1\n\n"
+            f"- Replaces package: {OLD} (archived under .dev/tasks/archive/{OLD}/)\n"
+            f"- Review report: {review}\n"
+            "- Fix map: ./artifacts/revision-log.md (diff: ./artifacts/plan.diff)\n"
+        ),
+        "return-contract.yaml": (
+            'contract_version: "1.1"\n'
+            f"supersedes: {OLD}\nremediation_route: surgical\nfinding_counts: {COUNTS}\n"
+        ),
+        "artifacts/plan.diff": (
+            "--- old-plan\n+++ new-plan\n@@ -1,8 +1,8 @@\n ---\n"
+            " schema: workflow-plan/1.2\n"
+            f"-slug: {OLD}\n+slug: {new}\n"
+            " ---\n # Demo\n \n-Old  sentence.\n+New sentence.\n Keep me.\n"
+        ),
+        "artifacts/prior-findings.md": "# review\nfinding B1\n",
+        "artifacts/old-plan.md": PLAN,
+        "artifacts/revision-log.md": (
+            f"# Revision 1 log\n\n- old package: {OLD}\n- new package: {new}\n"
+            f"- old plan sha256: {_GOLDEN_OLD_SHA}\n- review report: {review}\n"
+            f"- finding_counts: {COUNTS}\n\n## Fix map\n\n{_FIXMAP}"
+        ),
+    }
+    assert got == expected
+
+
+def _place_medium(repo, tmp_path, contract=BASE_CONTRACT, **kw):
+    new, copy, review = _prepared(repo, tmp_path, contract)
+    rm.place(repo, OLD, new, str(copy), COUNTS, str(review), **kw)
+    return repo / ".dev/tasks/to-do" / new, review
+
+
+def test_place_medium_route_writes_route_and_marker(repo, tmp_path):
+    leaf, review = _place_medium(
+        repo, tmp_path, BASE_CONTRACT + "regenerations: 2\n", route="medium"
+    )
+    contract = (leaf / "return-contract.yaml").read_text()
+    lines = contract.splitlines()
+    assert lines[0] == 'contract_version: "1.1"'
+    for want in (
+        f"supersedes: {OLD}",
+        "remediation_route: medium",
+        "medium_pass: used",
+        "regenerations: 2",
+        f"finding_counts: {COUNTS}",
+    ):
+        assert lines.count(want) == 1, want
+    assert "remediation_route: surgical" not in contract
+    keys = top_keys(contract)
+    assert len(keys) == len(set(keys))
+    assert "- route: medium\n" in (leaf / "artifacts/revision-log.md").read_text()
+    assert "- route: medium\n" in (leaf / "source.md").read_text()
+
+
+def test_place_surgical_route_carries_the_marker(repo, tmp_path):
+    contract = BASE_CONTRACT + "remediation_route: medium\nmedium_pass: used\n"
+    leaf, _ = _place_medium(repo, tmp_path, contract)  # the default route
+    text = (leaf / "return-contract.yaml").read_text()
+    assert "remediation_route: surgical" in text
+    assert text.splitlines().count("medium_pass: used") == 1
+    assert "- route:" not in (leaf / "artifacts/revision-log.md").read_text()
+    assert "- route:" not in (leaf / "source.md").read_text()
+
+
+def test_place_writes_no_marker_for_a_legacy_contract(repo, tmp_path):
+    leaf, _ = _place_medium(repo, tmp_path)  # BASE_CONTRACT has none of the new keys
+    text = (leaf / "return-contract.yaml").read_text()
+    assert "medium_pass" not in text and "remediation_route: surgical" in text
+
+
+@pytest.mark.parametrize(
+    "bad", ["medium_pass: true", "medium_pass:", "medium_pass: used\nmedium_pass: used"]
+)
+def test_place_refuses_a_malformed_marker_before_writing(repo, tmp_path, bad):
+    new, copy, review = _prepared(repo, tmp_path, BASE_CONTRACT + bad + "\n")
+    leaf = repo / ".dev/tasks/to-do" / new
+    with pytest.raises(rm.RemediateError) as err:
+        rm.place(repo, OLD, new, str(copy), COUNTS, str(review))
+    assert err.value.code == "E-REMEDIATE-CONTRACT"
+    assert os.listdir(leaf) == []  # the reserved leaf is still empty
+
+
+def test_place_medium_route_refuses_when_the_marker_is_already_used(repo, tmp_path):
+    new, copy, review = _prepared(repo, tmp_path, BASE_CONTRACT + "medium_pass: used\n")
+    leaf = repo / ".dev/tasks/to-do" / new
+    with pytest.raises(rm.RemediateError) as err:
+        rm.place(repo, OLD, new, str(copy), COUNTS, str(review), route="medium")
+    assert err.value.code.startswith("E-REMEDIATE-")
+    assert os.listdir(leaf) == []
+
+
+def test_place_accepts_only_the_surgical_and_medium_routes(repo, tmp_path):
+    new, copy, review = _prepared(repo, tmp_path)
+    leaf = repo / ".dev/tasks/to-do" / new
+    for bad in ("regenerate", "none", "Medium", ""):
+        with pytest.raises(rm.RemediateError):
+            rm.place(repo, OLD, new, str(copy), COUNTS, str(review), route=bad)
+        assert os.listdir(leaf) == []
+
+
+def test_place_cli_route_flag(repo, tmp_path):
+    new, copy, review = _prepared(repo, tmp_path)
+    base = ["place", "--root", str(repo), "--old-id", OLD, "--new-id", new]
+    base += ["--copy-dir", str(copy), "--finding-counts", COUNTS]
+    base += ["--review", str(review)]
+    p = _run(*base, "--route", "regenerate")  # not a place route
+    assert p.returncode == 2 and "invalid choice" in p.stderr
+    p = _run(*base, "--route", "medium")
+    assert p.returncode == 0, p.stderr
+    contract = (repo / ".dev/tasks/to-do" / new / "return-contract.yaml").read_text()
+    assert "remediation_route: medium" in contract and "medium_pass: used" in contract
+
+
+# ---- failure injection: every interruption leaves the state release/restore expect ----
+
+
+def test_inject_interruption_after_reserve_release_leaves_the_start_state(repo):
+    pkg = make_pkg(repo)
+    before = _tree(repo / ".dev/tasks")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    assert (repo / ".dev/tasks/to-do" / new).is_dir()
+    rm.release(repo, new)
+    assert not (repo / ".dev/tasks/to-do" / new).exists()
+    assert _tree(repo / ".dev/tasks") == before and (pkg / f"{OLD}.md").is_file()
+
+
+def test_inject_interruption_after_archive_restore_then_release(repo):
+    pkg = make_pkg(repo)
+    before = _tree(repo / ".dev/tasks")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    repaired_copy(repo, new=new)
+    rm.archive(repo, pkg, new)
+    assert not (repo / ".dev/tasks/to-do" / OLD).exists()
+    rm.restore(repo, OLD)
+    rm.release(repo, new)
+    assert _tree(repo / ".dev/tasks") == before
+    assert not (repo / ".dev/tasks/to-do" / new).exists()
+
+
+def test_inject_interruption_after_place_a_repeat_refuses_and_undo_restores(
+    repo, tmp_path
+):
+    pkg = make_pkg(repo)
+    before = _tree(repo / ".dev/tasks")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    info, copy = repaired_copy(repo, new=new)
+    review = review_file(tmp_path)
+    rm.archive(repo, pkg, new)
+    rm.place(repo, OLD, new, str(copy), COUNTS, str(review), route="medium")
+    placed = _tree(repo / ".dev/tasks")
+    with pytest.raises(rm.RemediateError) as err:  # a repeated place on a filled leaf
+        rm.place(repo, OLD, new, str(copy), COUNTS, str(review), route="medium")
+    assert err.value.code == "E-REMEDIATE-LEAF"
+    assert _tree(repo / ".dev/tasks") == placed  # nothing changed
+    rm.release(repo, new)
+    rm.restore(repo, OLD)
+    assert _tree(repo / ".dev/tasks") == before
+
+
+def test_inject_a_malformed_key_refuses_before_any_write(repo, tmp_path):
+    new, copy, review = _prepared(repo, tmp_path, BASE_CONTRACT + "regenerations: x\n")
+    before = _tree(repo / ".dev/tasks")
+    with pytest.raises(rm.RemediateError) as err:
+        rm.place(repo, OLD, new, str(copy), COUNTS, str(review), route="medium")
+    assert err.value.code == "E-REMEDIATE-CONTRACT"
+    assert _tree(repo / ".dev/tasks") == before
+
+
+def test_inject_legacy_contracts_read_as_unused_and_first_review(repo):
+    pkg = make_pkg(repo)  # a contract written before the new keys
+    contract = pkg / "return-contract.yaml"
+    assert rm._read_contract_key(contract, "medium_pass") is None
+    assert rm._read_contract_key(contract, "remediation_route") is None
+
+
+def test_inject_an_all_ids_rejected_medium_pass_releases_and_places_nothing(repo):
+    pkg = make_pkg(repo)
+    before = _tree(repo / ".dev/tasks")
+    new = rm.reserve(repo, OLD, now=STAMP)
+    repaired_copy(repo, new=new)  # the reviser rejected every id: the copy has no fix
+    rm.release(repo, new)  # no archive, no place, no final review
+    assert _tree(repo / ".dev/tasks") == before
+    assert not (repo / ".dev/tasks/archive").exists()
+    assert "medium_pass" not in (pkg / "return-contract.yaml").read_text()
+
+
+# ---- medium-ids ------------------------------------------------------------------
+
+
+def _v1_line(fid, severity, blocking, anchor, category="other"):
+    return json.dumps(
+        {
+            "id": fid,
+            "severity": severity,
+            "blocking": blocking,
+            "category": category,
+            "anchor": anchor,
+            "refs": [],
+            "claim": f"claim of {fid}",
+        }
+    )
+
+
+def _v2_line(
+    fid, severity, blocking, quote, *, category="other", path="plan.md", line=10
+):
+    return json.dumps(
+        {
+            "id": fid,
+            "severity": severity,
+            "blocking": blocking,
+            "category": category,
+            "lens": "reflect-pre",
+            "claim": f"claim of {fid}",
+            "refs": [],
+            "citations": [
+                {
+                    "role": "plan",
+                    "path": path,
+                    "line_start": line,
+                    "line_end": line,
+                    "quote": quote,
+                }
+            ],
+        }
+    )
+
+
+def _report(directory, lines=(), fence="findings-v1", *, counts=None):
+    """A review report with a findings block (fence None: a Tier 1 report with none)."""
+    directory.mkdir(parents=True, exist_ok=True)
+    if fence is None:
+        text = (
+            "# Reflect review (Tier 1)\n\nVerdict: FAIL\n\n| # | Class | Grade |\n"
+            "|---|---|---|\n| 1 | Drift | Medium: a finding in prose |\n"
+        )
+    else:
+        block = "".join(f"{x}\n" for x in lines)
+        text = f"# Review\n\nVerdict: FAIL\n\n## Findings block\n\n```{fence}\n{block}```\n"
+    path = directory / "REPORT.md"
+    path.write_text(text)
+    if counts is not None:
+        b, h, m, n = counts
+        (directory / "return-contract.yaml").write_text(
+            'contract_version: "1.9.0"\nstatus: success\n'
+            f"finding_counts: {{blocking: {b}, label_high: {h}, medium: {m}, note: {n}}}\n"
+        )
+    return path
+
+
+def _prior(pkg, text):
+    (pkg / "artifacts").mkdir(exist_ok=True)
+    (pkg / "artifacts/prior-findings.md").write_text(text)
+
+
+def _live(pkg, *texts):
+    plan = pkg / f"{pkg.name}.md"
+    plan.write_text(plan.read_text() + "".join(f"{t}\n" for t in texts))
+
+
+def _block_text(lines, fence="findings-v1"):
+    return (
+        f"## Findings block\n\n```{fence}\n"
+        + "".join(f"{x}\n" for x in lines)
+        + "```\n"
+    )
+
+
+def _mids(pkg, *reviews):
+    args = ["medium-ids", "--package", str(pkg)]
+    for r in reviews:
+        args += ["--review", str(r)]
+    return _run(*args)
+
+
+_ANCHORS = [f"first review anchor number {i}" for i in range(1, 9)]
+
+
+def _first_review_lines():
+    """Two blockers, five Medium findings and one Note: findings-v1 first-review shape."""
+    a = _ANCHORS
+    return [
+        _v1_line("F1", "MAJOR", True, a[0], "contradiction"),
+        _v1_line("F2", "CRITICAL", True, a[1], "data-loss"),
+        _v1_line("F3", "MAJOR", False, a[2], "contradiction"),
+        _v1_line("F4", "MAJOR", False, a[3], "other"),
+        _v1_line("F5", "MAJOR", False, a[4], "missing-requirement"),
+        _v1_line("F6", "MAJOR", False, a[5], "other"),
+        _v1_line("F7", "MAJOR", False, a[6], "unpassable-check"),
+        _v1_line("F8", "MINOR", False, a[7], "other"),
+    ]
+
+
+def _scoped_pass(tmp_path, name="rr"):
+    lines = [
+        '{"prior": "F1", "status": "resolved"}',
+        '{"prior": "F2", "status": "resolved"}',
+    ]
+    return _report(tmp_path / name, lines)
+
+
+def test_medium_ids_after_a_scoped_re_review_selects_the_five_first_review_mediums(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical")
+    _prior(pkg, _block_text(_first_review_lines()))
+    _live(pkg, *_ANCHORS)
+    p = _mids(pkg, _scoped_pass(tmp_path))
+    assert _printed(p) == {
+        "medium": 5,
+        "ids": ["R2:F3", "R2:F4", "R2:F5", "R2:F6", "R2:F7"],
+        "stale": [],
+        "unreadable": 0,
+    }
+
+
+def test_medium_ids_a_rewritten_anchor_is_stale_and_stays_in_ids(mkroot, tmp_path):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical")
+    _prior(pkg, _block_text(_first_review_lines()))
+    _live(pkg, *(a for a in _ANCHORS if a != _ANCHORS[3]))  # F4's anchor was rewritten
+    out = _printed(_mids(pkg, _scoped_pass(tmp_path)))
+    assert out["stale"] == ["R2:F4"] and "R2:F4" in out["ids"]
+    assert out["medium"] == 5 and out["unreadable"] == 0
+
+
+def test_medium_ids_same_anchor_and_category_collapse_different_categories_stay(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical")
+    anchor = "an anchor that two reviews both flag"
+    _live(pkg, anchor)
+    _prior(pkg, _block_text([_v1_line("F9", "MAJOR", False, anchor, "contradiction")]))
+    latest = _report(
+        tmp_path / "latest",
+        [
+            _v1_line("F1", "MAJOR", False, anchor, "contradiction"),
+            _v1_line("F2", "MAJOR", False, anchor, "other"),
+        ],
+    )
+    out = _printed(_mids(pkg, latest))
+    # the same anchor and category keep the latest report's id; another category stays
+    assert out["ids"] == ["R1:F1", "R1:F2"] and out["medium"] == 2
+
+
+def test_medium_ids_a_repeated_source_row_counts_once(mkroot, tmp_path):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    pkg = _link(root, 2, 1, "surgical")
+    anchor = "a medium finding read twice"
+    _live(pkg, anchor)
+    _prior(pkg, "# nothing\n" + _block_text([]))
+    report = _report(tmp_path / "r", [_v1_line("F1", "MAJOR", False, anchor)])
+    out = _printed(_mids(pkg, report, report))
+    assert out["ids"] == ["R1:F1"] and out["medium"] == 1
+
+
+def test_medium_ids_k_follows_reviews_then_the_package_then_ancestors_nearest_first(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    older = _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    pkg = _link(root, 3, 2, "surgical")
+    names = {
+        "older": "older cycle anchor text",
+        "own": "own package anchor text",
+        "a": "first given report anchor",
+        "b": "second given report anchor",
+    }
+    _live(pkg, *names.values())
+    _prior(older, _block_text([_v1_line("O1", "MAJOR", False, names["older"])]))
+    _prior(pkg, _block_text([_v1_line("P1", "MAJOR", False, names["own"])]))
+    ra = _report(tmp_path / "a", [_v1_line("A1", "MAJOR", False, names["a"])])
+    rb = _report(tmp_path / "b", [_v1_line("B1", "MAJOR", False, names["b"])])
+    out = _printed(_mids(pkg, ra, rb))
+    assert out["ids"] == ["R1:A1", "R2:B1", "R3:P1", "R4:O1"]
+    assert out["medium"] == 4 and out["unreadable"] == 0
+
+
+def test_medium_ids_a_regenerate_link_cuts_the_walk(mkroot, tmp_path):
+    root = mkroot()
+    start = _loop_start(root, 1, superseded_by=2)
+    _prior(
+        start,
+        _block_text([_v1_line("A1", "MAJOR", False, "cut walk anchor of package a")]),
+    )
+    regen = _link(root, 2, 1, "regenerate", state="archive", superseded_by=3)
+    _prior(
+        regen,
+        _block_text([_v1_line("C1", "MAJOR", False, "cut walk anchor of package c")]),
+    )
+    head = _link(root, 3, 2, "surgical")
+    _prior(
+        head,
+        _block_text([_v1_line("D1", "MAJOR", False, "cut walk anchor of package d")]),
+    )
+    _live(
+        head,
+        "cut walk anchor of package a",
+        "cut walk anchor of package c",
+        "cut walk anchor of package d",
+    )
+    out = _printed(_mids(head, _report(tmp_path / "rr", [])))
+    assert (
+        out["ids"] == ["R2:D1"] and out["medium"] == 1
+    )  # the regenerate link and beyond are not read
+    # a regenerated package that is itself the package under review: its own file is not read
+    solo = mkroot()
+    _loop_start(solo, 8, superseded_by=9)
+    top = _link(solo, 9, 8, "regenerate")
+    _prior(
+        top,
+        _block_text(
+            [_v1_line("X1", "MAJOR", False, "a stray file of a regenerated package")]
+        ),
+    )
+    out = _printed(_mids(top, _report(tmp_path / "r2", [])))
+    assert out["medium"] == 0 and out["unreadable"] == 0
+
+
+def test_medium_ids_stop_package_own_findings_are_not_read_and_none_is_no_gap(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    start = _loop_start(root, 1, superseded_by=2)  # the loop start: a stop package
+    _prior(
+        start, _block_text([_v1_line("S1", "MAJOR", False, "an older loop's anchor")])
+    )
+    pkg = _link(root, 2, 1, "surgical")
+    _live(pkg, "an older loop's anchor", "this loop's anchor text")
+    _prior(
+        pkg, _block_text([_v1_line("P1", "MAJOR", False, "this loop's anchor text")])
+    )
+    out = _printed(_mids(pkg, _scoped_pass(tmp_path)))
+    assert out["ids"] == ["R2:P1"] and out["unreadable"] == 0
+    # a fresh package never had a prior-findings.md: that adds nothing to unreadable
+    fresh = _mkpkg(mkroot(), _rid(5))
+    clean = _report(tmp_path / "clean", [], "findings-v2", counts=(0, 0, 0, 0))
+    assert _printed(_mids(fresh, clean)) == {
+        "medium": 0,
+        "ids": [],
+        "stale": [],
+        "unreadable": 0,
+    }
+
+
+def test_medium_ids_a_placed_package_without_prior_findings_is_unreadable_never_zero(
+    mkroot, tmp_path
+):
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    older = _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
+    pkg = _link(root, 3, 2, "surgical")
+    _prior(
+        pkg, _block_text([_v1_line("P1", "MAJOR", False, "own anchor present here")])
+    )
+    _live(pkg, "own anchor present here")
+    assert not (older / "artifacts/prior-findings.md").exists()
+    out = _printed(_mids(pkg, _scoped_pass(tmp_path)))
+    assert out["unreadable"] == 1 and out["ids"] == ["R2:P1"] and out["medium"] == 2
+    # the package itself, placed and without the file, is unreadable too
+    lone_root = mkroot()
+    _loop_start(lone_root, 1, superseded_by=2)
+    lone = _link(lone_root, 2, 1, "surgical")
+    out = _printed(_mids(lone, _scoped_pass(tmp_path, "rr2")))
+    assert out["unreadable"] == 1 and out["medium"] == 1 and out["ids"] == []
+
+
+def test_medium_ids_a_gap_between_the_stated_count_and_the_rows_is_unreadable(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    anchors = ["gap fixture anchor one", "gap fixture anchor two"]
+    _live(pkg, *anchors)
+    lines = [_v1_line(f"F{i}", "MAJOR", False, a) for i, a in enumerate(anchors, 1)]
+    report = _report(tmp_path / "r", lines, counts=(0, 0, 3, 0))  # states 3, parses 2
+    out = _printed(_mids(pkg, report))
+    assert (
+        out["ids"] == ["R1:F1", "R1:F2"]
+        and out["unreadable"] == 1
+        and out["medium"] == 3
+    )
+    # a report that states no count (a re-review) is not a gap
+    again = _report(tmp_path / "again", lines)
+    out = _printed(_mids(pkg, again))
+    assert out["unreadable"] == 0 and out["medium"] == 2
+
+
+def test_medium_ids_findings_v2_first_review_without_anchors(mkroot, tmp_path):
+    """Shape of the recorded panel report (findings-v2: citations, no anchor)."""
+    quotes = {
+        "M-3": "Depends on: Task 9, Task 3, Task 5",
+        "M-4": "for the exact stripped text",
+        "M-5": "Run after every edit group",
+        "M-6": "Edit `docs/designs/sc-closeout.md`",
+    }
+    lines = [
+        _v2_line(
+            "M-1",
+            "MAJOR",
+            True,
+            "itself ends with its backticks",
+            category="unpassable-check",
+        ),
+        _v2_line(
+            "M-2",
+            "MAJOR",
+            True,
+            "add the option row `--handback-clear`",
+            category="contradiction",
+        ),
+        _v2_line("M-3", "MAJOR", False, quotes["M-3"]),
+        _v2_line("M-4", "MAJOR", False, quotes["M-4"], category="unpassable-check"),
+        _v2_line("M-5", "MAJOR", False, quotes["M-5"], category="missing-requirement"),
+        _v2_line("M-6", "MAJOR", False, quotes["M-6"], category="contradiction"),
+        _v2_line(
+            "N-1",
+            "MINOR",
+            False,
+            "which carries the requirement",
+            category="contradiction",
+        ),
+    ]
+    report = _report(tmp_path / "first", lines, "findings-v2", counts=(2, 0, 4, 1))
+    pkg = _mkpkg(mkroot(), _rid(1))
+    _live(pkg, *(q for k, q in quotes.items() if k != "M-4"))  # M-4's quote is gone
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == ["R1:M-3", "R1:M-4", "R1:M-5", "R1:M-6"]
+    assert out["medium"] == 4 and out["unreadable"] == 0 and out["stale"] == ["R1:M-4"]
+
+
+def test_medium_ids_findings_v2_keys_on_the_citation_when_it_has_no_quote(
+    mkroot, tmp_path
+):
+    line = json.loads(_v2_line("M-1", "MAJOR", False, "x", path="src/a.py", line=7))
+    del line["citations"][0]["quote"]
+    twin = dict(line, id="M-2")
+    report = _report(
+        tmp_path / "r", [json.dumps(line), json.dumps(twin)], "findings-v2"
+    )
+    pkg = _mkpkg(mkroot(), _rid(1))
+    out = _printed(_mids(pkg, report))
+    # the same path:line_start and category collapse; no quote means nothing to look up
+    assert out["medium"] == 1 and len(out["ids"]) == 1 and out["unreadable"] == 0
+    assert out["stale"] == []
+
+
+def test_medium_ids_a_clean_findings_v2_first_review_gives_zero(mkroot, tmp_path):
+    clean = _report(tmp_path / "clean", [], "findings-v2", counts=(0, 0, 0, 0))
+    out = _printed(_mids(_mkpkg(mkroot(), _rid(1)), clean))
+    assert out == {"medium": 0, "ids": [], "stale": [], "unreadable": 0}
+    route = _route_cli(_mkpkg(mkroot(), _rid(1)), 0, medium=out["medium"])
+    assert _printed(route)["route"] == "none"  # REQ-1319007: a clean plan routes none
+
+
+def test_medium_ids_a_tier_1_report_without_a_block_reads_its_count_from_the_contract(
+    mkroot, tmp_path
+):
+    pkg = _mkpkg(mkroot(), _rid(1))
+    zero = _report(tmp_path / "zero", fence=None, counts=(0, 0, 0, 1))
+    assert _printed(_mids(pkg, zero)) == {
+        "medium": 0,
+        "ids": [],
+        "stale": [],
+        "unreadable": 0,
+    }
+    two = _report(tmp_path / "two", fence=None, counts=(1, 0, 2, 0))
+    assert _printed(_mids(pkg, two)) == {
+        "medium": 2,
+        "ids": [],
+        "stale": [],
+        "unreadable": 2,
+    }
+    # no block and no contract beside the report: the ids cannot be read, never zero
+    alone = _report(tmp_path / "alone", fence=None)
+    out = _printed(_mids(pkg, alone))
+    assert out["unreadable"] >= 1 and out["medium"] >= 1
+
+
+def test_medium_ids_writes_nothing_and_refuses_an_invalid_package(croot, tmp_path):
+    _loop_start(croot, 1, superseded_by=2)
+    pkg = _link(croot, 2, 1, "surgical")
+    _prior(pkg, _block_text(_first_review_lines()))
+    _live(pkg, *_ANCHORS)
+    report = _scoped_pass(tmp_path)
+    before = _snapshot(croot)
+    assert _printed(_mids(pkg, report))["medium"] == 5
+    archived = croot / ".dev/tasks/archive" / _rid(1)
+    _refused(_mids(archived, report), "E-REMEDIATE-SOURCE")
+    _refused(
+        _mids(croot / ".dev/tasks/to-do" / "not-an-id", report), "E-REMEDIATE-SOURCE"
+    )
+    assert _snapshot(croot) == before
+    p = _run("medium-ids", "--package", str(pkg))  # --review is required
+    assert p.returncode == 2 and "--review" in p.stderr
+
+
 def test_remediation_ref_coordinator_supplies_diff():
     ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
     sec = ref.split("## 4. The re-review brief", 1)[1].split("## 5.", 1)[0]
@@ -1088,21 +2500,55 @@ def test_remediation_ref_coordinator_supplies_diff():
     assert "It runs `diff -w" not in sec
 
 
-def test_remediation_ref_route_usage_line_names_the_counter_and_the_owner_flag():
-    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+def _ref():
+    return (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+
+
+def _skill():
+    return (_SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+
+
+def _squash(text):
+    return " ".join(text.split())
+
+
+def _between(text, start, end):
+    return _squash(text.split(start, 1)[1].split(end, 1)[0])
+
+
+_REPO = Path(__file__).resolve().parents[2]
+import inspect  # noqa: E402
+
+
+def test_remediation_ref_route_usage_lines_name_the_package_and_the_cycle_count():
+    ref = _ref()
     assert (
-        "REM route --blocking <B> --label-high <H> --medium <M> [--regenerated-already] "
-        "[--regenerations <n>] [--owner-order] [--forced none|surgical|regenerate]"
+        "REM route --blocking <B> --label-high <H> --medium <M> --package <dir> "
+        "--fix-cycles <n> [--owner-order] [--forced none|surgical|regenerate]"
     ) in ref
-    assert "Every `route` call also passes `--regenerations <n>`" in ref
+    assert (
+        "REM medium-ids --package <dir> --review <REPORT.md> [--review <REPORT.md> ...]"
+    ) in ref
+    assert (
+        "Every `route` call passes `--package <dir>` (the package under review; "
+        "`route` reads its `remediation_route` and `medium_pass` and counts its "
+        "chain) and `--fix-cycles <n>`"
+    ) in _squash(ref)
+    # the removed counter flags and the removed cap are gone from the whole ref
+    for old in ("--regenerated-already", "--regenerations <n>", "REGEN_CAP"):
+        assert old not in ref
 
 
 def test_remediation_ref_states_the_clamp_over_a_forced_route():
-    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    ref = _squash(_ref())
     assert (
         "More than six blocking findings override a forced route unless the run's "
         "order is an explicit owner order passed with `--owner-order`; the printed "
         "`forced` is false when that rule decided."
+    ) in ref
+    assert (
+        "That rule applies only at a first review (R5); at a later review a forced "
+        "`surgical` or `none` is printed as forced (R6)."
     ) in ref
     assert (
         "The script cannot verify an order: pass `--owner-order` only when the run's "
@@ -1110,37 +2556,156 @@ def test_remediation_ref_states_the_clamp_over_a_forced_route():
     ) in ref
 
 
-def test_remediation_ref_regenerate_bullet_states_the_cap_and_the_stop():
-    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+def test_remediation_ref_rows_match_route():
+    ref_sec = _ref().split("## 1. The routing rule", 1)[1].split("## 2.", 1)[0]
+    in_ref = set(re.findall(r"^\| (R\d+) \|", ref_sec, re.M))
+    in_code = set(re.findall(r"#\s*(R\d+)\b", inspect.getsource(rm.route)))
+    assert in_ref == in_code == {f"R{n}" for n in range(1, 10)}
+    assert len(re.findall(r"^\| R\d+ \|", ref_sec, re.M)) == 9  # each id once
+
+
+def test_remediation_ref_states_the_routing_rule_after_issue_1319():
+    ref = _ref()
+    sec1 = _between(ref, "## 1. The routing rule", "## 2.")
     assert (
-        "a regenerate runs once per run, except that more than six blockers always "
-        "route to `regenerate` until the counter reaches the cap of 3 (`REGEN_CAP`); "
-        "at the cap the run ends blocked, publishes nothing, and the worker stops "
-        "under the stop definition of section 6."
-    ) in ref
-    assert "but a regenerate runs at most once per run" not in ref
-    assert (
-        "the route is `escalate` because more than six blocking findings reached" in ref
+        "A regenerate happens only on a first review: a package whose contract has "
+        "`remediation_route` is never regenerated, and a forced `regenerate` at a "
+        "later review is dropped, even under an owner order."
+    ) in sec1
+    intro = _squash(ref.split("\n", 3)[2])
+    assert intro == (
+        "How workflow repairs a reviewed plan. Blocking findings are repaired first; "
+        "once no blocking finding is open, Medium findings get one Medium-only pass; "
+        "Note findings are never repaired; a plan is never edited in place."
     )
+    # the old statements the new rule makes false
+    assert "no fix pass touches text for a Medium or Note finding" not in ref
+    assert "whatever `H` and `M` are" not in ref
+    assert (
+        "At most 2 fix cycles (3 reviews in all, counting the first review); a "
+        "regeneration counts as one cycle. The Medium pass and its final review sit "
+        "outside this cap."
+    ) in _squash(ref)
 
 
-def test_skill_wave_4r_names_the_clamp_the_counter_and_keeps_the_status_rule():
-    skill = (_SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert "more than six blocking findings override a forced route unless" in skill
+def test_remediation_ref_medium_route_and_briefs():
+    ref = _ref()
+    sec2a = _between(ref, "## 2a. The Medium route", "## 3.")
+    assert (
+        "the blocker process has finished and the last review showed no blocking "
+        "finding"
+    ) in sec2a
+    assert "once per package history" in sec2a
+    assert "outside the cap of 2 fix cycles" in sec2a
+    assert "`REM medium-ids" in sec2a and "`place --route medium`" in sec2a
+    assert "`release`" in sec2a and "declined <id>" in sec2a
+    sec3 = _between(ref, "## 3. The reviser brief", "## 4.")
+    assert "`pass_kind: blocking`" in sec3 and "`pass_kind: medium`" in sec3
+    assert (
+        "Medium pass. Repair only the Medium findings {{IDS}} in the candidate "
+        "{{CANDIDATE}}; no blocking finding is open. Prefer deleting or narrowing "
+        "text when the requirements are still met. Add no rule, mechanism or section "
+        "that a listed finding does not call for, and cite the finding id on every "
+        "addition. Report the bytes added and deleted per finding id. End your "
+        "output with the fixmap-v1 block, one line per listed id, applied or "
+        "rejected with one sentence of reason (a rejected reason starts with "
+        "declined <id>). Leave Note findings and every unlisted finding alone. "
+        "Return the candidate once and do not award yourself a PASS."
+    ) in sec3
+    assert (
+        "The anchor text of {{STALE}} is no longer in the copy: answer each of them "
+        "rejected with a reason that starts declined <id>: anchor text no longer in "
+        "the copy."
+    ) in sec3
+    assert "one line per id in the brief" in sec3
+    assert "the `fixmap-v1` ids equal the brief's ids" in sec3
+    assert "the REVISE prompt" in sec3  # the blocking brief still uses it
+
+
+def test_remediation_ref_final_review_retry_then_partial():
+    ref = _ref()
+    sec = _between(ref, "## 4. The re-review brief", "## 5.")
+    assert "review: final, outside the 3-review cap" in sec
+    assert "context only; do not mark them resolved or open" in sec
+    assert "takes N from the chain cycle count plus 1" in sec
+    assert "retry once with identical inputs" in sec
+    assert "stops the run `partial`" in sec
+    assert "one `unresolved` line" in sec
+    assert "the `medium_pass` marker kept" in sec
+    assert "never mark FAIL with invented blocker ids" in sec
+    assert "never start a second Medium repair" in sec
+
+
+def test_skill_wave_4r_names_regeneration_only_after_the_first_review_and_the_medium_route():
+    skill = _squash(_skill())
+    assert (
+        "at a first review, more than six blocking findings override a forced route "
+        "unless"
+    ) in skill
     assert "(no contract field stores the forced flag)" in skill
-    assert "the contract now stores that counter" in skill
-    assert "Every `route` call passes `--regenerations <n>`" in skill
+    assert "a forced `regenerate` after the first review is dropped" in skill
+    assert "(only on the first review)" in skill
+    assert (
+        "Blocking findings are repaired first, at most 2 fix cycles (a regeneration "
+        "counts as one); then one Medium pass and one final review, outside that cap"
+    ) in skill
+    assert (
+        "Every `route` call passes `--package <dir>` and `--fix-cycles <n>`; when no "
+        "blocker is open the Medium count comes from `remediate.py medium-ids`"
+    ) in skill
+    assert (
+        "only for a package that `place` (surgical or medium) or `mark` (regenerate) "
+        "wrote"
+    ) in skill
+    assert (
+        "only for blocking findings, or for Medium findings in the one Medium pass, "
+        "and only on a copy"
+    ) in skill
+    assert (
+        "repair blocking findings, then Medium findings in one Medium pass, on a copy"
+        in skill
+    )
+    assert (
+        "change a plan for a Note finding, or for a Medium finding outside the one "
+        "Medium pass"
+    ) in skill
+    wave5 = _between(_skill(), "## Wave 5 — Contract", "## Will / Will Not")
+    assert "`medium_pass`" in wave5
+    # Wave 0 has its own "once per run" (the codegraph check): only Wave 4R is pinned
+    wave4r = _between(_skill(), "## Wave 4R — Remediate", "## Wave 5 — Contract")
+    for old in ("once per run", "cap of 3", "the contract now stores that counter"):
+        assert old not in wave4r
+    assert "`--regenerations <n>`" not in skill
     # the rule that findings never change the workflow `status` is untouched
     assert "findings never change the workflow `status`" in skill
 
 
+def test_return_contract_documents_the_route_values_and_the_marker():
+    rc = _squash((_SKILL_DIR / "refs/return-contract.md").read_text(encoding="utf-8"))
+    assert "remediation_route: surgical | regenerate | medium" in rc
+    assert "medium_pass: used" in rc
+    assert (
+        "fix cycles run (0 to 2); a regeneration counts as one, the Medium pass none"
+        in rc
+    )
+    assert "audit only; `route` does not read it" in rc
+    assert (
+        "The ten remediation fields are additive" in rc and "nine remediation" not in rc
+    )
+    assert "`medium_pass`" in rc.split("Handoff relocation rule", 1)[1]
+
+
 def test_remediation_ref_holds_the_stop_definition_once():
     """Issue 1147: a worker with no user stops by this one definition."""
-    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
+    ref = _ref()
     assert ref.count("**Stop definition for a worker with no user.**") == 1
     sec = ref.split("**Stop definition for a worker with no user.**", 1)[1]
     sec = sec.split("\n", 1)[0]
-    assert "the plan gate (`REM gate --root .`) refuses" in sec
+    assert (
+        "When the plan gate (`REM gate --root .`) refuses, or `route` prints "
+        "`escalate` (blocking findings still open after 2 fix cycles)"
+    ) in sec
+    assert "regeneration cap" not in sec
     assert "does not push and does not run `/sc:pr-submit`" in sec
     assert "outcome `partial`" in sec and "exactly three lines" in sec
     assert (
@@ -1156,21 +2721,49 @@ def test_remediation_ref_holds_the_stop_definition_once():
 
 
 def test_remediation_ref_links_a_regenerated_package_before_its_review_is_routed():
-    """Without a link call right after each regeneration, route keeps reading 0 and never reaches the cap."""
-    ref = (_SKILL_DIR / "refs/remediation.md").read_text(encoding="utf-8")
-    sec = ref.split("## 5. The regenerate route", 1)[1].split("## 6.", 1)[0]
+    """Without a link call right after each regeneration, route reads a first review again."""
+    ref = _ref()
+    sec = _between(ref, "## 5. The regenerate route", "## 6.")
     assert (
         "Link the new package at once, before its review is routed: right after the "
         "new package passes the Wave 3 gate and the old package is archived"
     ) in sec
-    assert "so the counter is on the new package when `route` reads it" in sec
-    sec6 = ref.split("## 6. Cap, verdict and `mark`", 1)[1].split("## 7.", 1)[0]
-    assert "repeats the link flags unchanged" in sec6
-    assert "Call it once, with the final verdict" not in sec6
+    assert (
+        "so the new package carries `remediation_route: regenerate` when `route` "
+        "reads it"
+    ) in sec
+    assert "so the counter is on the new package when `route` reads it" not in sec
+    assert (
+        "Wave 4 reviews the new package; its contract now carries "
+        "`remediation_route: regenerate`, so `route` never regenerates it again and "
+        "every later review is surgical, whatever the counts. When `route` prints "
+        "`escalate` (blocking findings still open after 2 fix cycles; the "
+        "regeneration counts as one), stop, report the open blocker ids to the user "
+        "(a worker with no user applies the stop definition of section 6) and mark "
+        "the package FAIL (section 6). The old plan is never edited."
+    ) in sec
+    for old in ("cap of 3", "a regenerate runs once per run"):
+        assert old not in sec
+    sec6 = _between(ref, "## 6. Cap, verdict and `mark`", "## 7.")
+    assert (
+        "the link flags `--supersedes <old-id> --route regenerate --finding-counts "
+        "'<json>'` are repeated in the final `mark` only when the final package is "
+        "the regenerated package itself"
+    ) in sec6
+    assert "`route` does not read `regenerations`; it is kept for audit." in sec6
+    assert "`place` also carries `medium_pass`" in sec6
+    for old in (
+        "repeats the link flags unchanged",
+        "so the cap can be reached",
+        "Call it once, with the final verdict",
+    ):
+        assert old not in sec6
 
 
-def test_the_link_calls_of_a_regenerate_chain_reach_the_cap(repo):
-    """A, then B1, B2 and B3 each linked right after their creation: the counter reaches 3 and route escalates."""
+def test_the_link_calls_of_a_regenerate_chain_write_the_audit_counter_and_route_surgical(
+    repo,
+):
+    """A, then B1, B2 and B3 each linked right after their creation: the counter counts 3 and route never regenerates."""
     ids = [f"TASK-WF-authLogin-2026100{n}-000000" for n in range(4)]
     a = repo / ".dev/tasks/archive" / ids[0]
     a.mkdir(parents=True)
@@ -1184,8 +2777,10 @@ def test_the_link_calls_of_a_regenerate_chain_reach_the_cap(repo):
         )
         text = (pkg / "return-contract.yaml").read_text()
         assert f"regenerations: {n}" in text
-    assert rm.route(7, 0, 0, regenerations=3)[0] == "escalate"
-    # the final verdict call repeats the link flags: same counter, one key
+    # the counter is audit only: after a regeneration, seven blockers are repaired surgically
+    assert rm.route(7, 0, 0, first_review=False, fix_cycles=1)[0] == "surgical"
+    # the final verdict call repeats the link flags only when the final package is the
+    # regenerated package itself: same counter, one key
     rm.mark(
         pkg,
         review_fail=True,
@@ -1198,3 +2793,57 @@ def test_the_link_calls_of_a_regenerate_chain_reach_the_cap(repo):
     text = (pkg / "return-contract.yaml").read_text()
     assert "regenerations: 3" in text and text.count("\nregenerations:") == 1
     assert "review_verdict: FAIL" in text
+
+
+# --- the wording of the public documents and the plugin twin of remediate.py ----------
+
+
+def test_workflow_wording_states_the_medium_pass():
+    style = (_REPO / "src/superclaude/output-styles/pragmatic.md").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "Everything else is recorded and never blocks, never starts a fix pass and "
+        "never appears in a reviser brief, except that the `/sc:workflow` plan review "
+        "repairs its Medium findings in one separate Medium pass after no blocking "
+        "finding is open, and then runs one final review outside the cap of 2 fix "
+        "cycles."
+    ) in style
+    assert (
+        "it never fails a review and, outside the `/sc:workflow` plan review, never "
+        "triggers a fix pass and never appears in a reviser brief; that plan review "
+        "repairs Medium findings once, in a separate Medium pass after no blocking "
+        "finding is open, and reports, without repairing, any Medium finding its "
+        "single final review finds"
+    ) in style
+    command = _squash(
+        (_REPO / "src/superclaude/commands/workflow.md").read_text(encoding="utf-8")
+    )
+    assert (
+        "After that review, Wave 4R routes the findings (`none`, `surgical`, "
+        "`medium`, `regenerate` or `escalate`): blocking findings are repaired first, "
+        "for at most 2 fix cycles, and a plan is regenerated only after its first "
+        "review; once no blocking finding is open, Medium findings get one "
+        "Medium-only pass and one final review, and Note findings are never repaired."
+    ) in command
+    assert (
+        "except that rows R2 and R4" in command
+    )  # the forced flag is printed false there
+    assert (
+        "edit a plan for a Note finding, or for a Medium finding outside the one "
+        "Medium pass; edit a plan outside the surgical and Medium routes or beyond 2 "
+        "fix cycles; regenerate after a plan's first review."
+    ) in command
+    guide = _squash((_REPO / "docs/user-guide/commands.md").read_text(encoding="utf-8"))
+    assert "a plan is regenerated only after its first review" in guide
+    assert "one Medium-only pass and one final review" in guide
+    for doc in (command, guide):
+        assert "counted and never repaired" not in doc
+        assert "more than once per run" not in doc
+
+
+def test_remediate_script_plugin_twin_is_byte_equal():
+    twin = (
+        _REPO / "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py"
+    )
+    assert twin.is_file() and twin.read_bytes() == _SCRIPT.read_bytes()
