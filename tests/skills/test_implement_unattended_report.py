@@ -1022,11 +1022,58 @@ def test_a_finished_run_without_plan_review_proof_is_refused(capsys, wenv):
     wenv.ledger(l_start(1), l_done(1))
     code, _, err = wenv.run(capsys, "none", total=1, proof=False)
     assert code == 2
-    assert "--stop none needs --plan-review-json" in err
+    assert "a finished run needs --plan-review-json" in err
     assert not wenv.contract_file.exists()  # no contract, so nothing to admit
     code, _, err = wenv.run(capsys, "none", total=1)  # the same run with gate's answer
     assert code == 0, err
     assert wenv.contract()["implement"]["plan_review"]["verdict"] == "PASS"
+
+
+@pytest.mark.parametrize(
+    "review",
+    [
+        {},  # an empty object is not gate's answer
+        {"waived": False},
+        {**GOOD_REVIEW, "verdict": "FAIL"},
+        {**GOOD_REVIEW, "verdict": None},
+        {**GOOD_REVIEW, "check_exit": 1},
+        {**GOOD_REVIEW, "check_exit": None},
+        {**GOOD_REVIEW, "review": None},
+        {**GOOD_REVIEW, "spec12": None},
+    ],
+    ids=[
+        "empty",
+        "waived-false",
+        "fail",
+        "no-verdict",
+        "exit-1",
+        "no-exit",
+        "no-n",
+        "no-hash",
+    ],
+)
+def test_a_finished_run_needs_a_passing_gate_result_not_just_any_object(
+    capsys, wenv, review
+):
+    wenv.ledger(l_start(1), l_done(1))
+    extra = ["--plan-review-json", str(wenv.json_file("weak.json", review))]
+    code, _, err = wenv.run(capsys, "none", total=1, extra=extra)
+    assert code == 2 and "a finished run needs --plan-review-json" in err
+    assert not wenv.contract_file.exists()
+
+
+def test_a_halted_ledger_with_stop_none_still_writes_blocked_without_proof(
+    capsys, wenv
+):
+    wenv.ledger(l_start(1), l_done(1, verdict="missing", status="blocked"), l_halt(1))
+    extra = [
+        "--question-file",
+        str(wenv.text_file("q2.txt", "Fix T1. Next: fix | resume")),
+    ]
+    code, _, err = wenv.run(capsys, "none", total=1, proof=False, extra=extra)
+    assert code == 0, err
+    c = wenv.contract()
+    assert c["worker_status"] == "blocked" and c["reason"] == "E-HALT-QA"
 
 
 def test_a_stop_that_is_not_a_finish_needs_no_plan_review_proof(capsys, wenv):
