@@ -1054,7 +1054,8 @@ def _medium_rows(text):
 
     A row is a Medium finding: severity MAJOR with ``blocking`` false, in a
     ``findings-v1`` or ``findings-v2`` block. Its key is the ``anchor`` when present, else
-    the first citation (its ``quote``, else ``path:line_start``); ``textual`` is false for
+    the first citation with ``role: plan``, else the first citation (its ``quote``, else
+    ``path:line_start``); ``textual`` is false for
     the last form, which cannot be looked up in the plan. ``bad`` counts the lines that
     could not be read as a finding.
     """
@@ -1076,8 +1077,14 @@ def _medium_rows(text):
         if obj.get("severity") != "MAJOR" or obj.get("blocking") is not False:
             continue
         fid, anchor, cites = obj.get("id"), obj.get("anchor"), obj.get("citations")
-        first = cites[0] if isinstance(cites, list) and cites else None
-        first = first if isinstance(first, dict) else {}
+        cites = (
+            [c for c in cites if isinstance(c, dict)] if isinstance(cites, list) else []
+        )
+        # the plan is what the Medium pass repairs: a citation with role plan comes first,
+        # else the first citation (a spec quote is not in the plan and would read as stale)
+        first = next(
+            (c for c in cites if c.get("role") == "plan"), cites[0] if cites else {}
+        )
         if isinstance(anchor, str) and anchor:
             key, textual = anchor, True
         elif isinstance(first.get("quote"), str) and first["quote"]:

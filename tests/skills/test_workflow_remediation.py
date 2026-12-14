@@ -2441,6 +2441,38 @@ def test_medium_ids_findings_v2_keys_on_the_citation_when_it_has_no_quote(
     assert out["stale"] == []
 
 
+def test_medium_ids_findings_v2_keys_on_the_plan_citation_not_a_spec_one(
+    mkroot, tmp_path
+):
+    """Recorded F4 and F10 of the 071027 report: the first citation is a spec quote."""
+    spec_cite = {
+        "role": "spec",
+        "path": "refs/remediation.md",
+        "line_start": 83,
+        "line_end": 83,
+        "quote": "a spec quote that is not in the plan",
+    }
+    plan_cite = dict(
+        spec_cite, role="plan", path="plan.md", quote="a plan quote that is in the plan"
+    )
+    line = json.loads(_v2_line("M-1", "MAJOR", False, "x"))
+    line["citations"] = [spec_cite, plan_cite]
+    # a finding whose plan citation is absent from the live plan is still stale
+    gone = json.loads(_v2_line("M-2", "MAJOR", False, "x", category="contradiction"))
+    gone["citations"] = [
+        spec_cite,
+        dict(plan_cite, quote="a plan quote that was rewritten"),
+    ]
+    report = _report(
+        tmp_path / "r", [json.dumps(line), json.dumps(gone)], "findings-v2"
+    )
+    pkg = _mkpkg(mkroot(), _rid(1))
+    _live(pkg, "a plan quote that is in the plan")
+    out = _printed(_mids(pkg, report))
+    assert out["ids"] == ["R1:M-1", "R1:M-2"] and out["medium"] == 2
+    assert out["stale"] == ["R1:M-2"]
+
+
 def test_medium_ids_a_clean_findings_v2_first_review_gives_zero(mkroot, tmp_path):
     clean = _report(tmp_path / "clean", [], "findings-v2", counts=(0, 0, 0, 0))
     out = _printed(_mids(_mkpkg(mkroot(), _rid(1)), clean))
