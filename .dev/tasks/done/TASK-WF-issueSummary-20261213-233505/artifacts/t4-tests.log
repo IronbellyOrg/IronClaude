@@ -1,0 +1,29 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/commands/test_workflow_command.py tests/skills/test_workflow_criteria_citation.py tests/unit/test_cli_install.py tests/cli/reflect/test_remediation_source_template.py tests/skills/test_task_workspace_lifecycle.py tests/skills/test_workflow_launch_context.py -q -p no:cacheprovider
+
+tests/commands/test_workflow_command.py .......................          [  9%]
+tests/skills/test_workflow_criteria_citation.py ...........              [ 14%]
+tests/unit/test_cli_install.py ......................................... [ 31%]
+.....................................................                    [ 53%]
+tests/cli/reflect/test_remediation_source_template.py .....              [ 55%]
+tests/skills/test_task_workspace_lifecycle.py .......................... [ 66%]
+...............................................                          [ 85%]
+tests/skills/test_workflow_launch_context.py ........................... [ 97%]
+.......                                                                  [100%]
+
+============================= 240 passed in 1.51s ==============================
+rc=0
+
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/skills -q -k workflow -p no:cacheprovider
+tests/skills/test_workflow_archive.py .................................. [ 18%]
+........................................................................ [ 36%]
+........................................................................ [ 53%]
+........                                                                 [ 54%]
+tests/skills/test_workflow_criteria_citation.py ...........              [ 57%]
+tests/skills/test_workflow_launch_context.py ........................... [ 63%]
+.......                                                                  [ 65%]
+tests/skills/test_workflow_remediation.py .............................. [ 72%]
+........................................................................ [ 89%]
+...........................................                              [100%]
+
+===================== 422 passed, 4916 deselected in 7.31s =====================
+rc=0
