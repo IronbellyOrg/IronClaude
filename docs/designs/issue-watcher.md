@@ -633,7 +633,7 @@ Probe (`launch.find_orca(runner, which) -> str | None`):
 
 `orca skills list --help` (Orca 1.4.245) confirms the probe "reads bundled guide metadata locally without contacting the Orca runtime" and prints "a topics array", so the probe is safe before any GitHub call.
 
-Launch argv (FR-013), exactly 12 elements, built by `launch.launch_argv(orca, worktree, prompt) -> list[str]`:
+Launch argv (FR-013), 12 elements, or 14 with exactly `--retry-launch <id>` before `--json` when the cycle sends its own id; the 12-element list is built by `launch.launch_argv(orca, worktree, prompt) -> list[str]` and the 14-element form is `launch.retry_argv`, the same list with `"--retry-launch", <id>` before `"--json"`. The id is watcher-made (`launch.new_operation_id`: 13 digits of UTC milliseconds, a dash, 32 lowercase hex digits), saved with the `pending` entry before the call and kept when the launch ends `unknown`. A client-made id rests on the Orca source (`cli/agent-launch-request.js` lines 52-62 and 79-103) and on the live rows of the live-test record, so it is observed behaviour and not a promised contract. Caller-identity limit: a replay from another caller identity may be admitted as a new session (UNVERIFIED). The 12-element list:
 
 ```text
 [orca, "agent", "launch", "--agent", ORCA_AGENT, "--worktree", "path:" + worktree,
@@ -681,7 +681,7 @@ The worst case is therefore 120 s of reads, then a 120 s launch, ending at 240 s
 | T7 | `host` (`socket.gethostname()`) and `login` on every line | `audit.py` | audit schema test |
 | T8 | 0600/0700; `created_at` floor; exit 6 on damage | `record.py` | `test_record.py`, truncated and missing fixtures |
 | T9 | Only G1 to G7 forms | `github.py` | `FakeRunner` exits 99 on any other argv; NFR-002 prefix test |
-| T10 | Deployment gate; no permission flag in the argv; the mode itself is the recorded verdict per session kind (runbook section 14.1.2) | runbook | launch argv equality test (12 elements, no extra flag) |
+| T10 | Deployment gate; no permission flag in the argv; the mode itself is the recorded verdict per session kind (runbook section 14.1.2) | runbook | launch argv equality test (12 elements, or 14 with exactly `--retry-launch <id>` before `--json` when the cycle sends its own watcher-made id, no extra flag; the id is saved with the `pending` entry before the call and kept when the launch ends `unknown`; client-side id source `cli/agent-launch-request.js` lines 52-62 and 79-103; a replay from another caller identity may be admitted as a new session: UNVERIFIED) |
 | T11 | Closed audit schema; stderr capped at 500 bytes and kept out of audit lines | `runner.py`, `audit.py` | `test_no_text.py` with a `PWNED-TITLE` stderr |
 | T12 | `max_candidates`, call cap, day cap, exit 4 at 100 | `cycle.py`, `record.py` | `test_cycle.py` budget and acceptance tests |
 | T13 | `lstat`, `S_ISREG`, `st_uid`, mode `& 0o022 == 0`, line regex, at least one ID (none is allowed when `approver_roles` is `"on"`) | `cycle.validate_approvers` | `test_cycle.py` (0664, empty, foreign owner, login line, symlink) |
@@ -920,7 +920,7 @@ All criteria run under `uv run pytest tests/issue_watch/` with fakes or PATH stu
 | AC-5 | An own-login marker comment yields `claimed` and no launch | FR-009 |
 | AC-6 | `pending` with `launches` 1 is saved before the launcher is called; the re-read failure skips | FR-010, FR-011 |
 | AC-7 | Every recorded prompt matches the D3 regex over the hostile corpus; non-int input raises | FR-012, NFR-001 |
-| AC-8 | Launch argv equals the 12-element list; outcome table maps to `launched`, `failed`, `unknown`, `abandoned` | FR-013, FR-014 |
+| AC-8 | Launch argv equals the 12-element list, or the 14-element list with exactly `--retry-launch <id>` before `--json` when the cycle sends its own id (the id is watcher-made, 13 digits of UTC milliseconds, a dash, 32 hex digits, saved with the `pending` entry before the call and kept when the launch ends `unknown`; source `cli/agent-launch-request.js` lines 52-62 and 79-103; a replay from another caller identity may be admitted as a new session: UNVERIFIED); outcome table maps to `launched`, `failed`, `unknown`, `abandoned` | FR-013, FR-014 |
 | AC-9 | While `launch.AUTO_RETRY_ALLOWED` is False the cycle never replays; with it True, an `unknown` entry is replayed at most once (T-14 is saved before the call, T-15 records the result), in the next cycle, never as a fresh launch, and a replay re-reads the issue's edits and comments against the approval before it calls Orca (an edit after the approval closes the allowance unspent, `edited_after_approval` then `retry_not_attempted`; the check runs twice, once at step 4 and again right before the durable save, and a change made after the second read, while the claim runs, is a known limit until a snapshot hand-off exists); `status` lists `retry_state`, `retry_at` and `retry_reason`, and the full retry argv only while the gate is closed and the retry is not closed | FR-015, FR-021 |
 | AC-10 | Budget, day cap and `consumed_log` hold through `reset`; acceptance property passes | FR-016, FR-023, FR-024, NFR-009 |
 | AC-11 | Second process exits 75; symlinked or foreign lock exits 6 | FR-017 |
