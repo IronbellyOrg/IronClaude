@@ -1,0 +1,2 @@
+review 1.1 (fresh subagent, saved prompt-1-1.md). All four ACs met. One non-blocking finding, no blocking finding.
+F1.1 ac=T1.AC3 at=docs/designs/issue-watcher-chain-map.md:15 chk=n,n,n,n family=wording: review-trigger line used "Proposed answer:" where rule OD-7 prescribes "Story answer:". Note only. Orchestrator restored the OD-7 wording after the review (one-line restore, word check and tests/docs rerun: 102 passed, 1 skipped).

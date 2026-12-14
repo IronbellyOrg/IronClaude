@@ -40,6 +40,7 @@ from .conftest import (
     GhWorld,
     default_which,
     launched_outcome,
+    orca_id_at,
     result,
     role_reply,
 )
@@ -356,7 +357,7 @@ def test_a_dry_run_of_a_replay_leaves_the_store_bytes_alone_and_still_passes(
     )
     store = FileStore(h.cfg.state_dir)
     doc = record.mark_pending(store.load(), 9, ctx, at)
-    store.save(record.mark_unknown(doc, 9, f"{1764662400009}-{9:032x}", at))
+    store.save(record.mark_unknown(doc, 9, orca_id_at(at), at))
     before = (h.cfg.state_dir / "dispatch.json").read_bytes()
     out = h.run()
     assert out.status == "enabled"

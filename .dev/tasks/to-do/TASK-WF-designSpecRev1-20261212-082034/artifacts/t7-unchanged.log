@@ -1,0 +1,4 @@
+Task 7: the pull-request table entry of the decision section is NO ADOPTION (.dev/issues/1272/eval-report.md line 72), so .github/PULL_REQUEST_TEMPLATE.md is not edited and the report says so (same line).
+git diff --stat of .github/PULL_REQUEST_TEMPLATE.md: []
+git status --porcelain of the file: []
+Launch contexts heading in the template: 0 hits

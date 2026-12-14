@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1324
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 455 items
+
+tests/sweep/test_ledger_input.py ....................                    [  4%]
+tests/engine/test_allowlist_asks.py .................................... [ 12%]
+.........                                                                [ 14%]
+tests/engine/test_allowlist_isolation.py ................                [ 17%]
+tests/engine/test_allowlist_sweep.py .................                   [ 21%]
+tests/engine/test_callsite_inventory.py ............                     [ 24%]
+tests/engine/test_callsite_static.py .....                               [ 25%]
+tests/engine/test_cli.py ........................                        [ 30%]
+tests/engine/test_clock_identity.py ...                                  [ 31%]
+tests/engine/test_import_boundaries.py ..................                [ 35%]
+tests/engine/test_orca_identity.py ..                                    [ 35%]
+tests/engine/test_registry.py .......                                    [ 37%]
+tests/engine/test_registry_modules.py ......                             [ 38%]
+tests/engine/test_schedule.py ..........................                 [ 44%]
+tests/engine/test_state_identity.py ......                               [ 45%]
+tests/engine/test_state_record.py ...................................... [ 53%]
+................                                                         [ 57%]
+tests/engine/test_worker.py ............................................ [ 67%]
+...............................................                          [ 77%]
+tests/engine/test_zero_invocation.py .......................             [ 82%]
+tests/run_ledger/test_build.py ...................                       [ 86%]
+tests/run_ledger/test_cli.py ........                                    [ 88%]
+tests/run_ledger/test_hook.py .....................                      [ 92%]
+tests/run_ledger/test_imports.py ...                                     [ 93%]
+tests/run_ledger/test_rules.py ..................                        [ 97%]
+tests/run_ledger/test_store.py ...........                               [100%]
+
+============================= 455 passed in 37.31s =============================

@@ -15,7 +15,9 @@ These tests pin the controls of design section 9.1 that cut across modules:
   to a REST path). ``issue_pipeline/complete.py`` (the coordinator's result comment and
   Status move) and ``issue_watch/repo_init.py`` (labels) are the only modules allowed to
   write; a scan of both packages below keeps it that way.
-- T10: the launch argv is the 12-element list of FR-013 with no extra flag.
+- T10: the launch argv is the 12-element list of FR-013 with no extra flag; the
+  cycle's first launch is the same list plus exactly ``--retry-launch <id>`` before
+  ``--json`` (issue 1062).
 
 No test sleeps, and none touches a real ``gh``, ``git`` or Orca: every cycle runs
 over a ``GhWorld`` (a scripted ``FakeRunner``) and a ``FakeClock``. The property
@@ -30,7 +32,7 @@ import random
 import re
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -42,6 +44,7 @@ from superclaude.cli.issue_watch.launch import (
     build_claim_prompt,
     launch_argv,
 )
+from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN
 
 from .conftest import (
     APPROVER_ID,
@@ -61,6 +64,7 @@ from .conftest import (
     load_fixture,
     make_config,
     marker_comment,
+    orca_id_at,
 )
 from .conftest import result as command_result
 
@@ -247,8 +251,15 @@ def _literal_launch(
     worktree: object,
     n: int,
     tail: str = "--pipeline none --stage research",
+    op_id: str | None = None,
 ) -> tuple[str, ...]:
-    """The FR-013 launch argv written out in full (T10), not built by the source."""
+    """The FR-013 launch argv written out in full (T10), not built by the source.
+
+    Without ``op_id`` it is the 12-element list. With one it is the 14-element list
+    of the cycle's first launch: the one extra pair ``--retry-launch <id>`` sits
+    before ``--json`` (issue 1062).
+    """
+    extra = () if op_id is None else ("--retry-launch", op_id)
     return (
         orca,
         "agent",
@@ -261,6 +272,7 @@ def _literal_launch(
         "terminal",
         "--prompt",
         f"/sc:issue --claim {n} {tail}",
+        *extra,
         "--json",
     )
 
@@ -361,11 +373,17 @@ def classify_argv(argv: object, worktree: object) -> str:
     assert os.path.isabs(argv[0]), shown
     if argv[1:] == ["skills", "list", "--json"]:
         return "probe"
-    assert len(argv) == 12 and argv[1:3] == ["agent", "launch"], shown
+    # 12 elements (the legacy form), or 14 with exactly ``--retry-launch <id>``.
+    assert len(argv) in (12, 14) and argv[1:3] == ["agent", "launch"], shown
     prompt = argv[10]
     assert is_claim_prompt(prompt), shown
     n, tail = prompt.split(" ", 3)[2], prompt.split(" ", 3)[3]
-    assert tuple(argv) == _literal_launch(argv[0], worktree, int(n), tail), shown
+    op_id = None
+    if len(argv) == 14:
+        assert argv[11] == "--retry-launch", shown
+        assert ORCA_ID_PATTERN.fullmatch(argv[12]), shown
+        op_id = argv[12]
+    assert tuple(argv) == _literal_launch(argv[0], worktree, int(n), tail, op_id), shown
     return "launch"
 
 
@@ -379,6 +397,7 @@ class Ran:
     forms: list[str]
     argvs: list[tuple[str, ...]]
     launches: list[tuple[str, ...]]
+    op_ids: list[str] = field(default_factory=list)  # the ids the cycle made, in order
 
     @property
     def lines(self) -> list[dict]:
@@ -408,20 +427,37 @@ def run_world(
 
     ``build`` adds the issues. A launch reply is scripted for each issue under
     the literal argv, so a launch argv that differs from FR-013 is an unscripted
-    argv (exit 99, a failed run).
+    argv (exit 99, a failed run). The cycle's first launch is the 14-element list
+    with ``--retry-launch <id>``; the id maker is wrapped so the scripted success
+    reply echoes the id the cycle just made (a reply with another id would end
+    ``unknown/operation_id_mismatch``). The captured fixture stays as it is: the
+    reply is derived from it here.
     """
     root.mkdir(parents=True, exist_ok=True)
     store = record.init_state(root / "state", FIXED_NOW)
     config = make_config(root, **(config_over or {}))
     world = GhWorld(FakeClock(CYCLE_NOW), config, **world_kwargs)
     build(world)
-    reply = load_fixture("orca_launch_success.json")["payload"]
-    for n in world.issues:
-        if not is_claim_number(n):
-            continue
-        key = _literal_launch(ORCA_PATH, config.worktree, n)
-        world.runner.script[key] = command_result(stdout=json.dumps(reply), argv=key)
-    deps = world.deps(root, store, launcher=OrcaLauncher(world.runner))
+    op_ids: list[str] = []
+
+    def make_id(when):
+        op_id = orca_id_at(when, len(op_ids) + 1)
+        op_ids.append(op_id)
+        reply = load_fixture("orca_launch_success.json")["payload"]
+        reply["result"]["operationId"] = op_id
+        for n in world.issues:
+            if not is_claim_number(n):
+                continue
+            key = _literal_launch(ORCA_PATH, config.worktree, n, op_id=op_id)
+            world.runner.script[key] = command_result(
+                stdout=json.dumps(reply), argv=key
+            )
+        return op_id
+
+    deps = replace(
+        world.deps(root, store, launcher=OrcaLauncher(world.runner)),
+        new_operation_id=make_id,
+    )
     res = cycle.run_cycle(deps, dry_run)
 
     assert not world.runner.unexpected, f"unscripted argv: {world.runner.unexpected}"
@@ -437,7 +473,7 @@ def run_world(
         else:
             assert 5.0 <= seconds <= 20.0 and cwd is None, (argv, seconds, cwd)
     launches = [a for a, f in zip(argvs, forms) if f == "launch"]
-    return Ran(res, world, store, forms, argvs, launches)
+    return Ran(res, world, store, forms, argvs, launches, op_ids)
 
 
 # -- the five scenarios of the argv scan --------------------------------------
@@ -1030,7 +1066,8 @@ def test_the_graphql_constants_take_the_repository_as_variables_and_only_read(na
 
 
 # ==============================================================================
-# T10: the launch argv is the 12-element list of FR-013
+# T10: the launch argv is the 12-element list of FR-013; the cycle's first launch
+# adds exactly one flag pair, ``--retry-launch <id>`` before ``--json`` (14 elements)
 # ==============================================================================
 
 
@@ -1070,6 +1107,10 @@ def test_launch_argv_is_the_twelve_element_list_with_no_extra_flag(orca, worktre
 def test_the_launch_the_cycle_makes_is_the_literal_argv_in_the_worktree(tmp_path):
     ran = run_world(tmp_path, lambda w: w.issue(9))
     worktree = ran.world.config.worktree
+    assert len(ran.op_ids) == 1
+    op_id = ran.op_ids[0]
+    assert ORCA_ID_PATTERN.fullmatch(op_id)
+    assert re.fullmatch(r"\d{13}-[0-9a-f]{32}", op_id)
     assert ran.launches == [
         (
             ORCA_PATH,
@@ -1083,10 +1124,15 @@ def test_the_launch_the_cycle_makes_is_the_literal_argv_in_the_worktree(tmp_path
             "terminal",
             "--prompt",
             "/sc:issue --claim 9 --pipeline none --stage research",
+            "--retry-launch",
+            op_id,
             "--json",
         )
     ]
-    assert len(ran.launches[0]) == 12
+    assert len(ran.launches[0]) == 14
+    # the id the cycle sent is the id it saved, and the reply echoed it
+    entry = ran.store.load().entries[9]
+    assert (entry.state, entry.operation_id) == ("launched", op_id)
     assert [cwd for argv, cwd in ran.world.runner.calls if "launch" in argv] == [
         str(worktree)
     ]
@@ -1210,7 +1256,7 @@ def test_the_argv_builders_of_the_generator_are_reads_with_no_text_field():
 # is ``FakeLauncher`` or a real ``OrcaLauncher`` over a scripted ``FakeRunner``.
 # ==============================================================================
 
-_OP = f"{1764662400009}-{9:032x}"  # the (unverified) id format: 13 digits, 32 hex
+_OP = orca_id_at(CYCLE_NOW - timedelta(minutes=10))  # the (unverified) id format
 _REPLAY_PROMPT = "/sc:issue --claim 9 --pipeline none --stage research"
 _PENDING_AT = CYCLE_NOW - timedelta(minutes=10)
 _APPROVAL_ID = int(T_APPROVED.timestamp())
@@ -1251,7 +1297,11 @@ def _audit_decisions(tmp_state) -> list[tuple[int, str]]:
 _RECOVERY_TEXT = {
     "recoveryCommand": "touch /tmp/iw-pwned",
     "nextSteps": [
-        f"{ORCA_PATH} agent launch --retry-launch 1764662499999-" + "f" * 32,
+        # an id other than the stored one; its hex stays "f" * 32 for the check below
+        f"{ORCA_PATH} agent launch --retry-launch "
+        + orca_id_at(_PENDING_AT, 0).split("-")[0]
+        + "-"
+        + "f" * 32,
         "rm -rf /",
     ],
     "launchRequest": {"argv": [ORCA_PATH, "agent", "launch", "--prompt", "x"]},

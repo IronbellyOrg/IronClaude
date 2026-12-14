@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-launchRoleDefaul-20261213-023153
+plan_path: ./TASK-WF-launchRoleDefaul-20261213-023153.md
+source_path: ./source.md
+source_origin: /tmp/launch-role-default-brief.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/launch-role-default/.dev/tasks/to-do/TASK-WF-launchRoleDefaul-20261213-023153/artifacts/reflect-1/REPORT.md
+unresolved: []
+reviewed_plan_sha256: 85e25443428a5df74649ac92f85e03767c60bbc50041a49c256970f312f54739

@@ -15,6 +15,7 @@ from superclaude.cli.issue_watch.audit import REASONS
 from superclaude.cli.issue_watch.predicates import (
     ADVANCE_MARKER_PREFIX,
     IMPLEMENT_SOURCE_STATUSES,
+    ORCA_ID_PATTERN,
     ApproverPolicy,
     ApproverSnapshot,
     CommentEdit,
@@ -35,6 +36,7 @@ from superclaude.cli.issue_watch.predicates import (
     implement_source_check,
     is_intended_owner,
     marker_in_window,
+    orca_id_time,
     parse_utc,
     project_check,
     unchanged_since,
@@ -1041,6 +1043,45 @@ def test_valid_operation_id_accepts_the_pattern(value) -> None:
 def test_valid_operation_id_rejects(value) -> None:
     """Shell text, control characters, bad length and non-str values are rejected."""
     assert valid_operation_id(value) is False
+
+
+_ORCA_ID_OK = "1796995800123-0123456789abcdef0123456789abcdef"
+
+
+def test_orca_id_pattern_accepts_a_13_digit_time_and_32_lowercase_hex() -> None:
+    """The strict Orca operation-id shape is accepted."""
+    assert ORCA_ID_PATTERN.fullmatch(_ORCA_ID_OK) is not None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "1796995800123-0123456789ABCDEF0123456789abcdef",
+        "179699580012-0123456789abcdef0123456789abcdef",
+        "17969958001234-0123456789abcdef0123456789abcdef",
+        "1796995800123-0123456789abcdef0123456789abcde",
+        "1796995800123-0123456789abcdef0123456789abcdef0",
+        "17969958001230123456789abcdef0123456789abcdef",
+        _ORCA_ID_OK + "\n",
+    ],
+)
+def test_orca_id_pattern_rejects(value) -> None:
+    """Uppercase hex, wrong time or hex length, no dash and a trailing newline fail."""
+    assert ORCA_ID_PATTERN.fullmatch(value) is None
+
+
+def test_orca_id_time_reads_the_utc_milliseconds() -> None:
+    """The first 13 digits are UTC milliseconds since the epoch."""
+    assert orca_id_time(_ORCA_ID_OK) == datetime(
+        2026, 12, 11, 13, 30, 0, 123000, tzinfo=timezone.utc
+    )
+
+
+@pytest.mark.parametrize("value", ["op-1", "", _ORCA_ID_OK + "\n"])
+def test_orca_id_time_raises_for_a_non_matching_id(value) -> None:
+    """A string that does not fullmatch the pattern raises ``ValueError``."""
+    with pytest.raises(ValueError):
+        orca_id_time(value)
 
 
 # --- reason strings ----------------------------------------------------------

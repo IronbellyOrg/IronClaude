@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1324
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 52 items
+
+tests/lifecycle/test_fake_orca.py ....................                   [ 38%]
+tests/lifecycle/test_jobs.py ....                                        [ 46%]
+tests/lifecycle/test_launch_paths.py ............................        [100%]
+
+============================= 52 passed in 23.50s ==============================
