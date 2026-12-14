@@ -1,6 +1,6 @@
 # Sweep Engine runbook (issue 1347)
 
-This runbook holds the live steps of the Sweep Engine stage 2 work, each written as text for a person to run after the owner's go. Nothing in this file has been run, and no agent runs any entry in it on its own: every entry needs the owner's typed go in chat. The code those entries start is described in [sweep-engine.md](sweep-engine.md).
+This runbook holds the live steps of the Sweep Engine stage 2 work, each written as text for a person to run after the owner's go. No agent runs any entry in it on its own: every entry needs the owner's go, given in chat or relayed by the coordinator. The results table says what has been run. The code those entries start is described in [sweep-engine.md](sweep-engine.md).
 
 ## Contents
 
@@ -18,12 +18,12 @@ One row per owner gate. After the owner's go and a real run, the agent that ran 
 
 | Gate | Entry | Result |
 |---|---|---|
-| X-006 | [X-006 live send check](#x-006-live-send-check) | not run |
-| Cron install (FU-4) | Cron cutover | not run |
-| Wake enabled (G3) | Cron cutover, stage two | not run |
-| LC3 | six quiet ticks give six equal fingerprints | not run |
-| LC4 | a coordinator handles one `[SWEEP-CHANGE]` wake | not run |
-| LC8 | the coordinator's in-chat recurring prompt is retired | not run |
+| X-006 | [X-006 live send check](#x-006-live-send-check) | **Failed on 2026-12-14, with the template as it was then (no `--from`); not yet re-run with `--from coord-watch`.** Owner's go relayed by the coordinator ("2. Turn them all on"). Scratch Run `run_349891d89b11`. The wrapper fired from cron at 20:28:01Z and wrote exit code 1 and `{"ok": false, "error": {"code": "no_active_sender_terminal", "message": "Could not determine the sender terminal for this orchestration command. Pass --from with your own terminal's handle ..."}}`; the cron process had only HOME, LOGNAME, PATH, PWD, SHELL, SHLVL and `_`. The temporary line was removed and `crontab.after` equals `crontab.before`; `check --peek` showed an empty inbox. **Wrong-handle send (step 6): accepted** (`ok` true, stored as `msg_ca7c7e9effe0` with `from_handle x006-no-such-handle`), so Orca accepts any `--from` name. Change made: the send template now carries the fixed `--from coord-watch`. The re-run with that template waits for this change to be merged and the engine build to be replaced. |
+| Cron install (FU-4) | Cron cutover | **Stage one installed on 2026-12-14 at 20:30Z, still running.** One line, nothing else changed (`cutover/crontab.after` differs from `crontab.before` by that line only): `* * * * * ORCA_CLI_COMMAND=/home/coder/.config/orca/linux-orca-cli-shim/orca /home/coder/.aidev/engine-venv/bin/superclaude engine tick --module sweep --root /home/coder/workspaces/IronClaude >> /home/coder/.aidev/logs/engine-tick.log 2>&1`. The engine is a frozen, non-editable build of `integration` at `f35f298da` in `/home/coder/.aidev/engine-venv`; `/usr/local/bin/superclaude` was not touched. `superclaude sweep ledger` was run by hand first. One hand tick printed `status` `ran`. After two cron ticks (`success`, 82 s and 84 s) `engine status` showed `sweep` healthy and `coord_watch` unhealthy with no record, as expected. **Findings:** (1) the sweep takes 81 to 92 s of its 90 s budget on this host; three of nine ticks between 20:59 and 21:06 ended `degraded` with `coverage_incomplete` (91 to 92 s) and a retry then succeeded, so "healthy" comes and goes. (2) The stage one log `engine-tick.log` has no rotation (about 0.4 MB a day). (3) The sweep's normal history trim deleted 4 tracked old `.dev/sweeps` report files in the main checkout. (4) A hand tick run from a terminal that `run-create` bound to the scratch Run wrote a `latest.json` scoped to that Run until the next cron scan replaced it. |
+| Wake enabled (G3) | Cron cutover, stage two | **Not enabled.** X-006 has not passed (see its row), and a second blocker exists: with no Orca identity the cron sweep's `scope.runs` holds 14 Runs, and the watcher needs exactly one (otherwise `run_mismatch`, nothing sent), so the tick must be told the coordinator's `COORD-` Run before the wake can work. |
+| LC3 | six quiet ticks give six equal fingerprints | **Not met on 2026-12-14.** Measured on the stage one ticks from 20:34Z to 21:06Z: nine published scans and nine different fingerprints, so no tick was quiet. The host holds many live sessions, and any change of a row's class, rule or result changes the fingerprint. The quiet-tick rule is built and tested offline; whether it ever fires on a busy host is open. |
+| LC4 | a coordinator handles one `[SWEEP-CHANGE]` wake | not run (no wake has been sent) |
+| LC8 | the coordinator's in-chat recurring prompt is retired | not run (not part of the go) |
 
 ## X-006 live send check
 
@@ -42,13 +42,13 @@ One row per owner gate. After the owner's go and a real run, the agent that ran 
 5. Read the scratch Run's inbox without marking anything read: `orca orchestration check --run <scratch-run-id> --peek --json`.
 6. Send once more with a handle that does not exist, to learn whether Orca accepts an unknown sender silently or refuses it (variant below). Run this send from a terminal, not from cron.
 
-**Exact send argv.** This is the message the watcher will send, minus the real Run id and event text. It carries no `--from`.
+**Exact send argv.** This is the message the watcher will send, minus the real Run id and event text. It carries the fixed sender name `--from coord-watch`, which is no terminal's handle: the first live run (2026-12-14) showed that a send from cron without `--from` is refused with `no_active_sender_terminal`, and that Orca accepts any name there.
 
 ```x006-send
-orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 send check" --body "[SWEEP-CHANGE] x006" --payload '{"source":"coord-watch","version":1}' --json
+orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 send check" --body "[SWEEP-CHANGE] x006" --payload '{"source":"coord-watch","version":1}' --from coord-watch --json
 ```
 
-**Wrong-handle variant.** The same argv with one added option, used only in step 6.
+**Wrong-handle variant.** The same argv with a different `--from` value, used only in step 6.
 
 ```x006-wrong-from
 orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 send check" --body "[SWEEP-CHANGE] x006" --payload '{"source":"coord-watch","version":1}' --from x006-no-such-handle --json
@@ -56,11 +56,11 @@ orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 
 
 **Pass rule.** All of these hold: the wrapper's exit code in `result.txt` is 0; the send printed JSON with `ok` true and a message id; and the `check --peek` of step 5 shows the message with the first body line `[SWEEP-CHANGE] x006` and a payload whose `source` is `coord-watch`. Record in the results table whether the wrong-handle send of step 6 was refused or accepted.
 
-**Fail action.** If the exit code is not 0, the JSON has no `ok` true, or the message is missing from the inbox, X-006 is not met. Record the exit code and the stdout line in the results table. A failure of X-006 keeps gate G3 closed (the wake is not enabled) and stops the wake send of the change watcher (Task 9 of the plan) from being switched on; the owner decides the next step, for example whether `--from` is needed in the send template. If the send only works with `--from`, the send template of the watcher changes in a new, reviewed change, not in this file.
+**Fail action.** If the exit code is not 0, the JSON has no `ok` true, or the message is missing from the inbox, X-006 is not met. Record the exit code and the stdout line in the results table. A failure of X-006 keeps gate G3 closed (the wake is not enabled) and stops the wake send of the change watcher (Task 9 of the plan) from being switched on; the owner decides the next step. The first run failed this way and the template then gained the fixed `--from coord-watch` in a reviewed change; a template change is never made in this file.
 
 ## Cron cutover (FU-4)
 
-Documented here, not installed. Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
+Stage one was installed on 2026-12-14 (results table); stage two is not. Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
 
 **Preconditions.**
 
