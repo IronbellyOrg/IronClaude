@@ -160,6 +160,8 @@ def _context(version: str | None) -> tuple[int | None, dict]:
             f"{version!r} is not N.N.N (no leading v); type a version such as 6.2.0",
             base=roles["development"],
         ), {}
+    # Fetch only now: origin is proven not to be the upstream project (never fetch from it).
+    _run(["git", "fetch", "origin", "--tags", "--quiet"])
     return None, {"roles": roles, "repo": repo, "base": roles["development"]}
 
 
@@ -694,7 +696,6 @@ def main(argv: list[str] | None = None) -> int:
         "--pr", type=int, help="the merged prep PR; legs read its merge commit"
     )
     args = parser.parse_args(argv)
-    _run(["git", "fetch", "origin", "--tags", "--quiet"])
     return cmd_propose(args) if args.cmd == "propose" else cmd_check(args)
 
 

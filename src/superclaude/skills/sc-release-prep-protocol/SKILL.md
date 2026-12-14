@@ -19,13 +19,13 @@ The command has already validated the arguments: an optional version `X.Y.Z` and
 ## Waves
 
 1. **Wave 0, intake.** `scripts/release_prep.py` must exist at the top of the checkout, else STOP `E-NO-SCRIPT`. `origin` must resolve and be GitHub, else STOP `E-NO-ORIGIN`. Run `gh auth status` (failure is STOP `E-GH-AUTH`, before any other call). Nothing is written.
-2. **Wave 1, state.** Run `propose` (with the version when one was given) and route by the word of its last line. `REFUSED` or `PREP_PR_OPEN`: print the line and stop. `PROPOSED` with no version: name one version with its reason, print the line and stop. `PROPOSED` with a version or `PREP_IN_PROGRESS`: go to Wave 2. `PREP_PR_MERGED`: go to Wave 4.
+2. **Wave 1, state.** Run `propose` (with the version when one was given, and with `--pr <n>` when the owner typed a pull request number) and route by the word of its last line. With no version given, print the line and stop whatever its word is: `PROPOSED` also names one version with its reason, and `PREP_IN_PROGRESS` tells the owner to run again with that version; nothing is written. With a version: `REFUSED` or `PREP_PR_OPEN`: print the line and stop. `PROPOSED` or `PREP_IN_PROGRESS`: go to Wave 2. `PREP_PR_MERGED`: go to Wave 4.
 3. **Wave 2, edit.** Run the page's prep items in order (precondition, version places, changelog cut, release notes from the template, retire data) and skip an item whose result is already on disk, saying `already_final`.
    - Run `uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<base>`, where `<base>` is the `base=` value of the last line. On `CHECK_FAILED` repair that leg and run it again, at most 2 repairs, then STOP `E-CHECK` naming the leg.
    - Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`
    - and commit with `git commit -m "chore(release): prepare X.Y.Z"`
 4. **Wave 3, pull request.** Run `/sc:pr-submit --monitor 3 --head <branch> --base <base> --title "chore(release): prepare X.Y.Z"` through the Skill tool, then run `propose` once more. Its `PREP_PR_OPEN` line is the result. Prep stops here: the owner merges the pull request in GitHub, then runs the command again. This skill never runs a later step of the page.
-5. **Wave 4, after the merge.** Run `check X.Y.Z --pr <n>` with the number `propose` printed or the owner typed. A pass ends with the line that names the next command and the merge commit sha.
+5. **Wave 4, after the merge.** Run `check X.Y.Z --pr <n>` with the number the owner typed, else the number `propose` printed. A pass ends with the line that names the next command and the merge commit sha.
 
 ## Return contract
 

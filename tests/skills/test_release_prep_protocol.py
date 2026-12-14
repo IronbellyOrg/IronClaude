@@ -131,3 +131,19 @@ def test_the_skill_never_pushes_merges_or_posts_by_itself():
 )
 def test_the_waves_route_by_the_words_of_the_script(word):
     assert word in section("Waves") + section("Error handling")
+
+
+def test_wave_1_stops_a_no_version_run_whatever_the_state_word():
+    wave1 = next(ln for ln in section("Waves").splitlines() if "**Wave 1," in ln)
+    assert (
+        "With no version given, print the line and stop whatever its word is" in wave1
+    )
+    assert "`PREP_IN_PROGRESS`: go to Wave 2" in wave1  # only after the version rule
+
+
+def test_wave_1_forwards_the_owner_pr_number_and_wave_4_prefers_it():
+    waves = section("Waves")
+    wave1 = next(ln for ln in waves.splitlines() if "**Wave 1," in ln)
+    wave4 = next(ln for ln in waves.splitlines() if "**Wave 4," in ln)
+    assert "with `--pr <n>` when the owner typed" in wave1
+    assert "the number the owner typed, else the number `propose` printed" in wave4

@@ -238,3 +238,25 @@ def test_no_version_prints_facts_and_picks_none(world, call):
 
 def test_pr_flag_without_a_version_is_a_usage_error(world):
     assert rp.main(["propose", "--pr", "5"]) == 2
+
+
+def _fetches(world):
+    return [c for c in world.calls if c[:2] == ["git", "fetch"]]
+
+
+def test_no_fetch_runs_when_origin_is_the_upstream_project(world, call):
+    world.origin = "https://github.com/SuperClaude-Org/SuperClaude_Framework"
+    code, last, _ = call("propose")
+    assert "REFUSED" in last and "token=origin" in last
+    assert _fetches(world) == []
+
+
+def test_no_fetch_runs_when_the_role_file_is_missing(world, call):
+    world.roles = {}
+    call("propose")
+    assert _fetches(world) == []
+
+
+def test_the_fetch_runs_once_after_the_checks_pass(world, call):
+    call("propose")
+    assert _fetches(world) == [["git", "fetch", "origin", "--tags", "--quiet"]]
