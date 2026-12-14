@@ -34,6 +34,8 @@ BINDING_TOKENS = (
     "pr_head_ok",
     "pr_head_mismatch",
     "OPERATOR_PENDING",
+    "Fallback review (Wave 6b)",
+    "`/sc:auggie-review` has no folder option",
 )
 
 

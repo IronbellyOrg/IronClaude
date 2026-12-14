@@ -266,6 +266,7 @@ This section applies only when `--worktree <path>` is given. Without it, `WT` is
 - **Edits, reads and run files:** edit files only at absolute paths under `$WT` (a relative path would resolve in the starting folder). The Wave 3 verification reads follow the same rule: read each finding's cited path as an absolute path under `$WT`, and give the Wave 3 verifier's brief `$WT` as the root of every citation (or the absolute paths), so a file that exists only in the PR branch is never judged missing. The run log, `--output-dir`, the conflict evidence and the message files stay in the folder the command was started from and never go inside `$WT`.
 - **Diagnosis seeds:** each `/sc:troubleshoot-protocol` seed names `$WT` as the working folder.
 - **Graph context:** the two `/sc:impact-protocol` context calls (Wave 3 and VG-1) have no folder option, so under `--worktree` they are skipped and recorded as `graph:absent`; the VG-1 gate itself still runs.
+- **Fallback review (Wave 6b):** `/sc:auggie-review` has no folder option and takes its workspace and file reads from the folder the session runs in, so under `--worktree` the oversized-PR fallback is not run: report "Augment declined this oversized PR; no fallback review was run because of `--worktree`", and tell the operator to run `/sc:auggie-review` from `$WT` by hand.
 - **Resume:** type `--worktree <path>` again with `--resume`; it is validated again before the head binding repeats against `$WT`.
 
 ## Output Contract
