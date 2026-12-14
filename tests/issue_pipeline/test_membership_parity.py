@@ -64,6 +64,7 @@ class Row:
     admin: tuple[int, ...] = ()
     write: tuple[int, ...] = ()
     readable: bool = True
+    launch_by_role: bool = True  # the default; False is the explicit opt-out
     on: Expect = (False, "not_member", "none")
     off: Expect = (False, "not_member", "none")
 
@@ -96,6 +97,15 @@ ROWS = [
         1,
         frozenset({11}),
         admin=(1,),
+        on=ALLOWED_ROLE,
+        off=NOT_MEMBER,
+    ),
+    Row(
+        "launch_account_admin_opted_out",
+        1,
+        frozenset({11}),
+        admin=(1,),
+        launch_by_role=False,
         on=(False, "launch_account", "none"),
         off=(False, "launch_account", "none"),
     ),
@@ -141,12 +151,16 @@ def expected(row: Row, rule: str) -> Expect:
     return row.on if rule == "on" else row.off
 
 
-def policy_of(static: frozenset[int], rule: str) -> ApproverPolicy:
-    return ApproverPolicy("o/r", static, EXCLUDED, LAUNCH, role_rule=rule)
+def policy_of(
+    static: frozenset[int], rule: str, launch_by_role: bool = True
+) -> ApproverPolicy:
+    return ApproverPolicy(
+        "o/r", static, EXCLUDED, LAUNCH, role_rule=rule, launch_by_role=launch_by_role
+    )
 
 
 def snapshot_of(row: Row, rule: str) -> ApproverSnapshot:
-    policy = policy_of(row.static, rule)
+    policy = policy_of(row.static, rule, row.launch_by_role)
     if rule == "off":
         return ApproverSnapshot(policy)
     if not row.readable:
@@ -340,7 +354,14 @@ def claim_world(
         if permission == "maintain" and not row.readable:
             reply = ROLE_FAIL_403
         world.runner.script[argv] = reply
-    policy = ApproverPolicy(cfg.repo, row.static, EXCLUDED, LAUNCH, role_rule=rule)
+    policy = ApproverPolicy(
+        cfg.repo,
+        row.static,
+        EXCLUDED,
+        LAUNCH,
+        role_rule=rule,
+        launch_by_role=row.launch_by_role,
+    )
     inputs = claim_status.ClaimInputs(
         cfg.trigger_label, cfg.approval_label, policy, cfg.project_id, FIXED_NOW
     )
@@ -368,7 +389,12 @@ def test_claim_status_agrees(tmp_path, row: Row, rule: str) -> None:
 
 def test_the_rule_off_changes_only_the_role_dependent_rows() -> None:
     changed = {r.name for r in ROWS if r.on != r.off}
-    assert changed == {"maintain", "admin", "maintain_roster_unreadable"}
+    assert changed == {
+        "maintain",
+        "admin",
+        "launch_account_admin_not_listed",
+        "maintain_roster_unreadable",
+    }
     assert all(r.off[2] != "role" for r in ROWS)
 
 

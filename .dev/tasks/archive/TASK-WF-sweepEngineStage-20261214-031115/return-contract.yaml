@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-sweepEngineStage-20261214-031115
+plan_path: ./TASK-WF-sweepEngineStage-20261214-031115.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347/.dev/reflect/pre-sweepEngineStage-20261214-030300/REPORT.md
+unresolved:
+  - "reflect ran Tier 2 with two reviewers (sonnet, haiku) but without blind calibration, the sc-adversarial merge or the evidence-validator agent; the orchestrator merged the cards by hand and re-read the cited lines itself, so reflect_status is partial"
+  - "final re-review (review 3 of 3, file review-3.md next to REPORT.md) is scoped to changed lines plus prior blockers and passed; Medium follow-ups M1 to M5 of review 1 and M1, M2, N4 of the re-reviews were not repaired (see REPORT.md and review-3.md)"
+  - "the plan contains owner gates G1 to G7 in its Constraints; none was performed"
+  - "SUPERSEDED by TASK-WF-sweepEngineStage-20261214-130533: do not run /sc:implement on this package."
+supersedes: TASK-WF-sweepEngineStage-20261214-030656
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 2}
+fix_cycles: 2
+reviewed_plan_sha256: 18c0520e266a98f1a7932b6e9112f7f6032165c478d958251e6257e99580d002
+superseded_by: TASK-WF-sweepEngineStage-20261214-130533

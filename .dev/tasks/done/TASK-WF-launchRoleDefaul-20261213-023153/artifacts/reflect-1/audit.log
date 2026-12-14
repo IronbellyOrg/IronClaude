@@ -1,0 +1,11 @@
+{wave: 0, step: 1, timestamp: 2026-12-13T02:34:30Z, outcome: ok, evidence_ref: null}   # flags parsed, mode pre
+{wave: 0, step: 4, timestamp: 2026-12-13T02:34:37Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash 2be25ca1...
+{wave: 0, step: 5, timestamp: 2026-12-13T02:34:37Z, outcome: ok, evidence_ref: null}   # 3 distinct aliases; unused at Tier 1
+{wave: 0, step: 7, timestamp: 2026-12-13T02:34:40Z, outcome: skip, evidence_ref: null}   # memory hydrate skipped (no files)
+{wave: 1, step: 1B.0, timestamp: 2026-12-13T02:35:30Z, outcome: ok, evidence_ref: REPORT.md}   # parsed 0, inferred 17
+{wave: 1, step: 1B.2b, timestamp: 2026-12-13T02:35:30Z, outcome: warn, evidence_ref: REPORT.md}   # coverage_degraded parsed-sparse; --depth quick pin overrides the Tier 2 pre-filter
+{wave: 1, step: 1D, timestamp: 2026-12-13T02:36:05Z, outcome: ok, evidence_ref: null}   # confidence-calibrator: 0.79
+{wave: 2, step: 1, timestamp: 2026-12-13T02:36:05Z, outcome: ok, evidence_ref: null}   # --depth quick: STOP at T1
+{wave: 5, step: validator, timestamp: 2026-12-13T02:36:49Z, outcome: warn, evidence_ref: REPORT.md}   # evidence-validator: 38 verified, 3 dropped; status partial
+{wave: 5, step: drift, timestamp: 2026-12-13T02:37:10Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}   # tree hash unchanged
+{wave: 5, step: memory, timestamp: 2026-12-13T02:37:10Z, outcome: skip, evidence_ref: null}   # persistence skipped: tracked docs file is out of scope

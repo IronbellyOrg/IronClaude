@@ -1,0 +1,2 @@
+cmp: results.json is byte-identical on the second run (exit 0)
+git status --porcelain .dev/tasks/done: []

@@ -27,6 +27,8 @@ The source of truth is five bullets in the Pragmatic output style, `src/supercla
 | S4 | A protocol that defines its own severity model, such as `/sc:implement`, applies that model and its own escalation path. | `pragmatic.md:244` |
 | S5 | On a CRITICAL / IMPORTANT / MINOR scale the label is information, not the grade: grade by the rule above, so an IMPORTANT finding that is only wording is a Note. A finding whose consumer cannot be established keeps the reviewer's own label and is tagged `consumer-unknown`. | `pragmatic.md:245` |
 
+The `/sc:workflow` plan review is one exception to the end of S2 (issue 1319, owner decision 2026-12-12): it repairs Medium findings in one separate Medium pass after the blockers are gone and runs one final review outside the cap of S3; other review loops and `/sc:implement` keep their own rules, and the current wording is in `pragmatic.md`.
+
 5.0.0 graded by a shorter definition (blocking was "a real defect"; minor was "cosmetic"). The three-reason definition, the Medium and Note levels and `consumer-unknown` came later. Other bullets near S1-S5 changed too. Before the verdict bullet, "review from an adversarial position" and "a review with zero issues is suspect" were replaced by "review as an independent reader" and "a zero-finding result is valid, and must say what it checked" (`pragmatic.md:237-238`). After S5 two bullets were added: Medium findings are listed as follow-up candidates and the user is asked once per run whether to open an issue, and the `/sc:spec-panel` scale (`pragmatic.md:246-247`). The guard test pins only S1-S5, by position and opening phrase.
 
 What a loop looks like under S3:
@@ -73,6 +75,10 @@ The 5.0.0 changelog lists the scope (`CHANGELOG.md`, `[5.0.0]` section, sub-head
 S4 exists for `/sc:implement`, which grades findings with its own model: the reviewer answers four factual checklist questions per finding, and the parent derives `blocking`, `minor` or `note` mechanically and reads each cited anchor back (`src/superclaude/skills/sc-implement-protocol/refs/qa.md:37-56,81`). Inside `/sc:implement` that model takes precedence over the output style, including the copy the SubagentStart hook injects; only `blocking` findings may fail an attempt, halt or prompt the user (`qa.md:93`).
 
 The 2-fix-cycle cap reaches it through decision B3: an attempt gets at most one in-place repair, and A2 gets one repair at most (`refs/retry.md:141-142`; `qa.md:267`). The retry-adviser attempts A3-A5 are unchanged (`CHANGELOG.md`, same sub-heading, the bullet that starts "`/sc:implement` drops its second A2"). `tests/skills/test_implement_severity_static.py` pins this model and imports S1-S5 from the guard test (`test_implement_severity_static.py:12`); the guard test's old-cap check skips `sc-implement-protocol` files (`test_f_no_old_cap_numbers_outside_implement_protocol` in `test_review_severity_rule.py`).
+
+## The `/sc:workflow` Medium pass
+
+The `/sc:workflow` plan review (Wave 4R) is the one review loop that repairs Medium findings. After the blocker process has finished and the last review shows no blocking finding, it makes one separate Medium-only pass on a copy of the plan and runs one final review; both sit outside the cap of 2 fix cycles. A regeneration counts as one of those 2 cycles and happens only after a plan's first review. Other review loops and `/sc:implement` keep their own rules and treat a Medium finding as recorded and never repaired. The routing rows are in `src/superclaude/skills/sc-workflow-protocol/refs/remediation.md`, section 1. To change the wording of the rule itself, follow the recipe in "Changing the rule" below.
 
 ## The guard test
 

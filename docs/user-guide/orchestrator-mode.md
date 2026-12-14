@@ -25,7 +25,7 @@ This guide covers what each piece does and how to use it. The rules the coordina
 - **Orca creates the worktrees** at its default location. Do not create them with raw `git worktree add`.
 - **Workers that edit project files need their own worktree.** Report-only workers may share the feature worktree, because they write only under `.dev/`. A worker that runs `/sc:implement` while anything else may write outside `.dev/` in the same worktree, or whose brief grants a local commit, or that is a parallel experiment to compare or discard, gets its own child worktree (rule WC-11 in the worker contract). The coordinator decides this when it writes the brief.
 - **PRs go through `/sc:pr-submit --monitor 3`**, on `IronbellyOrg/IronClaude` only.
-- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
+- Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/sc:agent`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-testing` and `/sc:swarm-wizard` stay with the coordinator or the person, except that the governed Full Submit agent runs `/sc:pr-submit --monitor 3` for its own feature branch when its launch prompt names it.
 
 ## Watching a run
 

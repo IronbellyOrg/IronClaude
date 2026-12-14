@@ -1,0 +1,13 @@
+$ uv run pytest tests/skills/test_review_severity_rule.py tests/skills/test_review_severity_mapping.py tests/skills/test_implement_severity_static.py -q
+
+============================= 101 passed in 3.10s ==============================
+
+--- design record: the added note and the table (3 rows, unchanged):
+49:Changed by issue 1319 (owner decision 2026-12-12): regeneration only after the first review, then surgical; a Medium-only pass and one final review; current rule in `refs/remediation.md` section 1.
+0
+(0 = nothing removed or rewritten)
+--- guide: lines removed or rewritten (0 expected):
+0
+30:The `/sc:workflow` plan review is one exception to the end of S2 (issue 1319, owner decision 2026-12-12): it repairs 
+79:## The `/sc:workflow` Medium pass
+110:## Changing the rule

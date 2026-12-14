@@ -21,8 +21,10 @@ from pathlib import Path
 from typing import Protocol
 
 from superclaude.cli.issue_watch.predicates import (
+    ORCA_ID_PATTERN,
     ApprovalResult,
     format_utc,
+    orca_id_time,
     parse_utc,
     valid_issue_number,
     valid_operation_id,
@@ -123,6 +125,7 @@ class PendingContext:
     launch_login: str
     launch_account_id: int
     launch_prompt: str | None = None
+    operation_id: str | None = None
 
 
 _STORE_KEYS = frozenset(
@@ -521,8 +524,11 @@ DAY_CAP_WINDOW = timedelta(hours=24)
 RETRY_MAX_AGE = timedelta(hours=24)
 """An ``unknown`` entry older than this (from ``pending_at``) is not replayed (W11)."""
 
-_ORCA_ID = re.compile(r"^\d{13}-[0-9a-f]{32}$", re.ASCII)
-"""Orca's operation-id format (UNVERIFIED until the live test); ``retry_due`` only."""
+RETRY_ID_FUTURE_SLACK = timedelta(minutes=5)
+"""An id time further than this after ``now`` is not a real launch time."""
+
+_ORCA_ID = ORCA_ID_PATTERN
+"""Alias of ``predicates.ORCA_ID_PATTERN``, kept for ``retry_due`` and the tests."""
 
 _RETRY_CLOSE_REASONS = frozenset({"retry_started", "retry_not_attempted"})
 _RETRY_OUTCOME_REASONS = frozenset(
@@ -633,12 +639,19 @@ def mark_pending(doc: StoreDoc, n: int, ctx: PendingContext, now: datetime) -> S
     """T-4: write ``pending`` for issue ``n`` (from no entry or ``failed``).
 
     Sets ``launches`` 1, ``consumed_at`` and ``pending_at`` to ``now`` and the
-    six ``PendingContext`` fields; ``attempts`` and ``created_at`` are kept.
+    ``PendingContext`` fields (``operation_id`` always, None included);
+    ``attempts`` and ``created_at`` are kept. A non-None ``operation_id`` must
+    match ``ORCA_ID_PATTERN``; ``ValueError`` else.
     """
     state = _state_of(doc, n)
     if state not in (None, "failed"):
         raise _refuse(n, state, "pending")
     _check_approval(ctx.approver_id, ctx.approval_event_id, ctx.approved_at)
+    if ctx.operation_id is not None and not (
+        valid_operation_id(ctx.operation_id)
+        and ORCA_ID_PATTERN.fullmatch(ctx.operation_id)
+    ):
+        raise ValueError("operation_id must be None or match the Orca id pattern")
     if not isinstance(ctx.launch_cwd, str) or not os.path.isabs(ctx.launch_cwd):
         raise ValueError("launch_cwd must be an absolute path")
     if not isinstance(ctx.launch_login, str) or not ctx.launch_login:
@@ -693,13 +706,18 @@ def mark_launched(doc: StoreDoc, n: int, operation_id: str, now: datetime) -> St
 def mark_unknown(
     doc: StoreDoc, n: int, operation_id: str | None, now: datetime
 ) -> StoreDoc:
-    """T-6: ``pending`` to ``unknown``; keeps an ``operation_id`` if Orca gave one.
+    """T-6: ``pending`` to ``unknown``; keeps the entry's ``operation_id``.
 
     ``operation_id`` must be None or match ``OPERATION_ID_PATTERN``; anything
-    else raises ``ValueError`` (a saved store must always load again).
+    else raises ``ValueError`` (a saved store must always load again). An id
+    already saved on the entry is kept whatever is supplied (no error on a
+    difference); the supplied id is written only when the entry holds none.
     """
     if operation_id is not None and not valid_operation_id(operation_id):
         raise ValueError("operation_id must be None or match the operation-id pattern")
+    entry = doc.entries.get(n)
+    if entry is not None and entry.operation_id is not None:
+        operation_id = entry.operation_id
     return _pending_to(
         doc,
         n,
@@ -718,9 +736,11 @@ def retry_due(
 
     Otherwise the first failing reason, checked in this order: ``not_unknown``,
     ``retry_closed`` (``retry_at`` set), ``retry_no_id``, ``retry_id_unusable``
-    (not Orca's id format), ``retry_no_prompt``, ``retry_context_changed``
-    (``launch_cwd`` is None) and ``retry_too_old`` (``pending_at`` is None or
-    ``now - pending_at >= max_age``). Pure: no clock, no configuration.
+    (not Orca's id format, or its time is more than 5 minutes after ``now``),
+    ``retry_no_prompt``, ``retry_context_changed`` (``launch_cwd`` is None) and
+    ``retry_too_old`` (``pending_at`` is None or ``now`` minus the earlier of
+    ``pending_at`` and the id's time is ``max_age`` or more). Pure: no clock,
+    no configuration.
     """
     if entry.state != "unknown":
         return "not_unknown"
@@ -730,11 +750,14 @@ def retry_due(
         return "retry_no_id"
     if _ORCA_ID.fullmatch(entry.operation_id) is None:
         return "retry_id_unusable"
+    id_time = orca_id_time(entry.operation_id)
+    if id_time - now > RETRY_ID_FUTURE_SLACK:
+        return "retry_id_unusable"
     if entry.launch_prompt is None:
         return "retry_no_prompt"
     if entry.launch_cwd is None:
         return "retry_context_changed"
-    if entry.pending_at is None or now - entry.pending_at >= max_age:
+    if entry.pending_at is None or now - min(entry.pending_at, id_time) >= max_age:
         return "retry_too_old"
     return None
 
@@ -792,9 +815,18 @@ def mark_retry_outcome(
 
 
 def mark_spawn_error(doc: StoreDoc, n: int, now: datetime) -> StoreDoc:
-    """T-7: ``pending`` to ``abandoned`` ``spawn_error`` (OSError before the child)."""
+    """T-7: ``pending`` to ``abandoned`` ``spawn_error`` (OSError before the child).
+
+    Clears ``operation_id``: nothing was sent, so a saved id names no launch.
+    """
     return _pending_to(
-        doc, n, "spawn_error", now, state="abandoned", last_reason="spawn_error"
+        doc,
+        n,
+        "spawn_error",
+        now,
+        state="abandoned",
+        operation_id=None,
+        last_reason="spawn_error",
     )
 
 

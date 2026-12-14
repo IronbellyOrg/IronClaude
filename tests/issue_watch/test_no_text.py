@@ -53,6 +53,7 @@ from .conftest import (
     load_fixture,
     make_config,
     marker_comment,
+    orca_id_at,
     write_scenario,
 )
 from .conftest import result as command_result
@@ -291,6 +292,16 @@ def _launched_every_time(n: int) -> LaunchOutcome:
     return LaunchOutcome("launched", f"op-test-{n:04d}", "ok")
 
 
+# The id a real-launcher scenario's cycle makes (see ``Run``); a scripted reply
+# that must end ``launched`` echoes it.
+SENT_ID = orca_id_at(CYCLE_NOW, 1)
+
+
+def _echo_sent_id(payload: dict) -> dict:
+    """The payload with its operation id replaced by the id the cycle sent."""
+    return {**payload, "result": {**payload["result"], "operationId": SENT_ID}}
+
+
 class Run:
     """One scenario's world, deps, launcher and command outputs."""
 
@@ -307,7 +318,11 @@ class Run:
         self.launcher = FakeLauncher(_launched_every_time)
         deps = self.world.deps(tmp_path, tmp_state, launcher=self.launcher)
         if sc is not None and sc.real_launcher:
-            deps = dataclasses.replace(deps, launcher=OrcaLauncher(self.spy))
+            deps = dataclasses.replace(
+                deps,
+                launcher=OrcaLauncher(self.spy),
+                new_operation_id=lambda when: SENT_ID,
+            )
         self.deps = deps
         self.config_path = write_config(tmp_path / "cfg.json", self.world.config)
         self.outputs: dict[str, str] = {}
@@ -487,10 +502,13 @@ def _build_scenarios() -> list[Scenario]:
 
 
 def _orca_reply(world: GhWorld, reply: CommandResult) -> None:
-    argv = launch.launch_argv(
+    # The cycle's first launch carries ``--retry-launch <id>``; ``Run`` pins the id
+    # maker to SENT_ID for a real-launcher scenario, so the reply is keyed by it.
+    argv = launch.retry_argv(
         ORCA_PATH,
         world.config.worktree,
         "/sc:issue --claim 7 --pipeline none --stage research",
+        SENT_ID,
     )
     world.runner.script[tuple(argv)] = reply
 
@@ -527,13 +545,17 @@ LAUNCH_SCENARIOS = [
             w,
             command_result(
                 # [UNVERIFIED, assumed shape] the reply comes from the fixture
-                # (design 636, 840) so FU-1 changes it in one place.
+                # (design 636, 840) so FU-1 changes it in one place. The fixture's
+                # fixed id is replaced by the id the cycle sent (an echo), or the
+                # launch would end ``unknown/operation_id_mismatch``.
                 stdout=json.dumps(
-                    {
-                        **load_fixture("orca_launch_success.json")["payload"],
-                        "title": SENT,
-                        "body": SENT,
-                    }
+                    _echo_sent_id(
+                        {
+                            **load_fixture("orca_launch_success.json")["payload"],
+                            "title": SENT,
+                            "body": SENT,
+                        }
+                    )
                 )
             ),
         ),

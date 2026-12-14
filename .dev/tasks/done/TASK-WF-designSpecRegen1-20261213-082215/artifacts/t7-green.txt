@@ -1,0 +1,15 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "test_route"
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1319
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 258 items / 174 deselected / 84 selected
+
+tests/skills/test_workflow_remediation.py .............................. [ 35%]
+......................................................                   [100%]
+
+====================== 84 passed, 174 deselected in 0.39s ======================
+cmp: pair equal
+REGEN_CAP count in the file: 0

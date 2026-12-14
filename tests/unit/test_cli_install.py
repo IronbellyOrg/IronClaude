@@ -220,8 +220,6 @@ sc-post-release-protocol/refs/golden-rule-evidence.md
 sc-post-release-protocol/refs/workstream-playbook.md
 sc-post-release-protocol/templates/post-release-manifest.json
 sc-post-release-protocol/templates/post-release-report.md
-sc-post-release-protocol/templates/sysop-test-guide.md
-sc-post-release-protocol/templates/user-test-guide.md
 sc-pr-submit-protocol/SKILL.md sc-pr-submit-protocol/refs/auggie-fallback.md
 sc-pr-submit-protocol/refs/augment-poll.md sc-pr-submit-protocol/refs/ci-poll.md
 sc-pr-submit-protocol/refs/conflict-intent.md

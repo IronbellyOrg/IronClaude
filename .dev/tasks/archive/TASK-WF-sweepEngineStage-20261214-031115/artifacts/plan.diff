@@ -1,0 +1,50 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-sweepEngineStage-20261214-030656
++slug: TASK-WF-sweepEngineStage-20261214-031115
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-14"
+@@ -19,7 +19,7 @@
+ Design answers (decided here so each task can stand alone; the owner can overrule any of them at plan review):
+ 
+ - DA-1 Hand-off between modules. `ModuleSpec` (src/superclaude/cli/engine/contract.py) gains `needs: tuple[str, ...] = ()`. `ModuleContext` gains `upstream: Mapping[str, ModuleOutput]`, empty by default. The worker (`main` and `run_attempt` in src/superclaude/cli/engine/worker.py) runs the due modules in registry order and gives a module the `ModuleOutput` of each module it needs, only when that module ended `success` or `degraded`. A module with `needs` is due exactly in a tick where every need was due and ran; its own cadence is not used. `--module NAME` runs NAME and its needs. A payload stays in worker memory and is never written to `state.json`.
+-- DA-2 Sweep payload. `SweepModule.output` (src/superclaude/cli/sweep/module.py) adds the parsed sweep JSON to its `ModuleOutput.payload` under the key `sweep`, next to the existing `report_path` and `stderr_lines`.
++- DA-2 Sweep payload. `SweepModule.output` (src/superclaude/cli/sweep/module.py) adds the parsed sweep JSON of this tick's scan to its `ModuleOutput.payload` under the key `sweep`, whether or not a report pair was published (N1), next to the existing `report_path` and `stderr_lines`.
+ - DA-3 Quiet tick rule (FU-2). It applies only on the engine tick path (`SweepModule.output`); `superclaude sweep run` and `superclaude asks relay` keep publishing a report pair on every run. A tick is quiet when the fingerprint of the fields in `QUIET_FINGERPRINT_FIELDS` (the `WATCH_CONSUMED_FIELDS` list minus `observed_at`, which changes on every tick) equals the fingerprint stored with the last published pair and that pair is under 30 minutes old. On a quiet tick no `.md` or `.json` pair is written, `latest.json` is still rewritten in place with the `report_path` of the newest pair that exists, and `_trim_history` never removes the newest pair.
+ - DA-4 The watcher module. Name `coord_watch`, package src/superclaude/cli/coord_watch/, `SPEC.trigger` `engine-tick`, `cadence_s` 300, `timeout_s` 30, `needs=("sweep",)`, an allowlist of exactly one Orca template (the send) and no git template, registered third in `MODULES` of src/superclaude/cli/engine/registry.py. The tick budget stays inside the engine rule: 100 + 30 + 30 = 160 seconds, below 240.
+ - DA-5 Target Run. The watcher sends to the one Run in the sweep payload `scope.runs`. No Run or several Runs: no send, outcome `degraded` with the reason token `run_mismatch`. There is no `set-run` and no `bind` verb.
+@@ -80,10 +80,10 @@
+ 
+ Depends on: Task 3
+ 
+-In src/superclaude/cli/sweep/module.py change `SweepModule.output` so its `ModuleOutput.payload` also carries `sweep`, the parsed JSON it just published (DA-2). In src/superclaude/cli/sweep/contract.py add `WATCH_CONSUMED_FIELDS`, the list of fields of the JSON built by `to_json` in src/superclaude/cli/sweep/report.py that the watcher reads: `schema_version`, `observed_at`, `window`, `scope.root`, `scope.runs`, `rows[].row_id`, `rows[].class`, `rows[].waiting_kind`, `rows[].rule`, `rows[].policy`, `rows[].person_started`, `rows[].notes`, `rows[].detail.dimensions.result`, `sources[].name`, `sources[].unscanned`, `ask_coverage.complete`; the executor confirms each name against `to_json` and `_ask_coverage` before pinning it. `WATCH_CONSUMED_FIELDS` keeps `observed_at` for the watcher; a second name, `QUIET_FINGERPRINT_FIELDS`, in the same file is that list without `observed_at` and is pinned by the same mutation test (B1). Add tests/sweep/test_watch_contract.py in the style of tests/sweep/test_relay_contract.py (a table where renaming a listed field in `to_json` fails the test).
++In src/superclaude/cli/sweep/module.py change `SweepModule.output` so its `ModuleOutput.payload` also carries `sweep`, the parsed JSON of this tick's scan, whether or not a report pair was published (DA-2, N1). In src/superclaude/cli/sweep/contract.py add `WATCH_CONSUMED_FIELDS`, the list of fields of the JSON built by `to_json` in src/superclaude/cli/sweep/report.py that the watcher reads: `schema_version`, `observed_at`, `window`, `scope.root`, `scope.runs`, `rows[].row_id`, `rows[].class`, `rows[].waiting_kind`, `rows[].rule`, `rows[].policy`, `rows[].person_started`, `rows[].notes`, `rows[].detail.dimensions.result`, `sources[].name`, `sources[].unscanned`, `ask_coverage.complete`; the executor confirms each name against `to_json` and `_ask_coverage` before pinning it. `WATCH_CONSUMED_FIELDS` keeps `observed_at` for the watcher; a second name, `QUIET_FINGERPRINT_FIELDS`, in the same file is that list without `observed_at` and is pinned by the same mutation test (B1). Add tests/sweep/test_watch_contract.py in the style of tests/sweep/test_relay_contract.py (a table where renaming a listed field in `to_json` fails the test).
+ 
+ Acceptance criteria:
+-- A test shows `payload["sweep"]` equals the parsed text of the published report JSON, and `report_path` and `stderr_lines` are unchanged.
++- A test shows that on a tick that publishes a pair (N1) `payload["sweep"]` equals the parsed text of the published report JSON, and `report_path` and `stderr_lines` are unchanged.
+ - `uv run pytest tests/sweep -q` passes; any existing test that pinned the exact payload keys is updated and named in the task result.
+ - `uv run pytest tests/sweep/test_watch_contract.py -q` passes and fails when a listed field is renamed in `to_json` (shown by a mutation case in the test).
+ 
+@@ -99,6 +99,7 @@
+ - A test where the clock (`now`) advances between two engine-path runs over an otherwise unchanged payload still writes only one pair (B1).
+ - A test shows a changed row, and a pair older than 30 minutes, each write a new pair.
+ - A test shows `_trim_history` leaves the newest pair when it is older than the retention time.
++- A test shows that on a quiet tick `payload["sweep"]["observed_at"]` is the new tick's time, not the previous pair's (N1).
+ - A test shows `superclaude sweep run` still writes a pair on every run (the relay path is unchanged), and `uv run pytest tests/sweep tests/asks tests/observe -q` passes.
+ 
+ ## Phase 3: The change watcher, core logic
+@@ -170,7 +171,7 @@
+ 
+ Depends on: Task 10
+ 
+-Create tests/engine/test_quiet_tick.py. It runs the real `run_tick` and worker against a temporary checkout, a stub sweep module that serves scripted payloads, the real `coord_watch` module and a fake Orca executable, and checks the table: an unchanged payload twice sends nothing; one new row sends exactly one message whose first body line is `[SWEEP-CHANGE] <event id>`; a refused send is resent first on the next tick with the same event id and then accepted once; an uncertain send is resent with `duplicate_possible` true; a failed sweep tick leaves the watcher's state untouched; a tick run with `--module sweep` never runs the watcher and sends nothing. Every process the run starts is recorded and must match the sweep or watcher allowlist, which shows the tick starts no model. The real sweep publication is covered by Task 5.
++Create tests/engine/test_quiet_tick.py. It runs the real `run_tick` and worker against a temporary checkout, a stub sweep module that serves scripted payloads, the real `coord_watch` module and a fake Orca executable, and checks the table: an unchanged payload twice sends nothing; one new row sends exactly one message whose first body line is `[SWEEP-CHANGE] <event id>`; a refused send is resent first on the next tick with the same event id and then accepted once; an uncertain send is resent with `duplicate_possible` true; a failed sweep tick leaves the watcher's state untouched; a tick run with `--module sweep` never runs the watcher and sends nothing; a class change is confirmed across quiet ticks (N1): the sweep stub serves the same changed rows with advancing `observed_at`, no pair is published, and the watcher sends one wake after the 240 second floor. Every process the run starts is recorded and must match the sweep or watcher allowlist, which shows the tick starts no model. The real sweep publication is covered by Task 5.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/engine/test_quiet_tick.py -q` passes, with one test per scenario above.

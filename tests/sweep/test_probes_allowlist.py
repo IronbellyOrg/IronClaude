@@ -4602,3 +4602,21 @@ def test_a_row_with_an_end_and_no_start_checks_the_upper_bound_and_says_start_un
         ("unscanned", "kept copy refused: kept_at outside the dispatch window")
     ]
     assert "dispatch_ended absent" not in str(sources)
+
+
+def test_bind_run_fails_open_when_the_orca_argv_is_refused(
+    fake_run, clock, monkeypatch
+):
+    # Issue 1324 item (b): the allowlist raises ValueError before any process starts. The ask path
+    # catches only BindingError, so bind_run must turn the refusal into one that says "Orca
+    # unavailable" (never "no Run bound", which lets the project lookup go on).
+    monkeypatch.setattr(
+        probes,
+        "ALLOWED_ORCA",
+        tuple(t for t in probes.ALLOWED_ORCA if tuple(t) != RUN_CURRENT),
+    )
+    with pytest.raises(probes.BindingError) as exc:
+        probes.bind_run(probes.Budget(clock=clock))
+    assert str(exc.value).startswith("Orca unavailable")
+    assert not str(exc.value).startswith("no Run bound")
+    assert fake_run.calls == []  # no process was started

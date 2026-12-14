@@ -1,0 +1,2 @@
+01fdded78f65d24fd5a9b601b80614a69b659b6f
+A1 r1-1 F1.1 note src/superclaude/skills/sc-workflow-protocol/SKILL.md:65 ac=T13.AC1 y,n,n,n the AC says SKILL.md no longer says 'once per run', but Wave 0 step 0 still says 'Step 0 (once per run)' about the codegraph readiness check (an unrelated, pinned phrase in tests/skills/test_codegraph_adoption.py); the reviewer's yes cites that file text as its anchor, not the AC words, so it fails the read-back and is a note; the Wave 4R text no longer holds the phrase and the task 4 pin now looks only at Wave 4R

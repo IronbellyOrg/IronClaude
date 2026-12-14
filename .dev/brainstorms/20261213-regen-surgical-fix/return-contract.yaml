@@ -1,0 +1,29 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261213-regen-surgical-fix/seed-brief.md
+merged_output_path: .dev/brainstorms/20261213-regen-surgical-fix/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261213-regen-surgical-fix/adversarial/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-deep
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+# Owner questions carried in merged-requirements.md section 11 (not diff points): OQ-1 B=0 with H>=6, OQ-2 Medium pass once per history or per run, OQ-3 --revise of a repaired package, OQ-4 scope clearance, OQ-5 follow-up issue for the unreviewed-placement gate gap.
+
+# Telemetry (non-stable)
+wave_durations_ms: null   # not measured; the whole brainstorm took roughly 85 minutes of wall clock (04:33 to 05:55 UTC)
+token_usage:
+  wave_3_subagent_tokens_reported: 2880455   # exact sum of the sub-agent token counts in the completion notifications (variants 599518, round 1 422598, round 2 463180, probe 235703, round 3 452601, scoring 414303, merge 292552)
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',opus:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"
+notes:
+  - "Token-budget pre-flight: SKILL.md (350K per proposal for deep) and refs/agent-spec-builder.md (35K) disagree by a factor of 10; the ref scale was used (estimate about 115K), because the SKILL scale would stop every deep run (3 proposals give 1.15M against the 650K stop)."
+  - "Domain was classed code; the taxonomy edge rule (three or more components lean architecture) was noted and not applied."
+  - "Wave 2A research tier: /sc:research deep ran inline with Tavily; the report was saved in enrichment/research-deep.md instead of claudedocs/ to avoid an untracked claudedocs folder."
+  - "Round 3 ran because the invariant probe left 2 HIGH items UNADDRESSED."
+  - "enrichment/codebase-context.md and the seed brief were corrected in Wave 3 (the SubagentStart hook injects pragmatic-helper.md, not pragmatic.md)."

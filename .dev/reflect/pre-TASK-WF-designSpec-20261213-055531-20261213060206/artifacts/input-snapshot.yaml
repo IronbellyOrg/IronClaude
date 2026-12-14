@@ -1,0 +1,9 @@
+input_tree_sha256: de58f7c858160541f0964919d5143750940fdc73c8f87c3bca533d43574bdb65
+file_list:
+  - path: .dev/brainstorms/20261213-regen-surgical-fix/merged-requirements.md
+    sha256: 285ebfe1d6108121528fc14052f8b9161a4df9b402c201b8a72c899558f247d9
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/TASK-WF-designSpec-20261213-055531.md
+    sha256: 2eab208a49674f13988ac7ea97c89df76e946f0cc3dcd6437eacb0250ef74a00
+  - path: .dev/tasks/to-do/TASK-WF-designSpec-20261213-055531/source.md
+    sha256: a52b204ed33b994d4e265df41aa58601ae4166e2612fd92a69890405712f630c
+file_count: 3

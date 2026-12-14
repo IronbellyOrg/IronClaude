@@ -1,6 +1,6 @@
 ---
 name: sc:post-release-protocol
-description: "Post-release follow-through protocol backing the /sc:post-release command. Synchronizes and creates a shipped version's entire EXTERNAL SURFACE — user docs, technical docs, install/deploy scripts (validated by real end-to-end runs), and human-run e2e test guides — so a freshly tagged release is fully documented, installable by a brand-new user, and hand-testable. Invoked ONLY by /sc:post-release (e.g. /sc:post-release v1.4.1)."
+description: "Post-release follow-through protocol backing the /sc:post-release command. Synchronizes and creates a shipped version's entire EXTERNAL SURFACE — user docs, technical docs and install/deploy scripts (validated by real end-to-end runs) — so a freshly tagged release is fully documented and installable by a brand-new user. Invoked ONLY by /sc:post-release (e.g. /sc:post-release v1.4.1)."
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Task, TodoWrite, Skill
 argument-hint: "<version> — an existing release tag (e.g. v1.4.1). Optional: --output <dir>"
 ---
@@ -38,15 +38,13 @@ Do NOT invoke this skill directly. Use the `/sc:post-release` command.
 
 ## Purpose & Identity
 
-The release gate tags the version. This protocol is the **follow-through**: it brings the release's *external surface* — everything a user, operator, or sysop touches — into agreement with what actually shipped, and creates whatever is missing.
+The release step tags the version and merges the release back into the default branch. This protocol is the **follow-through**: it brings the release's *external surface* — everything a user, operator, or sysop touches — into agreement with what actually shipped, and creates whatever is missing.
 
-Concretely it drives five workstreams:
+Concretely it drives three workstreams:
 
 - **A — User documentation**: docs for end users and operators.
 - **B — Technical documentation**: docs for implementers and engineers.
 - **C — Install & deploy scripts**: the path a brand-new user follows to get the version running, *proven by a real end-to-end run*.
-- **D — User-facing e2e human-test guides**: step-by-step walkthroughs so a human can hand-verify every user capability.
-- **E — Sysop-facing e2e human-test guides**: the same, for admin/operator-only capabilities (only if any exist).
 
 Each workstream **scans** the real code and release, **updates** what exists, **detects** what's missing, and **creates** the gaps — then records what it did in a manifest so the *next* release only has to touch the delta.
 
@@ -68,12 +66,12 @@ Three design choices make this reliable rather than theatrical:
 
 **Resolve inputs:**
 
-- **Required:** `<version>` (e.g. `v1.4.1`). Resolve its tag: prefer an exact tag match (`git tag --list <version>`), else the tag whose name contains it. If the version isn't tagged yet, say so and confirm before proceeding — this protocol runs *after* the tag.
+- **Required:** `<version>` (e.g. `v1.4.1`). Resolve its tag by exact name only, with the leading `v` if the tag has one: `git check-ref-format refs/tags/<version>` must pass, then run both lookups, `git tag --list -- <version>` and the read-only `git ls-remote --tags origin refs/tags/<version>`; a hit of either counts as found, and an `ls-remote` hit counts only when the printed ref is exactly `refs/tags/<version>` (the query matches by tail). A partial or substring name never counts: if only longer names start with it, list them and STOP, never pick one. Do not fetch in this wave.
 - **STOP** if no `<version>` argument is given — the protocol has no target release to work from.
-- **STOP** if `<version>` resolves to no tag AND the user has not confirmed a pre-tag run — this protocol runs *after* the tag lands.
+- **STOP** if `<version>` resolves to no tag locally or on origin: say "No tag `<version>` found locally or on origin (tags are matched by exact name, with the leading `v`). The release step creates the tag and merges it back; run this after it." If origin answered and lacks a tag that exists locally, STOP with "tag exists only locally"; if origin could not be reached and the tag is not local, STOP with "tag not found locally and origin could not be reached".
 - **WARN** (and record as a release-integrity finding) if the resolved tag is not an ancestor of the mainline, or the working tree's version metadata disagrees with the tag — then continue, anchored to the tag.
 - **WARN** if the output-directory convention is ambiguous — confirm, else use the default and state where artifacts landed.
-- **Detect previous release tag** (for additive mode): `git tag --sort=-creatordate` and pick the highest tag strictly below `<version>` under the repo's version scheme. Record it; the diff uses `<prev_tag>..<this_tag>`.
+- **Detect previous release tag** (for additive mode): among prior manifests that name a `tag` (searched as in Wave 1), take the highest tag strictly below `<version>`, compared as version numbers (never as text, never by file time, never by a manifest's `version` field). Read that manifest as the baseline state and record its tag as `<prev_tag>`; the diff uses `<prev_tag>..<this_tag>`. If none exists, there is no baseline and the run is ground-up.
 - **Locate release artifacts** for this version: PRD/TDD/spec under the discovered release directory (commonly `.dev/releases/current/<version>/` or `.dev/releases/complete/<version>/`), plus `CHANGELOG.md` and `RELEASES.md` if present. Release dirs may be **tag-fuzzy** — a dir named `v1.3` for tag `v1.3.0`, or `v1-MVP` for the first GA — and may all live under `current/` (no `complete/`). If no per-version dir maps to the tag, treat `CHANGELOG.md` + `RELEASES.md` (and the version's section within them) as the release-intent source rather than assuming there is none.
 
 **Golden-rule honesty discipline:** acknowledge up front (load `refs/golden-rule-evidence.md` once) that this protocol never fabricates coverage, expected results, or an e2e pass; a documented gap is a correct outcome.
@@ -90,13 +88,15 @@ Three design choices make this reliable rather than theatrical:
 
 **Anchor the scan to the tagged commit.** Once the tag is resolved, read the release's code surface **at that tag** — e.g. `git show <tag>:<path>`, `git ls-tree <tag>`, or a `git worktree add` / `git archive` checkout of the tag — rather than the current working tree. Such a checkout is made in a temporary directory and removed with `git worktree remove` after the scan. Confirm the tag actually belongs to the release lineage. Resolve the default branch `<default-branch>` live with `git ls-remote --symref origin HEAD` (the `ref: refs/heads/<name>` line gives `<name>`); only when that call cannot reach the remote, fall back to `git symbolic-ref refs/remotes/origin/HEAD`, which can be stale. Record the value and which source gave it. Then run `git fetch origin '+refs/heads/<default-branch>:refs/remotes/origin/<default-branch>' --tags` (an explicit mapping, because `remote.origin.fetch` can leave that branch out and its tracking ref stale or absent) and `git merge-base --is-ancestor <tag> refs/remotes/origin/<default-branch>`; never compare against a bare local branch name, which can be far behind its remote. If the fetch fails or the value came from the fallback, report the ancestry check as **unverified**, never as passed. If the tag is **not** an ancestor of the mainline, or the tree's version metadata disagrees with the tag, treat that as a release-integrity finding and report it before proceeding; with the finding, first refresh every remote branch ref with `git fetch origin --prune '+refs/heads/*:refs/remotes/origin/*'` (the earlier fetch got only the default branch; this explicit mapping does not depend on `remote.origin.fetch`, which a single-branch clone narrows, and `--prune` drops the tracking refs of branches deleted on the remote; it has no `--tags` because with `--prune` that would also delete local tags the remote lacks; if this one fails, say the list may be incomplete), then list the remote branches that contain the tag (`git branch -r --contains <tag>`, without the `origin/HEAD ->` alias line, at most 10, say when the list is cut off; when none: "no remote branch contains `<tag>`") and say that the release branch may not yet have been merged back into the default branch and should be merged back by pull request. Never hard-code a branch name.
 
+**The tag must be local after the fetch.** If `<version>` is not in `git tag --list` after the fetch above, STOP.
+
 ### Two run modes (auto-detect — do not ask)
 
-Detect the mode from whether a prior manifest exists for this repo. Search these locations, newest first:
+Detect the mode from whether a prior manifest exists for this repo. Search these locations; rank manifests by their tag, highest first, and skip any manifest that names no tag when choosing the baseline:
 `.dev/releases/**/post-release-manifest.json`, `docs/testing/**/post-release-manifest.json`, and any `post-release-manifest.json` under the discovered release directory.
 
-- **Ground-up (first run)** — no prior manifest found. Treat the whole external surface as needing a from-scratch pass across all five workstreams.
-- **Additive (subsequent runs)** — a prior manifest exists. Compute the delta between the previous release tag and this one and do **incremental** updates only. Do **not** rewrite unchanged docs/scripts. The additive procedure — how to diff code + release PRD/TDD, map the delta to workstreams, and reconcile the manifest — is in `refs/additive-diff.md`.
+- **Ground-up (first run)** — no prior manifest names a tag below `<version>`. Treat the whole external surface as needing a from-scratch pass across all three workstreams.
+- **Additive (subsequent runs)** — a prior manifest names a tag below `<version>`. Compute the delta between that baseline tag and this one and do **incremental** updates only. Do **not** rewrite unchanged docs/scripts. The additive procedure — how to diff code + release PRD/TDD, map the delta to workstreams, and reconcile the manifest — is in `refs/additive-diff.md`.
 
 State the detected mode and the evidence for it (found manifest path, or "none found → ground-up") in the report's header. When in genuine doubt, prefer ground-up for a workstream (a full pass is safe; a skipped delta is a silent gap).
 
@@ -133,7 +133,7 @@ The install surface is classified into one of four classes, **decided from disco
 
 Record the chosen class and the evidence in the manifest and report.
 
-**Output:** discovery-glob coverage across A/B/C/D/E surfaces + the classified install-surface class.
+**Output:** discovery-glob coverage across A/B/C surfaces + the classified install-surface class.
 
 **Exit criteria:** the four install-surface classes have been considered and one chosen with stated evidence; every surface either located or honestly recorded as absent.
 
@@ -154,9 +154,9 @@ For **each** workstream, first weigh complexity and risk, then pick the lightest
   3. **Execute** — run the worklist through the project's task-execution loop, or directly if it has none.
   4. **Verify** — run a reflection/verification gate (the project's, if it ships one) over the produced/edited files against the coverage plan before declaring the workstream done.
 
-Prefer parallel fan-out for the scanning phase in both paths; consolidate to a single coverage matrix + gap list before any file is written. The judgment of one-shot vs. decompose is per workstream — B might be one-shot while D is a full tasklist.
+Prefer parallel fan-out for the scanning phase in both paths; consolidate to a single coverage matrix + gap list before any file is written. The judgment of one-shot vs. decompose is per workstream — B might be one-shot while C is a full tasklist.
 
-**Portability — these reuse hooks are optional.** A task-decomposition tool, a task-execution loop, and a reflection/verification gate are conveniences some projects ship, not requirements. In a repo that has none of them, do **not** fabricate or hard-depend on them: fall back to a direct `scan → consolidate → write` pass with your own inline verification (re-read created/edited files against the coverage plan and the code), and note in the report that the heavier tooling wasn't available. The five-workstream logic, discovery, mode detection, and the manifest are fully portable on their own.
+**Portability — these reuse hooks are optional.** A task-decomposition tool, a task-execution loop, and a reflection/verification gate are conveniences some projects ship, not requirements. In a repo that has none of them, do **not** fabricate or hard-depend on them: fall back to a direct `scan → consolidate → write` pass with your own inline verification (re-read created/edited files against the coverage plan and the code), and note in the report that the heavier tooling wasn't available. The three-workstream logic, discovery, mode detection, and the manifest are fully portable on their own.
 
 ### Fan-out / agent-team pattern
 
@@ -166,7 +166,7 @@ Every workstream uses the same team shape, described fully in `refs/fan-out-patt
 2. **Consolidator** — dedups the scanner inventories into one coverage matrix (feature × doc/guide/script) and an explicit gap list. This is the gate: nothing gets created until the plan is consolidated.
 3. **Writers/creators** — each takes a consolidated, approved item and updates or creates one artifact. For large/creation-heavy workstreams, route the writers through an itemized tasklist + execution loop (the project's, if it has one) rather than free-handing them.
 
-**Output:** a five-workstream (A–E) plan + a consolidated coverage matrix + an explicit gap list.
+**Output:** a three-workstream (A-C) plan + a consolidated coverage matrix + an explicit gap list.
 
 **Exit criteria:** the per-workstream one-shot-vs-decompose decisions are made, scanners have fanned out read-only, and the consolidator has produced a single coverage matrix + gap list that gates all file creation.
 
@@ -176,7 +176,7 @@ Every workstream uses the same team shape, described fully in `refs/fan-out-patt
 
 **Entry criteria:** consolidated coverage matrix + gap list from Wave 3.
 
-### The five workstreams
+### The three workstreams
 
 Each follows the same shape — **scan → consolidate (coverage matrix + gap list) → update existing → create missing → verify**. Full per-workstream playbooks (scanner partitions, what "update" means, what counts as a gap, acceptance) are in `refs/workstream-playbook.md`. Summaries:
 
@@ -186,15 +186,11 @@ Each follows the same shape — **scan → consolidate (coverage matrix + gap li
 
 **C — Install & deploy scripts (with real e2e validation).** Scan every install/deploy asset and make the new-user setup for `<version>` correct and easy. This workstream is only "done" when the install path has been **run to green on a real target** and the transcript captured as evidence. The target depends on the repo's install surface — this is the **discover-and-adapt** part, detailed in `refs/workstream-playbook.md#workstream-c`. The four classes (`vm-e2e`, `local-deploy`, `package`, `no-install-surface`) were classified in Wave 2. A script that hasn't been run to green is not "done." If it fails, report the failure with the transcript — that's a valid, valuable outcome.
 
-**D — User-facing e2e human-test guides.** Scan every user-facing functional feature to learn its purpose, correct usage, and expected behavior *from the code*, then author walkthrough documents that take a human tester through each capability: **preconditions → actions → expected result → pass/fail**. These are authored guides for a person to run by hand, not automated tests. Expected results come from real code, never guesses. One guide per capability (or cohesive capability group); together they must cover the user-facing surface. Use `templates/user-test-guide.md`.
-
-**E — Sysop-facing e2e human-test guides.** First **determine whether sysop-only capabilities even exist** — gated admin/debug/overlay/spawn/watch/maintenance features, privileged flags, operator-only commands. If they do, author matching human-test guides with `templates/sysop-test-guide.md`. If they don't, **say so explicitly** — "no sysop-only surface found in `<version>`" is the correct deliverable; do not invent coverage to look thorough.
-
 ### Workstream C e2e — run to green
 
 Run the install path to green on the classified target (from Wave 2); capture the transcript. Honestly report a red result — a real install failure with the failure point + transcript is a valid outcome, never mark C done on a failed or un-attempted install.
 
-**Output:** updated + newly-created user docs (A), technical docs (B), install/deploy scripts (C), user-facing test guides (D), sysop-facing test guides (E); Workstream C real-install e2e evidence captured (or an honest RED account).
+**Output:** updated + newly-created user docs (A), technical docs (B), install/deploy scripts (C); Workstream C real-install e2e evidence captured (or an honest RED account).
 
 **Exit criteria:** each workstream's existing artifacts updated, gaps created, Workstream C e2e run to green (or honestly RED), per-workstream verification gate passed.
 
@@ -217,10 +213,10 @@ Keep only the ref(s) for the current phase in context (progressive disclosure / 
 
 ### Outputs & artifacts
 
-- Updated + newly-created **user docs (A)**, **technical docs (B)**, **install/deploy scripts (C)**, **user-facing test guides (D)**, **sysop-facing test guides (E)**.
+- Updated + newly-created **user docs (A)**, **technical docs (B)**, **install/deploy scripts (C)**.
 - **`post-release-report.md`** — the per-run summary. For each workstream: what was scanned, what was updated, what gaps were found, what was created, and — for C — the full e2e validation transcript (or an honest account of why it couldn't run to green). Use `templates/post-release-report.md`.
 - **`post-release-manifest.json`** — the machine-readable record the *next* run diffs against: version, tag, previous tag, run mode, install-surface class, per-workstream files touched/created, feature inventory, and coverage checklist. Use `templates/post-release-manifest.json`.
-- **Test guides** land in a discoverable location — default `docs/testing/<version>/` (fall back to `.dev/releases/current/<version>/test-guides/` if the repo keeps release artifacts under `.dev/`). Put the report + manifest alongside them (or under the release directory) so the pair travels together.
+- **The report and manifest** land in a discoverable location, default `docs/testing/<version>/` (fall back to `.dev/releases/current/<version>/` if the repo keeps release artifacts under `.dev/`) so the pair travels together.
 
 Confirm the exact output directory with the user if the repo's convention is ambiguous; otherwise use the default and state where things went.
 
@@ -269,7 +265,7 @@ run_mode: {{ground-up|additive}}
 install_surface_class: {{vm-e2e|local-deploy|package|no-install-surface}}
 report_path: {{abs-path}}
 manifest_path: {{abs-path}}
-workstream_results: {{"A":{"updated":N,"created":N,"gaps":N,"verified":bool},"B":{...},"C":{...},"D":{...},"E":{...}}}
+workstream_results: {{"A":{"updated":N,"created":N,"gaps":N,"verified":bool},"B":{...},"C":{...}}}
 c_e2e_result: {{green|red|carried-forward|not-applicable}}
 gap_list: {{[{workstream,gap,evidence,remedy},...]}}
 duration_sec: {{N}}
@@ -291,7 +287,7 @@ On completion, report these fields (and emit the RESULT header above) for a call
 | `install_surface_class` | string | `vm-e2e`, `local-deploy`, `package`, or `no-install-surface` |
 | `report_path` | string | path to `post-release-report.md` |
 | `manifest_path` | string | path to `post-release-manifest.json` |
-| `workstream_results` | map | per-workstream A–E: `{updated, created, gaps, verified}` |
+| `workstream_results` | map | per-workstream A-C: `{updated, created, gaps, verified}` |
 | `c_e2e_result` | string | `green`, `red`, `carried-forward`, or `not-applicable` (+ transcript path) |
 | `gap_list` | list | honest gaps across all workstreams (each: workstream, gap, evidence, remedy) |
 
@@ -300,9 +296,9 @@ On completion, report these fields (and emit the RESULT header above) for a call
 | Scenario | Behavior | Fallback |
 |---|---|---|
 | No `<version>` argument | STOP with a clear message | none |
-| `<version>` not tagged | STOP; confirm a pre-tag run before proceeding | none |
+| `<version>` not tagged | STOP (no tag locally or on origin); run it after the release step | none |
 | Tag not an ancestor of mainline / tree version disagrees | WARN, record as a release-integrity finding, continue anchored to the tag | report the defect |
-| A discovery surface is absent (no deploy assets, no sysop surface) | Record as a finding; propose the artifact where useful | honest "none", never fabricate |
+| A discovery surface is absent (no deploy assets) | Record as a finding; propose the artifact where useful | honest "none", never fabricate |
 | Workstream C e2e cannot reach green | Report RED with the failure point + transcript; do NOT mark C done | valid honest outcome |
 | A fan-out scanner/subagent fails | Retry once, then proceed with the remaining scanners; note reduced coverage | narrow the partition |
 | No task-decomposition / reflection tooling in this repo | Fall back to a direct scan→consolidate→write with an inline verification pass | note the reduced rigor |
@@ -318,8 +314,8 @@ On completion, report these fields (and emit the RESULT header above) for a call
 
 1. **Wave 0 — Resolve inputs** — validate `<version>`/tag; detect previous tag; locate release artifacts.
 2. **Wave 1 — Detect mode** — ground-up vs additive (manifest search); state the evidence.
-3. **Wave 2 — Discover surfaces** — generic globs for A/B/C/D/E targets; classify the install surface (C).
-4. **Wave 3 — Per workstream A→E** — decide one-shot vs decompose; fan out scanners; consolidate to coverage matrix + gap list.
+3. **Wave 2 — Discover surfaces** — generic globs for A/B/C targets; classify the install surface (C).
+4. **Wave 3 — Per workstream A to C** — decide one-shot vs decompose; fan out scanners; consolidate to coverage matrix + gap list.
 5. **Wave 4 — Update/create + Workstream C e2e** — update existing; create gaps (via the project's tasklist tooling when heavy); run Workstream C e2e to green; run the reflection/verification gate.
 6. **Wave 5 — Assemble + present** — write `post-release-report.md` and `post-release-manifest.json`; emit RUN/RESULT headers; summarize per-workstream results, the coverage matrix, the honest gap list, and where every artifact landed. Offer the commit/PR as a next step (see guardrails).
 
@@ -329,7 +325,7 @@ On completion, report these fields (and emit the RESULT header above) for a call
 
 **Will:**
 
-- Scan the real code **at the release tag**, fan out read-only scanners, consolidate a coverage matrix + gap list, then update/create the external-surface artifacts (A–E).
+- Scan the real code **at the release tag**, fan out read-only scanners, consolidate a coverage matrix + gap list, then update/create the external-surface artifacts (A to C).
 - Run the new-user install/deploy path to green on the classified target and capture the transcript as evidence.
 - Report gaps, stale docs, and RED installs honestly, and write a manifest that makes the next release additive.
 

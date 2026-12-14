@@ -1,0 +1,106 @@
+# Sweep Engine runbook (issue 1347)
+
+This runbook holds the live steps of the Sweep Engine stage 2 work, each written as text for a person to run after the owner's go. Nothing in this file has been run, and no agent runs any entry in it on its own: every entry needs the owner's typed go in chat. The code those entries start is described in [sweep-engine.md](sweep-engine.md).
+
+## Contents
+
+1. [Results table](#results-table)
+2. [X-006 live send check](#x-006-live-send-check)
+3. [Cron cutover (FU-4)](#cron-cutover-fu-4)
+4. [Rollback](#rollback)
+5. [Persistence of the cron line](#persistence-of-the-cron-line)
+6. [Retire the in-chat prompt (LC8) and LC9](#retire-the-in-chat-prompt-lc8-and-lc9)
+7. [State recovery](#state-recovery)
+
+## Results table
+
+One row per owner gate. After the owner's go and a real run, the agent that ran the entry writes the result into this table in its pull request. The owner never writes a file.
+
+| Gate | Entry | Result |
+|---|---|---|
+| X-006 | [X-006 live send check](#x-006-live-send-check) | not run |
+| Cron install (FU-4) | Cron cutover | not run |
+| Wake enabled (G3) | Cron cutover, stage two | not run |
+| LC3 | six quiet ticks give six equal fingerprints | not run |
+| LC4 | a coordinator handles one `[SWEEP-CHANGE]` wake | not run |
+| LC8 | the coordinator's in-chat recurring prompt is retired | not run |
+
+## X-006 live send check
+
+**What it answers.** Can a process that cron starts, outside any Orca session, send one `status` message to an Orca Run with `orca orchestration send`? The wake of the change watcher depends on the answer: without it the watcher module cannot send, and gate G3 (enable the wake) stays closed.
+
+**Owner's go line.** The owner types `go X-006` in chat. Without that line nothing below is run. The go covers: creating one scratch Run, installing one temporary cron line and removing it after its first run, and sending two messages to the scratch Run.
+
+**Scratch Run rule.** The check never sends to a coordinator's real Run. The owner approves one new scratch Run, created with `orca orchestration run-create --objective "X006 scratch send check" --json`. Its objective must not start with `COORD-`, so no coordinator ever binds it (the Run rule of the worker contract binds only Runs whose objective starts with `COORD-<RepoName>`). Note the Run id the command prints; it is `<scratch-run-id>` below.
+
+**Steps.**
+
+1. Copy the crontab before the change: `crontab -l > <absolute path of the engine state folder>/x006/crontab.before`.
+2. Write the wrapper `<absolute path of the engine state folder>/x006/x006-send.sh`. It takes the scratch Run id as its one argument, runs the exact send argv below with the absolute path of the Orca command, and writes three things to `<absolute path of the engine state folder>/x006/result.txt`: the exit code, the stdout of the send, and the names (never the values) of the environment variables the process had. It writes nothing else and prints no secret.
+3. Install one temporary cron line that runs the wrapper once, a few minutes ahead, for example `<minute> <hour> <day of month> <month> * <absolute path of x006-send.sh> <scratch-run-id>`. Cron has no `PATH`, so every path in the wrapper and in the line is absolute.
+4. After the line has fired once, remove it: restore the crontab with `crontab <absolute path of the engine state folder>/x006/crontab.before`, then copy the crontab again to `crontab.after` and compare the two files.
+5. Read the scratch Run's inbox without marking anything read: `orca orchestration check --run <scratch-run-id> --peek --json`.
+6. Send once more with a handle that does not exist, to learn whether Orca accepts an unknown sender silently or refuses it (variant below). Run this send from a terminal, not from cron.
+
+**Exact send argv.** This is the message the watcher will send, minus the real Run id and event text. It carries no `--from`.
+
+```x006-send
+orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 send check" --body "[SWEEP-CHANGE] x006" --payload '{"source":"coord-watch","version":1}' --json
+```
+
+**Wrong-handle variant.** The same argv with one added option, used only in step 6.
+
+```x006-wrong-from
+orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 send check" --body "[SWEEP-CHANGE] x006" --payload '{"source":"coord-watch","version":1}' --from x006-no-such-handle --json
+```
+
+**Pass rule.** All of these hold: the wrapper's exit code in `result.txt` is 0; the send printed JSON with `ok` true and a message id; and the `check --peek` of step 5 shows the message with the first body line `[SWEEP-CHANGE] x006` and a payload whose `source` is `coord-watch`. Record in the results table whether the wrong-handle send of step 6 was refused or accepted.
+
+**Fail action.** If the exit code is not 0, the JSON has no `ok` true, or the message is missing from the inbox, X-006 is not met. Record the exit code and the stdout line in the results table. A failure of X-006 keeps gate G3 closed (the wake is not enabled) and stops the wake send of the change watcher (Task 9 of the plan) from being switched on; the owner decides the next step, for example whether `--from` is needed in the send template. If the send only works with `--from`, the send template of the watcher changes in a new, reviewed change, not in this file.
+
+## Cron cutover (FU-4)
+
+Documented here, not installed. Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
+
+**Preconditions.**
+
+- The installed `superclaude` answers `superclaude engine --help`. On 2026-12-14 the installed `superclaude` on the host had no `engine` command, so it must first be replaced by a build that has it (see [Persistence of the cron line](#persistence-of-the-cron-line)).
+- `superclaude sweep ledger` has run, because a tick that has no Orca identity (cron has none) takes the Run ledger. Run it once by hand before the first tick.
+- Find each absolute path first: `command -v superclaude`, the Orca command (the Orca shim path the existing managed crontab lines use), the checkout root, and a log file path. Cron has no `PATH`, so every path in the line is absolute.
+
+**Stage one line.** It is the line of [sweep-engine.md](sweep-engine.md) with `--module sweep` added:
+
+```cron-stage-one
+* * * * * ORCA_CLI_COMMAND=<absolute path of the Orca CLI> <absolute path of superclaude> engine tick --module sweep --root <absolute path of the checkout> >> <absolute path of a log file> 2>&1
+```
+
+**Steps for stage one.**
+
+1. Copy the crontab: `crontab -l > <absolute path of the engine state folder>/cutover/crontab.before`.
+2. Add the stage one line and nothing else.
+3. Copy the crontab again to `crontab.after` and compare it with `crontab.before`: only the new line differs.
+4. Verify after two minutes: `crontab -l` shows the line; one hand run of the same command prints one JSON object with a `status` of `ran`, `nothing_due` or `skipped_overlap`; after two ticks `superclaude engine status --root <absolute path of the checkout>` reports the `sweep` module healthy, which means its last complete scan is under 600 seconds old. The `coord_watch` row is expected to be unhealthy with no record while stage one runs.
+
+**Stage two line.** The same line without `--module`:
+
+```cron-stage-two
+* * * * * ORCA_CLI_COMMAND=<absolute path of the Orca CLI> <absolute path of superclaude> engine tick --root <absolute path of the checkout> >> <absolute path of a log file> 2>&1
+```
+
+Stage two starts only when X-006 is met (results table) and `engine status` shows the `sweep` module healthy. Replace the stage one line with the stage two line, then record live checks LC3 (six quiet ticks give six equal fingerprints) and LC4 (a coordinator handles one `[SWEEP-CHANGE]` wake) in the results table. The first tick after the change may send one capped `bootstrap` wake that lists the outstanding decisions, because the first seed of the watcher sends those once.
+
+## Rollback
+
+Remove the engine line (stage one or two) and restore the copy: `crontab <absolute path of the engine state folder>/cutover/crontab.before`. Delete nothing else: the engine state folder stays in place, because it holds the stamps that `engine status` reads and the watcher's `watch.json`. After a rollback the coordinator's own five-minute pass of the worker contract (WC-16) is the live rule again.
+
+## Persistence of the cron line
+
+The host crontab is marked "managed: rewritten on every boot", so a line added by hand is lost at the next boot. The owner chose route B at gate G2 on 2026-12-14: "1347 - b for now for testing, once validated then via coder template change, needs issue made on coder project". So, while testing, the cron line and a `superclaude` that has the `engine` command are put on the host by hand and put back after each boot. After the testing is validated, the Coder template change carries both, and it is tracked as IronbellyOrg/Coder#634. This plan installs nothing: it only writes this text.
+
+## Retire the in-chat prompt (LC8) and LC9
+
+LC8 is a coordinator step, done in the coordinator's own session after stage two, LC3 and LC4 are recorded: the coordinator stops its recurring in-chat prompt for the five-minute pass, confirms by a re-read of its own scheduled tasks that none is left, and notes the result in the results table. LC9 is checked at the next workspace restart: `crontab -l` shows whether the engine line is still there. Under route B it will not be, which is the reason the line is put back by hand until Coder#634 is done.
+
+## State recovery
+
+When `superclaude engine status` shows the `coord_watch` module `degraded` with the reason `state_invalid`, its `watch.json` is unreadable, not an object or of an unknown version, and the module keeps it unchanged and sends nothing. Recovery needs the owner's go (`go recover`) and is not run by the plan. It keeps a quarantine copy: rename `watch.json` to `watch.json.invalid-<UTC time>` in the same folder (the old bytes are kept). After the quarantine copy a new epoch follows and the next complete tick sends one capped full-state `bootstrap` event (at most 20 lines plus "and N more"), never a silent re-seed. When that event is accepted, the module renames the sibling to `watch.json.recovered-<UTC time>`.

@@ -1,0 +1,6 @@
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify exit 0
+staged-.claude-paths: 0

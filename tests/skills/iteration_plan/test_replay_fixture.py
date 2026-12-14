@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import iterplan  # noqa: E402
@@ -84,6 +85,9 @@ class Replay:
         self.tmp, self.capsys, self.monkeypatch = tmp_path, capsys, monkeypatch
         self.world = ReplayWorld()
         monkeypatch.setattr(gh, "default_transport", lambda: self.world)
+        # The fake board starts "Iteration 4" on 2026-12-14: the driver's clock is fixed inside Iteration 3 so the replay does not depend on the day it runs.
+        frozen = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+        monkeypatch.setattr(state, "utc_now", lambda: frozen)
         real = gh.Gh
         monkeypatch.setattr(
             iterplan.ghmod, "Gh", lambda cfg: real(cfg, sleep=lambda s: None)

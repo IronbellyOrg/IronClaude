@@ -44,4 +44,32 @@ Rendered launch prompt (lines 39 to 41 of `PROMPT_TEMPLATE` with `{repo}` replac
 
 The prompt pointer is correct, but the installed contract that pointer leads to still lacks WC-18 and the opening sentence. The real-prompt criterion of issue 1091 is not met by this file. What would pass it: the installed `~/.claude/WORKER-CONTRACT.md` containing both (`grep -c` of at least 1 each) and `diff -q` against the source contract printing nothing or only differences the owner accepts. That needs the Coder template update, which is outside this repository. A third read is to be appended below when it has happened.
 
-## Read 3: pending
+## Read 3: 2026-12-12 21:56 UTC (branch from `origin/integration` at `258b94143`), run on the coordinator's word that the installed contract now has WC-18
+
+Read-only again: no session was started, no Orca call was made, nothing was installed, and `~/.claude` was not touched.
+
+| Check | Command | Result |
+|---|---|---|
+| Installed contract date | `ls -l --time-style=long-iso ~/.claude/WORKER-CONTRACT.md` | `2026-12-08 20:33`, 147497 bytes (it was `2026-11-27`, 67040 bytes in Reads 1 and 2) |
+| WC-18 in installed contract | `grep -c 'WC-18' ~/.claude/WORKER-CONTRACT.md` | `7` (was `0`) |
+| Opening sentence in installed contract | `grep -c 'Rule WC-18 (peer coordinator question, read-only) applies to every duty listed in this subsection.' ~/.claude/WORKER-CONTRACT.md` | `1` (was `0`); `grep -n -A2 '^### Issue pipeline duties'` shows it as the first line under that heading (installed line 426) |
+| Source contract on `origin/integration` | the same two `grep -c` on `git show origin/integration:src/superclaude/core/WORKER-CONTRACT.md` | `8` and `1` |
+| Installed against source | `diff` of the installed file with that source file | the files differ: 33 changed lines |
+| Launch prompt file | `ls -l --time-style=long-iso /usr/local/bin/coordinator-ensure`; `sed -n '38,43p'` | `2026-12-09 22:19`, root-owned; `PROMPT_TEMPLATE` line 41 still tells the coordinator to read `~/.claude/WORKER-CONTRACT.md` section 4, "Issue pipeline duties", and follow it exactly; it does not name WC-18 itself (`grep -c` gives `0`) |
+
+### Why the installed file differs from the source
+
+The installed copy is the 2026-12-08 20:33 snapshot, and `integration` has moved on since. Two kinds of difference:
+
+- WC-18 itself. Its section is 37 lines in both, but rules 1 and 5 read differently. Installed rule 1 still says a coordinator "MUST list sessions (Orca or ListAgents), find the open coordinator session of that project, and MUST ask that coordinator before it asks a human". Source rule 1 says it "MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human". Installed rule 5 says "no reply arrives after a reasonable wait"; source rule 5 adds "or none can be identified" and "within a wait the coordinator judges reasonable". Commit `761d59c5e` (issue 1302, "WC-18 states no unverified peer discovery route or reply wait") made that change, and it is not in the installed copy yet. The installed rule 1 is the wording that still names a discovery route.
+- Other contract changes since 2026-12-08. One is the extra WC-18 mention (source `8`, installed `7`), which sits in the source's "Scope (everywhere the person confirms)" paragraph; which commit added that mention was not traced. This read did not go through the other changed lines one by one.
+
+### Verdict for Read 3: PARTLY passed
+
+- Passed: the installed contract a coordinator reads today contains WC-18 and the opening sentence of "Issue pipeline duties", and the launch prompt points at that subsection. So a coordinator launched from this image does reach the rule through the pointer.
+- Not met: `diff` against the source contract is not empty, and the installed WC-18 rules 1 and 5 are the older wording. Whether those differences are acceptable is the owner's decision; this file does not decide it.
+- Not checked: no real coordinator was launched, so what a running coordinator actually does with the rule is unverified. The rendered prompt was read from the template by plain text substitution only.
+
+## Read 4: pending
+
+To be appended after the installed contract is refreshed again, or when the owner rules on the differences above.

@@ -1,0 +1,42 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "place or medium_ids or inject"  (unchanged production code)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1319
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 252 items / 208 deselected / 44 selected
+
+tests/skills/test_workflow_remediation.py FF.............FF.FFFFFF..FFF. [ 68%]
+FFFFFFFFFFFFFF                                                           [100%]
+
+=========================== short test summary info ============================
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[unlinked-replacement]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_accepts_a_fresh_package_and_a_slug_free_placed_contract
+FAILED tests/skills/test_workflow_remediation.py::test_place_medium_route_writes_route_and_marker
+FAILED tests/skills/test_workflow_remediation.py::test_place_surgical_route_carries_the_marker
+FAILED tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass: true]
+FAILED tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass:]
+FAILED tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass: used\nmedium_pass: used]
+FAILED tests/skills/test_workflow_remediation.py::test_place_medium_route_refuses_when_the_marker_is_already_used
+FAILED tests/skills/test_workflow_remediation.py::test_place_accepts_only_the_surgical_and_medium_routes
+FAILED tests/skills/test_workflow_remediation.py::test_cli_place_route_flag
+FAILED tests/skills/test_workflow_remediation.py::test_inject_interruption_after_place_a_repeat_refuses_and_undo_restores
+FAILED tests/skills/test_workflow_remediation.py::test_inject_a_malformed_key_refuses_before_any_write
+FAILED tests/skills/test_workflow_remediation.py::test_inject_legacy_contracts_read_as_unused_and_first_review
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_after_a_scoped_re_review_selects_the_five_first_review_mediums
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_rewritten_anchor_is_stale_and_stays_in_ids
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_same_anchor_and_category_collapse_different_categories_stay
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_repeated_source_row_counts_once
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_k_follows_reviews_then_the_package_then_ancestors_nearest_first
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_regenerate_link_cuts_the_walk
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_stop_package_own_findings_are_not_read_and_none_is_no_gap
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_placed_package_without_prior_findings_is_unreadable_never_zero
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_gap_between_the_stated_count_and_the_rows_is_unreadable
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_findings_v2_first_review_without_anchors
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_findings_v2_keys_on_the_citation_when_it_has_no_quote
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_clean_findings_v2_first_review_gives_zero
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_tier_1_report_without_a_block_reads_its_count_from_the_contract
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_writes_nothing_and_refuses_an_invalid_package
+================ 27 failed, 17 passed, 208 deselected in 1.27s =================
+rc=1

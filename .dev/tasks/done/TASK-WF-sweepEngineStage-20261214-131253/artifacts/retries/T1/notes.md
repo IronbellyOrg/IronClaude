@@ -1,0 +1,3 @@
+486ab0b3fb9d16b7542ce3c3d8f5d825d454ec90
+A1 r1-1 F1.1 note docs/developer-guide/sweep-engine-runbook.md:39 ac=T1.AC1 n,n,n,n step 5 uses `orca orchestration check --run <id> --peek --json` without --terminal; the options exist in `orca orchestration check --help` (checked by the orchestrator), so this is only a reminder to confirm it at the live check
+A1 r1-1 F1.2 minor docs/developer-guide/sweep-engine-runbook.md:38 ac=scope n,n,n,n step 4 restores the whole crontab from crontab.before, which would drop any line another process added after step 1 (the host crontab is managed and rewritten at boot); a later edit could say to remove only the X-006 line

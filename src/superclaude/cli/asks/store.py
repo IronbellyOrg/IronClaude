@@ -26,7 +26,8 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from superclaude.cli.sweep.ledger import iso_utc, locked, parse_time, write_atomic
+from superclaude.cli.engine.clock import iso_utc, parse_time
+from superclaude.cli.engine.state import locked, write_atomic
 
 LEDGER_VERSION = 1
 LEDGER_NAME = "asks.json"
@@ -107,6 +108,7 @@ def observe(
     coverage_complete: bool,
     run_id: str | None = None,
     excluded: frozenset[str] | set[str] = frozenset(),
+    scanned_keys: frozenset[str] | None = None,
 ) -> dict:
     """Record the asks of one scan; return ``{"new": [...], "resolved": [...], "excluded": [...]}``.
 
@@ -116,7 +118,12 @@ def observe(
     only the ``reply_observed`` ones). With unknown coverage no row is ever closed. A reappearing
     resolved ask is pending again. The ledger is shared by every Run, so a row remembers the Run
     of the scan that saw it and only a scan of that same Run (or a row with no Run) can close it:
-    another Run's scan never saw it.
+    another Run's scan never saw it. A row also remembers the Claude project folder key of its ask
+    (``project_key``); with ``scanned_keys`` given (the keys the scan could see), a scan closes only
+    rows whose key is in that set, so a scan from another checkout cannot close this root's
+    transcript asks (issue 1324 item a). A row with no key (an ``orca:`` worker row, or a row stored
+    before this change) keeps closing as before, so no data migration is needed; it gains a key
+    the next time a scan sees it. ``scanned_keys=None`` keeps the old rule for direct callers.
     """
     stamp = iso_utc(now)
     new: list[str] = []
@@ -139,6 +146,7 @@ def observe(
                     "question": ask.get("question"),
                     "options": ask.get("options") or [],
                     "payload_hash": digest,
+                    "project_key": ask.get("project_key"),
                     "first_seen": stamp,
                     "last_seen": stamp,
                     "run_id": run_id,
@@ -150,6 +158,10 @@ def observe(
             row["last_seen"] = stamp
             if run_id is not None:
                 row["run_id"] = run_id
+            if row.get("project_key") is None and ask.get("project_key") is not None:
+                row["project_key"] = ask[
+                    "project_key"
+                ]  # a row stored before item (a) gains its key
             if row.get("payload_hash") != digest:
                 row["conflict"] = True  # quarantined: never sent again
             if row.get("resolution") != "pending":
@@ -158,9 +170,16 @@ def observe(
         if coverage_complete:
             for ask_id, row in rows.items():
                 in_scope = row.get("run_id") in (None, run_id)
+                key = row.get("project_key")
+                in_view = (
+                    scanned_keys is None
+                    or not isinstance(key, str)
+                    or key in scanned_keys
+                )
                 if (
                     ask_id not in seen
                     and in_scope
+                    and in_view
                     and row.get("resolution") == "pending"
                 ):
                     row["resolved_at"] = stamp

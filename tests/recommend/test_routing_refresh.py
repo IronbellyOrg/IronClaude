@@ -35,7 +35,7 @@ _PACKAGE = "TASK-RESEARCH-recommend-refresh-20261024-044336"
 # /sc:worktrees, and issue #785 adds /sc:coordinator, and the iteration planning skill
 # adds /sc:iteration-plan. The package is frozen, so the shipped set is compared minus
 # these additions.
-_POST_REFRESH_ADDITIONS = {"closeout", "coordinator", "graph", "impact", "issue", "iteration-plan", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
+_POST_REFRESH_ADDITIONS = {"closeout", "coordinator", "graph", "impact", "issue", "iteration-plan", "release-prep", "release-testing", "spec-panel-stoprule", "sweep", "worktrees"}  # fmt: skip
 # Commands removed after the frozen package was written: /sc:spawn (replaced by
 # Orca), build, save, load, improve, cli-portify, index, index-repo and
 # review-translation (moved to the snapshot fork) went in 6.0.0, as did the roadmap,
