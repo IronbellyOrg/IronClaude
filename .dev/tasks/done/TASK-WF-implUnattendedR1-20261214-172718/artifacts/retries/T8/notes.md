@@ -1,0 +1,2 @@
+8d0ed6c8264eb8032cbc3bbab7d42a911b9ffdd7
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-implement-protocol/SKILL.md:63 ac=scope n,n,n,n The attended refusal says a flag appears without --unattended anywhere in the arguments, while the helper counts these flags only in the option prefix or after a single existing file path; an attended inline prompt that only mentions --plan-only in its text could be refused under the skill wording.

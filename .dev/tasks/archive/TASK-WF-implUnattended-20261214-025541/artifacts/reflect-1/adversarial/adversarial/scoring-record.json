@@ -1,0 +1,806 @@
+{
+ "schema": "adversarial-scoring/1",
+ "variants": [
+  {
+   "id": "variant-1-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 1 covers every key in the brief's output contract.",
+     "evidence": "Header and body have reviewer_id: 1, persona: analyzer, model_class, model_self_report, verdict: FAIL, scope_checked, findings (id, grade, claim, consequence, citations, tag), unverified_items, self_reported_confidence: 0.95.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 1 addresses failure scenarios and edge cases in the plan.",
+     "evidence": "R1-1: 'the preflight and pre-ledger refusal paths must write a contract without creating a ledger'. R1-4: the resume worker's command is refused by the brief guard 'before the worker can record the relayed user acceptance'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 1 identifies task dependencies and prerequisites.",
+     "evidence": "R1-3: 'The mirror-refresh task depends on all the intervening tasks, so its later copy cannot satisfy this earlier acceptance check.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 1 states what a corrected plan must satisfy.",
+     "evidence": "R1-3 consequence: 'The plan must refresh the affected plugin copies before the intermediate implement-suite checks, or move those checks to a point after the refresh.' R1-2 names both nesting definitions to update.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 1 states what it did not check.",
+     "evidence": "unverified_items: 'I ran no shell commands, git operations, tests, or live workers.' and 'I did not verify historical commit contents... or the future live check assigned to the coordinator.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 1 contains no detected factual errors or invented claims.",
+     "evidence": "Calibration block: citations_checked_summary 'All cited lines held; ledger.md:129-130 only indirectly'. R1-2 matches the test_worker_contract.py:2480-2494 nesting pins that Variant 2 also cites.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 1's recommended fixes are feasible within the plan's constraints.",
+     "evidence": "R1-3 offers two workable orderings: refresh plugin copies earlier, or move the checks after the refresh. R1-2: 'update both expected-nesting definitions together with the new command entry'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 1 uses its terms consistently.",
+     "evidence": "'ledger', 'contract', 'helper', 'expected-nesting map' and 'literal dictionary' keep the same meaning across R1-1 to R1-4. Tasks are always named by role, such as 'the command-registration task'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 1 has no internal contradictions.",
+     "evidence": "verdict: FAIL matches four Blocking findings. Each claim and its consequence agree, for example R1-3 claim and consequence both say the intermediate check cannot pass as ordered.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 1 supports each claim with citations and a rationale.",
+     "evidence": "Every finding has a citations list of path:line entries (R1-2: tests/skills/test_worker_contract.py:2480, 2493, 2494, 2552, 2570) and tag: grounded.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 1 orders its sections logically.",
+     "evidence": "Order is verdict, scope_checked, findings, unverified_items, self_reported_confidence. Findings run R1-1 to R1-4, all Blocking.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 1 keeps one hierarchy depth with no orphan subsections.",
+     "evidence": "All four findings carry the same keys (id, grade, claim, consequence, citations, tag); no findings are nested.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 1 separates scope, findings and unverified items.",
+     "evidence": "scope_checked describes what was read, findings hold defects, and unverified_items holds only gaps. They do not overlap.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 1 has ids and references a reader can use.",
+     "evidence": "Finding ids R1-1 to R1-4 and path:line citations such as '.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/TASK-WF-implUnattended-20261214-025541.md:110'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 1 follows the plan-review card contract.",
+     "evidence": "Keys match the brief, claims are two sentences each as the brief asks ('one or two sentences'), and tag uses the grounded value.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 1 uses unambiguous language.",
+     "evidence": "Definite wording throughout: 'The plan must refresh the affected plugin copies...' and 'Following the listed edits makes the nested-list equality test fail'. No hedging phrases in the card text.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 1 names concrete actions.",
+     "evidence": "R1-2: 'must update both expected-nesting definitions together with the new command entry'. R1-4: 'make the designated resume brief and the brief guard agree'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each part of Variant 1 has a one-sentence purpose.",
+     "evidence": "Each finding's claim states the defect and its consequence states the plan change, for example R1-3. scope_checked is one paragraph naming what was read.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 1 defines its terms on first use.",
+     "evidence": "No evidence found: searched claim, consequence and scope_checked. 'brief guard', 'preflight', 'plan hash' and 'mirror-refresh task' are used without a definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 1 makes next steps clear.",
+     "evidence": "Every consequence names the change, for example R1-1: 'The helper-design and preflight tasks must define how the writer receives file-backed plan identity and the complete task list'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 1 identifies at least three risks with stated consequences.",
+     "evidence": "Four Blocking findings R1-1 to R1-4, each with a consequence. R1-3: 'the skill-editing task cannot pass its stated acceptance check'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 1 gives a mitigation for each risk.",
+     "evidence": "Each consequence states the fix: R1-1 define the plan input, R1-2 update both nesting definitions, R1-3 reorder the mirror refresh, R1-4 align the resume brief with the guard.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 1 addresses failure modes and how to recover.",
+     "evidence": "R1-3: 'execution cannot legitimately advance to the task that repairs the mismatch'. R1-4: 'Merely replacing the old explanation leaves the required acceptance-and-resume route unusable.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 1 considers dependencies outside the plan.",
+     "evidence": "R1-4 covers installed copies and the worker-contract brief guard refusing the resume command. unverified_items: 'the future live check assigned to the coordinator'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 1 names validation mechanisms for risk detection.",
+     "evidence": "unverified_items: 'Runtime behavior remains unverified until implementation and that live check.' R1-3 ties the risk to a specific acceptance check that would fail.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 1 covers empty and partial collection boundaries.",
+     "evidence": "R1-1: the task list must be available 'when the ledger is absent or contains only part of the work'; ledger records 'do not enumerate tasks that have not started'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 1 handles state interactions across components.",
+     "evidence": "R1-4: the worker-contract resume command against the 'unchanged brief guard' once installed copies contain the new section. R1-3: command and skill edits against byte-identical plugin copies.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 1 finds gaps in guard conditions.",
+     "evidence": "R1-4: 'The unchanged brief guard refuses precisely that command once the installed copies contain the new section'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 1 covers count divergence.",
+     "evidence": "R1-1: the writer 'derives the total task count from that ledger', so it diverges from the plan's real task count before or without a full ledger.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 1 considers interaction effects of its own recommendations.",
+     "evidence": "R1-4: the fix must be made 'while preserving the rule that unattended execution never writes user-acceptance records'. R1-2 adds that implement 'is included in the generated checks'.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 1 covers every key in the reviewer-1 output contract.",
+     "evidence": "Keys present: reviewer_id: 1, persona: analyzer, model_class, model_self_report, verdict, scope_checked, findings (id/grade/claim/consequence/citations/tag), unverified_items, self_reported_confidence: 0.95.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 1 addresses edge cases and failure scenarios.",
+     "evidence": "R1-1: the preflight and pre-ledger refusal paths \"must write a contract without creating a ledger\". R1-4: the resume worker's command is refused by the brief guard.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 1 identifies task-order dependencies.",
+     "evidence": "R1-3: \"The mirror-refresh task depends on all the intervening tasks, so its later copy cannot satisfy this earlier acceptance check.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 1 does not define success criteria for a corrected plan beyond the finding consequences.",
+     "evidence": "The consequence fields say what must change, e.g. R1-4: \"must make the designated resume brief and the brief guard agree\". No acceptance criterion or test condition is stated.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 1 states what it did not check.",
+     "evidence": "unverified_items: \"I ran no shell commands, git operations, tests, or live workers\" and \"I did not verify historical commit contents... or the future live check assigned to the coordinator.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 1 has no evident factual errors.",
+     "evidence": "Calibration: \"All cited lines held; ledger.md:129-130 only indirectly (resume pseudocode).\" The findings are tagged grounded.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 1's recommended fixes are feasible.",
+     "evidence": "R1-3: \"refresh the affected plugin copies before the intermediate implement-suite checks, or move those checks to a point after the refresh.\" R1-2: update both expected-nesting definitions.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 1 uses terminology consistently.",
+     "evidence": "Consistently says \"contract-writing interface\", \"brief guard\", \"expected-nesting map\" and \"mirror-refresh task\" for the same things throughout.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 1 has no internal contradictions.",
+     "evidence": "scope_checked says the command-count and negative-table updates are planned, and R1-2 addresses the separate nested-command lists; the findings do not conflict.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 1 backs its claims with evidence.",
+     "evidence": "R1-3 cites plan lines 110, 126, 136, 227 and 229, and tests/skills/test_implement_commit_option.py:136-138. R1-4 cites WORKER-CONTRACT.md:16,17,19.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 1 has a logical section order.",
+     "evidence": "Order: scope_checked, findings R1-1 to R1-4, unverified_items, self_reported_confidence, calibration.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 1 keeps a consistent hierarchy.",
+     "evidence": "All four findings use the same fields: id, grade, claim, consequence, citations, tag.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 1 separates concerns between sections.",
+     "evidence": "scope_checked, findings, unverified_items and calibration are distinct top-level keys.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 1 has navigation aids a reader can use.",
+     "evidence": "Finding ids R1-1 to R1-4 with path:line citations; the calibration per_finding block is keyed by the same ids. There are no cross-references between findings.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 1 follows the card convention.",
+     "evidence": "A single YAML document with the grade vocabulary Blocking/Medium/Note and tag grounded, matching the reviewer-1 contract.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 1 uses unambiguous, directive language.",
+     "evidence": "\"The command-registration task must update both expected-nesting definitions together with the new command entry.\" \"The plan must refresh the affected plugin copies before the intermediate implement-suite checks.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 1 gives concrete actions.",
+     "evidence": "R1-2 names both expected-nesting definitions, the map and the literal dictionary, with lines 2480, 2493, 2494 and 2552. R1-3 says to move the checks after the refresh or refresh the copies earlier.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Variant 1's sections each have a one-sentence purpose.",
+     "evidence": "Each claim opens \"Blocking (Missing)\" or \"Blocking (Decision)\" and states one defect; scope_checked is a one-paragraph statement of what was read.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 1 avoids undefined jargon by describing things in plain words.",
+     "evidence": "Refers to \"the contract-writing interface\", \"the command-registration task\" and \"the skill-editing task\" instead of bare codes or ids.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 1 identifies next steps.",
+     "evidence": "R1-3 consequence: \"The plan must refresh the affected plugin copies before the intermediate implement-suite checks, or move those checks to a point after the refresh.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 1 identifies at least 3 risks with stated consequence.",
+     "evidence": "Four Blocking findings, each with a consequence, e.g. R1-3: \"the skill-editing task cannot pass its stated acceptance check, so execution cannot legitimately advance\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 1 gives a mitigation for each risk.",
+     "evidence": "Each consequence names the fix: R1-1 define plan input and missing-ledger handling; R1-2 update both nesting definitions; R1-3 reorder or refresh; R1-4 align the resume brief and the guard.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 1 addresses failure modes and recovery.",
+     "evidence": "R1-4: the unchanged brief guard refuses the resume command, \"Merely replacing the old explanation leaves the required acceptance-and-resume route unusable.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 1 does not analyse an external dependency's failure scenario.",
+     "evidence": "Only unverified_items mentions \"the future live check assigned to the coordinator\"; the findings are about internal task order, tests and contract text.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 1 includes validation mechanisms for risk detection.",
+     "evidence": "Findings are tagged grounded with re-read citations; R1-2 points at the required worker-contract test run; self_reported_confidence 0.95; unverified_items lists what was not run.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 1 covers empty or partial collection cases.",
+     "evidence": "R1-1: the writer needs the plan identity and task list \"when the ledger is absent or contains only part of the work\"; existing ledger records \"do not enumerate tasks that have not started\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 1 handles state interactions across component boundaries.",
+     "evidence": "R1-3: earlier command and skill edits change files that a test requires to be \"byte-identical to their plugin copies\". R1-4: the contract change interacts with the brief guard.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 1 identifies guard-condition gaps.",
+     "evidence": "R1-4: \"The unchanged brief guard refuses precisely that command once the installed copies contain the new section, before the worker can record the relayed user acceptance or resume.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 1 covers an expected-versus-actual list divergence.",
+     "evidence": "R1-2: \"its actual list gains implement while its expected list does not\"; scope_checked also notes the command-count updates.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 1 considers interaction effects of its recommended changes.",
+     "evidence": "R1-2: the change \"includes implement in the generated checks that nested calls receive the unattended flag\". R1-4: fix \"while preserving the rule that unattended execution never writes user-acceptance records.\"",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "COMP-4",
+     "claim": "variant-1-original: criterion COMP-4 re-evaluated with both passes' evidence; final verdict MET.",
+     "evidence": "The card states what a corrected plan must satisfy: R1-3 consequence 'The plan must refresh the affected plugin copies before the intermediate implement-suite checks, or move those checks to a point after the refresh' and R1-1 consequence says the writer must define how it receives the plan identity and complete task list 'Otherwise the fresh-preflight acceptance check cannot produce the required plan hash and task count'. These are completion conditions for the corrected plan, so the criterion is met although no test text is given.",
+     "verdict": "MET",
+     "pass_1_evidence": "R1-3 consequence: 'The plan must refresh the affected plugin copies before the intermediate implement-suite checks, or move those checks to a point after the refresh.' R1-2 names both nesting definitions to update.",
+     "pass_2_evidence": "The consequence fields say what must change, e.g. R1-4: \"must make the designated resume brief and the brief guard agree\". No acceptance criterion or test condition is stated."
+    },
+    {
+     "id": "CLR-4",
+     "claim": "variant-1-original: criterion CLR-4 re-evaluated with both passes' evidence; final verdict NOT MET.",
+     "evidence": "Both passes agree the card uses domain terms ('brief guard', 'preflight', 'plan hash', 'mirror-refresh task') without defining them on first use; plain wording is not a definition. No evidence found: searched scope_checked, claims and consequences of R1-1 to R1-4.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "No evidence found: searched claim, consequence and scope_checked. 'brief guard', 'preflight', 'plan hash' and 'mirror-refresh task' are used without a definition.",
+     "pass_2_evidence": "Refers to \"the contract-writing interface\", \"the command-registration task\" and \"the skill-editing task\" instead of bare codes or ids."
+    },
+    {
+     "id": "RISK-4",
+     "claim": "variant-1-original: criterion RISK-4 re-evaluated with both passes' evidence; final verdict MET.",
+     "evidence": "R1-4 considers a dependency outside the plan's own tasks: the installed command copies under the worker contract's two-copy test and the unchanged brief guard, and what happens when the guard refuses ('leaves the required acceptance-and-resume route unusable'); unverified_items also names the coordinator's live check.",
+     "verdict": "MET",
+     "pass_1_evidence": "R1-4 covers installed copies and the worker-contract brief guard refusing the resume command. unverified_items: 'the future live check assigned to the coordinator'.",
+     "pass_2_evidence": "Only unverified_items mentions \"the future live check assigned to the coordinator\"; the findings are about internal task order, tests and contract text."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 5,
+    "Clarity": 4,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 29,
+   "denominator": 30,
+   "qual_score": 0.9666666666666667,
+   "quant_score": 1.0,
+   "variant_score": 0.9833333333333334,
+   "eligible": true
+  },
+  {
+   "id": "variant-2-original",
+   "pass_1": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 2 covers every key in the brief's output contract, including matrix_gaps.",
+     "evidence": "Has reviewer_id: 2, persona: qa, verdict: FAIL, scope_checked, 7 findings, matrix_gaps (14 entries, each with a source.md line), unverified_items, self_reported_confidence: 0.8.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 2 addresses failure scenarios and edge cases.",
+     "evidence": "R2-F4: the index.lock outcome 'has no STOP code in the STOP table'. R2-F2: the three ineligible halt reasons no-snapshot, head-moved and no-evidence need a fix-or-resume question.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 2 identifies prerequisites between tasks.",
+     "evidence": "R2-F3: 'Task 5's write --plan-only must output plan_sha256 and tasks_total with no ledger, but the signature (from Task 3) takes --ledger <f>'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 2 states what a corrected plan must satisfy.",
+     "evidence": "R2-F5: 'Add a Task 3 acceptance criterion that every example line in the ledger.md grammar blocks parses with the helper's patterns.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 2 states what it did not check.",
+     "evidence": "unverified_items: 'I did not read the existing tests/skills/test_implement_*.py files...'. Closing note: 'did not open stoprule.py beyond the cited definitions'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 2 contains no detected factual errors or invented claims.",
+     "evidence": "Calibration: 'All re-read citations held'. Scope: 'The plan's repository claims held, with one exception'. R2-F1 matches the nesting pins cited at test_worker_contract.py:2480-2552.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 2's recommended fixes are feasible.",
+     "evidence": "R2-F1: add \"implement\": [\"impact\"] to EXPECTED_NESTING and the literal dict. R2-F2: add an executor-supplied question input such as --question-file.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 2 uses its terms consistently.",
+     "evidence": "'Task N', 'UI-NN', 'source.md:N' and 'E-*' codes are used the same way in findings and matrix_gaps, for example R2-F1 and the matrix_gaps entry for source.md:267.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 2 has no internal contradictions.",
+     "evidence": "verdict: FAIL matches Blocking R2-F1 and R2-F2. matrix_gaps entries that say 'covered by Task N' agree with scope_checked's statement that the plan maps every UI paragraph.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 2 supports each claim with citations and rationale.",
+     "evidence": "Every finding has a citations list and tag: grounded. R2-F2 quotes qa.md:247 and 254 for the claim that the cost-if-wrong text is not in the ledger.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 2 orders its sections logically.",
+     "evidence": "Order is scope_checked, findings sorted Blocking then Medium then Note, matrix_gaps, unverified_items, self_reported_confidence.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 2 keeps a consistent hierarchy depth.",
+     "evidence": "All seven findings carry the same keys (id, grade, claim, consequence, citations, tag) at one level; matrix_gaps and unverified_items are flat lists.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 2 separates concerns between sections.",
+     "evidence": "Defects sit in findings, uncovered spec spans in matrix_gaps, and unchecked items in unverified_items. Each matrix_gaps entry is tagged covered or not.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 2 has ids and cross-references a reader can use.",
+     "evidence": "Ids R2-F1 to R2-F7; matrix_gaps entries point back with 'see R2-F5' and 'R2-F1'; citations are path:line, for example source.md:256.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 2 does not follow the contract's claim-length rule.",
+     "evidence": "The brief says claim is 'one or two sentences'. R2-F2's claim runs five sentences ('Blocking (Missing). Task 4's acceptance check requires... They are not in the ledger... The plan's write signature...').",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 2 leaves some recommendations open-ended.",
+     "evidence": "R2-F4: 'Name the token (for example --stop none plus a --lock-path argument, or a reserved reason)'. R2-F3: 'should name the source: a --plan argument... or values from the PLAN: line'.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 2 names concrete actions.",
+     "evidence": "R2-F1: 'Task 6 must also add \"implement\": [\"impact\"] to EXPECTED_NESTING and to the literal dict in test_expected_nesting_is_the_spec_nesting.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Each part of Variant 2 has a clear one-sentence purpose.",
+     "evidence": "Findings pair a claim with a consequence and an 'Affected action' line (R2-F1, R2-F2). matrix_gaps entries each say 'not in the matrix; covered by Task N'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 2 defines its terms on first use.",
+     "evidence": "No evidence found: searched claims, consequences and matrix_gaps. 'UNATTENDED_EXPECT', 'EXPECTED_NESTING', 'UI-11', 'E-NO-RULING' and 'T1 card F7' appear without a definition.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 2 makes next steps clear.",
+     "evidence": "R2-F2 consequence: 'Task 3 and Task 4 add an executor-supplied question input... Task 7 item (6) passes that input. Task 4 adds a test that the three ineligible halt reasons give a fix-or-resume question.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 2 identifies at least three risks with stated consequences.",
+     "evidence": "Seven findings R2-F1 to R2-F7, each graded and with a consequence. R2-F1: 'Task 6's own acceptance check ... fails.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 2 gives a mitigation for each risk.",
+     "evidence": "Every consequence states a fix. R2-F6: 'The plan should state that these acceptance lines are proved only at text-pin level until the coordinator's live check runs.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 2 addresses failure modes.",
+     "evidence": "R2-F2: 'an implementer either fabricates boilerplate \"cost if wrong\" text to pass the check or cannot pass it'. R2-F4: the index.lock row has no defined input for its test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 2 considers dependencies outside the plan.",
+     "evidence": "R2-F6: the live check is excluded by the plan's Constraints. unverified_items: 'Whether any other test outside test_worker_contract.py iterates UNATTENDED_EXPECT or the nesting map.'",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 2 names validation mechanisms for risk detection.",
+     "evidence": "R2-F3: 'The Task 5 tests should assert values, not just keys.' R2-F5 proposes a parse test over the ledger.md grammar examples.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 2 covers an empty-collection boundary.",
+     "evidence": "R2-F3: --plan-only 'must output plan_sha256 and tasks_total with no ledger', and the signature has 'no plan path or task-count input'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 2 handles state interactions across components.",
+     "evidence": "R2-F1: test_nested_lists_match_the_p2_nesting 'compares every non-empty nested list in UNATTENDED_EXPECT to EXPECTED_NESTING'. R2-F2: text the executor writes is not in the ledger.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 2 finds guard condition gaps.",
+     "evidence": "R2-F7: Task 1's refusal list omits the '--type=' and '--framework=' prefix forms that Wave 0 step 1 also bans. R2-F4: no STOP token for the index.lock case.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 2 covers a count divergence.",
+     "evidence": "R2-F3: tasks_total has no stated source; fix is 'a --plan argument that the helper hashes and whose tasks it counts with archive_workspace's _TASK_HEADING'.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 2 considers interaction effects of its recommendations.",
+     "evidence": "R2-F1: 'The parametrized nested-call test then covers implement:impact automatically.' R2-F2: the new question input must also be passed by 'Task 7 item (6)'.",
+     "verdict": "MET"
+    }
+   ],
+   "pass_2": [
+    {
+     "id": "COMP-1",
+     "claim": "Variant 2 covers every key in the reviewer-2 output contract.",
+     "evidence": "Keys present: reviewer_id: 2, persona: qa, model_class, model_self_report, verdict, scope_checked, findings (id/grade/claim/consequence/citations/tag), matrix_gaps, unverified_items, self_reported_confidence: 0.8.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-2",
+     "claim": "Variant 2 addresses edge cases and failure scenarios.",
+     "evidence": "R2-F4: \"an index.lock found in the worktree\" maps to blocked but has no STOP code. R2-F2: the three ineligible halt reasons (no-snapshot, head-moved, no-evidence) lack a fix-or-resume test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-3",
+     "claim": "Variant 2 names the cross-task dependencies and inputs the plan needs.",
+     "evidence": "R2-F2 consequence: \"Task 3 and Task 4 add an executor-supplied question input... Task 7 item (6) passes that input.\" R2-F3: Task 3 \"never says where plan_path and plan_sha256 come from\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-4",
+     "claim": "Variant 2 states what a corrected plan's acceptance checks must prove.",
+     "evidence": "R2-F5: \"Add a Task 3 acceptance criterion that every example line in the ledger.md grammar blocks parses with the helper's patterns.\" R2-F3: \"tests should assert values, not just keys.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "COMP-5",
+     "claim": "Variant 2 states what it did not check.",
+     "evidence": "unverified_items: \"I did not read the existing tests/skills/test_implement_*.py files...\"; closing note: \"did not open stoprule.py beyond the cited definitions\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-1",
+     "claim": "Variant 2 has no evident factual errors or invented claims.",
+     "evidence": "Calibration: \"All re-read citations held; R2-F6 cites... not re-read.\" Each finding carries path:line citations and tag: grounded.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-2",
+     "claim": "Variant 2's recommended fixes are feasible.",
+     "evidence": "R2-F1: add \"implement\": [\"impact\"] to EXPECTED_NESTING and the literal dict. R2-F2: add \"--question-file\". R2-F5: parse the grammar-block lines with the helper's patterns.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-3",
+     "claim": "Variant 2 uses terminology consistently.",
+     "evidence": "Uses \"Task N\", \"STOP code\", \"blocked_question\", \"UNATTENDED_EXPECT\" and \"EXPECTED_NESTING\" the same way in every finding.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-4",
+     "claim": "Variant 2 has no internal contradictions.",
+     "evidence": "scope_checked says the plan's repository claims held \"with one exception\"; R2-F1 is that one exception, and the other findings are about acceptance checks, not repository claims.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CORR-5",
+     "claim": "Variant 2 backs its claims with evidence.",
+     "evidence": "R2-F1 cites tests/skills/test_worker_contract.py:2480,2492,2494,2551,2552 plus plan lines 114 and 118. R2-F2 cites qa.md:247,254 and archive_workspace.py:49,61.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-1",
+     "claim": "Variant 2 has a logical section order.",
+     "evidence": "Order: scope_checked, findings (Blocking, then Medium, then Note), matrix_gaps, unverified_items, confidence, calibration.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-2",
+     "claim": "Variant 2 keeps a consistent hierarchy.",
+     "evidence": "Every finding has the same fields: id, grade, claim, consequence, citations, tag. There are no orphan sections.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-3",
+     "claim": "Variant 2 separates concerns between sections.",
+     "evidence": "Findings, matrix_gaps (coverage-matrix omissions) and unverified_items (unchecked items) are distinct top-level keys.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-4",
+     "claim": "Variant 2 has navigation aids.",
+     "evidence": "Stable ids R2-F1 to R2-F7; matrix_gaps entries cross-reference findings, e.g. \"(not in the plan; see R2-F5)\" and \"misses EXPECTED_NESTING, R2-F1\"; calibration per_finding is keyed by the same ids.",
+     "verdict": "MET"
+    },
+    {
+     "id": "STR-5",
+     "claim": "Variant 2 follows the plan-review card convention.",
+     "evidence": "A single YAML document with the grade vocabulary Blocking/Medium/Note, tag grounded/INFERRED, and the required keys, as the brief asks.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-1",
+     "claim": "Variant 2 still uses hedged or alternative-offering wording in places.",
+     "evidence": "R2-F3: \"should name the source: a --plan argument... or values from the PLAN: line.\" R2-F4: \"(for example --stop none plus a --lock-path argument, or a reserved reason)\". R2-F6: \"No task changes.\"",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-2",
+     "claim": "Variant 2 gives concrete actions.",
+     "evidence": "R2-F1: add \"implement\": [\"impact\"] to EXPECTED_NESTING and the literal dict in test_expected_nesting_is_the_spec_nesting. R2-F7: add the --type= and --framework= prefix forms to Task 1's refusal list.",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-3",
+     "claim": "Variant 2's sections each have a one-sentence purpose.",
+     "evidence": "scope_checked says what was read, matrix_gaps lists spans absent from the matrix, unverified_items lists what was not checked, and each claim opens with its grade, e.g. \"Blocking (Missing).\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "CLR-4",
+     "claim": "Variant 2 uses internal codes and abbreviations without defining them.",
+     "evidence": "Uses \"E-HALT-QA\", \"E-NO-RULING\", \"UI-11\", \"UI-17\", \"AC\", \"T1 card F7\", \"INF-014\" and \"WC\" without explanation.",
+     "verdict": "NOT MET"
+    },
+    {
+     "id": "CLR-5",
+     "claim": "Variant 2 identifies next steps.",
+     "evidence": "Each finding's consequence says what to change, e.g. R2-F2: \"Task 7 item (6) passes that input. Task 4 adds a test that the three ineligible halt reasons give a fix-or-resume question.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-1",
+     "claim": "Variant 2 identifies at least 3 risks with stated consequence.",
+     "evidence": "Seven findings with consequences. R2-F1: Task 6's own acceptance check fails. R2-F2: \"an implementer either fabricates boilerplate 'cost if wrong' text... or cannot pass it.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-2",
+     "claim": "Variant 2 gives a mitigation for each risk.",
+     "evidence": "Every finding has a consequence naming a fix. R2-F6 says to state that the lines are proved only at text-pin level until the live check runs.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-3",
+     "claim": "Variant 2 addresses failure modes.",
+     "evidence": "R2-F2: an unmapped input pushes the implementer to fabricate text or fail the check. R2-F4: the lock outcome has no defined input for the \"one fixture plus stop code per row\" test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-4",
+     "claim": "Variant 2 considers an external dependency and what happens if it does not run.",
+     "evidence": "R2-F6: the live check \"is excluded (T1 card F7)\"; the lines are \"proved only at text-pin level until the coordinator's live check runs.\"",
+     "verdict": "MET"
+    },
+    {
+     "id": "RISK-5",
+     "claim": "Variant 2 includes validation mechanisms for risk detection.",
+     "evidence": "Tags grounded/INFERRED, per-finding calibration scores, unverified_items, and proposed tests: \"Task 5 tests should assert values\"; the R2-F5 grammar-example parse test.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-1",
+     "claim": "Variant 2 covers empty or boundary collection cases.",
+     "evidence": "R2-F3: the --plan-only write \"must output plan_sha256 and tasks_total with no ledger\"; it takes --ledger and no task-count input.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-2",
+     "claim": "Variant 2 handles state interactions across component boundaries.",
+     "evidence": "R2-F2: the executor's explanations \"are not in the ledger\" that the helper reads. R2-F1: UNATTENDED_EXPECT, EXPECTED_NESTING and the literal pin test must stay in step.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-3",
+     "claim": "Variant 2 identifies guard-condition gaps.",
+     "evidence": "R2-F7: Task 1's parse bans \"--type, --framework\" but not the \"--type= and --framework= prefix forms\"; R2-F4: no STOP code or argument exists for the index.lock outcome.",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-4",
+     "claim": "Variant 2 covers an expected-versus-actual list divergence.",
+     "evidence": "R2-F1: \"test_nested_lists_match_the_p2_nesting compares every non-empty nested list in UNATTENDED_EXPECT to EXPECTED_NESTING\" and fails when only one gains \"implement\".",
+     "verdict": "MET"
+    },
+    {
+     "id": "INV-5",
+     "claim": "Variant 2 considers interaction effects of its recommended changes.",
+     "evidence": "R2-F1: \"The parametrized nested-call test then covers implement:impact automatically.\" R2-F2: adding a question input also changes Task 7 item (6) and Task 4's tests.",
+     "verdict": "MET"
+    }
+   ],
+   "reconciliation": [
+    {
+     "id": "STR-5",
+     "claim": "variant-2-original: criterion STR-5 re-evaluated with both passes' evidence; final verdict NOT MET.",
+     "evidence": "The reviewer-2 brief fixes the artifact convention: each claim is 'one or two sentences'. R2-F2's claim runs six sentences (five after the 'Blocking (Missing).' label), so the card does not follow the brief's convention in that finding; the single-YAML-document shape and the grade vocabulary are otherwise followed.",
+     "verdict": "NOT MET",
+     "pass_1_evidence": "The brief says claim is 'one or two sentences'. R2-F2's claim runs five sentences ('Blocking (Missing). Task 4's acceptance check requires... They are not in the ledger... The plan's write signature...').",
+     "pass_2_evidence": "A single YAML document with the grade vocabulary Blocking/Medium/Note, tag grounded/INFERRED, and the required keys, as the brief asks."
+    }
+   ],
+   "subtotals": {
+    "Completeness": 5,
+    "Correctness": 5,
+    "Structure": 4,
+    "Clarity": 3,
+    "Risk Coverage": 5,
+    "Invariant & Edge Case Coverage": 5
+   },
+   "total_met": 27,
+   "denominator": 30,
+   "qual_score": 0.9,
+   "quant_score": 1.0,
+   "variant_score": 0.95,
+   "eligible": true
+  }
+ ],
+ "floor_suspended": false,
+ "floor_warning": null,
+ "selected_base": "variant-2-original"
+}
