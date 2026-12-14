@@ -4594,9 +4594,9 @@ STANDING_ORDERS = (
         "2026-12-03",
         "no plan is pushed with any open blocker",
         (
-            "more than six blockers force a full regenerate",
-            "capped at three regenerations in total",
-            "each `/sc:workflow` run still regenerates at most once",
+            "a full regenerate is chosen only after the first review of a plan",
+            "every later review is repaired surgically, whatever the counts",
+            "gets one Medium-only pass and one final review",
         ),
     ),
     (

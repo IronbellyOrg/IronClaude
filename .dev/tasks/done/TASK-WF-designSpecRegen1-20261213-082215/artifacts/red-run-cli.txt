@@ -1,0 +1,249 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "cli or reader or package"  (unchanged production code)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1319
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 222 items / 164 deselected / 58 selected
+
+tests/skills/test_workflow_remediation.py FFFFF...FFFFFFFFFFFFFFFFFFFFFF [ 51%]
+FFFFFFFFFFFFFFFFFF..........                                             [100%]
+
+=================================== FAILURES ===================================
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_more_than_six_overrid0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_more_than_six_overrid0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_takes_fix_cycles_and_0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_takes_fix_cycles_and_0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...of-coder/pytest-23/test_cli_prints_json0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:621: AssertionError: assert 2 == 0
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_forced_and_escalate0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 1
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...pytest-23/test_cli_forced_and_escalate0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 1\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: assert (2 == 2 and '--package' in 'usage: remediate.py [-h]\n                    {route,reserve,prepare,archive,place,restore,mark,release,gate}\n                    ...\nremediate.py: error: unrecognized arguments: --fix-cycles 0\n')
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ce,restore,mark,release,gate}\n                    ...\nremediate.py: error: unrecognized arguments: --fix-cycles 0\n').returncode
+     +  and   'usage: remediate.py [-h]\n                    {route,reserve,prepare,archive,place,restore,mark,release,gate}\n                    ...\nremediate.py: error: unrecognized arguments: --fix-cycles 0\n' = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ce,restore,mark,release,gate}\n                    ...\nremediate.py: error: unrecognized arguments: --fix-cycles 0\n').stderr
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:662: AssertionError: assert (2 == 2 and '--package' in 'usage: remediate.py [-h]\n                    {route,reserve,prepare,archive,place,restore,mark,release,gate}\n                    ...\nremediate.py: error: unrecognized arguments: --fix-cycles 0\n')
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_route_reads_lineage_f0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_route_reads_lineage_f0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...test-23/test_cli_route_validates_the_p0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000x --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_route_validates_the_p0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000x --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...ytest-23/test_cli_route_validates_the_p1/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_validates_the_p1/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...ytest-23/test_cli_route_validates_the_p2/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_validates_the_p2/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...e /tmp/pytest-of-coder/pytest-23/test_cli_route_validates_the_p3/checkout/.dev/tasks/to-do/not-an-id --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...e /tmp/pytest-of-coder/pytest-23/test_cli_route_validates_the_p3/checkout/.dev/tasks/to-do/not-an-id --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...pytest-23/test_cli_route_validates_the_p4/checkout/.dev/tasks/done/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...pytest-23/test_cli_route_validates_the_p4/checkout/.dev/tasks/done/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...est-23/test_cli_route_validates_the_p5/checkout/.dev/tasks/archive/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...est-23/test_cli_route_validates_the_p5/checkout/.dev/tasks/archive/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...ytest-23/test_cli_route_validates_the_p6/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_validates_the_p6/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...ytest-23/test_cli_route_validates_the_p7/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_validates_the_p7/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...ytest-23/test_cli_route_validates_the_p8/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_validates_the_p8/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: (2, '', 'usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}...ytest-23/test_cli_route_validates_the_p9/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-030000 --fix-cycles 0
+      ')
+    assert 2 == 1
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_validates_the_p9/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-030000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:583: AssertionError: (2, '', 'usage: remediate.py [-h]
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_route_accepts_a_fresh0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_route_accepts_a_fresh0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_route_derives_the_cyc0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-030000 --fix-cycles 2
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_route_derives_the_cyc0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-030000 --fix-cycles 2\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_old_package_with_rege0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 0
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_old_package_with_rege0/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_old_package_with_rege1/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 0
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...test-23/test_cli_old_package_with_rege1/checkout0/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AssertionError: assert (2 == 1)
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...ytest-23/test_cli_route_inconsistent_st0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-010000 --fix-cycles 0\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:851: AssertionError: assert (2 == 1)
+E   AssertionError: usage: remediate.py [-h]
+                          {route,reserve,prepare,archive,place,restore,mark,release,gate}
+                          ...
+      remediate.py: error: unrecognized arguments: --package /tmp/pytest-of-coder/pytest-23/test_cli_route_writes_nothing0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 1
+      
+    assert 2 == 0
+     +  where 2 = CompletedProcess(args=['/home/coder/workspaces/worktrees/IronClaude/issue-1319/.venv/bin/python', '/home/coder/workspa...pytest-23/test_cli_route_writes_nothing0/checkout/.dev/tasks/to-do/TASK-WF-routeDemo-20261001-020000 --fix-cycles 1\n').returncode
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:577: AssertionError: usage: remediate.py [-h]
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:897: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:897: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:897: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:897: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:903: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:912: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:912: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:912: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:940: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+E   AttributeError: module 'remediate' has no attribute '_read_contract_key'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:950: AttributeError: module 'remediate' has no attribute '_read_contract_key'
+=========================== short test summary info ============================
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row22-R9-old-finished-package-regens-3]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_more_than_six_overrides_a_forced_route_and_prints_forced_false
+FAILED tests/skills/test_workflow_remediation.py::test_cli_takes_fix_cycles_and_owner_order
+FAILED tests/skills/test_workflow_remediation.py::test_cli_prints_json - Asse...
+FAILED tests/skills/test_workflow_remediation.py::test_cli_forced_and_escalate
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_requires_package_and_fix_cycles_and_refuses_forced_medium
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_reads_lineage_from_the_package
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[mistyped-path]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[symlinked-package]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[symlinked-plan]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[name-breaks-id-rule]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[parent-is-not-to-do]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[archived-package]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[superseded-package]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[empty-reserved-leaf]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[contract-slug-names-another-id]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[unlinked-replacement]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_accepts_a_fresh_package_and_a_slug_free_placed_contract
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_derives_the_cycle_count
+FAILED tests/skills/test_workflow_remediation.py::test_cli_old_package_with_regenerations_3_routes_surgical[3]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_old_package_with_regenerations_3_routes_surgical[9]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_inconsistent_state_is_a_refusal_not_a_traceback
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_writes_nothing
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[medium_pass-used]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[remediation_route-surgical]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[remediation_route-regenerate]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[remediation_route-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_counter_as_an_integer
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_a_missing_contract_or_key_as_none[medium_pass]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_a_missing_contract_or_key_as_none[remediation_route]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_a_missing_contract_or_key_as_none[regenerations]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines0]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines1]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines2]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines3]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines4]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines5]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines6]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines7]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines8]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines9]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines10]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines11]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines12]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_symlinked_contract
+================ 45 failed, 13 passed, 164 deselected in 1.52s =================
+rc=1

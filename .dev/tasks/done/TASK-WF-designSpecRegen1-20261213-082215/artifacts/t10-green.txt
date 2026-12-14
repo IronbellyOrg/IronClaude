@@ -1,0 +1,25 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "medium_ids"
+tests/skills/test_workflow_remediation.py::test_medium_ids_after_a_scoped_re_review_selects_the_five_first_review_mediums PASSED [  7%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_rewritten_anchor_is_stale_and_stays_in_ids PASSED [ 14%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_same_anchor_and_category_collapse_different_categories_stay PASSED [ 21%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_repeated_source_row_counts_once PASSED [ 28%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_k_follows_reviews_then_the_package_then_ancestors_nearest_first PASSED [ 35%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_regenerate_link_cuts_the_walk PASSED [ 42%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_stop_package_own_findings_are_not_read_and_none_is_no_gap PASSED [ 50%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_placed_package_without_prior_findings_is_unreadable_never_zero PASSED [ 57%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_gap_between_the_stated_count_and_the_rows_is_unreadable PASSED [ 64%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_findings_v2_first_review_without_anchors PASSED [ 71%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_findings_v2_keys_on_the_citation_when_it_has_no_quote PASSED [ 78%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_clean_findings_v2_first_review_gives_zero PASSED [ 85%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_a_tier_1_report_without_a_block_reads_its_count_from_the_contract PASSED [ 92%]
+tests/skills/test_workflow_remediation.py::test_medium_ids_writes_nothing_and_refuses_an_invalid_package PASSED [100%]
+====================== 14 passed, 244 deselected in 1.81s ======================
+cmp: pair equal
+
+--- real recorded reports (read-only run, fresh package, no contract):
+findings-v2 first review (.dev/reflect/pre-designSpecRev1-20261211172120/REPORT.md):
+{"medium": 4, "ids": ["R1:M-3", "R1:M-4", "R1:M-5", "R1:M-6"], "stale": ["R1:M-3", "R1:M-4", "R1:M-5", "R1:M-6"], "unreadable": 0}
+findings-v1 re-review (.dev/reflect/pre-issueSummary-20261204054333/rereview-1/report.md):
+{"medium": 0, "ids": [], "stale": [], "unreadable": 0}
+empty findings-v2 re-review (.dev/reflect/rereview-TASK-WF-designSpecRegen1-20261213-082215-1/report.md):
+{"medium": 0, "ids": [], "stale": [], "unreadable": 0}
