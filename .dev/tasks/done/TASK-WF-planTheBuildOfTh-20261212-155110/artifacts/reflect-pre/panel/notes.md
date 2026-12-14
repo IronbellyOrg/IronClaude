@@ -1,0 +1,9 @@
+# Panel notes (engine panel, template @wonsol, run reflect-pre-planTheBuildOfTh-20261212155506)
+
+- Resolution (anthropic-only environment): 2 reviewers kept of 3 requested (seat t5a sonnet, seat t5b haiku; seat t5c skipped: no model available for tier5c). The executor class was unknown, so no class was excluded (`executor_class_resolved: false`).
+- Identity: the harness cannot choose a model per call here (the `model` parameter of the Agent call is not passed) and the `reflect-reviewer`, `confidence-calibrator`, `evidence-validator` and `merge-executor` agent files each pin `claude-gw-tier1b`. Both reviewer self-reports say `claude-gw-tier1b`, not the pinned `claude-sonnet-5-5` and `claude-haiku-5-5`. So `identity_source: requested-pinned` and `identity_mismatch_suspected: true`. No claim of verified model independence is made: both cards, both calibrations, the debate and the merge came from one model class.
+- Findings-block compliance on first parse: 1 of 2 (0.5). Reviewer 1's block failed the parser once (F7 claim over 300 characters) and was fixed by one bounded re-ask. Reviewer 2's reply was cut off by the notice size limit; its findings were resent in chunks with path aliases that the orchestrator expanded; the assembled block parsed clean. After the re-ask 2 of 2 valid.
+- Calibration: 20 of 20 findings carry a calibrator confidence (`calibration_coverage 20/20`). Calibrator class equals reviewer class (`calibrator_diversity: degraded`).
+- Clustering and citation pre-check: telemetry only. `cluster_agreement 1.0`; 41 citations checked, 0 flagged.
+- Debate: judge identity is not named by the skill's return contract (`judge_identity: unknown`, `judge_class_collision: unknown`).
+- The merged card (`adversarial/adversarial/merged-reflect-card.md`) is not one of the panel cards: the panel cards are the two reviewer cards; the validator checked the merged card.

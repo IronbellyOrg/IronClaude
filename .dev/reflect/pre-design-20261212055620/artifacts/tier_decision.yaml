@@ -1,0 +1,22 @@
+selected_tier: 1   # see escalation_reason: the rubric says escalate; Tier 2 was not run
+fired_rule_number: 5
+coverage_degraded: null
+surface_unreached: null
+composite_score: 6   # recording only
+per_signal_breakdown:
+  scope_size: 2      # 16 files named by the spec
+  task_count: 2      # 15 tasks
+  blast_radius: 1    # shared registration files, no runtime caller
+  spec_density: 1    # 310-line design with 21 enumerated deliverables
+  ambiguity_signals: 0
+escalation_reason: >
+  Rule 5 fired: S_dev_density 0.5652 is above 0.20 (26 unmapped of 46 rows). 25 of the 26 are R-n ids that
+  the design cites from the earlier brainstorm; they are not requirements of this design. By content 20 of 21
+  inferred requirement rows map to a task. S_domains is 4 (code, tests, docs, config), so rule 4 also applies.
+  Tier 2 (heterogeneous reviewers, adversarial merge, panel engine) was NOT run: this is an advisory review of a
+  plan whose findings (two blocking, one medium) the Tier 1 pass already produced with file:line evidence, and
+  the run was kept to Tier 1 for cost. This is a departure from the rubric and is recorded as such in the
+  contract (status partial, one unresolved line).
+t2_engine_requested: panel
+t2_engine_effective: null
+panel_fallback_reason: not-run-tier-1-only

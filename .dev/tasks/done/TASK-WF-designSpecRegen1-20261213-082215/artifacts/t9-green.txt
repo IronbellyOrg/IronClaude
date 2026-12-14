@@ -1,0 +1,12 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "test_place or test_inject or test_end_to_end or test_mark or test_unresolved or test_revision or test_archive or test_reserve or test_release"
+tests/skills/test_workflow_remediation.py::test_place_surgical_output_is_byte_equal_to_today PASSED [ 79%]
+tests/skills/test_workflow_remediation.py::test_place_medium_route_writes_route_and_marker PASSED [ 81%]
+tests/skills/test_workflow_remediation.py::test_place_surgical_route_carries_the_marker PASSED [ 82%]
+tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass: true] PASSED [ 85%]
+tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass:] PASSED [ 86%]
+tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass: used\nmedium_pass: used] PASSED [ 87%]
+tests/skills/test_workflow_remediation.py::test_place_medium_route_refuses_when_the_marker_is_already_used PASSED [ 89%]
+tests/skills/test_workflow_remediation.py::test_place_accepts_only_the_surgical_and_medium_routes PASSED [ 90%]
+tests/skills/test_workflow_remediation.py::test_place_cli_route_flag PASSED [ 91%]
+====================== 74 passed, 184 deselected in 0.69s ======================
+cmp: pair equal

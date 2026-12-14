@@ -1,0 +1,39 @@
+$ uv run pytest tests/skills/test_review_severity_rule.py -q  (no edit to the test file or its fixtures)
+
+============================== 59 passed in 2.96s ==============================
+
+--- files changed since the task start under src, plugins, tests and docs (the eleven expected):
+docs/memory/reflect/deviation-patterns-issue-1319.md
+src/superclaude/agents/reflect-reviewer.md
+src/superclaude/agents/rf-qa-qualitative.md
+src/superclaude/agents/rf-qa.md
+src/superclaude/rules/prompts/automated_qa_workflow_qa_prompt.md
+src/superclaude/rules/prompts/doc_code_analyst_qa_prompt.md
+src/superclaude/rules/prompts/documentation_expert_qa_prompt.md
+src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md
+src/superclaude/templates/documents/agent_template_qa.md
+src/superclaude/templates/documents/skill_template.md
+src/superclaude/templates/workflow/01_mdtm_template_generic_task.md
+src/superclaude/templates/workflow/02_mdtm_template_complex_task.md
+
+--- the new sentence in each of the eleven files (1 each expected):
+agents/rf-qa.md:1
+agents/rf-qa-qualitative.md:1
+agents/reflect-reviewer.md:1
+templates/documents/agent_template_qa.md:1
+templates/documents/skill_template.md:1
+templates/workflow/01_mdtm_template_generic_task.md:1
+templates/workflow/02_mdtm_template_complex_task.md:1
+rules/prompts/automated_qa_workflow_qa_prompt.md:1
+rules/prompts/doc_code_analyst_qa_prompt.md:1
+rules/prompts/documentation_expert_qa_prompt.md:1
+rules/prompts/recruiting_expert_qa_prompt.md:1
+
+$ uv run pytest tests/agents -q  (the four body-hash pins are expected red until task 20: rf-qa, rf-qa-qualitative, reflect-reviewer, workflow-reviser)
+FAILED tests/agents/test_agent_frontmatter_policy.py::test_agent_body_is_unchanged[reflect-reviewer]
+FAILED tests/agents/test_agent_frontmatter_policy.py::test_agent_body_is_unchanged[rf-qa]
+FAILED tests/agents/test_agent_frontmatter_policy.py::test_agent_body_is_unchanged[rf-qa-qualitative]
+FAILED tests/agents/test_agent_frontmatter_policy.py::test_agent_body_is_unchanged[workflow-reviser]
+=================== 4 failed, 242 passed, 2 skipped in 0.33s ===================
+
+--- sweep fixture and the test file unedited (empty = unedited):

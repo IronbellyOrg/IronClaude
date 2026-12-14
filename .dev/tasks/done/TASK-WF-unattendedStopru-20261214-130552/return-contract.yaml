@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-unattendedStopru-20261214-033712
+remediation_route: surgical
+finding_counts: {"blocking": 4, "label_high": 4, "medium": 7, "note": 3}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: c2b6832441a2ca7bc0eda77898a49d602a7f12c33f89da09839ccf4adc18ffc1
+status: success
+slug: TASK-WF-unattendedStopru-20261214-130552
+plan_path: ./TASK-WF-unattendedStopru-20261214-130552.md
+source_path: ./source.md
+source_origin: prompt
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/re-review-TASK-WF-unattendedStopru-20261214-130552/CARD.md
+handoff_requested: none
+handoff_status: skipped
+unresolved: []

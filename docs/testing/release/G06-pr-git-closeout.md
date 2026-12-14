@@ -1,10 +1,10 @@
 # PR, git, worktrees, closeout, post-release
 
-covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-post-release-protocol
+covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-post-release-protocol
 
-This file holds the checks of `/sc:pr-submit`, `/sc:git`, `/sc:worktrees`, `/sc:closeout`, `/sc:post-release` and their four skills. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below either stops before it reaches GitHub or is a person's step.
+This file holds the checks of `/sc:pr-submit`, `/sc:git`, `/sc:worktrees`, `/sc:closeout`, `/sc:release-prep`, `/sc:post-release` and their five skills. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below either stops before it reaches GitHub or is a person's step.
 
-Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/pr_submit/`, `tests/vcs/`, `tests/merged_pr_log/`, `tests/worktree_cleanup/`, `tests/skills/test_git_protocol.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_post_release_base_branch.py`, `tests/commands/test_git_command.py`, `tests/commands/test_worktrees_command.py`, `tests/commands/test_closeout_command.py`.
+Covered by C1 (the CI `Tests` run on this commit, not rerun here): `tests/pr_submit/`, `tests/vcs/`, `tests/merged_pr_log/`, `tests/worktree_cleanup/`, `tests/skills/test_git_protocol.py`, `tests/skills/test_closeout_protocol.py`, `tests/skills/test_post_release_base_branch.py`, `tests/release_prep/`, `tests/skills/test_release_prep_protocol.py`, `tests/commands/test_release_prep_command.py`, `tests/commands/test_git_command.py`, `tests/commands/test_worktrees_command.py`, `tests/commands/test_closeout_command.py`.
 
 Not run here: the field scans of RB2 of the 5.0.0 runbook (every pull request of a window, for its target repository and its push size). They need weeks of real use of a candidate, so they are not candidate tests.
 
@@ -116,7 +116,23 @@ grep -c 'Skill sc:post-release-protocol' ~/.claude/commands/sc/post-release.md
 ls ~/.claude/skills/sc-post-release-protocol/templates
 ```
 
-**Expected result:** `exit=0`, then `1`, then `2` or more, then the four templates `post-release-manifest.json`, `post-release-report.md`, `sysop-test-guide.md` and `user-test-guide.md`.
+**Expected result:** `exit=0`, then `1`, then `2` or more, then the two templates `post-release-manifest.json` and `post-release-report.md` (the two hand-test guide templates were removed: release-testing owns the pre-tag test set).
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-release-prep-protocol
+
+Behaviour is tested through `cmd: release-prep` (Tier C). This entry only reads files.
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-release-prep-protocol/SKILL.md; echo "exit=$?"
+sed -n '1,4p' ~/.claude/skills/sc-release-prep-protocol/SKILL.md | grep -c '^name: sc:release-prep-protocol'
+grep -c 'Skill sc:release-prep-protocol' ~/.claude/commands/sc/release-prep.md
+```
+
+**Expected result:** `exit=0`, then `1`, then `1`.
 
 **Result:** (the runner fills this in)
 
@@ -195,6 +211,18 @@ The command would otherwise run the cleanup script of the current checkout, whic
 **Expected result:** the usage block (`/sc:closeout <PR> [--issue <N>] [--dispatch <id>] [--handback-clear]`) and a stop with no write; no issue or task is touched.
 
 `git status` prints nothing.
+
+**Result:** (the runner fills this in)
+
+#### cmd: release-prep
+
+**Do:** in the live session, type the bare command (no version):
+
+```text
+/sc:release-prep
+```
+
+**Expected result:** the command loads its protocol skill and, with no version, only proposes one: it prints one last line of the form `RELEASE_PREP <WORD> ... next: <text>` and changes no file, so `git status` prints nothing. Do not give it a version: that would edit the five prep paths and open a pull request.
 
 **Result:** (the runner fills this in)
 
