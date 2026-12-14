@@ -1,0 +1,21 @@
+calibrator_model_class: sonnet   # reported as tier1b (claude-gw-tier1b[1m]); not a reviewer class (reviewers: haiku, opus); equals the executor class
+calibrator_diversity: full
+per_dimension:
+  citation_grounding: 0.88
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.85
+  risk_surface_coverage: 0.80
+  recommendation_actionability: 0.90
+C: 0.85
+per_finding:
+  R2-F1: 0.75
+  R2-F2: 0.55
+  R2-F3: 0.70
+  R2-F4: 0.65
+  R2-F5: 0.75
+  R2-F6: 0.60
+  R2-F7: 0.85
+  R2-F8: 0.60
+  R2-F9: 0.70
+  R2-F10: 0.50
+calibration_notes: "Plan lines 23, 37, 39, 44, 59, 72, 77, 96, 106, 110, 111, 122, 130, 138, 141, 143, 149, source.md 29, 31, 33, 91 to 130, test_task_workspace_lifecycle.py:261-269, SKILL.md:60 and ledger.md:159-164 were spot-checked and match. Not opened: source.md beyond line 130, managed-workspace.md:44, WORKER-CONTRACT.md:343, archive_workspace.py:128, the stoprule.py lines, so F4, F5, F6 and F10 are only partly verified. R2-F1 grade is defensible but depends on how the executor reads the load line."

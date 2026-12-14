@@ -1,0 +1,13 @@
+calibrator_model_class: sonnet   # reported as tier1b; not a reviewer class (reviewers: haiku, opus); equals the executor class
+calibrator_diversity: full
+per_dimension:
+  citation_grounding: 0.95
+  coverage_completeness: 0.60
+  deviation_classification_clarity: 0.85
+  risk_surface_coverage: 0.60
+  recommendation_actionability: 0.90
+C: 0.78
+per_finding:
+  R1-1: 0.80
+  R1-2: 0.85
+calibration_notes: "Citations checked and match (plan lines 72, 106, 138; ledger.md rows P 159 and B 164; source line 91). Only two findings against a claimed full read of a large plan, so coverage and risk surface are scored down; R1-1 slightly less certain because an implementer could pass a placeholder plan path."

@@ -1,0 +1,20 @@
+calibrator_model_class: sonnet   # reported as tier1b (gateway alias of sonnet)
+calibrator_diversity: full
+reviewer_card: reviewer-2-card.yaml
+per_dimension:
+  citation_grounding: 0.93
+  coverage_completeness: 0.88
+  deviation_classification_clarity: 0.90
+  risk_surface_coverage: 0.82
+  recommendation_actionability: 0.92
+C: 0.89
+per_finding:
+  R2-F1: 0.95
+  R2-F2: 0.80
+  R2-F3: 0.85
+  R2-F4: 0.78
+  R2-F5: 0.80
+  R2-F6: 0.75
+  R2-F7: 0.88
+citations_checked_summary: "All re-read citations held; R2-F6 cites (source.md:177/179/183, plan lines 147 and 26) not re-read."
+calibration_notes: "R2-F1 strongest (acceptance check fails as written); R2-F2 depends on the judgement that the helper must not invent cost-if-wrong text (reviewer flags this itself). No safety or side-effect risk examined."

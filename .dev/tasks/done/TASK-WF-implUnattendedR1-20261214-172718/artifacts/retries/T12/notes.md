@@ -1,0 +1,2 @@
+f04c4d8301fccc5deafd45473e306a87f0ba2ab5
+A2 r2-1 F2.1 minor ./artifacts/t12-git-status-rerun.log:1 ac=T12.AC3 n,n,n,n AC3 rested on the orchestrator statement with no saved log; the git status output is now saved in artifacts/t12-git-status-rerun.log. The porcelain output also lists the untracked folder .dev/brainstorms/20261214-issue-733-decision4/ from the decision-4 debate, outside the allowed list but untracked, not modified.

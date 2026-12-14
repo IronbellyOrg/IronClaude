@@ -1,0 +1,22 @@
+# git status --porcelain (cached paths: 0; paths under .claude/: 0)
+ M docs/user-guide/orchestrator-mode.md
+ M plugins/superclaude/commands/implement.md
+ M plugins/superclaude/skills/sc-implement-protocol/SKILL.md
+ M plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+ M src/superclaude/commands/implement.md
+ M src/superclaude/core/HOW-WE-WORK.md
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M src/superclaude/skills/sc-implement-protocol/SKILL.md
+ M tests/skills/test_worker_contract.py
+?? .dev/brainstorms/20261214-issue-733-decision4/
+?? .dev/tasks/archive/TASK-WF-implUnattended-20261214-025541/
+?? .dev/tasks/archive/TASK-WF-implUnattendedR1-20261214-035117/
+?? .dev/tasks/archive/TASK-WF-implUnattendedR1-20261214-130614/
+?? .dev/tasks/archive/TASK-WF-implUnattendedR1-20261214-143802/
+?? .dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-172718/
+?? plugins/superclaude/skills/sc-implement-protocol/refs/unattended.md
+?? plugins/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+?? src/superclaude/skills/sc-implement-protocol/refs/unattended.md
+?? src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py
+?? tests/skills/test_implement_unattended.py
+?? tests/skills/test_implement_unattended_report.py
