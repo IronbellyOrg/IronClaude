@@ -1,0 +1,8 @@
+SWEEP refs/superclaude/implement/TASK-WF-buildIncrementI2-20261214-193955/retry/T18/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED tests/skills/iteration_plan/test_apply.py
+RESTORED tests/skills/iteration_plan/test_never_overwrite.py
+RESTORED tests/skills/iteration_plan/test_ongoing_live.py
+RESTORED tests/skills/iteration_plan/test_release_order.py
+DONE
+exit=0

@@ -158,6 +158,7 @@ from .conftest import FakeGh  # noqa: E402
 from .snapworld import World, issue, item, single  # noqa: E402
 from .test_ongoing_live import (  # noqa: E402,F401
     TRIGGER,
+    build_live_box,
     live_box,
     run_live,
     write_cards,
@@ -217,11 +218,20 @@ def set_iteration(world, number, title):
 
 @pytest.fixture
 def world(request):
+    return build_world(getattr(request, "param", {}))
+
+
+@pytest.fixture
+def apply_world(request):
+    """The same world under a name of its own, for the test files whose own `world` fixture is another one."""
+    return build_world(getattr(request, "param", {}))
+
+
+def build_world(opts):
     """WEB-12 is on the board with no Iteration, WEB-13 is not on the board, WEB-123 and DOCS-5 are in Iteration 3.
 
-    An indirect parameter changes WEB-12: `assignees` (its assignee logins), `nodes` (its other field values on the board),
-    `iteration` (its Iteration on the board), `blocked` (the blockers GitHub lists for it)."""
-    opts = getattr(request, "param", {})
+    The options change WEB-12: `assignees` (its assignee logins), `nodes` (its other field values on the board),
+    `iteration` (its Iteration on the board), `blocked` (the blockers GitHub lists for it), and `labelled` (that many more open stories of the owner that carry the trigger label)."""
     w = World()
     w.issues["sample-org/web"] = [
         issue(12, opts.get("assignees", ["lou-sample"])),
@@ -229,6 +239,12 @@ def world(request):
         issue(13),
     ]
     w.issues["sample-org/docs"] = [issue(5)]
+    for number in range(
+        200, 200 + opts.get("labelled", 0)
+    ):  # stories of the owner that already carry the trigger label
+        extra = issue(number, ["lou-sample"])
+        extra["labels"] = [{"name": TRIGGER}]
+        w.issues["sample-org/web"].append(extra)
     for rows in w.issues.values():
         for i in rows:
             i[
@@ -236,7 +252,7 @@ def world(request):
             ] = []  # the approval can be read: nothing is approved
     first = bare_item(12)
     first["fieldValues"]["nodes"] = list(opts.get("nodes", []))
-    if opts.get("blocked"):
+    if "blocked" in opts:  # a list of blockers, or None for a read GitHub refuses
         w.blocked[(WEB_ISSUES, 12)] = opts["blocked"]
     w.board = [
         first,
@@ -523,6 +539,20 @@ def write_calls(world):
 
 @pytest.fixture
 def planned(world, live_box, capsys, monkeypatch):
+    return make_planned(world, live_box, capsys, monkeypatch)
+
+
+@pytest.fixture
+def apply_box(apply_world, tmp_path, monkeypatch, capsys):
+    return build_live_box(apply_world, tmp_path, monkeypatch, capsys)
+
+
+@pytest.fixture
+def apply_planned(apply_world, apply_box, capsys, monkeypatch):
+    return make_planned(apply_world, apply_box, capsys, monkeypatch)
+
+
+def make_planned(world, live_box, capsys, monkeypatch):
     """A run with the live read and `apply-plan.tsv` of two watcher stories, and a gh whose account is the writer."""
     cfg = json.loads(live_box.p("config.lock.json").read_text())
     owner = next(p["id"] for p in cfg["people"] if p["role"] != "approver")

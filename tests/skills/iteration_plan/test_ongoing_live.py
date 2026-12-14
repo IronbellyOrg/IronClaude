@@ -154,6 +154,11 @@ TRIGGER = "issue-watch:trigger"  # the label of the fixture config's release blo
 
 @pytest.fixture
 def live_box(world, tmp_path, monkeypatch, capsys):
+    return build_live_box(world, tmp_path, monkeypatch, capsys)
+
+
+def build_live_box(world, tmp_path, monkeypatch, capsys):
+    """The run of `live_box` over any world (a test file with its own world fixture builds its run from here)."""
     run = make_run(tmp_path, world, monkeypatch)
     facts = json.loads(run.p("facts.json").read_text())
     facts["release"] = {"trigger_label": TRIGGER}

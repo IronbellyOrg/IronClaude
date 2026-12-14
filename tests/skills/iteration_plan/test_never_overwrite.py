@@ -3,13 +3,37 @@
 is read again, a piece set to another value is left alone, and the skill never plans a write over a set value."""
 
 import json
+import types
 
 import iterplan  # noqa: E402
 import pytest
+from lib import brief, state, tables, writeplan  # noqa: E402
 from lib import rulings as rulings_mod  # noqa: E402
-from lib import state, tables, writeplan  # noqa: E402
 from lib.live import NO_ITERATION, NOT_ON_BOARD  # noqa: E402
 
+from .snapworld import single  # noqa: E402
+from .test_apply import (  # noqa: E402,F401
+    APPROVED12,
+    E12,
+    E13,
+    LABELS12,
+    LABELS13,
+    add_ruling,
+    apply_box,
+    apply_planned,
+    apply_world,
+    final_of,
+    go,
+    iteration_edits,
+    logins,
+    make_move,
+    rows_of,
+    set_iteration,
+    shapes,
+    states_of,
+    verb,
+    web_issue,
+)
 from .test_ongoing_live import live_box, run_live, world, write_cards  # noqa: E402,F401
 
 LABEL = "issue-watch:trigger"
@@ -759,3 +783,246 @@ def test_the_verb_refuses_without_a_map_or_with_a_stale_live_read(
     code, line = call()
     assert code == 4 and "E-ITER-LIVE-STALE" in line  # a map but no live read of it
     assert state.load_state(live_box)["generation"] >= 0
+
+
+# ================================================================ the writes: the never-overwrite rule, as the journal and the write calls show it
+def journal_kinds(run, key):
+    """The kinds of one story that the journal file holds a row for (read from `apply-journal.tsv`, never from the plan)."""
+    return {r["kind"] for r in rows_of(run) if r["story key"] == key}
+
+
+def left_alone_text(run):
+    """What the approval brief's "Left alone" section says about the plan rows of this run."""
+    rows = tables.read(run.p("apply-plan.tsv"))
+    return brief.left_alone_section(
+        types.SimpleNamespace(rows=rows, mark=lambda key: key)
+    )
+
+
+def calls_of(run, kind, number):
+    """The write calls that touch one piece of one story."""
+    item = f"PVTI_sample-org-web_{number}"
+    field = {"iteration": "F_iter", "pipeline": "F_pipe", "status": "F_status"}
+    out = []
+    for c in shapes(run.world):
+        if kind == "board-add" and c == ("item-add", f"sample-org/web/issues/{number}"):
+            out.append(c)
+        elif kind in field and c[:3] == ("item-edit", item, field[kind]):
+            out.append(c)
+        elif (
+            kind == "assignee-add"
+            and c[1] == f"repos/sample-org/web/issues/{number}/assignees"
+        ):
+            out.append(c)
+        elif (
+            kind == "trigger-label"
+            and c[1] == f"repos/sample-org/web/issues/{number}/labels"
+        ):
+            out.append(c)
+    return out
+
+
+# (what the board holds for WEB-12 when the plan is made) -> (the state of its row after the run, whether the run wrote it)
+PIECES = [
+    ("iteration", {}, "verified", True),
+    ("iteration", {"iteration": "Iteration 4"}, "already-correct", False),
+    ("iteration", {"iteration": "Iteration 3"}, "left-alone", False),
+    ("assignee-add", {"assignees": []}, "verified", True),
+    ("assignee-add", {}, "already-correct", False),
+    ("assignee-add", {"assignees": ["max-sample"]}, "left-alone", False),
+    ("pipeline", {}, "verified", True),
+    ("pipeline", {"nodes": [single("Pipeline", "Worktree")]}, "already-correct", False),
+    ("pipeline", {"nodes": [single("Pipeline", "Full")]}, "left-alone", False),
+    ("status", {}, "verified", True),
+    ("status", {"nodes": [single("Status", "Ready")]}, "already-correct", False),
+    ("status", {"nodes": [single("Status", "Research")]}, "left-alone", False),
+]
+
+
+@pytest.mark.parametrize(
+    "apply_world,kind,state,writes",
+    [(opts, kind, state, writes) for kind, opts, state, writes in PIECES],
+    indirect=["apply_world"],
+    ids=[f"{k}-{s}" for k, _, s, _ in PIECES],
+)
+def test_each_piece_is_written_only_when_it_is_not_set_and_a_set_value_is_never_written_over(
+    apply_world, apply_planned, capsys, kind, state, writes
+):
+    go(capsys, apply_planned)
+    assert final_of(apply_planned, "WEB-12", kind) == state
+    assert len(calls_of(apply_planned, kind, 12)) == (1 if writes else 0)
+    action = next(
+        r["action id"]
+        for r in tables.read(apply_planned.p("apply-plan.tsv"))
+        if r["story key"] == "WEB-12" and r["kind"] == kind
+    )
+    mine = [r["state"] for r in rows_of(apply_planned) if r["action id"] == action]
+    assert mine == (["intent", "verified"] if writes else [state])
+    text = left_alone_text(apply_planned)
+    if state == "left-alone":
+        assert "## Left alone" in text and "WEB-12" in text
+        assert (
+            f"the {kind} is already set to" in text
+            if kind != "assignee-add"
+            else "still has max-sample assigned" in text
+        )
+    else:
+        assert "WEB-12" not in text
+
+
+def test_a_board_row_is_written_for_a_story_that_is_not_on_the_board_and_read_again_for_one_that_is(
+    apply_planned, capsys
+):
+    go(capsys, apply_planned)
+    assert final_of(apply_planned, "WEB-13", "board-add") == "verified"
+    assert len(calls_of(apply_planned, "board-add", 13)) == 1
+    assert final_of(apply_planned, "WEB-12", "board-add") == "already-correct"
+    assert (
+        calls_of(apply_planned, "board-add", 12) == []
+    )  # board-add has no other value to leave alone
+
+
+def test_a_trigger_label_the_issue_carries_already_is_read_again_and_not_added(
+    apply_planned, capsys
+):
+    web_issue(apply_planned.world, 12)["labels"].append({"name": LABEL})
+    apply_planned.world.events[
+        ("sample-org/web", 12)
+    ] = [  # the label has its event, as one added by a person has
+        {
+            "event": "labeled",
+            "label": {"name": LABEL},
+            "created_at": apply_planned.hub.LABELED_AT,
+        }
+    ]
+    replan(apply_planned, capsys)
+    go(capsys, apply_planned)
+    assert final_of(apply_planned, "WEB-12", "trigger-label") == "already-correct"
+    assert calls_of(apply_planned, "trigger-label", 12) == []
+    assert final_of(apply_planned, "WEB-13", "trigger-label") == "verified"
+    assert len(calls_of(apply_planned, "trigger-label", 13)) == 1
+
+
+def replan(run, capsys):
+    """Read the board again and write the plan again, after the test changed the world the plan is built from."""
+    assert run_live(run, capsys)[0] == 0
+    assert verb(capsys, run, "plan-writes")[0] == 0
+
+
+def set_single(world, number, field, value):
+    """Give the Project item of WEB-<number> another value of one single-select field."""
+    node = next(i for i in world.board if i["content"]["number"] == number)
+    node["fieldValues"]["nodes"] = [
+        n
+        for n in node["fieldValues"]["nodes"]
+        if (n.get("field") or {}).get("name") != field
+    ] + [single(field, value)]
+
+
+# ---------------------------------------------------------------- a value that changes between the plan and the run
+@pytest.mark.parametrize(
+    "apply_world,kind",
+    [
+        ({}, "iteration"),
+        ({}, "pipeline"),
+        ({}, "status"),
+        ({"assignees": []}, "assignee-add"),
+    ],
+    indirect=["apply_world"],
+)
+def test_a_value_that_changes_after_planning_is_drift_and_is_never_overwritten(
+    apply_world, apply_planned, capsys, kind
+):
+    world = apply_planned.world  # the piece was not set when the plan was made ...
+    if kind == "iteration":
+        set_iteration(world, 12, "Iteration 3")
+    elif kind == "assignee-add":
+        web_issue(world, 12)["assignees"].append({"login": "max-sample"})
+    else:
+        set_single(
+            world, 12, kind.capitalize(), "Full" if kind == "pipeline" else "Research"
+        )
+    go(capsys, apply_planned, code=1)  # ... and it is when the run reads it
+    assert final_of(apply_planned, "WEB-12", kind) == "drift"
+    assert calls_of(apply_planned, kind, 12) == []
+    assert "intent" not in [
+        r["state"]
+        for r in rows_of(apply_planned)
+        if r["story key"] == "WEB-12" and r["kind"] == kind
+    ]
+    assert final_of(apply_planned, "WEB-12", "approved") == "failed"
+    assert APPROVED12 not in shapes(apply_planned.world)
+
+
+# ---------------------------------------------------------------- the person who is still assigned
+@pytest.mark.parametrize("apply_world", [{"assignees": ["max-sample"]}], indirect=True)
+def test_a_story_that_still_has_another_person_assigned_keeps_them_and_gets_no_approved_without_a_ruling(
+    apply_world, apply_planned, capsys
+):
+    go(capsys, apply_planned)
+    assert final_of(apply_planned, "WEB-12", "assignee-add") == "left-alone"
+    assert logins(apply_planned.world, 12) == ["max-sample"]
+    assert [
+        c for c in shapes(apply_planned.world) if "issues/12/assignees" in str(c)
+    ] == []
+    assert "approved" not in journal_kinds(apply_planned, "WEB-12")
+    assert APPROVED12 not in shapes(apply_planned.world)
+    assert "still has max-sample assigned" in left_alone_text(apply_planned)
+
+
+@pytest.mark.parametrize("apply_world", [{"assignees": ["max-sample"]}], indirect=True)
+def test_with_an_assignee_remove_ruling_the_same_story_ends_with_exactly_the_owner_and_gets_approved(
+    apply_world, apply_planned, capsys
+):
+    add_ruling(apply_planned, "assignee-remove", "WEB-12", "max-sample", "R9")
+    replan(apply_planned, capsys)
+    go(capsys, apply_planned)
+    assert final_of(apply_planned, "WEB-12", "assignee-remove") == "verified"
+    assert final_of(apply_planned, "WEB-12", "assignee-add") == "verified"
+    assert logins(apply_planned.world, 12) == ["lou-sample"]
+    assert final_of(apply_planned, "WEB-12", "approved") == "verified"
+    assert APPROVED12 in shapes(apply_planned.world)
+    assert "WEB-12" not in left_alone_text(apply_planned)
+
+
+# ---------------------------------------------------------------- the move ruling
+def test_a_move_rulings_iteration_row_is_the_only_iteration_write_over_a_set_value(
+    apply_planned, capsys
+):
+    make_move(apply_planned, capsys, "Iteration 5")
+    go(capsys, apply_planned)
+    over_a_set_value = [
+        r
+        for r in rows_of(apply_planned)
+        if r["kind"] == "iteration"
+        and r["state"] == "verified"
+        and r["observed before"] != ""
+    ]
+    assert [r["story key"] for r in over_a_set_value] == ["WEB-123"]
+    assert over_a_set_value[0]["observed after"] == "Iteration 5"
+    assert (
+        len(iteration_edits(apply_planned.world)) == 3
+    )  # WEB-12 and WEB-13 from empty, WEB-123 by the ruling
+    assert [
+        r["state"]
+        for r in rows_of(apply_planned)
+        if r["story key"] == "WEB-12" and r["kind"] == "iteration"
+    ] == ["intent", "verified"]
+
+
+@pytest.mark.parametrize("apply_world", [{"iteration": "Iteration 3"}], indirect=True)
+def test_a_set_iteration_with_no_move_ruling_is_never_written_over(
+    apply_world, apply_planned, capsys
+):
+    go(capsys, apply_planned)
+    assert final_of(apply_planned, "WEB-12", "iteration") == "left-alone"
+    assert [
+        r
+        for r in rows_of(apply_planned)
+        if r["kind"] == "iteration"
+        and r["state"] == "verified"
+        and r["observed before"] != ""
+    ] == []  # no iteration row wrote over a set value
+    assert not [
+        c for c in shapes(apply_planned.world) if c[:3] == ("item-edit", E12, "F_iter")
+    ]
