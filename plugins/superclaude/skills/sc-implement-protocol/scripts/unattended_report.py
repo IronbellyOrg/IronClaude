@@ -946,6 +946,13 @@ def build_contract(a) -> dict:
             )
         if flag and review is None:
             review = dict(WAIVED_REVIEW)
+        if stop == "none" and not a.plan_only and review is None:
+            # `gate` is the only step that checks the review; a result that says the run
+            # finished must carry the gate's answer (or the waiver), never a null.
+            raise Refuse(
+                "--stop none needs --plan-review-json (the result of gate) or "
+                "--waive-plan-review in --command: a finished run has no plan-review proof"
+            )
 
     if (
         a.plan_only

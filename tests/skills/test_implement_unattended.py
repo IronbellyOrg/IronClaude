@@ -863,6 +863,11 @@ def _base_text(base: str, rel: str):
     return done.stdout if done is not None and done.returncode == 0 else None
 
 
+_FEATURE_SCRIPT = (
+    "src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py"
+)
+
+
 @pytest.fixture(scope="module")
 def base():
     found = _merge_base()
@@ -870,6 +875,10 @@ def base():
         pytest.skip(
             "neither origin/integration nor origin/master resolves a merge base"
         )
+    if _base_text(found, _FEATURE_SCRIPT) is not None:
+        # These guards protect the pre-change lines while the feature is introduced.
+        # Once it is in the base, any later edit of those lines is an ordinary change.
+        pytest.skip("the unattended feature is already in the merge base")
     return found
 
 
