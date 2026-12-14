@@ -542,7 +542,7 @@ PM Agent:
 
 ### `/sc:post-release` - Post-Release Follow-Through
 
-**When to use:** After the release gate tags a version, bring that release's external surface current: user docs, technical docs, install and deploy scripts (checked by real end-to-end runs), and human-run e2e test guides. It needs an existing release tag.
+**When to use:** After the release step tags a version, bring that release's external surface current: user docs, technical docs and install and deploy scripts (checked by real end-to-end runs). It needs an existing release tag.
 
 **Syntax:**
 
@@ -555,7 +555,7 @@ PM Agent:
 | Flag | Default | What it does |
 |------|---------|--------------|
 | `<version>` | required | An existing release tag, for example `v1.4.1` |
-| `--output <dir>` | `docs/testing/<version>/` | Where the report, manifest and test guides go |
+| `--output <dir>` | `docs/testing/<version>/` | Where the report and manifest go |
 
 **Examples:**
 
