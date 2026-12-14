@@ -407,3 +407,242 @@ def test_ledger_ruling_regex_matches_the_chat_and_the_dashboard_example():
     dash = [x for x in examples if "dashboard answer row" in x]
     assert chat and dash
     assert all(RULING_REGEX.match(x) for x in chat + dash)
+
+
+# --- The governed route (issue 1346) -------------------------------------------------
+# A governed work agent asks once through its own `ask` when /sc:implement halts for a
+# Ruling; the coordinator's relay counts only as the reply to that ask. Each pin below
+# names its own scope (one line, one block or one table row) and a count, so the same
+# words elsewhere do not satisfy it.
+_LAUNCH = (
+    _REPO
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-issue-protocol"
+    / "templates"
+    / "launch-prompt.md"
+)
+_REFERENCE = (
+    _REPO / "docs" / "architecture" / "SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md"
+)
+GOVERNED_LABEL = '"Ruling relayed to a governed work agent"'
+RECORDER_CLAUSE = (
+    "for a governed work agent, which has no resume Task, the recorder is that agent "
+    "itself, from the reply to its own `ask` that meets the Governed route of WC-3, "
+    "before it runs `/sc:implement` again"
+)
+OWN_SESSION_ROUTE = (
+    "it sends them to run `/sc:implement` in their own session when a Ruling the "
+    "person wrote fails condition (2), (3) or (4)"
+)
+# how often each existing pinned piece occurred in its own scope on the unedited text
+# of origin/integration (dd1ba3ebb), counted once with the helpers above
+START_COUNTS = {
+    **{piece: 1 for piece in RELAY_LIMIT + FREEZE_RELAY + (RELAY_RECORD,)},
+    '"Ruling relayed"': 2,
+    "relay record refused:": 2,
+}
+
+
+def _starting(text: str, start: str) -> str:
+    """The first line that starts with the given text, or an empty string."""
+    return next((ln for ln in text.splitlines() if ln.startswith(start)), "")
+
+
+def _answers_block(text: str) -> str:
+    """The `**Answers and acks.**` block, up to the line before the typed copy."""
+    start = text.find("**Answers and acks.**")
+    end = text.find("The typed copy is one line:", start) if start >= 0 else -1
+    return "" if start < 0 or end < 0 else text[start:end]
+
+
+def _launch_common(text: str) -> str:
+    """The `common` block of the launch prompt template."""
+    start = text.find("<!-- block:common -->")
+    if start < 0:
+        return ""
+    end = text.find("<!-- block:", start + 1)
+    return text[start:] if end < 0 else text[start:end]
+
+
+GOVERNED_SCOPES = {
+    "definition": lambda t: _starting(t, "- **Governed work agent**"),
+    "halt bullet": lambda t: _starting(t, "  - A Ruling halt is never asked"),
+    "relay limit": lambda t: _line_with(t, "**Relay limit:**"),
+    "recording": lambda t: _line_with(t, "**Recording:**"),
+    "freeze": _freeze_section,
+    "section 4": lambda t: _starting(
+        t, "- **Ruling relayed to a governed work agent.**"
+    ),
+    "answers": _answers_block,
+    "launch common": _launch_common,
+    "ruling halt": lambda t: _starting(_launch_common(t), "Ruling halt:"),
+    # located by the relay recorder sentence that comes before the governed clause
+    "recorder line": lambda t: _line_with(
+        t, "the recorder is the recording step of the designated resume Task"
+    ),
+    "lifting row": lambda t: _starting(t, "| Lifting ("),
+    "check 7 row": lambda t: _starting(t, "| Check (7) ("),
+}
+# (file, scope, piece, how often the piece occurs in that scope)
+GOVERNED_PINS = (
+    (
+        "contract",
+        "definition",
+        "a relayed Ruling comes back as the reply to that ask",
+        1,
+    ),
+    (
+        "contract",
+        "halt bullet",
+        "A governed work agent is the one exception to this bullet",
+        1,
+    ),
+    ("contract", "relay limit", "or by the Governed route below", 1),
+    ("contract", "relay limit", "**Governed route:**", 1),
+    (
+        "contract",
+        "relay limit",
+        "only as the reply to that agent's own `ask` for the halted Ruling",
+        1,
+    ),
+    ("contract", "relay limit", "a relay typed into its terminal", 1),
+    (
+        "contract",
+        "recording",
+        "A governed work agent records the Ruling line itself",
+        1,
+    ),
+    (
+        "contract",
+        "recording",
+        "a second line that starts `relay record refused:`",
+        1,
+    ),
+    # the edited intro of item 2 holds one occurrence, the sub-bullet label the other
+    ("contract", "freeze", GOVERNED_LABEL, 2),
+    ("contract", "section 4", "replies to that ask", 1),
+    ("contract", "section 4", "names every halted task id the ask named", 1),
+    ("contract", "section 4", "never types the relay into the agent's terminal", 1),
+    ("contract", "section 4", "creates no resume Task in that worktree", 1),
+    ("contract", "section 4", "has no relay route", 1),
+    ("contract", "section 4", "terminal send", 0),
+    (
+        "contract",
+        "answers",
+        "A reply that carries a relayed Ruling is never copied into a terminal",
+        1,
+    ),
+    ("launch", "launch common", "src/superclaude", 0),
+    # the common block already holds `DECISION NEEDED:` in its `Marker rule:` paragraph,
+    # so these three are counted inside the `Ruling halt:` paragraph only
+    ("launch", "ruling halt", "DECISION NEEDED:", 1),
+    ("launch", "ruling halt", "relay record refused:", 1),
+    ("launch", "ruling halt", "~/.claude/WORKER-CONTRACT.md", 1),
+    ("qa", "recorder line", RECORDER_CLAUSE, 1),
+    ("ledger", "recorder line", RECORDER_CLAUSE, 1),
+    ("doc", "lifting row", '"Ruling relayed"', 1),
+    ("doc", "lifting row", GOVERNED_LABEL, 1),
+    ("doc", "lifting row", "relay record refused:", 1),
+    ("doc", "lifting row", "ledger in the matching state", 0),
+    ("doc", "check 7 row", OWN_SESSION_ROUTE, 1),
+)
+
+
+def governed_gaps(texts: dict) -> list:
+    """Return the (scope, piece) pairs whose count in their own scope is wrong."""
+    gaps = []
+    for file, scope_name, piece, expected in GOVERNED_PINS:
+        scope = GOVERNED_SCOPES[scope_name](texts[file])
+        if not scope:
+            gaps.append((scope_name, "<scope missing>"))
+        elif scope.count(piece) != expected:
+            gaps.append((scope_name, piece))
+    halts = [
+        ln
+        for ln in _launch_common(texts["launch"]).splitlines()
+        if ln.startswith("Ruling halt:")
+    ]
+    if len(halts) != 1:  # exactly one paragraph, so the pins above read that one
+        gaps.append(("launch common", "Ruling halt:"))
+    return gaps
+
+
+def repeated_pieces(text: str) -> list:
+    """Return the existing pinned pieces whose count differs from the start count."""
+    return [p for p, n in START_COUNTS.items() if _scope_of(text, p).count(p) != n]
+
+
+def _governed_texts() -> dict:
+    return {
+        "contract": _contract(),
+        "launch": _LAUNCH.read_text(encoding="utf-8"),
+        "qa": _QA.read_text(encoding="utf-8"),
+        "ledger": _LEDGER.read_text(encoding="utf-8"),
+        "doc": _REFERENCE.read_text(encoding="utf-8"),
+    }
+
+
+def _changed(texts: dict, pin: tuple, move: bool = False) -> dict:
+    """A throwaway copy: one occurrence removed from the scope, or an absent piece added.
+
+    With move=True the removed piece is also appended at the end of the file, so the
+    same words sit in a different place.
+    """
+    file, scope_name, piece, expected = pin
+    text = texts[file]
+    scope = GOVERNED_SCOPES[scope_name](text)
+    assert scope, pin
+    new_scope = scope.replace(piece, "", 1) if expected else scope + " " + piece
+    assert new_scope != scope, pin
+    changed = text.replace(scope, new_scope, 1)
+    return {**texts, file: changed + "\n" + piece if move else changed}
+
+
+def test_the_governed_route_pieces_are_pinned_in_their_own_scope():
+    texts = _governed_texts()
+    assert governed_gaps(texts) == []
+    # the quoted short form is not the start of the quoted long one
+    row = GOVERNED_SCOPES["lifting row"](texts["doc"])
+    assert row.count('"Ruling relayed"') == 1
+    assert row.count(GOVERNED_LABEL) == 1
+
+
+def test_the_governed_checker_fails_when_a_piece_is_removed_or_added():
+    texts = _governed_texts()
+    for pin in GOVERNED_PINS:
+        _, scope_name, piece, _ = pin
+        assert (scope_name, piece) in governed_gaps(_changed(texts, pin)), pin
+        if pin[3]:
+            # the same words in a different place do not satisfy the pin
+            assert (scope_name, piece) in governed_gaps(
+                _changed(texts, pin, move=True)
+            ), pin
+
+
+def test_the_launch_prompt_holds_exactly_one_ruling_halt_paragraph():
+    texts = _governed_texts()
+    launch = texts["launch"]
+    paragraph = GOVERNED_SCOPES["ruling halt"](launch)
+    assert paragraph
+    # a second paragraph, or none, is reported
+    twice = launch.replace(paragraph, paragraph + "\n\n" + paragraph, 1)
+    assert ("launch common", "Ruling halt:") in governed_gaps(
+        {**texts, "launch": twice}
+    )
+    none = launch.replace(paragraph, "", 1)
+    assert ("launch common", "Ruling halt:") in governed_gaps({**texts, "launch": none})
+
+
+def test_the_existing_pinned_pieces_keep_their_start_counts():
+    text = _contract()
+    assert repeated_pieces(text) == []
+    for piece in START_COUNTS:
+        scope = _scope_of(text, piece)
+        assert scope.count(piece) == START_COUNTS[piece], piece
+        # a throwaway copy where the piece is written twice in its scope
+        doubled = text.replace(scope, scope.replace(piece, piece + " " + piece, 1), 1)
+        assert piece in repeated_pieces(doubled), piece
+        # and one where it is written once less
+        assert piece in repeated_pieces(_without(text, piece)), piece
