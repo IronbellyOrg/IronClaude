@@ -15,7 +15,7 @@ personas: [technical-writer, system-architect, quality-engineer]
 
 If the skill is missing at both `~/.claude/skills/sc-spec-panel-stoprule-protocol/` and `.claude/skills/sc-spec-panel-stoprule-protocol/` (checked in that order), stop with `E-SKILL-MISSING`; never run the plain `/sc:spec-panel` review loop under this name.
 
-This variant deliberately has no `## Unattended mode` section and does not accept `--unattended`; its base is the 472-line Arm B `spec-panel.md`.
+Under `--unattended` this command runs as a worker and applies the `## Unattended mode` section below; its base is the 472-line Arm B `spec-panel.md`.
 
 ## Triggers
 
@@ -29,6 +29,7 @@ This variant deliberately has no `## Unattended mode` section and does not accep
 ```text
 /sc:spec-panel-stoprule [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>]
 /sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] [--output <file>] [--improve]
+/sc:spec-panel-stoprule @<file> --mode critique --unattended --report-dir <dir> [--re-review <prior-report> --baseline <saved-copy>] [--focus area1,area2,...] [--experts "name1,name2"]
 ```
 
 Focus areas (comma-separated, one or more): `requirements`, `architecture`, `testing`, `compliance`, `correctness`
@@ -454,6 +455,20 @@ The following integration points connect spec-panel outputs to downstream SuperC
 - **Custom Expert Panels**: domain-specific expert selection, industry-specific methodology, custom quality criteria
 - **Dev Workflow Integration**: CI/CD spec validation, VCS spec evolution tracking, IDE inline quality feedback, automated quality-gate enforcement
 - **Learning and Mentoring**: progressive skill tracking, spec-writing pattern teaching, best-practice library sharing, educational/mentoring mode
+
+## Unattended mode
+
+The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This section lists only what `/sc:spec-panel-stoprule` resolves itself.
+
+- **Switch.** It applies only when `--unattended` is a standalone argument token outside any quoted argument; otherwise nothing here applies and no worker contract is written.
+- **Report directory.** `--report-dir <dir>` only, with the WC-4 refusal printed in chat only when it is missing; a directory inside `.git/` or `.codegraph/`, one under the distributable skill, agent or command folders of a `.claude/` folder, one that cannot be created or written, and one that already holds a `return-contract.yaml` or a review report, counts as no usable report directory; the attended `--output <file>` is refused under `--unattended`.
+- **Input and flags.** The specification is one readable `@file` (inline content is refused); `--mode critique` is required and `--mode socratic`, `--mode discussion` or a missing `--mode` is refused before any work with a `failed` contract naming the flag in `reason`; `--improve` is refused; `--re-review <prior report>` and `--baseline <saved copy>` pass through, both or neither; one without the other is refused before any work with a `failed` contract naming the missing flag in `reason`.
+- **Contract.** `<report-dir>/return-contract.yaml` on every outcome with the WC-4 worker fields; `report_path` is `<report-dir>/spec-panel-stoprule-report.md`; `artifacts` lists the specification snapshot, the reply files, the revised copy with its disposition file and the WC-15 handoff files, and paths git ignores are left out (WC-4); a `stoprule:` mapping carries `verdict`, `reason`, `review`, `cap`, `confirmed`, `unconfirmed`, `open_ids`, `spec12`, `check_exit` and `revised_copy`, read from the report's last sentinel line and from `stoprule.py` output and never typed from memory.
+- **Status.** Checked first, exit 5, `check` exit 6, reason `incomplete` or `unconfirmed` above 0 is `failed`; then PASS with `check` exit 0 is `succeeded`; FAIL at review 1 or 2 is `blocked` with finding ids and counts (never finding text) in `blocked_question`; FAIL at review 3 is `blocked` naming `## Escalation to the user`; `begin` exit 4 is `blocked` and never starts a review; the full table is in the protocol skill.
+- **Gates.** None; no question is asked, and Behavioral Flow steps 6 to 6d do not run.
+- **Independence.** The review worker is a Task of its own, never the Task that wrote the plan and never the Task that builds it; the Reviser edits only a copy under `<report-dir>/revised/`; the input plan bytes are never changed; the blind graders never see who wrote the plan.
+- **Nested invocations.** None; the protocol skill is this command's own activation, and the graders, the auditor and the Reviser are Agent-tool subagents, not `/sc:` commands.
+- **Outward actions.** It stages, commits and pushes nothing; it writes only inside the report directory.
 
 ## Boundaries
 

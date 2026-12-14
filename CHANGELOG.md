@@ -41,7 +41,7 @@ All notable changes to IronClaude are documented in this file.
 
 ### New command: `/sc:spec-panel-stoprule` and the `sc-spec-panel-stoprule-protocol` skill (issue 877)
 
-- `/sc:spec-panel-stoprule` is an experimental variant of `/sc:spec-panel` whose review loop ends on a computed verdict. It takes `--mode`, `--experts`, `--focus`, `--iterations`, `--format` and `--re-review <prior-findings-file> --baseline <saved-copy>`, and has no `--unattended`. It stops with `E-SKILL-MISSING` when its skill is missing and never runs the plain `/sc:spec-panel` loop under this name. The `finding-grader` agent grades each review claim blind.
+- `/sc:spec-panel-stoprule` is an experimental variant of `/sc:spec-panel` whose review loop ends on a computed verdict. It takes `--mode`, `--experts`, `--focus`, `--iterations`, `--format` and `--re-review <prior-findings-file> --baseline <saved-copy>`, and `--unattended` with `--report-dir <dir>`. It stops with `E-SKILL-MISSING` when its skill is missing and never runs the plain `/sc:spec-panel` loop under this name. The `finding-grader` agent grades each review claim blind.
 
 ### `/sc:git` is a short command over a skill, and `/sc:implement` gets `--commit-tasks` (issue 326, pull request #912)
 

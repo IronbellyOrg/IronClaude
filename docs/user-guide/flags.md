@@ -288,7 +288,7 @@ No flags: any argument prints the usage block and stops with nothing written. Op
 
 ### Spec Panel Stoprule Command Flags (`/sc:spec-panel-stoprule`, experimental)
 
-The same flags as `/sc:spec-panel` (`--mode`, `--experts`, `--focus` including `correctness`, `--iterations`, `--format`, `--re-review` with `--baseline`, `--target-release`, `--output`, `--improve`), except that it takes no `--unattended` and no `--report-dir`. See [the commands reference](commands.md#scspec-panel-stoprule---experimental-spec-panel-variant).
+The same flags as `/sc:spec-panel` (`--mode`, `--experts`, `--focus` including `correctness`, `--iterations`, `--format`, `--re-review` with `--baseline`, `--target-release`, `--output`, `--improve`), and it also takes `--unattended` and `--report-dir <dir>` (with `--mode critique` only) to run as a worker. See [the commands reference](commands.md#scspec-panel-stoprule---experimental-spec-panel-variant).
 
 ## Advanced Control Flags
 
