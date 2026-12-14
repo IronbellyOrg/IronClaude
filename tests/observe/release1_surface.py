@@ -12,11 +12,9 @@ This module uses only names that exist in release 1.
 from __future__ import annotations
 
 import io
-from unittest import mock
 
 from rich.console import Console
 
-from superclaude.cli.observe import view as view_module
 from superclaude.cli.observe.collector import Collector, FixtureSource
 from superclaude.cli.observe.export import record_text, snapshot_json
 from superclaude.cli.observe.render import render, screen_lines
@@ -42,15 +40,20 @@ def _printed(view, policy) -> str:
     return strip_sgr(buffer.getvalue())
 
 
-# The goldens record the producer version they were generated under. The version is the package's
-# own and moves at every release, which says nothing about the surface, so ``surface()`` builds the
-# views under the recorded one and the goldens never need touching for a release.
-RECORDED_PRODUCER_VERSION = "6.1.0"
+RECORDED_VERSION = "6.1.0"  # the producer version the goldens were recorded with
 
 
 def surface() -> dict:
-    with mock.patch.object(view_module, "__version__", RECORDED_PRODUCER_VERSION):
+    """The surface with the producer version pinned to the recorded one, so a release
+    bump (the version string is part of ``snapshot_json``) does not break the goldens."""
+    from superclaude.cli.observe import view as view_module
+
+    live = view_module.__version__
+    view_module.__version__ = RECORDED_VERSION
+    try:
         return _surface()
+    finally:
+        view_module.__version__ = live
 
 
 def _surface() -> dict:
