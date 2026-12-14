@@ -34,6 +34,7 @@ from click.testing import CliRunner
 from superclaude.cli.issue_watch import audit, cli, cycle, github, launch, record
 from superclaude.cli.issue_watch import runner as runner_mod
 from superclaude.cli.issue_watch.cli import issue_watch_group
+from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN
 from superclaude.cli.issue_watch.record import Entry
 from superclaude.cli.main import main
 
@@ -47,6 +48,7 @@ from .conftest import (
     load_fixture,
     make_config,
     make_deps,
+    orca_id_at,
     role_reply,
 )
 from .conftest import result as command_result
@@ -1009,6 +1011,32 @@ def test_build_deps_wires_the_real_dependencies_from_the_config(config, monkeypa
             str(config.worktree),
         )
     ]
+    # The real id maker is wired, and the real launcher sends the id it is given
+    # as ``--retry-launch <id>`` (14 elements) in the same worktree.
+    assert deps.new_operation_id is launch.new_operation_id
+    op_id = deps.new_operation_id(deps.clock.now())
+    assert ORCA_ID_PATTERN.fullmatch(op_id)
+    seen.clear()
+    deps.launcher.launch(
+        "orca-x",
+        config.worktree,
+        "/sc:issue --claim 9 --pipeline none --stage research",
+        30.0,
+        operation_id=op_id,
+    )
+    assert seen == [
+        (
+            launch.retry_argv(
+                "orca-x",
+                config.worktree,
+                "/sc:issue --claim 9 --pipeline none --stage research",
+                op_id,
+            ),
+            30.0,
+            str(config.worktree),
+        )
+    ]
+    assert len(seen[0][0]) == 14
 
 
 # -- once: an unexpected exception (Gate C fix C-3, C-7) ---------------------------
@@ -1284,9 +1312,11 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         f"  issue 5: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
         f"    {shlex.join(retry_argv('orca-ide', 5, _CWD, 'op:5.abc'))}\n"
-        f"  issue 8: run from {_CWD}\n"
+        + "".join(_REPLAY_SENTENCES)
+        + f"  issue 8: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
         f"    {shlex.join(retry_argv('orca-ide', 8, _CWD, 'op-8'))}\n"
+        + "".join(_REPLAY_SENTENCES)
     )
 
 
@@ -1416,7 +1446,7 @@ def test_status_retry_lists_only_unknown_entries_with_an_id_and_a_cwd__ac9_fr015
 
 # -- W11: retry_state, retry_at, retry_reason (design section 6) ---------------------
 
-_ORCA_ID = "1700000000000-" + "ab" * 16
+_ORCA_ID = orca_id_at(NOW - timedelta(minutes=30))
 _PROMPT = "/sc:issue --claim 9 --pipeline none --stage research"
 
 
@@ -1555,6 +1585,92 @@ def test_status_text_for_a_closed_retry_says_closed_and_to_inspect_first(
     assert "only after confirming that no session runs" in result.output
     assert "replayed" not in result.output
     assert "--retry-launch" not in result.output
+
+
+_REPLAY_SENTENCES = (
+    "    run it on the host that launched, as the same user\n",
+    "    wait until the first session has settled\n",
+    "    check the session list first: an id the host never saw starts a new session\n",
+    "    the automatic path's approval and stage re-checks are not applied to a hand"
+    " replay\n",
+)
+
+
+def test_status_text_for_a_timed_out_entry_with_a_saved_id_prints_the_replay_sentences(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """Issue 1062 FR-20: the argv, then each of the four sentences exactly once."""
+    seed_store(
+        config, last_completed=NOW - timedelta(seconds=60), entries=(_retryable(),)
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    argv_line = f"    {shlex.join(retry_argv('orca-ide', 9, _CWD, _ORCA_ID))}\n"
+    assert _ORCA_ID in argv_line
+    assert "    retry not_possible (gate_closed)\n" in result.output
+    assert result.output.count(argv_line) == 1
+    for sentence in _REPLAY_SENTENCES:
+        assert result.output.count(sentence) == 1
+    assert result.output.endswith(argv_line + "".join(_REPLAY_SENTENCES))
+
+
+def test_status_text_for_an_entry_with_no_argv_prints_no_replay_sentence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    seed_store(
+        config,
+        last_completed=NOW - timedelta(seconds=60),
+        entries=(_retryable(launch_prompt=None),),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    assert "(no claim prompt was recorded for this launch)" in result.output
+    for sentence in _REPLAY_SENTENCES:
+        assert sentence.strip() not in result.output
+
+
+def test_status_text_for_a_closed_entry_prints_no_replay_sentence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    seed_store(
+        config,
+        last_completed=NOW - timedelta(seconds=60),
+        entries=(_retryable(retry_at=NOW, last_reason="retry_started"),),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    for sentence in _REPLAY_SENTENCES:
+        assert sentence.strip() not in result.output
+
+
+def test_status_json_for_a_timed_out_entry_is_the_report_with_no_sentence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """The sentences are text only: ``--json`` is the report, byte for byte."""
+    seed_store(
+        config, last_completed=NOW - timedelta(seconds=60), entries=(_retryable(),)
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--json", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    report = cycle.status_report(
+        record.FileStore(config.state_dir), audit.AuditLog(config.state_dir), NOW
+    )
+    assert result.output == json.dumps(report, indent=2, sort_keys=True) + "\n"
+    assert set(report["retry"][0]) == {
+        "issue",
+        "operation_id",
+        "cwd",
+        "argv",
+        "retry_state",
+        "retry_at",
+        "retry_reason",
+    }
+    for sentence in _REPLAY_SENTENCES:
+        assert sentence.strip() not in result.output
 
 
 @pytest.mark.parametrize(("age", "code"), [(100, 0), (900, 0), (901, 1), (1000, 1)])

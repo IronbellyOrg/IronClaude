@@ -848,6 +848,7 @@ class Deps:
     config: Config
     which: Callable[[str], str | None]
     host: str
+    new_operation_id: Callable[[datetime], str] = launch.new_operation_id
 
 
 @dataclass(frozen=True)
@@ -1889,6 +1890,8 @@ class _Cycle:
         self._origin_gate()
         assert self.doc is not None and self.login is not None
         assert self.account_id is not None
+        now = self.now()  # one reading: the id time and the pending time agree
+        op_id = d.new_operation_id(now)  # watcher-made, saved before the call
         ctx = record.PendingContext(
             approver_id=approval.approver_id,  # type: ignore[arg-type]
             approval_event_id=approval.approval_event_id,  # type: ignore[arg-type]
@@ -1897,32 +1900,26 @@ class _Cycle:
             launch_login=self.login,
             launch_account_id=self.account_id,
             launch_prompt=prompt,
+            operation_id=op_id,
         )
         before_pending = self.doc  # restored whole: a partial undo fails validate
-        self._set(record.mark_pending(self.doc, c.n, ctx, self.now()))
-        c.marked = True
-        # Issue 891: Implement (like every Status) is recorded only now, so a
-        # skipped or failed attempt leaves the earlier value for the retry.
-        self._set(
-            record.set_seen_status(
-                self.doc,
-                c.n,
-                item.status_name or "",
-                self.now(),
-                [i.number for i in self.discovered or ()],
-            )
-        )
-        self._save()  # FR-010: durable before the launch call
-        # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
-        # (design 647, AC-19). Put the previous document back and start no launch.
-        if not self.deadline.launch_allowed():
-            self._set(before_pending)
-            c.marked = False
-            self._save()
-            raise _Skip("budget_exhausted")
+        self._write_pending(c, item, ctx, now, before_pending)
         _remember_prompt(cfg.state_dir, c.n, prompt)
-        outcome = d.launcher.launch(orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S)
-        now = self.now()
+        outcome = d.launcher.launch(
+            orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S, operation_id=op_id
+        )
+        if outcome.kind == "unknown" and outcome.detail == "replay_refused_locally":
+            # The Orca CLI refused the id before any host call: nothing started, so
+            # one send without it cannot duplicate. The entry loses only its id; the
+            # cut-off check inside _write_pending guards the second call.
+            self._set(before_pending)
+            self._write_pending(
+                c, item, replace(ctx, operation_id=None), now, before_pending
+            )
+            outcome = d.launcher.launch(
+                orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S, operation_id=None
+            )
+        now = self.now()  # a fresh reading taken after the launcher returned
         if outcome.kind == "launched":
             op = outcome.operation_id or ""
             self._set(record.mark_launched(self.doc, c.n, op, now))
@@ -1939,6 +1936,43 @@ class _Cycle:
         self._set(record.mark_spawn_error(self.doc, c.n, now))
         self._cond("spawn_error")
         return "spawn_error", "abandoned"
+
+    def _write_pending(
+        self,
+        c: _Cand,
+        item: predicates.ProjectItem,
+        ctx: record.PendingContext,
+        now: datetime,
+        before_pending: StoreDoc,
+    ) -> None:
+        """Write the ``pending`` entry durably, or put ``before_pending`` back.
+
+        The pending write, the seen-status write and the save, then the cut-off
+        check with its undo. A step the legacy relaunch can run again.
+        """
+        assert self.doc is not None
+        self._set(record.mark_pending(self.doc, c.n, ctx, now))
+        c.marked = True
+        # Issue 891: Implement (like every Status) is recorded only now, so a
+        # skipped or failed attempt leaves the earlier value for the retry.
+        self._set(
+            record.set_seen_status(
+                self.doc,
+                c.n,
+                item.status_name or "",
+                now,
+                [i.number for i in self.discovered or ()],
+            )
+        )
+        self._save()  # FR-010: durable before the launch call
+        # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
+        # (design 647, AC-19). Put the previous document back and start no launch;
+        # the id goes with it, and the next cycle makes a fresh one.
+        if not self.deadline.launch_allowed():
+            self._set(before_pending)
+            c.marked = False
+            self._save()
+            raise _Skip("budget_exhausted")
 
     # -- W11: the recovery pass (source sections 4.2 to 4.4) -----------------------
 

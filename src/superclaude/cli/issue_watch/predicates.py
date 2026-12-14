@@ -78,6 +78,22 @@ def valid_operation_id(value: object) -> bool:
     return isinstance(value, str) and OPERATION_ID_PATTERN.fullmatch(value) is not None
 
 
+ORCA_ID_PATTERN = re.compile(r"^\d{13}-[0-9a-f]{32}$", re.ASCII)
+"""Orca's operation-id shape: 13 digits of UTC milliseconds, a dash, 32 lowercase hex."""
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def orca_id_time(op_id: str) -> datetime:
+    """Return the UTC time held in the first 13 digits of an Orca operation id.
+
+    Raises ``ValueError`` for a string that does not fully match ``ORCA_ID_PATTERN``.
+    """
+    if ORCA_ID_PATTERN.fullmatch(op_id) is None:
+        raise ValueError(f"not an Orca operation id: {op_id!r}")
+    return _EPOCH + timedelta(milliseconds=int(op_id[:13]))
+
+
 @dataclass(frozen=True)
 class Login:
     """Own login, account id and the reply's ``Date`` header (G1)."""

@@ -207,6 +207,16 @@ def _print_status(report: dict) -> None:
             click.echo("    (no claim prompt was recorded for this launch)")
         else:
             click.echo(f"    {shlex.join(item['argv'])}")
+            click.echo("    run it on the host that launched, as the same user")
+            click.echo("    wait until the first session has settled")
+            click.echo(
+                "    check the session list first: an id the host never saw"
+                " starts a new session"
+            )
+            click.echo(
+                "    the automatic path's approval and stage re-checks are not"
+                " applied to a hand replay"
+            )
 
 
 @issue_watch_group.command("status")
