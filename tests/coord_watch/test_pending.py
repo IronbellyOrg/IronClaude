@@ -588,6 +588,44 @@ def test_a_result_change_kept_in_a_combined_event_keeps_its_new_result_in_the_ba
     assert quiet.calls == []
 
 
+def test_a_kept_new_decision_does_not_overwrite_the_fields_a_fresh_class_change_confirmed(
+    folder, root
+):
+    """Review of PR 1358 (Codex, round 5b): the announcement is kept, the newer fields are too."""
+    seed(folder, root, row("orca:base"), row("orca:r"))
+    send = Sender(REFUSED, REFUSED, REFUSED, ACCEPTED)
+    base = row("orca:base")
+    waiting = row("orca:r", cls="waiting", kind="a")
+    idle = row("orca:r", cls="idle")
+
+    tick(
+        folder, root, obs(300, base, waiting), send=send, now=at(300)
+    )  # new_decision, refused
+    assert [c["kind"] for c in send.calls[0][2]["changes"]] == ["new_decision"]
+    tick(
+        folder, root, obs(600, base, idle), send=send, now=at(600)
+    )  # a class candidate
+    tick(
+        folder, root, obs(840, base, idle), send=send, now=at(840)
+    )  # confirmed: event replaced
+    combined = stored(folder).pending
+    assert sorted(c["kind"] for c in combined["changes"]) == [
+        "class_changed",
+        "new_decision",
+    ]
+    record = combined["snapshot"]["orca:r"]
+    assert (record["class"], record["waiting_kind"]) == ("idle", None)
+
+    tick(folder, root, obs(1140, base, idle), send=send, now=at(1140))  # accepted
+
+    after = stored(folder).baseline["orca:r"]
+    assert (after["class"], after["waiting_kind"]) == ("idle", None)
+    quiet = Sender()
+    for seconds in (1440, 1740, 2040):
+        tick(folder, root, obs(seconds, base, idle), send=quiet, now=at(seconds))
+    assert quiet.calls == []  # the class change is not announced a second time
+
+
 def test_a_fresh_change_that_also_sets_the_result_wins_over_the_kept_result_change(
     folder, root
 ):

@@ -224,6 +224,10 @@ def _obligations(
     return out
 
 
+# The keys of a snapshot record that are bookkeeping of the announcement, not fields of the row.
+_BOOKKEEPING = ("entered_in_ask", "first_seen_at")
+
+
 def _combined_snapshot(
     old: dict[str, dict[str, Any]],
     new: dict[str, dict[str, Any]],
@@ -251,16 +255,30 @@ def _combined_snapshot(
             c.get("to"), dict
         ):
             fresh_fields.setdefault(c["row_id"], set()).update(c["to"])
+    # A row with any fresh change of these kinds was folded by the detector in this very scan, so its
+    # record in ``new`` holds the current fields of the row.
+    fresh_rows = {
+        c["row_id"]
+        for c in fresh
+        if c["kind"] in ("new_row", "new_decision", "result_changed", "class_changed")
+    }
     for change in merged:
         # A kept new_row or new_decision: the event's own record of the row holds what announcing it
         # set (for example that a row seen in a terminal ask is announced, or that it became a
         # decision); the detector's record is the undelivered baseline, which does not.
+        row_id = change["row_id"]
         if (
             change["kind"] in ("new_row", "new_decision")
-            and (change["kind"], change["row_id"]) not in fresh_keys
-            and change["row_id"] in old
+            and (change["kind"], row_id) not in fresh_keys
+            and row_id in old
         ):
-            snapshot[change["row_id"]] = old[change["row_id"]]
+            if row_id in fresh_rows and row_id in new:
+                # A fresh change confirmed the row's current fields: keep them and take only the
+                # announcement bookkeeping of the kept event, never its older fields.
+                kept = {k: old[row_id][k] for k in _BOOKKEEPING if k in old[row_id]}
+                snapshot[row_id] = {**new[row_id], **kept}
+            else:
+                snapshot[row_id] = old[row_id]
     for change in merged:
         kind, row_id, to = change["kind"], change["row_id"], change.get("to")
         if (
