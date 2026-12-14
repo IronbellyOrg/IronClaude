@@ -382,16 +382,41 @@ and Exit report steps apply to the cycles that follow.
 ## 8. Probe table and the rules for `unknown`
 
 Whether a comment trigger starts a review on a draft, and whether marking a PR ready starts one, are
-properties of the vendors. They are shipped as `unknown` until the owner's probe replaces the cells; the
-vendor note is documentation, not observed here. A cell is data: changing it is a documentation edit,
-not a code change.
+properties of the vendors. The cells below are the record of the owner's probe of 2026-12-14 (issue 1047;
+a throwaway PR on this fork, one head, one run, closed without merging); the vendor note column is
+documentation, not observed there. A cell that no probe covers is `unknown`. A cell is data: changing it
+is a documentation edit, not a code change.
 
 | Stream | draft_trigger | ready_starts_review | Answer signal | Vendor note (documentation, not observed here) |
 |---|---|---|---|---|
-| Augment | unknown | unknown | existing classifier | Automatic review "when a PR comes out of draft"; `auggie review` is a comment trigger. |
-| Codex code review | unknown | unknown | existing classifier | The page states no draft behaviour; `@codex review` is a comment trigger. |
-| Codex security review | unknown | unknown | `security_review`: `unobservable` until a probe defines the signal | `@codex security review` is a comment trigger; the completion signal is unknown. |
-| CI on this repository | not applicable | not applicable | `ci_vacuous` / `ci_green_sha` | Three workflows run on `pull_request` with no draft condition and no `ready_for_review` type (files read, CI not observed). |
+| Augment | no | yes | existing classifier | Automatic review "when a PR comes out of draft"; `auggie review` is a comment trigger. |
+| Codex code review | yes | no | existing classifier | The page states no draft behaviour; `@codex review` is a comment trigger. |
+| Codex security review | yes | no | `security_review`: `unobservable` until the evidence value is defined in code; the probe found its signature (below) | `@codex security review` is a comment trigger; the completion signal is unknown. |
+| CI on this repository | yes | no | `ci_vacuous` / `ci_green_sha` | Three workflows run on `pull_request` with no draft condition and no `ready_for_review` type (files read). |
+
+What the probe observed (the cells above restate it):
+
+- Augment: no review in the 10 minutes after the PR opened as a draft, none in the 10 minutes after an
+  `auggie review` comment posted while it was a draft, and its first review 2 minutes 16 seconds after
+  the ready call. A second ready call on the same head started nothing.
+- Codex code review: no review on a draft by itself; `@codex review` on the draft started one within
+  16 seconds (summary comment) and finished within about 3 minutes. The ready call started no new Codex
+  review for a head Codex had already reviewed.
+- Codex security review: the `@codex review` on the draft also started a security review by itself, and a
+  later `@codex security review` on the draft produced a new one within about 3 minutes. Its signature
+  is a comment starting with `<!-- codex-review-receipt:v1 -->` and the heading "Codex Security
+  Review" that names the reviewed commit, plus the `security_review` object (`commit_sha`, `status`) of
+  the `codex-review-state:v1` marker. Because a code review sets that object too, only a receipt comment
+  newer than the trigger and naming the head tells a trigger's answer from an earlier one. The code still
+  treats `security_review` as `unobservable`; defining it is a code change, not a table edit.
+- CI: all workflows that match the changed paths ran on the draft head; the ready call, the return to
+  draft and a second ready call started no run.
+- `isDraft` was correct in every read. `mergeStateStatus` said "blocked" both as a draft and as ready,
+  because this repository's ruleset already needs an approving review, so it does not tell a draft from
+  a ready PR: read `isDraft`.
+- With `draft_trigger: no` for Augment and Codex present, the run posts no Augment trigger, marks Augment
+  absent at its silence deadline (`refs/augment-poll.md`) and goes on with Codex; the ready call then
+  starts Augment's review, which the post-ready window waits for. A run costs one silence window more.
 
 - `ready_starts_review: unknown` is treated as `yes`: the post-ready window waits for that stream.
 - `draft_trigger: unknown` posts the initial trigger once. This departs from posting only where the row

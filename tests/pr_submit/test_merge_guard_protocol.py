@@ -929,8 +929,10 @@ def test_the_command_section_states_default_on_clear_command_and_unverified_gate
         "never marks the PR ready" in section and "`draft_guard_unavailable`" in section
     )
     assert "release gates G4 and G5" in section
-    assert "unverified until the owner's run on a disposable PR" in section
-    assert "the PR body states this release gate" in section
+    assert "observed, on this fork" in section
+    assert "Still unverified: that a draft blocks a merge" in section
+    assert "the PR body states these open parts of gate G4" in section
+    assert "`isDraft` is the reliable draft signal" in section
     assert "src/superclaude" not in _command()
     assert "## Unattended mode" not in _command()
 
@@ -954,7 +956,9 @@ def test_the_user_guides_document_the_flag_the_clear_command_and_the_open_gate()
     assert "acts only at monitor `3`" in commands
     assert "`gh pr ready <N> --repo <REPO>`" in commands
     assert "`merge_guard: held`" in commands
-    assert "unverified until the owner runs the disposable-PR gate" in commands
+    assert "observed, on this fork" in commands
+    assert "Not verified: that a draft blocks a merge" in commands
+    assert "Read `isDraft` to tell a draft from a ready PR" in commands
     assert OFF_LINE in commands
     row = next(
         line for line in flags.splitlines() if line.startswith("| `--merge-guard`")
@@ -1172,7 +1176,7 @@ def _probe_rows() -> dict[str, list[str]]:
     return rows
 
 
-def test_the_probe_table_ships_unknown_for_every_reviewer_cell_and_na_for_ci():
+def test_the_probe_table_records_the_observed_values_of_the_2026_12_14_probe():
     rows = _probe_rows()
     assert list(rows) == [
         "Augment",
@@ -1180,13 +1184,23 @@ def test_the_probe_table_ships_unknown_for_every_reviewer_cell_and_na_for_ci():
         "Codex security review",
         "CI on this repository",
     ]
-    for stream in ("Augment", "Codex code review", "Codex security review"):
-        assert rows[stream][0] == "unknown" and rows[stream][1] == "unknown", stream
-    assert rows["CI on this repository"][:2] == ["not applicable", "not applicable"]
+    # draft_trigger, ready_starts_review: issue 1047 probe, throwaway PR, 2026-12-14
+    observed = {
+        "Augment": ["no", "yes"],
+        "Codex code review": ["yes", "no"],
+        "Codex security review": ["yes", "no"],
+        "CI on this repository": ["yes", "no"],
+    }
+    for stream, cells in observed.items():
+        assert rows[stream][:2] == cells, stream
     assert "Vendor note (documentation, not observed here)" in _section("Probe table")
     assert (
         "`@codex security review` is a comment trigger"
         in rows["Codex security review"][-1]
+    )
+    # the code still treats the security review as unobservable (a code change defines it)
+    assert rows["Codex security review"][2].startswith(
+        "`security_review`: `unobservable` until the evidence value is defined in code"
     )
 
 
