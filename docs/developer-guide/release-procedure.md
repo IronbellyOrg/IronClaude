@@ -124,7 +124,7 @@ Exit code 1 means the release branch holds a commit that staging lacks: stop and
 
 ## Step 4: Open the release PR, merge, tag and publish
 
-The agent path is `/sc:release X.Y.Z`. The normal path has a hand merge in it: the release owner is the author and the only reviewer, so the release PR is merged by the owner in GitHub with the Merge commit button, using the bypass of the review rule. The skill stops with the pull request number and says so; after the owner's merge, run `/sc:release X.Y.Z` again and it resumes at the tag.
+The agent path is `/sc:release X.Y.Z`, once the command is installed. A SuperClaude install or checkout older than the change that added `/sc:release` does not have it, and then the by-hand steps below are the whole procedure. The normal path has a hand merge in it: the release owner is the author and the only reviewer, so the release PR is merged by the owner in GitHub with the Merge commit button, using the bypass of the review rule. The skill stops with the pull request number and says so; after the owner's merge, run `/sc:release X.Y.Z` again and it resumes at the tag.
 
 Open the release PR through pr-submit with a frozen head. First switch your own clone to the head branch (`git switch <staging>`), because pr-submit binds its local branch to the head by name:
 
