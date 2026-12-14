@@ -1,6 +1,6 @@
 # Per-Workstream Playbook
 
-Detailed procedure for each of the five workstreams. SKILL.md gives the summary; this file is what a workstream lead reads before scanning. Every workstream follows the same spine — **scan → consolidate → update → create → verify** — so the sections below only spell out what differs: what to scan, what "update" means, what counts as a gap, and what "done" requires.
+Detailed procedure for each of the three workstreams. SKILL.md gives the summary; this file is what a workstream lead reads before scanning. Every workstream follows the same spine — **scan → consolidate → update → create → verify** — so the sections below only spell out what differs: what to scan, what "update" means, what counts as a gap, and what "done" requires.
 
 ## Table of contents
 
@@ -9,8 +9,6 @@ Detailed procedure for each of the five workstreams. SKILL.md gives the summary;
 - [Workstream A — User documentation](#workstream-a--user-documentation)
 - [Workstream B — Technical documentation](#workstream-b--technical-documentation)
 - [Workstream C — Install & deploy (with real e2e)](#workstream-c)
-- [Workstream D — User-facing e2e human-test guides](#workstream-d--user-facing-e2e-human-test-guides)
-- [Workstream E — Sysop-facing e2e human-test guides](#workstream-e--sysop-facing-e2e-human-test-guides)
 
 ---
 
@@ -37,7 +35,7 @@ Run these at the start; treat hits as candidates, misses as findings. Hardcode n
 - **Install/deploy (C):** `deploy/**`, `install*.sh`, `setup*.sh`, `configs/**`, `config/**`, `systemd/**`, `Dockerfile*`, `docker-compose*`, `pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`, `charts/**`, `helm/**`, `.github/workflows/*deploy*`, `Makefile` (install/deploy/build targets), `update.sh`. **Stateful-service ops:** `migrations/**`, `*.sql`, `db/**`, `schema/**` — DB schema/migrations are part of the new-user deploy path and the upgrade runbook.
 - **E2E/VM target (C):** `docs/runbooks/*e2e*`, `docs/runbooks/*deploy*`, `docs/runbooks/*upgrade*`, `**/*vm-access*`, `**/*e2e*vm*`, plus a content grep for "throwaway vm", "deploy vm", "test host", "reference instance", access coordinates.
 - **Release (mode + delta):** `.dev/releases/**/post-release-manifest.json` (mode), `.dev/releases/{current,complete}/<version>/**` (PRD/TDD/spec — may be **tag-fuzzy**: `v1.3` for `v1.3.0`, `v1-MVP` for first GA; may all sit under `current/`), `CHANGELOG.md`, `RELEASES.md`. If no per-version dir maps to the tag, seed release intent from `CHANGELOG.md` + `RELEASES.md`.
-- **Feature-surface hint (D):** entry points commonly live under `cmd/**`, `bin/**`, `src/**/cli*`, or the package's console-script definitions — reach these when scanning the user-facing capability list, even though they aren't "docs".
+- **Feature-surface hint (A):** entry points commonly live under `cmd/**`, `bin/**`, `src/**/cli*`, or the package's console-script definitions — reach these when scanning the user-facing capability list, even though they aren't "docs".
 
 Audience classification when a doc could be A or B: **who is the reader and what do they do with it?** A user doc tells someone how to *use* the software; a technical doc tells someone how it's *built* or *operated internally*. When a single file mixes both (common in READMEs), treat the user-facing sections under A and the internals under B rather than forcing the whole file into one bucket.
 
@@ -108,27 +106,3 @@ Fix install scripts/config that the run proved broken or stale for `<version>` (
 A red result is a valid outcome. If the install can't reach green, report exactly where it failed with the transcript, and do not mark C complete. Never write "validated" without a real green transcript behind it. Scrub any secrets from the transcript before saving.
 
 **Done when.** The classified target reached a green install of `<version>` with a saved transcript, **or** the failure is honestly reported with evidence, **or** the class is no-install-surface and that's stated with a proposed quickstart.
-
----
-
-## Workstream D — User-facing e2e human-test guides
-
-**Scan.** Fan out scanners across the user-facing feature surface (CLI commands, public entry points, user flags, UI flows — whatever this software exposes). For each feature, extract from **real code**: its purpose, correct invocation, inputs, and expected behavior/output. Cite the source (file:line, the command's `--help`, the handler).
-
-**Consolidate.** Coverage matrix rows = every user-facing capability; column = "has a test guide." The gap list is every capability without one.
-
-**Create.** For each capability (or cohesive group), author a walkthrough using `templates/user-test-guide.md`: **preconditions → actions → expected result → pass/fail**, with expected results derived from the code you scanned — never guessed. These are documents a human runs by hand; make each step unambiguous and each expected result checkable.
-
-**Done when.** The set of guides covers the user-facing surface of `<version>` (matrix has no uncovered capability, or gaps are justified), and every expected result traces to real code.
-
----
-
-## Workstream E — Sysop-facing e2e human-test guides
-
-**Determine existence first.** Before authoring anything, scan for sysop/administrator-only capabilities: gated admin/debug/overlay/spawn/watch/maintenance features, privileged/hidden flags, operator-only commands, capabilities behind an admin role or env gate. Look for the gating mechanism in code (role checks, `--admin`/`--debug` flags, feature gates), not just naming.
-
-**If sysop capabilities exist:** author human-test guides for them with `templates/sysop-test-guide.md`, same rigor as D (preconditions incl. the privilege/gate, actions, expected result from real code, pass/fail).
-
-**If none exist:** state it explicitly — "No sysop-only surface found in `<version>`" — and record it in the manifest (`sysop_capabilities_found: false`). Do **not** invent admin coverage to appear thorough. An honest "none" is the correct deliverable.
-
-**Done when.** Either every discovered sysop capability has a guide, or the absence of a sysop surface is explicitly and truthfully recorded.

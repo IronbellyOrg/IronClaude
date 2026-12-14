@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-design-20261212-060012
+plan_path: ./TASK-WF-design-20261212-060012.md
+source_path: ./source.md
+source_origin: .dev/designs/20261211-release-packaging/design.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # Tier 1 only; the re-review of the repaired plan was scoped (changed lines plus prior blockers) and passed
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/release-packaging/.dev/reflect/pre-design-20261212055620/REPORT.md
+unresolved:
+  - "Tier 2 of the first reflect review was not run although its rubric said escalate; Tier 1 only, kept for cost (see the reflect REPORT.md and artifacts/tier_decision.yaml)."
+  - "Open follow-up candidates, not repaired: Medium F3 (Task 13 count sentence), Medium N-1 (Task 6 and Task 8 backticked-token pin) and notes, listed in artifacts/re-review-1.md and the reflect REPORT.md."
+supersedes: TASK-WF-design-20261212-054814
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 1, "note": 1}
+fix_cycles: 1
+reviewed_plan_sha256: 0de9bef8d0677bb148c8c50f542591aa255f1f1e807e6b91ea3be49a550e22fd

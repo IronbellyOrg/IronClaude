@@ -2,7 +2,9 @@
 
 This guide is for maintainers of the sweep (`superclaude sweep`) and the ask net (`superclaude asks`). It records what Stage 1 of the sweep engine built, the four design answers, the module contract, the files the engine writes, the read-only policy of each caller, the order the work was moved in, the documented cron line, the two later cutover steps and the nine follow-ups. The design it follows is the architecture spec of issue 1210; where this guide says "not decided", the owner has not decided it.
 
-Stage 1 changes no behaviour. It adds one package, `src/superclaude/cli/engine/`, moves the shared helpers into it, and puts the sweep and the ask net behind one module contract. **Nothing starts `superclaude engine tick`**: no crontab line, no coordinator call and no automation change was installed.
+Stage 1 changes no behaviour. It adds one package, `src/superclaude/cli/engine/`, moves the shared helpers into it, and puts the sweep and the ask net behind one module contract. **Nothing starts `superclaude engine tick`**: no crontab line, no coordinator call and no automation change was installed, and that stays true until the owner's cutover.
+
+Stage 2 (issue 1347, which replaces the closed issue 757) is built and not switched on. It adds the change watcher as the third module, `coord_watch` (`src/superclaude/cli/coord_watch/`), the hand-off of the sweep's scan to it in process (`needs` and `upstream`), the quiet-tick rule of the sweep module and the one wake send. The steps that touch the host are written in the runbook, `docs/developer-guide/sweep-engine-runbook.md`: the X-006 live send check (not run), the cron line (not installed) and the cutover order. Each of them needs its own owner go.
 
 ## Contents
 
@@ -34,9 +36,9 @@ Stage 1 changes no behaviour. It adds one package, `src/superclaude/cli/engine/`
 
 | Type | What it holds |
 |---|---|
-| `ModuleSpec` | `name`, `module` (a `"package.module:attr"` string), `trigger` (`engine-tick` or `orca-automation`), `cadence_s`, `timeout_s`, `allowlist` |
+| `ModuleSpec` | `name`, `module` (a `"package.module:attr"` string), `trigger` (`engine-tick` or `orca-automation`), `cadence_s`, `timeout_s`, `allowlist`, `needs` (issue 1347: names of earlier `engine-tick` modules whose output it reads in the same tick; empty by default) |
 | `Allowlist` | `orca` and `git` templates, with an optional checker for each |
-| `ModuleContext` | `now`, `deadline` (a `time.monotonic()` value), `root` (the resolved checkout), `state_dir`, `params`. A module never reads the working folder; the checkout is `root`, an absolute path from `--root`. |
+| `ModuleContext` | `now`, `deadline` (a `time.monotonic()` value), `root` (the resolved checkout), `state_dir`, `params`, `upstream` (issue 1347: the `ModuleOutput` of each module in `needs` that ended `success` or `degraded` in this tick; worker memory only, never written to `state.json`). A module never reads the working folder; the checkout is `root`, an absolute path from `--root`. |
 | `ModuleOutput` | `ok`, `payload`, `reason`, `exit_code` |
 | `Module` (Protocol) | `gather`, `ingest`, `process`, `output`. In Stage 1 `ingest` is the identity for both modules. |
 
@@ -44,8 +46,11 @@ Stage 1 changes no behaviour. It adds one package, `src/superclaude/cli/engine/`
 |---|---|---|---|
 | `sweep` | `engine-tick` | 300 | 100 |
 | `asks` | `orca-automation` | 300 | 120 (today's `net.PRECHECK_TIMEOUT_S`) |
+| `coord_watch` | `engine-tick`, `needs` `sweep` | 300 (not used: it is due in each tick where the sweep ran) | 60 |
 
-`engine/registry.py` `validate` rejects a set of tick modules unless each has `timeout_s < cadence_s` and the timeouts plus 30 s fit in 240 s (Stage 1: 100 + 30 = 130).
+`engine/registry.py` `validate` rejects a set of tick modules unless each has `timeout_s < cadence_s` and the timeouts plus 30 s fit in 240 s (Stage 1: 100 + 30 = 130; with `coord_watch`: 100 + 60 + 30 = 190). It also rejects a `needs` entry that names the module itself, an unknown module, a module that is not `engine-tick`, or one that comes later in `MODULES`.
+
+**The hand-off (issue 1347).** A module with `needs` is due exactly in a tick where every need was due, and `--module NAME` also runs the modules `NAME` needs. The worker keeps each module's `ModuleOutput` in memory for the rest of the tick and gives it to the dependent as `ctx.upstream`; a dependent whose need did not end `success` or `degraded` is skipped and its record stays as it was. The sweep module puts its parsed scan in `payload["sweep"]`; `coord_watch` reads that and writes nothing under the checkout. The watcher's own data is `watch.json` in its state folder. Its reason tokens, shown by `superclaude engine status`, are `state_invalid`, `send_refused`, `send_uncertain`, `not_seeded` (a first scan that was read but is not complete, so no `watch.json` exists yet), `run_mismatch`, `input_unusable`, `watch_degraded` and `stuck_partial` (a row left unread for 6 scans in a row, so the watcher's coverage has stalled). A damaged `watch.json` (an unreadable file, an unknown version, or an entry the detector could not read) is left untouched and ends as `state_invalid` until the owner runs the recovery entry of the runbook; a `watch.json.invalid-*` file is renamed to `watch.json.recovered-*` by the first tick that finds a valid state with no recovery bootstrap waiting, so a run that died after the bootstrap was accepted does not leave it behind.
 
 **How an output becomes a status** (applied by `engine/worker.py`): `ok` false, an exception, or an exception past the module's deadline is `failed`; `ok` true with a `reason` is `degraded` and the reason is the `reason_code`; anything else is `success`. Only `success` moves `last_success_at` and `last_complete_scan_at`. A kill writes nothing: the record stays `running` and the next tick marks it `interrupted`. For the sweep module `degraded` means the published payload's `ask_coverage.complete` is not the boolean `true`, or `latest.json` was not written (the owner kept this rule on 2026-12-13, see the open items).
 
@@ -114,7 +119,7 @@ The size of `engine/` in Stage 1 is recorded in the task results of the implemen
 
 The tick is safe to start every minute: a second tick that finds the lock held prints `skipped_overlap` and exits 0, and a tick with nothing due starts no worker and ends in under a second. `tick` exits 0 for a module that failed, so cron does not mail on every failed attempt.
 
-**Cutover step 1 (FU-4).** Install the line above, so the tick runs the sweep module only. It starts when Stage 1 is merged and the owner says go. It is not installed. An identity-less tick uses the Run ledger; run `superclaude sweep ledger` first.
+**Cutover step 1 (FU-4).** Install the line above, so the tick runs the sweep module only. It starts when Stage 1 is merged and the owner says go. It is not installed. An identity-less tick uses the Run ledger; run `superclaude sweep ledger` first. Now that `coord_watch` is registered, the line of this step carries `--module sweep`; without that option the tick would also run the watcher, which is the later stage two. The exact lines of both stages, the rollback and the install route are in `docs/developer-guide/sweep-engine-runbook.md`; the install is owner gate G2.
 
 **Cutover step 2 (FU-7).** The engine's wake send, the ask net joining the tick, `net.TRIGGER` derived from the asks module, and the Orca automation switched off in the same owner step with its rollback written out. It starts when every step-2 precondition is met, including the live send check (X-006), and the owner says go. It is not installed. The kill-point tests for the ask send are a precondition of this step, not of Stage 1.
 
@@ -126,7 +131,7 @@ Three schedule sources existed before the engine, and a fourth rule sits beside 
 
 1. The sweep interval sentence in `commands/sweep.md` and the coordinator rule text in `core/HOW-WE-WORK.md` now say the interval is set by the engine (`cadence_s`, 300 s, the declared cadence of a tick not yet scheduled) and is shown by `superclaude engine status`.
 2. **Exception that stays:** the `*/5 * * * *` trigger literal of the ask automation, `TRIGGER` in `asks/net.py`. It stays pinned by `tests/asks/test_sentinel_pins.py` and is derived from the asks module only at cutover step 2 (FU-7). This is the one remaining schedule source that does not yet read the engine; it is named here and not hidden.
-3. **WC-16 is a fourth schedule source that is not repointed.** The coordinator's rule to run `/sc:sweep` at most once every five minutes (`~/.claude/WORKER-CONTRACT.md`) stays the live rule while nothing starts the tick. A person may still type `/sc:sweep`.
+3. **WC-16 is a fourth schedule source that is not repointed.** WC-16 (`~/.claude/WORKER-CONTRACT.md`, changed in issue 1347) says no session schedules the pass and names the ask safety net and the change watcher as the jobs that run outside every session. Nothing starts the tick yet, so the coordinator's own rule stays the live one: it reads the sweep report on a wake, at most once every five minutes. A person may still type `/sc:sweep`.
 
 ## Follow-ups FU-1 to FU-9
 
@@ -134,13 +139,13 @@ Filing these as GitHub issues waits for the owner. Until then this table is wher
 
 | ID | Task | Starts when | Done when |
 |---|---|---|---|
-| FU-1 | The change watcher as module 3 (issue 757, WP5 and WP6); the tick runs the sweep once and hands its payload to the watcher in process | Stage 1 is merged | the watcher runs as a registered module on the tick and reads the sweep payload in process, with its own allowlist and tests |
-| FU-2 | Publication policy for quiet ticks; check the consumers of `report_path` first (`relay.py` reads it) | FU-1 is merged | a quiet tick's publication rule is written, and every consumer of `report_path` is checked against it |
+| FU-1 | The change watcher as module 3 (issue 757, replaced by issue 1347); the tick runs the sweep once and hands its payload to the watcher in process | Stage 1 is merged | **Built in issue 1347, not switched on.** The watcher is a registered module on the tick and reads the sweep payload in process, with its own allowlist and tests; nothing runs the tick yet. |
+| FU-2 | Publication policy for quiet ticks; check the consumers of `report_path` first (`relay.py` reads it) | FU-1 is merged | **Built in issue 1347, not switched on.** A quiet tick's publication rule is written in the sweep module, and every consumer of `report_path` was checked against it. |
 | FU-3 | Split `probes.py` by source when GitHub reads arrive; each new source gets its own allowlist tuple and test | the first GitHub read is approved | each source has its own file, allowlist tuple and test, and `ingest` is a real stage for the sweep |
-| FU-4 | Cutover step 1: install the documented cron line; the tick runs the sweep module only | Stage 1 is merged and the owner says go | the line is installed, and `engine status` shows a recent complete scan for the sweep |
+| FU-4 | Cutover step 1: install the documented cron line; the tick runs the sweep module only | Stage 1 is merged and the owner says go | the line is installed, and `engine status` shows a recent complete scan for the sweep. **Documented in the runbook; the install is owner gate G2 and has not been done.** |
 | FU-5 | Remove the re-exports after moving the in-repo importers; narrow the `asks/` import rule | FU-1 is merged | no module imports a moved name from its old place, the re-export comments are gone, and the import-rule test is narrower |
 | FU-6 | Helper defects: `locked` waits by default, and `write_atomic` does not sync the folder | Stage 1 is merged | both are fixed with a test each, as separate changes from any move |
-| FU-7 | Cutover step 2: the engine wake send, the asks join the tick, `net.TRIGGER` derived, the automation switched off in the same owner step with its rollback written out | every step-2 precondition is met, including the X-006 live check, and the owner says go | the asks run from the tick, the automation is off, and the rollback is tested |
+| FU-7 | Cutover step 2: the engine wake send, the asks join the tick, `net.TRIGGER` derived, the automation switched off in the same owner step with its rollback written out | every step-2 precondition is met, including the X-006 live check, and the owner says go | the asks run from the tick, the automation is off, and the rollback is tested. The wake send itself is **built in issue 1347, not switched on** (`coord_watch/send.py`, checked by `WATCH_SEND`); the live check of it (X-006) has not been run. |
 | FU-8 | Make `check` and `_resolve_run` fail open on every `Exception` (some exits go from 1 to 0) | the owner says go | no unexpected exception can end `asks relay --check` with exit 1. Item (b) is done (issue 1324): `probes.bind_run` turns the `ValueError` of a refused Orca argv into a `BindingError`, so `check` fails open and `send` fails. The rest remains. |
 | FU-9 | Engine-owned read budgets and terminal-read timeouts (issue 757 Phase C); the sweep's reads use `ctx.deadline` through `call_timeout`, and `RUN_LEDGER_ORCA` meets the cursor shape Orca returns | FU-3 is merged, or the coordinator's terminal reads need it | every external call of a module is capped by the time left in the module's deadline. The `RUN_LEDGER_ORCA` cursor clause is done (issue 1324): `ledger._fetch_workers` refuses a cursor outside the policy's shape before it sends it back. Real Orca cursors are not verified live. |
 
@@ -157,7 +162,7 @@ Decisions the design leaves to the owner. Items 1 and 3 are still open; items 2,
    - (e) The precheck's time budget now subtracts a start-up allowance (`STARTUP_ALLOWANCE_S`, 10 s) and two lock waits from the 120 s limit, so `CHECK_BUDGET_S` is 90 s. Tests in `tests/asks/test_module_check.py`: `test_the_check_budget_is_the_precheck_limit_less_startup_and_two_lock_waits` and `test_the_deadline_for_the_module_and_the_sweep_timeout_follow_the_startup_budget`.
    - (f) The paid-harness enumerator lists the one spread call `*argv` of `install_real_net` as the automation create argv and fails on any other spread call. Tests: `test_any_other_spread_orca_call_makes_the_enumeration_fail` in `tests/asks/test_sentinel_pins.py` and `test_the_create_argv_the_harness_sends_matches_the_enumerated_one` in `tests/paid/test_harness.py`.
    - (g) `ledger._fetch_workers` checks a `worker-list` cursor against the shape `RUN_LEDGER_ORCA` enforces. Tests in `tests/sweep/test_ledger_input.py` (`test_a_cursor_outside_the_policy_form_fails_before_the_next_call`, `test_the_ledgers_cursor_pattern_is_the_one_the_policy_uses`) and `test_the_ledger_accepts_a_cursor_exactly_when_the_policy_does` in `tests/engine/test_allowlist_sweep.py`. Real Orca cursors are not verified live (FU-9).
-3. **Run the live send check (X-006)?** One real status message sent with `orchestration send` from a cron process to a throwaway Run. A pass clears one precondition of cutover step 2.
+3. **Run the live send check (X-006)?** Not run. One real status message sent with `orchestration send` from a cron process to a throwaway Run. A pass clears one precondition of cutover step 2. The steps, the exact argv and the pass rule are in `docs/developer-guide/sweep-engine-runbook.md`; running it needs the owner's go (gate G1).
 4. **The order with issue 1285.** Recorded by the owner (see the move order above), and listed because the design left it open.
 5. **D1, the retry rule: answered.** The owner answered keep on 2026-12-13 (relayed by the coordinator in chat): an engine module gets at most two attempts per cycle (`RETRY_AFTER` and the retry clause of `is_due` in `engine/schedule.py`). No code changed.
 6. **D2, a `latest.json` that was not written: answered.** The owner answered keep on 2026-12-13 (relayed by the coordinator in chat): it still counts as `degraded` (`REASON_LATEST` in `sweep/module.py`, set in `SweepModule.output`). No code changed.

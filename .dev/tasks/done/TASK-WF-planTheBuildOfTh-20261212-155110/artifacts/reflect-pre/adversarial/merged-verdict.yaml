@@ -1,0 +1,32 @@
+merge_method: adversarial
+verdict: "plan sound, no blocking defect; 15 non-blocking findings (4 MAJOR not blocking, 11 MINOR)"
+convergence_score: 0.9444
+base_variant: "reviewer 2 (qa persona)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_card: adversarial/adversarial/merged-reflect-card.md
+adversarial_artifacts_dir: adversarial/adversarial
+status: success
+unresolved_conflicts: [C-007]
+finding_counts:
+  blocking: 0
+  label_high: 0
+  medium: 4
+  note: 11
+merged_findings:
+  - {id: F1, severity: MAJOR, blocking: false, summary: "constraint 'Do not edit .claude/' clashes with Task 18's mirror step"}
+  - {id: F2, severity: MAJOR, blocking: false, summary: "Task 18's last text search has no pass condition"}
+  - {id: F3, severity: MAJOR, blocking: false, summary: "Task 14 criteria cannot detect a skipped routing-row edit"}
+  - {id: F4, severity: MINOR, blocking: false, summary: "Task 4 frontmatter fragment differs from E7's before-string"}
+  - {id: F5, severity: MINOR, blocking: false, summary: "Task 5 deletion leaves a stray comma; vague JSON-like check"}
+  - {id: F6, severity: MINOR, blocking: false, summary: "Task 17 first bullet is not the design's string"}
+  - {id: F7, severity: MINOR, blocking: false, summary: "pinned Output and Exit lines are Wave 1; 'whose name contains it' is mid-bullet"}
+  - {id: F8, severity: MINOR, blocking: false, summary: "dependency lines of Tasks 12 and 13 incomplete; harmless in document order"}
+  - {id: F9, severity: MINOR, blocking: false, summary: "Task 9 'no sysop example line' check is ambiguous"}
+  - {id: F10, severity: MINOR, blocking: false, summary: "Task 18 git diff against a shared ref; branch not named"}
+  - {id: F11, severity: MINOR, blocking: false, summary: "Task 5 lists nine of ten tier-one patterns"}
+  - {id: F12, severity: MINOR, blocking: false, summary: "Task 13 proves one pattern of about 15 can fail"}
+  - {id: F13, severity: MINOR, blocking: false, summary: "no task cites design sections 6, 9 or 12"}
+  - {id: F14, severity: MAJOR, blocking: false, summary: "no baseline run of the named tests before editing"}
+  - {id: F15, severity: MINOR, blocking: false, summary: "Task 17 'neighbours' heading form' is inexact"}

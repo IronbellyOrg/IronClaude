@@ -86,7 +86,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -310,8 +310,64 @@ RULE_PHRASES = {
             "as a `status` message with the subject `Ask relay` (an `escalation` is refused by Orca from a sender that is no active Dispatch)",
             "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay: the coordinator shows it to the person at L5 word for word and never only logs it",
             "the line `last sweep older than the delivery limit`",
-            "Every coordinator start and wake runs `superclaude asks net-status`",
-            'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"',
+            # issue 1347 (P1): the one status check of start and wake became start, wake and wait
+            # timeout and gained the engine's status; each part is pinned on its own below
+            "Every coordinator start, wake and wait timeout runs `superclaude asks net-status` and `superclaude engine status`",
+        ],
+    ),
+    # Issue 1347: the change watcher, its receiver rule and the status reads (Edits 3, 4, 6, 8, 9)
+    "net-status-reads": (
+        None,
+        [
+            "Every coordinator start,",
+            "start, wake and wait timeout runs",
+            "wake and wait timeout runs",
+            "`superclaude asks net-status`",
+            "`superclaude engine status`",
+            "when `superclaude asks net-status` reports the job missing, disabled or the last scan older than 10 minutes",
+        ],
+    ),
+    "change-watcher": (
+        "**Change watcher (issue 1347).**",
+        [
+            "**Change watcher (issue 1347).** A model-free job, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes",
+            "sends one `status` wake whose first body line is `[SWEEP-CHANGE] <event id>`",
+            "It takes the Run from that report, so no command binds it, and it never runs a sweep of its own and never decides anything.",
+            "Its health is shown by `superclaude engine status`, which the coordinator reads beside `superclaude asks net-status` on every start, wake and wait timeout",
+            "reinstalling it needs the owner's go",
+            "It runs from one owner-approved crontab line.",
+        ],
+    ),
+    "sweep-change-receiver": (
+        None,
+        [
+            "a `status` whose first body line starts `[SWEEP-CHANGE]` is a change wake from the change watcher, accepted only when its payload `source` is `coord-watch`, its `version` is known and its `run` is this Run, and never judged by its sender",
+            "it is never S9, never an ack line and never a stall proof",
+            "the coordinator records its event id as `received` before `--ack`",
+            "records the event id as `handled` only after that processing succeeds",
+            "a payload that fails these checks is logged and shown to the person",
+            "A `[SWEEP-CHANGE]` event id is recorded as `received` in the run notes before `--ack` and as `handled` only after current-state processing succeeds.",
+            "resumes every event that is `received` but not `handled`",
+            "A repeated event id that is already `handled` is logged and acked.",
+            "A `supersedes` chain covers earlier work only when every retained obligation is processed.",
+            "never promised exactly once",
+        ],
+    ),
+    "sweep-timing": (
+        None,
+        [
+            "After every wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in the run notes is due or a pass skipped by this bound is waiting, at most once every 5 minutes, the coordinator runs one sweep:",
+            "A pass skipped by the 5-minute bound re-arms the wait with the time left in the window.",
+            "Reading the sweep report for a validated `[SWEEP-CHANGE]` wake is not bound by this limit.",
+        ],
+    ),
+    "wc16-no-scheduler": (
+        "WC-16",
+        [
+            "WC-16. Coordinator loop",
+            "On every coordinator wake, and on a wait timeout only while a worker runs",
+            "reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.",
+            "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
         ],
     ),
     "ask-claimed-session": (
@@ -986,6 +1042,8 @@ NEVER_AS_WORKER = (
     "/sc:help",
     "/sc:issue",
     "/sc:pm",
+    "/sc:release-prep",
+    "/sc:release-testing",
     "/sc:swarm-wizard",
     "/sc:pr-submit",
     "/sc:sweep",
@@ -1027,6 +1085,8 @@ P2_COMMANDS = (
 
 # The commands that get an `## Unattended mode` section in P4, after P1 and P2.
 P4_COMMANDS = ("implement",)
+# The command converted after P2 (issue 734): the plan review loop, run as its own Task.
+POST_P2_COMMANDS = ("spec-panel-stoprule",)
 
 # command -> {"flags": tokens its section must contain (whole tokens),
 #             "phrases": further text it must contain,
@@ -1259,6 +1319,26 @@ UNATTENDED_EXPECT: dict = {
         ],
         "phrases": ["nested/impact-", "staging", "E-PLAN-NOT-REVIEWED"],
         "nested": ["impact"],
+    },
+    "spec-panel-stoprule": {
+        "flags": [
+            "--mode critique",
+            "--mode socratic",
+            "--mode discussion",
+            "--re-review",
+            "--baseline",
+        ],
+        "phrases": [
+            "spec-panel-stoprule-report.md",
+            "blocked_question",
+            "## Escalation to the user",
+            "<report-dir>/revised/",
+            "paths git ignores are left out (WC-4)",
+            "never changed",
+            "`--improve` is refused",
+            "the attended `--output <file>` is refused under `--unattended`",
+        ],
+        "nested": [],
     },
 }
 
@@ -2024,6 +2104,98 @@ def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
             _check_cap_sentence_in_wc16(_contract())
 
 
+# --- issue 1347: the scheduling sentences of WC-16 are the same in the contract and the design --------
+# Edits 1 and 2 of the change watcher plan put these sentences into ``### WC-16. Coordinator loop`` of
+# both files. The whole paragraphs differ on purpose (the design has no peer-question sentence), so the
+# sentences are compared one by one, and two phrases that Edit 2 removed must be in neither file.
+
+_DESIGN_ORCH = _REPO / "docs" / "designs" / "orchestrator-mode.md"
+_WC16_HEAD = "### WC-16. Coordinator loop"
+_WC16_SENTENCES = (
+    'On every coordinator wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in its run notes is due or a pass skipped by the 5-minute bound is waiting, at most once every 5 minutes, the coordinator runs "The sweep." under `### Liveness supervision` unchanged and, in the same pass, reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.',
+    "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
+    "Two jobs run outside every session and without a model: the ask safety net and the change watcher, both described under `### Liveness supervision`.",
+    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding.',
+    "Both re-create nothing by memory and depend neither on this pass, nor on a wait that expired, nor on one coordinator session staying open.",
+    "Neither job decides anything: the classes stay those of WC-10, and the coordinator decides and acts.",
+)
+_WC16_GONE = ("keeps that pass scheduled", "Phase 1 adds this duty, not a scheduler.")
+
+
+def _wc16_section(text: str) -> str:
+    assert text.count(_WC16_HEAD) == 1, "one WC-16 heading"
+    return re.split(r"\n#{2,3} ", text.split(_WC16_HEAD, 1)[1], maxsplit=1)[0]
+
+
+def _check_wc16_parity(contract: str, design: str) -> None:
+    for name, text in (("contract", contract), ("design", design)):
+        section = _wc16_section(text)
+        for sentence in _WC16_SENTENCES:
+            assert section.count(sentence) == 1, f"{name}: missing {sentence[:50]!r}"
+        for gone in _WC16_GONE:
+            assert gone not in text, f"{name}: still holds {gone!r}"
+
+
+def test_the_wc16_scheduling_sentences_are_word_for_word_in_both_files():
+    _check_wc16_parity(_contract(), _DESIGN_ORCH.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("index", range(len(_WC16_SENTENCES)))
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_sentence_is_removed_from_either_file(
+    index, which
+):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    sentence = _WC16_SENTENCES[index]
+    if which == "contract":
+        contract = contract.replace(sentence, "", 1)
+    else:
+        design = design.replace(sentence, "", 1)
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+@pytest.mark.parametrize("gone", _WC16_GONE)
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_removed_phrase_comes_back(gone, which):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    if which == "contract":
+        contract += f"\n{gone}\n"
+    else:
+        design += f"\n{gone}\n"
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+def test_no_file_names_the_set_run_command_and_the_wait_keeps_its_timeout():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "coord-watch set-run" not in text
+        assert "superclaude coord-watch" not in text
+    wait = "--types status,dispatch,worker_done,merge_ready,escalation,handoff,decision_gate,question,heartbeat --timeout-ms 300000"
+    assert wait in _contract()
+
+
+def test_the_change_watcher_is_named_in_both_files_by_its_wake_line():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "`[SWEEP-CHANGE]`" in text
+        assert "`coord_watch` module of `superclaude engine tick`" in text
+
+
+def test_the_old_exception_and_status_pins_are_gone_and_the_receiver_rule_is_pinned():
+    source = Path(__file__).read_text(encoding="utf-8")
+    old_pin = 'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"'
+    old_status = "Every coordinator start and wake runs `superclaude asks net-status`"
+    assert (
+        source.count(old_pin) == 1 and source.count(old_status) == 1
+    )  # only this test names them
+    assert old_pin not in _contract() and old_status not in _contract()
+    assert (
+        "sweep-change-receiver" in RULE_PHRASES and "net-status-reads" in RULE_PHRASES
+    )
+
+
 _S13_FORBIDDEN = (
     "orca orchestration",
     "--wait-submit",
@@ -2356,8 +2528,11 @@ def _check_p1_set(commands, expect) -> None:
     assert len(commands) == 13, f"P1 lists {len(commands)} commands, not 13"
     assert len(set(commands)) == 13, "P1_COMMANDS has a duplicate"
     # The P2 entries arrive one task at a time, so `expect` may also hold any of
-    # P2_COMMANDS or P4_COMMANDS; a name outside those sets, or a missing P1 name, fails.
-    allowed = set(commands) | set(P2_COMMANDS) | set(P4_COMMANDS)
+    # P2_COMMANDS, P4_COMMANDS or POST_P2_COMMANDS; a name outside these sets, or a
+    # missing P1 name, fails.
+    allowed = (
+        set(commands) | set(P2_COMMANDS) | set(P4_COMMANDS) | set(POST_P2_COMMANDS)
+    )
     assert set(commands) <= set(expect) <= allowed, (
         f"UNATTENDED_EXPECT and P1_COMMANDS differ: {sorted(set(expect) ^ set(commands))}"
     )
@@ -2552,24 +2727,31 @@ def test_nested_lists_match_the_p2_nesting():
 # --- the full P2 set, the nested pin, the gate sentences, the F1 clause (AC-2.1) ---
 
 
-def _check_p2_set(p1, p2, expect) -> None:
+def _check_p2_set(p1, p2, expect, post=POST_P2_COMMANDS) -> None:
     assert len(p2) == 10, f"P2 lists {len(p2)} commands, not 10"
     assert len(set(p2)) == 10, "P2_COMMANDS has a duplicate"
     assert set(p1).isdisjoint(p2), f"P1 and P2 share {sorted(set(p1) & set(p2))}"
     assert set(P4_COMMANDS).isdisjoint(p1) and set(P4_COMMANDS).isdisjoint(p2), (
         "P4_COMMANDS shares a name with P1 or P2"
     )
-    both = set(p1) | set(p2) | set(P4_COMMANDS)
-    assert set(expect) == both, (
-        f"UNATTENDED_EXPECT differs from P1 + P2 + P4: {sorted(set(expect) ^ both)}"
+    assert len(post) == 1 and len(set(post)) == 1, "POST_P2_COMMANDS is not one command"
+    assert set(post).isdisjoint(set(p1) | set(p2) | set(P4_COMMANDS)), (
+        "POST_P2_COMMANDS repeats P1, P2 or P4"
     )
-    assert len(expect) == 24, f"UNATTENDED_EXPECT has {len(expect)} entries, not 24"
-    for name in (*p1, *p2, *P4_COMMANDS):
+    both = set(p1) | set(p2) | set(P4_COMMANDS) | set(post)
+    assert set(expect) == both, (
+        f"UNATTENDED_EXPECT differs from P1 + P2 + P4 + post-P2: "
+        f"{sorted(set(expect) ^ both)}"
+    )
+    assert len(expect) == 25, f"UNATTENDED_EXPECT has {len(expect)} entries, not 25"
+    for name in (*p1, *p2, *P4_COMMANDS, *post):
         assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), f"{name}: no file"
 
 
 def test_p2_command_set_is_complete():
     _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
+    assert len(UNATTENDED_COMMANDS) == 25
+    assert "spec-panel-stoprule" in UNATTENDED_COMMANDS
 
 
 _P2_SET_DEFECTS = {
@@ -2601,6 +2783,17 @@ _P2_SET_DEFECTS = {
         P2_COMMANDS[:-1] + (P4_COMMANDS[0],),
         UNATTENDED_EXPECT,
     ),
+    "no-post-p2": (P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT, ()),
+    "no-post-p2-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != POST_P2_COMMANDS[0]},
+    ),
+    "post-p2-in-p2-too": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + POST_P2_COMMANDS,
+        UNATTENDED_EXPECT,
+    ),
 }
 
 
@@ -2614,6 +2807,47 @@ def test_p2_set_check_fails_when_a_command_file_is_missing(tmp_path, monkeypatch
     monkeypatch.setattr(_THIS, "COMMANDS_DIR", tmp_path)
     with pytest.raises(AssertionError):
         _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
+
+
+def _post_p2_bullets(text: str, name: str) -> list:
+    return [
+        ln
+        for ln in text.splitlines()
+        if ln.startswith(f"- `/sc:{name}` accepts `--unattended`")
+    ]
+
+
+def _check_post_p2_brief(text: str) -> None:
+    _p2_bullet(text)  # still exactly one bullet that starts with "- From P2 "
+    assert "so it has 15 rows" in text, "the brief table count sentence is not 15 rows"
+    for name in POST_P2_COMMANDS:
+        assert re.search(rf"^\| `/sc:{re.escape(name)}` \|", text, re.M), (
+            f"brief table lacks the {name} row"
+        )
+        assert len(_post_p2_bullets(text, name)) == 1, f"no single {name} bullet"
+
+
+def test_post_p2_brief_row_and_bullet():
+    text = _contract()
+    _check_post_p2_brief(text)
+    for name in POST_P2_COMMANDS:
+        row = next(ln for ln in text.splitlines() if ln.startswith(f"| `/sc:{name}` |"))
+        bullet = _post_p2_bullets(text, name)[0]
+        for broken in (
+            text.replace(row + "\n", ""),
+            text.replace(bullet + "\n", ""),
+            text + "\n" + bullet,
+            text.replace("so it has 15 rows", "so it has 14 rows"),
+            text.replace(_p2_bullet(text), "- From P2 x\n" + _p2_bullet(text)),
+        ):
+            assert broken != text
+            with pytest.raises(AssertionError):
+                _check_post_p2_brief(broken)
+
+
+def test_post_p2_artifacts_wording():
+    for cmd in POST_P2_COMMANDS:
+        _check_f1_clause(_artifacts_clause(_unattended_section(cmd)))
 
 
 def test_expected_nesting_is_the_spec_nesting():
@@ -2974,6 +3208,11 @@ _CLOSEOUT_REASON = (
     "/sc:closeout is on the never-as-worker list; its pull request and issue reads "
     "and writes run only in the coordinator or person session"
 )
+_RELEASE_PREP_SKILL = "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
+_RELEASE_PREP_REASON = (
+    "/sc:release-prep is on the never-as-worker list; its stage and commit lines run only "
+    "in a person's own session, after the check, and it never pushes or merges"
+)
 _IMPLEMENT_COMMIT_STEP_REASON = (
     "the per-task commit step is off under --unattended (WC-9); "
     "/sc:implement is converted in P4"
@@ -2989,6 +3228,32 @@ _GIT_SKILL_REASON = (
 _GIT_REFS_REASON = (
     "/sc:git is on the never-as-worker list; its safety and commit refs describe the "
     "visible add, commit and update-ref calls that only a person-typed line authorizes"
+)
+_RT_DIR = "src/superclaude/skills/sc-release-testing-protocol/"
+_RT_SKILL = _RT_DIR + "SKILL.md"
+_RT_PROMOTE_MD = _RT_DIR + "refs/promote.md"
+_RT_PROMOTE = _RT_DIR + "scripts/promote.sh"
+_RT_FILE_TESTS = _RT_DIR + "scripts/file-tests.sh"
+_RT_RECORD = _RT_DIR + "scripts/record.sh"
+_RT_REASON = (
+    "/sc:release-testing is on the never-as-worker list; its merge, close, branch push "
+    "and checkout writes run only in the session of the person, never a worker"
+)
+_RT_READ = (
+    "a plain read (gh api user or a GET of a repos/<R>/ path, gh pr view or list, "
+    "no write flag); /sc:release-testing is on the never-as-worker list"
+)
+_RT_COMMENT = (
+    "a script comment that names the call it describes; it runs nothing, and the "
+    "calls it names are read-only"
+)
+_RT_MESSAGE = (
+    "error text or a check on a read result that names the verb; it runs nothing "
+    "and the call it names is classified on its own line"
+)
+_RT_PROSE = (
+    "rule text in SKILL.md that limits the gh api paths to user and repos/<R>/; "
+    "it forbids a wider use and runs nothing"
 )
 
 # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)
@@ -4392,6 +4657,301 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # /sc:release-testing (issue 1267): every git and gh write-verb line of its skill files.
+    # Real calls are the merge, close, push and checkout writes (never-worker) and plain reads;
+    # the rest are comments, error text and rule text that name a verb and run nothing.
+    (
+        _RT_SKILL,
+        "gh api",
+        "- `<R>` is the owner/repo in the URL of `origin`, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default. Every `gh` call carries `--repo <R>`; a `gh api` path is `user` or starts with `repos/<R>/`. Nothing is pushed to, fetched from or opened against any repo other than `origin`, and the upstream is never touched.",
+    ): ("read-only", _RT_PROSE),
+    (
+        _RT_PROMOTE_MD,
+        "gh api",
+        '3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq \'.[] | select(.state == "open") | .number\'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "gh pr",
+        '1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "git push+git worktree remove",
+        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# is the login that gh api user prints. A stranger's lookalike issue is never in CAND.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        '[[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        "#   'gh pr list --repo <R> --state merged --head promote-<sha7> --base <staging> --json",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        'if out=$(gh pr list --repo "$R" --state merged --head "promote-${X:0:7}" --base "$STG" \\',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh pr+gh api",
+        "#   'gh label list', 'gh pr list', 'gh api repos/<R>/issues/<P>/sub_issues --paginate',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        "#           and one read of a gh api path under repos/<R>/.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: ${out:-no message}" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" --silent </dev/null 2>&1)',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "#           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL, PR_BASE.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        """jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array\"""",
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr list --repo "$R" --head "$BM" --base "$STG" --state all --limit 30 --json number,state,url </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url,baseRefName </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr list failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr view $1 failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin "$X:refs/heads/$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin --delete "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        "#           git worktree add -b (the owner's checkout is never switched), one merge of the",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree remove",
+        'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#                   gh api repos/<R>/git/ref/heads/<staging>).",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   --paginate', 'gh api repos/<R>/issues/<n>/comments --paginate'. It reads no stdin.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   <copy>' and nothing else. Its other gh calls are reads: 'gh api user', 'gh issue list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues --paginate' and",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "# Contract: build's gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: $(clip "$(head -n 1 "$WORK/gh.err")")" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$1/comments" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
+    ): ("read-only", _RT_MESSAGE),
+    # /sc:release-prep (issue 1321): the stage line and the commit line of the skill, run
+    # only in a person's own session after the early check (the skill pushes and merges nothing).
+    (
+        _RELEASE_PREP_SKILL,
+        "git add",
+        "- Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`",
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- and commit with `git commit -m "chore(release): prepare X.Y.Z"`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
 }
 
 
@@ -4663,9 +5223,9 @@ STANDING_ORDERS = (
         "2026-12-03",
         "no plan is pushed with any open blocker",
         (
-            "more than six blockers force a full regenerate",
-            "capped at three regenerations in total",
-            "each `/sc:workflow` run still regenerates at most once",
+            "a full regenerate is chosen only after the first review of a plan",
+            "every later review is repaired surgically, whatever the counts",
+            "gets one Medium-only pass and one final review",
         ),
     ),
     (
@@ -6398,7 +6958,7 @@ IMPLEMENT_PINS = (
         "`/sc:implement` makes no commit, push or staging, and a stop is never asked",
     ),
     ("slot", "for the 11 commands that are ready with brief constraints"),
-    ("slot", "so it has 14 rows"),
+    ("slot", "so it has 15 rows"),
     # freeze exemption (OD-4 item 6)
     (
         "freeze",
@@ -6614,15 +7174,15 @@ def test_implement_row_check_fails_when_the_flags_come_out_of_order():
 
 def test_the_stated_row_count_equals_the_table():
     text = _contract()
-    assert len(_implement_table_rows(text)) == 14
+    assert len(_implement_table_rows(text)) == 15
     _check_implement_row_count(text)
     with pytest.raises(AssertionError):
         _check_implement_row_count(
-            text.replace("so it has 14 rows", "so it has 13 rows")
+            text.replace("so it has 15 rows", "so it has 14 rows")
         )
     with pytest.raises(AssertionError):
         _check_implement_row_count(
-            text.replace("so it has 14 rows", "so it has some rows")
+            text.replace("so it has 15 rows", "so it has some rows")
         )
 
 

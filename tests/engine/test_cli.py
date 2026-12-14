@@ -7,6 +7,7 @@ child process finds it through ``PYTHONPATH``.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import subprocess
@@ -21,7 +22,7 @@ from click.testing import CliRunner
 from superclaude.cli.asks import commands as asks_commands
 from superclaude.cli.asks import relay
 from superclaude.cli.engine import registry, schedule, state, worker
-from superclaude.cli.engine.clock import iso_utc, utc_now
+from superclaude.cli.engine.clock import iso_utc, parse_time, utc_now
 from superclaude.cli.main import main
 
 from . import fake_modules
@@ -218,10 +219,16 @@ def status_json(where):
     return json.loads(result.stdout)
 
 
-def test_status_lists_exactly_the_two_modules(where):
+def test_status_lists_exactly_the_three_modules(where):
     body = status_json(where)
 
-    sweep, asks = body["modules"]
+    sweep, asks, watch = body["modules"]
+    assert (watch["name"], watch["trigger"], watch["cadence_s"]) == (
+        "coord_watch",
+        "engine-tick",
+        300,
+    )
+    assert watch["state"] is None and watch["health"]["healthy"] is False
     assert (sweep["name"], sweep["trigger"], sweep["cadence_s"]) == (
         "sweep",
         "engine-tick",
@@ -233,7 +240,7 @@ def test_status_lists_exactly_the_two_modules(where):
         300,
     )
     assert "health" not in asks and "state" not in asks  # no ask-net health in Stage 1
-    assert len(body["modules"]) == 2
+    assert len(body["modules"]) == 3
 
 
 def test_status_writes_nothing_and_takes_no_lock(where, monkeypatch):
@@ -305,6 +312,117 @@ def test_the_text_form_names_each_module(where):
 
     assert "sweep: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
     assert "asks: trigger=orca-automation cadence_s=300\n" in out
+    assert "coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
+
+
+# --- the change watcher in a real tick (issue 1347, Task 10) -------------------------------------------
+# The sweep is a stand-in that hands on a complete scan whose rows a test sets; ``coord_watch`` is the
+# real module and its send goes to a fake Orca executable that refuses.
+
+FAKE_ORCA = """#!/bin/sh
+printf '%s\\n' "$@" >> "$FAKE_ORCA_LOG"
+echo '{"ok":false,"error":{"message":"no such run"}}'
+exit 1
+"""
+BASE = [["orca:d1", "working", None]]
+ASKING = [*BASE, ["orca:d2", "waiting", "a"]]
+
+
+@pytest.fixture
+def watcher(where, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        registry,
+        "MODULES",
+        ("fake_modules:S_sweepstub", "superclaude.cli.coord_watch.module:SPEC"),
+    )
+    rows = tmp_path / "rows.json"
+    exe = tmp_path / "fake-orca"
+    exe.write_text(FAKE_ORCA)
+    exe.chmod(0o755)
+    log = tmp_path / "orca-calls.log"
+    monkeypatch.setenv(fake_modules.ROWS_ENV, str(rows))
+    monkeypatch.setenv("ORCA_CLI_COMMAND", str(exe))
+    monkeypatch.setenv("FAKE_ORCA_LOG", str(log))
+
+    def see(value):
+        rows.write_text(json.dumps(value))
+
+    def again():
+        """Make both modules due again: their cycle started 400 s earlier."""
+        key = state.root_key(where.root)
+        for name in ("sweep", "coord_watch"):
+            path = state.module_state_path(key, name, where.xdg)
+            record, _ = state.read_module_state(path)
+            earlier = parse_time(record.cycle_started_at) - timedelta(seconds=400)
+            state.write_module_state(
+                path, dataclasses.replace(record, cycle_started_at=iso_utc(earlier))
+            )
+
+    return SimpleNamespace(see=see, again=again, log=log)
+
+
+@pytest.fixture
+def refused(where, watcher):
+    """Three ticks: a seed, a first refused send (still ``success``), a second one (``degraded``)."""
+    watcher.see(BASE)
+    assert tick(where).exit_code == 0
+    watcher.see(ASKING)
+    watcher.again()
+    assert tick(where).exit_code == 0
+    watcher.again()
+    assert tick(where).exit_code == 0
+    return watcher
+
+
+def test_the_watcher_runs_after_the_sweep_and_status_shows_its_record_and_health(
+    where, watcher
+):
+    watcher.see(BASE)
+
+    body = json.loads(tick(where).stdout)
+
+    assert [(r["name"], r["status"]) for r in body["modules"]] == [
+        ("sweep", "success"),
+        ("coord_watch", "success"),
+    ]
+    sweep, watch = (m for m in status_json(where)["modules"] if m["state"])
+    assert watch["name"] == "coord_watch" and watch["state"]["status"] == "success"
+    assert watch["health"] == {"healthy": True, "problem": ""}
+    assert not watcher.log.exists()  # a quiet seed sends nothing
+
+
+def test_a_refused_send_leaves_send_refused_in_the_watcher_record(where, refused):
+    watch = [m for m in status_json(where)["modules"] if m["name"] == "coord_watch"][0]
+
+    assert (watch["state"]["status"], watch["state"]["reason_code"]) == (
+        "degraded",
+        "send_refused",
+    )
+    calls = refused.log.read_text().count("--payload")
+    assert calls == 2  # one send on each of the two ticks, nothing in the seed tick
+
+
+def test_the_text_status_shows_degraded_and_send_refused_on_the_watcher_line(
+    where, refused
+):
+    out = run("status", "--root", str(where.root)).stdout
+
+    [line] = [ln for ln in out.splitlines() if ln.startswith("coord_watch:")]
+    assert "status=degraded" in line and "reason_code=send_refused" in line
+    [sweep] = [ln for ln in out.splitlines() if ln.startswith("sweep:")]
+    assert "status=success reason_code=None" in sweep  # the sweep scan itself went fine
+
+
+def test_the_json_form_of_status_keeps_its_shape(where, refused):
+    for row in status_json(where)["modules"]:
+        assert set(row) <= {
+            "name",
+            "trigger",
+            "cadence_s",
+            "state",
+            "state_problem",
+            "health",
+        }
 
 
 # --- the neighbours of the engine ----------------------------------------------------------------

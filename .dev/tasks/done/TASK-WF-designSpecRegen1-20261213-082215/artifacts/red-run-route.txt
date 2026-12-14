@@ -1,0 +1,265 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1319
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 182 items / 98 deselected / 84 selected
+
+tests/skills/test_workflow_remediation.py FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 35%]
+FF.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                   [100%]
+
+=================================== FAILURES ===================================
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   AssertionError: assert not True
+     +  where True = hasattr(rm, 'REGEN_CAP')
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:322: AssertionError: assert not True
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:22: TypeError: route() got an unexpected keyword argument 'first_review'
+E   Failed: DID NOT RAISE TypeError
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:379: Failed: DID NOT RAISE TypeError
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:398: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:398: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:398: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:398: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:398: TypeError: route() got an unexpected keyword argument 'first_review'
+E   TypeError: route() got an unexpected keyword argument 'first_review'
+/home/coder/workspaces/worktrees/IronClaude/issue-1319/tests/skills/test_workflow_remediation.py:465: TypeError: route() got an unexpected keyword argument 'first_review'
+=========================== short test summary info ============================
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row01-R7-first-review-clean]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row02-R7-first-review-few-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row03-R7-first-review-10-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row04-R7-first-review-six-high-no-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row05-R9-first-review-small]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row06a-R8-four-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row06b-R8-six-high]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row06c-R8-ten-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row07a-R5-more-than-six]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row07b-R5-ten-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row08-R5-forced-surgical-clamped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row08b-R5-forced-none-clamped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row09-R3-owner-order-wins]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row10-R9-later-review-after-a-cycle]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row11-R7-later-zero-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row12-R7-later-clean]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row13a-R7-pass-used-c0]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row13b-R7-pass-used-c2]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row14-R9-final-review-blocker]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row15a-R1-blockers-at-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row15b-R1-beats-forced-and-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row15c-R1-beats-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row16-R7-zero-blockers-at-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row17a-R2-R9-forced-regenerate-dropped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row17b-R2-R9-forced-regenerate-dropped-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row18a-R4-forced-surgical-zero-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row18b-R4-forced-surgical-no-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row18c-R4-forced-surgical-pass-used-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row19a-R6-forced-none-first-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row19b-R6-forced-none-later-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row20-R6-forced-surgical-later-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row22-R9-old-finished-package-regens-3]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-regenerate-at-the-first-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R3-forced-regenerate-owner-order-at-the-first-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-surgical-five-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-none-two-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R3-owner-order-forced-none-beats-the-clamp]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R5-owner-order-without-a-forced-route-changes-nothing]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-owner-order-without-a-forced-route-three-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R8-six-blockers-is-not-the-clamp]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-six-blockers-keep-a-forced-route-seven-do-not]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-three-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-five-high-labels]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-nine-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-surgical-later-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-four-blockers-after-a-cycle-no-regenerate]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R2-forced-regenerate-after-a-cycle-is-dropped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[seven-blockers-after-regeneration]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[seven-blockers-any-high-any-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[thirty-blockers-after-a-cycle]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[ten-medium-after-regeneration]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[zero-blockers-three-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[zero-zero]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[first-review-zero-blockers-ten-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[pass-used-four-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[first-review-six-high-no-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[blockers-at-the-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[zero-blockers-at-the-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_constants - Asse...
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[-1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[1.5]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[2]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[True]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[-1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[1.5]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[True]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[None]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[3]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_owner_order[1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_owner_order[yes]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_owner_order[None]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_first_review_or_pass_flag[1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_first_review_or_pass_flag[yes]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_first_review_or_pass_flag[None]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_inconsistent_state
+FAILED tests/skills/test_workflow_remediation.py::test_route_first_review_is_required_and_keyword_only
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B5-first-B7-B0M2-final-B0M1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B0M3-final-B1-rereview-B0M4-no-second-medium-pass]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B2-B2-B1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B0M10-three-times]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B1-B1-B0M3-final-B1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_never_regenerates_after_the_first_review_and_never_loops
+================= 83 failed, 1 passed, 98 deselected in 0.29s ==================
+rc=1

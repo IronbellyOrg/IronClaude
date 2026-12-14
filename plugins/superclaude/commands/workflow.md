@@ -41,7 +41,7 @@ Exactly one source: an existing file path (`@path` ok) **or** leftover `$ARGUMEN
 | `--strategy` | `systematic` | `systematic` \| `agile` \| `enterprise`. Enterprise + omitted depth → `deep` |
 | `--depth` | `standard` | `quick` \| `standard` \| `deep` |
 | `--handoff` | `none` | `none` / `design` = text; `implement` = Skill invoke |
-| `--remediate` | route of the routing rule, run after Wave 4 | `none` \| `surgical` \| `regenerate`. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route, which is printed as forced and not stored in any contract field |
+| `--remediate` | route of the routing rule, run after Wave 4 | `none` \| `surgical` \| `regenerate`. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route, which is printed as forced and not stored in any contract field, except that rows R2 and R4 of the routing rule print forced false (a forced `regenerate` after the first review is dropped; a forced `surgical` with no blocker gives `medium` or `none`) |
 | `--revise <package-dir>` + `--review <REPORT.md>` | off | Given together: run the route for a package that was reviewed outside workflow, using that review report. No source is needed: Waves 0 to 4 are skipped and the run enters Wave 4R directly with the given package (an existing package under `.dev/tasks/to-do/` with a plan, `source.md` and contract; else `E-BAD-FLAG`) |
 | `--unattended` | off | Worker mode: no step waits for a person; see Unattended mode |
 | `--report-dir` | none | With `--unattended`, the directory that holds the worker contract |
@@ -51,7 +51,7 @@ Banned (`E-LEGACY`): `--parallel`, `--validate`, `--depth shallow|normal`, and t
 ## Behavioral Summary
 
 Command file: parse flags → STOP on empty/banned → Activation. Protocol owns waves. Final generation step (after the gate, before any handoff): advisory `/sc:reflect --mode pre` of the plan against the source; its report path/status is printed and recorded in `return-contract.yaml`.
-After that review, Wave 4R routes the blocking findings (`none`, `surgical`, `regenerate` or `escalate`) and repairs only blocking findings, for at most 2 fix cycles; Medium and Note findings are counted and never repaired. `--revise <package-dir> --review <REPORT.md>` runs the same route for a package reviewed outside workflow. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`).
+After that review, Wave 4R routes the findings (`none`, `surgical`, `medium`, `regenerate` or `escalate`): blocking findings are repaired first, for at most 2 fix cycles, and a plan is regenerated only after its first review; once no blocking finding is open, Medium findings get one Medium-only pass and one final review, and Note findings are never repaired. `--revise <package-dir> --review <REPORT.md>` runs the same route for a package reviewed outside workflow. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`).
 The protocol runs one codegraph readiness check per run: a fresh index grounds the plan and that pre-check in the real code, otherwise Grep/Read do and the fallback is recorded.
 
 ## Activation
@@ -97,9 +97,9 @@ The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This sect
 
 ## Boundaries
 
-**Will:** create one new package `.dev/tasks/to-do/<id>/` holding `<id>.md` (schema `workflow-plan/1.2`), `source.md` snapshot and `return-contract.yaml` (1.1). Never overwrites an existing package. Run `/sc:reflect --mode pre` (advisory, read-only on the plan) as the last plan-generation step, before any `--handoff`. Ground the plan in the real code through codegraph when the index is fresh. Run the bounded remediation after Wave 4: repair only blocking findings (surgical route, at most 2 fix cycles) or build one replacement package (regenerate route); `place` (surgical) or `mark` (regenerate) writes the route and finding counts into the new package contract.
+**Will:** create one new package `.dev/tasks/to-do/<id>/` holding `<id>.md` (schema `workflow-plan/1.2`), `source.md` snapshot and `return-contract.yaml` (1.1). Never overwrites an existing package. Run `/sc:reflect --mode pre` (advisory, read-only on the plan) as the last plan-generation step, before any `--handoff`. Ground the plan in the real code through codegraph when the index is fresh. Run the bounded remediation after Wave 4: repair blocking findings first (surgical route, at most 2 fix cycles; a regeneration counts as one), then Medium findings in the one Medium pass (medium route) followed by one final review, or build one replacement package at the first review (regenerate route); `place` (surgical or medium) or `mark` (regenerate) writes the route and finding counts into the new package contract.
 
-**Will Not:** mutate product code; edit a plan for a Medium or Note finding; edit a plan outside the surgical route or beyond 2 fix cycles; regenerate more than once per run.
+**Will Not:** mutate product code; edit a plan for a Note finding, or for a Medium finding outside the one Medium pass; edit a plan outside the surgical and Medium routes or beyond 2 fix cycles; regenerate after a plan's first review.
 
 ## Related Commands
 

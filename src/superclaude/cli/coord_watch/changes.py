@@ -1,0 +1,370 @@
+"""The change detector of the watcher (issue 1347, Task 7; design-spec.md sections 7.1 to 7.3).
+
+``detect`` compares one observation with the baseline the watcher last delivered and returns the
+changes worth a wake. It is a pure function: time comes in only as the ``observed_at`` of the
+observation (the observation identity) and the ``now`` stamp that is recorded in new baseline records;
+the module reads no clock, starts no process and writes no file. ``DetectorState`` holds only JSON
+types, so the state file of Task 8 can store it as it is.
+
+Two baselines come out. ``Detection.baseline`` is what to store now: the input baseline plus silent
+bookkeeping only (the seed, a row first seen in a terminal ask, a row that vanished before it was
+announced). ``Detection.snapshot`` is what the baseline becomes once the changes of this detection
+are delivered; the pending-slot code adopts it on an accepted send.
+
+Rules (section 7.2): ``new_row`` and ``new_decision`` at once; a difference in a watched field, a
+disappearance of a row (only with the positive proof that the scan was complete) and a revert need two
+distinct observations at least ``HYSTERESIS_S`` apart; an unread row neither advances nor resets its
+candidate; a first seed keeps every row silently and reports only the outstanding decisions.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any
+
+from .observation import (
+    INPUT_UNUSABLE,
+    TERMINAL_ASK,
+    Observation,
+    Row,
+    Unusable,
+    diff_fields,
+    fold,
+)
+
+HYSTERESIS_S = (
+    240  # the floor between two distinct observations that confirm a candidate
+)
+STUCK_TICKS = 6  # unread observations in a row after which a row is ``stuck_partial``
+HEALTH_LIMIT = 3  # unusable observations in a row after which the watcher is degraded
+BOOTSTRAP_LINES = 20  # a bootstrap lists at most this many rows, then "and N more"
+KIND_ORDER = (
+    "bootstrap",
+    "new_row",
+    "new_decision",
+    "class_changed",
+    "result_changed",
+    "row_gone",
+    "watch_degraded",
+    "watch_recovered",
+)
+_STAMP = "%Y-%m-%dT%H:%M:%SZ"
+
+
+@dataclass(frozen=True)
+class DetectorState:
+    """What the detector carries between ticks (JSON types only)."""
+
+    baseline: dict[str, dict[str, Any]] = field(default_factory=dict)
+    candidates: dict[str, dict[str, Any]] = field(default_factory=dict)
+    unread_ticks: dict[str, int] = field(default_factory=dict)
+    consecutive_unreadable: int = 0
+    degraded: bool = False
+    seeded: bool = False
+
+
+@dataclass(frozen=True)
+class Detection:
+    """The result of one ``detect``: the changes and the state to carry on with."""
+
+    changes: tuple[dict[str, Any], ...]
+    baseline: dict[str, dict[str, Any]]
+    snapshot: dict[str, dict[str, Any]]
+    candidates: dict[str, dict[str, Any]]
+    unread_ticks: dict[str, int]
+    stuck_partial: tuple[str, ...]
+    consecutive_unreadable: int
+    degraded: bool
+    seeded: bool
+    complete: bool
+
+    @property
+    def quiet(self) -> bool:
+        return not self.changes
+
+    def state(self) -> DetectorState:
+        """The state to store now (``baseline`` holds only silent bookkeeping)."""
+        return DetectorState(
+            self.baseline,
+            self.candidates,
+            self.unread_ticks,
+            self.consecutive_unreadable,
+            self.degraded,
+            self.seeded,
+        )
+
+
+def epoch(text: str) -> float | None:
+    """Seconds since the epoch of an ``observed_at`` stamp, or None when it does not parse."""
+    try:
+        return datetime.strptime(text, _STAMP).replace(tzinfo=timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def _change(kind: str, row_id: str, frm: Any, to: Any, **extra: Any) -> dict[str, Any]:
+    return {"kind": kind, "row_id": row_id, "from": frm, "to": to, **extra}
+
+
+def _sorted(changes: list[dict[str, Any]]) -> tuple[dict[str, Any], ...]:
+    return tuple(
+        sorted(changes, key=lambda c: (KIND_ORDER.index(c["kind"]), c["row_id"]))
+    )
+
+
+def _bootstrap(rows: list[Row], full_state: bool) -> dict[str, Any]:
+    listed = [
+        {"row_id": r.row_id, "class": r.class_name, "waiting_kind": r.waiting_kind}
+        for r in rows[:BOOTSTRAP_LINES]
+    ]
+    return _change(
+        "bootstrap",
+        "",
+        None,
+        None,
+        full_state=full_state,
+        rows=listed,
+        more=max(0, len(rows) - BOOTSTRAP_LINES),
+    )
+
+
+def _health_only(obs: Unusable | Observation, state: DetectorState) -> Detection:
+    """A tick that read nothing usable: count it and, at the health limit, report it once."""
+    count = state.consecutive_unreadable + 1
+    changes: list[dict[str, Any]] = []
+    degraded = state.degraded
+    if count >= HEALTH_LIMIT and not degraded:
+        reason = obs.detail if isinstance(obs, Unusable) else INPUT_UNUSABLE
+        changes.append(_change("watch_degraded", "", None, reason))
+        degraded = True
+    return Detection(
+        changes=_sorted(changes),
+        baseline=state.baseline,
+        snapshot=state.baseline,
+        candidates=state.candidates,
+        unread_ticks=state.unread_ticks,
+        stuck_partial=(),
+        consecutive_unreadable=count,
+        degraded=degraded,
+        seeded=state.seeded,
+        complete=False,
+    )
+
+
+def _seed(
+    obs: Observation, state: DetectorState, now: str, recovery: bool
+) -> Detection:
+    """The first seed (or a recovery): every row goes into the baseline now, silently.
+
+    Only a complete observation seeds; an incomplete one leaves the state missing. The seed reports
+    the outstanding decisions once as a capped ``bootstrap`` (nothing when there are none); a recovery
+    reports the full state.
+    """
+    if not obs.complete:
+        return Detection(
+            changes=(),
+            baseline=state.baseline,
+            snapshot=state.baseline,
+            candidates=state.candidates,
+            unread_ticks=state.unread_ticks,
+            stuck_partial=(),
+            consecutive_unreadable=0,
+            degraded=state.degraded,
+            seeded=False,
+            complete=False,
+        )
+    rows = [obs.rows[i] for i in sorted(obs.rows)]
+    baseline = {
+        r.row_id: {
+            **fold(None, r, now),
+            "entered_in_ask": False,  # the seed is silent: no deferred new_row
+            "seeded_in_ask": r.terminal_ask,  # but its pre-ask fields are unknown
+        }
+        for r in rows
+    }
+    decisions = [r for r in rows if r.decision]
+    changes: list[dict[str, Any]] = []
+    if recovery:
+        changes.append(_bootstrap(rows, True))
+    elif decisions:
+        changes.append(_bootstrap(decisions, False))
+    return Detection(
+        changes=_sorted(changes),
+        baseline=baseline,
+        snapshot=baseline,
+        candidates={},
+        unread_ticks={},
+        stuck_partial=(),
+        consecutive_unreadable=0,
+        degraded=False,
+        seeded=True,
+        complete=True,
+    )
+
+
+def _was_decision(record: dict[str, Any]) -> bool:
+    return record.get("waiting_kind") is not None and record.get("rule") != TERMINAL_ASK
+
+
+def detect(
+    obs: Observation | Unusable,
+    state: DetectorState,
+    now: str,
+    *,
+    recovery: bool = False,
+) -> Detection:
+    """Compare ``obs`` with the baseline of ``state``; never changes its arguments.
+
+    ``now`` is stored as ``first_seen_at`` of new baseline records. ``recovery`` makes a seeding
+    detection send a full-state bootstrap (a new epoch after a quarantined state file).
+    """
+    at = epoch(obs.observed_at) if isinstance(obs, Observation) else None
+    if isinstance(obs, Observation) and at is None:
+        obs = Unusable(INPUT_UNUSABLE, "observed_at")
+    if isinstance(obs, Unusable):
+        return _health_only(obs, state)
+    if not state.seeded:
+        return _seed(obs, state, now, recovery)
+    assert at is not None
+
+    baseline = {k: dict(v) for k, v in state.baseline.items()}
+    snapshot = {k: dict(v) for k, v in state.baseline.items()}
+    candidates = {k: dict(v) for k, v in state.candidates.items()}
+    unread_ticks = dict(state.unread_ticks)
+    changes: list[dict[str, Any]] = []
+    stuck: list[str] = []
+
+    def confirmed(cand: dict[str, Any]) -> bool:
+        first = epoch(cand["first_obs_at"])
+        return (
+            first is not None
+            and obs.observed_at != cand["last_obs_id"]
+            and at - first >= HYSTERESIS_S
+        )
+
+    def candidate(kind: str, frm: Any, to: Any) -> dict[str, Any]:
+        return {
+            "kind": kind,
+            "from": frm,
+            "to": to,
+            "first_obs_at": obs.observed_at,
+            "agree_count": 1,
+            "last_obs_id": obs.observed_at,
+        }
+
+    def announce(row: Row) -> None:
+        changes.append(_change("new_row", row.row_id, None, row.fields()))
+        if row.decision:
+            changes.append(_change("new_decision", row.row_id, None, row.fields()))
+
+    for row_id in sorted(obs.rows):
+        row = obs.rows[row_id]
+        prev = state.baseline.get(row_id)
+        diff_key, gone_key = f"diff:{row_id}", f"gone:{row_id}"
+        candidates.pop(gone_key, None)  # a row that reappears clears its disappearance
+        if row.unread:
+            unread_ticks[row_id] = unread_ticks.get(row_id, 0) + 1
+            if unread_ticks[row_id] >= STUCK_TICKS:
+                stuck.append(row_id)
+        else:
+            unread_ticks.pop(row_id, None)
+
+        if prev is None:
+            if (
+                row.terminal_ask
+            ):  # stored frozen; its new_row waits until it leaves the ask
+                record = fold(None, row, now)
+                baseline[row_id] = snapshot[row_id] = record
+            else:
+                announce(row)
+                snapshot[row_id] = fold(None, row, now)
+            continue
+        if prev.get("entered_in_ask"):
+            if not row.terminal_ask:  # it left the ask: announce it now
+                announce(row)
+                snapshot[row_id] = fold(None, row, prev.get("first_seen_at", now))
+            continue
+        if row.terminal_ask:  # frozen: the ask itself moves nothing
+            continue
+        if prev.get("seeded_in_ask") and not row.decision:
+            # seeded while in a terminal ask: its fields from before the ask are unknown, so what
+            # it looks like after the ask is adopted silently, not reported as a class change
+            baseline[row_id] = snapshot[row_id] = fold(
+                None, row, prev.get("first_seen_at", now)
+            )
+            candidates.pop(diff_key, None)
+            continue
+        if row.decision and not _was_decision(prev):
+            changes.append(_change("new_decision", row_id, None, row.fields()))
+            snapshot[row_id] = fold(prev, row, now)
+            candidates.pop(diff_key, None)
+            continue
+        if row.unread:  # neither advances nor resets a candidate
+            continue
+        diff = diff_fields(prev, row)
+        if not diff:
+            candidates.pop(diff_key, None)  # a revert before confirmation sends nothing
+            continue
+        kind = "result_changed" if diff == ["result"] else "class_changed"
+        frm = {f: prev.get(f) for f in diff}
+        to = {f: row.fields()[f] for f in diff}
+        cand = candidates.get(diff_key)
+        if cand is None or cand["kind"] != kind or cand["to"] != to:
+            candidates[diff_key] = candidate(kind, frm, to)
+        elif confirmed(cand):
+            changes.append(_change(kind, row_id, frm, to))
+            candidates.pop(diff_key)
+            snapshot[row_id] = fold(prev, row, now)
+
+    for row_id in sorted(set(state.baseline) - set(obs.rows)):
+        prev = state.baseline[row_id]
+        candidates.pop(f"diff:{row_id}", None)
+        if prev.get("entered_in_ask"):  # it was never announced, so it is not "gone"
+            baseline.pop(row_id, None)
+            snapshot.pop(row_id, None)
+            continue
+        if not obs.complete:  # a partial scan removes nothing
+            continue
+        gone_key = f"gone:{row_id}"
+        cand = candidates.get(gone_key)
+        if cand is None:
+            candidates[gone_key] = candidate("row_gone", fields_of(prev), None)
+        elif confirmed(cand):
+            changes.append(_change("row_gone", row_id, fields_of(prev), None))
+            candidates.pop(gone_key)
+            snapshot.pop(row_id, None)
+    for row_id in [i for i in unread_ticks if i not in obs.rows]:
+        del unread_ticks[row_id]
+
+    degraded = state.degraded
+    if degraded and obs.complete:
+        changes.append(_change("watch_recovered", "", None, None))
+        degraded = False
+    return Detection(
+        changes=_sorted(changes),
+        baseline=baseline,
+        snapshot=snapshot,
+        candidates=candidates,
+        unread_ticks=unread_ticks,
+        stuck_partial=tuple(stuck),
+        consecutive_unreadable=0,
+        degraded=degraded,
+        seeded=True,
+        complete=obs.complete,
+    )
+
+
+def fields_of(record: dict[str, Any]) -> dict[str, Any]:
+    """The watched fields of a baseline record, for a ``row_gone`` change."""
+    return {
+        name: record.get(name)
+        for name in (
+            "class",
+            "waiting_kind",
+            "rule",
+            "policy",
+            "person_started",
+            "result",
+        )
+    }

@@ -186,3 +186,153 @@ for _b in BEHAVIORS:
     globals()[f"M_{_b}"] = Fake(_b)
     globals()[f"S_{_b}"] = spec_for(_b)
 globals()["S_slow_raise"] = spec_for("slow_raise", timeout_s=0.3)
+
+# --- modules that hand output on (issue 1347, Task 3) -------------------------------------------------
+# ``need`` is the module whose output the ``dep`` module reads from ``ctx.upstream``. The payload of
+# ``need`` holds MARKER so a test can show it never reaches a ``state.json``.
+
+MARKER = "payload-marker-7f3a"
+
+
+class Need:
+    def __init__(self, behavior: str) -> None:
+        self.behavior = behavior
+
+    def gather(self, ctx: ModuleContext):
+        (Path(ctx.state_dir) / "pid").write_text(str(os.getpid()))
+
+    def ingest(self, raw, ctx: ModuleContext):
+        return raw
+
+    def process(self, rows, ctx: ModuleContext):
+        return rows
+
+    def output(self, result, ctx: ModuleContext) -> ModuleOutput:
+        if self.behavior == "fail":
+            return ModuleOutput(ok=False, payload=None, reason="need_bad", exit_code=1)
+        reason = "need_degraded" if self.behavior == "degraded" else None
+        return ModuleOutput(
+            ok=True, payload={"marker": MARKER}, reason=reason, exit_code=0
+        )
+
+
+class Dep:
+    """Writes what it saw in ``ctx.upstream`` to ``<state_dir>/seen.json``."""
+
+    def gather(self, ctx: ModuleContext):
+        up = ctx.upstream.get("need")
+        seen = {
+            "keys": sorted(ctx.upstream),
+            "marker": None if up is None else up.payload["marker"],
+        }
+        (Path(ctx.state_dir) / "seen.json").write_text(json.dumps(seen))
+
+    def ingest(self, raw, ctx: ModuleContext):
+        return raw
+
+    def process(self, rows, ctx: ModuleContext):
+        return rows
+
+    def output(self, result, ctx: ModuleContext) -> ModuleOutput:
+        return ModuleOutput(ok=True, payload=None, reason=None, exit_code=0)
+
+
+def need_spec(behavior: str) -> ModuleSpec:
+    return ModuleSpec(
+        name="need",
+        module=f"fake_modules:M_need_{behavior}",
+        trigger="engine-tick",
+        cadence_s=300.0,
+        timeout_s=5.0,
+        allowlist=Allowlist(),
+    )
+
+
+def dep_spec() -> ModuleSpec:
+    return ModuleSpec(
+        name="dep",
+        module="fake_modules:M_dep",
+        trigger="engine-tick",
+        cadence_s=300.0,
+        timeout_s=5.0,
+        allowlist=Allowlist(),
+        needs=("need",),
+    )
+
+
+for _b in ("ok", "fail", "degraded"):
+    globals()[f"M_need_{_b}"] = Need(_b)
+    globals()[f"S_need_{_b}"] = need_spec(_b)
+globals()["M_dep"] = Dep()
+globals()["S_dep"] = dep_spec()
+
+# --- a stand-in for the sweep module (issue 1347, Task 10) ----------------------------------------------
+# Named ``sweep`` so the real ``coord_watch`` module can need it. Its payload holds a complete sweep
+# JSON whose rows come from the JSON file named by SC1347_ROWS_FILE (a list of [row_id, class,
+# waiting_kind] triples, or a dict with ``rows``, an optional ``observed_at`` and an optional ``fail``
+# flag), so a test changes what the watcher sees between ticks.
+
+ROWS_ENV = "SC1347_ROWS_FILE"
+STUB_RUN = "run_0123456789ab"
+
+
+class SweepStub:
+    def gather(self, ctx: ModuleContext):
+        (Path(ctx.state_dir) / "pid").write_text(str(os.getpid()))
+        from superclaude.cli.engine.clock import iso_utc
+        from superclaude.cli.sweep.models import JSON_SCHEMA_VERSION
+
+        script = json.loads(Path(os.environ[ROWS_ENV]).read_text())
+        # a bare list is the rows; a dict may also set ``observed_at`` and ``fail`` (a failed scan)
+        if not isinstance(script, dict):
+            script = {"rows": script}
+        if script.get("fail"):
+            raise RuntimeError("the stand-in sweep was told to fail")
+        triples = script["rows"]
+        return {
+            "schema_version": JSON_SCHEMA_VERSION,
+            "observed_at": script.get("observed_at") or iso_utc(ctx.now),
+            "window": "6h",
+            "scope": {"root": str(ctx.root), "runs": [STUB_RUN]},
+            # ``incomplete`` leaves the Run-level worker list unread: the scan is usable, not complete
+            "sources": (
+                [{"name": "orca worker-list", "unscanned": "timed out"}]
+                if script.get("incomplete")
+                else []
+            ),
+            "rows": [
+                {
+                    "row_id": row_id,
+                    "class": cls,
+                    "waiting_kind": kind,
+                    "rule": "running",
+                    "policy": None,
+                    "person_started": False,
+                    "detail": {"dimensions": {"result": None}},
+                    "notes": [],
+                }
+                for row_id, cls, kind in triples
+            ],
+        }
+
+    def ingest(self, raw, ctx: ModuleContext):
+        return raw
+
+    def process(self, rows, ctx: ModuleContext):
+        return rows
+
+    def output(self, result, ctx: ModuleContext) -> ModuleOutput:
+        return ModuleOutput(
+            ok=True, payload={"sweep": result}, reason=None, exit_code=0
+        )
+
+
+globals()["M_sweepstub"] = SweepStub()
+globals()["S_sweepstub"] = ModuleSpec(
+    name="sweep",
+    module="fake_modules:M_sweepstub",
+    trigger="engine-tick",
+    cadence_s=300.0,
+    timeout_s=5.0,
+    allowlist=Allowlist(),
+)

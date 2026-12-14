@@ -1,0 +1,11 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ed542eac8..1b8c77fc2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,0 +7,6 @@ All notable changes to IronClaude are documented in this file.
++### Breaking: /sc:post-release no longer writes hand-test guides
++
++- Workstreams D and E (the human-run test guides for users and for system operators) are no longer written, and the two guide templates are removed. Release-testing owns the pre-tag test set now. Guide folders written by earlier runs stay where they are as history. `/sc:post-release` now has three workstreams: user docs, technical docs, and install and deploy scripts.
++- A tag is matched by its exact name, and a missing tag stops the run. The route that let a person confirm a run before the tag existed is removed.
++- The additive baseline is the last post-released tag, which is the tag recorded in the previous manifest.
++

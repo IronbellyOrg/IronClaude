@@ -1,0 +1,13 @@
+$ uv run pytest -k "rows_match_route or medium_route_and_briefs or states_the_clamp or routing_rule_after or coordinator_supplies_diff or reviser_fail_closed or agent_precedence"
+tests/skills/test_workflow_remediation.py::test_remediation_ref_coordinator_supplies_diff PASSED [ 14%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_states_the_clamp_over_a_forced_route PASSED [ 28%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_rows_match_route PASSED [ 42%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_states_the_routing_rule_after_issue_1319 PASSED [ 57%]
+tests/skills/test_workflow_remediation.py::test_remediation_ref_medium_route_and_briefs PASSED [ 71%]
+tests/agents/test_workflow_reviser_readonly.py::test_remediation_pins_reviser_fail_closed_and_untrusted PASSED [ 85%]
+tests/agents/test_workflow_reviser_readonly.py::test_remediation_checks_agent_precedence_and_untouched_files PASSED [100%]
+====================== 7 passed, 257 deselected in 0.33s =======================
+cmp: pair equal
+
+--- old flags in sections 1 to 3 of the ref (rg result, none expected):
+no match

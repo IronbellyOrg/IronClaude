@@ -1,0 +1,12 @@
+merge_method: adversarial
+verdict: "FAIL: 3 blocking findings; plan not ready to execute as written"
+convergence_score: 1.0
+base_variant: "reviewer-1 card (sonnet class, analyzer lens)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-output.md
+adversarial_artifacts_dir: adversarial/adversarial
+adversarial_status: success
+finding_counts: {blocking: 3, label_high: 0, medium: 7, note: 8}
+merged_findings_block: adversarial/merged-output.md   # section "## Findings block", findings-v2, 18 lines
