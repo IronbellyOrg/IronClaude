@@ -899,6 +899,76 @@ def test_audit_real_true_turns_a_claim_into_confirmed_audit(review1, tmp_path):
     )
 
 
+def grader_shaped(aid, real, why="audit"):
+    """One audit line in the reply shape of the finding-grader agent (cid, blocking, q2, why)."""
+    return json.dumps({"cid": aid, "blocking": real, "q2": "na", "why": why})
+
+
+def test_parse_audit_reply_accepts_the_finding_grader_reply_shape():
+    aids = ["A1", "H1"]
+    got, error = sr.parse_audit_reply(
+        grader_shaped("A1", True)
+        + "\n"
+        + grader_shaped("H1", False, "no defect")
+        + "\n",
+        aids,
+    )
+    assert error is None
+    assert got["A1"]["real"] is True and got["H1"]["real"] is False
+    assert got["H1"]["why"] == "no defect"
+    canonical, error = sr.parse_audit_reply(
+        json.dumps({"aid": "A1", "real": True, "why": "audit"})
+        + "\n"
+        + json.dumps({"aid": "H1", "real": False, "why": "no defect"}),
+        aids,
+    )
+    assert error is None
+    assert {a: (r["real"], r["why"]) for a, r in got.items()} == {
+        a: (r["real"], r["why"]) for a, r in canonical.items()
+    }
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        {
+            "cid": "A1",
+            "blocking": "yes",
+            "q2": "na",
+            "why": "x",
+        },  # blocking is not a bool
+        {"cid": "A1", "blocking": True, "q2": "na"},  # no why
+        {"cid": "A9", "blocking": True, "q2": "na", "why": "x"},  # unknown id
+        {"cid": "A1", "real": True, "why": "x"},  # mixed keys: real needs aid
+        {"aid": "A1", "blocking": True, "why": "x"},  # mixed keys: blocking needs cid
+    ],
+)
+def test_parse_audit_reply_still_rejects_a_bad_line(line):
+    got, error = sr.parse_audit_reply(json.dumps(line), ["A1"])
+    assert got is None and error
+
+
+def test_apply_audit_accepts_a_finding_grader_shaped_reply(review1, tmp_path):
+    spec, report = review1
+    records = sealed(
+        report,
+        spec,
+        many_claims(2) + [claim("R1-9", "Line 9: the Pedalbay kiosk rule number nine")],
+    )
+    batch = sr.build_batches(records, CANARIES)[0]
+    assert apply(report, tmp_path, batch, reply_for(batch, blocking=False))[0] == 0
+    items = sr.audit_items(sr.load_ledger(report.read_text()))
+    reply = tmp_path / "audit.txt"
+    reply.write_text(
+        "\n".join(grader_shaped(a, items[a].get("id") == "R1-2") for a in items) + "\n"
+    )
+    code, out = run("apply-audit", "--report", report, "--reply", reply)
+    assert code == 0 and "invalid" not in out, out
+    assert records_of(report, "audit-raw")[0]["valid"] is True
+    statuses = sr.claim_statuses(sr.load_ledger(report.read_text()))
+    assert statuses["R1-2"]["status"] == "confirmed-audit"
+
+
 def test_audit_prep_refuses_when_a_claim_is_confirmed(review1, tmp_path):
     spec, report = review1
     records = sealed(report, spec, many_claims(1))
