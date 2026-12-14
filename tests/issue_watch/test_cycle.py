@@ -10455,6 +10455,27 @@ def test_a_failed_legacy_relaunch_ends_with_no_id__issue_1062(
     assert _entry(tmp_state, 9) == entry
 
 
+def test_a_disable_marker_made_during_the_refused_call_stops_the_second_call__issue_1062(
+    tmp_path, tmp_state, gh_world
+):
+    world = gh_world()
+    world.issue(9)
+    launcher = FakeLauncher(
+        [_refusal_outcome(), launched_outcome()],
+        on_call=lambda: (tmp_state.state_dir / "DISABLED").write_text(
+            "", encoding="utf-8"
+        ),
+    )
+    res, _ = _run(tmp_path, tmp_state, world, launcher=launcher)
+    assert (res.exit_code, res.reason, res.launched_issue) == (
+        0,
+        "disabled_mid_cycle",
+        None,
+    )
+    assert launcher.operation_ids == [_SAVED_ID]  # no second call
+    assert tmp_state.load().entries == {}  # the pending entry went back
+
+
 def test_a_deadline_passed_after_the_refusal_makes_no_second_call__issue_1062(
     tmp_path, tmp_state, gh_world
 ):

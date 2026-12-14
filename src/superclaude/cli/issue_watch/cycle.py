@@ -1912,6 +1912,10 @@ class _Cycle:
             # one send without it cannot duplicate. The entry loses only its id; the
             # cut-off check inside _write_pending guards the second call.
             self._set(before_pending)
+            if d.store.disabled():  # DISABLED may have appeared during the first call
+                c.marked = False
+                self._save()
+                raise _Stop("disabled_mid_cycle", stamp=True)
             self._write_pending(
                 c, item, replace(ctx, operation_id=None), now, before_pending
             )
