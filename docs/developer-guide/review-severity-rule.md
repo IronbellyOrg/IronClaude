@@ -23,7 +23,7 @@ The source of truth is five bullets in the Pragmatic output style, `src/supercla
 |---|---|---|
 | S1 | Grade every finding as blocking or minor, by what changes if the flawed text is corrected. A finding is blocking only when one of three holds, and the finding says which: Decision (correcting the text would change a named decision, recommendation, required behaviour, acceptance check or quoted number that something rests on), Missing (a required deliverable, section or step is absent in substance) or Safety (following the text would lose or expose data or a secret, break a safety boundary or act outside the declared scope; never downgraded). | `pragmatic.md:241` |
 | S2 | Minor findings never fail a review. They are recorded as notes, the verdict is PASS (with notes), and work proceeds. A real defect in substance that nothing named rests on is Medium; a defect of form only (wording, formatting, a wrong label or line number on a true statement) is a Note. The label a reviewer used is information, not the grade. Only blocking findings produce FAIL; Medium and Note findings are not rechecked in later rounds and never start a fix pass. | `pragmatic.md:242` |
-| S3 | A review loop (review, fix, re-review) runs at most 2 fix cycles (3 reviews), then escalates to the user with the open blocking findings. Never a fourth review, never a pass with open blocking findings. | `pragmatic.md:243` |
+| S3 | A review loop (review, fix, re-review) runs at most 3 fix cycles (4 reviews), then escalates to the user with the open blocking findings. Never a fifth review, never a pass with open blocking findings. | `pragmatic.md:243` |
 | S4 | A protocol that defines its own severity model, such as `/sc:implement`, applies that model and its own escalation path. | `pragmatic.md:244` |
 | S5 | On a CRITICAL / IMPORTANT / MINOR scale the label is information, not the grade: grade by the rule above, so an IMPORTANT finding that is only wording is a Note. A finding whose consumer cannot be established keeps the reviewer's own label and is tagged `consumer-unknown`. | `pragmatic.md:245` |
 
@@ -111,6 +111,6 @@ These are known gaps or unclear intent, not rule violations. Each needs an owner
 
 1. Edit S1-S5 in `src/superclaude/output-styles/pragmatic.md` and keep each bullet's opening phrase, which the guard test checks (`test_review_severity_rule.py:69-75`).
 2. Update the copies in the eleven-file set (`test_review_severity_rule.py:181-193`), and the edit-table fixtures if a pinned row changes.
-3. A new review loop in any primitive states blocking versus minor, caps at 2 fix cycles, and HALTs with the open blocking findings at the cap. A protocol that needs its own severity model says so explicitly, as `/sc:implement` does (`qa.md:93`).
+3. A new review loop in any primitive states blocking versus minor, caps at 3 fix cycles, and HALTs with the open blocking findings at the cap. A protocol that needs its own severity model says so explicitly, as `/sc:implement` does (`qa.md:93`).
 4. Run `make sync-dev`, `make verify-sync` and `uv run pytest tests/skills/test_review_severity_rule.py tests/skills/test_implement_severity_static.py -v`.
 5. Existing installations pick up a changed style only after `superclaude install --force` (see [How the rule reaches every agent](#how-the-rule-reaches-every-agent)).

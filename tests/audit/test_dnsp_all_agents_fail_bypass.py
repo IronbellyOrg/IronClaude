@@ -15,7 +15,7 @@ guard precedence as three mutually-exclusive cohort-outcome paths:
 
   - **Path A** (``success_count == 0``) — zero partitions succeeded.
     The orchestrator MUST activate the byte-stable
-    ``this file's Fix Cycles rule`` max-2-cycles HALT-and-ask-user escalation
+    ``this file's Fix Cycles rule`` max-3-cycles HALT-and-ask-user escalation
     and MUST NOT emit any synthetic-dnsp block.
   - **Path B** (``success_count >= 1`` AND ``exhaust_count >= 1``) —
     mixed cohort. The orchestrator MUST emit one synthetic-dnsp block
@@ -34,7 +34,7 @@ escalation-ladder semantics) is a contract violation and surfaces as
 
 The Fix Cycles rule line is byte-stable across the M6 landing
 under COMP-006-M6 (sha256 ``c1c4ae4d8fa874df75b1ab4ca17891c01635ca522df6383cbfcb6fbfa480b4ee``;
-re-pinned when the line moved to blocking findings and max 2 cycles per phase).
+re-pinned when the line moved to blocking findings and max 3 cycles per phase).
 TEST-020 verifies the sha256 at runtime so a regression that mutates
 the escalation line breaks the fixture immediately.
 
@@ -76,7 +76,7 @@ RF_TEAM_LEAD_FIX_CYCLES_ANCHOR = "- **Fix Cycles**: "
 # SHA-256 of the snapshot fixture. Derived at module import so the value
 # stays in sync with the fixture file. Equals the COMP-006-M6 pin
 # (`c1c4ae4d8fa874df75b1ab4ca17891c01635ca522df6383cbfcb6fbfa480b4ee`, re-pinned
-# for the blocking-findings / max-2-cycles rule) as long as the rule content
+# for the blocking-findings / max-3-cycles rule) as long as the rule content
 # has not been mutated.
 RF_TEAM_LEAD_FIX_CYCLES_SHA256 = hashlib.sha256(
     RF_TEAM_LEAD_FIX_CYCLES_FIXTURE_PATH.read_bytes()
@@ -636,7 +636,7 @@ class TestPathMutualExclusivity:
 class TestPathAExecutionLogHaltBinding:
     """The R-135 roadmap evidence row names
     ``execution-log:shows-HALT-path`` — Path A activates the
-    Fix Cycles rule max-2-cycles HALT-and-ask-user escalation.
+    Fix Cycles rule max-3-cycles HALT-and-ask-user escalation.
     Bind the HALT verb to the rule line in each wrapper agent so a
     regression breaking the HALT activation breaks TEST-020."""
 

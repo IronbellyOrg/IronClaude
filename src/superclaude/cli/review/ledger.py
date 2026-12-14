@@ -60,7 +60,7 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def new_ledger(doc: str, cap: int = 3) -> dict:
+def new_ledger(doc: str, cap: int = 4) -> dict:
     return {"schema": SCHEMA, "doc": doc, "cap_reviews": cap, "rounds": [], "rows": []}
 
 

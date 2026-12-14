@@ -133,7 +133,7 @@ def test_round_one_creates_rows_with_confidence_and_blocking():
         led["rounds"][0]["verdict"] == "FAIL"
         and led["rounds"][0]["decision"] == "REVISE"
     )
-    assert led["cap_reviews"] == 3 and led["schema"] == "review-ledger/1"
+    assert led["cap_reviews"] == 4 and led["schema"] == "review-ledger/1"
 
 
 def test_every_input_finding_is_a_member_exactly_once():
@@ -274,7 +274,7 @@ def test_regressed_row_re_resolves_through_the_same_path():
     assert status(led)["L1"] == "resolved_check"
 
 
-def test_verdict_and_decision_at_rounds_1_to_3():
+def test_verdict_and_decision_at_rounds_1_to_4():
     led = ldg.new_ledger("d.md")
     r1 = ldg.merge_round(led, SEEDED, 1, [rev("t1b-1", fl("F1", A_S1, ["FR-3"]))])
     assert (r1["verdict"], r1["decision"]) == ("FAIL", "REVISE")
@@ -290,7 +290,13 @@ def test_verdict_and_decision_at_rounds_1_to_3():
         led, new, new, [{"id": "L2", "action": "applied", "reason": "r"}]
     )
     r3 = ldg.merge_round(led, new, 3, [rev("t1b-1", fl("K1", A_S3, ["FR-4"]))])
-    assert (r3["verdict"], r3["decision"]) == ("FAIL", "ESCALATE")
+    # review 3 of 4: one fix cycle is left, so the loop still asks for a revision
+    assert (r3["verdict"], r3["decision"]) == ("FAIL", "REVISE")
+    ldg.apply_revision(
+        led, new, new, [{"id": i, "action": "applied", "reason": "r"} for i in r3["brief_ids"]]
+    )
+    r4 = ldg.merge_round(led, new, 4, [rev("t1b-1", fl("M1", A_S3, ["FR-4"]))])
+    assert (r4["verdict"], r4["decision"]) == ("FAIL", "ESCALATE")
     assert ldg.verdict(led)["decision"] == "ESCALATE"
 
     led2 = ldg.new_ledger("d.md")
@@ -605,7 +611,7 @@ def test_rendered_merged_report():
     led, res = round1()
     text = ldg.render_merged_report(led, res, doc_path="spec.md", doc_text=SEEDED, n=1)
     lines = text.splitlines()
-    assert lines[0] == "review: 1 of 3"
+    assert lines[0] == "review: 1 of 4"
     assert lines[1] == "# Merged review 1 (coordinator script; panel of 2 reviewers)"
     assert lines[2].startswith("candidate: spec.md sha256 ")
     assert (
@@ -637,16 +643,16 @@ def test_rendered_merged_report():
 
 def test_escalate_still_prints_verdict_fail():
     led = ldg.new_ledger("d.md")
-    for n in (1, 2):
+    for n in (1, 2, 3):
         ldg.merge_round(led, SEEDED, n, [rev("t1b-1", fl("F1", A_S3, ["FR-4"]))])
         ldg.apply_revision(
             led, SEEDED, SEEDED, [{"id": "L1", "action": "applied", "reason": "r"}]
         )
-    res = ldg.merge_round(led, SEEDED, 3, [rev("t1b-1", fl("F1", A_S3, ["FR-4"]))])
+    res = ldg.merge_round(led, SEEDED, 4, [rev("t1b-1", fl("F1", A_S3, ["FR-4"]))])
     assert res["decision"] == "ESCALATE"
-    text = ldg.render_merged_report(led, res, doc_path="d.md", doc_text=SEEDED, n=3)
+    text = ldg.render_merged_report(led, res, doc_path="d.md", doc_text=SEEDED, n=4)
     assert text.splitlines()[-1] == "verdict: FAIL"
-    assert text.splitlines()[0] == "review: 3 of 3"
+    assert text.splitlines()[0] == "review: 4 of 4"
     # at the cap the report escalates and carries no Reviser brief
     assert "## Reviser brief" not in text and "Rules for the reviser" not in text
     assert "## Escalation" in text and "do not start another fix cycle" in text

@@ -57,7 +57,7 @@ Use this when people need to agree on *what* is being built and *how* before any
 
 3. **Get an expert critique of the requirements document.**
    `/sc:spec-panel @docs/billing/PRD_BILLING.md --mode critique --focus requirements`
-   A panel of named software-requirements experts judges whether the requirements are measurable, testable, and complete. It only reports. Decide which findings to accept, save a copy of the PRD, ask Claude to apply them to the PRD, then run it again with `--re-review <this report> --baseline <the saved copy>`; stop after 2 fix cycles (3 reviews) and decide with the open blocking findings.
+   A panel of named software-requirements experts judges whether the requirements are measurable, testable, and complete. It only reports. Decide which findings to accept, save a copy of the PRD, ask Claude to apply them to the PRD, then run it again with `--re-review <this report> --baseline <the saved copy>`; stop after 3 fix cycles (4 reviews) and decide with the open blocking findings.
    To brief a document-review reviewer or reviser, follow the "Review-loop prompts (hard gate)" section of `/sc:spec-panel` (`~/.claude/commands/sc/spec-panel.md`); do not write the brief yourself.
 
 4. **Write the technical design from the requirements.** The design defines *how* it will be built: architecture, data, interfaces, testing, and migration.

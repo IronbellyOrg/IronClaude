@@ -500,15 +500,12 @@ def test_review_cap_agrees_between_stoprule_and_the_ledger(built):
         .parse_args(["begin", "--report", "r.md", "--spec", "s.md"])
         .cap
     )
-    assert cap == 4
+    assert cap == ldg.new_ledger("d")["cap_reviews"] == 4
     assert "at most 3 fix cycles (4 reviews)" in sr.CAP_SENTENCE
-    # an imported stoprule ledger carries the stoprule cap; the ledger's own default (3)
-    # belongs to the /sc:spec-panel loop and is not the stoprule cap
-    led = ldg.from_stoprule(built["text"])
-    assert led["cap_reviews"] == cap
+    led = ldg.new_ledger("d")
     assert ldg._decision(led, "FAIL", 4) == "ESCALATE"
     assert ldg._decision(led, "FAIL", 3) == "REVISE"
-    assert ldg.new_ledger("d")["cap_reviews"] == 3
+    assert ldg.from_stoprule(built["text"])["cap_reviews"] == cap
 
 
 def test_an_imported_ledger_does_not_take_a_next_round(built):
