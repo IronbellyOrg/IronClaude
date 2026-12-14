@@ -518,6 +518,8 @@ def _leg_entries_kept(ctx: dict) -> tuple[bool, str]:
     before = _section(ctx["base_text"], "Unreleased")
     if before is None:
         return False, f"[Unreleased] could not be read at {ctx['label']}"
+    # A fix PR's base already holds the cut: its release section is the baseline too.
+    before = before + (_section(ctx["base_text"], ctx["version"]) or [])
     after = {
         line.strip()
         for line in _section(ctx["get"]("CHANGELOG.md"), ctx["version"]) or []

@@ -221,3 +221,24 @@ def test_the_prep_tree_meets_the_three_conditions_of_the_release_testing_line_4(
         },
         "6.2.0",
     )
+
+
+POST_CUT = GOOD[
+    "CHANGELOG.md"
+]  # a base that already holds the [6.2.0] cut (a fix PR's first parent)
+
+
+def test_a_fix_pr_that_keeps_every_cut_entry_passes_entries_kept(world, call):
+    prep(world, base=POST_CUT)
+    code, last, out = call("check", "6.2.0", "--pr", "7")
+    assert code == 0 and _legs_in(out)["entries_kept"] == "pass"
+
+
+def test_a_fix_pr_that_drops_a_cut_entry_fails_entries_kept(world, call):
+    prep(
+        world,
+        base=POST_CUT.replace("- kept entry\n", "- kept entry\n- dropped entry\n"),
+    )
+    code, last, out = call("check", "6.2.0", "--pr", "7")
+    assert code == 1 and " leg=entries_kept " in last
+    assert "dropped entry" in out
