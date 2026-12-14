@@ -458,7 +458,24 @@ def _publish_latest(text: str, output_dir: Path) -> str | None:
         os.close(fd)
 
 
-def _trim_history(output_dir: Path, now: datetime, retention: int) -> tuple[str, ...]:
+def _newest_stem(names: list[str]) -> str | None:
+    """The stem (name without extension) of the latest report pair in ``names``, or None."""
+    best: tuple[str, str, int] | None = None
+    stem = None
+    for name in names:
+        match = _HISTORY_NAME.match(name)
+        if match is None:
+            continue
+        number = int(match.group(3)[1:]) if match.group(3) else 1
+        key = (match.group(1), match.group(2), number)
+        if best is None or key > best:
+            best, stem = key, name.rsplit(".", 1)[0]
+    return stem
+
+
+def _trim_history(
+    output_dir: Path, now: datetime, retention: int, keep_newest: bool = False
+) -> tuple[str, ...]:
     """Delete the sweep's own timestamped reports older than ``retention`` seconds.
 
     Only regular files (never a symlink or a folder) directly in ``output_dir`` whose name is
@@ -466,17 +483,26 @@ def _trim_history(output_dir: Path, now: datetime, retention: int) -> tuple[str,
     ``retention`` before ``now``, and a leftover ``.latest.json.<pid>.<ns>.tmp`` or
     ``.latest.json.bak.<pid>.<ns>.tmp`` of a killed run that old by modification time. It never
     removes ``latest.json`` or ``latest.json.bak``. A failed delete adds one stderr line and the
-    others go on.
+    others go on. With ``keep_newest`` the newest report pair (the ``.md`` and ``.json`` of the
+    latest name) is never removed, however old: a quiet engine tick publishes no new pair, so
+    ``latest.json`` still names that one (issue 1347).
     """
     cutoff = now.timestamp() - retention
     try:
         names = sorted(os.listdir(output_dir))
     except OSError as exc:
         return (f"[sweep publish] could not remove old report: {sanitize(exc)}",)
+    newest = _newest_stem(names) if keep_newest else None
     failed: list[str] = []
     for name in names:
         path = output_dir / name
         match = _HISTORY_NAME.match(name)
+        if (
+            match is not None
+            and newest is not None
+            and name.rsplit(".", 1)[0] == newest
+        ):
+            continue
         if match is not None:
             try:
                 stamp = (

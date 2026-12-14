@@ -19,12 +19,14 @@ from .test_callsite_inventory import (
     READ,
     RUN_LEDGER,
     SEND,
+    WATCH,
 )
 
 VERBS = {"orchestration", "worktree", "terminal", "automations", "git"}
 ASK_POLICIES = {"read": READ, "control": CONTROL, "send": SEND}
 ASKS = sorted((CLI / "asks").glob("*.py"))
 LEDGER = CLI / "sweep" / "ledger.py"
+WATCHER = sorted((CLI / "coord_watch").glob("*.py"))
 
 
 def argv_literals(source: str) -> list[tuple[int, tuple[str | None, ...]]]:
@@ -48,6 +50,8 @@ def misfits(source: str, family: str) -> list[str]:
     for line, argv in argv_literals(source):
         if family == "ledger":
             fits = shape_ok(RUN_LEDGER, argv)
+        elif family == "watch":
+            fits = shape_ok(WATCH, argv)
         elif argv[0] == "git":
             fits = shape_ok(GIT, argv[1:])
         else:
@@ -66,10 +70,32 @@ def test_every_run_ledger_literal_argv_fits_the_run_ledger_policy():
     assert misfits(LEDGER.read_text(encoding="utf-8"), "ledger") == []
 
 
+def test_every_watcher_literal_argv_fits_the_wake_policy():
+    found = 0
+    for path in WATCHER:
+        source = path.read_text(encoding="utf-8")
+        assert misfits(source, "watch") == [], path.name
+        found += len(argv_literals(source))
+    assert (
+        found == 1
+    )  # the one send of send.py; a second argv literal must be looked at
+
+
+def test_a_watcher_literal_outside_the_wake_policy_is_flagged():
+    send = (CLI / "coord_watch" / "send.py").read_text(encoding="utf-8")
+    worse = (
+        send
+        + '\n\ndef added():\n    return ["orchestration", "worker-stop", "--dispatch", "x"]\n'
+    )
+
+    assert misfits(send, "watch") == []
+    assert len(misfits(worse, "watch")) == 1
+
+
 def test_the_git_call_is_seen_here_and_is_the_only_one():
     gits = [
         (path.name, line, argv)
-        for path in (*ASKS, LEDGER)
+        for path in (*ASKS, LEDGER, *WATCHER)
         for line, argv in argv_literals(path.read_text(encoding="utf-8"))
         if argv[0] == "git"
     ]

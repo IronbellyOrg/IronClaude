@@ -1388,3 +1388,174 @@ def test_a_relative_state_home_names_one_folder_in_both_processes(
     assert record is not None
     assert result.modules[0]["status"] == record.status == "success"
     assert not (tmp_path / "conflict").exists()
+
+
+# --- a module reads an earlier module's output in the same tick (issue 1347, Task 3) ----------------------
+
+
+def handoff_tick(where, need="ok", **kw):
+    return worker.run_tick(
+        where.root,
+        specs=[fake_modules.need_spec(need), fake_modules.dep_spec()],
+        refs=[f"fake_modules:S_need_{need}", "fake_modules:S_dep"],
+        state_home=where.home,
+        env=ENV,
+        **kw,
+    )
+
+
+def module_state_file(where, name: str) -> Path:
+    return state.module_state_path(where.key, name, where.home)
+
+
+def seen_by_dep(where) -> dict:
+    return json.loads(
+        (module_state_file(where, "dep").parent / "seen.json").read_text()
+    )
+
+
+def test_a_spec_and_a_context_built_the_old_way_still_work(tmp_path):
+    spec = spec_for("ok")
+    ctx = worker.ModuleContext(
+        now=datetime.now(timezone.utc),
+        deadline=time.monotonic() + 1,
+        root=tmp_path,
+        state_dir=tmp_path,
+        params={},
+    )
+
+    assert spec.needs == ()
+    assert dict(ctx.upstream) == {}
+
+
+def test_a_module_with_needs_gets_the_output_of_its_need_in_the_same_worker_run(where):
+    result = handoff_tick(where)
+
+    assert result.status == "ran"
+    assert seen_by_dep(where) == {"keys": ["need"], "marker": fake_modules.MARKER}
+    assert (
+        state.read_module_state(module_state_file(where, "dep"))[0].status == "success"
+    )
+
+
+def test_a_degraded_need_still_hands_its_output_on(where):
+    handoff_tick(where, need="degraded")
+
+    assert seen_by_dep(where)["marker"] == fake_modules.MARKER
+    assert (
+        state.read_module_state(module_state_file(where, "need"))[0].status
+        == "degraded"
+    )
+
+
+def test_a_payload_is_never_written_to_a_state_json(where):
+    handoff_tick(where)
+
+    files = list(where.home.rglob("state.json"))
+    assert len(files) == 2
+    assert all(fake_modules.MARKER not in f.read_text() for f in files)
+
+
+def test_a_need_that_failed_leaves_the_dependent_s_record_byte_identical(where):
+    put_dep = old_success(module_id="dep")
+    state.write_module_state(module_state_file(where, "dep"), put_dep)
+    before = module_state_file(where, "dep").read_bytes()
+
+    result = handoff_tick(where, need="fail")
+
+    assert result.status == "ran"
+    assert (
+        state.read_module_state(module_state_file(where, "need"))[0].status == "failed"
+    )
+    assert module_state_file(where, "dep").read_bytes() == before
+    assert not (module_state_file(where, "dep").parent / "seen.json").exists()
+
+
+def test_a_skipped_dependent_does_not_stop_the_modules_after_it(where):
+    """The dependent is skipped, not crashed: the worker exits 0 and a later module still runs."""
+    result = worker.run_tick(
+        where.root,
+        specs=[
+            fake_modules.need_spec("fail"),
+            fake_modules.dep_spec(),
+            fake_modules.spec_for("ok"),
+        ],
+        refs=[
+            "fake_modules:S_need_fail",
+            "fake_modules:S_dep",
+            "fake_modules:S_ok",
+        ],
+        state_home=where.home,
+        env=ENV,
+    )
+
+    assert result.status == "ran" and result.worker_exit == 0
+    assert not module_state_file(where, "dep").exists()  # skipped: never given a record
+    assert (
+        state.read_module_state(module_state_file(where, "fake"))[0].status == "success"
+    )
+
+
+def test_a_dependent_is_not_run_when_its_need_is_not_due(where):
+    fresh = iso_utc(datetime.now(timezone.utc))
+    state.write_module_state(
+        module_state_file(where, "need"),
+        old_success(module_id="need", cycle_started_at=fresh, started_at=fresh),
+    )
+
+    result = handoff_tick(where)
+
+    assert result.status == "nothing_due"
+    assert not module_state_file(
+        where, "dep"
+    ).exists()  # an absent record is due by its own rule
+
+
+def test_a_dependent_is_due_exactly_when_its_need_is(where):
+    specs = [fake_modules.need_spec("ok"), fake_modules.dep_spec()]
+    now = datetime.now(timezone.utc)
+
+    both = worker.plan_tick(specs, where.key, where.home, now)
+    assert [(s.name, retry) for s, retry in both] == [("need", False), ("dep", False)]
+
+    fresh = iso_utc(now)
+    state.write_module_state(
+        module_state_file(where, "need"),
+        old_success(module_id="need", cycle_started_at=fresh, started_at=fresh),
+    )
+    state.write_module_state(  # the dependent's own record would be due by cadence and by retry
+        module_state_file(where, "dep"),
+        old_success(module_id="dep", status="failed", reason_code="x"),
+    )
+    assert worker.plan_tick(specs, where.key, where.home, now) == []
+
+
+def test_module_flag_on_the_need_runs_only_the_need(where):
+    specs = [fake_modules.need_spec("ok"), fake_modules.dep_spec()]
+    now = datetime.now(timezone.utc)
+
+    names = [
+        s.name
+        for s, _ in worker.plan_tick(specs, where.key, where.home, now, only="need")
+    ]
+    result = handoff_tick(where, only="need")
+
+    assert names == ["need"]
+    assert result.status == "ran"
+    assert module_state_file(where, "need").exists()
+    assert not module_state_file(where, "dep").exists()
+
+
+def test_module_flag_on_the_dependent_runs_both(where):
+    specs = [fake_modules.need_spec("ok"), fake_modules.dep_spec()]
+    now = datetime.now(timezone.utc)
+
+    names = [
+        s.name
+        for s, _ in worker.plan_tick(specs, where.key, where.home, now, only="dep")
+    ]
+    result = handoff_tick(where, only="dep")
+
+    assert names == ["need", "dep"]
+    assert result.status == "ran"
+    assert seen_by_dep(where)["marker"] == fake_modules.MARKER

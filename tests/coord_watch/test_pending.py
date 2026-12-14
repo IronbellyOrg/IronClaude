@@ -1,0 +1,807 @@
+"""The pending wake and its delivery (issue 1347, Task 8; design-spec.md sections 8.1 to 8.4).
+
+Real files are driven through ``pending.tick`` with an injected sender (a recorder that answers from a
+script) and an injectable writer, so a test can stop the run at any write or any send. Time is a plain
+string and no clock is read.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from superclaude.cli.coord_watch import pending, state
+from superclaude.cli.coord_watch.changes import BOOTSTRAP_LINES, HEALTH_LIMIT
+from superclaude.cli.coord_watch.observation import Observation, Row, Unusable
+from superclaude.cli.coord_watch.pending import (
+    ACCEPTED,
+    OBLIGATION_BOUND,
+    REFUSED,
+    SEND_REFUSED,
+    SEND_UNCERTAIN,
+    STATE_INVALID,
+    UNCERTAIN,
+    tick,
+)
+
+T0 = datetime(2026, 12, 14, 10, 0, 0, tzinfo=timezone.utc)
+RUN = "run_aaaaaaaaaaaa"
+
+
+def at(seconds: int) -> str:
+    return (T0 + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def row(row_id, *, cls="working", kind=None, rule="running"):
+    return Row(
+        row_id=row_id,
+        class_name=cls,
+        waiting_kind=kind,
+        rule=rule,
+        policy=None,
+        person_started=False,
+        result=None,
+        notes=(),
+        unread=False,
+    )
+
+
+def obs(seconds, *rows, complete=True):
+    return Observation(
+        observed_at=at(seconds),
+        run=RUN,
+        window="6h",
+        rows={r.row_id: r for r in rows},
+        complete=complete,
+    )
+
+
+class Crash(Exception):
+    """Stands for a process that dies at that point."""
+
+
+class Sender:
+    """Records every send and answers from a script (accepted once the script is used up)."""
+
+    def __init__(self, *results, crash_before=None, crash_after=None):
+        self.results = list(results)
+        self.calls: list[tuple[str, str, dict]] = []
+        self.crash_before = crash_before
+        self.crash_after = crash_after
+
+    def __call__(self, subject, body, payload):
+        n = len(self.calls) + 1
+        if self.crash_before == n:
+            raise Crash
+        self.calls.append((subject, body, copy.deepcopy(payload)))
+        if self.crash_after == n:
+            raise Crash
+        return self.results.pop(0) if self.results else ACCEPTED
+
+
+class Saver:
+    """The real writer, counted; it can die before or after the n-th write."""
+
+    def __init__(self, crash_before=None, crash_after=None, fail=None):
+        self.writes = 0
+        self.crash_before = crash_before
+        self.crash_after = crash_after
+        self.fail = fail
+
+    def __call__(self, state_dir, value):
+        self.writes += 1
+        if self.fail == self.writes:
+            raise OSError("disk full")
+        if self.crash_before == self.writes:
+            raise Crash
+        state.save(state_dir, value)
+        if self.crash_after == self.writes:
+            raise Crash
+
+
+@pytest.fixture
+def folder(tmp_path):
+    path = tmp_path / "state"
+    path.mkdir()
+    return path
+
+
+@pytest.fixture
+def root(tmp_path):
+    return tmp_path / "root"
+
+
+def stored(folder) -> state.WatchState:
+    loaded = state.load(folder)
+    assert loaded.status == "ok"
+    return loaded.state
+
+
+def seed(folder, root, *rows):
+    """Seed a quiet state (no decision among the rows, so nothing may be sent)."""
+    quiet = Sender()
+    result = tick(folder, root, obs(0, *rows), send=quiet, now=at(0))
+    assert quiet.calls == [] and result.outcome is None
+    return stored(folder)
+
+
+# --- the first tick and the quiet tick --------------------------------------------------------------
+
+
+def test_a_first_complete_tick_without_decisions_seeds_and_sends_nothing(folder, root):
+    s = seed(folder, root, row("orca:d1"))
+
+    assert s.seeded and "orca:d1" in s.baseline
+    assert s.pending is None and s.seq == 0
+
+
+def test_a_first_tick_with_an_outstanding_decision_sends_one_bootstrap_of_it_only(
+    folder, root
+):
+    send = Sender()
+
+    tick(
+        folder,
+        root,
+        obs(0, row("orca:d1"), row("orca:d2", kind="a", cls="waiting")),
+        send=send,
+        now=at(0),
+    )
+
+    assert len(send.calls) == 1
+    changes = send.calls[0][2]["changes"]
+    assert [c["kind"] for c in changes] == ["bootstrap"]
+    assert [r["row_id"] for r in changes[0]["rows"]] == ["orca:d2"]
+    s = stored(folder)
+    assert (
+        s.pending is None and s.seq == 1 and set(s.baseline) == {"orca:d1", "orca:d2"}
+    )
+
+
+def test_an_incomplete_first_tick_seeds_nothing_sends_nothing_and_writes_no_file(
+    folder, root
+):
+    send = Sender()
+
+    result = tick(
+        folder,
+        root,
+        obs(0, row("orca:d1", kind="a"), complete=False),
+        send=send,
+        now=at(0),
+    )
+
+    # nothing is seeded, but the tick says why, so a host whose scans never complete is not "healthy"
+    assert result.outcome == pending.NOT_SEEDED and send.calls == []
+    assert not (folder / state.STATE_NAME).exists()
+
+
+def test_an_unusable_first_tick_is_not_named_not_seeded(folder, root):
+    result = tick(
+        folder, root, Unusable("input_unusable", "bad"), send=Sender(), now=at(0)
+    )
+
+    assert result.outcome is None  # the module reports input_unusable for it
+    assert not (folder / state.STATE_NAME).exists()
+
+
+def test_the_first_complete_tick_after_incomplete_ones_seeds_and_is_no_longer_named(
+    folder, root
+):
+    first = tick(
+        folder, root, obs(0, row("orca:d1"), complete=False), send=Sender(), now=at(0)
+    )
+    second = tick(folder, root, obs(300, row("orca:d1")), send=Sender(), now=at(300))
+
+    assert first.outcome == pending.NOT_SEEDED and second.outcome is None
+    assert stored(folder).seeded is True
+
+
+def test_a_quiet_unchanged_tick_does_not_write(folder, root):
+    seed(folder, root, row("orca:d1"))
+    before = (folder / state.STATE_NAME).read_bytes()
+    save = Saver()
+
+    tick(folder, root, obs(300, row("orca:d1")), send=Sender(), now=at(300), save=save)
+
+    assert save.writes == 0
+    assert (folder / state.STATE_NAME).read_bytes() == before
+
+
+# --- an accepted send --------------------------------------------------------------------------------
+
+
+def test_an_accepted_send_moves_the_baseline_and_counts_up_the_sequence(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender()
+
+    result = tick(
+        folder, root, obs(300, row("orca:d1"), row("orca:d2")), send=send, now=at(300)
+    )
+
+    (subject, body, payload) = send.calls[0]
+    assert result.outcome is None and result.event_id == payload["event_id"]
+    assert len(payload["event_id"]) == 16 and subject.endswith(payload["event_id"])
+    assert body.splitlines()[0] == f"[SWEEP-CHANGE] {payload['event_id']}"
+    assert payload["source"] == "coord-watch" and payload["run"] == RUN
+    assert payload["seq"] == 0 and payload["epoch"] == 1
+    assert payload["coverage"] == {"complete": True}
+    s = stored(folder)
+    assert "orca:d2" in s.baseline and s.seq == 1
+    assert s.pending is None and s.obligations == [] and s.send_refusals == 0
+
+
+def test_the_event_id_is_the_same_for_the_same_content(folder, root):
+    a = pending.event_id("r", RUN, 1, 0, [{"kind": "new_row", "row_id": "x"}])
+    b = pending.event_id("r", RUN, 1, 0, [{"kind": "new_row", "row_id": "x"}])
+    c = pending.event_id("r", RUN, 1, 1, [{"kind": "new_row", "row_id": "x"}])
+
+    assert a == b and a != c and len(a) == 16
+
+
+def test_a_long_event_is_capped_at_twenty_lines_and_then_says_how_many_more(
+    folder, root
+):
+    seed(folder, root, row("orca:base"))
+    rows = [row("orca:base"), *[row(f"orca:n{i:02d}") for i in range(30)]]
+    send = Sender()
+
+    tick(folder, root, obs(300, *rows), send=send, now=at(300))
+
+    lines = send.calls[0][1].splitlines()
+    assert len(lines) == 1 + BOOTSTRAP_LINES + 1
+    assert lines[-1] == "and 10 more"
+    assert len(send.calls[0][2]["changes"]) == 30  # the payload keeps every change
+
+
+# --- state (a) before the send --------------------------------------------------------------------------
+
+
+def test_a_failed_state_write_means_nothing_is_sent(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender()
+
+    with pytest.raises(OSError):
+        tick(
+            folder,
+            root,
+            obs(300, row("orca:d1"), row("orca:d2")),
+            send=send,
+            now=at(300),
+            save=Saver(fail=1),
+        )
+
+    assert send.calls == []
+    assert stored(folder).pending is None
+
+
+def test_state_a_is_on_disk_when_the_send_is_made(folder, root):
+    seed(folder, root, row("orca:d1"))
+    seen = []
+
+    def send(subject, body, payload):
+        seen.append(stored(folder).pending)
+        return ACCEPTED
+
+    tick(folder, root, obs(300, row("orca:d1"), row("orca:d2")), send=send, now=at(300))
+
+    assert (
+        seen[0] is not None and seen[0]["payload"]["changes"][0]["row_id"] == "orca:d2"
+    )
+
+
+# --- refused and uncertain sends --------------------------------------------------------------------
+
+
+def test_a_refused_send_keeps_the_slot_and_two_in_a_row_give_send_refused(folder, root):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+    both = obs(300, row("orca:d1"), row("orca:d2"))
+
+    first = tick(folder, root, both, send=send, now=at(300))
+    after_first = stored(folder)
+    second = tick(folder, root, both, send=send, now=at(600))
+    third = tick(folder, root, both, send=send, now=at(900))
+
+    assert first.outcome is None
+    assert after_first.pending["attempts"] == 1 and after_first.send_refusals == 1
+    assert second.outcome == SEND_REFUSED and stored(folder).seq == 1
+    assert third.outcome is None
+    ids = {c[2]["event_id"] for c in send.calls}
+    assert len(ids) == 1 and len(send.calls) == 3  # the same event every time
+    s = stored(folder)
+    assert s.pending is None and s.send_refusals == 0 and "orca:d2" in s.baseline
+
+
+def test_an_uncertain_send_keeps_the_slot_and_the_resend_says_a_duplicate_is_possible(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(UNCERTAIN, ACCEPTED)
+    both = obs(300, row("orca:d1"), row("orca:d2"))
+
+    first = tick(folder, root, both, send=send, now=at(300))
+    kept = stored(folder).pending
+    second = tick(folder, root, both, send=send, now=at(600))
+
+    assert first.outcome == SEND_UNCERTAIN
+    assert kept["duplicate_possible"] is True
+    assert (
+        "duplicate_possible" not in kept["payload"]
+    )  # the stored payload is immutable
+    assert "duplicate_possible" not in send.calls[0][2]
+    assert send.calls[1][2]["duplicate_possible"] is True
+    assert send.calls[1][2]["event_id"] == send.calls[0][2]["event_id"]
+    assert second.outcome is None and stored(folder).pending is None
+
+
+def test_an_answer_that_is_neither_accepted_nor_refused_counts_as_uncertain(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+
+    result = tick(
+        folder,
+        root,
+        obs(300, row("orca:d1"), row("orca:d2")),
+        send=Sender("garbage"),
+        now=at(300),
+    )
+
+    assert result.outcome == SEND_UNCERTAIN
+    assert stored(folder).pending["duplicate_possible"] is True
+
+
+def test_an_accepted_resend_delivers_the_old_event_and_the_new_fact_waits_for_the_next_tick(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(REFUSED, ACCEPTED, ACCEPTED)
+
+    tick(folder, root, obs(300, row("orca:d1"), row("orca:d2")), send=send, now=at(300))
+    tick(
+        folder,
+        root,
+        obs(600, row("orca:d1"), row("orca:d2"), row("orca:d3")),
+        send=send,
+        now=at(600),
+    )
+
+    # the second tick resent the old event first; it was accepted, so d3 was not in it
+    assert [c["row_id"] for c in send.calls[1][2]["changes"]] == ["orca:d2"]
+    assert set(stored(folder).baseline) == {"orca:d1", "orca:d2"}
+
+    tick(
+        folder,
+        root,
+        obs(900, row("orca:d1"), row("orca:d2"), row("orca:d3")),
+        send=send,
+        now=at(900),
+    )
+
+    assert [c["row_id"] for c in send.calls[2][2]["changes"]] == ["orca:d3"]
+    assert "orca:d3" in stored(folder).baseline
+
+
+# --- replacement and obligations ---------------------------------------------------------------------
+
+
+def test_new_changes_before_a_successful_send_replace_the_slot_and_name_the_old_id(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(UNCERTAIN, REFUSED, ACCEPTED)
+    base = [row("orca:d1"), row("orca:d2")]
+
+    tick(folder, root, obs(300, *base), send=send, now=at(300))
+    old = send.calls[0][2]["event_id"]
+    tick(folder, root, obs(600, *base, row("orca:d3")), send=send, now=at(600))
+    replaced = stored(folder).pending
+    tick(folder, root, obs(900, *base, row("orca:d3")), send=send, now=at(900))
+
+    assert replaced["supersedes"] == old and replaced["event_id"] != old
+    final = send.calls[-1][2]
+    assert final["supersedes"] == old
+    assert final["duplicate_possible"] is True  # the old event may already be stored
+    assert [c["row_id"] for c in final["changes"]] == ["orca:d2", "orca:d3"]
+    s = stored(folder)
+    assert s.pending is None and {"orca:d2", "orca:d3"} <= set(s.baseline)
+    assert s.obligations == []
+
+
+def test_a_positive_fact_the_new_list_no_longer_holds_stays_until_a_send_carries_it(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+
+    tick(folder, root, obs(300, row("orca:d1"), row("orca:d2")), send=send, now=at(300))
+    old = send.calls[0][2]["event_id"]
+    # d2 is gone again before any send was accepted, and d4 is new: the slot is replaced,
+    # but d2's arrival is still owed
+    gone = obs(600, row("orca:d1"), row("orca:d4"))
+    tick(folder, root, gone, send=send, now=at(600))
+    kept = stored(folder)
+    assert [c["row_id"] for c in kept.obligations] == ["orca:d2"]
+    assert kept.pending["supersedes"] == old
+
+    tick(folder, root, gone, send=send, now=at(900))
+
+    carried = send.calls[-1][2]
+    assert sorted((c["kind"], c["row_id"]) for c in carried["changes"]) == [
+        ("new_row", "orca:d2"),
+        ("new_row", "orca:d4"),
+    ]
+    assert stored(folder).obligations == []
+
+
+def test_when_the_new_list_is_the_old_list_the_slot_stays_exactly_as_written(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(REFUSED, REFUSED)
+
+    tick(folder, root, obs(300, row("orca:d1"), row("orca:d2")), send=send, now=at(300))
+    first = stored(folder).pending
+    tick(folder, root, obs(600, row("orca:d1")), send=send, now=at(600))
+    second = stored(folder).pending
+
+    # d2 vanished, but the slot already carries its arrival: same event, same payload
+    assert (
+        second["event_id"] == first["event_id"]
+        and second["payload"] == first["payload"]
+    )
+    assert second["attempts"] == 2 and second["supersedes"] is None
+
+
+def test_a_class_change_is_not_kept_as_an_obligation():
+    old = {
+        "changes": [
+            {"kind": "class_changed", "row_id": "a", "from": "working", "to": "idle"},
+            {"kind": "new_row", "row_id": "b", "from": None, "to": "working"},
+        ]
+    }
+
+    kept = pending._obligations(old, [], [])
+
+    assert [(c["kind"], c["row_id"]) for c in kept] == [("new_row", "b")]
+
+
+def test_at_the_obligation_bound_the_watcher_degrades_and_drops_nothing(folder, root):
+    seed(folder, root, row("orca:base"))
+    many = [row(f"orca:n{i:03d}") for i in range(OBLIGATION_BOUND)]
+    send = Sender(REFUSED, REFUSED)
+
+    tick(folder, root, obs(300, row("orca:base"), *many), send=send, now=at(300))
+    tick(folder, root, obs(600, row("orca:base")), send=send, now=at(600))
+
+    s = stored(folder)
+    kinds = [c["kind"] for c in s.pending["changes"]]
+    assert s.degraded is True
+    assert kinds.count("new_row") == OBLIGATION_BOUND and "watch_degraded" in kinds
+    assert len(s.obligations) == OBLIGATION_BOUND
+
+
+def test_at_the_bound_more_failed_sends_add_no_second_watch_degraded_and_no_recovered(
+    folder, root
+):
+    seed(folder, root, row("orca:base"))
+    many = [row(f"orca:n{i:03d}") for i in range(OBLIGATION_BOUND)]
+    send = Sender(REFUSED, REFUSED, REFUSED, REFUSED)
+    tick(folder, root, obs(300, row("orca:base"), *many), send=send, now=at(300))
+    tick(folder, root, obs(600, row("orca:base")), send=send, now=at(600))
+    first = stored(folder).pending
+
+    # two more complete scans while the sends keep failing: the flag must not flip each time
+    tick(folder, root, obs(900, row("orca:base")), send=send, now=at(900))
+    tick(folder, root, obs(1200, row("orca:base")), send=send, now=at(1200))
+
+    s = stored(folder)
+    kinds = [c["kind"] for c in s.pending["changes"]]
+    assert kinds.count("watch_degraded") == 1 and "watch_recovered" not in kinds
+    assert s.degraded is True
+    assert (
+        s.pending["event_id"] == first["event_id"]
+    )  # the same event, not a growing chain
+    assert kinds.count("new_row") == OBLIGATION_BOUND  # and nothing was dropped
+
+
+# --- crash injection ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("save_args", "send_args"),
+    [
+        ({"crash_before": 1}, {}),  # before state (a)
+        ({"crash_after": 1}, {}),  # state (a) written, nothing sent
+        ({}, {"crash_before": 1}),  # the send never left
+        ({}, {"crash_after": 1}),  # the send left, the answer was lost
+        ({"crash_before": 2}, {}),  # accepted, state (b) not written
+        ({"crash_after": 2}, {}),  # state (b) written, then the process died
+    ],
+)
+def test_a_crash_at_any_write_or_send_loses_nothing_and_resends_the_same_event(
+    folder, root, save_args, send_args
+):
+    seed(folder, root, row("orca:d1"))
+    both = obs(300, row("orca:d1"), row("orca:d2"))
+    first = Sender(**send_args)
+
+    with pytest.raises(Crash):
+        tick(folder, root, both, send=first, now=at(300), save=Saver(**save_args))
+
+    second = Sender()
+    tick(folder, root, both, send=second, now=at(600))
+    third = Sender()
+    tick(folder, root, both, send=third, now=at(900))
+
+    s = stored(folder)
+    assert s.pending is None and "orca:d2" in s.baseline and s.seq == 1
+    ids = {c[2]["event_id"] for c in [*first.calls, *second.calls, *third.calls]}
+    assert len(ids) <= 1  # every send that went out was the same event
+    assert third.calls == []  # and once delivered nothing more is sent
+    delivered = first.calls + second.calls
+    assert delivered and delivered[-1][2]["changes"][0]["row_id"] == "orca:d2"
+
+
+# --- an invalid or recovering state file -------------------------------------------------------------
+
+
+def test_an_invalid_state_file_is_left_byte_identical_and_nothing_is_sent(folder, root):
+    path = folder / state.STATE_NAME
+    path.write_bytes(b'{"schema_version": 99}')
+    send = Sender()
+    save = Saver()
+
+    result = tick(
+        folder, root, obs(0, row("orca:d1", kind="a")), send=send, now=at(0), save=save
+    )
+
+    assert result.outcome == STATE_INVALID and result.state is None
+    assert send.calls == [] and save.writes == 0
+    assert path.read_bytes() == b'{"schema_version": 99}'
+    assert sorted(p.name for p in folder.iterdir()) == [state.STATE_NAME]
+
+
+def test_an_unusable_observation_with_a_valid_state_sends_nothing_and_counts(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender()
+
+    tick(folder, root, Unusable("input_unusable", "bad"), send=send, now=at(300))
+
+    assert send.calls == []
+    assert stored(folder).consecutive_unreadable == 1
+
+
+def test_a_new_epoch_after_a_quarantined_file_sends_one_full_state_bootstrap(
+    folder, root
+):
+    (folder / "watch.json.invalid-20261214T100000Z").write_text("broken")
+    send = Sender()
+
+    tick(
+        folder,
+        root,
+        obs(0, row("orca:d1"), row("orca:d2")),
+        send=send,
+        now=at(0),
+    )
+
+    assert len(send.calls) == 1
+    payload = send.calls[0][2]
+    assert payload["epoch"] == 2
+    (change,) = payload["changes"]
+    assert change["kind"] == "bootstrap" and change["full_state"] is True
+    assert [r["row_id"] for r in change["rows"]] == ["orca:d1", "orca:d2"]
+    names = sorted(p.name for p in folder.iterdir())
+    assert names == ["watch.json", "watch.json.recovered-20261214T100000Z"]
+    assert stored(folder).epoch == 2
+
+
+def test_the_quarantined_file_is_renamed_only_after_the_bootstrap_is_accepted(
+    folder, root
+):
+    sibling = folder / "watch.json.invalid-20261214T100000Z"
+    sibling.write_text("broken")
+    send = Sender(REFUSED, ACCEPTED)
+    both = obs(0, row("orca:d1"))
+
+    tick(folder, root, both, send=send, now=at(0))
+
+    assert sibling.exists()  # not accepted yet: still quarantined
+    assert stored(folder).pending["recovery"] is True
+
+    tick(folder, root, both, send=send, now=at(300))
+
+    assert not sibling.exists()
+    assert (folder / "watch.json.recovered-20261214T100000Z").read_text() == "broken"
+    assert len(send.calls) == 2
+    assert send.calls[0][2]["event_id"] == send.calls[1][2]["event_id"]
+
+
+def test_a_run_that_died_before_the_sibling_rename_finishes_it_on_the_next_tick(
+    folder, root, monkeypatch
+):
+    sibling = folder / "watch.json.invalid-20261214T100000Z"
+    sibling.write_text("broken")
+    real = state.mark_recovered
+
+    def die(_folder):
+        raise Crash
+
+    monkeypatch.setattr(state, "mark_recovered", die)
+    with pytest.raises(
+        Crash
+    ):  # the bootstrap was accepted and state (b) written, then it died
+        tick(folder, root, obs(0, row("orca:d1")), send=Sender(), now=at(0))
+    assert sibling.exists() and stored(folder).pending is None
+    monkeypatch.setattr(state, "mark_recovered", real)
+    send = Sender()
+
+    tick(folder, root, obs(300, row("orca:d1")), send=send, now=at(300))
+
+    assert send.calls == []  # a quiet tick: the rename is all it did
+    assert not sibling.exists()
+    recovered = folder / "watch.json.recovered-20261214T100000Z"
+    assert recovered.read_text() == "broken"
+
+
+def test_the_sibling_stays_while_the_recovery_bootstrap_is_still_waiting(folder, root):
+    sibling = folder / "watch.json.invalid-20261214T100000Z"
+    sibling.write_text("broken")
+    send = Sender(REFUSED, REFUSED, ACCEPTED)
+    both = obs(0, row("orca:d1"))
+
+    tick(folder, root, both, send=send, now=at(0))
+    tick(folder, root, both, send=send, now=at(300))
+
+    assert sibling.exists() and stored(folder).pending["recovery"] is True
+
+    tick(folder, root, both, send=send, now=at(600))
+
+    assert not sibling.exists() and stored(folder).pending is None
+
+
+def test_a_hand_damaged_candidate_ends_as_state_invalid_and_is_left_alone(folder, root):
+    seed(folder, root, row("orca:d1"))
+    s = stored(folder)
+    damaged = {
+        "diff:orca:d1": {"kind": "class_changed"}
+    }  # no first sighting, no last id
+    state.save(folder, state.WatchState(**{**s.__dict__, "candidates": damaged}))
+    path = folder / state.STATE_NAME
+    before = path.read_bytes()
+    send = Sender()
+
+    result = tick(
+        folder, root, obs(300, row("orca:d1", cls="idle")), send=send, now=at(300)
+    )
+
+    assert result.outcome == STATE_INVALID and send.calls == []
+    assert path.read_bytes() == before
+
+
+def test_a_recovery_with_an_incomplete_first_tick_sends_nothing_and_renames_nothing(
+    folder, root
+):
+    sibling = folder / "watch.json.invalid-20261214T100000Z"
+    sibling.write_text("broken")
+    send = Sender()
+
+    tick(folder, root, obs(0, row("orca:d1"), complete=False), send=send, now=at(0))
+
+    assert send.calls == [] and sibling.exists()
+    assert not (folder / state.STATE_NAME).exists()
+
+
+def test_the_state_file_is_plain_json_with_the_pending_slot_inside(folder, root):
+    seed(folder, root, row("orca:d1"))
+    tick(
+        folder,
+        root,
+        obs(300, row("orca:d1"), row("orca:d2")),
+        send=Sender(REFUSED),
+        now=at(300),
+    )
+
+    data = json.loads((Path(folder) / state.STATE_NAME).read_text())
+
+    assert data["schema_version"] == 1
+    assert data["pending"]["payload"]["changes"][0]["row_id"] == "orca:d2"
+    assert data["send_refusals"] == 1
+
+
+# --- review findings of Task 8 (first review) --------------------------------------------------------
+
+
+def test_a_replacement_that_is_itself_sent_uncertain_is_resent_with_the_flag_true(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    send = Sender(REFUSED, REFUSED, UNCERTAIN, ACCEPTED)
+    base = [row("orca:d1"), row("orca:d2")]
+
+    tick(folder, root, obs(300, *base), send=send, now=at(300))
+    tick(folder, root, obs(600, *base, row("orca:d3")), send=send, now=at(600))
+    third = tick(folder, root, obs(900, *base, row("orca:d3")), send=send, now=at(900))
+    tick(folder, root, obs(1200, *base, row("orca:d3")), send=send, now=at(1200))
+
+    assert third.outcome == SEND_UNCERTAIN
+    assert (
+        send.calls[2][2]["duplicate_possible"] is False
+    )  # first try of the replacement
+    assert send.calls[3][2]["duplicate_possible"] is True  # it may be stored now
+    assert send.calls[3][2]["event_id"] == send.calls[2][2]["event_id"]
+
+
+def test_a_health_change_on_a_tick_that_resends_an_accepted_event_is_not_lost(
+    folder, root
+):
+    seed(folder, root, row("orca:d1"))
+    unusable = Unusable("input_unusable", "bad")
+    waiting = [
+        REFUSED
+    ] * HEALTH_LIMIT  # the new row, then the unreadable ticks up to the limit
+    send = Sender(*waiting, ACCEPTED, ACCEPTED)
+
+    tick(folder, root, obs(300, row("orca:d1"), row("orca:d2")), send=send, now=at(300))
+    for n in range(HEALTH_LIMIT - 1):
+        tick(folder, root, unusable, send=send, now=at(600 + n))
+    # this tick reaches the limit, but its only send is the accepted resend of the old event
+    tick(folder, root, unusable, send=send, now=at(900))
+    assert [c[2]["changes"][0]["kind"] for c in send.calls[-1:]] == ["new_row"]
+
+    tick(folder, root, unusable, send=send, now=at(1200))
+
+    final = send.calls[-1][2]
+    assert [c["kind"] for c in final["changes"]] == ["watch_degraded"]
+
+
+def test_a_candidate_for_a_row_the_new_baseline_lacks_is_dropped_on_accept():
+    slot = {"snapshot": {"orca:d1": {}}}
+    s = state.WatchState(
+        candidates={"gone:orca:d2": {"n": 1}, "diff:orca:d1": {"n": 1}},
+        baseline={"orca:d1": {}, "orca:d2": {}},
+    )
+
+    done = pending._accept(s, slot)
+
+    assert set(done.candidates) == {"diff:orca:d1"}
+
+
+def test_a_bootstrap_body_counts_the_rows_it_could_not_list(folder, root):
+    rows = [row(f"orca:d{i:02d}", kind="a", cls="waiting") for i in range(25)]
+    send = Sender()
+
+    tick(folder, root, obs(0, *rows), send=send, now=at(0))
+
+    lines = send.calls[0][1].splitlines()
+    assert len(lines) == 1 + BOOTSTRAP_LINES + 1 and lines[-1] == "and 5 more"
+
+
+def test_a_damaged_pending_slot_ends_as_state_invalid_and_is_not_touched(folder, root):
+    seed(folder, root, row("orca:d1"))
+    tick(
+        folder,
+        root,
+        obs(300, row("orca:d1"), row("orca:d2")),
+        send=Sender(REFUSED),
+        now=at(300),
+    )
+    path = folder / state.STATE_NAME
+    data = json.loads(path.read_text())
+    del data["pending"]["payload"]
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    send = Sender()
+
+    result = tick(folder, root, obs(600, row("orca:d1")), send=send, now=at(600))
+
+    assert result.outcome == STATE_INVALID and send.calls == []
+    assert path.read_bytes() == before
