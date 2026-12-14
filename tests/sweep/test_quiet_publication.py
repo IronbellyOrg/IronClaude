@@ -19,7 +19,11 @@ from superclaude.cli.engine.contract import ModuleContext
 from superclaude.cli.sweep import commands, contract
 from superclaude.cli.sweep import module as sweep_module
 
-from .test_module_stages import RUN, run_sweep, world  # noqa: F401  (world is a fixture)
+from .test_module_stages import (  # noqa: F401  (world is a fixture)
+    RUN,
+    run_sweep,
+    world,
+)
 
 
 def write_session(world, session_id: str, text: str, age_minutes: int = 3):  # noqa: F811

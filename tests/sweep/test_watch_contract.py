@@ -18,7 +18,11 @@ import pytest
 
 from superclaude.cli.sweep import commands, contract
 
-from .test_module_stages import RUN, run_module, world  # noqa: F401  (world is a fixture)
+from .test_module_stages import (  # noqa: F401  (world is a fixture)
+    RUN,
+    run_module,
+    world,
+)
 
 SID = "00000000-0000-4000-8000-0000000000d2"
 
