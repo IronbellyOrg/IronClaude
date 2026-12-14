@@ -566,7 +566,8 @@ def _leg_notes(ctx: dict) -> tuple[bool, str]:
     text = ctx["get"](path)
     if text is None:
         return False, f"{path} is missing"
-    token = re.compile(r"X\.Y\.Z|YYYY-MM-DD|\[[A-Z][A-Z0-9 _/.-]+\]")
+    # A bracket that starts with a capital is a template placeholder, unless it is a link.
+    token = re.compile(r"X\.Y\.Z|YYYY-MM-DD|\[[A-Z][^\]\n]+\](?![(\[:])")
     hits = [
         f"{no}: {line.strip()}"
         for no, line in enumerate(text.splitlines(), 1)

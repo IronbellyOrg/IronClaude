@@ -242,3 +242,25 @@ def test_a_fix_pr_that_drops_a_cut_entry_fails_entries_kept(world, call):
     code, last, out = call("check", "6.2.0", "--pr", "7")
     assert code == 1 and " leg=entries_kept " in last
     assert "dropped entry" in out
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "### [Feature Name]",
+        "**Impact**: [Brief impact summary - breaking/non-breaking, migration needed, etc.]",
+        "[SHORT DESCRIPTION]",
+    ],
+)
+def test_the_notes_leg_flags_mixed_case_template_placeholders(line, world, call):
+    prep(world, **{"docs/releases/v6.2.0.md": f"# 6.2.0\n{line}\n"})
+    code, last, out = call("check", "6.2.0")
+    assert code == 1 and " leg=notes " in last
+    assert f"docs/releases/v6.2.0.md:2: {line}" in out
+
+
+def test_the_notes_leg_accepts_links_and_checkboxes(world, call):
+    notes = "# 6.2.0\nSee [Release notes](docs/x.md), [Guide][ref] and [Ref]: x.\n- [x] done\n"
+    prep(world, **{"docs/releases/v6.2.0.md": notes})
+    code, _, out = call("check", "6.2.0")
+    assert code == 0 and _legs_in(out)["notes"] == "pass"
