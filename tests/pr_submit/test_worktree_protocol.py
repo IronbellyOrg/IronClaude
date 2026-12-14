@@ -34,7 +34,7 @@ BINDING_TOKENS = (
     "pr_head_ok",
     "pr_head_mismatch",
     "OPERATOR_PENDING",
-    "the three `/sc:impact-protocol` context calls",
+    "context calls (Wave 3, the impact warning before a fix in Wave 4, and VG-1)",
     "`/sc:auggie-review` has no folder option",
 )
 
