@@ -253,7 +253,9 @@ def commands_of_text() -> list[tuple[str, str, str]]:
 def test_frontmatter_has_name_description_and_tools_and_no_model() -> None:
     text = read(SKILL_MD)
     front = frontmatter(text)
-    assert front["name"] == "sc-release-testing-protocol"
+    # The colon form is the repo convention (24 of 26 protocol skills) and is exactly what the
+    # command's activation line asks for; the folder name stays hyphenated.
+    assert front["name"] == "sc:release-testing-protocol"
     assert front["name"].endswith("-protocol")
     assert front["description"].strip('"')
     assert front["allowed-tools"]

@@ -1,5 +1,5 @@
 ---
-name: sc-release-testing-protocol
+name: sc:release-testing-protocol
 description: "Behavioral protocol for /sc:release-testing: put a chosen development commit on the staging branch through a pull request pinned to that commit, file one parent issue and one issue per catalogue test, run the tests and post their evidence, loop fixes (at most 2 cycles), then build the Release Candidate Record, ask the owner for go or no-go and post it for /sc:release."
 allowed-tools: Read, Write, Edit, Bash, Skill
 ---

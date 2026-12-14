@@ -333,6 +333,11 @@ find_candidates() {
     [[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"
     list=$(gh issue list --repo "$R" --state open --limit 500 --json number,title,body,author </dev/null 2>&1) ||
         refuse gh_failed "gh issue list failed: ${list:-no message}"
+    # The author and title filter below runs after the 500 cap: a full list may have cut off a
+    # candidate parent, so stop loudly instead of reporting "no candidate" (open would file a second).
+    if jq -e 'type == "array" and length >= 500' <<<"$list" >/dev/null 2>&1; then
+        refuse gh_failed "gh issue list returned 500 open issues (the limit): a candidate parent may be missing"
+    fi
     CAND=$(jq -c --arg me "$ME" '
         [ .[] | select((.author.login // "") == $me
                        and ((.number | type) == "number")

@@ -793,6 +793,19 @@ def test_confirmed_block_prints_assignees_confirmed_and_runs_no_check(
     assert_read_only(repo)
 
 
+def test_a_full_500_issue_list_refuses_instead_of_reporting_no_candidate(
+    repo: ScratchRepo,
+) -> None:
+    repo.push_branch(repo.roles.staging, repo.x)
+    # 500 strangers' issues fill the cap; a real parent could be the 501st and be cut off.
+    list_issues(repo, *[parent_issue(i, author="mallory") for i in range(1, 501)])
+    res = propose(repo)
+    assert res.code == 1
+    assert res.line.startswith("REFUSE gh_failed: "), res.line
+    assert "500" in res.line
+    assert res.stderr == ""
+
+
 def test_same_staging_without_a_parent_is_a_check_refusal(repo: ScratchRepo) -> None:
     repo.push_branch(repo.roles.staging, repo.x)
     res = propose(repo)
