@@ -1274,7 +1274,7 @@ MARTIN FOWLER - Interface Design:
 /sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] [--output <file>] [--improve]
 ```
 
-The flags are the same as `/sc:spec-panel`, with one difference: it has no `--unattended` and no `--report-dir`, by design, so it cannot run as a worker. The review cap is the same as for `/sc:spec-panel` (at most 2 fix cycles, 3 reviews, then it escalates to you; the report header reads `review: N of 3`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
+The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 2 fix cycles, 3 reviews, then it escalates to you; the report header reads `review: N of 3`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
 
 **MCP servers:** context7 (the command file also lists litellm)
 

@@ -1025,6 +1025,9 @@ P2_COMMANDS = (
     "troubleshoot",
 )
 
+# The command converted after P2 (issue 734): the plan review loop, run as its own Task.
+POST_P2_COMMANDS = ("spec-panel-stoprule",)
+
 # command -> {"flags": tokens its section must contain (whole tokens),
 #             "phrases": further text it must contain,
 #             "nested": optional list of nested commands that receive --unattended}.
@@ -1246,6 +1249,26 @@ UNATTENDED_EXPECT: dict = {
             "`--remediate` is answered by the headless auto-accept rule",
         ],
         "nested": ["adversarial", "workflow", "impact"],
+    },
+    "spec-panel-stoprule": {
+        "flags": [
+            "--mode critique",
+            "--mode socratic",
+            "--mode discussion",
+            "--re-review",
+            "--baseline",
+        ],
+        "phrases": [
+            "spec-panel-stoprule-report.md",
+            "blocked_question",
+            "## Escalation to the user",
+            "<report-dir>/revised/",
+            "paths git ignores are left out (WC-4)",
+            "never changed",
+            "`--improve` is refused",
+            "the attended `--output <file>` is refused under `--unattended`",
+        ],
+        "nested": [],
     },
 }
 
@@ -2303,8 +2326,9 @@ def _check_p1_set(commands, expect) -> None:
     assert len(commands) == 13, f"P1 lists {len(commands)} commands, not 13"
     assert len(set(commands)) == 13, "P1_COMMANDS has a duplicate"
     # The P2 entries arrive one task at a time, so `expect` may also hold any of
-    # P2_COMMANDS; a name outside both sets, or a missing P1 name, fails.
-    assert set(commands) <= set(expect) <= set(commands) | set(P2_COMMANDS), (
+    # P2_COMMANDS or POST_P2_COMMANDS; a name outside these sets, or a missing P1 name, fails.
+    allowed = set(commands) | set(P2_COMMANDS) | set(POST_P2_COMMANDS)
+    assert set(commands) <= set(expect) <= allowed, (
         f"UNATTENDED_EXPECT and P1_COMMANDS differ: {sorted(set(expect) ^ set(commands))}"
     )
 
@@ -2497,21 +2521,25 @@ def test_nested_lists_match_the_p2_nesting():
 # --- the full P2 set, the nested pin, the gate sentences, the F1 clause (AC-2.1) ---
 
 
-def _check_p2_set(p1, p2, expect) -> None:
+def _check_p2_set(p1, p2, expect, post=POST_P2_COMMANDS) -> None:
     assert len(p2) == 10, f"P2 lists {len(p2)} commands, not 10"
     assert len(set(p2)) == 10, "P2_COMMANDS has a duplicate"
     assert set(p1).isdisjoint(p2), f"P1 and P2 share {sorted(set(p1) & set(p2))}"
-    both = set(p1) | set(p2)
+    assert len(post) == 1 and len(set(post)) == 1, "POST_P2_COMMANDS is not one command"
+    assert set(post).isdisjoint(set(p1) | set(p2)), "POST_P2_COMMANDS repeats P1 or P2"
+    both = set(p1) | set(p2) | set(post)
     assert set(expect) == both, (
-        f"UNATTENDED_EXPECT differs from P1 + P2: {sorted(set(expect) ^ both)}"
+        f"UNATTENDED_EXPECT differs from P1 + P2 + post-P2: {sorted(set(expect) ^ both)}"
     )
-    assert len(expect) == 23, f"UNATTENDED_EXPECT has {len(expect)} entries, not 23"
-    for name in (*p1, *p2):
+    assert len(expect) == 24, f"UNATTENDED_EXPECT has {len(expect)} entries, not 24"
+    for name in (*p1, *p2, *post):
         assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), f"{name}: no file"
 
 
 def test_p2_command_set_is_complete():
     _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
+    assert len(UNATTENDED_COMMANDS) == 24
+    assert "spec-panel-stoprule" in UNATTENDED_COMMANDS
 
 
 _P2_SET_DEFECTS = {
@@ -2533,6 +2561,17 @@ _P2_SET_DEFECTS = {
         {k: v for k, v in UNATTENDED_EXPECT.items() if k != P2_COMMANDS[0]},
     ),
     "stray-entry": (P1_COMMANDS, P2_COMMANDS, dict(UNATTENDED_EXPECT, extra={})),
+    "no-post-p2": (P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT, ()),
+    "no-post-p2-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != POST_P2_COMMANDS[0]},
+    ),
+    "post-p2-in-p2-too": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + POST_P2_COMMANDS,
+        UNATTENDED_EXPECT,
+    ),
 }
 
 
@@ -2546,6 +2585,47 @@ def test_p2_set_check_fails_when_a_command_file_is_missing(tmp_path, monkeypatch
     monkeypatch.setattr(_THIS, "COMMANDS_DIR", tmp_path)
     with pytest.raises(AssertionError):
         _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
+
+
+def _post_p2_bullets(text: str, name: str) -> list:
+    return [
+        ln
+        for ln in text.splitlines()
+        if ln.startswith(f"- `/sc:{name}` accepts `--unattended`")
+    ]
+
+
+def _check_post_p2_brief(text: str) -> None:
+    _p2_bullet(text)  # still exactly one bullet that starts with "- From P2 "
+    assert "so it has 14 rows" in text, "the brief table count sentence is not 14 rows"
+    for name in POST_P2_COMMANDS:
+        assert re.search(rf"^\| `/sc:{re.escape(name)}` \|", text, re.M), (
+            f"brief table lacks the {name} row"
+        )
+        assert len(_post_p2_bullets(text, name)) == 1, f"no single {name} bullet"
+
+
+def test_post_p2_brief_row_and_bullet():
+    text = _contract()
+    _check_post_p2_brief(text)
+    for name in POST_P2_COMMANDS:
+        row = next(ln for ln in text.splitlines() if ln.startswith(f"| `/sc:{name}` |"))
+        bullet = _post_p2_bullets(text, name)[0]
+        for broken in (
+            text.replace(row + "\n", ""),
+            text.replace(bullet + "\n", ""),
+            text + "\n" + bullet,
+            text.replace("so it has 14 rows", "so it has 13 rows"),
+            text.replace(_p2_bullet(text), "- From P2 x\n" + _p2_bullet(text)),
+        ):
+            assert broken != text
+            with pytest.raises(AssertionError):
+                _check_post_p2_brief(broken)
+
+
+def test_post_p2_artifacts_wording():
+    for cmd in POST_P2_COMMANDS:
+        _check_f1_clause(_artifacts_clause(_unattended_section(cmd)))
 
 
 def test_expected_nesting_is_the_spec_nesting():
