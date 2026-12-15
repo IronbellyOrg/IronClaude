@@ -60,7 +60,7 @@ One fixed result block, printed last and also after a stop (a stop of the skill,
 - Read GitHub before every write; rerun safely after an interruption.
 - Ask the owner who each issue is assigned to, once, and go or no-go once.
 - Run the `agent` and `live` rows, grade each finding by its consequence, post each result with its commands and exit codes.
-- Print the result block last, also after a stop.
+- Print the result block last, also after a stop; on a wait, only the `DECISION NEEDED:` line follows it.
 
 **Will Not:**
 - Merge anything by hand, approve a pull request, bypass a rule, or push anywhere but `origin`.

@@ -25,7 +25,7 @@ The command (`~/.claude/commands/sc/release-testing.md`) has validated the argum
 | `refs/helpers.md` | wave 2: how a helper agent is briefed and checked, and how a live Tier C session is started and driven |
 | `refs/fix.md` | wave 3: who authors a fix (an agent in an Orca worktree cut from the staging branch), the fix brief, where the changelog line goes |
 | `refs/result.md` | wave 4: one row per key of the result block: the script line its value comes from, its allowed values, its value when nothing is known |
-| `refs/record.md` | wave 4 and wave 3: what a valid result is, the refusals of `result`, which result counts, the rerun rule, waivers, the verdict and when it is `ESCALATE` |
+| `refs/record.md` | wave 4 (wave 3 points at its rerun rule): what a valid result is, the refusals of `result`, which result counts, the rerun rule, waivers, the verdict and when it is `ESCALATE` |
 | `templates/catalogue.md` | data: the rows (ids G01 to G18, C1, B1, U1 to U3, A1 to A6, P1, R1); wave 1 uses its row ids for the assignee table |
 | `templates/parent-body.md` | template of the candidate parent issue body; never filled by hand |
 | `templates/test-body.md` | template of the body of one test issue; never filled by hand |
@@ -149,7 +149,7 @@ A refusal is not a STOP code: it has a token, and the token has its own row belo
 - Read GitHub before every write; rerun safely after an interruption.
 - Ask the owner who each issue is assigned to, once, and go or no-go once.
 - Run the `agent` and `live` rows, grade each finding by its consequence, post each result with its commands and exit codes.
-- Print the result block last, also after a stop.
+- Print the result block last, also after a stop; on a wait, only the `DECISION NEEDED:` line follows it.
 
 ## Will Not Do
 

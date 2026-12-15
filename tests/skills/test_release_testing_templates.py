@@ -326,4 +326,25 @@ def test_parent_body_still_has_the_11_headings_and_ends_with_its_two_markers(
     assert len(headings_of(text)) == 11 and headings_of(text) == create_headings
     lines = [ln for ln in text.splitlines() if ln.strip()]
     assert lines[-1] == CLOSING_MARKER
-    assert re.fullmatch(BODIES["parent"][2], lines[-2])
+    assert re.fullmatch(BODIES["parent"][1], lines[-2])
+
+
+def empty_headings(text: str) -> list[str]:
+    """Headings that are directly followed by another heading or by the end of the text."""
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    return [
+        ln
+        for i, ln in enumerate(lines)
+        if ln.startswith("## ")
+        and (i + 1 == len(lines) or lines[i + 1].startswith("## "))
+    ]
+
+
+def test_no_heading_of_the_parent_body_is_empty():
+    text = BODIES["parent"][0].read_text(encoding="utf-8")
+    assert empty_headings(text) == []
+
+
+def test_the_empty_heading_check_can_fail():
+    assert empty_headings("## A\n## B\ntext\n## C\n") == ["## A", "## C"]
+    assert empty_headings("## A\ntext\n## B\nmore\n") == []

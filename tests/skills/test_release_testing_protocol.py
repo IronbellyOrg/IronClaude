@@ -1,11 +1,9 @@
-"""Tests for the text of the sc-release-testing-protocol skill (SKILL.md, refs/promote.md,
-refs/run.md).
+"""Tests for the text of the sc-release-testing-protocol skill (SKILL.md and its refs).
 
-The text states no fact about what a script prints, reads or writes, except read-only
-claims worded as the script headers word them (and the exit codes of ``build``, worded
-as its header words them). Every script sentence is a command line, or "On <line form>:
-<action>", or a rule of the design. So the tests take every fact from the scripts and
-nothing is a hand-written phrase ledger:
+The read-only claims of the text are worded as the script headers word them (and the
+exit codes of ``build`` as its header words them). Every script sentence is a command
+line, or "On <line form>: <action>", or a rule of the design. The tests take every fact
+from the scripts and nothing is a hand-written phrase ledger:
 
 * each command line of the text is run through the real script (a fake ``gh`` that fails
   every call, a scratch git repository): a wrong or missing flag is a usage exit (2),

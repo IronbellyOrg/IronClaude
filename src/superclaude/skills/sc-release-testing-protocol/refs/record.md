@@ -35,7 +35,7 @@ Older evidence is kept (`CURRENT`) or the row runs again (`RERUN`). A row keeps 
 
 ## Waivers
 
-A non-safety row named in the first line of a `WAIVE` comment of the parent's author on the parent is `WAIVED` when the row is not PASS and its evidence holds no finding graded Blocking with the basis Safety. A safety row named in a waiver is never waived, and `never_waived <id>:` is shown. A Blocking finding with the basis Safety is never waived on any row, and `not_waived <id>:` is shown. A waiver for another head, without quoted words, or without a reason is ignored. How the owner gives one is in `refs/run.md`.
+A non-safety row named in the first line of a `WAIVE` comment of the parent's author on the parent is `WAIVED` when the row is not PASS and its evidence holds no finding graded Blocking with the basis Safety. A safety row named in a waiver is never waived, and `never_waived <id>:` is shown. On a non-safety row, a Blocking finding with the basis Safety is never waived either, and `not_waived <id>:` is shown. A waiver for another head, without quoted words, or without a reason is ignored. How the owner gives one is in `refs/run.md`.
 
 ## The verdict and ESCALATE
 
