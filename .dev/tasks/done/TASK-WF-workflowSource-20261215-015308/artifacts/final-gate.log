@@ -1,0 +1,42 @@
+$ XDG_CONFIG_HOME=<empty dir> uv run pytest tests/skills tests/commands tests/release_prep tests/identity -q -p no:cacheprovider
+........................................................................ [ 97%]
+..............                                                           [ 97%]
+tests/commands/test_workflow_command.py .......................          [ 97%]
+tests/commands/test_worktrees_command.py ....................            [ 98%]
+tests/release_prep/test_check.py ...........................             [ 98%]
+tests/release_prep/test_propose.py ....................................  [ 98%]
+tests/release_prep/test_script_rules.py ......................           [ 99%]
+tests/identity/test_github_files_and_floors.py ..................        [ 99%]
+tests/identity/test_roles_file.py ...............................        [ 99%]
+tests/identity/test_staging_parity.py .......................            [100%]
+
+=========== 8390 passed, 18 skipped, 2 xfailed in 750.76s (0:12:30) ============
+rc=0
+
+note: a first run of the same command, without the git setting below, ended with 1 failed, 8389 passed (kept as retries/T9/final-gate-attempt-1.log). The one failure, tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified, also fails on an untouched clone of origin/integration at 65a0fe5f1. Its cause is the user-level git ignore file ~/.config/git/ignore of this workspace, which has the line `**/.claude/settings.local.json`, so the test's `git add .claude/settings.local.json` is refused. The run above sets XDG_CONFIG_HOME to an empty directory, so that line is not read, and every test passes.
+
+$ make lint
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+$ uv run ruff format --check <the five test files>
+5 files already formatted
+rc=0
+$ make sync-dev (this fresh worktree had no .claude/ copies; they are gitignored)
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0

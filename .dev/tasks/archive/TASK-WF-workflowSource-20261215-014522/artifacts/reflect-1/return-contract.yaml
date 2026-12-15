@@ -1,0 +1,7 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: ./REPORT.md
+finding_counts: {blocking: 1, label_high: 0, medium: 4, note: 6}
+reflect_note: "Tier 1 with one independent reflect-reviewer; no Tier 2 ensemble, no blind calibration agent, no evidence-validator agent (the reviewer re-read every cited line)."

@@ -1,0 +1,27 @@
+diff --git a/tests/skills/test_release_testing_protocol.py b/tests/skills/test_release_testing_protocol.py
+index ecd3e88d8..0bad075b3 100644
+--- a/tests/skills/test_release_testing_protocol.py
++++ b/tests/skills/test_release_testing_protocol.py
+@@ -56,9 +56,6 @@ SCRIPTS = ("promote.sh", "file-tests.sh", "record.sh")
+ 
+ PR_SUBMIT_MODELS = REPO_ROOT / "src" / "superclaude" / "pr_submit" / "models.py"
+ STOP_CODES = {"E-NO-ROLE", "E-GH-AUTH", "E-NO-JQ"}
+-SKILL_CAP = 110
+-PROMOTE_CAP = 45
+-RUN_CAP = 90
+ # The one place a script may name a src/superclaude path: the version file of the
+ # repository under test, which promote.sh reads at the commit it checks.
+ ALLOWED_SRC_PATH = "src/superclaude/__init__.py"
+@@ -266,12 +263,6 @@ def test_frontmatter_has_name_description_and_tools_and_no_model() -> None:
+         assert re.search(rf"^{re.escape(heading)}$", text, re.M), heading
+ 
+ 
+-def test_line_caps_are_asserted() -> None:
+-    assert len(read(SKILL_MD).splitlines()) <= SKILL_CAP
+-    assert len(read(PROMOTE_MD).splitlines()) <= PROMOTE_CAP
+-    assert len(read(RUN_MD).splitlines()) <= RUN_CAP
+-
+-
+ # The release-testing and release-prep tests must not hold a size or file-count ceiling
+ # on a skill, a command or a reference page: the developer guide gives typical sizes as
+ # guidance only, and no test checks them (issue 1379).

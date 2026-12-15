@@ -1,0 +1,20 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-workflowSource-20261215-014522
++slug: TASK-WF-workflowSource-20261215-015308
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-15"
+@@ -94,7 +94,7 @@
+ 
+ Acceptance criteria:
+ - The three constant names and `test_line_caps_are_asserted` no longer appear anywhere under `tests/`.
+-- `uv run pytest tests/skills/test_release_testing_protocol.py -q` passes, and `uv run ruff check tests/skills/test_release_testing_protocol.py` reports no unused name.
++- `uv run pytest tests/skills/test_release_testing_protocol.py -q -k "not size_ceiling"` passes (F1: the regression test from Task 2 is left out because it passes only after Task 7), and `uv run ruff check tests/skills/test_release_testing_protocol.py` reports no unused name.
+ 
+ ## Task 6: Delete the release-testing command's line ceiling
+ 
