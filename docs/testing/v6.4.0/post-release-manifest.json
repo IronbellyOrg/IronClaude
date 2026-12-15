@@ -12,7 +12,7 @@
   "baseline_for_delta": "docs/testing/master-51f0c9a1/post-release-manifest.json (untagged, anchor commit 51f0c9a1313ca5cbf2eb5a1ac64b12acf58fa998); delta = git diff 51f0c9a1313ca5cbf2eb5a1ac64b12acf58fa998 v6.4.0 (362 commits, 172 files under src/superclaude). No v6.2.0 or v6.3.0 tag exists.",
   "run_mode": "additive",
   "run_mode_evidence": "prior manifests found: docs/testing/master-51f0c9a1/, docs/testing/v6.0.0/, docs/testing/v5.0.0/ post-release-manifest.json. scripts/resolve.py baseline v6.4.0 would answer v6.0.0 because the master-51f0c9a1 manifest has tag null; this run used master-51f0c9a1 as the nearer baseline.",
-  "generated_at": "2026-12-15T14:10:23Z",
+  "generated_at": "2026-12-15T14:38:13Z",
   "install_surface_class": "package",
   "skill_copy": "installed ~/.claude/skills/sc-post-release-protocol (five workstreams, predates 6.4.0); the 6.4.0 skill in src/superclaude has three workstreams and no guides",
   "coverage_note": "Delta capabilities since the master-51f0c9a1 anchor are listed first with real cells. Entries marked carried_forward_from were not re-examined by this run; their guide cells name guide IDs, which this run re-issued under docs/testing/v6.4.0/ with the same IDs.",
@@ -598,17 +598,16 @@
     },
     {
       "id": "cli-version",
-      "name": "`superclaude --version` / `superclaude version` print 6.0.0",
+      "name": "`superclaude --version` / `superclaude version` print 6.4.0",
       "audience": [
         "user"
       ],
-      "source": "`pyproject.toml` (version 6.0.0); transcript `docs/testing/v6.0.0/c-e2e-transcript.txt`",
+      "source": "`pyproject.toml` (version 6.4.0); transcript `docs/testing/v6.4.0/c-e2e-transcript.txt`",
       "added_in": "v5.0.0",
       "changed_in_v5_note": "yes (version)",
-      "status": "current",
+      "status": "changed",
       "changed_in_v6_note": "version only",
-      "carried_forward_from": "v6.0.0",
-      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+      "note": "updated by the v6.4.0 run"
     },
     {
       "id": "cli-install",
@@ -1232,9 +1231,10 @@
       ],
       "source": "`src/superclaude/skills/ccsession-tag/retention.py`; `install_ccsession.py:100-125`",
       "added_in": "v6.0.0",
-      "status": "current",
+      "status": "superseded",
       "carried_forward_from": "v6.0.0",
-      "note": "carried forward from the v6.0.0 manifest; not re-examined by this run unless a cell above covers it"
+      "note": "superseded: the installer minimum is 90 days at 6.4.0 (retention.py:63); the 365-day value was 6.0.0",
+      "superseded_by": "install-retention-90"
     },
     {
       "id": "cli-observe",
@@ -2917,7 +2917,7 @@
         "Product defects found, not edited: record.sh:248 prints the old cap sentence (2 fix cycles, 3 reviews) while the rule is 3 (4 reviews); engine/cli.py:3-5 docstring and the observe --sweep-max-age help text disagree with behaviour; engine tick records only the token exception when Orca is missing; unattended_report.py gate checks the verifier before confirmed; unattended.md:27 says send worker_done while :146 forbids any Orca call.",
         "Technical docs not created: M5 (release scripts, about 1,900 lines) and the purpose of each of the 31 older test folders; paid-tests pass counts and the full body of SuperClaude-Developer-Guide-Commands-Skills-Agents.md (2,228 lines) were read only where a scan row pointed.",
         "make build-plugin is expected to fail at the tag: scripts/build_superclaude_plugin.py opens plugins/superclaude/manifest/, which does not exist. Static reading only; not run.",
-        "The default branch moved after the tag: pull request 1397 (merged into integration on 2026-12-15, after v6.4.0) changed `post_ready_decision` in `src/superclaude/pr_submit/merge_guard.py` (it now runs the read and open-state rows before it answers clean, so a closed or merged PR halts with pr_not_open and a failed read holds with read_failed) and `refs/merge-guard.md`. The new pages and guides describe the tag; the merge_guard.py line cites and the post-ready row text in docs/developer-guide/pr-submit-merge-guard.md (line 75 and the table near it) and in guide D06 describe v6.4.0, not integration."
+        "The default branch moved after the tag, several times: pull request 1397 (post_ready_decision in src/superclaude/pr_submit/merge_guard.py now runs the read and open-state rows before it answers clean, and refs/merge-guard.md), then pull requests 1391 and 1393 (the frozen-head run is recorded in the run log so --resume keeps it, release-testing script helpers and the row cap, staging parity hardening). The new pages and guides describe the tag, not integration: the merge_guard.py line cites and post-ready text in docs/developer-guide/pr-submit-merge-guard.md, the guide D06 resume edge-case row (it still says the run log does not record --frozen-head), and the release-testing and staging-parity guides (E16, E18) may differ from integration. This pull request had to merge integration in twice (one conflict, docs/user-guide/flags.md)."
       ]
     },
     "C_install_deploy": {

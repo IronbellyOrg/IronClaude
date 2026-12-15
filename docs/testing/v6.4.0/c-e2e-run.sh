@@ -161,9 +161,9 @@ echo; echo "################ SCENARIO 1: brand-new user, clean HOME, pipx from t
 S1=$ROOT/new-user; mkenv "$S1"
 run "$S1" claude --version
 pipx_from_tag "$S1"; S1_PIPX=$PIPX_RC; S1_SRC=$PIPX_SRC
-run "$S1" superclaude --version | tee "$ROOT/s1-version.txt"
+run "$S1" superclaude --version > "$ROOT/s1-version.txt" 2>&1; cat "$ROOT/s1-version.txt"   # not a pipe: a pipe would run `run` in a subshell and lose its FAILS update
 S1_VER=$(grep -c "version $WANT_VERSION" "$ROOT/s1-version.txt")
-run "$S1" superclaude --help | tee "$ROOT/s1-help.txt"
+run "$S1" superclaude --help > "$ROOT/s1-help.txt" 2>&1; cat "$ROOT/s1-help.txt"
 wait_claude "$S1"
 run "$S1" superclaude install; S1_INSTALL=$?
 run "$S1" superclaude install --list
@@ -190,11 +190,11 @@ echo "cleanupPeriodDays now: $(jq -c '.cleanupPeriodDays' "$S1/home/.claude/sett
 RET="$S1/home/.claude/skills/ccsession-tag/retention.py"
 echo "--- a larger value is never lowered, a lower one is raised, a file that is not JSON is left alone (retention.py ensure, the script the installer calls)"
 jq '.cleanupPeriodDays=500' "$S1/home/.claude/settings.json" > "$S1/home/s.json" && cp "$S1/home/s.json" "$S1/home/.claude/settings.json"
-run "$S1" env CCSESSION_MANAGED_SETTINGS_DIR="$S1/home/no-managed" python3 "$RET" ensure "$S1/home/.claude/settings.json"; echo "after 500: $(jq -c '.cleanupPeriodDays' "$S1/home/.claude/settings.json")"
+run "$S1" env CCSESSION_MANAGED_SETTINGS_DIR="$S1/home/no-managed" "$VENV_PY" -I "$RET" ensure "$S1/home/.claude/settings.json"; echo "after 500: $(jq -c '.cleanupPeriodDays' "$S1/home/.claude/settings.json")"
 jq '.cleanupPeriodDays=7' "$S1/home/.claude/settings.json" > "$S1/home/s.json" && cp "$S1/home/s.json" "$S1/home/.claude/settings.json"
-run "$S1" env CCSESSION_MANAGED_SETTINGS_DIR="$S1/home/no-managed" python3 "$RET" ensure "$S1/home/.claude/settings.json"; echo "after 7: $(jq -c '.cleanupPeriodDays' "$S1/home/.claude/settings.json")"
+run "$S1" env CCSESSION_MANAGED_SETTINGS_DIR="$S1/home/no-managed" "$VENV_PY" -I "$RET" ensure "$S1/home/.claude/settings.json"; echo "after 7: $(jq -c '.cleanupPeriodDays' "$S1/home/.claude/settings.json")"
 printf '{ not json' > "$S1/home/bad.json"
-EXPECT_RC=3 run "$S1" env CCSESSION_MANAGED_SETTINGS_DIR="$S1/home/no-managed" python3 "$RET" ensure "$S1/home/bad.json"; echo "bad.json after: $(cat "$S1/home/bad.json")"
+EXPECT_RC=3 run "$S1" env CCSESSION_MANAGED_SETTINGS_DIR="$S1/home/no-managed" "$VENV_PY" -I "$RET" ensure "$S1/home/bad.json"; echo "bad.json after: $(cat "$S1/home/bad.json")"
 echo "--- smoke: removed groups are gone, every group listed by --help answers its own --help"
 EXPECT_RC=2 run "$S1" superclaude roadmap --help; S1_RM=$?
 EXPECT_RC=2 run "$S1" superclaude sprint --help
@@ -238,7 +238,7 @@ git archive "$TAG" | tar -x -C "$S4/clone"
 wait_claude "$S4"
 run "$S4" claude --version
 run "$S4" bash -c "cd '$S4/clone' && ./update.sh"; S4_UPDATE=$?
-run "$S4" superclaude --version | tee "$ROOT/s4-version.txt"
+run "$S4" superclaude --version > "$ROOT/s4-version.txt" 2>&1; cat "$ROOT/s4-version.txt"
 S4_VER=$(grep -c "version $WANT_VERSION" "$ROOT/s4-version.txt")
 echo "--- surface"; counts "$S4"
 echo "--- update.sh ran make sync-dev inside the clone: $(ls "$S4/clone/.claude" 2>/dev/null | tr '\n' ' ')"

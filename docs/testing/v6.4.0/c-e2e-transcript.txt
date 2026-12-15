@@ -1,6 +1,6 @@
-ROOT=/tmp/ic64-e2e.fYAxB8dy
+ROOT=/tmp/ic64-e2e.thRjUEV6
 pinned claude: 2.1.347 (Claude Code)
-=== real-home baseline 2026-12-15T12:31:29Z
+=== real-home baseline 2026-12-15T14:31:03Z
 claude commands/agents/skills: a9200c03da22378e
 codegraph versions: v1.6.2 
 local bin: f0881e7ba78c5b9f
@@ -81,9 +81,9 @@ Commands:
    - RULES.md
    - WORKER-CONTRACT.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/commands/sc...
 
 ✅ Installed 41 commands:
    - /adversarial
@@ -128,7 +128,7 @@ Commands:
    - /workflow
    - /worktrees
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -181,7 +181,7 @@ Commands:
    - troubleshoot-analyst
    - workflow-reviser
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -220,13 +220,13 @@ Commands:
    - sc-validate-tests-protocol
    - sc-workflow-protocol
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/new-user/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
-✅ Copied 21 hook script(s) to /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/hooks:
+✅ Copied 21 hook script(s) to /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/hooks:
    - freshness-session-start.sh
    - freshness-user-prompt.sh
    - freshness-pre-edit.sh
@@ -311,21 +311,21 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.local/bin/ccsession
    - workflow/99_mdtm_template_generic_task_old.md
    - workflow/changelog_template.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/rules (never auto-loaded)
-✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/output-styles
+✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/rules (never auto-loaded)
+✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/output-styles
 ✅ Settings defaults: added 27 (outputStyle, model, effortLevel, alwaysThinkingEnabled, verbose, teammateMode, agentPushNotifEnabled, skipDangerousModePermissionPrompt, skillListingBudgetFraction, enableArtifact, env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, env.PONYTAIL_DEFAULT_MODE, modelSettings.gpt-6-astra, modelSettings.gpt-6.1-sol, modelSettings.gpt-6-sol, modelSettings.gpt-5.6-sol, enabledPlugins.frontend-design@claude-plugins-official, enabledPlugins.playwright@claude-plugins-official, enabledPlugins.notion@claude-plugins-official, enabledPlugins.dropbox@claude-plugins-official, enabledPlugins.google-cloud-storage@claude-plugins-official, enabledPlugins.understand-anything@understand-anything, enabledPlugins.ponytail@ironclaude, enabledPlugins.typesafe@ironclaude, extraKnownMarketplaces.claude-plugins-official, extraKnownMarketplaces.understand-anything)
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/settings.json.bak.20261215T123229Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/settings.json.bak.20261215T143204Z
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: installed frontend-design@claude-plugins-official, notion@claude-plugins-official, dropbox@claude-plugins-official, google-cloud-storage@claude-plugins-official, understand-anything@understand-anything, ponytail@ironclaude, typesafe@ironclaude
 ⚠️  Playwright browser: no Chromium (install failed: npx not found); rerun `superclaude install` or run `npx playwright install chromium`
 
 📦 Installing codegraph (required user-level phase)...
-installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -542,8 +542,8 @@ Skills: 33 available, 33 installed
 Templates: 53 available, 53 installed
 
 codegraph MCP (pinned v1.6.2; user scope):
-   Executable: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
-   Owner: owned (receipt) /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2, /tmp/ic64-e2e.fYAxB8dy/new-user/home/.local/bin/codegraph -> /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph, /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/current -> /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2
+   Executable: /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
+   Owner: owned (receipt) /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2, /tmp/ic64-e2e.thRjUEV6/new-user/home/.local/bin/codegraph -> /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph, /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/current -> /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2
    User registration: matches
    Ready for Serena retirement: yes
 
@@ -575,7 +575,7 @@ Retired MCP registrations (user scope):
 + /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import json,os;d=json.load(open(os.path.expanduser("~/.claude.json")));c=d.get("mcpServers",{}).get("codegraph");print(json.dumps(c,indent=1) if c else "NO codegraph entry")
 {
  "type": "stdio",
- "command": "/tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph",
+ "command": "/tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph",
  "args": [
   "serve",
   "--mcp"
@@ -621,9 +621,9 @@ saved copies (*.bak.*) under ~/.claude: 1
    - RULES.md
    - WORKER-CONTRACT.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/commands/sc...
 
 
 ⚠️  Skipped 41 existing commands (use --force to reinstall):
@@ -669,7 +669,7 @@ saved copies (*.bak.*) under ~/.claude: 1
    - /workflow
    - /worktrees
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -723,7 +723,7 @@ saved copies (*.bak.*) under ~/.claude: 1
    - troubleshoot-analyst
    - workflow-reviser
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -763,9 +763,9 @@ saved copies (*.bak.*) under ~/.claude: 1
    - sc-validate-tests-protocol
    - sc-workflow-protocol
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/new-user/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
@@ -794,7 +794,7 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.local/bin/ccsession
    - session-init.sh
 
 📋 settings.json merge: events=8 added=0 skipped-existing=19
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/settings.json.bak.20261215T123308Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/settings.json.bak.20261215T143243Z
 
 ⏭️  Preserved 1 existing data file(s):
    - auggie-projects.txt (user-edited; not overwritten)
@@ -857,20 +857,20 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.local/bin/ccsession
    - workflow/99_mdtm_template_generic_task_old.md
    - workflow/changelog_template.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 0 installed, 21 kept, in /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/rules (never auto-loaded)
-✅ Output styles: 0 installed, 2 kept, in /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/output-styles
+✅ Rules: 0 installed, 21 kept, in /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/rules (never auto-loaded)
+✅ Output styles: 0 installed, 2 kept, in /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/output-styles
 ✅ Settings defaults: already present
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: already installed
 ⚠️  Playwright browser: no Chromium (install failed: npx not found); rerun `superclaude install` or run `npx playwright install chromium`
 
 📦 Installing codegraph (required user-level phase)...
-using codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+using codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/new-user/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -879,7 +879,7 @@ Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.
    No retired commands, skills or agents present.
 [exit=0]
 --- saved copies new in the second install (settings.json is backed up on every run):
-~/.claude/settings.json.bak.20261215T123308Z
+~/.claude/settings.json.bak.20261215T143243Z
 --- conversation retention (docs/getting-started/installation.md): this host's managed settings set cleanupPeriodDays, so they win
 cleanupPeriodDays in the throwaway settings.json after the install: null  (null = the installer wrote nothing)
 managed value on this host: 90 
@@ -888,15 +888,15 @@ managed value on this host: 90
 install exit=0
 cleanupPeriodDays now: 90
 --- a larger value is never lowered, a lower one is raised, a file that is not JSON is left alone (retention.py ensure, the script the installer calls)
-+ env CCSESSION_MANAGED_SETTINGS_DIR=/tmp/ic64-e2e.fYAxB8dy/new-user/home/no-managed python3 /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/skills/ccsession-tag/retention.py ensure /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/settings.json
++ env CCSESSION_MANAGED_SETTINGS_DIR=/tmp/ic64-e2e.thRjUEV6/new-user/home/no-managed /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/skills/ccsession-tag/retention.py ensure /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/settings.json
 cleanupPeriodDays is already 500 in ~/.claude/settings.json (at least 90); no change.
 [exit=0]
 after 500: 500
-+ env CCSESSION_MANAGED_SETTINGS_DIR=/tmp/ic64-e2e.fYAxB8dy/new-user/home/no-managed python3 /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/skills/ccsession-tag/retention.py ensure /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/settings.json
++ env CCSESSION_MANAGED_SETTINGS_DIR=/tmp/ic64-e2e.thRjUEV6/new-user/home/no-managed /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/skills/ccsession-tag/retention.py ensure /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/settings.json
 Set cleanupPeriodDays to 90 in ~/.claude/settings.json (was 7). Claude Code now keeps saved sessions for 90 days.
 [exit=0]
 after 7: 90
-+ env CCSESSION_MANAGED_SETTINGS_DIR=/tmp/ic64-e2e.fYAxB8dy/new-user/home/no-managed python3 /tmp/ic64-e2e.fYAxB8dy/new-user/home/.claude/skills/ccsession-tag/retention.py ensure /tmp/ic64-e2e.fYAxB8dy/new-user/home/bad.json
++ env CCSESSION_MANAGED_SETTINGS_DIR=/tmp/ic64-e2e.thRjUEV6/new-user/home/no-managed /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I /tmp/ic64-e2e.thRjUEV6/new-user/home/.claude/skills/ccsession-tag/retention.py ensure /tmp/ic64-e2e.thRjUEV6/new-user/home/bad.json
 WARNING: ~/bad.json is not valid JSON; cleanupPeriodDays left unset. Add "cleanupPeriodDays": 90 yourself.
 [exit=3]
 bad.json after: { not json
@@ -924,8 +924,8 @@ groups listed by --help: asks contract doctor engine estimate eval init-lite ins
 
 ################ SCENARIO 2: upgrade from a genuine 6.1.0 to v6.4.0 ################
 --- the v6.1.0 source under test
-+ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.fYAxB8dy/upgrade-610/seed-v6.1.0/src'); import superclaude; print(superclaude.__version__, superclaude.__file__)
-6.1.0 /tmp/ic64-e2e.fYAxB8dy/upgrade-610/seed-v6.1.0/src/superclaude/__init__.py
++ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.thRjUEV6/upgrade-610/seed-v6.1.0/src'); import superclaude; print(superclaude.__version__, superclaude.__file__)
+6.1.0 /tmp/ic64-e2e.thRjUEV6/upgrade-610/seed-v6.1.0/src/superclaude/__init__.py
 [exit=0]
 --- lay down v6.1.0 (its own installer, forced; retried up to 3 times because its first step needs 'claude --version' within 10 s)
 [wait_claude] 3 probes; 3 in a row ok: yes
@@ -933,7 +933,7 @@ groups listed by --help: asks contract doctor engine estimate eval init-lite ins
 claude: ccsession-orca not found, starting claude without session naming
 2.1.347 (Claude Code)
 [exit=0]
-+ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.fYAxB8dy/upgrade-610/seed-v6.1.0/src'); from superclaude.cli.main import main; main(['install','--force'])
++ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.thRjUEV6/upgrade-610/seed-v6.1.0/src'); from superclaude.cli.main import main; main(['install','--force'])
 📦 Installing core framework files to ~/.claude/...
 
 ✅ Installed 12 core framework files:
@@ -950,9 +950,9 @@ claude: ccsession-orca not found, starting claude without session naming
    - RULES.md
    - WORKER-CONTRACT.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc...
 
 ✅ Installed 34 commands:
    - /adversarial
@@ -990,7 +990,7 @@ claude: ccsession-orca not found, starting claude without session naming
    - /validate-tests
    - /workflow
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -1046,7 +1046,7 @@ claude: ccsession-orca not found, starting claude without session naming
    - technical-writer
    - troubleshoot-analyst
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -1078,13 +1078,13 @@ claude: ccsession-orca not found, starting claude without session naming
    - sc-validate-tests-protocol
    - sc-workflow-protocol
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
-✅ Copied 18 hook script(s) to /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/hooks:
+✅ Copied 18 hook script(s) to /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/hooks:
    - freshness-session-start.sh
    - freshness-user-prompt.sh
    - freshness-pre-edit.sh
@@ -1166,20 +1166,20 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.local/bin/ccsession
    - workflow/99_mdtm_template_generic_task_old.md
    - workflow/changelog_template.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules (never auto-loaded)
-✅ Output styles: 1 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/output-styles
+✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules (never auto-loaded)
+✅ Output styles: 1 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/output-styles
 ✅ Settings defaults: added 24 (outputStyle, model, effortLevel, alwaysThinkingEnabled, verbose, teammateMode, agentPushNotifEnabled, skipDangerousModePermissionPrompt, env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, env.PONYTAIL_DEFAULT_MODE, modelSettings.gpt-6-astra, modelSettings.gpt-6.1-sol, modelSettings.gpt-6-sol, modelSettings.gpt-5.6-sol, enabledPlugins.frontend-design@claude-plugins-official, enabledPlugins.playwright@claude-plugins-official, enabledPlugins.notion@claude-plugins-official, enabledPlugins.dropbox@claude-plugins-official, enabledPlugins.google-cloud-storage@claude-plugins-official, enabledPlugins.understand-anything@understand-anything, enabledPlugins.ponytail@ironclaude, extraKnownMarketplaces.claude-plugins-official, extraKnownMarketplaces.understand-anything)
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/settings.json.bak.20261215T123333Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/settings.json.bak.20261215T143309Z
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: installed frontend-design@claude-plugins-official, playwright@claude-plugins-official, notion@claude-plugins-official, dropbox@claude-plugins-official, google-cloud-storage@claude-plugins-official, understand-anything@understand-anything, ponytail@ironclaude
 
 📦 Installing codegraph (required user-level phase)...
-installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -1234,15 +1234,15 @@ SuperClaude, version 6.4.0
    - WORKER-CONTRACT.md
 
 💾 Saved 5 changed core file(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/CLAUDE.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/HOW-WE-WORK.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/ISSUE-BACKLOG.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/ISSUE-HANDOFF.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/WORKER-CONTRACT.md.bak.20261215T123509Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/CLAUDE.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/HOW-WE-WORK.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/ISSUE-BACKLOG.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/ISSUE-HANDOFF.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/WORKER-CONTRACT.md.bak.20261215T143452Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc...
 
 ✅ Installed 41 commands:
    - /adversarial
@@ -1288,22 +1288,22 @@ SuperClaude, version 6.4.0
    - /worktrees
 
 💾 Saved 14 changed command(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/agent.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/analyze.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/auggie-review.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/cleanup-audit.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/git.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/impact.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/implement.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/issue.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/post-release.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/pr-submit.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/spec-panel.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/swarm-wizard.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/sweep.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc/workflow.md.bak.20261215T123509Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/agent.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/analyze.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/auggie-review.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/cleanup-audit.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/git.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/impact.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/implement.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/issue.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/post-release.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/pr-submit.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/spec-panel.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/swarm-wizard.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/sweep.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc/workflow.md.bak.20261215T143452Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -1357,45 +1357,45 @@ SuperClaude, version 6.4.0
    - workflow-reviser
 
 💾 Saved 37 changed agent(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/audit-analyzer.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/audit-comparator.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/audit-consolidator.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/audit-scanner.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/audit-validator.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/backend-architect.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/confidence-calibrator.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/debate-orchestrator.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/deep-research-agent.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/deep-research.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/devops-architect.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/eval-docs-loader.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/eval-run-reporter.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/evidence-validator.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/implement-retry-adviser.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/issue-worker-t1.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/issue-worker-t2.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/issue-worker-t3.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/merge-executor.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/performance-engineer.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/pm-agent.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/python-expert.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/quality-engineer.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/refactoring-expert.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/reflect-reviewer.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/repo-index.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/requirements-analyst.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/reuse-auditor.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/rf-qa-qualitative.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/rf-qa.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/root-cause-analyst.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/security-engineer.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/self-review.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/socratic-mentor.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/system-architect.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/technical-writer.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/troubleshoot-analyst.md.bak.20261215T123509Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/audit-analyzer.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/audit-comparator.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/audit-consolidator.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/audit-scanner.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/audit-validator.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/backend-architect.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/confidence-calibrator.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/debate-orchestrator.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/deep-research-agent.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/deep-research.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/devops-architect.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/eval-docs-loader.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/eval-run-reporter.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/evidence-validator.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/implement-retry-adviser.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/issue-worker-t1.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/issue-worker-t2.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/issue-worker-t3.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/merge-executor.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/performance-engineer.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/pm-agent.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/python-expert.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/quality-engineer.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/refactoring-expert.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/reflect-reviewer.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/repo-index.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/requirements-analyst.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/reuse-auditor.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/rf-qa-qualitative.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/rf-qa.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/root-cause-analyst.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/security-engineer.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/self-review.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/socratic-mentor.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/system-architect.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/technical-writer.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/troubleshoot-analyst.md.bak.20261215T143452Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -1434,13 +1434,13 @@ SuperClaude, version 6.4.0
    - sc-validate-tests-protocol
    - sc-workflow-protocol
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
-✅ Copied 21 hook script(s) to /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/hooks:
+✅ Copied 21 hook script(s) to /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/hooks:
    - freshness-session-start.sh
    - freshness-user-prompt.sh
    - freshness-pre-edit.sh
@@ -1464,7 +1464,7 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.local/bin/ccsession
    - session-init.sh
 
 📋 settings.json merge: events=8 added=1 replaced=18
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/settings.json.bak.20261215T123509Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/settings.json.bak.20261215T143452Z
 
 ⏭️  Preserved 1 existing data file(s):
    - auggie-projects.txt (user-edited; not overwritten)
@@ -1527,50 +1527,50 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.local/bin/ccsession
    - workflow/changelog_template.md
 
 💾 Saved 26 changed template(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/documents/agent_template_analysis.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/documents/agent_template_qa.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/documents/agent_template_worker.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/documents/skill_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T123509Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T123509Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/documents/agent_template_analysis.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/documents/agent_template_qa.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/documents/agent_template_worker.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/documents/skill_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T143452Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T143452Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules (never auto-loaded)
-💾 Saved 6 changed rule file(s) before overwriting: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules/core/changelog_maintenance.md.bak.20261215T123509Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T123509Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T123509Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules/prompts/document_review_loop_prompts.md.bak.20261215T123509Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T123509Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T123509Z
-✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/output-styles
-💾 Saved 1 changed output style(s) before overwriting: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/output-styles/pragmatic.md.bak.20261215T123509Z
+✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules (never auto-loaded)
+💾 Saved 6 changed rule file(s) before overwriting: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules/core/changelog_maintenance.md.bak.20261215T143452Z, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T143452Z, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T143452Z, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules/prompts/document_review_loop_prompts.md.bak.20261215T143452Z, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T143452Z, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T143452Z
+✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/output-styles
+💾 Saved 1 changed output style(s) before overwriting: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/output-styles/pragmatic.md.bak.20261215T143452Z
 ✅ Settings defaults: added 3 (skillListingBudgetFraction, enableArtifact, enabledPlugins.typesafe@ironclaude); turned playwright@claude-plugins-official off (now off by default; to turn it on for one project, run `claude plugin install playwright@claude-plugins-official --scope local` in that project)
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/settings.json.bak.20261215T123509Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/settings.json.bak.20261215T143452Z
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: installed frontend-design@claude-plugins-official, notion@claude-plugins-official, dropbox@claude-plugins-official, google-cloud-storage@claude-plugins-official, understand-anything@understand-anything, ponytail@ironclaude, typesafe@ironclaude
 ⚠️  Playwright browser: no Chromium (install failed: npx not found); rerun `superclaude install` or run `npx playwright install chromium`
 
 📦 Installing codegraph (required user-level phase)...
-using codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+using codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -1584,7 +1584,7 @@ Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.
    Removed agent rf-task-builder (this release no longer ships it; unchanged since it was installed)
    Removed agent rf-task-executor (this release no longer ships it; unchanged since it was installed)
    Removed agent rf-task-researcher (this release no longer ships it; unchanged since it was installed)
-   Kept agent rf-team-lead: its content differs from every copy IronClaude shipped (you edited it, or it came from another source). This release no longer ships it, so it is dead weight. Remove it yourself with `rm /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/rf-team-lead.md`
+   Kept agent rf-team-lead: its content differs from every copy IronClaude shipped (you edited it, or it came from another source). This release no longer ships it, so it is dead weight. Remove it yourself with `rm /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/rf-team-lead.md`
    Restart running Claude Code sessions so the removed commands and skills disappear.
 [exit=0]
 --- surface after the upgrade
@@ -1595,97 +1595,97 @@ hooks: 21   templates: 3   rules: 3   output-styles: 2
 core md files (15): BASH_INSPECTION_POLICY.md BUSINESS_PANEL_EXAMPLES.md BUSINESS_SYMBOLS.md CLAUDE.md CODEGRAPH.md HOW-WE-WORK.md ISSUE-BACKLOG.md ISSUE-FULL.md ISSUE-HANDOFF.md ISSUE-STANDARD.md ISSUE-TIERS.md PRINCIPLES.md RESEARCH_CONFIG.md RULES.md WORKER-CONTRACT.md 
 saved copies (*.bak.*) under ~/.claude: 91
 --- saved copies created by the upgrade
-~/.claude/CLAUDE.md.bak.20261215T123509Z
-~/.claude/HOW-WE-WORK.md.bak.20261215T123509Z
-~/.claude/ISSUE-BACKLOG.md.bak.20261215T123509Z
-~/.claude/ISSUE-HANDOFF.md.bak.20261215T123509Z
-~/.claude/WORKER-CONTRACT.md.bak.20261215T123509Z
-~/.claude/agents/audit-analyzer.md.bak.20261215T123509Z
-~/.claude/agents/audit-comparator.md.bak.20261215T123509Z
-~/.claude/agents/audit-consolidator.md.bak.20261215T123509Z
-~/.claude/agents/audit-scanner.md.bak.20261215T123509Z
-~/.claude/agents/audit-validator.md.bak.20261215T123509Z
-~/.claude/agents/backend-architect.md.bak.20261215T123509Z
-~/.claude/agents/confidence-calibrator.md.bak.20261215T123509Z
-~/.claude/agents/debate-orchestrator.md.bak.20261215T123509Z
-~/.claude/agents/deep-research-agent.md.bak.20261215T123509Z
-~/.claude/agents/deep-research.md.bak.20261215T123509Z
-~/.claude/agents/devops-architect.md.bak.20261215T123509Z
-~/.claude/agents/eval-docs-loader.md.bak.20261215T123509Z
-~/.claude/agents/eval-run-reporter.md.bak.20261215T123509Z
-~/.claude/agents/evidence-validator.md.bak.20261215T123509Z
-~/.claude/agents/implement-retry-adviser.md.bak.20261215T123509Z
-~/.claude/agents/issue-worker-t1.md.bak.20261215T123509Z
-~/.claude/agents/issue-worker-t2.md.bak.20261215T123509Z
-~/.claude/agents/issue-worker-t3.md.bak.20261215T123509Z
-~/.claude/agents/merge-executor.md.bak.20261215T123509Z
-~/.claude/agents/performance-engineer.md.bak.20261215T123509Z
-~/.claude/agents/pm-agent.md.bak.20261215T123509Z
-~/.claude/agents/python-expert.md.bak.20261215T123509Z
-~/.claude/agents/quality-engineer.md.bak.20261215T123509Z
-~/.claude/agents/refactoring-expert.md.bak.20261215T123509Z
-~/.claude/agents/reflect-reviewer.md.bak.20261215T123509Z
-~/.claude/agents/repo-index.md.bak.20261215T123509Z
-~/.claude/agents/requirements-analyst.md.bak.20261215T123509Z
-~/.claude/agents/reuse-auditor.md.bak.20261215T123509Z
-~/.claude/agents/rf-qa-qualitative.md.bak.20261215T123509Z
-~/.claude/agents/rf-qa.md.bak.20261215T123509Z
-~/.claude/agents/root-cause-analyst.md.bak.20261215T123509Z
-~/.claude/agents/security-engineer.md.bak.20261215T123509Z
-~/.claude/agents/self-review.md.bak.20261215T123509Z
-~/.claude/agents/socratic-mentor.md.bak.20261215T123509Z
-~/.claude/agents/system-architect.md.bak.20261215T123509Z
-~/.claude/agents/technical-writer.md.bak.20261215T123509Z
-~/.claude/agents/troubleshoot-analyst.md.bak.20261215T123509Z
-~/.claude/commands/sc/agent.md.bak.20261215T123509Z
-~/.claude/commands/sc/analyze.md.bak.20261215T123509Z
-~/.claude/commands/sc/auggie-review.md.bak.20261215T123509Z
-~/.claude/commands/sc/cleanup-audit.md.bak.20261215T123509Z
-~/.claude/commands/sc/git.md.bak.20261215T123509Z
-~/.claude/commands/sc/impact.md.bak.20261215T123509Z
-~/.claude/commands/sc/implement.md.bak.20261215T123509Z
-~/.claude/commands/sc/issue.md.bak.20261215T123509Z
-~/.claude/commands/sc/post-release.md.bak.20261215T123509Z
-~/.claude/commands/sc/pr-submit.md.bak.20261215T123509Z
-~/.claude/commands/sc/spec-panel.md.bak.20261215T123509Z
-~/.claude/commands/sc/swarm-wizard.md.bak.20261215T123509Z
-~/.claude/commands/sc/sweep.md.bak.20261215T123509Z
-~/.claude/commands/sc/workflow.md.bak.20261215T123509Z
-~/.claude/output-styles/pragmatic.md.bak.20261215T123509Z
-~/.claude/rules/core/changelog_maintenance.md.bak.20261215T123509Z
-~/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T123509Z
-~/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T123509Z
-~/.claude/rules/prompts/document_review_loop_prompts.md.bak.20261215T123509Z
-~/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T123509Z
-~/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T123509Z
-~/.claude/settings.json.bak.20261215T123333Z
-~/.claude/settings.json.bak.20261215T123509Z
-~/.claude/templates/documents/agent_template_analysis.md.bak.20261215T123509Z
-~/.claude/templates/documents/agent_template_qa.md.bak.20261215T123509Z
-~/.claude/templates/documents/agent_template_worker.md.bak.20261215T123509Z
-~/.claude/templates/documents/skill_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T123509Z
-~/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T123509Z
-~/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T123509Z
-~/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T123509Z
-~/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T123509Z
-~/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T123509Z
+~/.claude/CLAUDE.md.bak.20261215T143452Z
+~/.claude/HOW-WE-WORK.md.bak.20261215T143452Z
+~/.claude/ISSUE-BACKLOG.md.bak.20261215T143452Z
+~/.claude/ISSUE-HANDOFF.md.bak.20261215T143452Z
+~/.claude/WORKER-CONTRACT.md.bak.20261215T143452Z
+~/.claude/agents/audit-analyzer.md.bak.20261215T143452Z
+~/.claude/agents/audit-comparator.md.bak.20261215T143452Z
+~/.claude/agents/audit-consolidator.md.bak.20261215T143452Z
+~/.claude/agents/audit-scanner.md.bak.20261215T143452Z
+~/.claude/agents/audit-validator.md.bak.20261215T143452Z
+~/.claude/agents/backend-architect.md.bak.20261215T143452Z
+~/.claude/agents/confidence-calibrator.md.bak.20261215T143452Z
+~/.claude/agents/debate-orchestrator.md.bak.20261215T143452Z
+~/.claude/agents/deep-research-agent.md.bak.20261215T143452Z
+~/.claude/agents/deep-research.md.bak.20261215T143452Z
+~/.claude/agents/devops-architect.md.bak.20261215T143452Z
+~/.claude/agents/eval-docs-loader.md.bak.20261215T143452Z
+~/.claude/agents/eval-run-reporter.md.bak.20261215T143452Z
+~/.claude/agents/evidence-validator.md.bak.20261215T143452Z
+~/.claude/agents/implement-retry-adviser.md.bak.20261215T143452Z
+~/.claude/agents/issue-worker-t1.md.bak.20261215T143452Z
+~/.claude/agents/issue-worker-t2.md.bak.20261215T143452Z
+~/.claude/agents/issue-worker-t3.md.bak.20261215T143452Z
+~/.claude/agents/merge-executor.md.bak.20261215T143452Z
+~/.claude/agents/performance-engineer.md.bak.20261215T143452Z
+~/.claude/agents/pm-agent.md.bak.20261215T143452Z
+~/.claude/agents/python-expert.md.bak.20261215T143452Z
+~/.claude/agents/quality-engineer.md.bak.20261215T143452Z
+~/.claude/agents/refactoring-expert.md.bak.20261215T143452Z
+~/.claude/agents/reflect-reviewer.md.bak.20261215T143452Z
+~/.claude/agents/repo-index.md.bak.20261215T143452Z
+~/.claude/agents/requirements-analyst.md.bak.20261215T143452Z
+~/.claude/agents/reuse-auditor.md.bak.20261215T143452Z
+~/.claude/agents/rf-qa-qualitative.md.bak.20261215T143452Z
+~/.claude/agents/rf-qa.md.bak.20261215T143452Z
+~/.claude/agents/root-cause-analyst.md.bak.20261215T143452Z
+~/.claude/agents/security-engineer.md.bak.20261215T143452Z
+~/.claude/agents/self-review.md.bak.20261215T143452Z
+~/.claude/agents/socratic-mentor.md.bak.20261215T143452Z
+~/.claude/agents/system-architect.md.bak.20261215T143452Z
+~/.claude/agents/technical-writer.md.bak.20261215T143452Z
+~/.claude/agents/troubleshoot-analyst.md.bak.20261215T143452Z
+~/.claude/commands/sc/agent.md.bak.20261215T143452Z
+~/.claude/commands/sc/analyze.md.bak.20261215T143452Z
+~/.claude/commands/sc/auggie-review.md.bak.20261215T143452Z
+~/.claude/commands/sc/cleanup-audit.md.bak.20261215T143452Z
+~/.claude/commands/sc/git.md.bak.20261215T143452Z
+~/.claude/commands/sc/impact.md.bak.20261215T143452Z
+~/.claude/commands/sc/implement.md.bak.20261215T143452Z
+~/.claude/commands/sc/issue.md.bak.20261215T143452Z
+~/.claude/commands/sc/post-release.md.bak.20261215T143452Z
+~/.claude/commands/sc/pr-submit.md.bak.20261215T143452Z
+~/.claude/commands/sc/spec-panel.md.bak.20261215T143452Z
+~/.claude/commands/sc/swarm-wizard.md.bak.20261215T143452Z
+~/.claude/commands/sc/sweep.md.bak.20261215T143452Z
+~/.claude/commands/sc/workflow.md.bak.20261215T143452Z
+~/.claude/output-styles/pragmatic.md.bak.20261215T143452Z
+~/.claude/rules/core/changelog_maintenance.md.bak.20261215T143452Z
+~/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T143452Z
+~/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T143452Z
+~/.claude/rules/prompts/document_review_loop_prompts.md.bak.20261215T143452Z
+~/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T143452Z
+~/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T143452Z
+~/.claude/settings.json.bak.20261215T143309Z
+~/.claude/settings.json.bak.20261215T143452Z
+~/.claude/templates/documents/agent_template_analysis.md.bak.20261215T143452Z
+~/.claude/templates/documents/agent_template_qa.md.bak.20261215T143452Z
+~/.claude/templates/documents/agent_template_worker.md.bak.20261215T143452Z
+~/.claude/templates/documents/skill_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T143452Z
+~/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T143452Z
+~/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T143452Z
+~/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T143452Z
+~/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T143452Z
+~/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T143452Z
 --- by kind: commands=14 rules=6 output-styles=1 settings.json=2 core-files=5 agents=37 skills=0
 + superclaude install --list
 📋 Core Framework Files:
@@ -1896,8 +1896,8 @@ Skills: 33 available, 33 installed
 Templates: 53 available, 53 installed
 
 codegraph MCP (pinned v1.6.2; user scope):
-   Executable: /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
-   Owner: owned (receipt) /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.local/bin/codegraph -> /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph, /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/current -> /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.codegraph/versions/v1.6.2
+   Executable: /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
+   Owner: owned (receipt) /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.local/bin/codegraph -> /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2/bin/codegraph, /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/current -> /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.codegraph/versions/v1.6.2
    User registration: matches
    Ready for Serena retirement: yes
 
@@ -1927,7 +1927,7 @@ Retired MCP registrations (user scope):
 [exit=0]
 [doctor while edited retired copies are kept: exit 0; informational]
 --- run the exact rm commands the installer printed for the kept items (only paths under the throwaway ~/.claude)
-+ rm /tmp/ic64-e2e.fYAxB8dy/upgrade-610/home/.claude/agents/rf-team-lead.md
++ rm /tmp/ic64-e2e.thRjUEV6/upgrade-610/home/.claude/agents/rf-team-lead.md
 [exit=0]
 + superclaude doctor --verbose
 🔍 SuperClaude Doctor
@@ -1955,7 +1955,7 @@ Retired MCP registrations (user scope):
 📦 Retiring commands, skills and agents this release no longer ships...
    No retired commands, skills or agents present.
 saved copies before=91 after=92; new:
-~/.claude/settings.json.bak.20261215T123516Z
+~/.claude/settings.json.bak.20261215T143458Z
 📦 Retiring commands, skills and agents this release no longer ships...
    No retired commands, skills or agents present.
 --- the documented clean-up of saved copies: list, delete, doctor still healthy
@@ -1997,8 +1997,8 @@ edited core file overwritten without a saved copy: yes-overwritten; CLAUDE.md co
 
 ################ SCENARIO 3: upgrade from a genuine 5.0.0 to v6.4.0 ################
 --- the v5.0.0 source under test
-+ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.fYAxB8dy/upgrade-500/seed-v5.0.0/src'); import superclaude; print(superclaude.__version__, superclaude.__file__)
-5.0.0 /tmp/ic64-e2e.fYAxB8dy/upgrade-500/seed-v5.0.0/src/superclaude/__init__.py
++ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.thRjUEV6/upgrade-500/seed-v5.0.0/src'); import superclaude; print(superclaude.__version__, superclaude.__file__)
+5.0.0 /tmp/ic64-e2e.thRjUEV6/upgrade-500/seed-v5.0.0/src/superclaude/__init__.py
 [exit=0]
 --- lay down v5.0.0 (its own installer, forced; retried up to 3 times because its first step needs 'claude --version' within 10 s)
 [wait_claude] 3 probes; 3 in a row ok: yes
@@ -2006,7 +2006,7 @@ edited core file overwritten without a saved copy: yes-overwritten; CLAUDE.md co
 claude: ccsession-orca not found, starting claude without session naming
 2.1.347 (Claude Code)
 [exit=0]
-+ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.fYAxB8dy/upgrade-500/seed-v5.0.0/src'); from superclaude.cli.main import main; main(['install','--force'])
++ /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/.venv/bin/python -I -c import sys; sys.path.insert(0, '/tmp/ic64-e2e.thRjUEV6/upgrade-500/seed-v5.0.0/src'); from superclaude.cli.main import main; main(['install','--force'])
 📦 Installing core framework files to ~/.claude/...
 
 ✅ Installed 11 core framework files:
@@ -2022,9 +2022,9 @@ claude: ccsession-orca not found, starting claude without session naming
    - RESEARCH_CONFIG.md
    - RULES.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc...
 
 ✅ Installed 45 commands:
    - /adversarial
@@ -2073,7 +2073,7 @@ claude: ccsession-orca not found, starting claude without session naming
    - /validate-tests
    - /workflow
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -2126,7 +2126,7 @@ claude: ccsession-orca not found, starting claude without session naming
    - technical-writer
    - troubleshoot-analyst
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -2170,13 +2170,13 @@ claude: ccsession-orca not found, starting claude without session naming
    - tech-reference
    - tech-research
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
-✅ Copied 13 hook script(s) to /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/hooks:
+✅ Copied 13 hook script(s) to /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/hooks:
    - freshness-session-start.sh
    - freshness-user-prompt.sh
    - freshness-pre-edit.sh
@@ -2253,20 +2253,20 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.local/bin/ccsession
    - workflow/99_mdtm_template_generic_task_old.md
    - workflow/changelog_template.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 20 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules (never auto-loaded)
-✅ Output styles: 1 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/output-styles
+✅ Rules: 20 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules (never auto-loaded)
+✅ Output styles: 1 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/output-styles
 ✅ Settings defaults: added 22 (outputStyle, model, effortLevel, alwaysThinkingEnabled, verbose, teammateMode, agentPushNotifEnabled, skipDangerousModePermissionPrompt, env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, modelSettings.gpt-6-astra, modelSettings.gpt-6.1-sol, modelSettings.gpt-6-sol, modelSettings.gpt-5.6-sol, enabledPlugins.frontend-design@claude-plugins-official, enabledPlugins.playwright@claude-plugins-official, enabledPlugins.notion@claude-plugins-official, enabledPlugins.dropbox@claude-plugins-official, enabledPlugins.google-cloud-storage@claude-plugins-official, enabledPlugins.understand-anything@understand-anything, extraKnownMarketplaces.claude-plugins-official, extraKnownMarketplaces.understand-anything)
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/settings.json.bak.20261215T123525Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/settings.json.bak.20261215T143508Z
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: installed frontend-design@claude-plugins-official, playwright@claude-plugins-official, notion@claude-plugins-official, dropbox@claude-plugins-official, google-cloud-storage@claude-plugins-official, understand-anything@understand-anything
 
 📦 Installing codegraph (required user-level phase)...
-installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -2317,18 +2317,18 @@ SuperClaude, version 6.4.0
    - WORKER-CONTRACT.md
 
 💾 Saved 8 changed core file(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/BUSINESS_PANEL_EXAMPLES.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/CLAUDE.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/CODEGRAPH.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/HOW-WE-WORK.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/ISSUE-BACKLOG.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/ISSUE-HANDOFF.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/RESEARCH_CONFIG.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/RULES.md.bak.20261215T123643Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/BUSINESS_PANEL_EXAMPLES.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/CLAUDE.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/CODEGRAPH.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/HOW-WE-WORK.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/ISSUE-BACKLOG.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/ISSUE-HANDOFF.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/RESEARCH_CONFIG.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/RULES.md.bak.20261215T143630Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc...
 
 ✅ Installed 41 commands:
    - /adversarial
@@ -2374,38 +2374,38 @@ SuperClaude, version 6.4.0
    - /worktrees
 
 💾 Saved 30 changed command(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/adversarial.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/agent.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/analyze.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/auggie-review.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/brainstorm.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/business-panel.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/cleanup-audit.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/cleanup.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/cli-eval.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/design.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/document.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/explain.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/git.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/graph.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/impact.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/implement.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/init-lite.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/pm.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/post-release.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/pr-submit.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/recommend.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/reflect.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/release-split.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/research.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/spec-panel.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/swarm-wizard.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/task.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/test.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/troubleshoot.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/workflow.md.bak.20261215T123643Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/adversarial.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/agent.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/analyze.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/auggie-review.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/brainstorm.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/business-panel.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/cleanup-audit.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/cleanup.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/cli-eval.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/design.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/document.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/explain.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/git.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/graph.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/impact.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/implement.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/init-lite.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/pm.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/post-release.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/pr-submit.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/recommend.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/reflect.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/release-split.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/research.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/spec-panel.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/swarm-wizard.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/task.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/test.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/troubleshoot.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/workflow.md.bak.20261215T143630Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -2459,43 +2459,43 @@ SuperClaude, version 6.4.0
    - workflow-reviser
 
 💾 Saved 35 changed agent(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/audit-analyzer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/audit-comparator.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/audit-consolidator.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/audit-scanner.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/audit-validator.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/auggie-reviewer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/backend-architect.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/confidence-calibrator.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/debate-orchestrator.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/deep-research-agent.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/deep-research.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/devops-architect.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/eval-docs-loader.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/eval-run-reporter.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/evidence-validator.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/implement-retry-adviser.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/merge-executor.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/performance-engineer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/pm-agent.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/python-expert.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/quality-engineer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/refactoring-expert.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/reflect-reviewer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/repo-index.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/requirements-analyst.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/reuse-auditor.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/rf-qa-qualitative.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/rf-qa.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/root-cause-analyst.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/security-engineer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/self-review.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/socratic-mentor.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/system-architect.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/technical-writer.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents/troubleshoot-analyst.md.bak.20261215T123643Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/audit-analyzer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/audit-comparator.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/audit-consolidator.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/audit-scanner.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/audit-validator.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/auggie-reviewer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/backend-architect.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/confidence-calibrator.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/debate-orchestrator.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/deep-research-agent.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/deep-research.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/devops-architect.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/eval-docs-loader.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/eval-run-reporter.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/evidence-validator.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/implement-retry-adviser.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/merge-executor.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/performance-engineer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/pm-agent.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/python-expert.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/quality-engineer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/refactoring-expert.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/reflect-reviewer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/repo-index.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/requirements-analyst.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/reuse-auditor.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/rf-qa-qualitative.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/rf-qa.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/root-cause-analyst.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/security-engineer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/self-review.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/socratic-mentor.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/system-architect.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/technical-writer.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents/troubleshoot-analyst.md.bak.20261215T143630Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -2534,13 +2534,13 @@ SuperClaude, version 6.4.0
    - sc-validate-tests-protocol
    - sc-workflow-protocol
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
-✅ Copied 21 hook script(s) to /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/hooks:
+✅ Copied 21 hook script(s) to /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/hooks:
    - freshness-session-start.sh
    - freshness-user-prompt.sh
    - freshness-pre-edit.sh
@@ -2564,7 +2564,7 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.local/bin/ccsession
    - session-init.sh
 
 📋 settings.json merge: events=8 added=6 replaced=13
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/settings.json.bak.20261215T123643Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/settings.json.bak.20261215T143630Z
 
 ⏭️  Preserved 1 existing data file(s):
    - auggie-projects.txt (user-edited; not overwritten)
@@ -2627,52 +2627,52 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.local/bin/ccsession
    - workflow/changelog_template.md
 
 💾 Saved 28 changed template(s) before overwriting:
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/documents/agent_template_analysis.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/documents/agent_template_qa.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/documents/agent_template_worker.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/documents/release-spec-template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/documents/roadmap_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/documents/skill_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T123643Z
-   - /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T123643Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/documents/agent_template_analysis.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/documents/agent_template_qa.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/documents/agent_template_worker.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/documents/release-spec-template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/documents/roadmap_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/documents/skill_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T143630Z
+   - /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T143630Z
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules (never auto-loaded)
-💾 Saved 6 changed rule file(s) before overwriting: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules/core/changelog_maintenance.md.bak.20261215T123643Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules/core/ib_agent_core.md.bak.20261215T123643Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T123643Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T123643Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T123643Z, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T123643Z
-✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/output-styles
-💾 Saved 1 changed output style(s) before overwriting: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/output-styles/pragmatic.md.bak.20261215T123643Z
+✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules (never auto-loaded)
+💾 Saved 6 changed rule file(s) before overwriting: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules/core/changelog_maintenance.md.bak.20261215T143630Z, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules/core/ib_agent_core.md.bak.20261215T143630Z, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T143630Z, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T143630Z, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T143630Z, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T143630Z
+✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/output-styles
+💾 Saved 1 changed output style(s) before overwriting: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/output-styles/pragmatic.md.bak.20261215T143630Z
 ✅ Settings defaults: added 5 (skillListingBudgetFraction, enableArtifact, env.PONYTAIL_DEFAULT_MODE, enabledPlugins.ponytail@ironclaude, enabledPlugins.typesafe@ironclaude); turned playwright@claude-plugins-official off (now off by default; to turn it on for one project, run `claude plugin install playwright@claude-plugins-official --scope local` in that project)
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/settings.json.bak.20261215T123643Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/settings.json.bak.20261215T143630Z
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: installed frontend-design@claude-plugins-official, notion@claude-plugins-official, dropbox@claude-plugins-official, google-cloud-storage@claude-plugins-official, understand-anything@understand-anything, ponytail@ironclaude, typesafe@ironclaude
 ⚠️  Playwright browser: no Chromium (install failed: npx not found); rerun `superclaude install` or run `npx playwright install chromium`
 
 📦 Installing codegraph (required user-level phase)...
-using codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+using codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -2685,7 +2685,7 @@ Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.
    Removed /sc:index-repo (this release no longer ships it; unchanged since it was installed)
    Removed /sc:load (this release no longer ships it; unchanged since it was installed)
    Removed /sc:review-translation (this release no longer ships it; unchanged since it was installed)
-   Kept /sc:roadmap: its content differs from every copy IronClaude shipped (you edited it, or it came from another source). This release no longer ships it, so it is dead weight. Remove it yourself with `rm /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/roadmap.md`
+   Kept /sc:roadmap: its content differs from every copy IronClaude shipped (you edited it, or it came from another source). This release no longer ships it, so it is dead weight. Remove it yourself with `rm /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/roadmap.md`
    Removed /sc:save (this release no longer ships it; unchanged since it was installed)
    Removed /sc:spawn (this release no longer ships it; unchanged since it was installed)
    Removed /sc:tasklist (this release no longer ships it; unchanged since it was installed)
@@ -2707,7 +2707,7 @@ Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.
    Removed skill sc-cli-portify-protocol (this release no longer ships it; unchanged since it was installed)
    Removed skill sc-review-translation-protocol (this release no longer ships it; unchanged since it was installed)
    Removed skill sc-roadmap-protocol (this release no longer ships it; unchanged since it was installed)
-   Kept skill sc-tasklist-protocol: 1 path(s) in it were added or changed after IronClaude installed it (my-notes.txt). This release no longer ships it, so it is dead weight. Remove it yourself with `rm -r /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/skills/sc-tasklist-protocol`
+   Kept skill sc-tasklist-protocol: 1 path(s) in it were added or changed after IronClaude installed it (my-notes.txt). This release no longer ships it, so it is dead weight. Remove it yourself with `rm -r /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/skills/sc-tasklist-protocol`
    Removed skill sc-validate-roadmap-protocol (this release no longer ships it; unchanged since it was installed)
    Removed skill task (this release no longer ships it; unchanged since it was installed)
    Removed skill task-builder (this release no longer ships it; unchanged since it was installed)
@@ -2724,116 +2724,116 @@ hooks: 21   templates: 3   rules: 3   output-styles: 2
 core md files (15): BASH_INSPECTION_POLICY.md BUSINESS_PANEL_EXAMPLES.md BUSINESS_SYMBOLS.md CLAUDE.md CODEGRAPH.md HOW-WE-WORK.md ISSUE-BACKLOG.md ISSUE-FULL.md ISSUE-HANDOFF.md ISSUE-STANDARD.md ISSUE-TIERS.md PRINCIPLES.md RESEARCH_CONFIG.md RULES.md WORKER-CONTRACT.md 
 saved copies (*.bak.*) under ~/.claude: 110
 --- saved copies created by the upgrade
-~/.claude/BUSINESS_PANEL_EXAMPLES.md.bak.20261215T123643Z
-~/.claude/CLAUDE.md.bak.20261215T123643Z
-~/.claude/CODEGRAPH.md.bak.20261215T123643Z
-~/.claude/HOW-WE-WORK.md.bak.20261215T123643Z
-~/.claude/ISSUE-BACKLOG.md.bak.20261215T123643Z
-~/.claude/ISSUE-HANDOFF.md.bak.20261215T123643Z
-~/.claude/RESEARCH_CONFIG.md.bak.20261215T123643Z
-~/.claude/RULES.md.bak.20261215T123643Z
-~/.claude/agents/audit-analyzer.md.bak.20261215T123643Z
-~/.claude/agents/audit-comparator.md.bak.20261215T123643Z
-~/.claude/agents/audit-consolidator.md.bak.20261215T123643Z
-~/.claude/agents/audit-scanner.md.bak.20261215T123643Z
-~/.claude/agents/audit-validator.md.bak.20261215T123643Z
-~/.claude/agents/auggie-reviewer.md.bak.20261215T123643Z
-~/.claude/agents/backend-architect.md.bak.20261215T123643Z
-~/.claude/agents/confidence-calibrator.md.bak.20261215T123643Z
-~/.claude/agents/debate-orchestrator.md.bak.20261215T123643Z
-~/.claude/agents/deep-research-agent.md.bak.20261215T123643Z
-~/.claude/agents/deep-research.md.bak.20261215T123643Z
-~/.claude/agents/devops-architect.md.bak.20261215T123643Z
-~/.claude/agents/eval-docs-loader.md.bak.20261215T123643Z
-~/.claude/agents/eval-run-reporter.md.bak.20261215T123643Z
-~/.claude/agents/evidence-validator.md.bak.20261215T123643Z
-~/.claude/agents/implement-retry-adviser.md.bak.20261215T123643Z
-~/.claude/agents/merge-executor.md.bak.20261215T123643Z
-~/.claude/agents/performance-engineer.md.bak.20261215T123643Z
-~/.claude/agents/pm-agent.md.bak.20261215T123643Z
-~/.claude/agents/python-expert.md.bak.20261215T123643Z
-~/.claude/agents/quality-engineer.md.bak.20261215T123643Z
-~/.claude/agents/refactoring-expert.md.bak.20261215T123643Z
-~/.claude/agents/reflect-reviewer.md.bak.20261215T123643Z
-~/.claude/agents/repo-index.md.bak.20261215T123643Z
-~/.claude/agents/requirements-analyst.md.bak.20261215T123643Z
-~/.claude/agents/reuse-auditor.md.bak.20261215T123643Z
-~/.claude/agents/rf-qa-qualitative.md.bak.20261215T123643Z
-~/.claude/agents/rf-qa.md.bak.20261215T123643Z
-~/.claude/agents/root-cause-analyst.md.bak.20261215T123643Z
-~/.claude/agents/security-engineer.md.bak.20261215T123643Z
-~/.claude/agents/self-review.md.bak.20261215T123643Z
-~/.claude/agents/socratic-mentor.md.bak.20261215T123643Z
-~/.claude/agents/system-architect.md.bak.20261215T123643Z
-~/.claude/agents/technical-writer.md.bak.20261215T123643Z
-~/.claude/agents/troubleshoot-analyst.md.bak.20261215T123643Z
-~/.claude/commands/sc/adversarial.md.bak.20261215T123643Z
-~/.claude/commands/sc/agent.md.bak.20261215T123643Z
-~/.claude/commands/sc/analyze.md.bak.20261215T123643Z
-~/.claude/commands/sc/auggie-review.md.bak.20261215T123643Z
-~/.claude/commands/sc/brainstorm.md.bak.20261215T123643Z
-~/.claude/commands/sc/business-panel.md.bak.20261215T123643Z
-~/.claude/commands/sc/cleanup-audit.md.bak.20261215T123643Z
-~/.claude/commands/sc/cleanup.md.bak.20261215T123643Z
-~/.claude/commands/sc/cli-eval.md.bak.20261215T123643Z
-~/.claude/commands/sc/design.md.bak.20261215T123643Z
-~/.claude/commands/sc/document.md.bak.20261215T123643Z
-~/.claude/commands/sc/explain.md.bak.20261215T123643Z
-~/.claude/commands/sc/git.md.bak.20261215T123643Z
-~/.claude/commands/sc/graph.md.bak.20261215T123643Z
-~/.claude/commands/sc/impact.md.bak.20261215T123643Z
-~/.claude/commands/sc/implement.md.bak.20261215T123643Z
-~/.claude/commands/sc/init-lite.md.bak.20261215T123643Z
-~/.claude/commands/sc/pm.md.bak.20261215T123643Z
-~/.claude/commands/sc/post-release.md.bak.20261215T123643Z
-~/.claude/commands/sc/pr-submit.md.bak.20261215T123643Z
-~/.claude/commands/sc/recommend.md.bak.20261215T123643Z
-~/.claude/commands/sc/reflect.md.bak.20261215T123643Z
-~/.claude/commands/sc/release-split.md.bak.20261215T123643Z
-~/.claude/commands/sc/research.md.bak.20261215T123643Z
-~/.claude/commands/sc/spec-panel.md.bak.20261215T123643Z
-~/.claude/commands/sc/swarm-wizard.md.bak.20261215T123643Z
-~/.claude/commands/sc/task.md.bak.20261215T123643Z
-~/.claude/commands/sc/test.md.bak.20261215T123643Z
-~/.claude/commands/sc/troubleshoot.md.bak.20261215T123643Z
-~/.claude/commands/sc/workflow.md.bak.20261215T123643Z
-~/.claude/output-styles/pragmatic.md.bak.20261215T123643Z
-~/.claude/rules/core/changelog_maintenance.md.bak.20261215T123643Z
-~/.claude/rules/core/ib_agent_core.md.bak.20261215T123643Z
-~/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T123643Z
-~/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T123643Z
-~/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T123643Z
-~/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T123643Z
-~/.claude/settings.json.bak.20261215T123525Z
-~/.claude/settings.json.bak.20261215T123643Z
-~/.claude/templates/documents/agent_template_analysis.md.bak.20261215T123643Z
-~/.claude/templates/documents/agent_template_qa.md.bak.20261215T123643Z
-~/.claude/templates/documents/agent_template_worker.md.bak.20261215T123643Z
-~/.claude/templates/documents/release-spec-template.md.bak.20261215T123643Z
-~/.claude/templates/documents/roadmap_template.md.bak.20261215T123643Z
-~/.claude/templates/documents/skill_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T123643Z
-~/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T123643Z
-~/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T123643Z
-~/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T123643Z
-~/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T123643Z
-~/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T123643Z
+~/.claude/BUSINESS_PANEL_EXAMPLES.md.bak.20261215T143630Z
+~/.claude/CLAUDE.md.bak.20261215T143630Z
+~/.claude/CODEGRAPH.md.bak.20261215T143630Z
+~/.claude/HOW-WE-WORK.md.bak.20261215T143630Z
+~/.claude/ISSUE-BACKLOG.md.bak.20261215T143630Z
+~/.claude/ISSUE-HANDOFF.md.bak.20261215T143630Z
+~/.claude/RESEARCH_CONFIG.md.bak.20261215T143630Z
+~/.claude/RULES.md.bak.20261215T143630Z
+~/.claude/agents/audit-analyzer.md.bak.20261215T143630Z
+~/.claude/agents/audit-comparator.md.bak.20261215T143630Z
+~/.claude/agents/audit-consolidator.md.bak.20261215T143630Z
+~/.claude/agents/audit-scanner.md.bak.20261215T143630Z
+~/.claude/agents/audit-validator.md.bak.20261215T143630Z
+~/.claude/agents/auggie-reviewer.md.bak.20261215T143630Z
+~/.claude/agents/backend-architect.md.bak.20261215T143630Z
+~/.claude/agents/confidence-calibrator.md.bak.20261215T143630Z
+~/.claude/agents/debate-orchestrator.md.bak.20261215T143630Z
+~/.claude/agents/deep-research-agent.md.bak.20261215T143630Z
+~/.claude/agents/deep-research.md.bak.20261215T143630Z
+~/.claude/agents/devops-architect.md.bak.20261215T143630Z
+~/.claude/agents/eval-docs-loader.md.bak.20261215T143630Z
+~/.claude/agents/eval-run-reporter.md.bak.20261215T143630Z
+~/.claude/agents/evidence-validator.md.bak.20261215T143630Z
+~/.claude/agents/implement-retry-adviser.md.bak.20261215T143630Z
+~/.claude/agents/merge-executor.md.bak.20261215T143630Z
+~/.claude/agents/performance-engineer.md.bak.20261215T143630Z
+~/.claude/agents/pm-agent.md.bak.20261215T143630Z
+~/.claude/agents/python-expert.md.bak.20261215T143630Z
+~/.claude/agents/quality-engineer.md.bak.20261215T143630Z
+~/.claude/agents/refactoring-expert.md.bak.20261215T143630Z
+~/.claude/agents/reflect-reviewer.md.bak.20261215T143630Z
+~/.claude/agents/repo-index.md.bak.20261215T143630Z
+~/.claude/agents/requirements-analyst.md.bak.20261215T143630Z
+~/.claude/agents/reuse-auditor.md.bak.20261215T143630Z
+~/.claude/agents/rf-qa-qualitative.md.bak.20261215T143630Z
+~/.claude/agents/rf-qa.md.bak.20261215T143630Z
+~/.claude/agents/root-cause-analyst.md.bak.20261215T143630Z
+~/.claude/agents/security-engineer.md.bak.20261215T143630Z
+~/.claude/agents/self-review.md.bak.20261215T143630Z
+~/.claude/agents/socratic-mentor.md.bak.20261215T143630Z
+~/.claude/agents/system-architect.md.bak.20261215T143630Z
+~/.claude/agents/technical-writer.md.bak.20261215T143630Z
+~/.claude/agents/troubleshoot-analyst.md.bak.20261215T143630Z
+~/.claude/commands/sc/adversarial.md.bak.20261215T143630Z
+~/.claude/commands/sc/agent.md.bak.20261215T143630Z
+~/.claude/commands/sc/analyze.md.bak.20261215T143630Z
+~/.claude/commands/sc/auggie-review.md.bak.20261215T143630Z
+~/.claude/commands/sc/brainstorm.md.bak.20261215T143630Z
+~/.claude/commands/sc/business-panel.md.bak.20261215T143630Z
+~/.claude/commands/sc/cleanup-audit.md.bak.20261215T143630Z
+~/.claude/commands/sc/cleanup.md.bak.20261215T143630Z
+~/.claude/commands/sc/cli-eval.md.bak.20261215T143630Z
+~/.claude/commands/sc/design.md.bak.20261215T143630Z
+~/.claude/commands/sc/document.md.bak.20261215T143630Z
+~/.claude/commands/sc/explain.md.bak.20261215T143630Z
+~/.claude/commands/sc/git.md.bak.20261215T143630Z
+~/.claude/commands/sc/graph.md.bak.20261215T143630Z
+~/.claude/commands/sc/impact.md.bak.20261215T143630Z
+~/.claude/commands/sc/implement.md.bak.20261215T143630Z
+~/.claude/commands/sc/init-lite.md.bak.20261215T143630Z
+~/.claude/commands/sc/pm.md.bak.20261215T143630Z
+~/.claude/commands/sc/post-release.md.bak.20261215T143630Z
+~/.claude/commands/sc/pr-submit.md.bak.20261215T143630Z
+~/.claude/commands/sc/recommend.md.bak.20261215T143630Z
+~/.claude/commands/sc/reflect.md.bak.20261215T143630Z
+~/.claude/commands/sc/release-split.md.bak.20261215T143630Z
+~/.claude/commands/sc/research.md.bak.20261215T143630Z
+~/.claude/commands/sc/spec-panel.md.bak.20261215T143630Z
+~/.claude/commands/sc/swarm-wizard.md.bak.20261215T143630Z
+~/.claude/commands/sc/task.md.bak.20261215T143630Z
+~/.claude/commands/sc/test.md.bak.20261215T143630Z
+~/.claude/commands/sc/troubleshoot.md.bak.20261215T143630Z
+~/.claude/commands/sc/workflow.md.bak.20261215T143630Z
+~/.claude/output-styles/pragmatic.md.bak.20261215T143630Z
+~/.claude/rules/core/changelog_maintenance.md.bak.20261215T143630Z
+~/.claude/rules/core/ib_agent_core.md.bak.20261215T143630Z
+~/.claude/rules/prompts/automated_qa_workflow_qa_prompt.md.bak.20261215T143630Z
+~/.claude/rules/prompts/doc_code_analyst_qa_prompt.md.bak.20261215T143630Z
+~/.claude/rules/prompts/documentation_expert_qa_prompt.md.bak.20261215T143630Z
+~/.claude/rules/prompts/recruiting_expert_qa_prompt.md.bak.20261215T143630Z
+~/.claude/settings.json.bak.20261215T143508Z
+~/.claude/settings.json.bak.20261215T143630Z
+~/.claude/templates/documents/agent_template_analysis.md.bak.20261215T143630Z
+~/.claude/templates/documents/agent_template_qa.md.bak.20261215T143630Z
+~/.claude/templates/documents/agent_template_worker.md.bak.20261215T143630Z
+~/.claude/templates/documents/release-spec-template.md.bak.20261215T143630Z
+~/.claude/templates/documents/roadmap_template.md.bak.20261215T143630Z
+~/.claude/templates/documents/skill_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/INDEX.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/analyst-completeness_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/analyst-coverage-matrix_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/analyst-cross-validation_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/analyst-gap-analysis_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/analyst-synthesis-review_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/pipeline-complete_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-consolidated-findings_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-cross-source-contradictions_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-fix-summary_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-research-depth_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-research-evidence_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-research-gap_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-source-fidelity_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-task-research-alignment_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-task-validation-b2_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/qa-task-validation-structure_report_template.md.bak.20261215T143630Z
+~/.claude/templates/modularization-template-review/track-scope-map_template.md.bak.20261215T143630Z
+~/.claude/templates/workflow/00_mdtm_template_simple_task.md.bak.20261215T143630Z
+~/.claude/templates/workflow/01_mdtm_template_generic_task.md.bak.20261215T143630Z
+~/.claude/templates/workflow/02_mdtm_template_complex_task.md.bak.20261215T143630Z
+~/.claude/templates/workflow/03_component_authoring_template.md.bak.20261215T143630Z
 --- by kind: commands=30 rules=6 output-styles=1 settings.json=2 core-files=8 agents=35 skills=0
 + superclaude install --list
 📋 Core Framework Files:
@@ -3044,8 +3044,8 @@ Skills: 33 available, 34 installed
 Templates: 53 available, 53 installed
 
 codegraph MCP (pinned v1.6.2; user scope):
-   Executable: /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
-   Owner: owned (receipt) /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.local/bin/codegraph -> /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph, /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/current -> /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.codegraph/versions/v1.6.2
+   Executable: /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph (1.6.2)
+   Owner: owned (receipt) /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.local/bin/codegraph -> /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2/bin/codegraph, /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/current -> /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.codegraph/versions/v1.6.2
    User registration: matches
    Ready for Serena retirement: yes
 
@@ -3075,9 +3075,9 @@ Retired MCP registrations (user scope):
 [exit=1]
 [doctor while edited retired copies are kept: exit 1; informational]
 --- run the exact rm commands the installer printed for the kept items (only paths under the throwaway ~/.claude)
-+ rm -r /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/skills/sc-tasklist-protocol
++ rm -r /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/skills/sc-tasklist-protocol
 [exit=0]
-+ rm /tmp/ic64-e2e.fYAxB8dy/upgrade-500/home/.claude/commands/sc/roadmap.md
++ rm /tmp/ic64-e2e.thRjUEV6/upgrade-500/home/.claude/commands/sc/roadmap.md
 [exit=0]
 + superclaude doctor --verbose
 🔍 SuperClaude Doctor
@@ -3105,7 +3105,7 @@ Retired MCP registrations (user scope):
 📦 Retiring commands, skills and agents this release no longer ships...
    No retired commands, skills or agents present.
 saved copies before=110 after=111; new:
-~/.claude/settings.json.bak.20261215T123652Z
+~/.claude/settings.json.bak.20261215T143639Z
 📦 Retiring commands, skills and agents this release no longer ships...
    No retired commands, skills or agents present.
 --- the documented clean-up of saved copies: list, delete, doctor still healthy
@@ -3149,9 +3149,9 @@ saved copies (*.bak.*) under ~/.claude: 75
 claude: ccsession-orca not found, starting claude without session naming
 2.1.347 (Claude Code)
 [exit=0]
-+ bash -c cd '/tmp/ic64-e2e.fYAxB8dy/clone-update/clone' && ./update.sh
++ bash -c cd '/tmp/ic64-e2e.thRjUEV6/clone-update/clone' && ./update.sh
 creating virtual environment...
-installing superclaude from spec '/tmp/ic64-e2e.fYAxB8dy/clone-update/clone'...
+installing superclaude from spec '/tmp/ic64-e2e.thRjUEV6/clone-update/clone'...
 done! ✨ 🌟 ✨
   installed package superclaude 6.4.0, installed using Python 3.11.15
   These apps are now available
@@ -3176,9 +3176,9 @@ done! ✨ 🌟 ✨
    - RULES.md
    - WORKER-CONTRACT.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude
 
-📦 Installing slash commands to /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/commands/sc...
+📦 Installing slash commands to /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/commands/sc...
 
 ✅ Installed 41 commands:
    - /adversarial
@@ -3223,7 +3223,7 @@ done! ✨ 🌟 ✨
    - /workflow
    - /worktrees
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/commands/sc
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/commands/sc
 
 💡 Tip: Restart Claude Code to use the new commands
 
@@ -3276,7 +3276,7 @@ done! ✨ 🌟 ✨
    - troubleshoot-analyst
    - workflow-reviser
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/agents
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/agents
 
 📦 Installing skills to ~/.claude/skills/...
 
@@ -3315,13 +3315,13 @@ done! ✨ 🌟 ✨
    - sc-validate-tests-protocol
    - sc-workflow-protocol
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/skills
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/skills
 
-ccsession wired at /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.local/bin/ccsession
+ccsession wired at /tmp/ic64-e2e.thRjUEV6/clone-update/home/.local/bin/ccsession
 
 📦 Installing hooks to ~/.claude/hooks/...
 
-✅ Copied 21 hook script(s) to /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/hooks:
+✅ Copied 21 hook script(s) to /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/hooks:
    - freshness-session-start.sh
    - freshness-user-prompt.sh
    - freshness-pre-edit.sh
@@ -3406,21 +3406,21 @@ ccsession wired at /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.local/bin/ccsession
    - workflow/99_mdtm_template_generic_task_old.md
    - workflow/changelog_template.md
 
-📁 Installation directory: /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/templates
+📁 Installation directory: /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/templates
 
 📦 Installing rules, output styles, settings defaults, Orca skills...
 
-✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/rules (never auto-loaded)
-✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/output-styles
+✅ Rules: 21 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/rules (never auto-loaded)
+✅ Output styles: 2 installed, 0 kept, in /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/output-styles
 ✅ Settings defaults: added 27 (outputStyle, model, effortLevel, alwaysThinkingEnabled, verbose, teammateMode, agentPushNotifEnabled, skipDangerousModePermissionPrompt, skillListingBudgetFraction, enableArtifact, env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, env.PONYTAIL_DEFAULT_MODE, modelSettings.gpt-6-astra, modelSettings.gpt-6.1-sol, modelSettings.gpt-6-sol, modelSettings.gpt-5.6-sol, enabledPlugins.frontend-design@claude-plugins-official, enabledPlugins.playwright@claude-plugins-official, enabledPlugins.notion@claude-plugins-official, enabledPlugins.dropbox@claude-plugins-official, enabledPlugins.google-cloud-storage@claude-plugins-official, enabledPlugins.understand-anything@understand-anything, enabledPlugins.ponytail@ironclaude, enabledPlugins.typesafe@ironclaude, extraKnownMarketplaces.claude-plugins-official, extraKnownMarketplaces.understand-anything)
-💾 Backup: /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.claude/settings.json.bak.20261215T123714Z
+💾 Backup: /tmp/ic64-e2e.thRjUEV6/clone-update/home/.claude/settings.json.bak.20261215T143700Z
 ⏭️  Orca skills: Orca CLI not found; skipped
 ✅ Plugins: installed frontend-design@claude-plugins-official, notion@claude-plugins-official, dropbox@claude-plugins-official, google-cloud-storage@claude-plugins-official, understand-anything@understand-anything, ponytail@ironclaude, typesafe@ironclaude
 ⚠️  Playwright browser: no Chromium (install failed: npx not found); rerun `superclaude install` or run `npx playwright install chromium`
 
 📦 Installing codegraph (required user-level phase)...
-installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.codegraph/versions/v1.6.2
-Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.fYAxB8dy/clone-update/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
+installed codegraph 1.6.2 (SHA-256 verified) at /tmp/ic64-e2e.thRjUEV6/clone-update/home/.codegraph/versions/v1.6.2
+Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.thRjUEV6/clone-update/home/.codegraph/versions/v1.6.2/bin/codegraph). Restart Claude sessions to load it; no indexing or live MCP handshake was performed.
 
 📦 Retiring stale MCP registrations...
    No retired MCP registrations present.
@@ -3430,11 +3430,11 @@ Registration: exact user stdio entry verified (codegraph 1.6.2 at /tmp/ic64-e2e.
 🔄 Syncing src/superclaude/ → .claude/ for local development...
 Using CPython 3.13.5 interpreter at: /usr/bin/python3
 Creating virtual environment at: .venv
-   Building superclaude @ file:///tmp/ic64-e2e.fYAxB8dy/clone-update/clone
+   Building superclaude @ file:///tmp/ic64-e2e.thRjUEV6/clone-update/clone
 Downloading pygments (1.2MiB)
  Downloaded pygments
-      Built superclaude @ file:///tmp/ic64-e2e.fYAxB8dy/clone-update/clone
-Installed 27 packages in 47ms
+      Built superclaude @ file:///tmp/ic64-e2e.thRjUEV6/clone-update/clone
+Installed 27 packages in 44ms
 ✅ Sync complete.
    Skills:   33 directories
    Agents:    45 files
@@ -3466,12 +3466,12 @@ core md files (15): BASH_INSPECTION_POLICY.md BUSINESS_PANEL_EXAMPLES.md BUSINES
 saved copies (*.bak.*) under ~/.claude: 1
 --- update.sh ran make sync-dev inside the clone: agents cache commands hooks output-styles settings.json skills templates 
 
-=== real-home after 2026-12-15T12:37:46Z
+=== real-home after 2026-12-15T14:37:31Z
 claude commands/agents/skills: a9200c03da22378e
 codegraph versions: v1.6.2 
 local bin: f0881e7ba78c5b9f
 pipx: 
 REAL_HOME_UNCHANGED
 SUMMARY s1_pipx=0 s1_src=[git URL] s1_version_is_6.4.0=1 s1_install=0 s1_doctor=0 s1_second=0 s1_retention_install=0 s1_removed_group_exit=2 s2_seed=0 s2_pipx=0 s2_install=0 s2_doctor_while_kept=0 s2_doctor_after_rm=0 s2_second=0 s2_update=0 s2_doctor_after_cleanup=0 s3_seed=0 s3_pipx=0 s3_install=0 s3_doctor_while_kept=1 s3_doctor_after_rm=0 s3_second=0 s3_update=0 s3_doctor_after_cleanup=0 s4_update_sh=0 s4_version_is_6.4.0=1
-ROOT=/tmp/ic64-e2e.fYAxB8dy (not deleted; remove it with a literal path)
+ROOT=/tmp/ic64-e2e.thRjUEV6 (not deleted; remove it with a literal path)
 RESULT: GREEN
