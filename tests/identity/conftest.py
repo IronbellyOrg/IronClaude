@@ -56,6 +56,23 @@ def run_id(sha, workflow):
     return int(sha[:8], 16) * 100 + _workflow_names().index(workflow)
 
 
+# The head branch of each fake head, and the pull requests GitHub lists on a run of it: an open pull request
+# is listed, a merged one is not (a real answer for a merged pull request holds an empty list).
+BRANCHES = {PROOF: "proof/staging-setup", LATEST: "feature/latest"}
+LISTED = {PROOF: [{"number": 9}], LATEST: []}
+
+
+def _run(sha, workflow, **fields):
+    run = {
+        "name": workflow,
+        "id": run_id(sha, workflow),
+        "event": "pull_request",
+        "head_branch": BRANCHES.get(sha, "other"),
+        "pull_requests": LISTED.get(sha, []),
+    }
+    return {**run, **fields}
+
+
 def fake_world(admin=True, apps=None, overrides=None):
     """A `gh_read` that answers every read of a healthy repository.
 
@@ -147,7 +164,11 @@ def fake_world(admin=True, apps=None, overrides=None):
         if p.endswith("/actions/variables"):
             return 200, {"total_count": 0, "variables": []}
         if p.endswith("/pulls/9"):
-            return 200, {"head": {"sha": PROOF}, "base": {"ref": "staging"}}
+            return 200, {
+                "number": 9,
+                "head": {"sha": PROOF, "ref": BRANCHES[PROOF]},
+                "base": {"ref": "staging"},
+            }
         if p.endswith("/pulls/9/reviews?per_page=100"):
             return 200, [{"user": {"login": "augmentcode[bot]"}}]
         if p.endswith("/issues/9/comments?per_page=100"):
@@ -155,18 +176,17 @@ def fake_world(admin=True, apps=None, overrides=None):
         if p.endswith("/pulls/9/comments?per_page=100"):
             return 200, []
         if "/pulls?state=closed" in p:
-            merged = {"merged_at": "2026-12-10", "head": {"sha": LATEST}}
+            merged = {
+                "number": 5,
+                "merged_at": "2026-12-10",
+                "head": {"sha": LATEST, "ref": BRANCHES[LATEST]},
+            }
             return 200, [{"merged_at": None, "head": {"sha": "z" * 40}}, merged]
         if "/check-runs" in p:
             return 200, {"check_runs": [{"name": n} for n in CHECKS]}
         if "/actions/runs?head_sha=" in p:
             sha = p.split("head_sha=")[1].split("&")[0]
-            return 200, {
-                "workflow_runs": [
-                    {"name": n, "id": run_id(sha, n), "event": "pull_request"}
-                    for n in _workflow_names()
-                ]
-            }
+            return 200, {"workflow_runs": [_run(sha, n) for n in _workflow_names()]}
         if "/actions/runs/" in p and "/jobs" in p:
             ident = int(p.split("/actions/runs/")[1].split("/")[0])
             name = _workflow_names()[ident % 100]
@@ -199,17 +219,12 @@ def tests_jobs():
 
 
 @pytest.fixture
-def tests_run_event():
-    """tests_run_event(sha, event) -> the override that makes the `Tests` run of head `sha` start by `event`."""
+def tests_run():
+    """tests_run(sha, **fields) -> the override that changes those fields of the `Tests` run of head `sha`."""
 
-    def entry(sha, event):
+    def entry(sha, **fields):
         runs = [
-            {
-                "name": n,
-                "id": run_id(sha, n),
-                "event": event if n == "Tests" else "pull_request",
-            }
-            for n in _workflow_names()
+            _run(sha, n, **(fields if n == "Tests" else {})) for n in _workflow_names()
         ]
         return {f"/actions/runs?head_sha={sha}": (200, {"workflow_runs": runs})}
 

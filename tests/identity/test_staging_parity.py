@@ -174,8 +174,8 @@ def test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order(
 ):
     old, new = "d" * 40, "c" * 40
     closed = [
-        {"merged_at": "2026-12-01", "head": {"sha": old}},
-        {"merged_at": "2026-12-10", "head": {"sha": new}},
+        {"merged_at": "2026-12-01", "head": {"sha": old, "ref": "other"}},
+        {"merged_at": "2026-12-10", "head": {"sha": new, "ref": "feature/latest"}},
     ]
     overrides = {
         "/pulls?state=closed": (200, closed),
@@ -202,9 +202,12 @@ def test_a_check_added_to_development_after_the_cut_does_not_fail_a_cut_from_run
     later = {
         "merged_at": "2026-12-11T09:00:00Z",
         "merge_commit_sha": "f" * 40,
-        "head": {"sha": "e" * 40},
+        "head": {"sha": "e" * 40, "ref": "other"},
     }
-    cut = {"merged_at": "2026-12-10", "head": {"sha": "c" * 40}}
+    cut = {
+        "merged_at": "2026-12-10",
+        "head": {"sha": "c" * 40, "ref": "feature/latest"},
+    }
     overrides = {
         "/pulls?state=closed": (200, [later, cut]),
         **tests_jobs("e" * 40, ["A job added after the cut"]),
@@ -344,13 +347,40 @@ def test_ci_checks_an_empty_proof_set_fails(run_parity, tests_jobs):
 
 
 @pytest.mark.parametrize("sha", [_PROOF, _LATEST])
-def test_ci_checks_a_manual_tests_run_is_not_a_pass(run_parity, tests_run_event, sha):
-    # PR 1393 review: the Tests workflow also starts by hand (workflow_dispatch); only the run the pull
-    # request started counts, on the proof head and on the reference head alike.
-    overrides = tests_run_event(sha, "workflow_dispatch")
-    _, statuses, lines = run_parity(*_FULL, overrides=overrides)
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"event": "workflow_dispatch"},  # a manual run on the same commit
+        {
+            "head_branch": "someone-elses-branch"
+        },  # a run of another branch with the same commit
+        {
+            "pull_requests": [{"number": 77}]
+        },  # a run listed for another pull request only
+    ],
+    ids=["manual-run", "other-branch", "other-pull-request"],
+)
+def test_ci_checks_a_run_the_pull_request_did_not_start_is_not_a_pass(
+    run_parity, tests_run, sha, fields
+):
+    # PR 1393 review: only the Tests run that this pull request started counts, on the proof head and on
+    # the reference head alike (a merged pull request lists no pull requests on its run, so branch decides).
+    if sha == _LATEST and "pull_requests" in fields:
+        fields = {
+            "pull_requests": [{"number": 77}]
+        }  # the merged pull request is number 5
+    _, statuses, lines = run_parity(*_FULL, overrides=tests_run(sha, **fields))
     assert statuses["ci-checks"] == "FAIL"
     assert "no Tests jobs" in _ci_line(lines)
+
+
+def test_ci_checks_a_run_listed_for_two_pull_requests_still_counts(
+    run_parity, tests_run
+):
+    # A second pull request on the same commit does not hide ours: the run lists both numbers.
+    overrides = tests_run(_PROOF, pull_requests=[{"number": 77}, {"number": 9}])
+    _, statuses, _ = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "PASS"
 
 
 def test_ci_checks_unreadable_job_answers_are_never_a_pass(run_parity):

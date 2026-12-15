@@ -295,6 +295,10 @@ def test_evidence_p2_counts_only_the_run_the_pull_request_started():
     p2 = _step_row("P2")
     assert '.event=="pull_request"' in p2
     assert "manual run" in p2
+    # Round 3: another branch or pull request can sit on the same commit, so the run's head branch and the
+    # pull requests it lists (empty for a merged pull request) are part of the read.
+    assert '.head_branch=="<head branch>"' in p2
+    assert ".pull_requests[].number" in p2
 
 
 def _rename_section():

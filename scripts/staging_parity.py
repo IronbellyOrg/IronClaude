@@ -591,19 +591,31 @@ def _workflow_names(ref: str) -> tuple[int, list[str]]:
 TESTS_WORKFLOW = "Tests"
 
 
-def _run_jobs(sha: str) -> tuple[int, set[str], set[str]]:
-    """(status, names of the workflows that ran on `sha`, job names of its `Tests` runs).
+def _started_by(run: dict, branch: str, number: Any) -> bool:
+    """Whether `run` is the `Tests` run that pull request `number` (head branch `branch`) started.
 
-    Only a `Tests` run that the pull request started counts: the workflow also starts by hand
-    (`workflow_dispatch`), and a manual run on the same commit is no proof that CI ran for the pull request.
+    The workflow also starts by hand (`workflow_dispatch`), and another branch or pull request can sit on
+    the same commit, so none of those proves that CI ran for this pull request. GitHub lists the pull
+    requests of a run while the pull request is open and lists none once it is merged, so an empty list
+    is accepted and the head branch alone decides then.
     """
+    if run.get("name") != TESTS_WORKFLOW or run.get("event") != "pull_request":
+        return False
+    if run.get("head_branch") != branch:
+        return False
+    listed = {p.get("number") for p in (run.get("pull_requests") or [])}
+    return not listed or number in listed
+
+
+def _run_jobs(sha: str, branch: str, number: Any) -> tuple[int, set[str], set[str]]:
+    """(status, names of the workflows that ran on `sha`, job names of the `Tests` run of the pull request)."""
     status, runs = gh_read(f"{API}/actions/runs?head_sha={sha}&per_page=100")
     listed = runs.get("workflow_runs") if isinstance(runs, dict) else None
     if status != 200 or not isinstance(listed, list):
         return status, set(), set()
     jobs: set[str] = set()
     for run in listed:
-        if run.get("name") != TESTS_WORKFLOW or run.get("event") != "pull_request":
+        if not _started_by(run, branch, number):
             continue
         status, data = gh_read(f"{API}/actions/runs/{run.get('id')}/jobs?per_page=100")
         found = data.get("jobs") if isinstance(data, dict) else None
@@ -640,7 +652,7 @@ def ci_checks(c: Ctx):
     sha, base = pull["head"]["sha"], pull["base"]["ref"]
     if base != c.stg:
         return FAIL, f"pull request {c.pr} targets {base}, not {c.stg}"
-    status, ran, got = _run_jobs(sha)
+    status, ran, got = _run_jobs(sha, pull["head"].get("ref"), c.pr)
     if status != 200:
         return _bad(status, "runs or jobs of the proof head unreadable")
     status, closed = gh_read(
@@ -665,7 +677,9 @@ def ci_checks(c: Ctx):
     merged = max(merges, key=lambda p: p["merged_at"], default=None)
     if status != 200 or merged is None:
         return _bad(status, "no merged pull request into the development branch found")
-    status, _, want = _run_jobs(merged["head"]["sha"])
+    status, _, want = _run_jobs(
+        merged["head"]["sha"], merged["head"].get("ref"), merged.get("number")
+    )
     if status != 200:
         return _bad(status, "runs or jobs of the latest merged pull request unreadable")
     if not want:
