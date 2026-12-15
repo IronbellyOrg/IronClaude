@@ -83,11 +83,12 @@ preflight submodules stage-plan verify reconcile resolve-check check-message
 
 ```bash
 [ ! -e /tmp/d16 ] || echo "STOP: remove /tmp/d16 first"
-mkdir -p /tmp/d16/repo && cd /tmp/d16/repo
+mkdir -p /tmp/d16/repo && cd /tmp/d16/repo && {
 git init -q -b work . && printf 'hello\n' > f.txt && git add f.txt
 git -c user.name=d16 -c user.email=d16@example.invalid commit -q -m "d16 base"
 vcs preflight | jq -c '{verb,vcs_contract,status,reason,branch,detached,index_lock,min_git_ok,protected}'; echo "exit=${PIPESTATUS[0]}"
 vcs preflight | jq -r '.notice' | cut -c1-60
+}
 ```
 
 **Expected result:**

@@ -226,7 +226,7 @@ The first command exits 1 (no match). The argument hint of the command lists no 
 
 ```bash
 [ ! -e /tmp/d09 ] || echo "STOP: remove /tmp/d09 first"
-mkdir -p /tmp/d09/repo /tmp/d09/stub /tmp/d09/out && cd /tmp/d09/repo
+mkdir -p /tmp/d09/repo /tmp/d09/stub /tmp/d09/out && cd /tmp/d09/repo && {
 git init -q -b integration . && printf 'hello\n' > app.txt && git add app.txt
 git -c user.name=d09 -c user.email=d09@example.invalid commit -q -m "d09 base"
 cat > TASK.md <<'EOF'
@@ -258,6 +258,7 @@ EOF
 chmod +x /tmp/d09/stub/claude
 PATH="/tmp/d09/stub:$PATH" command -v claude
 git rev-parse HEAD
+}
 ```
 
 **Expected result:** no `STOP` line, then `/tmp/d09/stub/claude`, then the 40-character commit id. Write it down: later expected results call it `<HEAD>` and its first 12 characters `<HEAD12>`. The branch is named `integration` on purpose: the audit base (`git merge-base HEAD integration`) is then `<HEAD>`. The unchecked item is the gate line itself, which the phase check ignores. (source: real run at the tag; base chain `config.py:81-109`; phase check `runner.py:313-370`; the scorer prompt ends with `--output <dir>`, `ensemble.py:582-598`)
@@ -584,7 +585,7 @@ An unchecked item before the gate line blocks before any reviewer runs. A task f
 **Do:**
 
 ```bash
-cd /tmp/d09/repo
+cd /tmp/d09/repo && {
 PATH="/tmp/d09/stub:$PATH" superclaude reflect run TASK.md --transport stub --output /tmp/d09/out/.claude/skills/x; echo "exit=$?"
 ls -A /tmp/d09/out/.claude/skills/x; grep -E '^(verdict|reason):' /tmp/d09/out/.claude/skills/x/wrapper-result.yaml
 mkdir -p /tmp/d09/nogit && cp TASK.md /tmp/d09/nogit/TASK.md
@@ -594,6 +595,7 @@ mkdir -p /tmp/d09/mrepo && cd /tmp/d09/mrepo && git init -q -b master . && print
 git -c user.name=d09 -c user.email=d09@example.invalid commit -q -m "d09 master base" && cp /tmp/d09/repo/TASK.md .
 superclaude reflect run TASK.md --print-command; echo "exit=$?"
 superclaude reflect run TASK.md --base master --print-command; echo "exit=$?"
+}
 ```
 
 **Expected result:**

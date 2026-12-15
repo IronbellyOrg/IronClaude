@@ -146,7 +146,8 @@ Source: `src/superclaude/core/HOW-WE-WORK.md:223,237-239,290,306-308,326,357-358
 [ ! -e /tmp/ic-d04 ] || { echo "remove /tmp/ic-d04 first"; false; }
 umask 077
 mkdir -p /tmp/ic-d04/proj/src/utils /tmp/ic-d04/proj/src/report /tmp/ic-d04/plain /tmp/ic-d04/home/.claude/commands/sc /tmp/ic-d04/cwd
-cd /tmp/ic-d04/proj && git init -q .
+cd /tmp/ic-d04/proj && {
+git init -q .
 cat > src/utils/timefmt.py <<'EOF'
 def fmt(ts, tz_offest=0):
     shifted = ts + tz_offest
@@ -158,6 +159,7 @@ cp ~/.claude/commands/sc/help.md /tmp/ic-d04/home/.claude/commands/sc/help.md
 cksum ~/.claude/HOW-WE-WORK.md ~/.claude/ISSUE-TIERS.md ~/.claude/ISSUE-BACKLOG.md ~/.claude/commands/sc/help.md ~/.claude/commands/sc/recommend.md > /tmp/ic-d04/real.cksum
 cksum src/utils/timefmt.py src/report/*.py > /tmp/ic-d04/proj.cksum
 cat /tmp/ic-d04/real.cksum; ls -A /tmp/ic-d04/home/.claude /tmp/ic-d04/home/.claude/commands/sc /tmp/ic-d04/plain
+}
 ```
 
 **Expected result:** `/tmp/ic-d04/real.cksum` has 5 lines (one per real file this guide reads); `/tmp/ic-d04/home/.claude` holds only `commands`, which holds only `sc/help.md`; `/tmp/ic-d04/plain` is empty and not a git repository. `/tmp/ic-d04/proj` is a git repository with `src/utils/timefmt.py` (three uses of `tz_offest`) and three report modules. The throwaway home gives `/sc:help` a home with no routing guide, without touching your real `~/.claude` (the guide is looked up at `$HOME/.claude/HOW-WE-WORK.md`, `help.md:69`).

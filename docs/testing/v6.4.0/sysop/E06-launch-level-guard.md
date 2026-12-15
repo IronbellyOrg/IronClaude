@@ -230,8 +230,8 @@ jq -nc --arg p "[sc-launch:v1:$N] x" '{hook_event_name:"UserPromptSubmit",prompt
 echo "--- marker typed by a subagent (agent_id present)"
 jq -nc --arg p "[sc-launch:v1:$N] x" '{hook_event_name:"UserPromptSubmit",session_id:"sid-sub",agent_id:"a1",prompt:$p}' | HOME="$H2" bash "$G"; echo "exit=$?"; ls "$L2/sessions"
 echo "--- full-submit record: needs a real issue branch"
-R=$(mktemp -d /tmp/e06-repo.XXXXXX); git -C "$R" init -q . && git -C "$R" checkout -q -b me/issue-42-fix \
-  && git -C "$R" -c user.email=a@b -c user.name=t commit -q --allow-empty -m init
+R=$(mktemp -d /tmp/e06-repo.XXXXXX); git -C "${R:?mktemp failed}" init -q . && git -C "${R:?}" checkout -q -b me/issue-42-fix \
+  && git -C "${R:?}" -c user.email=a@b -c user.name=t commit -q --allow-empty -m init
 P() { HOME="$H2" uv run --no-project python "$SK/scripts/orca_worktree.py" pending "$@"; echo "exit=$?"; }
 P --level full-submit --number 42 --worktree "$R" --handoff-branch me/issue-42-fix
 P --level full-submit --number 42 --worktree "$R" --handoff-branch other/branch

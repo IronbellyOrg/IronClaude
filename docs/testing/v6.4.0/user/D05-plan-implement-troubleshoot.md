@@ -77,7 +77,8 @@ Source: `src/superclaude/hooks/scripts/pragmatic-subagent.js:7,19-21`. Observed 
 ```bash
 [ ! -e /tmp/ic-d05 ] || { echo "remove /tmp/ic-d05 first"; false; }
 umask 077
-mkdir -p /tmp/ic-d05/proj/src/calc /tmp/ic-d05/proj/tests && cd /tmp/ic-d05/proj && git init -q .
+mkdir -p /tmp/ic-d05/proj/src/calc /tmp/ic-d05/proj/tests && cd /tmp/ic-d05/proj && {
+git init -q .
 printf '.codegraph/\n__pycache__/\n' > .gitignore
 : > src/calc/__init__.py
 cat > src/calc/core.py <<'EOF'
@@ -117,6 +118,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src uv run --no-project python src/calc/cli
 PYTHONDONTWRITEBYTECODE=1 uv run --no-project python src/calc/report.py 2>&1 | tail -n 1
 grep -rn add_nums src tests | wc -l
 git status --porcelain
+}
 ```
 
 **Expected result:** `5`, then `NameError: name 'Path' is not defined` (the seeded bug for steps 5 to 7), then `5` (the uses of `add_nums` that step 10 renames), and `git status` prints nothing. `/tmp/ic-d05/proj` is a git repository with one commit (`/sc:implement` snapshots against `HEAD`).
@@ -132,7 +134,8 @@ Source: the fixture itself; Python's own `NameError` text. Observed at the tag b
 
 ```bash
 R=~/.claude/skills/sc-workflow-protocol/scripts/remediate.py
-mkdir -p /tmp/ic-d05/rt && cd /tmp/ic-d05/rt && git init -q .
+mkdir -p /tmp/ic-d05/rt && cd /tmp/ic-d05/rt && {
+git init -q .
 P=.dev/tasks/to-do/TASK-WF-demo-20260101-000000; mkdir -p "$P"; printf '# plan\n' > "$P/TASK-WF-demo-20260101-000000.md"
 rt() { uv run --no-project python -I -B "$R" route "$@"; }
 echo "--- first review, no blocking, 2 Medium";  rt --blocking 0 --label-high 0 --medium 2 --package "$P" --fix-cycles 0
@@ -143,6 +146,7 @@ printf 'remediation_route: surgical\nmedium_pass: used\n' > "$P/return-contract.
 echo "--- Medium pass already used";             rt --blocking 0 --label-high 0 --medium 2 --package "$P" --fix-cycles 1
 printf 'remediation_route: surgical\n' > "$P/return-contract.yaml"
 echo "--- after a blocking repair, pass unused"; rt --blocking 0 --label-high 0 --medium 2 --package "$P" --fix-cycles 1
+}
 ```
 
 **Expected result:** six lines of JSON in this order, each `forced` false (the writer ran this block unchanged against the tag):
@@ -165,7 +169,8 @@ A coordinator that dispatches `/sc:implement --unattended` relies on one helper 
 
 ```bash
 U=~/.claude/skills/sc-implement-protocol/scripts/unattended_report.py
-mkdir -p /tmp/ic-d05/un && cd /tmp/ic-d05/un && git init -q . && printf '# plan\n\n## Task 1: x\n\nAC: y\n' > plan.md && printf 'not a review\n' > rep.md
+mkdir -p /tmp/ic-d05/un && cd /tmp/ic-d05/un && {
+git init -q . && printf '# plan\n\n## Task 1: x\n\nAC: y\n' > plan.md && printf 'not a review\n' > rep.md
 git add plan.md && git -c user.name=d05 -c user.email=d05@example.invalid commit -qm plan
 h() { uv run --no-project python -I -B "$U" "$@"; echo "exit=$?"; }
 echo "--- parse: good line";           h parse -- "--unattended --report-dir .dev/r1 --plan-review rep.md plan.md"
@@ -187,6 +192,7 @@ echo "--- write: gate refusal";        h write --report-dir .dev/r2 --root . --s
 grep -E '^(worker_status|reason):|stop_code|final_review' .dev/r2/return-contract.yaml
 echo "--- write: second time, same folder"; h write --report-dir .dev/r2 --root . --stop E-PLAN-NOT-REVIEWED --reason no-report --command x --plan plan.md --tasks-total 1 --mode legacy-file --final-review not-run --archive n/a
 git status --short; sha256sum plan.md | cut -c1-12
+}
 ```
 
 **Expected result:** (all outputs were produced by the writer's run against the tag's helper in a throwaway home; exit codes are part of the output)

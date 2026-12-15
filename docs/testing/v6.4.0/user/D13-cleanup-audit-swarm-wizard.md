@@ -161,7 +161,7 @@ grep -n '^name:\|^allowed-tools:\|^argument-hint:' ~/.claude/commands/sc/cleanup
 
 ```bash
 [ ! -e /tmp/d13 ] || echo "STOP: remove /tmp/d13 first"
-mkdir -p /tmp/d13/repo && cd /tmp/d13/repo
+mkdir -p /tmp/d13/repo && cd /tmp/d13/repo && {
 git init -q -b integration .
 mkdir -p src docs tests .github _bmad .claude-audit
 printf 'print("hello")\n' > src/app.py
@@ -177,6 +177,7 @@ git add -A
 git -c user.name=d13 -c user.email=d13@example.invalid commit -q -m "d13 fixture"
 git ls-files | wc -l
 git status --short | wc -l
+}
 ```
 
 **Expected result:** no `STOP` line, then `9` (tracked files) and `0` (clean tree). (source: real run at the tag)

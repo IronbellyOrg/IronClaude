@@ -86,7 +86,8 @@ Source: `src/superclaude/hooks/hooks.json:23-32`; the script name is in the inst
 umask 077
 W=/tmp/ic-d03; mkdir -p "$W/home" "$W/state" "$W/out" "$W/repo/pkg" "$W/repo/tests"
 export DO_NOT_TRACK=1 CODEGRAPH_NO_UPDATE_CHECK=1
-cd "$W/repo" && git init -q .
+cd "$W/repo" && {
+git init -q .
 printf '.dev/\n' > .gitignore
 touch pkg/__init__.py
 cat > pkg/config.py <<'EOF'
@@ -116,6 +117,7 @@ EOF
 git add -A && git -c user.name=d03 -c user.email=d03@example.invalid commit -qm fixture
 git log --oneline | wc -l
 HOOK=~/.claude/hooks/codegraph-session-start.sh; ls "$HOOK"
+}
 ```
 
 **Expected result:** `1` (one commit), then the hook path. `parse_config` is at line 1 of `pkg/config.py` (the function spans lines 1 and 2), its caller `load_settings` is defined at line 5 and calls it at line 7, the caller's caller `main` is `pkg/cli.py:4`, and the test `test_parse_config` is `tests/test_config.py:4`. `DO_NOT_TRACK=1` keeps `codegraph` from sending usage data from this test (WD1 run: `codegraph telemetry status` printed `Telemetry: disabled (DO_NOT_TRACK environment variable)`; the fixture commit count printed `1`). `.dev/` is ignored so `/sc:impact` output written into the repo is not indexed.

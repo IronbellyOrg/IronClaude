@@ -242,7 +242,8 @@ The sandbox is a tiny Python project that passes the three validation gates the 
 
 ```bash
 [ ! -e /tmp/d06 ] || { echo "STOP: remove /tmp/d06 first; do not paste the rest of this block"; false; }
-mkdir -p /tmp/d06/sbx/src/sandbox /tmp/d06/sbx/tests && cd /tmp/d06/sbx && git init -q -b main .
+mkdir -p /tmp/d06/sbx/src/sandbox /tmp/d06/sbx/tests && cd /tmp/d06/sbx && {
+git init -q -b main .
 printf '.venv/\n.ruff_cache/\n.pytest_cache/\n__pycache__/\n.dev/pr-monitor/\n' > .gitignore
 cat > pyproject.toml <<'EOF'
 [project]
@@ -279,6 +280,7 @@ PYTHONDONTWRITEBYTECODE=1 uv run pytest -q -p no:cacheprovider 2>&1 | tail -n 1
 make lint 2>&1 | tail -n 1
 uv run ruff format --check src/ tests/ 2>&1 | tail -n 1
 git add -A && git commit -qm "feat: add average" && git log --oneline | cat && git status --porcelain
+}
 ```
 
 **Expected result:** `1 passed in <time>s`, `All checks passed!`, `3 files already formatted`, two commits (`feat: add average` then `chore: sandbox skeleton`) and an empty `git status --porcelain`. The seeded defect is in `src/sandbox/calc.py` and the test passes before and after a fix, so the validation gates can pass (source: the writer ran this exact project in a throwaway folder at the tag: `1 passed in 0.01s`, `All checks passed!`, `3 files already formatted`, and the two commits; skill "VAL"). Whether a reviewer flags the defect is UNVERIFIED.
@@ -303,7 +305,8 @@ The first `snap` line must always start with `https://github.com/<OWNER>/pr-subm
 **Do:**
 
 ```bash
-cd /tmp/d06/sbx && B=$(cat /tmp/d06/branch) && OWNER=$(gh api user -q .login) && echo "$OWNER"
+cd /tmp/d06/sbx && B=$(cat /tmp/d06/branch) && OWNER=$(gh api user -q .login) && [ -n "$B" ] && [ -n "$OWNER" ] && {
+echo "$OWNER"
 if gh repo view "$OWNER/pr-submit-sandbox" >/dev/null 2>&1; then echo "STOP: $OWNER/pr-submit-sandbox already exists and is not yours to reuse. Do NOT run the rest of this block or the repository delete in Cleanup; pick another name everywhere in this guide."; else
   gh repo create "$OWNER/pr-submit-sandbox" --private --source . --remote origin && touch /tmp/d06/repo-created-by-this-guide
 fi
@@ -314,9 +317,10 @@ else
 fi
 git remote -v
 git ls-remote --heads origin
+}
 ```
 
-**Expected result:** UNVERIFIED (not run: needs GitHub). `gh repo create` makes `<OWNER>/pr-submit-sandbox` and adds it as `origin` without pushing. `git remote -v` shows only `origin` pointing at that repository. `git ls-remote --heads origin` prints two lines: `refs/heads/main` (the skeleton commit) and `refs/heads/test/d06-pr-submit` (with the same `<sha>` as `git rev-parse HEAD`). Because `main` holds only the skeleton commit, the PR has a diff. The command does not push the branch for you: it opens a PR from an existing head with `gh pr create --head <head>` (source: skill "Wave 0"; the repository creation and push are standard `gh` and `git` behaviour, UNVERIFIED here).
+**Expected result:** UNVERIFIED (not run: needs GitHub). The whole block is one group behind `cd /tmp/d06/sbx && ... $B and $OWNER set`: if the folder from Step 8 is missing or `gh` has no login, nothing in it runs and nothing is printed, so no repository is created from another folder. `gh repo create` makes `<OWNER>/pr-submit-sandbox` and adds it as `origin` without pushing. `git remote -v` shows only `origin` pointing at that repository. `git ls-remote --heads origin` prints two lines: `refs/heads/main` (the skeleton commit) and `refs/heads/test/d06-pr-submit` (with the same `<sha>` as `git rev-parse HEAD`). Because `main` holds only the skeleton commit, the PR has a diff. The command does not push the branch for you: it opens a PR from an existing head with `gh pr create --head <head>` (source: skill "Wave 0"; the repository creation and push are standard `gh` and `git` behaviour, UNVERIFIED here).
 
 **Pass/Fail:** ☐ PASS ☐ FAIL, notes: `______`
 
@@ -569,7 +573,7 @@ jq -r '.event_type' .dev/pr-monitor/pr-"$N"-*/monitor-run-"$N".jsonl | grep -E '
 | `[EXTERNAL]` Make the PR a draft by hand first (`gh pr ready "$N" --repo "$OWNER/pr-submit-sandbox" --undo`), then run Step 17 | The run treats the draft as yours: it makes no draft call and never marks the PR ready; `merge_guard` reports `off`, and the settle row has cause `already_draft` | `commands/pr-submit.md:89`; `refs/merge-guard.md` section 2 (`SKIP_ALREADY_DRAFT`) and section 6 | ☐ |
 | `[EXTERNAL]` In the checkout leave a merge in progress (for example `git merge --no-commit --no-ff <a branch that changes the same file>` so it stops with conflicts; undo it afterwards with `git merge --abort`), then run Step 13 | Halts before creating or attaching: `terminal_halted`, reason `foreign_op_in_progress`; finish or abort the merge, then re-run | skill "Wave 0" and Error Handling | ☐ |
 | `[EXTERNAL]` Before Step 17, make a local commit on top of the PR head and do not push it | Halts at the pre-push guard with `terminal_halted`, reason `push_range_mismatch`; nothing pushed; the message lists the other local commits; the PR is left a draft with `merge_guard: held` | skill "Wave 6" and Error Handling; `fsm.py:711-729`; `refs/merge-guard.md` section 6 | ☐ |
-| `[EXTERNAL]` Interrupt Step 17 with Esc while it waits, then run `/sc:pr-submit --resume <repo>/.dev/pr-monitor/pr-<N>-<ts>/monitor-run-<N>.jsonl` | It rebuilds its state from the run-log and continues; a PR left held as a draft by the earlier run is reported, or its post-ready window reopened, first; no ready call is made except through the final decision; no second push of the same fix. Type `--frozen-head` and `--worktree` again if the first run used them: the run log does not record them | `commands/pr-submit.md:41,58,59`; `refs/merge-guard.md` section 7 (rows 3a, 3b) | ☐ |
+| `[EXTERNAL]` Interrupt Step 17 with Esc while it waits, then run `/sc:pr-submit --resume <repo>/.dev/pr-monitor/pr-<N>-<ts>/monitor-run-<N>.jsonl` | It rebuilds its state from the run-log and continues; a PR left held as a draft by the earlier run is reported, or its post-ready window reopened, first; no ready call is made except through the final decision; no second push of the same fix. A run that used `--frozen-head` stays frozen on resume, because the run log records it (`rebuild_state()["frozen_head"]`, `run_log.py:215-217`); type `--worktree` again if the first run used it: the run log does not record it | `commands/pr-submit.md:41,58,59,118`; `run_log.py:215-217`; `refs/merge-guard.md` section 7 (rows 3a, 3b) | ☐ |
 | `[EXTERNAL]` A PR whose branch conflicts with `main`, run at `--monitor 1` with the default `--conflict-max-tier` | The run reports a per-path conflict plan and does not edit or resolve anything (cap 0 detects and reports only) | `commands/pr-submit.md:56,66-68` | ☐ |
 
 ## Cleanup
