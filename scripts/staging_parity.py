@@ -88,10 +88,13 @@ def _status(text: str) -> int:
 
 
 def _json(text: str) -> tuple[Any, bool]:
-    """(parsed body or None, whether the body was readable): an absent body is readable."""
+    """(parsed body or None, whether the body was readable): an absent body is not readable.
+
+    Every read this script makes answers with a JSON body, so an empty 2xx answer is no answer.
+    """
     parts = re.split(r"\r?\n\r?\n", text, maxsplit=1)
     if len(parts) != 2 or not parts[1].strip():
-        return None, True
+        return None, False
     try:
         return json.loads(parts[1]), True
     except ValueError:
@@ -179,7 +182,10 @@ def branch_exists(c: Ctx):
         status, data = gh_read(f"{API}/branches/{name}")
         if status != 200:
             return _bad(status, f"{name} unreadable")
-        seen.append(((data or {}).get("commit") or {}).get("sha", ""))
+        sha = ((data or {}).get("commit") or {}).get("sha", "")
+        if not sha:
+            return FAIL, f"{name} answered with no commit"
+        seen.append(sha)
     if c.cut_from and not seen[1].startswith(c.cut_from):
         return FAIL, f"{c.stg} tip {seen[1][:12]} is not the cut-from {c.cut_from[:12]}"
     return PASS, f"{', '.join(c.branches)} exist" + (

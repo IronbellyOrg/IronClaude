@@ -238,6 +238,23 @@ def test_a_200_with_an_unparsable_body_is_no_answer(parity, monkeypatch):
     assert parity.gh_read(_BRANCH_PATH) == (0, None)
 
 
+@pytest.mark.parametrize(
+    "stdout", ["HTTP/2.0 200 OK\r\nContent-Type: x\r\n\r\n", "HTTP/2.0 200 OK\r\n"]
+)
+def test_a_200_with_an_empty_body_and_a_good_exit_code_is_no_answer(
+    parity, monkeypatch, stdout
+):
+    # PR 1393 review: every read of this script answers with a JSON body, so an empty one is not an answer.
+    _gh_says(monkeypatch, 0, stdout)
+    assert parity.gh_read(_BRANCH_PATH) == (0, None)
+
+
+def test_branch_exists_does_not_pass_on_an_answer_with_no_commit(run_parity):
+    # PR 1393 review: without --cut-from the item looked only at the status, so (200, None) passed.
+    _, statuses, _ = run_parity(overrides={"/branches/": (200, None)})
+    assert statuses["branch-exists"] != "PASS"
+
+
 def test_a_cut_organization_secrets_answer_is_not_a_pass(run_parity):
     _, statuses, _ = run_parity(
         *_FULL, overrides={"orgs/IronbellyOrg/actions/secrets": (200, None)}

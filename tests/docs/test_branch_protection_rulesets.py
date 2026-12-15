@@ -282,6 +282,14 @@ def test_evidence_p2_says_the_script_compares_the_tests_job_names_for_equality()
     )
 
 
+def test_evidence_p2_and_p3_name_the_workflow_run_reads_the_script_makes():
+    # PR 1393 review: a check-runs read cannot tell which checks belong to `Tests`; the script reads the runs
+    # of the head and the jobs of the `Tests` run, and P3 reads the workflow names of the same runs.
+    p2 = _step_row("P2")
+    assert "actions/runs?head_sha=" in p2 and "/jobs" in p2
+    assert "actions/runs?head_sha=" in _step_row("P3")
+
+
 def _rename_section():
     text = _GUIDE.read_text(encoding="utf-8")
     return text.split("## Rename a branch role", 1)[1].split(

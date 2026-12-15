@@ -15,6 +15,8 @@ Ledger: .dev/issues/1388/findings-ledger.md
 - 2026-12-15 about 3:29 AM Central: Task 15 done. One comment posted on open issue 1379 asking whether it covers the size words of the identity design (https://github.com/IronbellyOrg/IronClaude/issues/1379#issuecomment-7730107407).
 - 2026-12-15 about 3:37 AM Central: Tasks 16 and 17 done. `artifacts/owner-handoff.md` (design-side patches, issue 1268 and 1276 wording, the OI-1 steps) and `artifacts/top-skills-comparison.md` (states that no live model run of a frozen pull request exists) are written.
 - 2026-12-15 3:40 AM Central: Task 18 done. `.dev/issues/1388/findings-ledger.md` written: 16 FIXED, 1 OWNER-GATED (OI-1), 0 NO-CHANGE. Still to do: the final whole-plan review and archive, the full suite, lint and format checks, merge of `origin/integration`, the pull requests.
+- 2026-12-15 about 4:25 AM Central (recorded at 4:54 AM, covers the work since 3:40 AM): the final whole-plan review passed on its second attempt, the package was archived to `.dev/tasks/done/`, the branch was rebased onto `origin/integration` and pushed, and pull request 1393 (https://github.com/IronbellyOrg/IronClaude/pull/1393) was opened through `/sc:pr-submit --monitor 3`.
+- 2026-12-15 4:54 AM Central: pull request 1393 review round 1. Codex was clean. Augment gave two Medium findings, both verified and fixed: an empty 2xx body is no answer in `scripts/staging_parity.py` and `branch_exists` fails an answer with no commit (new tests in `tests/identity/test_staging_parity.py`); the P2 and P3 evidence cells of the runbook name the workflow run and job reads the script makes (new pin in `tests/docs/test_branch_protection_rulesets.py`). The pull request was held as a draft while the fix was pushed.
 
 ## Notes on the claim run
 
