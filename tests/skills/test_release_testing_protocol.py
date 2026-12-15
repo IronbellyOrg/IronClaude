@@ -315,13 +315,18 @@ def size_ceiling_offenders(source: str, name: str) -> list[str]:
         ):
             found.append(f"{name}:{node.lineno} file-count check")
     for node in tree.body:
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
-            if isinstance(node.value.value, int):
-                found += [
-                    f"{name}:{node.lineno} {target.id}"
-                    for target in node.targets
-                    if isinstance(target, ast.Name) and target.id.endswith("_CAP")
-                ]
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets = [node.target]
+        else:
+            continue
+        if isinstance(node.value, ast.Constant) and isinstance(node.value.value, int):
+            found += [
+                f"{name}:{node.lineno} {target.id}"
+                for target in targets
+                if isinstance(target, ast.Name) and target.id.endswith("_CAP")
+            ]
     return found
 
 
