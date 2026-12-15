@@ -20,7 +20,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
 | `PR_OPEN` | wave 2 (read the review; `REVIEW` stops here), then 3 to 6 | none |
 | `MERGED` | wave 4 with the resumed go, then 5 and 6 | waves 2 and 3: the pull request is merged, never stop `REVIEW` for it |
 | `TAGGED` | wave 4 publish (the tag step prints `already_final`), then 5 and 6 | waves 2 and 3 |
-| `DONE` | wave 6 only | waves 2 to 5 (`open --kind back` fails with `why=wrong_state` outside `TAGGED`) |
+| `DONE` | wave 6, after the `gh release view` line of wave 4 (if the release is missing, wave 4's `gh release create` line comes first) | waves 2, 3 and 5, and the tag step (`open --kind back` fails with `why=wrong_state` outside `TAGGED`) |
 
 ## Waves
 

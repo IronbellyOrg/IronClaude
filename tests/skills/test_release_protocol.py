@@ -2761,7 +2761,10 @@ def test_skill_routes_every_state_word_to_its_wave() -> None:
         "never stop `REVIEW`" in rows["MERGED"]
         and "wave 4 with the resumed go" in rows["MERGED"]
     )
-    assert "wave 6 only" in rows["DONE"] and "`why=wrong_state`" in rows["DONE"]
+    assert rows["DONE"].startswith(
+        "| `DONE` | wave 6, after the `gh release view` line"
+    )
+    assert "`why=wrong_state`" in rows["DONE"]
     assert "`REVIEW` stops here" in rows["PR_OPEN"]
     # The script behaviour the table rests on: open --kind back needs TAGGED, merge reads MERGED.
     script = RELEASE_SH.read_text(encoding="utf-8")
