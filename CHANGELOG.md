@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: /sc:release-prep conformance repairs (issue 1387)
+
+- `/sc:release-prep` now fails closed when a git read fails, checks nine legs (the new scope leg reads the index) and gives every stop a code; with no version typed after the merge it prints the version and pull request number to check and stops.
+
 ## [6.4.0] - 2026-12-15
 
 Seven new slash commands for running a release and the work around it (`/sc:release-prep`, `/sc:release-testing`, `/sc:release`, `/sc:coordinator`, `/sc:closeout`, `/sc:worktrees`, `/sc:spec-panel-stoprule`), four `superclaude` command groups (`asks`, `contract`, `estimate`, `engine`) and six new agents. Nine agents are removed, and `/sc:post-release` stops writing hand-test guides and now answers its git questions from a script. Read the [6.4.0 release notes](docs/releases/v6.4.0.md) for the full list and the upgrade steps. No 6.2.0 or 6.3.0 was tagged: this release carries the 6.3.0 work and follows 6.1.0. The project's changelog rule counts a removed agent as a breaking change, which normally means a major version; the owner chose 6.4.0 for this release.
