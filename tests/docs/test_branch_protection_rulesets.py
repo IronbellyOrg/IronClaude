@@ -1,7 +1,6 @@
 """Pin the branch-protection ruleset JSON files (issue 702) and the guide that documents them."""
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -310,8 +309,11 @@ def _rename_section():
     )[0]
 
 
-def test_rename_section_says_where_typed_names_in_installed_text_are_tracked():
-    # CR-07: typed branch names still in installed text are tracked in a numbered issue, and the section says so.
+def test_rename_section_says_where_typed_names_in_installed_text_are_described():
+    # CR-07, as the owner settled it: no further issue is filed for slice 2 (issue 1392 was closed unfiled), so
+    # the section names issue 1268, where the work is described, and says that no issue of its own exists.
     section = _rename_section()
     assert "typed branch names" in section
-    assert re.search(r"issue \d{3,5}", section)
+    assert "issue 1268" in section
+    assert "no issue of its own" in section
+    assert "issue 1392" not in section
