@@ -64,7 +64,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    ```
 
    The script writes `src/superclaude/cli/install_retired_data.py` (`scripts/gen_retired_install_data.py:1-23`). It reads names and file hashes with `git ls-tree` and `git cat-file` against each tag and compares them with the working tree. A workspace that skips a release only keeps retiring older names if every older tag is passed too.
-6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the five prep paths:
+6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository.
 
    ```bash
    uv run --no-project python scripts/release_prep.py propose X.Y.Z
@@ -77,6 +77,8 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py
    git commit -m "chore(release): prepare X.Y.Z"
    ```
+
+   The skill runs the check once more after the stage line, so that the scope leg reads what is staged. When task files are staged, the commit line above would take them into the prep commit (it commits the whole index). By hand, run `git diff --cached --name-only` first: when it lists anything besides the five prep paths, commit with the same message and the five paths named after a double dash, `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`, which leaves the task files staged and out of the commit. The skill does the same.
 7. **Open the release-prep PR** with `/sc:pr-submit --monitor 3 --head <branch> --base <development> --title "chore(release): prepare X.Y.Z"` in Claude Code. Fallback when that command cannot run:
 
    ```bash
