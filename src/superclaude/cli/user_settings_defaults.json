@@ -61,12 +61,12 @@
     "plugins": [
       {
         "name": "ponytail",
-        "description": "Ponytail v5.3.3, pinned by IronClaude",
+        "description": "Ponytail v5.4.0, pinned by IronClaude",
         "source": {
           "source": "github",
           "repo": "DietrichGebert/ponytail",
-          "ref": "v5.3.3",
-          "sha": "7801d061243d7b753bad0e0b3c057cd250b11755"
+          "ref": "v5.4.0",
+          "sha": "4b36f09c2754e7663f93afe1ee8b79b684e59356"
         }
       },
       {
