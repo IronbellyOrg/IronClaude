@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 40 items
+
+tests/pr_submit/test_run_log.py ................FFF..................... [100%]
+
+=================================== FAILURES ===================================
+E   KeyError: 'frozen_head'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_run_log.py:459: KeyError: 'frozen_head'
+E   KeyError: 'frozen_head'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_run_log.py:465: KeyError: 'frozen_head'
+E   KeyError: 'frozen_head'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_run_log.py:474: KeyError: 'frozen_head'
+=========================== short test summary info ============================
+FAILED tests/pr_submit/test_run_log.py::test_frozen_head_is_false_without_a_run_started
+FAILED tests/pr_submit/test_run_log.py::test_a_run_started_with_frozen_head_true_rebuilds_true
+FAILED tests/pr_submit/test_run_log.py::test_a_later_run_started_without_the_field_keeps_frozen_head_true
+========================= 3 failed, 37 passed in 7.26s =========================
