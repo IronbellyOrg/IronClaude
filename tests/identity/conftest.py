@@ -51,6 +51,11 @@ def _workflow_names():
     ]
 
 
+def run_id(sha, workflow):
+    """The id the fake gives the run of `workflow` on head `sha`: it depends on both."""
+    return int(sha[:8], 16) * 100 + _workflow_names().index(workflow)
+
+
 def fake_world(admin=True, apps=None, overrides=None):
     """A `gh_read` that answers every read of a healthy repository.
 
@@ -155,7 +160,17 @@ def fake_world(admin=True, apps=None, overrides=None):
         if "/check-runs" in p:
             return 200, {"check_runs": [{"name": n} for n in CHECKS]}
         if "/actions/runs?head_sha=" in p:
-            return 200, {"workflow_runs": [{"name": n} for n in _workflow_names()]}
+            sha = p.split("head_sha=")[1].split("&")[0]
+            return 200, {
+                "workflow_runs": [
+                    {"name": n, "id": run_id(sha, n)} for n in _workflow_names()
+                ]
+            }
+        if "/actions/runs/" in p and "/jobs" in p:
+            ident = int(p.split("/actions/runs/")[1].split("/")[0])
+            name = _workflow_names()[ident % 100]
+            names = CHECKS if name == "Tests" else ["A job of another workflow"]
+            return 200, {"jobs": [{"name": n} for n in names]}
         return 404, None
 
     def read(path):
@@ -165,6 +180,21 @@ def fake_world(admin=True, apps=None, overrides=None):
         return healthy(path)
 
     return read
+
+
+@pytest.fixture
+def tests_jobs():
+    """tests_jobs(sha, names) -> the override that gives the `Tests` run of head `sha` those job names."""
+
+    def entry(sha, names):
+        return {
+            f"/actions/runs/{run_id(sha, 'Tests')}/jobs": (
+                200,
+                {"jobs": [{"name": n} for n in names]},
+            )
+        }
+
+    return entry
 
 
 @pytest.fixture(scope="session")

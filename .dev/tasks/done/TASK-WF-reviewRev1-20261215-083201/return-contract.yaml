@@ -1,0 +1,21 @@
+contract_version: "1.1"
+supersedes: TASK-WF-reviewRev1-20261215-065846
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 4, "note": 8}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 4fdc3fb7819e6f8a5fbe068ecf10cb645aa87237de7d3ff8c0046b289aa6ff73
+status: success
+slug: TASK-WF-reviewRev1-20261215-083201
+plan_path: ./TASK-WF-reviewRev1-20261215-083201.md
+source_path: ./source.md
+source_origin: ./source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/REPORT.md
+unresolved:
+  - "reflect review of the regenerated plan: plan_verdict FAIL with 2 Blocking (M1 Task 5, P1 Task 12); both repaired by one surgical fix cycle and the re-review (scoped to changed lines plus prior blockers) is PASS: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/artifacts/re-review-2.md"
+  - "open Medium follow-ups (not repaired by rule): M4 name docs/designs/sc-release-testing.md:540 in Tasks 16 and 18; P2 Task 6 mutation proof on a copy; P3 Task 12 drop draft calls and record the conflict-tier gap; P4 name the extra writes /sc:issue --create may make"

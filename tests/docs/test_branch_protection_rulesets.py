@@ -1,6 +1,7 @@
 """Pin the branch-protection ruleset JSON files (issue 702) and the guide that documents them."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -223,3 +224,73 @@ def test_guide_has_other_repos_section():
     for block in blocks:
         if "enforcement=active" in block:
             assert "--method DELETE" not in block
+
+
+# Staging proof (issue 1388, CR-01, CR-12, CR-16): the proof run must not be able to push a fix to its own head.
+_PROOF_HEADING = "### The proof: a throwaway pull request into the staging branch"
+
+
+def _proof_section():
+    text = _GUIDE.read_text(encoding="utf-8")
+    return text.split(_PROOF_HEADING, 1)[1].split("\n## Other IronbellyOrg repos", 1)[0]
+
+
+def _step_row(step):
+    lines = _GUIDE.read_text(encoding="utf-8").splitlines()
+    return next(ln for ln in lines if ln.startswith(f"| {step} |"))
+
+
+def test_proof_command_is_a_frozen_run_with_the_long_timeout():
+    section = _proof_section()
+    assert "/sc:pr-submit --monitor 3 --frozen-head --timeout 1800" in section
+
+
+def test_proof_no_longer_tells_the_runner_to_stop_a_proposed_fix():
+    # At level 3 the skill commits and pushes a fix with no operator step, so the sentence cannot be a guard.
+    assert "proposes a fix" not in _proof_section()
+
+
+def test_proof_says_the_timeout_leaves_the_silence_window_alone():
+    assert "does not lengthen the 300 second silence window" in _proof_section()
+
+
+def test_proof_names_the_level_3_draft_path_it_does_not_exercise():
+    assert "level 3 draft path" in _proof_section()
+
+
+def test_proof_tells_the_runner_to_push_the_head_branch():
+    assert "push the head branch" in _proof_section()
+
+
+def test_step_r3_opens_a_new_proof_pull_request_from_a_fresh_head():
+    row = _step_row("R3")
+    assert "new proof pull request" in row
+    assert "fresh head" in row
+    assert "run R6 again" not in row
+
+
+@pytest.mark.parametrize("step", ["R5", "R6"])
+def test_parity_runs_name_the_machine_that_runs_the_agents(step):
+    assert "on the machine that runs the agents" in _step_row(step)
+
+
+def test_evidence_p2_says_the_script_compares_the_tests_job_names_for_equality():
+    # CR-05: the script compares the job names of the `Tests` workflow on both heads for equality.
+    assert (
+        "the script compares the job names of the `Tests` workflow for equality"
+        in _step_row("P2")
+    )
+
+
+def _rename_section():
+    text = _GUIDE.read_text(encoding="utf-8")
+    return text.split("## Rename a branch role", 1)[1].split(
+        "\n## Set up the staging branch", 1
+    )[0]
+
+
+def test_rename_section_says_where_typed_names_in_installed_text_are_tracked():
+    # CR-07: typed branch names still in installed text are tracked in a numbered issue, and the section says so.
+    section = _rename_section()
+    assert "typed branch names" in section
+    assert re.search(r"issue \d{3,5}", section)

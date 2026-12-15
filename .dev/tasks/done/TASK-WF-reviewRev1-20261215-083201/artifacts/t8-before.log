@@ -1,0 +1,32 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 35 items
+
+tests/pr_submit/test_static_grep.py .............................FFFFFF  [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert 'Wave 6b: (L1+) decline' in 'Wave 6b: (L3) decline → auggie fallback           ← loads refs/auggie-fallback.md (S5b, strict-once)'
+     +  where 'Wave 6b: (L3) decline → auggie fallback           ← loads refs/auggie-fallback.md (S5b, strict-once)' = _skill_line('Wave 6b:')
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:969: AssertionError: assert 'Wave 6b: (L1+) decline' in 'Wave 6b: (L3) decline → auggie fallback           ← loads refs/auggie-fallback.md (S5b, strict-once)'
+E   assert "At L1 the fallback review's verified findings are only proposed" in '- **Wave 6b (L2+ decline fallback, FR-9/FR-10):** load `refs/auggie-fallback.md`. When the classifier returns `declin...gie-review` — a review, no `--fix` — so it does NOT conflict with the severity-routing STOP on `--depth quick --fix`.)'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:977: assert "At L1 the fallback review's verified findings are only proposed" in '- **Wave 6b (L2+ decline fallback, FR-9/FR-10):** load `refs/auggie-fallback.md`. When the classifier returns `declin...gie-review` — a review, no `--fix` — so it does NOT conflict with the severity-routing STOP on `--depth quick --fix`.)'
+E   assert 'a frozen run passes `--no-remediation-offer`' in "# Auggie Fallback (AF) — the oversized-PR `/sc:auggie-review` fallback (R2/R3 / FR-9/FR-10)\n\nThis ref documents the...al findings remain after the one clamped cycle. No new status enum is\nadded (the spec's OQ-2 reuse recommendation).\n"
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:986: assert 'a frozen run passes `--no-remediation-offer`' in "# Auggie Fallback (AF) — the oversized-PR `/sc:auggie-review` fallback (R2/R3 / FR-9/FR-10)\n\nThis ref documents the...al findings remain after the one clamped cycle. No new status enum is\nadded (the spec's OQ-2 reuse recommendation).\n"
+E   assert "With `--frozen-head` the Wave 0 frozen head bullet's report replaces this offer" in '- **Wave 4:** load `refs/troubleshoot-dispatch.md`; for VERIFIED findings only, `> Skill sc:troubleshoot-protocol` fo...e cycle\'s first edit, also run the impact warning of `refs/troubleshoot-dispatch.md` ("Impact warning before a fix").'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:992: assert "With `--frozen-head` the Wave 0 frozen head bullet's report replaces this offer" in '- **Wave 4:** load `refs/troubleshoot-dispatch.md`; for VERIFIED findings only, `> Skill sc:troubleshoot-protocol` fo...e cycle\'s first edit, also run the impact warning of `refs/troubleshoot-dispatch.md` ("Impact warning before a fix").'
+E   AssertionError: assert 'pr_conflicting' in '- **Wave 0 frozen head (`--frozen-head`; the clamp applies before any wave, so apply it before the Wave 0 bullets abo...ge, and this run does not act on any remediation offer that review prints. Type `--frozen-head` again with `--resume`.'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:1004: AssertionError: assert 'pr_conflicting' in '- **Wave 0 frozen head (`--frozen-head`; the clamp applies before any wave, so apply it before the Wave 0 bullets abo...ge, and this run does not act on any remediation offer that review prints. Type `--frozen-head` again with `--resume`.'
+E   AssertionError: assert 'the local checkout may be rebased at level 0; the pull request head is not' in '- With `--frozen-head`, at any `--monitor` value: edit, commit, push, reply, resolve, re-trigger a reviewer, toggle draft state or merge the base into the PR head.'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:1010: AssertionError: assert 'the local checkout may be rebased at level 0; the pull request head is not' in '- With `--frozen-head`, at any `--monitor` value: edit, commit, push, reply, resolve, re-trigger a reviewer, toggle draft state or merge the base into the PR head.'
+=========================== short test summary info ============================
+FAILED tests/pr_submit/test_static_grep.py::test_wave_6b_runs_at_l1_and_above_in_the_wave_map_and_the_bullet
+FAILED tests/pr_submit/test_static_grep.py::test_wave_6b_says_what_a_level_1_fallback_does_and_passes_no_offer_when_frozen
+FAILED tests/pr_submit/test_static_grep.py::test_the_auggie_fallback_ref_passes_no_offer_when_frozen
+FAILED tests/pr_submit/test_static_grep.py::test_wave_4_says_the_frozen_report_replaces_its_offer_and_keeps_its_pinned_text
+FAILED tests/pr_submit/test_static_grep.py::test_the_frozen_bullet_names_the_conflict_skip_and_no_design_item_id
+FAILED tests/pr_submit/test_static_grep.py::test_the_frozen_will_not_line_says_the_checkout_may_be_rebased_at_level_0
+========================= 6 failed, 29 passed in 2.26s =========================

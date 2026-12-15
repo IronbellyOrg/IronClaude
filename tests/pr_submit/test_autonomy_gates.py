@@ -18,7 +18,8 @@ from superclaude.pr_submit.fsm import (
     run_skill,
     transition,
 )
-from superclaude.pr_submit.models import Finding, MonitorState
+from superclaude.pr_submit.models import EventType, Finding, MonitorState
+from superclaude.pr_submit.run_log import RunLog
 
 
 def _verified(path="src/app.py", line=10, body="off-by-one", **kw) -> Finding:
@@ -289,3 +290,75 @@ def test_frozen_head_report_is_not_the_fix_prompt():
     # without the flag the level-1 proposal is unchanged
     plain = run_skill(RunConfig(monitor_ordinal=1, findings=[_verified()]))
     assert plain.proposal == PROPOSE_PROMPT
+
+
+# Issue 1388 (CR-02): a resumed run keeps the freeze. The pure core reads no log, so the recorded
+# value reaches it as one RunConfig input that the caller fills from `rebuild_state()["frozen_head"]`.
+@pytest.mark.autonomy
+def test_a_recorded_freeze_at_the_default_level_makes_zero_side_effect_calls():
+    seams = _seams()
+    result = run_skill(
+        RunConfig(recorded_frozen_head=True, findings=[_verified()], **seams)
+    )
+    assert {name: s.calls for name, s in seams.items()} == dict.fromkeys(seams, 0)
+    assert (result.push_count, result.applied_edits, result.reply_count) == (0, 0, 0)
+    assert result.state == MonitorState.PROPOSED
+    assert result.proposal == FROZEN_HEAD_REPORT
+
+
+@pytest.mark.autonomy
+def test_a_recorded_freeze_also_clamps_the_declined_fallback():
+    seams, review = _seams(), _Recorder()
+    result = run_skill(
+        RunConfig(
+            recorded_frozen_head=True,
+            review_state="declined",
+            fallback_findings=[_verified()],
+            invoke_auggie_review=review,
+            **seams,
+        )
+    )
+    assert review.calls == 1
+    assert {name: s.calls for name, s in seams.items()} == dict.fromkeys(seams, 0)
+    assert result.state == MonitorState.PROPOSED
+    assert result.proposal == FROZEN_HEAD_REPORT
+
+
+@pytest.mark.autonomy
+def test_a_config_built_from_the_rebuilt_log_state_of_a_frozen_run_is_frozen(tmp_path):
+    log = RunLog(77, tmp_path)
+    log.append(
+        {
+            "event_type": EventType.RUN_STARTED.value,
+            "run_id": "r1",
+            "frozen_head": True,
+        }
+    )
+    seams = _seams()
+    result = run_skill(
+        RunConfig(
+            recorded_frozen_head=log.rebuild_state()["frozen_head"],
+            findings=[_verified()],
+            **seams,
+        )
+    )
+    assert {name: s.calls for name, s in seams.items()} == dict.fromkeys(seams, 0)
+    assert result.state == MonitorState.PROPOSED
+
+
+@pytest.mark.autonomy
+def test_a_run_with_neither_freeze_input_still_takes_the_level_3_path():
+    seams = _seams()
+    result = run_skill(RunConfig(monitor_ordinal=3, findings=[_verified()], **seams))
+    assert seams["apply_edits"].calls >= 1 and seams["do_push"].calls >= 1
+    assert result.proposal != FROZEN_HEAD_REPORT
+
+
+@pytest.mark.autonomy
+def test_the_typed_flag_still_freezes_a_run_whose_recorded_input_is_unset():
+    seams = _seams()
+    result = run_skill(
+        RunConfig(monitor_ordinal=3, frozen_head=True, findings=[_verified()], **seams)
+    )
+    assert {name: s.calls for name, s in seams.items()} == dict.fromkeys(seams, 0)
+    assert result.state == MonitorState.PROPOSED

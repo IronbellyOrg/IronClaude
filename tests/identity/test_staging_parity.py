@@ -169,16 +169,17 @@ def test_a_workflow_file_only_on_staging_fails_a_cut_from_run(run_parity):
     assert statuses["workflows"] == "FAIL"
 
 
-def test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order(run_parity):
+def test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order(
+    run_parity, tests_jobs
+):
     old, new = "d" * 40, "c" * 40
     closed = [
         {"merged_at": "2026-12-01", "head": {"sha": old}},
         {"merged_at": "2026-12-10", "head": {"sha": new}},
     ]
-    only_old = (200, {"check_runs": [{"name": "Only the old one"}]})
     overrides = {
         "/pulls?state=closed": (200, closed),
-        f"/commits/{old}/check-runs": only_old,
+        **tests_jobs(old, ["Only the old one"]),
     }
     _, statuses, _ = run_parity(*_FULL, overrides=overrides)
     assert statuses["ci-checks"] == "PASS"
@@ -196,7 +197,7 @@ def test_a_status_check_required_by_classic_protection_is_found(run_parity):
 
 
 def test_a_check_added_to_development_after_the_cut_does_not_fail_a_cut_from_run(
-    run_parity,
+    run_parity, tests_jobs
 ):
     later = {
         "merged_at": "2026-12-11T09:00:00Z",
@@ -206,12 +207,167 @@ def test_a_check_added_to_development_after_the_cut_does_not_fail_a_cut_from_run
     cut = {"merged_at": "2026-12-10", "head": {"sha": "c" * 40}}
     overrides = {
         "/pulls?state=closed": (200, [later, cut]),
-        f"/commits/{'e' * 40}/check-runs": (
-            200,
-            {"check_runs": [{"name": "A job added after the cut"}]},
-        ),
+        **tests_jobs("e" * 40, ["A job added after the cut"]),
     }
     _, statuses, _ = run_parity(*_FULL, overrides=overrides)
     assert statuses["ci-checks"] == "PASS"
     _, statuses, _ = run_parity("--pr", "9", overrides=overrides)
     assert statuses["ci-checks"] == "FAIL"
+
+
+# The real reader (issue 1388, CR-06): a cut or failed 2xx answer is no answer; a 4xx or 5xx keeps its status.
+_BRANCH_PATH = f"{_API}/branches/staging"
+
+
+def _gh_says(monkeypatch, returncode, stdout):
+    def fake(args, **kwargs):
+        return subprocess.CompletedProcess(args, returncode, stdout, "")
+
+    monkeypatch.setattr(subprocess, "run", fake)
+
+
+def test_a_200_with_a_cut_body_and_a_failing_exit_code_is_no_answer(
+    parity, monkeypatch
+):
+    _gh_says(monkeypatch, 1, 'HTTP/2.0 200 OK\r\nContent-Type: x\r\n\r\n{"a": [1, 2')
+    assert parity.gh_read(_BRANCH_PATH) == (0, None)
+
+
+def test_a_200_with_an_unparsable_body_is_no_answer(parity, monkeypatch):
+    _gh_says(monkeypatch, 0, "HTTP/2.0 200 OK\r\nContent-Type: x\r\n\r\nnot json")
+    assert parity.gh_read(_BRANCH_PATH) == (0, None)
+
+
+def test_a_cut_organization_secrets_answer_is_not_a_pass(run_parity):
+    _, statuses, _ = run_parity(
+        *_FULL, overrides={"orgs/IronbellyOrg/actions/secrets": (200, None)}
+    )
+    assert statuses["secrets-and-environments"] != "PASS"
+
+
+def test_a_404_with_a_json_body_keeps_its_status_and_body(parity, monkeypatch):
+    _gh_says(monkeypatch, 1, 'HTTP/2.0 404 Not Found\r\n\r\n{"message": "Not Found"}')
+    assert parity.gh_read(_BRANCH_PATH) == (404, {"message": "Not Found"})
+
+
+def test_a_500_with_an_unparsable_body_keeps_its_status(parity, monkeypatch):
+    _gh_says(monkeypatch, 1, "HTTP/2.0 500 Server Error\r\n\r\n<html>oops</html>")
+    assert parity.gh_read(_BRANCH_PATH) == (500, None)
+
+
+def test_empty_output_and_a_failing_exit_code_is_no_answer(parity, monkeypatch):
+    _gh_says(monkeypatch, 1, "")
+    assert parity.gh_read(_BRANCH_PATH) == (0, None)
+
+
+def test_a_healthy_200_with_a_json_body_is_returned(parity, monkeypatch):
+    _gh_says(monkeypatch, 0, 'HTTP/2.0 200 OK\r\n\r\n{"name": "staging"}')
+    assert parity.gh_read(_BRANCH_PATH) == (200, {"name": "staging"})
+
+
+# ci-checks compares the job names of the `Tests` workflow on both heads for equality (issue 1388, CR-05).
+# One rule drives every case: each test sets the old check-runs answer and the jobs answer of a head to the
+# same names, unless the case is about a difference.
+_PROOF, _LATEST = "b" * 40, "c" * 40
+_TWO = ["Test Summary", "Test on Python 3.10"]
+
+
+def _both(tests_jobs, sha, names):
+    return {
+        f"/commits/{sha}/check-runs": (
+            200,
+            {"check_runs": [{"name": n} for n in names]},
+        ),
+        **tests_jobs(sha, names),
+    }
+
+
+def _ci_line(lines):
+    return next(ln for ln in lines if " ci-checks:" in ln)
+
+
+def test_ci_checks_equal_sets_pass(run_parity):
+    _, statuses, _ = run_parity(*_FULL)
+    assert statuses["ci-checks"] == "PASS"
+
+
+def test_ci_checks_pass_text_counts_the_equal_job_names(run_parity):
+    _, _, lines = run_parity(*_FULL)
+    line = _ci_line(lines)
+    assert "2 job names of the Tests workflow" in line
+    assert "every workflow ran" in line
+
+
+def test_ci_checks_an_extra_job_on_the_proof_head_fails(run_parity, tests_jobs):
+    overrides = _both(tests_jobs, _PROOF, [*_TWO, "A job only the proof has"])
+    _, statuses, lines = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "FAIL"
+    assert "A job only the proof has" in _ci_line(lines)
+
+
+def test_ci_checks_a_job_missing_from_the_proof_head_fails_and_is_named(
+    run_parity, tests_jobs
+):
+    overrides = _both(tests_jobs, _PROOF, _TWO[:1])
+    _, statuses, lines = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "FAIL"
+    assert "Test on Python 3.10" in _ci_line(lines)
+
+
+def test_ci_checks_an_empty_reference_fails(run_parity, tests_jobs):
+    overrides = _both(tests_jobs, _LATEST, [])
+    _, statuses, lines = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "FAIL"
+    assert "no Tests jobs" in _ci_line(lines)
+
+
+def test_ci_checks_an_empty_proof_set_fails(run_parity, tests_jobs):
+    _, statuses, _ = run_parity(*_FULL, overrides=_both(tests_jobs, _PROOF, []))
+    assert statuses["ci-checks"] == "FAIL"
+
+
+def test_ci_checks_unreadable_job_answers_are_never_a_pass(run_parity):
+    _, statuses, _ = run_parity(*_FULL, overrides={"/jobs": (500, None)})
+    assert statuses["ci-checks"] != "PASS"
+
+
+# installed-hooks on a bad folder (issue 1388, CR-08): the hooks_dir fixture copies the current source hooks, so
+# each case spoils the copy before the run. These cases test behaviour the script already has.
+def _installed_hooks_line(lines):
+    return next(ln for ln in lines if " installed-hooks:" in ln)
+
+
+def test_installed_hooks_a_removed_hook_file_fails_and_is_named(run_parity, hooks_dir):
+    (hooks_dir / "launch-level-guard.sh").unlink()
+    _, statuses, lines = run_parity(*_FULL)
+    assert statuses["installed-hooks"] == "FAIL"
+    assert "launch-level-guard.sh" in _installed_hooks_line(lines)
+
+
+def test_installed_hooks_a_lowered_version_stamp_fails_with_both_stamps(
+    run_parity, hooks_dir
+):
+    path = hooks_dir / "launch-level-pre-push.sh"
+    text = path.read_text(encoding="utf-8")
+    stamp = next(
+        ln for ln in text.splitlines() if "launch-level-pre-push-version:" in ln
+    )
+    version = int(stamp.rsplit(":", 1)[1])
+    lowered = f"# launch-level-pre-push-version: {version - 1}"
+    path.write_text(text.replace(stamp, lowered, 1), encoding="utf-8")
+    _, statuses, lines = run_parity(*_FULL)
+    assert statuses["installed-hooks"] == "FAIL"
+    line = _installed_hooks_line(lines)
+    assert lowered in line and stamp in line
+
+
+def test_installed_hooks_a_floor_line_without_staging_fails(run_parity, hooks_dir):
+    path = hooks_dir / "launch-level-guard.sh"
+    spoiled = [
+        ln.replace("staging", "stage") if "identity-floor" in ln else ln
+        for ln in path.read_text(encoding="utf-8").splitlines()
+    ]
+    path.write_text("\n".join(spoiled) + "\n", encoding="utf-8")
+    _, statuses, lines = run_parity(*_FULL)
+    assert statuses["installed-hooks"] == "FAIL"
+    assert "an identity-floor line lacks staging" in _installed_hooks_line(lines)

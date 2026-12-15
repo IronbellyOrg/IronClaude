@@ -73,7 +73,13 @@ def gh_read(path: str) -> tuple[int, Any]:
     done = subprocess.run(
         ["gh", "api", "--include", path], capture_output=True, text=True, check=False
     )
-    return _status(done.stdout), _json(done.stdout)
+    status = _status(done.stdout)
+    body, parsed = _json(done.stdout)
+    # A 2xx answer that gh cut off (non-zero exit) or whose body does not parse is no answer at all.
+    # A 4xx or 5xx keeps its status and body: items read a 404 as an ordinary answer.
+    if (status == 0 or 200 <= status < 300) and (done.returncode != 0 or not parsed):
+        return 0, None
+    return status, body
 
 
 def _status(text: str) -> int:
@@ -81,12 +87,15 @@ def _status(text: str) -> int:
     return int(match.group(1)) if match else 0
 
 
-def _json(text: str) -> Any:
+def _json(text: str) -> tuple[Any, bool]:
+    """(parsed body or None, whether the body was readable): an absent body is readable."""
     parts = re.split(r"\r?\n\r?\n", text, maxsplit=1)
+    if len(parts) != 2 or not parts[1].strip():
+        return None, True
     try:
-        return json.loads(parts[1]) if len(parts) == 2 else None
+        return json.loads(parts[1]), True
     except ValueError:
-        return None
+        return None, False
 
 
 PROJECT_QUERY = 'query{organization(login:"IronbellyOrg"){projectV2(number:2){workflows(first:20){nodes{name enabled}}}}}'
@@ -539,10 +548,10 @@ def secrets_and_environments(c: Ctx):
         if status != 200 or not isinstance(data, dict):
             return _bad(status, f"{label} unreadable")
         reads[label] = data
-    status, _ = gh_read(f"orgs/{ORG}/actions/secrets")
+    status, org_secrets = gh_read(f"orgs/{ORG}/actions/secrets")
     if status in (401, 403, 404):
         return NEEDS_ADMIN, f"organization secrets: HTTP {status}"
-    if status != 200:
+    if status != 200 or not isinstance(org_secrets, dict):
         return _bad(status, "organization secrets unreadable")
     policy = [
         e.get("name")
@@ -573,12 +582,25 @@ def _workflow_names(ref: str) -> tuple[int, list[str]]:
     return 200, names
 
 
-def _check_names(sha: str) -> tuple[int, set[str]]:
-    status, data = gh_read(f"{API}/commits/{sha}/check-runs?per_page=100")
-    runs = (data or {}).get("check_runs") if isinstance(data, dict) else None
-    if status != 200 or not isinstance(runs, list):
-        return status, set()
-    return 200, {r.get("name", "") for r in runs}
+TESTS_WORKFLOW = "Tests"
+
+
+def _run_jobs(sha: str) -> tuple[int, set[str], set[str]]:
+    """(status, names of the workflows that ran on `sha`, job names of its `Tests` runs)."""
+    status, runs = gh_read(f"{API}/actions/runs?head_sha={sha}&per_page=100")
+    listed = runs.get("workflow_runs") if isinstance(runs, dict) else None
+    if status != 200 or not isinstance(listed, list):
+        return status, set(), set()
+    jobs: set[str] = set()
+    for run in listed:
+        if run.get("name") != TESTS_WORKFLOW:
+            continue
+        status, data = gh_read(f"{API}/actions/runs/{run.get('id')}/jobs?per_page=100")
+        found = data.get("jobs") if isinstance(data, dict) else None
+        if status != 200 or not isinstance(found, list):
+            return status, set(), set()
+        jobs |= {j.get("name", "") for j in found}
+    return 200, {r.get("name") for r in listed}, jobs
 
 
 def review_bots(c: Ctx):
@@ -608,9 +630,9 @@ def ci_checks(c: Ctx):
     sha, base = pull["head"]["sha"], pull["base"]["ref"]
     if base != c.stg:
         return FAIL, f"pull request {c.pr} targets {base}, not {c.stg}"
-    status, got = _check_names(sha)
+    status, ran, got = _run_jobs(sha)
     if status != 200:
-        return _bad(status, "check runs of the proof head unreadable")
+        return _bad(status, "runs or jobs of the proof head unreadable")
     status, closed = gh_read(
         f"{API}/pulls?state=closed&base={c.dev}&sort=updated&direction=desc&per_page=30"
     )
@@ -633,25 +655,27 @@ def ci_checks(c: Ctx):
     merged = max(merges, key=lambda p: p["merged_at"], default=None)
     if status != 200 or merged is None:
         return _bad(status, "no merged pull request into the development branch found")
-    status, want = _check_names(merged["head"]["sha"])
+    status, _, want = _run_jobs(merged["head"]["sha"])
     if status != 200:
-        return _bad(status, "check runs of the latest merged pull request unreadable")
-    lacking = sorted(want - got)
+        return _bad(status, "runs or jobs of the latest merged pull request unreadable")
+    if not want:
+        return FAIL, f"the latest merged pull request has no {TESTS_WORKFLOW} jobs"
+    if not got:
+        return FAIL, f"the proof head has no {TESTS_WORKFLOW} jobs"
     status, names = _workflow_names(c.stg)
     if status != 200:
         return _bad(status, f"workflow names on {c.stg} unreadable")
-    status, runs = gh_read(f"{API}/actions/runs?head_sha={sha}&per_page=100")
-    ran = (
-        {r.get("name") for r in (runs or {}).get("workflow_runs", [])}
-        if status == 200
-        else set()
-    )
+    lacking, extra = sorted(want - got), sorted(got - want)
     silent = sorted(set(names) - ran)
-    if lacking or silent:
-        return FAIL, f"missing check names {lacking}; workflows with no run {silent}"
+    if lacking or extra or silent:
+        return FAIL, (
+            f"{TESTS_WORKFLOW} job names missing from the proof head {lacking}; "
+            f"only on the proof head {extra}; workflows with no run {silent}"
+        )
     return (
         PASS,
-        f"{len(got)} checks, the same names as the latest merged pull request; every workflow ran",
+        f"{len(got)} job names of the {TESTS_WORKFLOW} workflow, the same on both heads; "
+        "every workflow ran",
     )
 
 
