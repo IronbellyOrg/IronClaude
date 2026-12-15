@@ -1,0 +1,59 @@
+persona: analyzer
+model_class: sonnet
+model: claude-sonnet-5-5
+reviewer_model_self_report: claude-gw-tier1b[1m] (the harness id the reviewer saw; the pin is claude-sonnet-5-5 from panel/resolution.json)
+verdict: FAIL on one blocking finding
+checked: |
+  The plan's Constraints facts (exit values by code, RESUMABLE, _block_run, refuse_if_blocked, the 429 and 401/403 rules, which verbs send ClickUp requests, E-CLK-LIST rule, not-found and hidden tasks, step raise sites, line numbers) were read against iterclick.py, clickup_api.py, lib/state.py, lib/inputs.py, lib/journal.py, lib/texts.py, lib/approvals.py and data/error-codes.json. All hold. Task 3 is feasible with ast (RESUMABLE and _block_run are module-level literals; E-CLK-WRITE-UNKNOWN is raised nowhere under scripts/).
+findings:
+  - id: F1
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "Task 2 drops source R-3(f): the E-CLK-APPROVAL-STALE told sentence must be true for the preview path where nothing was approved; the plan only keeps it true for S6-S8, so 'files you approved have changed ... approve again' can stay and be false."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:60"
+    spec: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/source.md:15"
+  - id: F2
+    severity: MAJOR
+    blocking: false
+    category: contradiction
+    claim: "Tasks 1 and 2 require refs/errors.md meaning cells equal to the data, but errors.md has no Meaning column; the protocol test compares code, exit, kind, steps and told only."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:29,66"
+  - id: F3
+    severity: MAJOR
+    blocking: false
+    category: contradiction
+    claim: "Task 4 cites iterclick.py:2845-2871 for 'a preview that stops at its digest check has already written its files'; check_machine at :2846 can stop before the machine files are written; true only from :2854."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:89"
+  - id: F4
+    severity: MAJOR
+    blocking: false
+    category: unpassable-check
+    claim: "Task 8 acceptance says the design code table Steps, Meaning and exit cells equal error-codes.json; the page Meaning column is prose and Steps are formatted differently; should say agree on exit and step set."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:140"
+  - id: F5
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "install-changed blocks the run only through texts --check (iterclick.py:2628-2629); --prepare raises plain _stalled and lib/texts.py accepts any driver cause word."
+  - id: F6
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "Task 3 rule (b) matches the literal 'run resume' for codes outside RESUMABLE; a RUN-LOCKED sentence 'run resume --take-over' would fail the new check on real data."
+  - id: F7
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "Task 1 RUN-LOCKED causes omit that state.new_run raises E-CLK-RUN-LOCKED when the run folder already exists (state.py:338-342)."
+  - id: F8
+    severity: MINOR
+    blocking: false
+    category: other
+    claim: "Task 8 should also depend on Tasks 1 and 2 (code-table sync)."
+  - id: F9
+    severity: MINOR
+    blocking: false
+    category: contradiction
+    claim: "Task 7 says a 401 or 403 is E-CLK-AUTH unqualified; a 401/403 on a task read where GET /user works is recorded as inaccessible and never a stop."
+note: "Card saved by the orchestrator from the reviewer's returned text (the reviewer cannot write files); its first reply was cut off and the second reply carries F1 to F9 and the findings block."

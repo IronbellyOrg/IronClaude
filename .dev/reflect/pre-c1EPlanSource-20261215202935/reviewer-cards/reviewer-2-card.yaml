@@ -1,0 +1,48 @@
+persona: qa
+model_class: haiku
+model: claude-haiku-5-5
+verdict: FAIL, six blocking findings
+checked: "All 14 source requirements, the 10 tasks, the two evidence lists, the template rules; no instruction found that tells the executor to change the driver, stage .claude/, impose a size limit, edit finished packages or edit the planning worktree copy; dependency order sound."
+findings:
+  - id: F1
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "The final task can satisfy every acceptance criterion without staging .dev/tasks or pushing the branch normally, which source R-13 requires."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:161-166"
+    spec: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/source.md:25"
+  - id: F2
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "The shared Constraints omit the bans on live ClickUp calls, opening a pull request, GitHub writes other than the push, and the stub-first rule for each reported file."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:19-23"
+    spec: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/source.md:25"
+  - id: F3
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "The delegated independent review lacks its reading method and completion condition: read every sentence against the whole function, correct and review again until none matter, record what is left after three attempts."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:23"
+    spec: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/source.md:26"
+  - id: F4
+    severity: MAJOR
+    blocking: true
+    category: contradiction
+    claim: "Task 1 requires meaning cells equal in data and refs/errors.md, but errors.md has no Meaning column and its checker compares Code, Exit, Kind, Steps, Told; adding a column breaks the protocol test, leaving it fails the literal instruction."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:29,44-45"
+  - id: F5
+    severity: MAJOR
+    blocking: true
+    category: missing-requirement
+    claim: "Neither data-edit task includes E-CLK-LIST, whose overbroad meaning list A D-13 names; the design task only changes meanings for codes changed by those tasks."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:29,53,137"
+    spec: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/source.md:15"
+  - id: F6
+    severity: MAJOR
+    blocking: true
+    category: unpassable-check
+    claim: "The design-table acceptance check requires every listed stop to be raisable by the driver, which conflicts with the instruction to keep intentional later-increment sentences."
+    plan: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/TASK-WF-c1EPlanSource-20261215-202600.md:148,151"
+    spec: ".dev/tasks/to-do/TASK-WF-c1EPlanSource-20261215-202600/source.md:21"
+note: "Saved by the orchestrator from the reviewer's returned text; the reviewer's findings block was cut off twice, so findings F1 to F6 are copied from its deviations table."

@@ -1,0 +1,7 @@
+22adf83c3031c10dfb27fe3def54a548f3ec2d40 tree=5beaf320e0a281578aa77859defe176b173273cf
+AC marks: T8.AC1 unmet (F1.3); T8.AC2 unmet (F1.1); T8.AC3 met.
+F1.1 sev=blocking trigger=B2 ac=T8.AC2 at=docs/designs/sc-iteration-clickup.md:334 anchor=src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/journal.py:527-538 chk=y,n,n,n family=other-iterations-unaffected fix=reword lines 334, 486, 528 and 1284 to the wording of row 833 first=start origin=new: the page still says other iterations are not affected by one unreadable iteration at lines 334, 486, 528 and 1284.
+F1.2 sev=note trigger=none ac=scope at=docs/designs/sc-iteration-clickup.md:808 anchor=src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:652-660 chk=n,y,n,n family=stop-resume-sentence fix=say resume continues after the five codes a person fixes and a new run is started after the others first=start origin=new: the sentence on --resume was already false before this task and no AC clause names it (graded note by the parent; reworded anyway).
+F1.3 sev=blocking trigger=B2 ac=T8.AC1 at=docs/designs/sc-iteration-clickup.md:856 anchor=src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:604-607 chk=n,y,n,n family=auth-unset-token-verbs fix=say any verb but intake and the probe first=start origin=new: an unset token on the C-0 probe is E-CLK-NO-TOKEN (2), not E-CLK-AUTH.
+F1.1 resolved
+F1.3 resolved

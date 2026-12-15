@@ -457,6 +457,9 @@ RETURN_CONTRACT_REF = (
     / "src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md"
 )
 READ_SECTION = "## What this skill reads of a planning run"
+# the one file this skill writes in a planning run folder (``state.write_contract``); the first paragraph of the section
+# names it and never says the folder is "never written"
+WRITTEN_FILE = "clickup/return-contract.yaml"
 
 
 def _read_section(text):
@@ -485,11 +488,20 @@ def _read_blocks(section):
 
 def check_read_section(text, contract):
     """Problems of the ref's section against ``READ_CONTRACT``, judged per file block: a file with no block, a key flagged
-    True that is not a token under ``read`` in its file's block, a key flagged False that is, a missing schema word."""
+    True that is not a token under ``read`` in its file's block, a key flagged False that is, a missing schema word, and
+    a first paragraph that says the planning run is never written or does not name the one file the skill writes there.
+    It goes from the contract to the ref only: a token under ``read`` that the contract lacks is not looked for."""
     section = _read_section(text)
     if section is None:
         return [f"no section {READ_SECTION!r}"]
     found = []
+    first = section.strip().split("\n\n", 1)[0]
+    if re.search(
+        r"never (written|changed|modified)|only read|read-only", first.lower()
+    ):
+        found.append("the first paragraph says the planning run is never written")
+    if WRITTEN_FILE not in first:
+        found.append(f"the first paragraph does not name the file {WRITTEN_FILE}")
     if contract["schema"] not in section:
         found.append(f"the schema word {contract['schema']} is not named")
     blocks = _read_blocks(section)
@@ -517,6 +529,15 @@ READ_SECTION_BREAKS = {
         "- read: `waves.<n>.status`, `qa.plan`, `waves.<n>.ended`",
     ),
     "the schema word is gone": lambda t: t.replace("iteration-plan-read/1", "x"),
+    # the false sentence of C-1c, put back
+    "the sentence says never written": lambda t: t.replace(
+        "The planning run folder is read, except for the one file this skill writes there, "
+        "`clickup/return-contract.yaml` (see `## The contract file`).",
+        "The planning run folder is read, never written. `clickup/return-contract.yaml` (see `## The contract file`).",
+    ),
+    "the written file is not named": lambda t: t.replace(
+        "there, `clickup/return-contract.yaml` (see", "there, one file (see"
+    ),
     "the section is gone": lambda t: t.replace(READ_SECTION, "## Something else"),
 }
 
@@ -539,8 +560,9 @@ def test_the_read_section_check_fails_on(name):
 
 # ----------------------------------------------- the ref against the rest of the driver, not only against inputs.py
 # ``READ_CONTRACT`` says what ``inputs.py`` looks up. The driver also hands planning-run files on (the S3 text worker is
-# given each ``handoff/features/<feature id>.md`` that exists), so the ref must say so, and a new use of a planning-run
-# path in the scripts must be described in the ref before this table lets it through.
+# given each ``handoff/features/<feature id>.md`` that exists), so the ref must say so. A new use of a planning-run path
+# in the scripts fails until it is added to the table of paths below; the table alone is checked, so its ref text is a
+# review step.
 DRIVER_USES = {"handoff/features/*.md": "S3 text worker"}
 TMP_CLAUSE_BLOCKS = ("cards/*", "plan/*", "handoff/*")
 FOLDER_NAMES = (
@@ -678,8 +700,8 @@ def driver_plan_run_paths():
 def check_driver_plan_run_paths(pairs):
     """Problems of a set of (file name, chain) pairs against ``DRIVER_PLAN_RUN_PATHS``."""
     found = [
-        f"{name}: a new use of the planning run folder, {chain!r}; describe it in refs/return-contract.md "
-        "and add it to DRIVER_PLAN_RUN_PATHS"
+        f"{name}: a new use of the planning run folder, {chain!r}; add it to DRIVER_PLAN_RUN_PATHS "
+        "and describe it in refs/return-contract.md (the table alone is checked here)"
         for name, chain in sorted(pairs - DRIVER_PLAN_RUN_PATHS)
     ]
     found += [
@@ -761,7 +783,7 @@ def test_the_tmp_clause_check_fails_on(name):
     assert check_tmp_clause(broken) != []
 
 
-def test_the_driver_hands_each_existing_feature_file_to_the_text_worker(tmp_path):
+def test_the_driver_lists_each_existing_feature_file_for_the_text_worker(tmp_path):
     features = tmp_path / "handoff" / "features"
     features.mkdir(parents=True)
     (features / "alpha.md").write_text("BUILT-START\ntext\nBUILT-END\n")
@@ -780,7 +802,7 @@ def test_the_driver_hands_each_existing_feature_file_to_the_text_worker(tmp_path
     ]  # no file is the usual case and no error; a task item is not a feature
 
 
-def test_the_scripts_join_a_path_to_the_planning_run_only_where_the_table_says():
+def test_the_scripts_join_a_path_to_the_planning_run_only_where_the_table_says_for_the_joins_it_sees():
     assert check_driver_plan_run_paths(driver_plan_run_paths()) == []
 
 
@@ -789,6 +811,12 @@ def test_the_scan_reports(name):
     pairs = {("x.py", chain) for chain in plan_run_chains(SCAN_FAILING[name])}
     assert pairs
     assert check_driver_plan_run_paths(pairs | DRIVER_PLAN_RUN_PATHS) != []
+
+
+def test_the_scan_reports_a_table_pair_that_is_no_longer_found():
+    pair = sorted(DRIVER_PLAN_RUN_PATHS)[0]
+    problems = check_driver_plan_run_paths(DRIVER_PLAN_RUN_PATHS - {pair})
+    assert len(problems) == 1 and "no longer found" in problems[0]
 
 
 @pytest.mark.parametrize("name", sorted(SCAN_PASSING))

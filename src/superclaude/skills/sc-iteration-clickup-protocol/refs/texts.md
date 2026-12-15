@@ -21,11 +21,11 @@ Start one worker with `Task` or `Agent`, using exactly the `agent=` name. The sp
 
 ## 3. texts --check
 
-`texts --run <run folder> --check`. It runs the planning driver's end check (`worker --step S3 --end-check --caller-run <run folder>`) and compares the run folder (outside `guard/` and the verbs' own bookkeeping files) and the iteration's records with what `--prepare` saw. A change is `E-CLK-WORKER-STALLED` with cause `foreign-change`, and the files are named in `record.md`. Cause `install-changed` blocks the run: every later verb of that run refuses it, so start a new run. Then each block is judged by six rules: `stub-changed`, `form`, `jargon`, `links`, `counts` and `names`.
+`texts --run <run folder> --check`. It runs the planning driver's end check (`worker --step S3 --end-check --caller-run <run folder>`) and compares the run folder (outside `guard/` and the verbs' own bookkeeping files) and the iteration's records with what `--prepare` saw. A change is `E-CLK-WORKER-STALLED` with cause `foreign-change`, and the files are named in `record.md`. Cause `install-changed` blocks the run: every later verb of that run refuses it, so start a new run. An end check that fails for any other cause than `guard-not-run` (for example `driver-missing`, `driver-failed`, `driver-timeout` or `bad-answer`) stops this first `--check` at once with `E-CLK-WORKER-STALLED` and that cause; only a failed text check, `no-output` and `guard-not-run` are given back once. Then each block is judged by six rules: `stub-changed`, `form`, `jargon`, `links`, `counts` and `names`.
 
 - Pass: `ITERCLICK texts ok result=pass items=<n>`. The first line of `texts.md` becomes `Status: complete` and S3 ends.
 - First failure: `ITERCLICK texts ok result=retry failing=<n>` (with `cause=no-output` or `cause=guard-not-run` when that was the reason). Go to step 4.
-- Failure of the replacement job: `E-CLK-TEXT-CHECK` naming the item and the rule, or `E-CLK-WORKER-STALLED` with the cause. Both relay the block's `next` to the person.
+- Failure of the replacement job: `E-CLK-TEXT-CHECK` naming the rule (and the item, when the failure belongs to one), or `E-CLK-WORKER-STALLED` with the cause. Both relay the block's `next` to the person.
 
 ## 4. One replacement
 

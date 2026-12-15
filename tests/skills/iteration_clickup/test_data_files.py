@@ -6,6 +6,7 @@ report it. ``EXPECTED_CODES`` names every code literally with its exit and kind,
 code missing from the data file, or missing from this table, fails.
 """
 
+import ast
 import copy
 import json
 import re
@@ -13,7 +14,7 @@ import re
 import pytest
 
 from . import idrules
-from .loader import DATA
+from .loader import DATA, SCRIPTS
 
 # Characters are written as escapes so that no source file holds a literal dash.
 EM_DASH = "\u2014"
@@ -465,3 +466,187 @@ def test_jargon_check_fails_on(name):
 @pytest.mark.parametrize("dash", [EM_DASH, EN_DASH])
 def test_jargon_check_fails_on_a_literal_dash(dash):
     assert _jargon(lambda d: None, raw("jargon.json") + dash) != []
+
+
+# --- a told sentence says "run resume" only where the driver resumes the run ---
+
+DRIVER = SCRIPTS / "iterclick.py"
+RUN_RESUME = "run resume"
+# Codes whose told sentence says "run resume" although the driver names them nowhere in this version (their
+# steps are not built). The check fails as soon as a script mentions one, so building the step ends the exception.
+UNBUILT_MAY_SAY_RUN_RESUME = frozenset({"E-CLK-WRITE-UNKNOWN"})
+
+
+def _module_constant(tree, name):
+    """The value node of a module constant, also one set by a tuple assignment (a, b = x, y)."""
+    for node in tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id == name:
+                return node.value
+            if isinstance(target, ast.Tuple) and isinstance(node.value, ast.Tuple):
+                for one, value in zip(target.elts, node.value.elts):
+                    if isinstance(one, ast.Name) and one.id == name:
+                        return value
+    raise AssertionError(f"{name} is not a module constant of the driver")
+
+
+def driver_resumable(tree):
+    """The codes of RESUMABLE, read from the driver source (never a copied list)."""
+    value = _module_constant(tree, "RESUMABLE")
+    assert isinstance(value, ast.Call) and isinstance(value.args[0], ast.Set)
+    return {element.value for element in value.args[0].elts}
+
+
+def driver_blocked_code(tree):
+    """The code that _block_run writes under the key blocked of a run (every later verb of that run refuses it)."""
+    function = next(
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.FunctionDef) and n.name == "_block_run"
+    )
+    for node in ast.walk(function):
+        if not (isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict)):
+            continue
+        if not any(
+            isinstance(t, ast.Subscript)
+            and getattr(t.slice, "value", None) == "blocked"
+            for t in node.targets
+        ):
+            continue
+        for key, value in zip(node.value.keys, node.value.values):
+            if getattr(key, "value", None) == "code":
+                if isinstance(value, ast.Name):
+                    return _module_constant(tree, value.id).value
+                return value.value
+    raise AssertionError("_block_run writes no blocked code")
+
+
+def driver_blocked_cause(tree):
+    """The cause word after which the driver calls _block_run (the test `cause == <constant>` that guards the call)."""
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)):
+            continue
+        calls = [
+            c
+            for part in node.body
+            for c in ast.walk(part)
+            if isinstance(c, ast.Call)
+            and isinstance(c.func, ast.Name)
+            and c.func.id == "_block_run"
+        ]
+        compared = node.test.comparators[0]
+        if calls and isinstance(compared, ast.Name):
+            return _module_constant(tree, compared.id).value
+    raise AssertionError("no test of a cause guards the call of _block_run")
+
+
+def check_run_resume(
+    data, resumable, blocked, driver_text, blocked_cause, unbuilt=None
+):
+    """Problems of the told sentences that tell the person to run resume."""
+    assert blocked_cause, "the cause that blocks a run must be read from the driver"
+    unbuilt = UNBUILT_MAY_SAY_RUN_RESUME if unbuilt is None else unbuilt
+    problems = []
+    for item in data["codes"]:
+        code, told = item["code"], item["told"].lower()
+        if code == blocked and not any(
+            "new run" in clause and blocked_cause in clause
+            for clause in re.split(r"[;.]", told)
+        ):
+            problems.append(
+                f"{code}: told does not say, in one clause, that the cause {blocked_cause!r} needs a new run"
+            )
+        if RUN_RESUME not in told:
+            continue
+        if code not in resumable and code not in unbuilt:
+            problems.append(
+                f"{code}: told says {RUN_RESUME!r} but the driver does not resume this code"
+            )
+    for code in sorted(unbuilt):
+        if code in driver_text:
+            problems.append(
+                f"{code}: a script names it now, so it leaves the unbuilt set"
+            )
+    return problems
+
+
+def _driver_tree():
+    return ast.parse(DRIVER.read_text(encoding="utf-8"))
+
+
+def _scripts_text():
+    return "\n".join(
+        p.read_text(encoding="utf-8") for p in sorted(SCRIPTS.rglob("*.py"))
+    )
+
+
+def _run_resume_problems(mutate=lambda codes: None, unbuilt=None, more_driver_text=""):
+    data = copy.deepcopy(load("error-codes.json"))
+    mutate(data["codes"])
+    tree = _driver_tree()
+    return check_run_resume(
+        data,
+        driver_resumable(tree),
+        driver_blocked_code(tree),
+        _scripts_text() + more_driver_text,
+        driver_blocked_cause(tree),
+        unbuilt,
+    )
+
+
+def test_the_told_sentences_say_run_resume_only_where_the_driver_resumes():
+    assert _run_resume_problems() == []
+
+
+def test_the_driver_facts_are_read_from_its_source():
+    tree = _driver_tree()
+    assert {"E-CLK-RATE-LIMITED", "E-CLK-WORKER-STALLED"} <= driver_resumable(tree)
+    assert driver_blocked_code(tree) == "E-CLK-WORKER-STALLED"
+    assert driver_blocked_cause(tree) == "install-changed"
+
+
+RUN_RESUME_BREAKS = {
+    # a new run is named, but not the cause that needs it
+    "blocked code told a new run without the cause": lambda codes: _find(
+        codes, "E-CLK-WORKER-STALLED"
+    ).update(told="Fix the cause and run resume, or start a new run."),
+    # the cause is named but with no new run
+    "blocked code names the cause with no new run": lambda codes: _find(
+        codes, "E-CLK-WORKER-STALLED"
+    ).update(told="Fix the cause and run resume; the cause install-changed is shown."),
+    # the sentence of C-1d, which told a blocked run to resume
+    "blocked code told to run resume with no new run": lambda codes: _find(
+        codes, "E-CLK-WORKER-STALLED"
+    ).update(
+        told="The text writer could not finish its job; fix the cause and run resume."
+    ),
+    "a code outside RESUMABLE told to run resume": lambda codes: _find(
+        codes, "E-CLK-PLAN-NOT-READY"
+    ).update(told="The planning run changed; run resume."),
+    "the capital letters do not hide the phrase": lambda codes: _find(
+        codes, "E-CLK-AUTH"
+    ).update(told="Run Resume when the token works."),
+}
+
+
+@pytest.mark.parametrize("name", sorted(RUN_RESUME_BREAKS))
+def test_the_run_resume_check_fails_on(name):
+    assert _run_resume_problems(RUN_RESUME_BREAKS[name]) != []
+
+
+def test_the_run_resume_check_fails_when_the_driver_raises_an_unbuilt_code():
+    problems = _run_resume_problems(
+        more_driver_text='raise _Stop("E-CLK-WRITE-UNKNOWN")'
+    )
+    assert problems == [
+        "E-CLK-WRITE-UNKNOWN: a script names it now, so it leaves the unbuilt set"
+    ]
+
+
+def test_an_unbuilt_code_without_the_exception_fails():
+    problems = _run_resume_problems(unbuilt=frozenset())
+    assert problems == [
+        "E-CLK-WRITE-UNKNOWN: told says 'run resume' but the driver does not resume this code"
+    ]

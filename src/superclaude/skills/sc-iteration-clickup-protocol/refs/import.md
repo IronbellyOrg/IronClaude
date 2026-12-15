@@ -14,7 +14,7 @@ A push receipt made by hand: a JSON file with a `created` list. Each entry of `r
 - When an entry still has work to import, each of its tasks is read once; the live name and description digests are kept in the event.
 - The journal gets one `imported` event per item and the mapping is rebuilt with origin `imported`.
 - A task that reads not found or refused is journaled `missing` or `inaccessible` after its `imported` event. The import goes on.
-- Items are joined by ClickUp id and issue set, never by name. A person is matched from the receipt's assignee names through the planning names and the team file's `aliases`, then checked against the live assignee ids.
+- Items are joined by ClickUp id and issue set, never by name. A person is matched from the receipt's assignee names through the planning names and the team file's `aliases`, then checked against the live assignee ids when the task could be read.
 
 ## This run's own iteration
 
@@ -22,7 +22,7 @@ An entry whose `iteration_id` is this run's must match the wanted items: each re
 
 ## An earlier iteration
 
-Its items become `legacy-parent` (receipt type story) and `legacy-task` (subtask), keyed `["legacy", <ClickUp id>]`. A person no one matches stays null in the event.
+Its items become `legacy-parent` (receipt type story) and `legacy-task` (subtask), keyed `["legacy", <ClickUp id>]`. A person is set only when exactly one person matches; otherwise it stays null in the event.
 
 ## Bare issue numbers
 
@@ -30,6 +30,11 @@ A bare number gets a repository from `default_repo` only when the entry's handof
 
 ## Stops
 
-- `E-CLK-STATE-INVALID`: a receipt that cannot be read as JSON, lists no item, or has an item shape this skill does not know.
+- `E-CLK-STATE-INVALID`: a receipt that cannot be read as JSON, has no `created` list, lists no item, names one ClickUp id twice, or has an item shape this skill does not know; also a run file that cannot be read, a run folder that is not under the state root, an index key for the run's iteration that differs from the run's own, or an item with no `imported` event after the write pass; among other causes, a state root that is not absolute, missing, not a folder, not writable or inside a git checkout, an unreadable `iterations.jsonl`, and an unreadable or self-contradicting journal or mapping.
 - `E-CLK-RUN-LOCKED`: a held `writer.lock`.
-- `E-CLK-AUTH`, `E-CLK-RATE-LIMITED` or `E-CLK-READ`: a ClickUp read that fails other than as not found or refused. It stops the verb before any event of that receipt is written.
+- `E-CLK-WORKER-STALLED`: the run was blocked by `texts --check`; start a new run.
+- `E-CLK-IMPORT-UNMATCHED`: a receipt item of the run's own iteration matches no wanted item (see "This run's own iteration").
+- `E-CLK-RUN-NOT-FOUND`, `E-CLK-CONFIG-MISSING` or `E-CLK-CONFIG-INVALID`: the `--run` folder has no state file, or the run's copy of the team file is missing or breaks a rule.
+- `E-CLK-ITERATION-KEY` (a wait): the key or the dates of a receipt entry's iteration belong to another iteration. No ruling is taken for it; correct the entry (`refs/intake.md`).
+- `E-CLK-PREVIOUS-MISSING` or `E-CLK-PLAN-SHAPE`: the handoff folder of an entry whose receipt has bare issue numbers does not exist, or its `stories.json` is missing or has a shape this skill does not know; `E-CLK-PLAN-SHAPE` also when an entry's title has no letter or digit to make a key from.
+- `E-CLK-AUTH`, `E-CLK-RATE-LIMITED` or `E-CLK-READ`: a ClickUp read that fails other than as not found or refused (a refused task read is `inaccessible` only when a read of the token's own user then works; otherwise it is `E-CLK-AUTH`). It stops the verb before any event of that receipt is written.

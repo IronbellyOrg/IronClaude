@@ -26,12 +26,16 @@ A listed task is an unmapped match when its id is in no journal or mapping, no i
 ## E-CLK-AMBIGUOUS
 
 - In a `--plan-run` start it is a finding in part 4 of the preview, with no push code.
-- In a run that continues with `--resume` it is a wait: `derive` stops with `ITERCLICK derive wait code=E-CLK-AMBIGUOUS items=<n>` and the block's `escalations` name the tasks that carry one recovery line. Those sentences say to answer with `adopt`. This version cannot record that answer. The person settles the tasks in ClickUp by hand, and the session relays the block's `next`. Say that, and do not send an `adopt` line.
+- In a run that continues with `--resume` it is a wait: `derive` stops with `ITERCLICK derive wait code=E-CLK-AMBIGUOUS items=<n>` and the block's `escalations` name the tasks that carry one recovery line. Those sentences say to answer with `adopt`. This version cannot record that answer. The person settles the tasks in ClickUp by hand and then resumes with `--refresh`, so that a new read is taken (the block's `next` is the resume command without that flag: add it). Say that, and do not send an `adopt` line.
 
 ## Other stops
 
-- `E-CLK-STATE-INVALID`: an iteration's journal or mapping cannot be read.
+- `E-CLK-STATE-INVALID`: the state root is unusable, an iteration's journal or mapping cannot be read, this run's own `facts.json` has no iteration with an end date, a run file, an imported receipt, `rulings.tsv` or a live generation cannot be read or has a shape the skill does not know.
 - `E-CLK-PREVIOUS-MISSING`: the previous iteration has no `mapping.json`.
+- `E-CLK-PLAN-SHAPE`: the plan lists a feature twice, gives one person two tasks in one feature, puts a story on more than one wanted task, names a feature or a person the plan lacks, or its feature items or issues do not match its stories (iterclick.py `_check_plan`).
+- `E-CLK-CONFIG-INVALID`: a person with a task in the plan has no `people` entry in the run's copy of the team file, or that copy breaks any other rule (the stop names the key path); `E-CLK-CONFIG-MISSING` when the copy is gone.
+- `E-CLK-RUN-LOCKED`: a held `writer.lock` (`run.lock` is taken by the first verb of the invocation and `derive` reuses it). A run folder with no state file is `E-CLK-RUN-NOT-FOUND`.
+- `E-CLK-WORKER-STALLED`: the run was blocked by `texts --check`; start a new run (the block's `next` is the start command).
 - `E-CLK-AUTH`, `E-CLK-RATE-LIMITED` or `E-CLK-READ`: a read-back by id fails other than as not found or refused.
 
 ## What derive writes

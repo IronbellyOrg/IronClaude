@@ -2,15 +2,20 @@
 
 Read when `preview` is next. `preview --run <run folder>` makes no request to ClickUp or GitHub. Never Read the run's `preview.md`, `rollover.md` or `handmade.md`: the person reads them, and the session only relays their paths. Build each path from the run folder.
 
-It reads `desired.json`, `rollover.json`, `handmade.json`, the read snapshot `desired.json` names and a `texts.md` whose first line is `Status: complete`. A missing or unreadable input, or a `texts.md` that is not complete, is `E-CLK-STATE-INVALID`, and no file below is written.
+It reads `desired.json`, `rollover.json`, `handmade.json`, `facts.json`, `inputs/plan-projection.json`, the read snapshot `desired.json` names, the mapping of this iteration and of the previous one (a missing `mapping.json` is not a stop: the preview goes on with no mapping, and part 0 says the previous list is not known; an unreadable one is `E-CLK-STATE-INVALID`), and a `texts.md` whose first line is `Status: complete`. A missing or unreadable input, or a `texts.md` that is not complete, is `E-CLK-STATE-INVALID`, and no file below is written. A missing or invalid `config.lock.json` gives `E-CLK-CONFIG-MISSING` or `E-CLK-CONFIG-INVALID` instead.
+
+## Stops
+
+- `E-CLK-STATE-INVALID` for the inputs above: no file is written. It is also raised when a machine file holds a code field or an approval line, or an owner file shows an approval line or a code outside its block (the machine files and the first-written owner files stay, so start a new run).
+- `E-CLK-APPROVAL-STALE` when an owner file holds no single approval-lines block or cannot be read. By then the machine files and the owner files are written and nothing was approved, so start a new run.
 
 ## What it writes
 
 - `preview.md`: the plain-English report, with five parts (below) and one approval-lines block.
-- `rollover.md`: the review of the stories, the old items with the action and full comment of each, the changes to items of this iteration and the tasks made twice; one approval-lines block (`refs/rollover.md`).
+- `rollover.md`: the review of the stories, the old items with each one's action, and the full comment of each one that gets a change, the changes to items of this iteration and the tasks made twice; one approval-lines block (`refs/rollover.md`).
 - `handmade.md`: the related hand-made tasks with their offers, then the others (`refs/handmade.md`); one approval-lines block.
-- `preview.json`: one create row `p-<nn>` for each item to create, with the whole body that a later version would send.
-- `changes.json`: one row `r-<nn>` for each `update-text`, `close`, `comment` and `close-duplicate` change, with what was seen on the task and the comment.
+- `preview.json`: one create row `p-<nn>` for each item to create, with the body that a later version would send, everything except the parent, which a push adds from the mapping (the row carries `parent_key` and `requires` instead).
+- `changes.json`: one row `r-<nn>` for each `update-text`, `close`, `comment` and `close-duplicate` change, with what was seen on the task and the comment (none on an `update-text` row).
 - `handmade.json`: derive's file, with the full comment added to each offer.
 
 ## The parts of preview.md
