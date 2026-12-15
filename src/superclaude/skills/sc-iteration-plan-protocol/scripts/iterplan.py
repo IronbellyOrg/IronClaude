@@ -1238,6 +1238,30 @@ def _pairs_args(p: argparse.ArgumentParser) -> None:
     )
 
 
+def _retire_link_state(ctx: Ctx) -> None:
+    """A rebuild that finds no pairs ends the link state of an earlier build: the slice table, the link reports (each one a worker
+    started is backed up first, and `--rebuild` is needed for it), the wave 4 workers and the plan files `apply links` wrote.
+    What is left is the state a first run with no pairs records, which `_no_pairs` and `ends_4` accept."""
+    folder = ctx.run.p("plan", "links")
+    reports = sorted(folder.glob("links-*.md")) if folder.is_dir() else []
+    for f in reports:
+        state.check_overwrite(
+            ctx.run, "pairs", f.relative_to(ctx.run.path).as_posix(), ctx.args.rebuild
+        )
+    if any(r["wave"] == "4" for r in workers._workers(ctx.run)):
+        workers.reset_wave(ctx.run, 4)
+    for f in [*reports, folder / "slices.tsv"]:
+        f.unlink(missing_ok=True)
+    for name in (
+        "link-dependencies.tsv",
+        "overlaps.tsv",
+        "same-owner.tsv",
+        "questions.tsv",
+        "connected.tsv",
+    ):
+        ctx.run.p("plan", name).unlink(missing_ok=True)
+
+
 def _pairs(ctx: Ctx) -> Result:
     """Wave 4: the candidate pairs, the slices of whole themes, the link report stubs, their prompts and one worker per slice."""
     if ctx.args.new:
@@ -1269,6 +1293,7 @@ def _pairs(ctx: Ctx) -> Result:
         cards_by_key.update(cards.parse_cards(f.read_text(encoding="utf-8")))
     found = links.candidate_pairs(keys, titles, texts, cards_by_key)
     if not found:
+        _retire_link_state(ctx)
         tables.write(ctx.run.p("plan", "pairs.tsv"), [])
         if "no-pairs" not in state.record_text(ctx.run).split("\n"):
             state.append_record(ctx.run, "no-pairs")

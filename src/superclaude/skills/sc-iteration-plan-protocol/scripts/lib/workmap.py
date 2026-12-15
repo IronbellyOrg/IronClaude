@@ -130,8 +130,10 @@ def reachable(adj: dict, start: str, goal: str) -> bool:
     return False
 
 
-def lanes_for(inp: Inputs, person: str, keys: list, sorts: dict) -> tuple:
-    """([(lane id, [keys in order])], problems) of one owner."""
+def lanes_for(
+    inp: Inputs, person: str, keys: list, sorts: dict, mwaits: list = ()
+) -> tuple:
+    """([(lane id, [keys in order])], problems) of one owner. `mwaits` is the order of every merge-scope pair (`merge_waits`)."""
     own = set(keys)
     before: dict = {k: set() for k in keys}  # key -> keys that must come first
     after: dict = {k: set() for k in keys}
@@ -145,19 +147,10 @@ def lanes_for(inp: Inputs, person: str, keys: list, sorts: dict) -> tuple:
             before[e["from"]].add(e["to"])
             after[e["to"]].add(e["from"])
     problems = []
-    for a, b in sorted(
-        inp.merge_scope
-    ):  # a partner pair is ordered by the sort key unless that closes a cycle
-        if a in own and b in own and a != b:
-            first, second = sorted((a, b), key=lambda k: sorts[k])
-            if (
-                reachable(after, second, first)
-                or second in before[first]
-                or first in before[second]
-            ):
-                continue
-            before[second].add(first)
-            after[first].add(second)
+    for waiter, other in mwaits:  # a partner pair of this owner: the later story waits
+        if waiter in own and other in own:
+            before[waiter].add(other)
+            after[other].add(waiter)
     parent = {k: k for k in keys}
 
     def find(x: str) -> str:
@@ -198,10 +191,12 @@ def lanes_for(inp: Inputs, person: str, keys: list, sorts: dict) -> tuple:
 
 
 def merge_waits(inp: Inputs, owner_of: dict, sorts: dict) -> list:
-    """[(waiter, other)] for the merge-scope pairs of two owners: the later story waits for the earlier one.
+    """[(waiter, other)] for every merge-scope pair of two selected stories, of one owner or of two: the story with the later
+    sort key waits for the other.
 
-    A pair is left out when the earlier story already waits, through the dependency edges or a pair
-    taken before it, for the later one: that order wins, so the two stories never wait for each other.
+    The pairs are taken in sorted order. A pair is left out when the earlier story already waits for the later one, through
+    the dependency edges of the whole selection (whoever owns the stories on the way) or a pair taken before it: that order
+    wins, so the two stories never wait for each other.
     """
     adj: dict = {}
     for e in inp.edges:
@@ -213,8 +208,8 @@ def merge_waits(inp: Inputs, owner_of: dict, sorts: dict) -> list:
         ):
             adj.setdefault(e["from"], set()).add(e["to"])
     out = []
-    for a, b in inp.merge_scope:
-        if a in owner_of and b in owner_of and owner_of[a] != owner_of[b]:
+    for a, b in sorted(inp.merge_scope):
+        if a in owner_of and b in owner_of and a != b:
             first, second = sorted((a, b), key=lambda k: sorts[k])
             if reachable(adj, first, second):
                 continue
@@ -276,7 +271,9 @@ def start_info(
     for waiter, other in (
         merge_waits(inp, owner_of, sorts) if mwaits is None else mwaits
     ):
-        if waiter == key:  # the later story of the pair waits, never both
+        if (
+            waiter == key and owner_of[other] != owner_of[key]
+        ):  # the later story waits, never both
             between.append(
                 {
                     "story": other,
@@ -494,18 +491,28 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
             unblocks[e["to"]] = unblocks.get(e["to"], 0) + 1
     sorts = {k: sort_tuple(inp, k, unblocks) for k in keys}
     stories, lanes_out, problems, all_lanes = {}, {}, [], {}
+    mwaits = merge_waits(inp, owner_of, sorts)
     for person in sorted({owner_of[k] for k in keys}, key=lambda p: owner_rank[p]):
         mine = [k for k in keys if owner_of[k] == person]
-        all_lanes[person], bad = lanes_for(inp, person, mine, sorts)
+        all_lanes[person], bad = lanes_for(inp, person, mine, sorts, mwaits)
         problems += bad
         lanes_out[person] = [
             {"id": lid, "stories": lane} for lid, lane in all_lanes[person]
         ]
-    mwaits = merge_waits(inp, owner_of, sorts)
     if not problems:
         # a lane only holds one owner's stories, so a cycle through two owners shows in no lane: look over the whole graph,
-        # the waits between people for merge scope included
+        # the order of each lane and the merge-scope waits included
         # (an in-lane cycle is reported above and a cross-owner one on the rebuild after it is fixed)
+        waits = [
+            {"from": w, "to": o, "kind": "hard"}
+            for w, o in mwaits
+            + [
+                (lane[i], lane[i - 1])
+                for lanes in all_lanes.values()
+                for _lid, lane in lanes
+                for i in range(1, len(lane))
+            ]
+        ]
         cross = themes.find_cycle(
             [
                 e
@@ -514,7 +521,7 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
                 and e["from"] in owner_of
                 and e["to"] in owner_of
             ]
-            + [{"from": w, "to": o, "kind": "hard"} for w, o in mwaits]
+            + waits
         )
         if cross:
             problems.append(

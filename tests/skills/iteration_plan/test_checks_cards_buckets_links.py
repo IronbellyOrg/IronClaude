@@ -994,6 +994,26 @@ def test_no_pairs_ends_the_wave_with_no_report_and_no_ledger(box, capsys):
     )
 
 
+def test_a_rebuild_that_finds_no_pairs_retires_the_link_state_of_the_earlier_build(
+    box, capsys, monkeypatch
+):
+    code, _ = to_links_wave(box, capsys)
+    assert code == 0 and box.run.p("plan/links/slices.tsv").exists()
+    box.run.p("plan/overlaps.tsv").write_text("stale")
+    monkeypatch.setattr(links, "candidate_pairs", lambda *a, **k: {})
+    code, line = box.drive(capsys, "pairs", "--root", str(box.root))
+    assert code == 4  # a report a worker started is not removed without --rebuild
+    assert box.run.p("plan/links/links-01.md").exists()
+    code, line = box.drive(capsys, "pairs", "--root", str(box.root), "--rebuild")
+    assert code == 0 and "no_pairs=yes" in line
+    assert not box.run.p("plan/links/slices.tsv").exists()
+    assert not list(box.run.p("plan/links").glob("links-*.md"))
+    assert not box.run.p("plan/overlaps.tsv").exists()
+    assert tables.read(box.run.p("plan/pairs.tsv")) == []
+    assert state.ENDS[4](box.run)
+    assert box.drive(capsys, "check links")[0] == 0
+
+
 def test_pairs_writes_the_candidate_pairs_the_slices_the_stubs_the_prompts_and_one_worker_per_slice(
     box, capsys
 ):

@@ -314,6 +314,47 @@ def test_a_cross_owner_merge_scope_pair_never_turns_round_a_prerequisite_order()
     ) == [("WEB-2", "WEB-1")]
 
 
+def test_a_same_owner_merge_scope_pair_is_not_ordered_against_a_path_through_another_owner():
+    # Lou's WEB-1 needs Max's WEB-2, which needs Lou's WEB-3: WEB-3 must come first whatever the sort key says
+    spec = {
+        "WEB-1": story("lou", **{"priority-proposal": "Urgent"}),
+        "WEB-2": story("max"),
+        "WEB-3": story("lou"),
+    }
+    inp = mkmap(
+        spec,
+        edges=[("WEB-1", "WEB-2", "hard"), ("WEB-2", "WEB-3", "hard")],
+        merge_scope=[("WEB-1", "WEB-3")],
+    )
+    data = workmap.build(inp)
+    assert data["problems"] == []
+    assert data["stories"]["WEB-3"]["start"]["now"]
+    # no pair order is made for them: the stories stay in lanes of their own
+    assert [lane["stories"] for lane in data["lanes"]["lou"]] == [["WEB-1"], ["WEB-3"]]
+
+
+def test_the_order_of_a_lane_counts_in_the_cross_owner_cycle_check():
+    # WEB-4 needs WEB-1 and WEB-3, so they share a lane: WEB-1 (urgent) first, then WEB-3, which waits for the story before it.
+    # WEB-1 needs Max's WEB-2 and WEB-2 needs WEB-3: nobody can start
+    spec = {
+        "WEB-1": story("lou", **{"priority-proposal": "Urgent"}),
+        "WEB-2": story("max"),
+        "WEB-3": story("lou"),
+        "WEB-4": story("lou"),
+    }
+    inp = mkmap(
+        spec,
+        edges=[
+            ("WEB-1", "WEB-2", "hard"),
+            ("WEB-2", "WEB-3", "hard"),
+            ("WEB-4", "WEB-1", "hard"),
+            ("WEB-4", "WEB-3", "hard"),
+        ],
+    )
+    got = workmap.build(inp)["problems"]
+    assert len(got) == 1 and "lou, max: a cycle among WEB-1, WEB-2, WEB-3" in got[0]
+
+
 def test_a_cycle_among_hard_edges_is_reported_as_a_problem():
     data = workmap.build(
         mkmap(
