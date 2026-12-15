@@ -18,10 +18,12 @@ def _changelog() -> str:
     return (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
 
-def _unreleased() -> str:
+def _entry() -> str:
+    # Found by its heading: the entry sits under [Unreleased] until a release cut moves it
+    # under its version heading, and the test must pass on both sides of the cut.
     text = _changelog()
-    start = text.index("## [Unreleased]")
-    return text[start : text.index("\n## [", start + 1)]
+    start = text.index("### Changed: /sc:post-release reads its git answers")
+    return text[start : text.index("\n### ", start + 1)]
 
 
 def _guide_section() -> str:
@@ -39,7 +41,7 @@ def test_release_prep_heading_does_not_touch_the_list_above_it():
 
 
 def test_unreleased_entry_names_the_change_in_plain_english():
-    entry = _unreleased()
+    entry = _entry()
     assert "(issue 1386)" in entry
     for phrase in (
         "scripts/resolve.py",
