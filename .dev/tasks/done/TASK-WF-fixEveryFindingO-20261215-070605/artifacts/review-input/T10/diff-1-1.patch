@@ -1,0 +1,119 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/SKILL.md b/src/superclaude/skills/sc-release-protocol/SKILL.md
+index b4d5cb29f..24f4878d2 100644
+--- a/src/superclaude/skills/sc-release-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-release-protocol/SKILL.md
+@@ -119,6 +119,25 @@ The result block is printed last, also after a stop or a failed read. Its `statu
+ 
+ `next` is the post-release line only when the status is `complete`; for every other status it says what is left or why the run ended.
+ 
++## Result keys
++
++Every key of the block has one source, and a key whose read did not run in this run is null, never guessed. Copy the template, fill every placeholder, write the block to the evidence file first (stub first), then print and post it. Shas are the first 8 characters, except `merge_commit.sha`.
++
++- `status`, `stop` and `next`: the Return contract above.
++- `version`: the `<X.Y.Z>` argument.
++- `record` (`record.parent` and `record.commit`): `parent=<n>` and `commit=<sha>` of `record.sh check` (on `TAGGED`, `parent=` of the `tag` line).
++- `staging_tip`: `git ls-remote origin refs/heads/<staging>`, read before the merge.
++- `release_pr` (`release_pr.number` and `release_pr.head`): `pr=` and `head=` of the `state` line.
++- `last_good_pin` and `merge_commit.first_parent`: `git rev-parse <merge>^1`, the release branch tip before the merge.
++- `merge_commit`: the merge commit of the release pull request, with the keys below.
++- `merge_commit.sha`: the full 40 characters of `git rev-parse <merge>`, because the hand-off to post-release reads it; every other sha key keeps 8.
++- `merge_commit.second_parent`: `git rev-parse <merge>^2`.
++- `shape`: the last `CHECK shape` line of `release.sh`.
++- `tag` (`tag.name`, `tag.kind` and `tag.peel`): the `CHECK tag pass` line of `release.sh` (`name=`, `kind=`, `peel=`).
++- `release_url`: the URL that the release page read or create prints.
++- `merge_back` (`merge_back.pr` and `merge_back.state`): the merge-back pull request of wave 5 and its state (`open`, `merged`, or `not_opened`).
++- `coder`: the fixed sentence of the template.
++
+ ## Failed reads
+ 
+ A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) or a failed typed `gh` or `git` line is not a stop code and adds none. Print the result block with `stop:` null and the reason in `next:`. The status is `stopped`, or `partial` when the tag is already pushed (the word read was `TAGGED` or `DONE`, or this run pushed it): the merge and the tag are permanent and a rerun finishes the rest. A refused merge or push is never retried. Two rows end in an existing stop code instead (the CI poll before the merge-back stops `CHECKS`, the missing notes title stops `PREP`): they end `stopped` with that code in `stop:`.
+diff --git a/src/superclaude/skills/sc-release-protocol/templates/result.md b/src/superclaude/skills/sc-release-protocol/templates/result.md
+index 24edd3bc3..31a85a40b 100644
+--- a/src/superclaude/skills/sc-release-protocol/templates/result.md
++++ b/src/superclaude/skills/sc-release-protocol/templates/result.md
+@@ -1,4 +1,4 @@
+-<!-- stub: copy the block below, replace every placeholder (the text in angle brackets) with its value, and print the one filled block last; every key stays, none is added -->
++<!-- stub: copy the block below, replace every placeholder (the text in angle brackets) with its value, write the filled block to the evidence file first (stub first), then print it last and post it; every key stays, none is added. A key whose read did not run in this run is null, never guessed. staging_tip is the first 8 characters of `git ls-remote origin refs/heads/<staging>` read before the merge; last_good_pin and merge_commit.first_parent are the first 8 characters of `git rev-parse <merge>^1`; merge_commit.sha is the full 40-character `git rev-parse <merge>`; every other sha is 8 characters. next is the literal /sc:post-release vX.Y.Z only for status complete; for every other status it says what is left or why the run ended -->
+ 
+ ```yaml
+ release:
+@@ -8,13 +8,13 @@ release:
+   record:
+     parent: <parent issue number or null>
+     commit: <first 8 characters of the record commit or null>
+-  staging_tip: <first 8 characters or null>
++  staging_tip: <first 8 characters of the staging branch tip before the merge, or null>
+   release_pr:
+     number: <number or null>
+     head: <first 8 characters or null>
+   last_good_pin: <first 8 characters of the release branch tip before the merge, or null>
+   merge_commit:
+-    sha: <first 8 characters or null>
++    sha: <the full 40 characters or null>
+     first_parent: <first 8 characters or null>
+     second_parent: <first 8 characters or null>
+   shape: <pass | stop why=<token> | not_run>
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 4f31dc8a4..f3c5f9587 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -3550,6 +3550,58 @@ def test_result_template_has_exactly_the_keys_with_next_last() -> None:
+     assert "src/superclaude/" not in text
+ 
+ 
++def flat_result_values(text: str) -> dict[str, object]:
++    data = result_block(text)["release"]
++    flat: dict[str, object] = {}
++    for key, value in data.items():
++        if isinstance(value, dict):
++            flat.update({f"{key}.{sub}": inner for sub, inner in value.items()})
++        else:
++            flat[key] = value
++    return flat
++
++
++def test_result_template_sha_placeholders_say_40_for_the_merge_sha_and_8_for_the_rest() -> (
++    None
++):
++    values = flat_result_values(TEMPLATE.read_text(encoding="utf-8"))
++    assert "40 characters" in str(values["merge_commit.sha"])
++    assert "first 8" not in str(values["merge_commit.sha"])
++    for key in (
++        "record.commit", "staging_tip", "release_pr.head", "last_good_pin",
++        "merge_commit.first_parent", "merge_commit.second_parent", "tag.peel",
++    ):  # fmt: skip
++        assert "first 8 characters" in str(values[key]), key
++
++
++def test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_first() -> (
++    None
++):
++    first = TEMPLATE.read_text(encoding="utf-8").splitlines()[0]
++    assert first.startswith("<!-- stub:") and first.endswith("-->")
++    for needle in (
++        "write the filled block to the evidence file first (stub first)",
++        "null, never guessed",
++        "`git ls-remote origin refs/heads/<staging>`",
++        "last_good_pin and merge_commit.first_parent",
++        "`git rev-parse <merge>^1`",
++        "merge_commit.sha is the full 40-character `git rev-parse <merge>`",
++        "next is the literal /sc:post-release vX.Y.Z only for status complete",
++    ):
++        assert needle in first, needle
++
++
++def test_skill_names_one_source_for_every_result_key() -> None:
++    section = skill_section("Result keys")
++    lines = section.splitlines()
++    for path in RESULT_KEYS:
++        assert any(f"`{path}`" in line for line in lines), path
++    assert "null, never guessed" in section
++    assert "`git rev-parse <merge>`" in section and "40" in section
++    # The check can fail: a key with no source line is found missing.
++    assert not any("`a_new_key`" in line for line in lines)
++
++
+ def test_result_template_key_set_fails_when_a_key_is_added_or_removed_by_hand() -> None:
+     text = TEMPLATE.read_text(encoding="utf-8")
+     assert (

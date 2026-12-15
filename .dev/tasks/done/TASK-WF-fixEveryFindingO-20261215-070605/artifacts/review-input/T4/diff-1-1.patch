@@ -1,0 +1,107 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/scripts/release.sh b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+index 0959d4525..b1335d5ec 100755
+--- a/src/superclaude/skills/sc-release-protocol/scripts/release.sh
++++ b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+@@ -525,7 +525,9 @@ cmd_open() {
+         back)
+             head=$REL
+             base=$DEV
+-            wanted="TAGGED"
++            # MERGED too: when the merge is right and the owner wants no tag, the merge-back is still
++            # done (design line 203), or the next release stops at NOT_ANCESTOR.
++            wanted="MERGED TAGGED"
+             title="Merge release v$VERSION back into $DEV"
+             body="Bring the tagged release v$VERSION from $REL back into $DEV as a merge commit. The head is frozen: pr-submit records findings and changes nothing."
+             ;;
+@@ -538,6 +540,15 @@ cmd_open() {
+         *" $ST_WORD "*) ;;
+         *) fail open why=wrong_state "state=$ST_WORD" "kind=$KIND" ;;
+     esac
++    if [ "$KIND" = back ] && [ "$ST_WORD" = MERGED ]; then
++        # Without a tag, `state` keeps printing MERGED after the merge-back lands, so a rerun must
++        # not prepare an empty pull request for a head that development already holds.
++        if git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null; then
++            emit open skip why=merge_back_done
++            return 0
++        fi
++        body="Bring release v$VERSION from $REL back into $DEV as a merge commit; no tag was made. The head is frozen: pr-submit records findings and changes nothing."
++    fi
+     folder=$(real_path "${TMPDIR:-/tmp}/ironclaude-release-$KIND-$VERSION") || fail open why=checkout_failed step=tmpdir
+     list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||
+         fail open why=gh_failed
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 4b25c8bb4..91f0d39ea 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -1790,6 +1790,46 @@ def test_open_back_with_no_pull_request_uses_the_release_head_and_the_developmen
+     assert scratch.git(folder, "symbolic-ref", "--short", "HEAD").strip() == "prod"
+ 
+ 
++def test_open_back_after_an_untagged_merge_prints_the_hand_off(
++    scratch: Scratch,
++) -> None:
++    # Review B2: the merge is right and the owner wants no tag; the merge-back is still done.
++    tag_ready(scratch)
++    res = run_open(scratch, "back")
++    folder = folder_of(scratch, "back")
++    assert res.code == 1, res.stdout
++    assert "CHECK state pass word=MERGED" in res.stdout
++    i = res.lines.index("NEXT open_pr")
++    assert res.lines[i + 1] == f"cd {folder}"
++    cmd = res.lines[i + 2]
++    assert cmd.startswith(
++        "/sc:pr-submit --monitor 3 --frozen-head --head prod --base trunk "
++    )
++    assert "no tag was made" in cmd
++    assert f'--title "Merge release v{VERSION} back into trunk"' in cmd
++    assert scratch.git(folder, "symbolic-ref", "--short", "HEAD").strip() == "prod"
++
++
++def test_open_back_in_tagged_keeps_the_tagged_body(scratch: Scratch) -> None:
++    tagged_state(scratch)
++    cmd = run_open(scratch, "back").lines[-1]
++    assert "Bring the tagged release" in cmd and "no tag was made" not in cmd
++
++
++def test_open_back_in_merged_skips_when_the_merge_back_is_already_done(
++    scratch: Scratch,
++) -> None:
++    tag_ready(scratch)
++    scratch.seed_merge("trunk", "prod")  # development holds the release branch
++    res = run_open(scratch, "back")
++    assert res.code == 0, res.stdout
++    assert "CHECK state pass word=MERGED" in res.stdout
++    assert res.lines[-1] == "CHECK open skip why=merge_back_done"
++    assert "NEXT open_pr" not in res.stdout
++    assert not folder_of(scratch, "back").exists()
++    assert not any(call[:2] == ["worktree", "add"] for call in scratch.git_calls())
++
++
+ def test_open_with_an_open_pull_request_reports_it_and_removes_its_checkout(
+     scratch: Scratch,
+ ) -> None:
+@@ -1825,12 +1865,15 @@ def test_open_back_with_an_open_pull_request_reports_it(scratch: Scratch) -> Non
+         ("release", "TAGGED"),
+         ("release", "MERGED"),
+         ("back", "NO_PR"),
++        ("back", "PR_OPEN"),
+     ],
+ )
+ def test_open_wrong_state(scratch: Scratch, kind: str, state: str) -> None:
+     c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+     m = scratch.seed_merge("prod", "candidate")
+     scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
++    if state == "PR_OPEN":
++        scratch.set_prs(open_prs=[{"number": 5, "headRefOid": c}])
+     if state in ("TAGGED", "DONE"):
+         scratch.seed_tag(f"v{VERSION}", m)
+     if state == "DONE":
+@@ -3249,7 +3292,7 @@ def test_skill_routes_every_state_word_to_its_wave() -> None:
+     assert "`REVIEW` stops here" in rows["PR_OPEN"]
+     # The script behaviour the table rests on: open --kind back needs TAGGED, merge reads MERGED.
+     script = RELEASE_SH.read_text(encoding="utf-8")
+-    assert 'wanted="TAGGED"' in script and 'wanted="NO_PR PR_OPEN"' in script
++    assert 'wanted="MERGED TAGGED"' in script and 'wanted="NO_PR PR_OPEN"' in script
+     # Wave 5 runs only in TAGGED; the review read is limited to PR_OPEN in wave 2.
+     assert "5. **Merge-back** (only in `TAGGED`; in `DONE` go to wave 6)" in text
+     assert "In `PR_OPEN` read the review" in text

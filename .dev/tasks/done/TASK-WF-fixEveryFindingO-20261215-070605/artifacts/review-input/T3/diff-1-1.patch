@@ -1,0 +1,472 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/scripts/release.sh b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+index 95440a68a..0959d4525 100755
+--- a/src/superclaude/skills/sc-release-protocol/scripts/release.sh
++++ b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+@@ -43,6 +43,8 @@ ST_MERGE=""
+ MP_NUM=""  # the merged pull request of the state key: number, merge commit, head
+ MP_COMMIT=""
+ MP_HEAD=""
++MP_BY_MERGE=""  # set by a caller to find the merged pull request by its merge commit, not by the staging tip
++TG_PARENT=""  # the parent issue number read from the end of the remote tag message
+ 
+ usage() {
+     printf 'Usage: release.sh <state|open|before|merge|tag> <X.Y.Z> [--go <sha8>] [--title "<text>"] [--kind release|back]\n'
+@@ -225,14 +227,17 @@ state_pass() { # state_pass <WORD> [key=value ...]: sets ST_WORD and prints the
+ # NO_PR, read from git and GitHub and never from a file. It makes reads only.
+ cmd_state() {
+     local tag_ref="refs/tags/v$VERSION" ls tag_obj="" tag_commit="" prs n="" pr_head=""
+-    local sha ref tagged_line tagged_version
++    local sha ref tagged_line tagged_version peeled=""
+     command -v jq >/dev/null 2>&1 || fail state why=jq_missing
+     git fetch --no-tags origin >/dev/null 2>&1 || fail state why=fetch_failed
+     ls=$(git ls-remote origin "$tag_ref" "$tag_ref^{}" 2>/dev/null) || fail state why=ls_remote_failed
+     while read -r sha ref; do
+         case "$ref" in
+             "$tag_ref") tag_obj=$sha ;;
+-            "$tag_ref^{}") tag_commit=$sha ;;
++            "$tag_ref^{}")
++                tag_commit=$sha
++                peeled=yes
++                ;;
+         esac
+     done <<<"$ls"
+     [ -n "$tag_commit" ] || tag_commit=$tag_obj
+@@ -240,6 +245,10 @@ cmd_state() {
+         git cat-file -e "$tag_commit^{commit}" 2>/dev/null || fail state why=tag_commit_unreadable "tag=v$VERSION"
+         ST_MERGE=$tag_commit
+         if [ "$(git rev-list --parents -n 1 "$tag_commit" | wc -w)" -eq 3 ]; then
++            # An annotated tag lists a peeled `^{}` line as well; a lightweight tag lists one line
++            # only. The tag is permanent, so a lightweight one on the release merge never reads as
++            # TAGGED or DONE.
++            [ -n "$peeled" ] || stop shape why=remote_tag_not_annotated "tag=v$VERSION" "merge=${tag_commit:0:8}"
+             # The tag must name this release: the merge it points at carries version X.Y.Z, so a
+             # tag of this name on an older release merge is never TAGGED or DONE.
+             tagged_line=$(git show "$tag_commit:pyproject.toml" 2>/dev/null | grep -m1 '^version = ') || tagged_line=""
+@@ -291,18 +300,23 @@ cmd_state() {
+ # `version = "<version>"` in pyproject.toml and whose head EQUALS the current staging tip (a
+ # fresh ls-remote) and, when --go is given, starts with it. Sets MP_NUM, MP_COMMIT and MP_HEAD
+ # and returns 0, or returns 1 when none fits. A failed read is a `fail` named after the caller.
++# With MP_BY_MERGE set (the TAGGED path), the merge commit replaces the staging-tip test and the
++# staging branch is not read at all, so a moved or removed staging branch changes nothing.
+ find_merged_pr() {
+-    local who=$1 tip merged num mc head pyproject
++    local who=$1 tip="" merged num mc head pyproject
+     MP_NUM=""
+     MP_COMMIT=""
+     MP_HEAD=""
+-    tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null | awk 'NR == 1 {print $1}')
+-    [ -n "$tip" ] || fail "$who" why=staging_missing
++    if [ -z "$MP_BY_MERGE" ]; then
++        tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null | awk 'NR == 1 {print $1}')
++        [ -n "$tip" ] || fail "$who" why=staging_missing
++    fi
+     merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
+         --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
+-    merged=$(jq -r --arg tip "$tip" --arg go "$GO" '
++    merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg go "$GO" '
+         if type != "array" then error("not a list") else . end
+-        | [ .[] | select((.mergeCommit.oid // "") != "" and .headRefOid == $tip
++        | [ .[] | select((.mergeCommit.oid // "") != ""
++                         and (if $by != "" then .mergeCommit.oid == $by else .headRefOid == $tip end)
+                          and ($go == "" or (.headRefOid | startswith($go)))) ]
+         | sort_by(.mergedAt) | reverse | .[]
+         | "\(.number) \(.mergeCommit.oid) \(.headRefOid)"' <<<"$merged" 2>/dev/null) || fail "$who" why=gh_unreadable
+@@ -676,11 +690,64 @@ do_tag() {
+     pass tag "name=v$VERSION" kind=annotated "merge=${m:0:8}" "peel=${remote_peel:0:8}" "parent=$parent"
+ }
+ 
++# tag_message_parent: sets TG_PARENT from the end of the message of the remote tag object (the
++# text `(parent issue #<n>)` as the last text; the title is free text and may hold the same phrase,
++# so the last match wins). The object is fetched by name with no destination, so it lands in
++# FETCH_HEAD and no local tag ref is written. Returns 1 when the object cannot be read; a message
++# with no parent text is not an error (TG_PARENT stays empty).
++tag_message_parent() {
++    local msg re='\(parent issue #([0-9]+)\)[[:space:]]*$'
++    TG_PARENT=""
++    git fetch --no-tags origin "refs/tags/v$VERSION" >/dev/null 2>&1 || return 1
++    msg=$(git cat-file tag FETCH_HEAD 2>/dev/null) || return 1
++    msg=$(awk 'body { print } /^$/ && !body { body = 1 }' <<<"$msg")
++    msg=$(awk '/^-----BEGIN (PGP|SSH) SIGNATURE-----/ { exit } { print }' <<<"$msg")
++    if [[ "$msg" =~ $re ]]; then
++        TG_PARENT=${BASH_REMATCH[1]}
++    fi
++    return 0
++}
++
++# tagged_resume: the `tag` path in state TAGGED (the tag is on the remote, the merge-back is not).
++# The merge is the tag's own commit, so staging may have moved or been removed since: the pull
++# request is found by its merge commit, the record is read again only while staging still equals
++# the merged head (the guard against a tag made by hand), and the parent comes from the tag message.
++tagged_resume() {
++    local m=$ST_MERGE c walk tip parent=""
++    c=$(git rev-parse --verify -q "$m^2") || stop shape why=merge_unreadable "merge=${m:0:8}"
++    shape "$m" "$c"
++    [[ "$c" == "$GO"* ]] || stop record why=go_mismatch "commit=${c:0:8}"
++    # shortcut: the first-parent walk reads only the newest 200 commits of the release branch, as in
++    # MERGED; replace it by the tag's own commit alone if a release is ever older than that.
++    walk=$(git rev-list --first-parent --parents -n 200 "origin/$REL" 2>/dev/null |
++        awk -v go="$GO" 'NF >= 3 && index($3, go) == 1 { print $1; exit }')
++    [ -n "$walk" ] || stop shape why=merge_not_found_by_walk "go=$GO"
++    [ "$walk" = "$m" ] || stop shape why=remote_tag_elsewhere "peel=${m:0:8}" "merge=${walk:0:8}"
++    MP_BY_MERGE=$m
++    find_merged_pr tag || stop select why=no_merged_pr "state=$ST_WORD"
++    MP_BY_MERGE=""
++    [ "$MP_HEAD" = "$c" ] || stop shape why=second_parent_differs "merge=${m:0:8}" "commit=${MP_HEAD:0:8}"
++    tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null) || fail tag why=ls_remote_failed
++    tip=$(awk 'NR == 1 {print $1}' <<<"$tip")
++    if [ "$tip" = "$c" ]; then
++        record_gate "$c"
++        [ "$RC_COMMIT" = "$c" ] || stop record why=head_moved "commit=${RC_COMMIT:0:8}" "merged_head=${c:0:8}"
++        parent=$RC_PARENT
++    else
++        pass tagged_resume staging_moved=yes record=not_rechecked
++    fi
++    checks "$MP_NUM" "$MP_HEAD"
++    tag_message_parent || fail tag why=tag_message_unreadable
++    [ -n "$TG_PARENT" ] || TG_PARENT=$parent
++    [ -n "$TG_PARENT" ] || fail tag why=tag_message_unreadable
++    printf 'CHECK already_final pass tag=v%s merge=%s parent=%s\n' "$VERSION" "${m:0:8}" "$TG_PARENT"
++}
++
+ # tag <version> --go <sha8> --title "<short description>": tags the merge commit of the release
+ # pull request. It finds that commit two ways and they must agree, checks the shape, the record
+ # for the commit that was actually merged and the CI checks, then runs do_tag.
+ cmd_tag() {
+-    local walk c ls tag_obj="" tag_commit="" local_peel have_local=no sha ref
++    local walk c ls local_peel have_local=no
+     [ -n "$GO" ] && [ -n "$TITLE" ] || usage
+     [[ "$TITLE" != *[[:cntrl:]]* ]] || usage
+     cmd_state
+@@ -691,7 +758,11 @@ cmd_tag() {
+             printf 'CHECK already_final pass\n'
+             return 0
+             ;;
+-        MERGED | TAGGED) ;;
++        TAGGED)
++            tagged_resume
++            return 0
++            ;;
++        MERGED) ;;
+         *) stop select why=no_merged_pr "state=$ST_WORD" ;;
+     esac
+     if [ -z "$MP_COMMIT" ]; then
+@@ -710,21 +781,11 @@ cmd_tag() {
+     # The tag is permanent: in MERGED the prep legs (all but the tag-absent leg) stop before the tag.
+     [ "$ST_WORD" != MERGED ] || prep_gate tag no
+     checks "$MP_NUM" "$MP_HEAD"
+-    # The remote tag is read last, after the record and CI checks (design.md step 5): a tag made by
+-    # hand on a merge whose record or CI is bad must not print already_final.
++    # The remote tag is read last, after the record and CI checks. `state` found no tag in MERGED,
++    # so a tag listed now appeared while this run read: that is a failed read, never a go-ahead
++    # (the TAGGED path above is the one that ends already_final).
+     ls=$(git ls-remote origin "refs/tags/v$VERSION" "refs/tags/v$VERSION^{}" 2>/dev/null) || fail tag why=ls_remote_failed
+-    while read -r sha ref; do
+-        case "$ref" in
+-            "refs/tags/v$VERSION") tag_obj=$sha ;;
+-            "refs/tags/v$VERSION^{}") tag_commit=$sha ;;
+-        esac
+-    done <<<"$ls"
+-    [ -n "$tag_commit" ] || tag_commit=$tag_obj
+-    if [ -n "$tag_commit" ]; then
+-        [ "$tag_commit" = "$walk" ] || stop shape why=remote_tag_elsewhere "peel=${tag_commit:0:8}" "merge=${walk:0:8}"
+-        printf 'CHECK already_final pass tag=v%s merge=%s\n' "$VERSION" "${walk:0:8}"
+-        return 0
+-    fi
++    [ -z "$ls" ] || fail tag why=tag_appeared
+     if local_peel=$(git rev-parse --verify -q "refs/tags/v$VERSION^{commit}"); then
+         [ "$local_peel" = "$walk" ] ||
+             stop shape why=local_tag_elsewhere "peel=${local_peel:0:8}" "merge=${walk:0:8}" \
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 294986e20..4b25c8bb4 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -1219,12 +1219,25 @@ def test_state_a_tag_on_another_merge_that_development_holds_stops_on_the_shape(
+     )
+ 
+ 
+-def test_state_reads_a_lightweight_tag(scratch: Scratch) -> None:
++def test_state_a_lightweight_remote_tag_on_the_release_merge_is_refused(
++    scratch: Scratch,
++) -> None:
++    # Review M10: the tag is permanent, so a lightweight one is never TAGGED and never DONE.
+     c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+     m = scratch.seed_merge("prod", "candidate")
+     scratch.seed_tag(f"v{VERSION}", m, annotated=False)
+     scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+-    assert state_word(run_state(scratch)) == "TAGGED"
++    res = run_state(scratch)
++    assert res.code == 1
++    assert res.lines[-1] == (
++        f"CHECK shape stop code=MERGE_SHAPE why=remote_tag_not_annotated "
++        f"tag=v{VERSION} merge={m[:8]}"
++    )
++    assert "word=" not in res.stdout
++    scratch.seed_merge("trunk", "prod")  # development holds it: still no DONE word
++    res = run_state(scratch)
++    assert res.code == 1 and "remote_tag_not_annotated" in res.lines[-1]
++    assert "word=" not in res.stdout
+     assert_reads_only(scratch)
+ 
+ 
+@@ -2478,7 +2491,10 @@ def test_tag_a_tag_already_on_the_remote_still_needs_the_record_and_checks(
+     assert "already_final" not in res.stdout
+     res = run_tag(scratch, c)
+     assert res.code == 0
+-    assert res.lines[-1] == f"CHECK already_final pass tag=v{VERSION} merge={m[:8]}"
++    # The hand-made tag message has no parent text and staging has not moved: the record's parent.
++    assert res.lines[-1] == (
++        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
++    )
+ 
+ 
+ def test_tag_stops_with_pr_select_when_no_merged_pull_request_fits(
+@@ -2602,7 +2618,9 @@ def test_tag_a_rerun_after_the_tag_is_pushed_is_already_final(scratch: Scratch)
+     assert run_tag(scratch, c).code == 0
+     res = run_tag(scratch, c)  # TAGGED: the tag is on the remote, the merge-back is not
+     assert res.code == 0
+-    assert res.lines[-1] == f"CHECK already_final pass tag=v{VERSION} merge={m[:8]}"
++    assert res.lines[-1] == (
++        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
++    )
+     assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+     scratch.seed_merge("trunk", "prod")  # DONE
+     res = run_tag(scratch, c)
+@@ -2610,11 +2628,194 @@ def test_tag_a_rerun_after_the_tag_is_pushed_is_already_final(scratch: Scratch)
+     assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+ 
+ 
+-def test_tag_a_remote_tag_that_peels_elsewhere_stops_on_the_shape(
++def move_staging(scratch: Scratch) -> str:
++    return scratch.seed_commit(
++        "candidate", {"later.txt": "later\n"}, "staging moved on"
++    )
++
++
++def publication_lines() -> list[str]:
++    """The three typed publication lines of wave 4 of SKILL.md (notes, view, create)."""
++    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
++    lines = re.findall(
++        r"^\s+(git show <merge-sha>:\S+ > \S+|gh release view \S+ .*|gh release create \S+ .*)$",
++        text,
++        re.M,
++    )
++    assert len(lines) == 3, lines
++    return lines
++
++
++def run_publication(scratch: Scratch, merge: str, title: str) -> list[list[str]]:
++    """Run the typed publication lines of wave 4 against the fake gh; return the gh calls."""
++    notes = scratch.tmp / "notes.md"
++    scratch.state["answers"] = [
++        {"match": "release view", "out": "", "code": 1},
++        {"match": "release create", "out": "https://example.test/release"},
++    ]
++    scratch.save_state()
++    scratch.calls_path.write_text("", encoding="utf-8")
++    for line in publication_lines():
++        line = (
++            line.replace("<merge-sha>", merge)
++            .replace("vX.Y.Z", f"v{VERSION}")
++            .replace("<short description>", title)
++            .replace("<notes-file>", str(notes))
++        )
++        res = subprocess.run(
++            [BASH, "-c", line],
++            cwd=scratch.work,
++            env=scratch.env(),
++            text=True,
++            capture_output=True,
++            timeout=60,
++        )
++        # `gh release view` fails when the release does not exist yet: that is the normal path.
++        if not line.startswith("gh release view"):
++            assert res.returncode == 0, (line, res.stderr)
++    assert notes.read_text(encoding="utf-8") == f"# {VERSION}\n\nFixture notes.\n"
++    return scratch.gh_calls()
++
++
++def test_tag_a_tagged_run_resumes_when_staging_moved(scratch: Scratch) -> None:
++    # Review B3: after the tag is pushed, staging moved on; the rerun must still reach the end.
++    c, m = tag_ready(scratch)
++    assert run_tag(scratch, c).code == 0
++    scratch.git(
++        scratch.work, "tag", "-d", f"v{VERSION}"
++    )  # the first run made it locally
++    move_staging(scratch)
++    state = scratch.release("state", VERSION)
++    assert state.lines[-1] == f"CHECK state pass word=TAGGED tag_commit={m[:8]}"
++    res = run_tag(scratch, c)
++    assert res.code == 0, res.stdout
++    assert (
++        "CHECK tagged_resume pass staging_moved=yes record=not_rechecked" in res.lines
++    )
++    assert res.lines[-1] == (
++        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
++    )
++    assert scratch.record_log.read_text() == ""  # record.sh never called
++    assert not any(call[:2] == ["tag", "-a"] for call in scratch.git_calls())
++    assert "push" not in git_verbs(scratch)
++    assert scratch.git(scratch.work, "tag", "-l").strip() == ""
++    assert remote_peel(scratch) == m
++    # The resumed publication lines use the same merge commit and create no new tag.
++    calls = run_publication(scratch, m, TITLE)
++    assert [call[:2] for call in calls] == [["release", "view"], ["release", "create"]]
++    assert "--verify-tag" in calls[1] and f"v{VERSION}" in calls[1]
++    assert scratch.git(scratch.work, "tag", "-l").strip() == ""
++    assert remote_peel(scratch) == m
++
++
++def test_tag_a_tagged_resume_reads_the_parent_from_the_end_of_the_tag_message(
++    scratch: Scratch,
++) -> None:
++    c, m = tag_ready(scratch)
++    title = "Fixture (parent issue #9)"  # free text that holds the same phrase
++    assert run_tag(scratch, c, title=title).code == 0
++    scratch.git(scratch.work, "tag", "-d", f"v{VERSION}")
++    # The stub record says parent=1 and the message says 7: the message wins.
++    res = run_tag(scratch, c, record=record_line(c, parent=1))
++    assert res.code == 0, res.stdout
++    assert res.lines[-1] == (
++        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
++    )
++    move_staging(scratch)
++    res = run_tag(scratch, c)
++    assert res.lines[-1].endswith("parent=7"), res.stdout
++    assert scratch.record_log.read_text() == ""
++
++
++def test_tag_a_tagged_resume_with_no_parent_text_needs_the_record(
++    scratch: Scratch,
++) -> None:
++    c, m = tag_ready(scratch)
++    scratch.seed_tag(
++        f"v{VERSION}", m
++    )  # a hand-made tag whose message has no parent text
++    res = run_tag(scratch, c, record=record_line(c, parent=4))
++    assert res.lines[-1].endswith("merge=" + m[:8] + " parent=4"), res.stdout
++    move_staging(scratch)
++    res = run_tag(scratch, c)
++    assert res.code == 1
++    assert res.lines[-1] == "CHECK tag fail why=tag_message_unreadable", res.stdout
++    assert "already_final" not in res.stdout
++
++
++def test_tag_a_tagged_resume_does_not_need_the_staging_branch(scratch: Scratch) -> None:
++    c, m = tag_ready(scratch)
++    assert run_tag(scratch, c).code == 0
++    scratch.git(scratch.seed, "push", "-q", "origin", ":refs/heads/candidate")
++    res = run_tag(scratch, c)
++    assert res.code == 0, res.stdout
++    assert "staging_missing" not in res.stdout
++    assert "CHECK tagged_resume pass staging_moved=yes" in res.stdout
++    assert res.lines[-1].startswith(f"CHECK already_final pass tag=v{VERSION}")
++
++
++def test_tag_a_tagged_resume_still_needs_the_go_and_green_checks(
++    scratch: Scratch,
++) -> None:
++    c, m = tag_ready(scratch)
++    assert run_tag(scratch, c).code == 0
++    move_staging(scratch)
++    res = run_tag(scratch, c, go="0" * 8)
++    assert res.lines[-1].startswith("CHECK record stop code=RECORD why=go_mismatch")
++    res = run_tag(scratch, c, poll=poll_line(c, "findings"))
++    assert res.lines[-1].startswith("CHECK checks stop code=CHECKS why=failed")
++    assert "already_final" not in res.stdout
++    assert scratch.record_log.read_text() == ""
++
++
++def test_tag_a_lightweight_remote_tag_is_refused_before_already_final(
++    scratch: Scratch,
++) -> None:
++    c, m = tag_ready(scratch)
++    scratch.seed_tag(f"v{VERSION}", m, annotated=False)
++    res = run_tag(scratch, c)
++    assert res.code == 1
++    assert res.lines[-1].startswith(
++        "CHECK shape stop code=MERGE_SHAPE why=remote_tag_not_annotated"
++    )
++    assert "already_final" not in res.stdout and "word=" not in res.stdout
++    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
++
++
++def test_tag_a_tag_that_appears_between_the_reads_is_a_failed_read(
++    scratch: Scratch,
++) -> None:
++    # SOURCE_TAGS already lists the new tag, so the prep read that follows the appearance passes.
++    listed = SOURCE_TAGS_FILE.format(f'"v1.2.2", "v{VERSION}"')
++    c, m = tag_ready(
++        scratch, files={"src/superclaude/cli/install_retired_data.py": listed}
++    )
++    seed = scratch.seed
++    git = f'"$REAL_GIT" -C {seed}'
++    make = f"{git} tag -a v{VERSION} {m} -m made-meanwhile && {git} push -q origin v{VERSION}"
++    merged = json.dumps([scratch.merged_pr(5, c, m)])
++    scratch.state["answers"] = [
++        {"match": "--state open", "out": "[]"},
++        {
++            "match": "--state merged",
++            "exec": f"{make} >/dev/null 2>&1; printf '%s' '{merged}'",
++            "capture": True,
++        },
++    ]
++    scratch.save_state()
++    res = run_tag(scratch, c)
++    assert res.code == 1, res.stdout
++    assert "CHECK state pass word=MERGED" in res.stdout
++    assert res.lines[-1] == "CHECK tag fail why=tag_appeared"
++    assert not any(call[:2] == ["tag", "-a"] for call in scratch.git_calls())
++    assert "push" not in git_verbs(scratch)
++
++
++def test_tag_a_remote_tag_on_a_side_merge_stops_on_the_shape(
+     scratch: Scratch,
+ ) -> None:
+     c, m = tag_ready(scratch)
+-    # A tag on another two-parent merge that is not in the development branch.
++    # A tag on another two-parent merge, on a side line that never reached the release branch.
+     scratch.git(
+         scratch.seed, "push", "-q", "origin", f"{scratch.base_sha}:refs/heads/side"
+     )
+@@ -2623,9 +2824,41 @@ def test_tag_a_remote_tag_that_peels_elsewhere_stops_on_the_shape(
+     scratch.seed_tag(f"v{VERSION}", other)
+     res = run_tag(scratch, c)
+     assert res.code == 1
++    assert res.lines[-1].startswith("CHECK shape stop code=MERGE_SHAPE why=")
++    assert "already_final" not in res.stdout
++    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
++    assert remote_peel(scratch) == other
++
++
++def test_tag_a_remote_tag_that_peels_to_another_merge_of_the_head_stops_on_the_shape(
++    scratch: Scratch,
++) -> None:
++    # The tagged commit is a second merge of the same head, reached through a side merge: the
++    # walk of the release branch finds the other merge, so the tag peels elsewhere.
++    c, m = tag_ready(scratch)
++    scratch.git(
++        scratch.seed, "push", "-q", "origin", f"{scratch.base_sha}:refs/heads/side"
++    )
++    scratch._seed_on("side")  # a second merge of the same head, with its own message
++    scratch.git(
++        scratch.seed,
++        "merge",
++        "-q",
++        "--no-ff",
++        "-m",
++        "a second merge of the head",
++        "origin/candidate",
++    )
++    other = scratch._seed_head("side")
++    scratch.seed_merge("prod", "side")
++    scratch.seed_tag(f"v{VERSION}", other)
++    scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, other)])
++    res = run_tag(scratch, c)
++    assert res.code == 1, res.stdout
+     assert res.lines[-1].startswith(
+         "CHECK shape stop code=MERGE_SHAPE why=remote_tag_elsewhere"
+     )
++    assert "already_final" not in res.stdout
+     assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+     assert remote_peel(scratch) == other
+ 

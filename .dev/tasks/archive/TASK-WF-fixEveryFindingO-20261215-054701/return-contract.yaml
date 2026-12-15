@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-fixEveryFindingO-20261215-054701
+plan_path: ./TASK-WF-fixEveryFindingO-20261215-054701.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-fixEveryFindingO-20261215-070605: do not run /sc:implement on this package."
+superseded_by: TASK-WF-fixEveryFindingO-20261215-070605
