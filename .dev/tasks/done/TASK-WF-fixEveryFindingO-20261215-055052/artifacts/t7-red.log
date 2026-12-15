@@ -1,0 +1,43 @@
+T7 red log: the new Task 7 tests (R-12) run against the UNFIXED scripts/release_prep.py (tail -40 of the run).
+Command: PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/release_prep/test_check.py -q -p no:cacheprovider 2>&1 | tail -40
+
+E     + pass
+_ test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[protocol]] _
+tests/release_prep/test_check.py:705: in test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg
+    assert _legs_in(call("check", "6.2.0")[2])["notes"] == "fail", line
+E   AssertionError:   link: "~/.claude/rules/[protocol].md"
+E   assert 'pass' == 'fail'
+E
+E     - fail
+E     + pass
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-one-form0]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-one-form1]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-entry-form0]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-entry-form1]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-date-form0]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[edited-date-form1]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-all-form0]
+FAILED tests/release_prep/test_check.py::test_a_lost_or_changed_older_section_fails_entries_kept[deleted-all-form1]
+FAILED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 2026-11-17-earlier]
+FAILED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 2026-13-45-date]
+FAILED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - x-date]
+FAILED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0]-date]
+FAILED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 12/12/2026-date]
+FAILED tests/release_prep/test_check.py::test_a_malformed_or_backdated_date_fails_section_ok[## [6.2.0] - 2026-12-12 (draft)-date]
+FAILED tests/release_prep/test_check.py::test_a_lost_duplicate_line_fails_entries_kept
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[short-id]]
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[major-release/minor-release/patch-release]]
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[feature-category]]
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[path/to/source/document.md]]
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[source_type]]
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[path/to/related/doc.md]]
+FAILED tests/release_prep/test_check.py::test_the_notes_leg_flags_lowercase_template_placeholders[[protocol]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[short-id]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[major-release/minor-release/patch-release]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[feature-category]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[path/to/source/document.md]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[source_type]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[path/to/related/doc.md]]
+FAILED tests/release_prep/test_check.py::test_each_lowercase_placeholder_line_of_the_real_template_fails_the_notes_leg[[protocol]]
+======================== 29 failed, 72 passed in 0.94s =========================

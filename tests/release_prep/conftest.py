@@ -42,6 +42,17 @@ class World:
         self.merged_back = True
         self.has_dev_tip = True
         self.status = ""
+        # How many parents the merge commit has: 2 is a merge commit, 1 a squash or rebase merge.
+        self.parents = 2
+        # Named git reads that fail, each with its exit code. Keys: fetch, rev-parse, status,
+        # rev-list (the parent read), merge-base-back (release into development) and merge-base-tip (development into HEAD).
+        self.fail: dict[str, int] = {}
+        # The exit code of the retire-data generator run with --check: 0 up to date, 1 out of
+        # date, 2 or more could not run. The fake never runs it; a test sets the code.
+        self.generator_exit = 0
+        # Paths the index holds (diff --cached) and paths a merge commit changed (diff <c>^1 <c>).
+        self.staged: list[str] = []
+        self.merge_paths: list[str] = []
         self.working = {
             "pyproject.toml": 'version = "6.1.0"\n',
             "CHANGELOG.md": CHANGELOG_PREP_OPEN,
@@ -56,6 +67,8 @@ class World:
 
     def run(self, argv):
         self.calls.append(list(argv))
+        if argv[0] == sys.executable:  # the one command that is neither git nor gh
+            return self.generator_exit, ""
         verb = argv[1]
         if argv[0] == "gh":
             if self.gh_fails:
@@ -69,6 +82,11 @@ class World:
                 p for p in self.prs if state == "all" or p["state"].lower() == state
             ]
             return 0, json.dumps(rows)
+        named = verb
+        if verb == "merge-base":
+            named = "merge-base-tip" if argv[-1] == "HEAD" else "merge-base-back"
+        if argv[0] == "git" and named in self.fail:
+            return self.fail[named], ""
         if verb == "config":
             return (
                 (0, self.roles[argv[-1].split(".")[-1]] + "\n")
@@ -91,9 +109,17 @@ class World:
             ref, _, path = argv[2].partition(":")
             files = self.at_ref.get(ref, {})
             return (0, files[path]) if path in files else (1, "")
+        if verb == "rev-list":
+            return 0, " ".join([argv[-1], *["b" * 40] * self.parents]) + "\n"
+        if verb == "diff":
+            paths = self.staged if "--cached" in argv else self.merge_paths
+            return 0, "".join(f"{path}\n" for path in paths)
         if verb == "status":
             return 0, self.status
         return 0, ""
+
+    def generator_calls(self) -> list[list[str]]:
+        return [c for c in self.calls if c[0] == sys.executable]
 
     def pr(self, number, version, state):
         row = {

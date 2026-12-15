@@ -1,0 +1,22 @@
+# Task 14 gates (15 Dec 2026), run in the worktree with every task of the plan applied
+
+## Full suite: uv run pytest -q -p no:cacheprovider, with only the three cap tests deselected
+(tests/skills/test_release_prep_protocol.py::test_skill_is_at_most_80_lines, ::test_the_folder_holds_exactly_one_file, tests/commands/test_release_prep_command.py::test_command_is_at_most_70_lines: removed by pull request 1381, not touched here)
+
+= 3 failed, 39963 passed, 112 skipped, 3 deselected, 2 xfailed, 9 warnings in 2643.25s (0:44:03) =
+
+The three failures, none in a file this work changed, all environment:
+- tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+- tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+  Both: "/.venv/bin/python: No module named ruff" (the tests run `python -m ruff`, ruff is installed as a tool, not as a module of this venv).
+- tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+  `git -C <temp repo> add .claude/settings.local.json` returned exit status 1 (the file is ignored in that temp repo).
+These were not run against a clean copy of origin/integration; the evidence that they are not ours is their messages and that neither test file nor anything it imports is in this diff (`git diff HEAD --stat -- src/superclaude/cli pyproject.toml` is empty).
+
+## Other gates
+- make lint: ruff "All checks passed!"; architecture policy PASS (5 warnings, all command-size warnings for brainstorm, reflect, spec-panel-stoprule, spec-panel and troubleshoot; none for release-prep)
+- make verify-sync: "All components in sync."
+- Targeted and registration run by the independent reviewer: 1922 passed, 3 deselected (tests/release_prep, recovery, protocol and command tests, test_worker_contract.py, tests/docs/test_release_procedure.py, tests/cli/test_install_retired_files.py) and 1025 passed (tests/core, tests/recommend, tests/commands)
+
+## Independent check (ledger against the diff and the review file)
+VERDICT: PASS, no Blocking defect, six Notes; four were fixed the same session (R-05 count wording, two practice-check sentences, the out-of-unit note for item 8 of the change list); the stray placeholder file is under .dev/issues (not staged) and the R-01 page paragraph is proven by a read, which brief rule 6 allows.
