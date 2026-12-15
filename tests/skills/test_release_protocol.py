@@ -1284,6 +1284,38 @@ def test_state_is_no_pr_when_staging_moved_after_the_merge(scratch: Scratch) -> 
     assert state_word(scratch.release("state", VERSION)) == "NO_PR"
 
 
+def test_state_no_pr_names_the_untagged_merge_when_staging_moved(
+    scratch: Scratch,
+) -> None:
+    # PR 1406 review (Codex P2, Augment medium): the skill must be able to see, from `state` alone,
+    # that a declined tag left the release merge on the release branch.
+    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    m = scratch.seed_merge("prod", "candidate")
+    scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    res = scratch.release("state", VERSION)
+    assert f"CHECK state pass word=NO_PR untagged_merge={m[:8]} pr=5" in res.lines
+
+
+def test_state_no_pr_without_a_merged_release_pull_request_has_no_key(
+    scratch: Scratch,
+) -> None:
+    scratch.set_prs()
+    assert scratch.release("state", VERSION).lines[-1] == "CHECK state pass word=NO_PR"
+
+
+def test_before_skips_when_state_names_an_untagged_merge(scratch: Scratch) -> None:
+    # The wave 1 `before` would stop RECORD head_moved after staging moved; the script skips it.
+    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    m = scratch.seed_merge("prod", "candidate")
+    scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    res = scratch.release("before", VERSION)
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == f"CHECK before skip state=NO_PR untagged_merge={m[:8]}"
+    assert scratch.record_log.read_text() == ""  # record.sh never called
+
+
 def test_state_go_must_start_the_merged_head(scratch: Scratch) -> None:
     c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
     m = scratch.seed_merge("prod", "candidate")
@@ -3021,6 +3053,9 @@ def publication_lines() -> list[str]:
 def run_publication(scratch: Scratch, merge: str, title: str) -> list[list[str]]:
     """Run the typed publication lines of wave 4 against the fake gh; return the gh calls."""
     notes = scratch.tmp / "notes.md"
+    # The title is free text: SKILL.md puts it in a file and the lines read it as "$(cat <file>)".
+    title_file = scratch.tmp / "release-title.txt"
+    title_file.write_text(title + "\n", encoding="utf-8")
     scratch.state["answers"] = [
         {"match": "release view", "out": "", "code": 1},
         {"match": "release create", "out": "https://example.test/release"},
@@ -3031,7 +3066,7 @@ def run_publication(scratch: Scratch, merge: str, title: str) -> list[list[str]]
         line = (
             line.replace("<merge-sha>", merge)
             .replace("vX.Y.Z", f"v{VERSION}")
-            .replace("<short description>", title)
+            .replace("<title-file>", str(title_file))
             .replace("<notes-file>", str(notes))
         )
         res = subprocess.run(
@@ -3078,6 +3113,33 @@ def test_tag_a_tagged_run_resumes_when_staging_moved(scratch: Scratch) -> None:
     assert "--verify-tag" in calls[1] and f"v{VERSION}" in calls[1]
     assert scratch.git(scratch.work, "tag", "-l").strip() == ""
     assert remote_peel(scratch) == m
+
+
+def test_tag_publication_lines_keep_a_hostile_title_literal(scratch: Scratch) -> None:
+    # PR 1406 review (Codex security, P2): a title is free text from the notes or a tag message and
+    # must never be run by the shell when wave 4 passes it to `gh release create`.
+    c, m = tag_ready(scratch)
+    tagged = run_tag(scratch, c)
+    assert tagged.code == 0, tagged.stdout
+    marker = scratch.tmp / "pwned"
+    hostile = f'$(touch {marker}) `touch {marker}` "q" \\ done'
+    calls = run_publication(scratch, m, hostile)
+    assert not marker.exists()
+    create = calls[1]
+    assert create[create.index("--title") + 1] == f"v{VERSION} - {hostile}"
+
+
+def test_skill_reads_the_title_from_a_file_and_never_types_it_into_a_command() -> None:
+    text = skill_text()
+    assert '--title "$(cat <title-file>)"' in text
+    assert '--title "vX.Y.Z - $(cat <title-file>)"' in text
+    assert '--title "<short description>"' not in text
+    assert '- <short description>" --notes-file' not in text
+    go = skill_section("The go")
+    assert "> <title-file>" in go
+    assert "never typed into a command line" in go
+    tagged = [x for x in go.splitlines() if "git cat-file tag FETCH_HEAD" in x]
+    assert tagged and "> <title-file>" in tagged[0]
 
 
 def test_tag_a_tagged_resume_reads_the_parent_from_the_end_of_the_tag_message(
@@ -4102,14 +4164,38 @@ def test_skill_names_the_source_of_the_short_description_and_shows_it_in_the_go(
         and "/sc:release-prep X.Y.Z" in go
         and "not on `TAGGED`" in go
     )
-    assert '--title "<short description>"' in text
+    assert '--title "$(cat <title-file>)"' in text
+
+
+def test_skill_title_line_reads_the_title_of_a_tag_message() -> None:
+    go = skill_section("The go")
+    fenced = re.findall(r"```\n(.*?)\n```", go, re.S)
+    typed = next(x for x in fenced if "git cat-file tag FETCH_HEAD" in x)
+    sed = (
+        typed.split(" | ", 1)[1]
+        .replace(" > <title-file>", "")
+        .replace("vX.Y.Z", f"v{VERSION}")
+    )
+    tag = (
+        f"object abc\ntype commit\ntag v{VERSION}\ntagger t <t> 1 +0000\n\n"
+        f"Release v{VERSION} - six (parent issue #9) (parent issue #7)\n"
+    )
+    res = subprocess.run(
+        [BASH, "-c", sed], input=tag, text=True, capture_output=True, timeout=30
+    )
+    assert res.stdout == "six (parent issue #9)\n"
 
 
 def test_skill_title_line_reads_the_short_description_from_the_notes_title() -> None:
     go = skill_section("The go")
     fenced = re.findall(r"```\n(.*?)\n```", go, re.S)
     typed = next(x for x in fenced if x.startswith("git show <record-commit>:"))
-    sed = typed.split(" | ", 1)[1].replace("vX.Y.Z", f"v{VERSION}")
+    assert typed.endswith(" > <title-file>")
+    sed = (
+        typed.split(" | ", 1)[1]
+        .replace(" > <title-file>", "")
+        .replace("vX.Y.Z", f"v{VERSION}")
+    )
     notes = (
         f'---\ntitle: "Release v{VERSION} - six new things"\ndescription: "x"\n---\n'
     )

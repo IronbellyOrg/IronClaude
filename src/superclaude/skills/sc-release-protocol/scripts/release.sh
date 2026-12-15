@@ -44,7 +44,11 @@ MP_NUM=""  # the merged pull request of the state key: number, merge commit, hea
 MP_COMMIT=""
 MP_HEAD=""
 MP_BY_MERGE=""  # set by a caller to find the merged pull request by its merge commit, not by the staging tip
-MP_ANY_TIP=""  # set by `open --kind back` only: any merged pull request of this version, whatever the staging tip is
+MP_ANY_TIP=""  # set by `state` for NO_PR only: any merged pull request of this version, whatever the staging tip is
+MP_RAW=""  # the merged list the last find_merged_pr read, so the by-version pass needs no second read
+ST_UNTAGGED=""  # the untagged release merge `state` found in NO_PR (its commit, pull request and head)
+ST_UNTAGGED_PR=""
+ST_UNTAGGED_HEAD=""
 TG_PARENT=""  # the parent issue number read from the end of the remote tag message
 
 usage() {
@@ -229,6 +233,7 @@ state_pass() { # state_pass <WORD> [key=value ...]: sets ST_WORD and prints the 
 cmd_state() {
     local tag_ref="refs/tags/v$VERSION" ls tag_obj="" tag_commit="" prs n="" pr_head=""
     local sha ref tagged_line tagged_version peeled=""
+    ST_UNTAGGED=""
     command -v jq >/dev/null 2>&1 || fail state why=jq_missing
     git fetch --no-tags origin >/dev/null 2>&1 || fail state why=fetch_failed
     ls=$(git ls-remote origin "$tag_ref" "$tag_ref^{}" 2>/dev/null) || fail state why=ls_remote_failed
@@ -294,6 +299,19 @@ cmd_state() {
         shape "$MP_COMMIT" "$(git rev-parse --verify -q "$MP_COMMIT^2" || printf '%s' "$MP_COMMIT")"
         return 0
     fi
+    # A declined tag leaves the release merge on the release branch with no tag. When staging has
+    # moved on, MERGED (tied to the staging tip) no longer fits, but the merge-back still does: the
+    # state line names that merge, so the skill goes to wave 5 and `before` is skipped.
+    MP_ANY_TIP=yes
+    if find_merged_pr state; then
+        MP_ANY_TIP=""
+        ST_UNTAGGED=$MP_COMMIT
+        ST_UNTAGGED_PR=$MP_NUM
+        ST_UNTAGGED_HEAD=$MP_HEAD
+        state_pass NO_PR "untagged_merge=${MP_COMMIT:0:8}" "pr=$MP_NUM"
+        return 0
+    fi
+    MP_ANY_TIP=""
     state_pass NO_PR
 }
 
@@ -316,8 +334,13 @@ find_merged_pr() {
     # shortcut: gh lists merged pull requests newest first and the release pull request of a run is
     # always near the front, so only the newest 50 are read; upgrade to paging if a staging-to-release
     # pair ever merges more than 50 pull requests between a merge and its tag.
-    merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
-        --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
+    if [ -n "$MP_ANY_TIP" ] && [ -n "$MP_RAW" ]; then
+        merged=$MP_RAW # the by-version pass of `state` reads the list the staging-tip pass just read
+    else
+        merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
+            --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
+        MP_RAW=$merged
+    fi
     merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg any "$MP_ANY_TIP" --arg go "$GO" '
         if type != "array" then error("not a list") else . end
         | [ .[] | select((.mergeCommit.oid // "") != ""
@@ -329,7 +352,11 @@ find_merged_pr() {
         | "\(.number) \(.mergeCommit.oid) \(.headRefOid)"' <<<"$merged" 2>/dev/null) || fail "$who" why=gh_unreadable
     while read -r num mc head; do
         [ -n "$num" ] || continue
-        git cat-file -e "$mc^{commit}" 2>/dev/null || fail "$who" why=merge_commit_unreadable "pr=$num"
+        if ! git cat-file -e "$mc^{commit}" 2>/dev/null; then
+            # By version (any staging tip) an unreadable merge belongs to some other pull request.
+            [ -z "$MP_ANY_TIP" ] || continue
+            fail "$who" why=merge_commit_unreadable "pr=$num"
+        fi
         pyproject=$(git show "$mc:pyproject.toml" 2>/dev/null) || pyproject=""
         if grep -qxF "version = \"$VERSION\"" <<<"$pyproject"; then
             MP_NUM=$num
@@ -521,6 +548,12 @@ cmd_before() {
             return 0
             ;;
     esac
+    if [ -n "$ST_UNTAGGED" ]; then
+        # NO_PR after a declined tag: the release merge is already on the release branch, and the
+        # record check would stop head_moved against the new staging tip. Only the merge-back is left.
+        printf 'CHECK before skip state=NO_PR untagged_merge=%s\n' "${ST_UNTAGGED:0:8}"
+        return 0
+    fi
     # RECORD: bound to the pull request head when one exists, else to a fresh staging tip.
     head=$ST_HEAD
     if [ -z "$head" ]; then
@@ -564,7 +597,7 @@ worktree_remove() {
 # pull request itself. Writes: its own `git worktree add` and `git worktree remove` under
 # ${TMPDIR:-/tmp}, plus `git fetch` and `git worktree prune`, which write only git's metadata.
 cmd_open() {
-    local head base wanted folder pr list n title body here tip other ls
+    local head base wanted folder pr list n title body here tip other
     case "$KIND" in
         release)
             head=$STG
@@ -587,26 +620,18 @@ cmd_open() {
     git fetch origin >/dev/null 2>&1 || fail open why=checkout_failed step=fetch
     git worktree prune >/dev/null 2>&1 || fail open why=checkout_failed step=prune
     cmd_state
-    if [ "$KIND" = back ] && [ "$ST_WORD" = NO_PR ]; then
+    if [ "$KIND" = back ] && [ "$ST_WORD" = NO_PR ] && [ -n "$ST_UNTAGGED" ]; then
         # After a declined tag the owner may find staging moved on, and `state` then prints NO_PR
         # because MERGED is tied to the live staging tip. The merge-back needs only the release
-        # merge that origin/<release> already holds, so with no tag of this name at all it is found
-        # by version instead (the same shape check applies). Only `open --kind back` reads it this
-        # way: `state` and the tag step still need the staging tip, so no tag is made for it.
-        ls=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail open why=ls_remote_failed
-        if [ -z "$ls" ]; then
-            MP_ANY_TIP=yes
-            if find_merged_pr open; then
-                MP_ANY_TIP=""
-                ST_WORD=MERGED
-                ST_PR=$MP_NUM
-                ST_HEAD=$MP_HEAD
-                ST_MERGE=$MP_COMMIT
-                pass open_merged_by_version "pr=$MP_NUM" "merge=${MP_COMMIT:0:8}" "head=${MP_HEAD:0:8}"
-                shape "$MP_COMMIT" "$(git rev-parse --verify -q "$MP_COMMIT^2" || printf '%s' "$MP_COMMIT")"
-            fi
-            MP_ANY_TIP=""
-        fi
+        # merge that origin/<release> already holds, which `state` found by its version with no tag
+        # of this name (the same shape check applies). Only `open --kind back` reads it this way:
+        # the tag step still needs the staging tip, so no tag is made for it.
+        ST_WORD=MERGED
+        ST_PR=$ST_UNTAGGED_PR
+        ST_HEAD=$ST_UNTAGGED_HEAD
+        ST_MERGE=$ST_UNTAGGED
+        pass open_merged_by_version "pr=$ST_PR" "merge=${ST_MERGE:0:8}" "head=${ST_HEAD:0:8}"
+        shape "$ST_MERGE" "$(git rev-parse --verify -q "$ST_MERGE^2" || printf '%s' "$ST_MERGE")"
     fi
     case " $wanted " in
         *" $ST_WORD "*) ;;
