@@ -245,7 +245,9 @@ def test_the_security_review_row_names_its_four_values_and_holds_any_other():
         "There is no bounded wait",
         # the fresh poll is also read for open bot threads, which the marker helper ignores
         "`codex_security_review` reads comments and ignores threads",
-        "`open_bot_threads(payload, contract)` over the fresh poll",
+        "`fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>)`",
+        "which returns `(security_review, threads_unanswered)`",
+        "never read one value without the other",
         "holds `threads_unanswered_unknown`",
     ):
         assert phrase in final, phrase

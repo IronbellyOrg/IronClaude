@@ -9,7 +9,11 @@ from __future__ import annotations
 
 import pytest
 
-from superclaude.pr_submit import DetectionContract, open_bot_threads
+from superclaude.pr_submit import (
+    DetectionContract,
+    fresh_poll_evidence,
+    open_bot_threads,
+)
 
 CONTRACT = DetectionContract.load()
 CODEX = "chatgpt-codex-connector"
@@ -89,3 +93,45 @@ def test_a_missing_flag_a_missing_thread_list_or_a_bad_payload_is_unknown():
         is None
     )
     assert open_bot_threads("not a payload", CONTRACT) is None
+
+
+# --- fresh_poll_evidence: both final-release values from one call --------------------
+
+HEAD = "6d8411702fcf0269c79a3ecaec1360fef3853fc0"
+MARKER = (
+    '<!-- codex-security-review:v1 {"headSha":"%s","status":"completed"} -->' % HEAD
+)
+
+
+def poll(*threads, **flags) -> dict:
+    marker = {"author": {"login": CODEX}, "body": MARKER}
+    return {**snapshot(*threads, **flags), "head_sha": HEAD, "comments": [marker]}
+
+
+def evidence(payload, logged=0):
+    return fresh_poll_evidence(
+        payload, CONTRACT, current_head_sha=HEAD, logged_unanswered=logged
+    )
+
+
+def test_one_call_gives_the_marker_answer_and_the_open_thread_count():
+    assert evidence(poll()) == ("answered", 0)
+    assert evidence(poll(thread(CODEX))) == ("answered", 1)
+
+
+def test_the_larger_of_the_logged_and_the_open_count_wins():
+    assert evidence(poll(thread(CODEX)), logged=3) == ("answered", 3)
+    assert evidence(poll(thread(CODEX), thread(AUGMENT, tid="b")), logged=1) == (
+        "answered",
+        2,
+    )
+
+
+def test_an_unknown_count_makes_the_result_unknown():
+    assert evidence(poll(thread(CODEX), threads_ok=False)) == ("answered", None)
+    assert evidence(poll(), logged=None) == ("answered", None)
+
+
+def test_a_missing_marker_still_fails_closed_whatever_the_threads():
+    bare = {**snapshot(), "head_sha": HEAD, "comments": []}
+    assert evidence(bare) == ("unobservable", 0)

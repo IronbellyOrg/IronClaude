@@ -28,7 +28,7 @@ from superclaude.pr_submit.models import MonitorState
 from superclaude.pr_submit.recovery import detect_crash_window, resolve_crash_window
 from superclaude.pr_submit.reviewers import (
     codex_security_review,
-    open_bot_threads,
+    fresh_poll_evidence,
     pending_retriggers,
     retrigger_phrase,
 )
@@ -2159,19 +2159,31 @@ def test_a_security_thread_posted_after_the_code_review_holds_an_answered_releas
             }
         ],
     }
-    security = codex_security_review(poll, CODEX_CONTRACT, current_head_sha=head)
-    assert security == "answered"  # the marker helper ignores threads
-    unanswered = open_bot_threads(poll, CODEX_CONTRACT)
-    assert unanswered == 1
-    d = run.final_release(security_review=security, threads_unanswered=unanswered)
+    # The marker helper alone ignores threads: it answers although a thread is open.
+    assert codex_security_review(poll, CODEX_CONTRACT, current_head_sha=head) == (
+        "answered"
+    )
+
+    def evidence_of(snapshot, logged=0):
+        """The two final-release values, taken from one call as the skill takes them."""
+        security, unanswered = fresh_poll_evidence(
+            snapshot, CODEX_CONTRACT, current_head_sha=head, logged_unanswered=logged
+        )
+        return {"security_review": security, "threads_unanswered": unanswered}
+
+    held = evidence_of(poll)
+    assert held == {"security_review": "answered", "threads_unanswered": 1}
+    d = run.final_release(**held)
     assert (d.action, d.reason) == (A.HOLD, "threads_unanswered")
     assert run.ready_calls() == [] and fake_gh.is_draft() is True
-    # An incomplete snapshot is unknown, so it holds too; a clean one releases.
-    d = run.final_release(security_review=security, threads_unanswered=None)
+    # An incomplete snapshot is unknown, so it holds too.
+    unknown = evidence_of({**poll, "threads_ok": False})
+    assert unknown["threads_unanswered"] is None
+    d = run.final_release(**unknown)
     assert (d.action, d.reason) == (A.HOLD, "threads_unanswered_unknown")
+    # Once the thread is answered and resolved, the same marker releases.
     poll["threads"][0]["isResolved"] = True
-    unanswered = open_bot_threads(poll, CODEX_CONTRACT)
-    d = run.final_release(security_review=security, threads_unanswered=unanswered)
+    d = run.final_release(**evidence_of(poll))
     assert (d.action, d.reason) == (A.RELEASE, "final")
 
 

@@ -277,6 +277,29 @@ def open_bot_threads(payload: dict, contract: Any) -> int | None:
     )
 
 
+def fresh_poll_evidence(
+    payload: dict,
+    contract: Any,
+    *,
+    current_head_sha: str | None = None,
+    logged_unanswered: int | None = 0,
+) -> tuple[str, int | None]:
+    """``(security_review, threads_unanswered)`` of the final release from one fresh poll.
+
+    One call, so the final-evidence step cannot read the marker and skip the threads:
+    ``security_review`` is :func:`codex_security_review` and ``threads_unanswered`` the
+    larger of ``logged_unanswered`` (the run log's count) and :func:`open_bot_threads`.
+    Either count being unknown (``None``) makes the result unknown, which holds.
+    """
+    security = codex_security_review(
+        payload, contract, current_head_sha=current_head_sha
+    )
+    opened = open_bot_threads(payload, contract)
+    if opened is None or logged_unanswered is None:
+        return security, None
+    return security, max(opened, logged_unanswered)
+
+
 def _codex_selection(
     payload: dict, contract: Any, watermark: Any, current_head_sha: str | None
 ) -> tuple[str, list[dict]]:
