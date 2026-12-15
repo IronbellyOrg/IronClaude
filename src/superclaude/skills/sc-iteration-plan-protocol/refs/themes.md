@@ -1,6 +1,6 @@
 # Wave 3: Themes and dependencies
 
-One worker groups all the issues into themes, places each theme in a feature and writes the dependency lines. The worker loop is the one of `refs/cards.md`, with wave number 3.
+One worker groups all the issues into themes, places each theme in a feature and writes the dependency lines. The worker loop is the section `The worker loop` of `refs/cards.md`, with wave number 3.
 
 1. `prepare merge --root <checkout>`: writes the stub `plan/buckets.md` (its `## Features` section lists the configured feature ids and the fixed id `other`), the prompt `prompts/merge-*.md` and registers one worker. Start it, then `worker --wave 3 --end-check --root <checkout>`.
 2. `check buckets`: judges the filled file. It flips the first line to `Status: complete` only after the file has been quiet.

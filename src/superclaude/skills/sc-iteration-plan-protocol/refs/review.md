@@ -1,6 +1,6 @@
 # Waves 4 and 9: The review loop
 
-A fresh reviewer checks the links (wave 4, target `links`) or the plan (wave 9, target `plan`) against live GitHub. The shared review engine `superclaude review` keeps the ledger; the driver only reads it. The worker wave number is 4 for `links` and 9 for `plan`. The worker loop is the one of `refs/cards.md`. At most three rounds run.
+A fresh reviewer checks the links (wave 4, target `links`) or the plan (wave 9, target `plan`) against live GitHub. The shared review engine `superclaude review` keeps the ledger; the driver only reads it. The worker wave number is 4 for `links` and 9 for `plan`. The worker loop is the section `The worker loop` of `refs/cards.md`, with that wave number. At most three rounds run.
 
 For the `plan` target, first run `live` and `plan-writes` (`refs/approve.md`); a round refuses a plan whose map or rulings changed after them (`E-ITER-LIVE-STALE`, exit 4). Then, per round:
 

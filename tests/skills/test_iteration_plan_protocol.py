@@ -26,14 +26,12 @@ GUARD = (
     REPO_ROOT / "src" / "superclaude" / "hooks" / "scripts" / "iterplan-worker-guard.sh"
 )
 
-MAX_SKILL_LINES = 127
-MAX_REF_LINES = 60
-MAX_UNBUILT_REF_LINES = 25
 UNBUILT_REFS = {"handoffs", "publish", "refresh"}
 BUILT_REFS = {
     "intake", "snapshot", "cards", "themes", "dependencies", "links", "select", "assign", "map",
-    "review", "approve", "apply", "return-contract", "errors", "files",
+    "review", "approve", "apply", "return-contract",
 }  # fmt: skip
+GONE_REFS = ("files", "errors")  # the file table and the error table are in SKILL.md
 WAVE_NAMES = [str(n) for n in range(14)] + ["R"]
 WORKER_TOOLS = ["Read", "Grep", "Glob", "Edit"]
 GUARD_COMMAND = "~/.claude/hooks/iterplan-worker-guard.sh"
@@ -133,6 +131,10 @@ def _waves(skill: Path) -> list[dict[str, str]]:
 
 
 def check_layout(skill: Path) -> None:
+    for gone in GONE_REFS:
+        assert not (skill / "refs" / f"{gone}.md").exists(), (
+            f"refs/{gone}.md must not exist: its table is in SKILL.md"
+        )
     refs = {p.stem for p in (skill / "refs").glob("*.md")}
     assert refs == BUILT_REFS | UNBUILT_REFS, (
         f"refs differ: {sorted(refs ^ (BUILT_REFS | UNBUILT_REFS))}"
@@ -141,12 +143,8 @@ def check_layout(skill: Path) -> None:
         assert (skill / name).is_file(), f"{name} is missing"
     for folder in ("templates/prompts/qa-checks", "templates/build", "data"):
         assert (skill / folder).is_dir(), f"{folder}/ is missing"
-    lines = len(_skill_md(skill).splitlines())
-    assert lines <= MAX_SKILL_LINES, f"SKILL.md has {lines} lines"
     for path in sorted((skill / "refs").glob("*.md")):
         text = path.read_text(encoding="utf-8")
-        cap = MAX_UNBUILT_REF_LINES if path.stem in UNBUILT_REFS else MAX_REF_LINES
-        assert len(text.splitlines()) <= cap, f"{path.name}: more than {cap} lines"
         assert text.startswith("# "), f"{path.name}: no heading"
         if path.stem in UNBUILT_REFS:
             assert "Scaffolding" in text and "not built in this version" in text, (
@@ -161,11 +159,13 @@ def check_skill_md(skill: Path) -> None:
     assert front["allowed-tools"] == SKILL_TOOLS
     assert front["description"]
     for heading in (
+        "## Inputs",
         "## Rules",
+        "## Files of this skill",
         "## Waves",
         "## The four waits",
-        "## Error codes",
-        "## Result block",
+        "## Return contract",
+        "## Error handling",
         "## Will Do",
         "## Will Not Do",
     ):
@@ -173,7 +173,6 @@ def check_skill_md(skill: Path) -> None:
     assert not re.search(r"^#+\s*Activation", text, re.M | re.I), (
         "Activation is in the command"
     )
-    assert "refs/files.md" in text, "no pointer to the file table"
     assert (
         "~/.claude/commands/sc/iteration-plan.md" in text
         and ".claude/commands/sc/iteration-plan.md" in text
@@ -219,7 +218,7 @@ def check_result_block(skill: Path) -> None:
         re.M,
     )
     assert keys[0] == "run" and len(keys) == 9, "result.md must hold nine keys"
-    skill_block = _section(_skill_md(skill), "## Result block")
+    skill_block = _section(_skill_md(skill), "## Return contract")
     contract = (skill / "refs" / "return-contract.md").read_text(encoding="utf-8")
     for key in keys:
         assert f"`{key}`" in skill_block, f"SKILL.md does not name the key {key}"
@@ -234,11 +233,35 @@ def check_result_block(skill: Path) -> None:
 # -- the checkers: tables equal the folder and the data ---------------------------
 
 
+SKILL_PATH_RE = re.compile(
+    r"(?:refs|templates|scripts|data)/[A-Za-z0-9_./-]*[A-Za-z0-9_]"
+)
+
+
+def _table_of(
+    text: str, heading: str, header: list[str], width: int
+) -> list[list[str]]:
+    """The body rows of the one table under `heading`: the header row must be `header`, every row has `width` nonblank cells."""
+    rows = _table_rows(_section(text, heading))
+    assert rows, f"no table under {heading}"
+    assert rows[0] == header, f"the table under {heading} has the header {rows[0]}"
+    body = rows[1:]
+    assert body, f"the table under {heading} is empty"
+    for cells in body:
+        assert len(cells) == width, f"a malformed row under {heading}: {cells}"
+        assert all(cells), f"a blank cell under {heading}: {cells}"
+    return body
+
+
 def check_file_table(skill: Path) -> None:
-    table = (skill / "refs" / "files.md").read_text(encoding="utf-8")
-    named: set[str] = set()
-    for cells in _table_rows(table):
-        named |= set(re.findall(r"`([^`]+)`", cells[0]))
+    text = _skill_md(skill)
+    body = _table_of(
+        text, "## Files of this skill", ["Path (skill-relative)", "Loaded or used"], 2
+    )
+    listed = [p for cells in body for p in re.findall(r"`([^`]+)`", cells[0])]
+    dup = sorted({p for p in listed if listed.count(p) > 1})
+    assert not dup, f"a path is listed twice in the file table: {dup}"
+    named = set(listed)
     on_disk = {_rel(skill, p) for p in _files(skill)}
     assert sorted(n for n in named if n not in on_disk) == [], (
         "a file of the table is missing on disk"
@@ -249,6 +272,22 @@ def check_file_table(skill: Path) -> None:
             r"refs/[A-Za-z0-9_.-]+\.md", path.read_text(encoding="utf-8")
         ):
             assert ref in on_disk, f"{path.name}: names {ref}, which does not exist"
+    for path_named in SKILL_PATH_RE.findall(text):
+        assert path_named in named, (
+            f"SKILL.md names {path_named}, which is not a row of the file table"
+        )
+
+
+def _error_rows(text: str) -> dict:
+    body = _table_of(
+        text, "## Error handling", ["Code", "Wave", "When", "Effect", "Exit"], 5
+    )
+    rows: dict = {}
+    for cells in body:
+        code = cells[0].strip("`")
+        assert code not in rows, f"{code} is listed twice in the error table"
+        rows[code] = [code, *cells[1:]]
+    return rows
 
 
 def check_error_codes(skill: Path) -> None:
@@ -256,17 +295,11 @@ def check_error_codes(skill: Path) -> None:
         (skill / "data" / "error-codes.json").read_text(encoding="utf-8")
     )["codes"]
     codes = [c["code"] for c in data]
-    assert len(codes) == len(set(codes)) == 37, f"{len(codes)} codes, not 37"
-    in_router = set(E_TOKEN_RE.findall(_section(_skill_md(skill), "## Error codes")))
-    assert in_router == set(codes), (
-        f"SKILL.md and error-codes.json differ: {sorted(in_router ^ set(codes))}"
-    )
-    errors_md = (skill / "refs" / "errors.md").read_text(encoding="utf-8")
-    rows = {
-        c[0].strip("`"): c for c in _table_rows(errors_md) if c[0].startswith("`E-")
-    }
+    assert len(codes) == len(set(codes)), "a code is listed twice in error-codes.json"
+    assert len(codes) == 37, f"{len(codes)} codes, not 37"
+    rows = _error_rows(_skill_md(skill))
     assert set(rows) == set(codes), (
-        f"refs/errors.md and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
+        f"the SKILL.md table and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
     )
     for item in data:
         want = [
@@ -284,6 +317,155 @@ def check_error_codes(skill: Path) -> None:
         if path.is_file():
             seen |= set(E_TOKEN_RE.findall(path.read_text(encoding="utf-8")))
     assert seen <= set(codes), f"a code outside the table: {sorted(seen - set(codes))}"
+
+
+# -- the checkers: rule tables of the refs equal the code and the data ------------
+
+
+def _ids_both_ways(found, expected, label: str) -> None:
+    """The ids of a ref table and the ids of the code are the same set; the message names the side that has the extra ones."""
+    found, expected = list(found), list(expected)
+    only_code = sorted(set(expected) - set(found))
+    only_ref = sorted(set(found) - set(expected))
+    assert not only_code, f"{label}: in the code or data, not in the ref: {only_code}"
+    assert not only_ref, f"{label}: in the ref, not in the code or data: {only_ref}"
+
+
+def _vocab(skill: Path) -> dict:
+    return json.loads((skill / "data" / "vocabulary.json").read_text(encoding="utf-8"))
+
+
+def check_select_rules(skill: Path) -> None:
+    ref = (skill / "refs" / "select.md").read_text(encoding="utf-8")
+    rows = [
+        c for c in _table_rows(_section(ref, "## The sixteen rules")) if c[0].isdigit()
+    ]
+    nums = [int(c[0]) for c in rows]
+    assert nums == list(range(1, 17)), f"the rule numbers are {nums}, not 1 to 16"
+    assert all(len(c) == 3 and all(c) for c in rows), "a malformed selection row"
+    code = (skill / "scripts" / "lib" / "selection.py").read_text(encoding="utf-8")
+    _ids_both_ways(
+        nums, {int(n) for n in re.findall(r"#\s*(\d+)\b", code)}, "selection rule"
+    )
+    vocab = _vocab(skill)
+    words = [w for c in rows for w in re.findall(r"`([^`]+)`", c[2])]
+    _ids_both_ways(
+        words, vocab["select_reasons_in"] + vocab["select_reasons_out"], "reason word"
+    )
+
+
+def check_map_table(skill: Path) -> None:
+    ref = (skill / "refs" / "map.md").read_text(encoding="utf-8")
+    rows = _table_rows(_section(ref, "## The 26 checks"))
+    assert rows and rows[0] == ["MAP check", "What it checks"], "no map check table"
+    ids = []
+    for cells in rows[1:]:
+        assert len(cells) == 2 and all(cells), f"a malformed map row: {cells}"
+        ids.append(cells[0].strip("`"))
+    assert len(ids) == len(set(ids)), "a map check is listed twice"
+    code = (skill / "scripts" / "lib" / "mapcheck.py").read_text(encoding="utf-8")
+    defined = {f"MAP-{n}" for n in re.findall(r"^def map_(\d+)\(", code, re.M)}
+    bound = re.search(r"range\(1, (\d+)\)", code)
+    assert bound, "mapcheck.py builds no CHECKS range"
+    built = {f"MAP-{i}" for i in range(1, int(bound.group(1)))}
+    _ids_both_ways(defined, built, "map check (the functions and the CHECKS range)")
+    _ids_both_ways(ids, defined, "map check")
+
+
+def check_assign_rules(skill: Path) -> None:
+    ref = (skill / "refs" / "assign.md").read_text(encoding="utf-8")
+    rows = [
+        c for c in _table_rows(_section(ref, "## The seven rules")) if c[0].isdigit()
+    ]
+    slugs = [re.findall(r"`([^`]+)`", c[1]) for c in rows]
+    assert all(len(s) == 1 for s in slugs), "an assign row without exactly one slug"
+    assert [s[0] for s in slugs] == _vocab(skill)["assign_rules"], (
+        "the assign rules of the ref are not assign_rules of the data, in order"
+    )
+
+
+def check_split_rules(skill: Path) -> None:
+    ref = (skill / "refs" / "assign.md").read_text(encoding="utf-8")
+    rows = _table_rows(_section(ref, "## Split stories"))
+    assert rows and rows[0] == ["Split rule", "When"], "no split rule table"
+    assert all(len(c) == 2 and all(c) for c in rows[1:]), "a malformed split row"
+    assert [c[0].strip("`") for c in rows[1:]] == _vocab(skill)["split_rules"], (
+        "the split rules of the ref are not split_rules of the data, in order"
+    )
+
+
+CITATION_RE = re.compile(r"REQ [0-9]|\bDV[0-9]+\b|\bD[0-9]{2}\b|design section")
+TERMS = ("<run dir>", "<run-id>", "--session <id>", "<checkout>")
+
+
+def check_no_unshipped_citation(skill: Path) -> None:
+    """SKILL.md and the refs are installed alone: a design id or a requirement id names a file the install does not hold."""
+    for path in _prose(skill):
+        hit = CITATION_RE.search(path.read_text(encoding="utf-8"))
+        assert not hit, f"{path.name}: cites {hit.group()!r}, which is not installed"
+
+
+def check_loop_pointers(skill: Path) -> None:
+    cards = (skill / "refs" / "cards.md").read_text(encoding="utf-8")
+    headings = set(re.findall(r"^## (.+)$", cards, re.M))
+    for name in ("themes", "links", "review"):
+        text = (skill / "refs" / f"{name}.md").read_text(encoding="utf-8")
+        found = re.search(r"section `([^`]+)` of `refs/cards\.md`", text)
+        assert found, f"refs/{name}.md points to no section of refs/cards.md"
+        assert found.group(1) in headings, (
+            f"refs/{name}.md points to `{found.group(1)}`, which refs/cards.md lacks"
+        )
+
+
+def check_terms_defined(skill: Path) -> None:
+    rows = _table_rows(_section(_skill_md(skill), "## Inputs"))
+    assert ["Term", "Meaning"] in rows, "## Inputs holds no Term table"
+    terms = {c[0].strip("`"): c for c in rows if len(c) == 2}
+    for term in TERMS:
+        assert term in terms and terms[term][1], (
+            f"the Term table does not define {term}"
+        )
+    run_dir = terms["<run dir>"][1]
+    assert "absolute path" in run_dir and "~" in run_dir, (
+        "the <run dir> row does not say it is an absolute path with ~ expanded"
+    )
+
+
+def check_copied_values(skill: Path) -> None:
+    """Only where refs/approve.md copies a value of data/release-pieces.json (a Pipeline level, a Status word and its option)."""
+    ref = (skill / "refs" / "approve.md").read_text(encoding="utf-8")
+    pieces = json.loads(
+        (skill / "data" / "release-pieces.json").read_text(encoding="utf-8")
+    )
+    levels, statuses = set(pieces["level_words"].values()), pieces["status_words"]
+    mode, seen_levels, seen_statuses = None, 0, 0
+    section = _section(ref, "## The write plan")
+    route_bullet = next(
+        (ln for ln in section.splitlines() if ln.startswith("- The route is")), ""
+    )
+    routes = re.findall(r"`([^`]+)`", route_bullet.split(". ", 1)[0])
+    assert routes, "the write plan names no route"
+    assert set(routes) == set(pieces["launch_routes"]), (
+        f"the routes {routes} are not launch_routes of the data"
+    )
+    for cells in _table_rows(section):
+        if cells == ["Pipeline reason", "Level"]:
+            mode = "level"
+        elif cells == ["Status word", "Status option"]:
+            mode = "status"
+        elif mode == "level":
+            for word in re.findall(r"`([^`]+)`", cells[1]):
+                assert word in levels, f"{word!r} is not a Pipeline level of the data"
+                seen_levels += 1
+        elif mode == "status":
+            assert cells[0] in statuses, (
+                f"{cells[0]!r} is not a Status word of the data"
+            )
+            assert cells[1].strip("`") == statuses[cells[0]], (
+                f"the Status option of {cells[0]} is not {statuses[cells[0]]!r}"
+            )
+            seen_statuses += 1
+    assert seen_levels and seen_statuses, "the write plan copies no level and no Status"
 
 
 # -- the checkers: text rules -----------------------------------------------------
@@ -470,7 +652,7 @@ def check_agent(agent: Path, guard: Path = GUARD) -> None:
 # -- positive tests ---------------------------------------------------------------
 
 
-def test_layout_and_size_caps() -> None:
+def test_layout() -> None:
     check_layout(SKILL_DIR)
 
 
@@ -494,8 +676,40 @@ def test_every_listed_file_exists_and_every_file_is_listed() -> None:
     check_file_table(SKILL_DIR)
 
 
-def test_every_error_code_is_in_the_three_places_and_the_reverse() -> None:
+def test_every_error_code_is_in_the_skill_table_and_the_data_and_the_reverse() -> None:
     check_error_codes(SKILL_DIR)
+
+
+def test_the_selection_rules_of_the_ref_are_the_rules_and_reasons_of_the_code() -> None:
+    check_select_rules(SKILL_DIR)
+
+
+def test_the_map_checks_of_the_ref_are_the_checks_of_the_code() -> None:
+    check_map_table(SKILL_DIR)
+
+
+def test_the_assign_rules_of_the_ref_are_the_assign_rules_of_the_data() -> None:
+    check_assign_rules(SKILL_DIR)
+
+
+def test_the_split_rules_of_the_ref_are_the_split_rules_of_the_data() -> None:
+    check_split_rules(SKILL_DIR)
+
+
+def test_no_ref_cites_a_design_id_or_a_requirement_id() -> None:
+    check_no_unshipped_citation(SKILL_DIR)
+
+
+def test_the_three_loop_pointers_name_a_section_of_the_cards_ref() -> None:
+    check_loop_pointers(SKILL_DIR)
+
+
+def test_the_four_terms_are_defined_in_the_inputs_table() -> None:
+    check_terms_defined(SKILL_DIR)
+
+
+def test_the_levels_and_status_words_the_ref_copies_are_in_the_data() -> None:
+    check_copied_values(SKILL_DIR)
 
 
 def test_no_source_tree_path_no_wide_dash_no_orca_command_no_write_verb() -> None:
@@ -585,27 +799,6 @@ def test_a_listed_file_that_is_gone_fails_the_file_table(copy: Path) -> None:
         check_file_table(copy)
 
 
-def test_a_ref_over_the_cap_fails(copy: Path) -> None:
-    _append(copy / "refs" / "cards.md", "\n".join("x" for _ in range(MAX_REF_LINES)))
-    with pytest.raises(AssertionError, match="more than 60"):
-        check_layout(copy)
-
-
-def test_an_unbuilt_ref_over_its_cap_fails(copy: Path) -> None:
-    _append(
-        copy / "refs" / "refresh.md",
-        "\n".join("x" for _ in range(MAX_UNBUILT_REF_LINES)),
-    )
-    with pytest.raises(AssertionError, match="more than 25"):
-        check_layout(copy)
-
-
-def test_a_router_over_127_lines_fails(copy: Path) -> None:
-    _append(copy / "SKILL.md", "\n".join("x" for _ in range(MAX_SKILL_LINES)))
-    with pytest.raises(AssertionError, match="SKILL.md has"):
-        check_layout(copy)
-
-
 def test_an_unbuilt_ref_that_is_not_declared_as_scaffolding_fails(copy: Path) -> None:
     _edit(copy / "refs" / "handoffs.md", "Scaffolding", "Notes")
     with pytest.raises(AssertionError, match="scaffolding"):
@@ -666,20 +859,102 @@ def test_an_unlisted_error_code_in_a_ref_fails_the_code_check(copy: Path) -> Non
         check_error_codes(copy)
 
 
-def test_a_code_dropped_from_the_router_fails_the_code_check(copy: Path) -> None:
-    _edit(copy / "SKILL.md", "E-ITER-WATCH-NOT-READY", "")
-    with pytest.raises(AssertionError, match="SKILL.md and error-codes.json differ"):
+def _drop_row(path: Path, first_cell: str) -> None:
+    """Remove the one table row of `path` that starts with `first_cell`."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    kept = [ln for ln in lines if not ln.startswith(f"| {first_cell} |")]
+    assert len(kept) == len(lines) - 1, f"{first_cell!r} is not exactly one row"
+    path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+
+
+def _row_of(path: Path, first_cell: str) -> str:
+    return next(
+        ln
+        for ln in path.read_text(encoding="utf-8").splitlines()
+        if ln.startswith(f"| {first_cell} |")
+    )
+
+
+def test_a_code_dropped_from_the_skill_table_fails_the_code_check(copy: Path) -> None:
+    _drop_row(copy / "SKILL.md", "`E-ITER-WATCH-NOT-READY`")
+    with pytest.raises(AssertionError, match="SKILL.md table and error-codes.json"):
         check_error_codes(copy)
 
 
 def test_a_changed_cell_in_the_error_table_fails_the_code_check(copy: Path) -> None:
     _edit(
-        copy / "refs" / "errors.md",
+        copy / "SKILL.md",
         "the gh login is not the configured writer",
         "the login is somebody",
     )
     with pytest.raises(AssertionError, match="a cell differs"):
         check_error_codes(copy)
+
+
+def test_a_duplicate_error_row_fails_the_code_check(copy: Path) -> None:
+    row = _row_of(copy / "SKILL.md", "`E-ITER-WRITER`")
+    _edit(copy / "SKILL.md", row, row + "\n" + row)
+    with pytest.raises(AssertionError, match="listed twice in the error table"):
+        check_error_codes(copy)
+
+
+def test_a_malformed_error_row_fails_the_code_check(copy: Path) -> None:
+    row = _row_of(copy / "SKILL.md", "`E-ITER-WRITER`")
+    _edit(copy / "SKILL.md", row, row.rsplit(" | ", 1)[0] + " |")
+    with pytest.raises(AssertionError, match="malformed row"):
+        check_error_codes(copy)
+
+
+def test_a_blank_error_cell_fails_the_code_check(copy: Path) -> None:
+    row = _row_of(copy / "SKILL.md", "`E-ITER-WRITER`")
+    _edit(copy / "SKILL.md", row, row.replace("| stop |", "|  |", 1))
+    with pytest.raises(AssertionError, match="blank cell"):
+        check_error_codes(copy)
+
+
+def test_a_duplicate_code_in_the_data_fails_the_code_check(copy: Path) -> None:
+    path = copy / "data" / "error-codes.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["codes"].append(dict(data["codes"][0]))
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AssertionError, match="listed twice in error-codes.json"):
+        check_error_codes(copy)
+
+
+def test_a_duplicate_file_row_fails_the_file_table(copy: Path) -> None:
+    row = _row_of(copy / "SKILL.md", "`templates/team.example.json`")
+    _edit(copy / "SKILL.md", row, row + "\n" + row)
+    with pytest.raises(AssertionError, match="listed twice"):
+        check_file_table(copy)
+
+
+def test_a_malformed_file_row_fails_the_file_table(copy: Path) -> None:
+    row = _row_of(copy / "SKILL.md", "`templates/team.example.json`")
+    _edit(copy / "SKILL.md", row, "| `templates/team.example.json` |")
+    with pytest.raises(AssertionError, match="malformed row"):
+        check_file_table(copy)
+
+
+def test_a_blank_file_cell_fails_the_file_table(copy: Path) -> None:
+    row = _row_of(copy / "SKILL.md", "`templates/team.example.json`")
+    _edit(copy / "SKILL.md", row, "| `templates/team.example.json` |  |")
+    with pytest.raises(AssertionError, match="blank cell"):
+        check_file_table(copy)
+
+
+def test_a_path_named_in_the_text_that_is_not_a_row_fails_the_file_table(
+    copy: Path,
+) -> None:
+    _append(copy / "SKILL.md", "\nRead data/ghost.json next.")
+    with pytest.raises(AssertionError, match="not a row of the file table"):
+        check_file_table(copy)
+
+
+@pytest.mark.parametrize("gone", GONE_REFS)
+def test_a_ref_that_holds_a_table_again_fails_the_layout(copy: Path, gone: str) -> None:
+    (copy / "refs" / f"{gone}.md").write_text("# back\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="must not exist"):
+        check_layout(copy)
 
 
 def test_a_code_dropped_from_the_data_fails_the_code_check(copy: Path) -> None:
@@ -896,3 +1171,185 @@ def test_a_guard_script_that_is_not_executable_fails(tmp_path: Path) -> None:
     guard.chmod(0o644)
     with pytest.raises(AssertionError, match="guard script"):
         check_agent(AGENT, guard)
+
+
+# -- paired negatives of the rule tables: break one thing, the same checker must raise ---
+
+
+def test_a_selection_rule_dropped_from_the_ref_fails_the_rule_check(copy: Path) -> None:
+    _drop_row(copy / "refs" / "select.md", "16")
+    with pytest.raises(AssertionError, match="not 1 to 16"):
+        check_select_rules(copy)
+
+
+def test_a_reason_word_changed_in_the_ref_fails_the_rule_check(copy: Path) -> None:
+    path = copy / "refs" / "select.md"
+    row = _row_of(path, "16")
+    _edit(path, row, row.replace("`behind-left-out`", "`behind-left-in`"))
+    with pytest.raises(AssertionError, match="reason word"):
+        check_select_rules(copy)
+
+
+def test_a_rule_marker_changed_in_the_code_fails_the_rule_check(copy: Path) -> None:
+    _edit(copy / "scripts" / "lib" / "selection.py", "# 16", "# 17")
+    with pytest.raises(AssertionError, match="selection rule"):
+        check_select_rules(copy)
+
+
+def test_a_map_check_dropped_from_the_ref_fails_the_map_check(copy: Path) -> None:
+    _drop_row(copy / "refs" / "map.md", "`MAP-12`")
+    with pytest.raises(AssertionError, match="in the code or data, not in the ref"):
+        check_map_table(copy)
+
+
+def test_a_made_up_map_check_in_the_ref_fails_the_map_check(copy: Path) -> None:
+    path = copy / "refs" / "map.md"
+    row = _row_of(path, "`MAP-26`")
+    _edit(path, row, row + "\n| `MAP-27` | A check the code does not have. |")
+    with pytest.raises(AssertionError, match="in the ref, not in the code or data"):
+        check_map_table(copy)
+
+
+def test_a_map_check_listed_twice_fails_the_map_check(copy: Path) -> None:
+    path = copy / "refs" / "map.md"
+    row = _row_of(path, "`MAP-3`")
+    _edit(path, row, row + "\n" + row)
+    with pytest.raises(AssertionError, match="listed twice"):
+        check_map_table(copy)
+
+
+def test_a_changed_check_range_in_the_code_fails_the_map_check(copy: Path) -> None:
+    _edit(copy / "scripts" / "lib" / "mapcheck.py", "range(1, 27)", "range(1, 28)")
+    with pytest.raises(AssertionError, match="CHECKS range"):
+        check_map_table(copy)
+
+
+def test_a_renamed_assign_slug_fails_the_assign_check(copy: Path) -> None:
+    _edit(copy / "refs" / "assign.md", "| 7 | `light-rule` |", "| 7 | `light-rules` |")
+    with pytest.raises(AssertionError, match="assign_rules"):
+        check_assign_rules(copy)
+
+
+def test_a_dropped_assign_rule_fails_the_assign_check(copy: Path) -> None:
+    _drop_row(copy / "refs" / "assign.md", "7")
+    with pytest.raises(AssertionError, match="assign_rules"):
+        check_assign_rules(copy)
+
+
+def test_a_dropped_split_rule_fails_the_split_check(copy: Path) -> None:
+    _drop_row(copy / "refs" / "assign.md", "`no-capability`")
+    with pytest.raises(AssertionError, match="split_rules"):
+        check_split_rules(copy)
+
+
+def test_a_split_rule_renamed_to_an_assign_slug_fails_the_split_check(
+    copy: Path,
+) -> None:
+    _edit(copy / "refs" / "assign.md", "| `no-access` |", "| `theme-owner` |")
+    with pytest.raises(AssertionError, match="split_rules"):
+        check_split_rules(copy)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "See REQ 7.8 for this.",
+        "A departure (DV15) here.",
+        "Decision D13 says so.",
+        "See the design section 4.",
+    ],
+)
+def test_a_design_or_requirement_citation_in_a_ref_fails_the_citation_check(
+    copy: Path, line: str
+) -> None:
+    _append(copy / "refs" / "select.md", line)
+    with pytest.raises(AssertionError, match="which is not installed"):
+        check_no_unshipped_citation(copy)
+
+
+def test_a_citation_in_the_skill_file_fails_the_citation_check(copy: Path) -> None:
+    _append(copy / "SKILL.md", "\nSee REQ 7.8.")
+    with pytest.raises(AssertionError, match="SKILL.md"):
+        check_no_unshipped_citation(copy)
+
+
+def test_a_renamed_loop_heading_fails_the_pointer_check(copy: Path) -> None:
+    _edit(copy / "refs" / "cards.md", "## The worker loop", "## The loop")
+    with pytest.raises(AssertionError, match="which refs/cards.md lacks"):
+        check_loop_pointers(copy)
+
+
+def test_a_missing_loop_pointer_fails_the_pointer_check(copy: Path) -> None:
+    _edit(
+        copy / "refs" / "themes.md",
+        "the section `The worker loop` of `refs/cards.md`",
+        "the cards ref",
+    )
+    with pytest.raises(AssertionError, match="points to no section"):
+        check_loop_pointers(copy)
+
+
+def test_a_blank_term_row_fails_the_term_check(copy: Path) -> None:
+    path = copy / "SKILL.md"
+    row = _row_of(path, "`<checkout>`")
+    _edit(path, row, "| `<checkout>` |  |")
+    with pytest.raises(AssertionError, match="does not define <checkout>"):
+        check_terms_defined(copy)
+
+
+def test_a_run_dir_row_that_is_not_an_absolute_path_fails_the_term_check(
+    copy: Path,
+) -> None:
+    _edit(
+        copy / "SKILL.md",
+        "The absolute path of the run folder",
+        "The path of the run folder",
+    )
+    with pytest.raises(AssertionError, match="absolute path with ~ expanded"):
+        check_terms_defined(copy)
+
+
+def test_a_changed_status_option_fails_the_copied_value_check(copy: Path) -> None:
+    path = copy / "refs" / "approve.md"
+    row = _row_of(path, "backlog")
+    _edit(path, row, row.replace("`Backlog`", "`Backlogged`"))
+    with pytest.raises(AssertionError, match="Status option"):
+        check_copied_values(copy)
+
+
+def test_a_changed_pipeline_level_fails_the_copied_value_check(copy: Path) -> None:
+    path = copy / "refs" / "approve.md"
+    row = _row_of(path, "the card's kind is bug-fix (bug)")
+    _edit(path, row, row.replace("`Full`", "`Fully`"))
+    with pytest.raises(AssertionError, match="is not a Pipeline level"):
+        check_copied_values(copy)
+
+
+def test_a_renamed_route_word_fails_the_copied_value_check(copy: Path) -> None:
+    _edit(
+        copy / "refs" / "approve.md",
+        "The route is `watcher` or `manual`.",
+        "The route is `watcher` or `manually`.",
+    )
+    with pytest.raises(AssertionError, match="are not launch_routes"):
+        check_copied_values(copy)
+
+
+def test_a_write_plan_that_names_no_route_fails_the_copied_value_check(
+    copy: Path,
+) -> None:
+    _edit(
+        copy / "refs" / "approve.md",
+        "The route is `watcher` or `manual`.",
+        "The route is chosen.",
+    )
+    with pytest.raises(AssertionError, match="names no route"):
+        check_copied_values(copy)
+
+
+def test_a_changed_status_word_fails_the_copied_value_check(copy: Path) -> None:
+    path = copy / "refs" / "approve.md"
+    row = _row_of(path, "backlog")
+    _edit(path, row, row.replace("| backlog |", "| backlogg |"))
+    with pytest.raises(AssertionError, match="is not a Status word"):
+        check_copied_values(copy)

@@ -27,7 +27,29 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 /sc:iteration-plan --status <run-id>
 ```
 
-`--config` names the team file (default: the install default). `--iteration` names the target iteration (default: the next one by start date). `--resume` continues a run at its first unfinished or stale wave; `--take-over` moves the run lock to this session; `--amend-config` loads an edited team file; `--refresh` is not built in this version. `--status` is read-only.
+## Options
+
+| Flag | Takes | Default | Meaning | Needs or refuses |
+|---|---|---|---|---|
+| `--config` | a path | the install default team file | names the team file | start form only; refused with `--resume` |
+| `--iteration` | a title in quotes | the next iteration by start date | names the target iteration | start form only |
+| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config`; the run id is the name of the run folder, which a start creates under the `run_root` of its team file; no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
+| `--take-over` | nothing | off | moves the run lock to this session | needs `--resume` |
+| `--amend-config` | nothing | off | loads an edited team file into the run | needs `--resume` |
+| `--refresh` | nothing | off | not built in this version | needs `--resume` |
+| `--status` | a run id | none | read-only report of the run | needs a run id; the run folder is found as for `--resume` |
+
+## Examples
+
+```text
+/sc:iteration-plan
+/sc:iteration-plan --iteration "<title>"
+/sc:iteration-plan --config <path> --iteration "<title>"
+/sc:iteration-plan --resume <run-id>
+/sc:iteration-plan --resume <run-id> --take-over
+/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --status <run-id>
+```
 
 ## Outputs
 

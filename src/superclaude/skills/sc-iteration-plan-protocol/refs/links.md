@@ -1,6 +1,6 @@
 # Wave 4: Cross-issue analysis
 
-Workers judge candidate pairs of issues, one worker per slice of at most the slice size (`data/thresholds.json`). A review of the result follows on the shared review engine. The worker loop is the one of `refs/cards.md`, with wave number 4.
+Workers judge candidate pairs of issues, one worker per slice of at most the slice size (`data/thresholds.json`). A review of the result follows on the shared review engine. The worker loop is the section `The worker loop` of `refs/cards.md`, with wave number 4.
 
 1. `pairs --root <checkout>`: finds the candidate pairs, writes `plan/pairs.tsv`, `plan/links/slices.tsv`, one report stub `plan/links/links-NN.md` and one prompt per slice, and registers the workers. With no pair it records `no-pairs` in `record.md` and the wave needs no worker, review or ledger.
 2. Start the workers, then `worker --wave 4 --end-check --root <checkout>`.

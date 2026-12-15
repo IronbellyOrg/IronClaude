@@ -478,6 +478,30 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 
 Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--take-over` or `--amend-config` without `--resume` prints the usage block and stops with nothing written. `--refresh` is not built in this version.
 
+**Options:**
+
+| Flag | Takes | Default | What it does |
+|------|-------|---------|--------------|
+| `--config` | a path | the install default team file | Names the team file. Start form only; refused with `--resume` |
+| `--iteration` | a title in quotes | the next iteration by start date | Names the target iteration. Start form only |
+| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file; no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
+| `--take-over` | nothing | off | Moves the run lock to this session. Needs `--resume` |
+| `--amend-config` | nothing | off | Loads an edited team file into the run. Needs `--resume` |
+| `--refresh` | nothing | off | Not built in this version. Needs `--resume` |
+| `--status` | a run id | none | A read-only report of the run. Needs a run id; the run folder is found as for `--resume` |
+
+**Examples:**
+
+```bash
+/sc:iteration-plan
+/sc:iteration-plan --iteration "<title>"
+/sc:iteration-plan --config <path> --iteration "<title>"
+/sc:iteration-plan --resume <run-id>
+/sc:iteration-plan --resume <run-id> --take-over
+/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --status <run-id>
+```
+
 **Output:** a run folder (under the config's `run_root`) with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last. A wait ends with one `DECISION NEEDED:` line.
 
 **Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over).

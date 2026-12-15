@@ -1,0 +1,4 @@
+# pinned ruff 0.15.20 (pyproject.toml); the default environment holds 0.17.6 whose format check also reformats six markdown files this plan did not change
+ruff 0.15.20
+All checks passed!
+1335 files already formatted
