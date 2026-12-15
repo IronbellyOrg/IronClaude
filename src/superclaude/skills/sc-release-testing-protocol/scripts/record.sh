@@ -18,39 +18,11 @@
 #
 # RESULT (D6.1, D6.3): the session writes the evidence into <f> and this script posts it as
 #   ONE comment on the issue of the row, only after every check passed. The file is copied
-#   first and every check and the post use the copy. The file is:
-#       line 1   RESULT <id> <40-hex commit> PASS|FAIL|SKIP        (<id> = --row, the commit
-#                starts with --commit)
-#       then     free text (who ran it, where, each command with its exit code and a path)
-#       and      zero or more finding lines
-#                FINDING <Blocking|Medium|Note> <Decision|Missing|Safety|-> <step ref>: <text>
-#                (the step ref holds no colon; a Blocking finding names its basis, which is
-#                Decision, Missing or Safety, never -).
-#   Refusals, in this order, each printing 'REFUSE <token>: <reason>' and exit 1, with nothing
-#   posted:
-#     bad_form      no valid first line; the id or the commit differs from --row or --commit;
-#                   a PASS with a Blocking finding; a FAIL with no Blocking finding; a FINDING
-#                   line with no valid grade, a Blocking one with no basis, or one of another
-#                   shape. A refusal names a line number, never the text of the file.
-#     safety_floor  a FAIL of a safety row (the safety column of templates/catalogue.md is
-#                   'yes') that holds a finding graded below Blocking.
-#     secret_found  comment_scan.py --file <copy> (the issue skill's scan, run through
-#                   'uv run --no-project python') finds secret-like text, or this script's own
-#                   test finds an environment dump: three or more NAME=value lines of usual
-#                   variable names (also indented with spaces, tabs or a Unicode space, quoted
-#                   with '> ', bulleted with '- ', '* ', '+ ' or 'N. ' (also nested), in a
-#                   table row '| NAME=value |', wrapped in backticks, or written 'export
-#                   NAME=...', 'declare -x NAME=...', 'typeset -x NAME=...' or 'env NAME=...'),
-#                   or any ANTHROPIC_API_KEY or GH_TOKEN followed by = or : (also a quoted
-#                   JSON key). Only the kind is printed, never the text.
-#     stale_head    the commit is not the live head of the staging branch (read with
-#                   gh api repos/<R>/git/ref/heads/<staging>).
-#     pass_cap      the commit is a fourth head: three other heads already hold a PASS or FAIL
-#                   result of the candidate (D6.6: a pass is one staging head with at least
-#                   one valid result, counted over the row issues of the parent, from the
-#                   comments of the parent's author only; a SKIP is no result). The row
-#                   issues are read one after the other and the reading stops as soon as
-#                   three other heads are found.
+#   first and every check and the post use the copy. The form of the file and what each
+#   refusal means are in refs/record.md (next to SKILL.md in the skill folder). A refusal is
+#   'REFUSE <token>: <reason>', exit 1, with nothing posted. The tokens, in the order they
+#   are checked: bad_form safety_floor secret_found stale_head pass_cap. Only the kind of a
+#   secret is printed, never its text, and bad_form names a line number, never the text.
 #   Other tokens (not in the design's five): no_parent (no open candidate parent of the
 #     running login), candidate_open (two), no_row (the row has no issue under the parent),
 #     scan_failed (the scan cannot run), no_staging, git_old gh_failed no_origin
@@ -73,27 +45,9 @@
 #   owner. It writes NOTHING on GitHub (reads only; it fetches origin into this checkout).
 #   --parent <P> (optional) must be that parent; --commit <X> (optional) must be the start of
 #   the candidate commit X of its marker (the commit the step files are read at).
-#   The rows are the expansion of 'file-tests.sh rows' (the same function), plus owner extras
-#   (a sub-issue of the parent written by the same login whose body holds a row marker with an
-#   id the catalogue does not expand to; its Safety: line says whether it is a safety row,
-#   missing means yes; its paths count as '**'). A row is matched to its sub-issue by the row
-#   marker; only comments of the parent's author count (sub-issues and comments of anyone else
-#   are ignored). For each row, with H the live head of the staging branch:
-#     - the evidence is the newest valid PASS or FAIL result of the row for H (a SKIP is no
-#       result), else the newest valid PASS or FAIL result of any commit;
-#     - evidence for H: status PASS or FAIL. Older evidence: a PASS is kept (CURRENT) when its
-#       commit is an ancestor of H and no file changed since matches the row's paths (a row
-#       with paths '**' always runs again; a row with no paths keeps its PASS or FAIL for
-#       good); anything else is MISSING and RERUN. No issue, no result or only a SKIP: MISSING.
-#     - WAIVED: a non-safety row named in a 'WAIVE <ids> <40-hex H> "<words>" <reason>' first
-#       line of a comment of the parent's author on the parent, when the row is not PASS and
-#       its evidence holds no finding graded Blocking with the basis Safety. A safety row
-#       named in a waiver is never waived: 'never_waived <id>' is printed. A waiver for
-#       another head, without quoted words or without a reason is ignored.
-#   The verdict is PASS only when no row is FAIL and no row is MISSING. passes = the number of
-#   heads with a valid PASS or FAIL result. ESCALATE (instead of FAIL) when the verdict is FAIL,
-#   passes is 3 or more, and either H holds no result (a result on it would be a fourth head)
-#   or no row is still waiting for a rerun and a row is FAIL.
+#   The rows are the expansion of 'file-tests.sh rows' (the same function), plus owner extras.
+#   Which result counts for a row (CURRENT or RERUN), the waiver rule, the verdict and the
+#   condition for ESCALATE instead of FAIL are in refs/record.md; the code is compute_build.
 # Output  : build prints, one stdout line each, in this order:
 #   BUILD parent=#<P> head=<sha> version=<v> passes=<n> of 3 fix_cycles=<n> of 2
 #   WARN fixes: ...                                  the promotion merge is not found, or a merge
@@ -505,7 +459,7 @@ cmd_result() {
 }
 
 # ---------------------------------------------------------------------------
-# build (D6.2 to D6.8, D9.1). Reads only; the rules are in the header of this file.
+# build (D6.2 to D6.8, D9.1). Reads only; the rules are in refs/record.md.
 # ---------------------------------------------------------------------------
 
 # Shared jq definitions. clean: the text without the characters that can start or hide a line:

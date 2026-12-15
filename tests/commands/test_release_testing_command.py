@@ -186,3 +186,14 @@ def test_the_command_names_the_one_question_and_the_resume_rule():
     text = _text()
     assert "who each issue is assigned to" in text
     assert "running the command again resumes an interrupted run" in text
+
+
+def test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line():
+    outputs = _text().split("## Outputs", 1)[1].split("\n## ", 1)[0]
+    flat = " ".join(outputs.split())
+    assert (
+        "Each time the session waits on the owner (the assignee question, a pull request "
+        "approval, an escalation, the follow-up question, go or no-go) it ends its message "
+        "with a last line that starts exactly `DECISION NEEDED:` and holds the question, "
+        "placed after the result block."
+    ) in flat

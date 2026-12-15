@@ -26,12 +26,12 @@ Details for this release: the version line is the candidate's. The `run` help st
 
 #### Step 6 - the review severity rule (from RB1)
 
-The rule that grades findings, caps fix cycles at two and lets a protocol keep its own severity model is part of the installed output style. The tests that pin it are covered by C1 (`tests/skills/test_review_severity_rule.py`); this step reads the installed copy.
+The rule that grades findings, caps fix cycles at three (four reviews) and lets a protocol keep its own severity model is part of the installed output style. The tests that pin it are covered by C1 (`tests/skills/test_review_severity_rule.py`); this step reads the installed copy.
 
 **Do:**
 
 ```bash
-for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 2 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale'; do printf '%s: ' "$p"; grep -c -- "$p" ~/.claude/output-styles/pragmatic.md; done
+for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 3 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale'; do printf '%s: ' "$p"; grep -c -- "$p" ~/.claude/output-styles/pragmatic.md; done
 ```
 
 **Expected result:** five lines, each ending in a number of 1 or more (none ends in `: 0`).

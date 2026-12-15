@@ -70,7 +70,7 @@ leaves=$(superclaude estimate --help | sed -n '/^Commands:/,$p' | sed 1d | awk '
 echo "leaves=$(echo "$leaves" | wc -l)"
 for c in $leaves; do superclaude estimate "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
 echo "help exit=$fail"
-(cd "$T/work" && env -i HOME="$T/home" PATH="$PATH" superclaude estimate collect --root "$T/est" 2>&1 | tail -1); echo "collect exit=${PIPESTATUS[0]}"
+out=$(cd "$T/work" && env -i HOME="$T/home" PATH="$PATH" superclaude estimate collect --root "$T/est" 2>&1); rc=$?; printf '%s\n' "$out" | tail -1; echo "collect exit=$rc"
 find "$T/est" -type f -not -path "$T/est/shadow/*" 2>/dev/null | wc -l
 find "$T/home" -type f -not -path "$T/home/.cache/*" -not -path "$T/home/.local/state/gh/*" | wc -l
 ```
