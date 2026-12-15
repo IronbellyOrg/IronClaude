@@ -317,12 +317,21 @@ def test_the_text_form_names_each_module(where):
 
 # --- the change watcher in a real tick (issue 1347, Task 10) -------------------------------------------
 # The sweep is a stand-in that hands on a complete scan whose rows a test sets; ``coord_watch`` is the
-# real module and its send goes to a fake Orca executable that refuses.
+# real module and its send goes to a fake Orca executable that refuses. The module finds the coordinator
+# Run itself, so the fake Orca answers ``run-list`` with that Run, and a ``git`` stand-in first on
+# ``PATH`` answers the origin read with a GitHub URL (issue 1347, follow-up).
 
 FAKE_ORCA = """#!/bin/sh
 printf '%s\\n' "$@" >> "$FAKE_ORCA_LOG"
+if [ "$2" = "run-list" ]; then
+  echo '{"ok":true,"result":{"runs":[{"id":"run_0123456789ab","objective":"COORD-IronClaude: relay"}]}}'
+  exit 0
+fi
 echo '{"ok":false,"error":{"message":"no such run"}}'
 exit 1
+"""
+FAKE_GIT = """#!/bin/sh
+echo "https://github.com/IronbellyOrg/IronClaude.git"
 """
 BASE = [["orca:d1", "working", None]]
 ASKING = [*BASE, ["orca:d2", "waiting", "a"]]
@@ -340,6 +349,11 @@ def watcher(where, tmp_path, monkeypatch):
     exe.write_text(FAKE_ORCA)
     exe.chmod(0o755)
     log = tmp_path / "orca-calls.log"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "git").write_text(FAKE_GIT)
+    (bin_dir / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv(fake_modules.ROWS_ENV, str(rows))
     monkeypatch.setenv("ORCA_CLI_COMMAND", str(exe))
     monkeypatch.setenv("FAKE_ORCA_LOG", str(log))
@@ -388,7 +402,9 @@ def test_the_watcher_runs_after_the_sweep_and_status_shows_its_record_and_health
     sweep, watch = (m for m in status_json(where)["modules"] if m["state"])
     assert watch["name"] == "coord_watch" and watch["state"]["status"] == "success"
     assert watch["health"] == {"healthy": True, "problem": ""}
-    assert not watcher.log.exists()  # a quiet seed sends nothing
+    # a quiet seed sends nothing: the log holds the one ``run-list`` read and no ``send``
+    assert "send" not in watcher.log.read_text()
+    assert watcher.log.read_text().split() == ["orchestration", "run-list", "--json"]
 
 
 def test_a_refused_send_leaves_send_refused_in_the_watcher_record(where, refused):

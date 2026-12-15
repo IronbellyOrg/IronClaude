@@ -1,0 +1,3 @@
+cec8b576016d8e2e41faaf7984a3f082552f71c3 tree=f8403c563ebd78badc483bc99158b2fbee9af681
+T9.AC1 met run-ledger.md:16 (rule, two exceptions, fallback, consequence sentence); T9.AC2 unmet orchestrator-mode.md:53 (F1.1); T9.AC3 not verified by the reviewer (read-only)
+F1.1 sev=blocking trigger=B2 ac=T9.AC2 at=docs/user-guide/orchestrator-mode.md:53 anchor=src/superclaude/cli/sweep/ledger.py:112 chk=n,y,n,n family=doc-parity fix=in the --run row say "unless one holds a live worktree or was just added by the hook" first=A1 origin=new: the row names only the live-worktree exception, but entry_recent also keeps hook_added entries (ledger.py:112) and run-ledger.md:16 lists both

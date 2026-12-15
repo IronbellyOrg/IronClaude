@@ -39,6 +39,8 @@ READ, GIT = ask_module.ASK_READ_ORCA, ask_module.ASK_READ_GIT
 CONTROL, SEND = ask_module.ASK_CONTROL, ask_module.ASK_SEND
 RUN_LEDGER = sweep_module.RUN_LEDGER_ORCA
 WATCH = watch_policy.WATCH_SEND
+WATCH_READ = watch_policy.WATCH_READ_ORCA
+WATCH_GIT = watch_policy.WATCH_READ_GIT
 POLICIES = {
     "read": READ,
     "git": GIT,
@@ -46,6 +48,8 @@ POLICIES = {
     "send": SEND,
     "ledger": RUN_LEDGER,
     "watch_send": WATCH,
+    "watch_read": WATCH_READ,
+    "watch_git": WATCH_GIT,
 }
 
 FILES = [*sorted((CLI / "asks").glob("*.py")), CLI / "sweep" / "ledger.py"]
@@ -62,6 +66,8 @@ CALLS = {
     ("asks/relay.py", "orca_send", "send_runner", 1): "send",
     ("asks/relay.py", "origin_repo_name", "subprocess.run", 1): "git",
     ("coord_watch/send.py", "send_wake", "send_runner", 1): "watch_send",
+    ("coord_watch/target.py", "find_coordinator_run", "read_runner", 1): "watch_read",
+    ("coord_watch/target.py", "_origin_name", "subprocess.run", 1): "watch_git",
     ("sweep/ledger.py", "_fetch_workers", "_call", 1): "ledger",
     ("sweep/ledger.py", "build_ledger", "_call", 3): "ledger",
 }
@@ -121,7 +127,7 @@ def problems(sites: list[Site]) -> list[str]:
             if "send" in argv and (s.path, s.func) not in SEND_SITES:
                 found.append(f"{s.path}:{s.line} sends outside the send policy")
             elif policy is not None:
-                words = argv[1:] if policy == "git" else argv
+                words = argv[1:] if policy in ("git", "watch_git") else argv
                 if not shape_ok(POLICIES[policy], words):
                     found.append(
                         f"{s.path}:{s.line} {s.func} {argv} is outside the {policy} policy"
@@ -175,7 +181,10 @@ def test_the_checked_runners_are_built_over_their_policies_and_the_shared_runner
         "send_runner": "ASK_SEND",
     }
     assert built("asks/commands.py") == {"control_runner": "ASK_CONTROL"}
-    assert built("coord_watch/policy.py") == {"send_runner": "WATCH_SEND"}
+    assert built("coord_watch/policy.py") == {
+        "send_runner": "WATCH_SEND",
+        "read_runner": "WATCH_READ_ORCA",
+    }
     # no check sits inside the shared runner or the ledger code that hands it out
     for path in ("engine/orca.py", "sweep/ledger.py"):
         assert "allowlist" not in (CLI / path).read_text(encoding="utf-8"), path
@@ -259,6 +268,55 @@ def test_the_wake_send_fits_the_watch_policy_and_is_the_only_other_send(
     assert argv[argv.index("--to") + 1] == f"run:{RUN}"
     for other in (SEND, READ, CONTROL):  # none of the ask policies admits the wake argv
         assert not shape_ok(other, tuple(argv))
+
+
+def test_the_watcher_run_lookup_fits_the_two_read_policies(monkeypatch, tmp_path):
+    from superclaude.cli.coord_watch import target
+
+    seen, runner = recorder(
+        lambda argv: {
+            "ok": True,
+            "result": {"runs": [{"id": RUN, "objective": "COORD-IronClaude"}]},
+        }
+    )
+    git: list[list[str]] = []
+
+    def fake_git(argv, **kw):
+        git.append(list(argv))
+        return SimpleNamespace(
+            returncode=0, stdout="https://github.com/IronbellyOrg/IronClaude.git\n"
+        )
+
+    monkeypatch.setattr(engine_orca, "orca_runner", runner)
+    monkeypatch.setattr(target.subprocess, "run", fake_git)
+    ctx = ModuleContext(
+        now=datetime.now(timezone.utc),
+        deadline=time.monotonic() + 100,
+        root=tmp_path,
+        state_dir=tmp_path,
+        params={},
+    )
+
+    assert target.find_coordinator_run(ctx).run_id == RUN
+
+    assert seen == [["orchestration", "run-list", "--json"]]
+    assert git == [["git", "-C", str(tmp_path), "remote", "get-url", "origin"]]
+    check(WATCH_READ, seen[0])
+    check(WATCH_GIT, git[0][1:])
+    for other in (
+        WATCH,
+        SEND,
+        CONTROL,
+    ):  # neither read is a send, and no send fits a read
+        assert not shape_ok(other, tuple(seen[0]))
+    assert not shape_ok(WATCH_READ, tuple(SEND_SHAPE))
+
+
+SEND_SHAPE = (
+    *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
+    *("--subject", "s", "--body", "b", "--payload", "{}", "--from", "coord-watch"),
+    "--json",
+)
 
 
 def test_a_send_in_another_function_of_the_watcher_fails_the_inventory(tmp_path):

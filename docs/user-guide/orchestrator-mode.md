@@ -50,7 +50,7 @@ superclaude sweep run [--run <id>]... [--window 6h] [--root <dir>] [--output <di
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--run <id>` | the Run bound to this terminal; with none bound, the Runs of the [Run ledger](run-ledger.md) | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat for several Runs. With no `--run` and no bound Run, the sweep reads the Run ids from the Run ledger (no Orca call for that) and says so in the report header. It stops, with exit `2` and a message ending `run "superclaude sweep ledger" first`, only when no usable ledger exists. |
+| `--run <id>` | the Run bound to this terminal; with none bound, the Runs of the [Run ledger](run-ledger.md) | An Orca Run id (`run_` plus 12 lowercase hex digits). Repeat for several Runs. With no `--run` and no bound Run, the sweep reads the Run ids from the Run ledger (no Orca call for that), leaves out the Runs idle for more than 7 days unless one holds a live worktree or was just added by the hook (an entry written before the cutoff existed follows its old stale flag; see [Run ledger](run-ledger.md)), and says so in the report header, with how many it left out. It stops, with exit `2` and a message ending `run "superclaude sweep ledger" first`, only when no usable ledger exists. |
 | `--window <N>h\|<N>d` | `6h` | How far back a session counts as active (at most `720h` or `30d`). Open Tasks, questions and unread reports are listed whatever their age. |
 | `--root <dir>` | the checkout above the current folder | The checkout root; it must hold `.git`. It also decides which project is read. |
 | `--output <dir>` | `<root>/.dev/sweeps/` | That folder or one below it. |

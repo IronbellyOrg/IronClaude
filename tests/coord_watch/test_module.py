@@ -3,6 +3,11 @@
 The scan is a plain dict in ``ctx.upstream["sweep"].payload["sweep"]``, so no sweep runs. The send is
 the shared Orca runner, patched to record and answer; the engine path of the same module (a real tick
 and ``engine status``) is in ``tests/engine/test_cli.py``.
+
+The module finds the coordinator Run itself (issue 1347, follow-up): the ``world`` fixture answers
+``orchestration run-list --json`` with the ``COORD-IronClaude`` Run and ``git -C <root> remote get-url
+origin`` with a GitHub URL. ``world.calls`` holds the sends only; the lookups are ``world.reads`` and
+``world.git``.
 """
 
 from __future__ import annotations
@@ -25,7 +30,9 @@ from superclaude.cli.engine.contract import ModuleContext, ModuleOutput
 from superclaude.cli.sweep.classify import NOTE_TRANSCRIPT_UNREADABLE
 from superclaude.cli.sweep.models import JSON_SCHEMA_VERSION
 
-RUN = "run_0123456789ab"
+RUN = "run_0123456789ab"  # the coordinator Run of the fixture
+OTHER_RUNS = tuple(f"run_{n:012x}" for n in range(1, 6))  # the Runs a busy scan holds
+ORIGIN = "https://github.com/IronbellyOrg/IronClaude.git\n"
 NOW = datetime(2026, 12, 14, 10, 0, tzinfo=timezone.utc)
 BASE = [("orca:d1", "working", None)]
 ASKING = [*BASE, ("orca:d2", "waiting", "a")]
@@ -60,16 +67,34 @@ def world(tmp_path, monkeypatch):
     root.mkdir()
     folder = tmp_path / "state"
     folder.mkdir()
-    calls: list[list[str]] = []
+    calls: list[list[str]] = []  # the sends
+    reads: list[list[str]] = []  # the ``run-list`` reads of the lookup
+    git: list[list[str]] = []  # the origin reads of the lookup
     answers: list[tuple[int, str]] = []
+    # the Runs and the reply of the lookup; a test changes them to make it miss, double or fail
+    lookup = {
+        "runs": [{"id": RUN, "objective": "COORD-IronClaude: relay"}],
+        "reply": None,
+        "origin": ORIGIN,
+    }
 
     def runner(argv):
+        if list(argv[:2]) == ["orchestration", "run-list"]:
+            reads.append(list(argv))
+            if lookup["reply"] is not None:
+                return lookup["reply"]
+            return 0, json.dumps({"ok": True, "result": {"runs": lookup["runs"]}})
         calls.append(list(argv))
         if answers:
             return answers.pop(0)
         return 0, '{"ok":true,"result":{"id":"m1"}}'
 
+    def fake_git(argv, **kwargs):
+        git.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, stdout=lookup["origin"], stderr="")
+
     monkeypatch.setattr(orca, "orca_runner", runner)
+    monkeypatch.setattr(subprocess, "run", fake_git)
 
     def go(data, *, left=100.0, upstream=True):
         sweep = ModuleOutput(True, {"sweep": data}, None, 0)
@@ -91,6 +116,9 @@ def world(tmp_path, monkeypatch):
             "root": root,
             "folder": folder,
             "calls": calls,
+            "reads": reads,
+            "git": git,
+            "lookup": lookup,
             "answers": answers,
             "go": staticmethod(go),
             "scan": staticmethod(lambda rows, **kw: scan(root, rows, **kw)),
@@ -140,28 +168,144 @@ def test_an_answer_that_cannot_be_read_is_send_uncertain(world):
     assert (out.ok, out.reason) == (True, "send_uncertain")
 
 
-def test_a_send_skipped_for_lack_of_time_is_send_uncertain_and_starts_nothing(world):
+def test_a_send_skipped_for_lack_of_time_is_send_uncertain_at_the_sender_level_only(
+    world,
+):
+    """Sender level: ``send_wake`` still skips a send with under 30 s left (``test_send.py``); a tick
+    that short never gets that far, because it cannot look for the coordinator Run (next test)."""
+    from superclaude.cli.coord_watch import send
+
+    ctx = ModuleContext(
+        now=NOW,
+        deadline=time.monotonic() + 5.0,
+        root=world.root,
+        state_dir=world.folder,
+        params={},
+    )
+
+    assert send.send_wake(ctx, RUN, "s", "b", {"a": 1}) == "skipped"
+    assert world.calls == []
+
+
+def test_a_tick_with_under_30_s_left_cannot_look_for_the_run_and_sends_nothing(world):
+    """F-03: not enough time ends ``run_mismatch``; no send, and the pending state is as it was."""
     world.go(world.scan(BASE))
+    world.answers.append((0, "not json"))
+    world.go(world.scan(ASKING))  # an uncertain send leaves a slot
+    before = (world.folder / state.STATE_NAME).read_bytes()
+    pending = state.load(world.folder).state.pending
+    assert pending is not None
+    sent, reads, git = len(world.calls), len(world.reads), len(world.git)
 
     out = world.go(world.scan(ASKING), left=5.0)
 
-    assert out.reason == "send_uncertain" and world.calls == []
-    assert (
-        state.load(world.folder).state.pending is not None
-    )  # the slot waits for the next tick
+    assert (out.ok, out.reason) == (True, "run_mismatch")
+    assert "not enough time left" in out.payload["detail"]
+    assert (len(world.calls), len(world.reads), len(world.git)) == (sent, reads, git)
+    assert (world.folder / state.STATE_NAME).read_bytes() == before
+    assert state.load(world.folder).state.pending == pending
+
+
+def test_a_coordinator_run_outside_a_busy_scan_is_found_and_gets_the_wake(world):
+    """5 Runs in the scan, none of them the coordinator's: the lookup, not the scan, picks the Run."""
+    world.go(world.scan(BASE, runs=OTHER_RUNS))
+
+    out = world.go(world.scan(ASKING, runs=OTHER_RUNS))
+
+    assert (out.ok, out.reason) == (True, None) and out.payload["event_id"]
+    [argv] = world.calls
+    assert argv[argv.index("--to") + 1] == f"run:{RUN}"
+    assert RUN not in OTHER_RUNS
+
+
+def test_a_scan_with_no_runs_at_all_still_reaches_the_coordinator_run(world):
+    world.go(world.scan(BASE, runs=()))
+
+    out = world.go(world.scan(ASKING, runs=()))
+
+    assert out.reason is None
+    [argv] = world.calls
+    assert argv[argv.index("--to") + 1] == f"run:{RUN}"
+
+
+def test_one_tick_reads_the_origin_and_the_run_list_once_each(world):
+    world.go(world.scan(BASE))
+    world.go(world.scan(ASKING))
+
+    assert len(world.git) == 2 and len(world.reads) == 2  # one of each per tick
+    assert world.git[0] == ["git", "-C", str(world.root), "remote", "get-url", "origin"]
+    assert world.reads[0] == ["orchestration", "run-list", "--json"]
+
+
+def _missing(world):
+    world.lookup["runs"] = [{"id": "run_aaaaaaaaaaaa", "objective": "COORD-Other"}]
+
+
+def _ambiguous(world):
+    second = {"id": "run_bbbbbbbbbbbb", "objective": "COORD-IronClaude"}
+    world.lookup["runs"] = [*world.lookup["runs"], second]
+
+
+def _unreadable_list(world):
+    world.lookup["reply"] = (1, "")
+
+
+def _unreadable_origin(world):
+    world.lookup["origin"] = "/srv/git/IronClaude.git\n"
 
 
 @pytest.mark.parametrize(
-    "runs",
-    [(), (RUN, "run_aaaaaaaaaaaa"), ("not-a-run-id",)],
-    ids=["none", "two", "bad"],
+    ("break_it", "kind"),
+    [
+        (_missing, "missing"),
+        (_ambiguous, "ambiguous"),
+        (_unreadable_list, "unreadable"),
+        (_unreadable_origin, "unreadable"),
+    ],
+    ids=["missing", "ambiguous", "unreadable-list", "unreadable-origin"],
 )
-def test_no_single_valid_run_is_run_mismatch_with_no_send_and_no_state(world, runs):
-    out = world.go(world.scan(ASKING, runs=runs))
+def test_a_coordinator_run_not_found_is_run_mismatch_with_no_send_and_no_state(
+    world, break_it, kind
+):
+    break_it(world)
+
+    out = world.go(world.scan(ASKING))
 
     assert (out.ok, out.reason) == (True, "run_mismatch")
+    assert out.payload["event_id"] is None
+    assert out.payload["detail"].startswith(
+        f"{kind}: "
+    )  # F-08: the kind and the message
     assert world.calls == []
     assert not (world.folder / state.STATE_NAME).exists()
+
+
+def test_an_unusable_scan_is_input_unusable_whatever_the_lookup_would_say(world):
+    """The payload checks come first (declared departure): no lookup runs for an unusable scan."""
+    world.go(world.scan(BASE))
+    _missing(world)
+    reads = len(world.reads)
+
+    out = world.go({"schema_version": 999})
+
+    assert (out.ok, out.reason) == (True, "input_unusable")
+    assert len(world.reads) == reads and world.calls == []
+
+
+def test_a_pending_wake_is_resent_on_an_unusable_scan_without_a_lookup(world):
+    """F-07, pinned: the lookup runs only for a usable scan, so an unusable scan resends a pending
+    slot to the Run it was first addressed to, even when the coordinator Run is gone."""
+    world.go(world.scan(BASE))
+    world.answers.append((0, "not json"))
+    world.go(world.scan(ASKING))  # uncertain: the slot stays
+    _missing(world)
+    reads = len(world.reads)
+
+    world.go({"schema_version": 999})
+
+    assert len(world.reads) == reads  # no lookup
+    assert len(world.calls) == 2  # the first send and the resend
+    assert all(a[a.index("--to") + 1] == f"run:{RUN}" for a in world.calls)
 
 
 def test_a_first_scan_that_is_read_but_not_complete_is_not_seeded_and_says_so(world):
@@ -252,9 +396,10 @@ def test_an_exception_in_a_stage_is_left_to_the_engine_to_record_as_failed(
         world.go(world.scan(BASE))
 
 
-def test_the_module_starts_only_the_allowed_send_reads_nothing_in_the_checkout_and_never_asks_for_cwd(
+def test_the_module_starts_only_the_allowed_argv_reads_nothing_in_the_checkout_and_never_asks_for_cwd(
     world, monkeypatch
 ):
+    """The allowed argv are the send, the ``run-list`` read and the one origin read (F-04)."""
     world.go(world.scan(BASE))  # the seed, before the spies
     (world.root / "secret.txt").write_text("secret")
     inside = str(world.root.resolve()) + os.sep
@@ -275,12 +420,25 @@ def test_the_module_starts_only_the_allowed_send_reads_nothing_in_the_checkout_a
     monkeypatch.setattr(io, "open", watch(io.open))
     for name in ("listdir", "scandir", "lstat", "stat"):
         monkeypatch.setattr(os, name, watch(getattr(os, name)))
-    for name in ("run", "Popen", "call", "check_call", "check_output"):
+    started: list[list[str]] = []
+    origin = ["git", "-C", str(world.root), "remote", "get-url", "origin"]
+
+    def only_the_origin_read(argv, **kw):
+        if list(argv) != origin:
+            raise AssertionError(f"a process other than the origin read: {argv}")
+        started.append(list(argv))
+        return subprocess.CompletedProcess(argv, 0, stdout=ORIGIN, stderr="")
+
+    for name in ("Popen", "call", "check_call", "check_output"):
         monkeypatch.setattr(subprocess, name, never)
+    monkeypatch.setattr(subprocess, "run", only_the_origin_read)
     monkeypatch.setattr(os, "getcwd", never)
     monkeypatch.setattr(Path, "cwd", never)
 
     out = world.go(world.scan(ASKING))
 
     assert out.reason is None and len(world.calls) == 1  # the one allowed send
+    assert (
+        started == [origin] and len(world.reads) == 2
+    )  # the seed's read and this tick's
     assert [p for p in touched if p.startswith(inside)] == []

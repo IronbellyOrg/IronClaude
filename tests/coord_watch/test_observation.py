@@ -81,7 +81,8 @@ def test_a_usable_payload_gives_the_rows_the_run_and_the_window(tmp_path):
     obs = observe(payload(tmp_path), tmp_path)
 
     assert isinstance(obs, Observation)
-    assert (obs.observed_at, obs.run, obs.window, obs.complete) == (T0, RUN, "6h", True)
+    # the Run of the wake is not in the scan: the module looks up the coordinator Run and sets it
+    assert (obs.observed_at, obs.run, obs.window, obs.complete) == (T0, "", "6h", True)
     assert sorted(obs.rows) == ["orca:d1", "transcript:s1"]
     assert not any(r.unread for r in obs.rows.values())
 
@@ -140,11 +141,27 @@ def test_a_window_that_differs_from_the_recorded_one_is_unusable(tmp_path):
     assert result == Unusable(INPUT_UNUSABLE, "window")
 
 
-@pytest.mark.parametrize("runs", [(), (RUN, "run_bbbbbbbbbbbb")])
-def test_no_run_or_several_runs_is_run_mismatch(tmp_path, runs):
+@pytest.mark.parametrize(
+    "runs",
+    [(), (RUN,), (RUN, "run_bbbbbbbbbbbb"), tuple(f"run_{n:012x}" for n in range(14))],
+)
+def test_any_number_of_runs_including_none_is_accepted_by_observe(tmp_path, runs):
+    """The scan's Runs say nothing about where the wake goes (issue 1347): the count is not checked."""
     result = observe(payload(tmp_path, runs=runs), tmp_path)
 
-    assert result == Unusable(RUN_MISMATCH, "runs")
+    assert isinstance(result, Observation) and result.run == ""
+
+
+@pytest.mark.parametrize("runs", ["run_aaaaaaaaaaaa", [1], [RUN, None], {"a": 1}, None])
+def test_runs_that_are_not_a_list_of_strings_are_still_input_unusable(tmp_path, runs):
+    data = payload(tmp_path)
+    data["scope"]["runs"] = runs
+
+    assert observe(data, tmp_path) == Unusable(INPUT_UNUSABLE, "runs")
+
+
+def test_run_mismatch_is_no_longer_a_result_of_observe():
+    assert RUN_MISMATCH == "run_mismatch"  # the module still ends a tick with it
 
 
 # --- the read flag (section 6.3) ---------------------------------------------------------------------
@@ -317,3 +334,11 @@ def test_the_fold_never_changes_its_inputs(tmp_path):
     fold(record, as_row(tmp_path, rule="terminal_ask"), T0)
 
     assert record == frozen
+
+
+def test_the_future_note_is_not_an_unread_note_so_the_quiet_fingerprint_may_drop_it():
+    """The quiet fingerprint ignores ``NOTE_FUTURE`` (issue 1347); that hides nothing the watcher acts on."""
+    from superclaude.cli.sweep.classify import NOTE_FUTURE
+
+    assert not any(NOTE_FUTURE.startswith(note) for note in observation.UNREAD_NOTES)
+    assert not any(note.startswith(NOTE_FUTURE) for note in observation.UNREAD_NOTES)

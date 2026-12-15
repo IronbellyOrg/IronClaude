@@ -95,7 +95,11 @@ class Row:
 
 @dataclass(frozen=True)
 class Observation:
-    """A usable sweep payload. ``complete`` is the positive proof of section 6.3."""
+    """A usable sweep payload. ``complete`` is the positive proof of section 6.3.
+
+    ``run`` is empty when ``observe`` builds it: the Run the wake goes to is not in the scan, the
+    module looks up the coordinator Run and sets it (``module.process``, ``target.py``).
+    """
 
     observed_at: str
     run: str
@@ -202,7 +206,8 @@ def observe(
     Checks in order, the first failure decides: a known ``schema_version``; a non-empty
     ``observed_at``; ``rows`` a list of well-formed rows with unique ids; ``scope.root`` equal to
     ``root``; ``window`` equal to ``recorded_window`` when one is recorded; ``sources`` a list;
-    ``scope.runs`` a list of strings that holds exactly one Run (any other count is ``run_mismatch``).
+    ``scope.runs`` a list of strings, of any length (the Runs the sweep read say nothing about where
+    the wake goes: the module finds the coordinator Run itself). The returned ``run`` is empty.
     """
     if not isinstance(payload, dict):
         return _unusable("payload")
@@ -238,8 +243,6 @@ def observe(
     runs = scope.get("runs") if isinstance(scope, dict) else None
     if not isinstance(runs, list) or not all(isinstance(r, str) for r in runs):
         return _unusable("runs")
-    if len(runs) != 1:
-        return _unusable("runs", RUN_MISMATCH)
 
     unscanned = _unscanned(sources)
     unread = _unread_rows(rows, unscanned)
@@ -251,7 +254,7 @@ def observe(
     )
     return Observation(
         observed_at=observed_at,
-        run=runs[0],
+        run="",
         window=window,
         rows={
             r["row_id"]: Row(
