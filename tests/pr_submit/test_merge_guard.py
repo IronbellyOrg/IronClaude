@@ -1819,9 +1819,7 @@ def test_post_ready_clean_needs_an_open_readable_pr():
             "pr_not_open",
         )
         check(
-            window(
-                outcome="clean", guard=guard_state, read=rd(ok=False, state=None)
-            ),
+            window(outcome="clean", guard=guard_state, read=rd(ok=False, state=None)),
             A.HOLD,
             "read_failed",
         )
