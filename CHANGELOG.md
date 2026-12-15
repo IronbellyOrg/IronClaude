@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+## [6.4.0] - 2026-12-15
+
+Seven new slash commands for running a release and the work around it (`/sc:release-prep`, `/sc:release-testing`, `/sc:release`, `/sc:coordinator`, `/sc:closeout`, `/sc:worktrees`, `/sc:spec-panel-stoprule`), three `superclaude` command groups (`asks`, `contract`, `estimate`) and six new agents. Nine agents are removed, and `/sc:post-release` stops writing hand-test guides and now answers its git questions from a script. Read the [6.4.0 release notes](docs/releases/v6.4.0.md) for the full list and the upgrade steps. No 6.2.0 or 6.3.0 was tagged: this release carries the 6.3.0 work and follows 6.1.0. The project's changelog rule counts a removed agent as a breaking change, which normally means a major version; the owner chose 6.4.0 for this release.
+
 ### Changed: /sc:post-release reads its git answers from a script, leaves an honest run status and is never a worker (issue 1386)
 
 - A new helper, `scripts/resolve.py` in the skill folder, answers the git questions the skill text used to describe by hand: `tag` (is the local tag the published tag), `lineage` (is the tag on the default branch, read live from origin), `baseline` (which earlier manifest this run builds on), and `stub` and `finish` (the two output files). Each call prints one `RESOLVE <subcommand> <WORD> key=value ...` line, and the run acts on that word and never re-derives it by hand.
