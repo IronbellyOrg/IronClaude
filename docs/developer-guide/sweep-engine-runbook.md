@@ -61,7 +61,7 @@ orca orchestration send --to run:<scratch-run-id> --type status --subject "X006 
 
 ## Cron cutover (FU-4)
 
-Stage one was installed on 2026-12-14 (results table); stage two is not. Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
+Stage one was installed on 2026-12-14 and stage two on 2026-12-15 (results table); the watcher has not seeded yet, so no wake has been sent. Stage one installs the engine's cron line so the tick runs the sweep module only (no model, no wake). Stage two removes the `--module sweep` limit so the change watcher runs too (gate G3). Each stage needs its own owner go in chat: `go cron` for stage one, `go wake` for stage two.
 
 **Preconditions.**
 
