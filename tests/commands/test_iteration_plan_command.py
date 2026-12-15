@@ -581,3 +581,73 @@ def test_a_missing_never_a_worker_line_fails():
 def test_a_frontmatter_that_does_not_open_with_dashes_fails():
     with pytest.raises(AssertionError, match="open with"):
         check_frontmatter(_command().replace("---\n", "--\n", 1))
+
+
+# -- the sentences the I-2d drift sweep corrected: each is pinned in the command and in the user guide --------------
+
+
+GUIDE = ROOT / "docs/user-guide/commands.md"
+CORRECTED_SENTENCES = [
+    "puts the stub of each job still started back to what the driver wrote when the wave backup holds it (it starts nothing; with no `HOME` set it moves the lock and then stops with `E-ITER-WORKER-STALLED` before any stub is restored)",
+    "writes a new `status/<stamp>.md` in the run folder and takes the group and other permission bits off the folder, and writes nothing to GitHub",
+    "a relative `run_root` is taken from the folder the command runs in",
+    "the edited team file recorded in the run (not another file) into the run; a change to `schema`, `organization`, `project_number`, `iteration_field` or `run_root`, or to the repositories other than a `watched` switch, is refused with `E-ITER-CONFIG-INVALID` (start a new run)",
+    "a run closed with `status --final`, or stopped by an installed-file change (the worker agent, its guard, the `scripts/`, `data/` or `templates/` folder of the skill or the team file found changed at the start or the end of a worker wave, so also a change made between two waves; `--amend-config` moves the baseline of the team file), is not continued or taken over (start a new run)",
+    "one judgment card per open issue of an in-scope repository",
+    "an edit that changes no value (spacing, key order) loads nothing and moves no baseline, so the next worker wave stops the run; without the flag, `intake --run` refuses an edited team file with `E-ITER-CONFIG-INVALID`",
+    "(once the plan files of waves 1 to 6 exist; a failed read is written into the report and does not fail the call)",
+    "the first iteration that starts after today (today in the team file's `time_zone`)",
+    "its exact, case-sensitive title among the active and completed iterations; with none that starts after today, or no title that matches, the run stops with `E-ITER-NO-ITERATION`",
+    "so two sessions that give no id share one lock",
+    "and a folder that already exists is refused with `E-ITER-RUN-LOCKED`",
+    "a `live` read later than the approval",
+]
+COMMAND_ONLY_SENTENCES = [
+    "a Status of `Backlog` counts as not set",
+    "or set `Approved` other than through `apply --approved` after the approver's recorded line (its guard checks the account and the writer's role, then the approval)",
+    "except a usage stop, a start as a worker and a wait",
+    "(it also refuses an approval id with no row in `approvals.tsv`, a plan that holds a blocked-by write kind, a plan that changed since the approval, an unresolved Missing, Safety, Data-loss or unreadable review row as a wait, an account that is not the configured writer and a Project other than the one intake recorded)",
+]
+GUIDE_ONLY_SENTENCES = [
+    "which may be followed by `without <kind>[,<kind>]` (drops write kinds), `no-publish` and `accept-findings <target>:<ledger id>[,...]` (only an open Decision row of a links or plan review that is at its cap; at the cap the line must name every open Decision row), in that order; it comes by chat or through a relay that names the coordinator",
+    "report the links between issues, and a fresh reviewer checks those links against live GitHub (up to three rounds). The session then selects and assigns the stories",
+    "(and, during a worker wave, pointer files under `~/.local/state/superclaude/iteration-plan/pointers`)",
+    "(not after a usage stop, a start as a worker or a wait)",
+    "or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none) with the run record",
+    "an unresolved Missing, Safety, Data-loss or unreadable review row (as a wait), an account that is not the configured writer and a Project other than the one intake recorded",
+]
+
+
+def check_corrected_sentences(command: str, guide: str) -> None:
+    section = guide.split("### `/sc:iteration-plan` - Plan the Next Iteration", 1)[1]
+    section = section.split("\n### ", 1)[0]
+    for sentence in CORRECTED_SENTENCES:
+        assert sentence in command, f"the command no longer states `{sentence}`"
+        assert sentence in section, f"the user guide no longer states `{sentence}`"
+    for sentence in COMMAND_ONLY_SENTENCES:
+        assert sentence in command, f"the command no longer states `{sentence}`"
+    for sentence in GUIDE_ONLY_SENTENCES:
+        assert sentence in guide, f"the user guide no longer states `{sentence}`"
+    assert "read-only report" not in command + section, (
+        "a status report called read-only"
+    )
+
+
+def test_the_corrected_sentences_are_in_the_command_and_the_user_guide():
+    check_corrected_sentences(
+        COMMAND.read_text(encoding="utf-8"), GUIDE.read_text(encoding="utf-8")
+    )
+
+
+@pytest.mark.parametrize("sentence", CORRECTED_SENTENCES + COMMAND_ONLY_SENTENCES)
+def test_a_corrected_sentence_dropped_from_the_command_fails(sentence):
+    command = COMMAND.read_text(encoding="utf-8").replace(sentence, "x", 1)
+    with pytest.raises(AssertionError, match="the command no longer states"):
+        check_corrected_sentences(command, GUIDE.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("sentence", CORRECTED_SENTENCES + GUIDE_ONLY_SENTENCES)
+def test_a_corrected_sentence_dropped_from_the_user_guide_fails(sentence):
+    guide = GUIDE.read_text(encoding="utf-8").replace(sentence, "x", 1)
+    with pytest.raises(AssertionError, match="the user guide no longer states"):
+        check_corrected_sentences(COMMAND.read_text(encoding="utf-8"), guide)
