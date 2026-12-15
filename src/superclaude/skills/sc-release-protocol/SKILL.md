@@ -16,7 +16,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
 
 | Word | Run | Skip |
 |---|---|---|
-| `NO_PR` | waves 2 to 6 | none |
+| `NO_PR` | waves 2 to 6; but after a declined tag (the release merge is on the release branch, no tag of the name exists, staging has moved since), only wave 5: `release.sh open X.Y.Z --kind back` finds that merge by its version and prints `CHECK open_merged_by_version`, and with no such merge it stops `why=wrong_state` | none |
 | `PR_OPEN` | wave 2 (read the review; `REVIEW` stops here), then 3 to 6 | none |
 | `MERGED` | wave 4 with the resumed go (the run asks the go again; a decline of the tag ends `partial`, see Declined or unanswered go), then 5 and 6 | waves 2 and 3: the pull request is merged, never stop `REVIEW` for it |
 | `TAGGED` | wave 4 publish from the tag message (the tag step prints `already_final ... parent=<n>`, with `CHECK tagged_resume` when staging moved); the resumed go and the release title are built from the tag message, never from `record.sh check` and never from the notes, so there is no `PREP` stop on this path; then 5 and 6 | waves 2 and 3 |
@@ -35,7 +35,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
    gh release create vX.Y.Z --repo IronbellyOrg/IronClaude --verify-tag --title "vX.Y.Z - <short description>" --notes-file <notes-file>
    ```
    `<notes-file>` lives under `${TMPDIR:-/tmp}`; an existing release (the `view` succeeds) ends the step. A declined tag skips the tag and the publish: go to wave 5 and see Declined or unanswered go.
-5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
+5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag, and after a declined tag when staging has moved and `state` prints `NO_PR`; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
    ```
    gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup
    bash <poll-ci-checks.sh> --pr <m> --repo IronbellyOrg/IronClaude
@@ -113,7 +113,7 @@ The go is the only consent for the permanent acts it lists, and the run never wa
 The result block is printed last, also after a stop or a failed read. Its `status` is one of four words; the key set of `templates/result.md` is fixed, and no key holds a reason: the reason goes in `next`.
 
 - `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: /sc:post-release vX.Y.Z`.
-- `partial`: the run ended with permanent work done and a recovery left, never by a stop code: the owner declined the tag after a valid merge, or a step after the tag failed or is left for the owner. `stop:` is `null` and `next:` says what is left. With no tag the parent issue stays open, `candidate_open` of release-testing refuses the next candidate until the owner drops it or a later run tags it, and a later tag is possible only while staging has not moved (once it moves `state` prints `NO_PR`).
+- `partial`: the run ended with permanent work done and a recovery left, never by a stop code: the owner declined the tag after a valid merge, or a step after the tag failed or is left for the owner. `stop:` is `null` and `next:` says what is left. With no tag the parent issue stays open, `candidate_open` of release-testing refuses the next candidate until the owner drops it or a later run tags it, and a later tag is possible only while staging has not moved (once it moves `state` prints `NO_PR`; the merge-back still runs, because `open --kind back` finds the untagged release merge by its version).
 - `stopped`: a stop code ended the run before the next write, so `stop:` holds the code and `next:` holds the `why=` token and what to do; or a failed read or an unanswered go ended it, so `stop:` is `null` and the reason in `next:`.
 - `checked`: `--check` ended the run after wave 1; `stop:` is `null` and nothing was written.
 

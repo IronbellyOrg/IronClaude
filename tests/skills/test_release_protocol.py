@@ -2098,6 +2098,65 @@ def test_open_back_in_merged_skips_when_the_merge_back_is_already_done(
     assert not any(call[:2] == ["worktree", "add"] for call in scratch.git_calls())
 
 
+def test_open_back_after_an_untagged_merge_still_runs_when_staging_moved(
+    scratch: Scratch,
+) -> None:
+    # PR 1406 review (Augment, medium): after a declined tag the owner may find staging moved, so
+    # `state` prints NO_PR; the merge-back must still be prepared from the untagged release merge.
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    assert state_word(scratch.release("state", VERSION)) == "NO_PR"
+    res = run_open(scratch, "back")
+    assert res.code == 1, res.stdout
+    assert "why=wrong_state" not in res.stdout
+    assert f"CHECK open_merged_by_version pass pr=5 merge={m[:8]}" in res.stdout
+    i = res.lines.index("NEXT open_pr")
+    assert "--head prod --base trunk " in res.lines[i + 2]
+    assert "no tag was made" in res.lines[i + 2]
+    # The tag step must not follow it: with the staging tip moved nothing reads as MERGED.
+    assert state_word(scratch.release("state", VERSION)) == "NO_PR"
+
+
+def test_open_back_after_an_untagged_merge_skips_when_staging_moved_and_back_done(
+    scratch: Scratch,
+) -> None:
+    tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    scratch.seed_merge("trunk", "prod")
+    res = run_open(scratch, "back")
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == "CHECK open skip why=merge_back_done"
+
+
+def test_skill_names_the_by_version_merge_back_route_for_a_moved_staging() -> None:
+    text = skill_text()
+    assert "open_merged_by_version" in text
+    assert "staging has moved and `state` prints `NO_PR`" in text
+
+
+def test_open_back_with_no_merged_release_pull_request_stays_wrong_state(
+    scratch: Scratch,
+) -> None:
+    scratch.set_prs()
+    res = run_open(scratch, "back")
+    assert res.code == 1
+    assert "why=wrong_state state=NO_PR kind=back" in res.stdout
+    assert "open_merged_by_version" not in res.stdout
+
+
+def test_open_back_with_a_stray_tag_and_moved_staging_stays_wrong_state(
+    scratch: Scratch,
+) -> None:
+    # A tag of this name exists (a rehearsal on an ordinary commit): the by-version route is for
+    # the untagged case only, so `state` word NO_PR with a tag present is never read as MERGED.
+    c, m = tag_ready(scratch)
+    scratch.seed_tag(f"v{VERSION}", c)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    res = run_open(scratch, "back")
+    assert "why=wrong_state state=NO_PR kind=back" in res.stdout
+    assert "open_merged_by_version" not in res.stdout
+
+
 def test_open_with_an_open_pull_request_reports_it_and_removes_its_checkout(
     scratch: Scratch,
 ) -> None:
@@ -3803,10 +3862,11 @@ def test_skill_routes_every_state_word_to_its_wave() -> None:
     # The script behaviour the table rests on: open --kind back needs TAGGED, merge reads MERGED.
     script = RELEASE_SH.read_text(encoding="utf-8")
     assert 'wanted="MERGED TAGGED"' in script and 'wanted="NO_PR PR_OPEN"' in script
-    # Wave 5 runs in TAGGED, and in MERGED after a declined tag; the review read is limited to
-    # PR_OPEN in wave 2.
+    # Wave 5 runs in TAGGED, in MERGED after a declined tag, and after a declined tag when staging
+    # has moved and `state` prints NO_PR; the review read is limited to PR_OPEN in wave 2.
     assert (
-        "5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; in `DONE` go to wave 6)"
+        "5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag, and after a declined tag "
+        "when staging has moved and `state` prints `NO_PR`; in `DONE` go to wave 6)"
         in text
     )
     assert "In `PR_OPEN` read the review" in text

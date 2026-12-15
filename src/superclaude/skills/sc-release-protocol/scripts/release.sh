@@ -44,6 +44,7 @@ MP_NUM=""  # the merged pull request of the state key: number, merge commit, hea
 MP_COMMIT=""
 MP_HEAD=""
 MP_BY_MERGE=""  # set by a caller to find the merged pull request by its merge commit, not by the staging tip
+MP_ANY_TIP=""  # set by `open --kind back` only: any merged pull request of this version, whatever the staging tip is
 TG_PARENT=""  # the parent issue number read from the end of the remote tag message
 
 usage() {
@@ -308,7 +309,7 @@ find_merged_pr() {
     MP_NUM=""
     MP_COMMIT=""
     MP_HEAD=""
-    if [ -z "$MP_BY_MERGE" ]; then
+    if [ -z "$MP_BY_MERGE" ] && [ -z "$MP_ANY_TIP" ]; then
         tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null | awk 'NR == 1 {print $1}')
         [ -n "$tip" ] || fail "$who" why=staging_missing
     fi
@@ -317,10 +318,12 @@ find_merged_pr() {
     # pair ever merges more than 50 pull requests between a merge and its tag.
     merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
         --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
-    merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg go "$GO" '
+    merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg any "$MP_ANY_TIP" --arg go "$GO" '
         if type != "array" then error("not a list") else . end
         | [ .[] | select((.mergeCommit.oid // "") != ""
-                         and (if $by != "" then .mergeCommit.oid == $by else .headRefOid == $tip end)
+                         and (if $by != "" then .mergeCommit.oid == $by
+                              elif $any != "" then true
+                              else .headRefOid == $tip end)
                          and ($go == "" or (.headRefOid | startswith($go)))) ]
         | sort_by(.mergedAt) | reverse | .[]
         | "\(.number) \(.mergeCommit.oid) \(.headRefOid)"' <<<"$merged" 2>/dev/null) || fail "$who" why=gh_unreadable
@@ -561,7 +564,7 @@ worktree_remove() {
 # pull request itself. Writes: its own `git worktree add` and `git worktree remove` under
 # ${TMPDIR:-/tmp}, plus `git fetch` and `git worktree prune`, which write only git's metadata.
 cmd_open() {
-    local head base wanted folder pr list n title body here tip other
+    local head base wanted folder pr list n title body here tip other ls
     case "$KIND" in
         release)
             head=$STG
@@ -584,6 +587,27 @@ cmd_open() {
     git fetch origin >/dev/null 2>&1 || fail open why=checkout_failed step=fetch
     git worktree prune >/dev/null 2>&1 || fail open why=checkout_failed step=prune
     cmd_state
+    if [ "$KIND" = back ] && [ "$ST_WORD" = NO_PR ]; then
+        # After a declined tag the owner may find staging moved on, and `state` then prints NO_PR
+        # because MERGED is tied to the live staging tip. The merge-back needs only the release
+        # merge that origin/<release> already holds, so with no tag of this name at all it is found
+        # by version instead (the same shape check applies). Only `open --kind back` reads it this
+        # way: `state` and the tag step still need the staging tip, so no tag is made for it.
+        ls=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail open why=ls_remote_failed
+        if [ -z "$ls" ]; then
+            MP_ANY_TIP=yes
+            if find_merged_pr open; then
+                MP_ANY_TIP=""
+                ST_WORD=MERGED
+                ST_PR=$MP_NUM
+                ST_HEAD=$MP_HEAD
+                ST_MERGE=$MP_COMMIT
+                pass open_merged_by_version "pr=$MP_NUM" "merge=${MP_COMMIT:0:8}" "head=${MP_HEAD:0:8}"
+                shape "$MP_COMMIT" "$(git rev-parse --verify -q "$MP_COMMIT^2" || printf '%s' "$MP_COMMIT")"
+            fi
+            MP_ANY_TIP=""
+        fi
+    fi
     case " $wanted " in
         *" $ST_WORD "*) ;;
         *) fail open why=wrong_state "state=$ST_WORD" "kind=$KIND" ;;
