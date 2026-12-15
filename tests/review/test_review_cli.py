@@ -299,7 +299,7 @@ def test_merge_revise_verdict_round_trip(tmp_path):
         and summary["brief_ids"] == ["L1", "L2"]
     )
     assert summary["block_ok"] == {"t1b-1": True, "t2-1": True}
-    assert out1.read_text().splitlines()[0] == "review: 1 of 3"
+    assert out1.read_text().splitlines()[0] == "review: 1 of 4"
     assert "Blocking finding ids: L1, L2." in out1.read_text()
     assert (
         json.loads(ledger.read_text())["rounds"][0]["reviewers"][0]["model"]
@@ -355,7 +355,7 @@ def test_merge_revise_verdict_round_trip(tmp_path):
     )
     assert res.exit_code == 0, res.output
     assert json.loads(res.output)["cleared"] == ["L1"]
-    assert out2.read_text().splitlines()[0] == "review: 2 of 3"
+    assert out2.read_text().splitlines()[0] == "review: 2 of 4"
 
     cap = run("review", "ledger", "capture", "--ledger", str(ledger), "--round", "1")
     assert cap.exit_code == 0 and json.loads(cap.output)["schema"] == "review-capture/1"
@@ -413,7 +413,7 @@ def test_verdict_exit_codes_pass_and_escalate(tmp_path):
     assert res.exit_code == 0 and json.loads(res.output)["decision"] == "PASS"
     assert run("review", "ledger", "verdict", "--ledger", str(ledger)).exit_code == 0
     esc = tmp_path / "esc.json"
-    for n in (1, 2, 3):
+    for n in (1, 2, 3, 4):
         f = tmp_path / f"f{n}.md"
         f.write_text(report(finding("F1", A_S3, ["FR-4"])))
         res = run(

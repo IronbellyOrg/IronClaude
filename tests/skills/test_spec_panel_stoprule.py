@@ -67,7 +67,7 @@ UNATTENDED_BLOCK = (
     "- **Report directory.** `--report-dir <dir>` only, with the WC-4 refusal printed in chat only when it is missing; a directory inside `.git/` or `.codegraph/`, one under the distributable skill, agent or command folders of a `.claude/` folder, one that cannot be created or written, and one that already holds a `return-contract.yaml` or a review report, counts as no usable report directory; the attended `--output <file>` is refused under `--unattended`.",
     "- **Input and flags.** The specification is one readable `@file` (inline content is refused); `--mode critique` is required and `--mode socratic`, `--mode discussion` or a missing `--mode` is refused before any work with a `failed` contract naming the flag in `reason`; `--improve` is refused; `--re-review <prior report>` and `--baseline <saved copy>` pass through, both or neither; one without the other is refused before any work with a `failed` contract naming the missing flag in `reason`.",
     "- **Contract.** `<report-dir>/return-contract.yaml` on every outcome with the WC-4 worker fields; `report_path` is `<report-dir>/spec-panel-stoprule-report.md` when a review report was written and `null` when none was (a refusal before any work, `begin` exit 4 or 5); `artifacts` lists the specification snapshot, the reply files, the revised copy with its disposition file and the WC-15 handoff files, and paths git ignores are left out (WC-4); a `stoprule:` mapping carries `verdict`, `reason`, `review`, `cap`, `confirmed`, `unconfirmed`, `open_ids`, `spec12`, `check_exit` and `revised_copy`, read from the report's last sentinel line and from `stoprule.py` output and never typed from memory.",
-    "- **Status.** Checked first, exit 5, `check` exit 6, reason `incomplete`, `unconfirmed` above 0 or an uncovered hunk is `failed`; then PASS with `check` exit 0 is `succeeded`; FAIL at review 1 or 2 is `blocked` with finding ids and counts (never finding text) in `blocked_question`; FAIL at review 3 is `blocked` naming `## Escalation to the user`; `begin` exit 4 is `blocked` and never starts a review; the full table is in the protocol skill.",
+    "- **Status.** Checked first, exit 5, `check` exit 6, reason `incomplete`, `unconfirmed` above 0 or an uncovered hunk is `failed`; then PASS with `check` exit 0 is `succeeded`; FAIL at review 1, 2 or 3 is `blocked` with finding ids and counts (never finding text) in `blocked_question`; FAIL at review 4 is `blocked` naming `## Escalation to the user`; `begin` exit 4 is `blocked` and never starts a review; the full table is in the protocol skill.",
     "- **Gates.** None; no question is asked, and Behavioral Flow steps 6 to 6d do not run.",
     "- **Independence.** The review worker is a Task of its own, never the Task that wrote the plan and never the Task that builds it; the Reviser edits only a copy under `<report-dir>/revised/`; the input plan bytes are never changed; the blind graders never see who wrote the plan.",
     "- **Nested invocations.** None; the protocol skill is this command's own activation, and the graders, the auditor and the Reviser are Agent-tool subagents, not `/sc:` commands.",
@@ -93,6 +93,7 @@ BULLETS_2_TO_6 = dict(
         ["Grading", "Verdict", "Cap", "Re-review output", "Reviser contract"],
     )
 )
+MODE_BULLET = 256  # the cap rose to 4 reviews (issue 733): its `review: N of 3` header reads `of 4`
 PRECEDENCE = 262
 FR8, FR9 = 326, 327
 # Edits adopted from today's /sc:spec-panel in the promotion (hunks 1, 2, 3, 5, 6 FR-10 and 7 of the
@@ -140,6 +141,10 @@ def expected_lines(base_text):
             renamed = line.replace("/sc:spec-panel ", "/sc:spec-panel-stoprule ", 1)
             assert renamed != line, f"base line {n} holds no /sc:spec-panel to rename"
             out.append(renamed)
+        elif n == MODE_BULLET:
+            adopted = line.replace("`review: N of 3` header", "`review: N of 4` header")
+            assert adopted != line, f"base line {n} holds no `review: N of 3` header"
+            out.append(adopted)
         elif n in BULLETS_2_TO_6:
             out.append(("startswith", f"{n - 255}. **{BULLETS_2_TO_6[n]}**"))
         elif n == PRECEDENCE:

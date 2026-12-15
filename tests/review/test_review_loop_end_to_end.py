@@ -1,13 +1,13 @@
 """One full review loop through the real `superclaude review` commands (issue 1003, RP-6).
 
-Review 1, a revision, review 2, a second revision and an escalation at review 3,
-with a count of the reviews that were started: there is no review 4.
+Review 1, a revision, review 2, a second revision, review 3, a third revision and an
+escalation at review 4, with a count of the reviews that were started: there is no review 5.
 
 Scope, stated plainly: this proves the script contract. The coordinator below is
 this test's own code and obeys the exit codes of `review ledger verdict` (0 stop,
 10 revise, 11 escalate); it does not prove that a model coordinator obeys escalation.
 The reviewer reports and the reviser are stubs written by this test (no model call).
-The round 2 and round 3 blockers deliberately sit outside the changed-hunk surface
+The round 2, round 3 and round 4 blockers deliberately sit outside the changed-hunk surface
 that a real reviewer is limited to (Review Loop bullet 5 of the spec-panel command):
 `review merge` and `review ledger` do not read that rule, so the exit codes depend only
 on the ledger decision, REVISE below the cap and ESCALATE at it.
@@ -30,15 +30,16 @@ TIERS = (
     / "src/superclaude/cli/review/data/review-tiers.default.json"
 )
 
-# The three anchors are sentences of seeded.md: A_S1 and A_S3 as in test_review_cli.py,
+# The four anchors are sentences of seeded.md: A_S1 and A_S3 as in test_review_cli.py,
 # A_S2 as in test_review_ledger.py.
 A_S1 = "The worker retries a failed delivery up to 8 times with exponential backoff"
 A_S2 = "the worker deletes all of its delivery-log rows immediately to save storage"
 A_S3 = "logs the full request headers and the webhook's signing secret at INFO level"
+A_S4 = "Each delivery attempt waits at most 10 seconds for a response"
 
-# round -> (anchor, requirement ref): distinct refs keep the three findings three rows.
-SCRIPT = {1: (A_S1, "FR-3"), 2: (A_S3, "FR-4"), 3: (A_S2, "FR-7")}
-# The stub reviser rewrites the text the round-1 and the round-2 blocker name.
+# round -> (anchor, requirement ref): distinct refs keep the four findings four rows.
+SCRIPT = {1: (A_S1, "FR-3"), 2: (A_S3, "FR-4"), 3: (A_S2, "FR-7"), 4: (A_S4, "FR-2")}
+# The stub reviser rewrites the text the round-1, the round-2 and the round-3 blocker name.
 REVISIONS = (
     (
         "up to 8 times with exponential backoff, doubling the delay after each attempt, and marks it `FAILED` after the ninth failed attempt",
@@ -47,6 +48,10 @@ REVISIONS = (
     (
         "logs the full request headers and the webhook's signing secret at INFO level so that support can reproduce the signature",
         "logs the request id and the attempt number at INFO level, never the signing secret",
+    ),
+    (
+        "the worker deletes all of its delivery-log rows immediately to save storage",
+        "the worker keeps its delivery-log rows for 30 days as FR-7 states",
     ),
 )
 
@@ -57,7 +62,7 @@ def run(*args):
 
 def report(n, finding):
     return (
-        f"review: {n} of 3\n\n## Findings block\n\n```findings-v1\n"
+        f"review: {n} of 4\n\n## Findings block\n\n```findings-v1\n"
         + json.dumps(finding)
         + "\n```\n\nverdict: FAIL\n"
     )
@@ -141,26 +146,35 @@ def drive_loop(tmp_path):
     return ledger, started, exit_codes, reviser_runs, merged
 
 
-def test_review_loop_escalates_at_review_three_and_starts_no_review_four(tmp_path):
+def test_review_loop_escalates_at_review_four_and_starts_no_review_five(tmp_path):
     ledger, started, exit_codes, reviser_runs, merged = drive_loop(tmp_path)
 
-    # Review 1, revision, review 2, second revision, review 3 escalates.
-    assert exit_codes == [10, 10, 11]
-    assert merged[3].read_text().splitlines()[0] == "review: 3 of 3"
-    assert reviser_runs == [1, 2]  # the reviser ran twice and not after review 3
+    # Review 1, revision, review 2, second revision, review 3, third revision, review 4 escalates.
+    assert exit_codes == [10, 10, 10, 11]
+    assert merged[4].read_text().splitlines()[0] == "review: 4 of 4"
+    assert reviser_runs == [
+        1,
+        2,
+        3,
+    ]  # the reviser ran three times and not after review 4
 
-    # The reviews that were started: the 4 of the first review, 1 re-review, 1 re-review.
+    # The reviews that were started: the 4 of the first review, then 1 re-review each.
     rounds = [n for n, _ in started]
-    assert rounds == [1, 1, 1, 1, 2, 3]
-    assert 4 not in rounds
+    assert rounds == [1, 1, 1, 1, 2, 3, 4]
+    assert 5 not in rounds
 
     data = json.loads(ledger.read_text())
-    assert len(data["rounds"]) == 3
+    assert len(data["rounds"]) == 4
     last = data["rounds"][-1]
     assert (last["verdict"], last["decision"]) == ("FAIL", "ESCALATE")
     status = {row["lid"]: row["status"] for row in data["rows"]}
-    assert status == {"L1": "resolved", "L2": "resolved", "L3": "open"}
-    assert last["brief_ids"] == ["L3"]  # the open blocking row of the third review
+    assert status == {
+        "L1": "resolved",
+        "L2": "resolved",
+        "L3": "resolved",
+        "L4": "open",
+    }
+    assert last["brief_ids"] == ["L4"]  # the open blocking row of the fourth review
 
     # The same decision through the CLI, as the caller reads it.
     res = run("review", "ledger", "verdict", "--ledger", str(ledger))

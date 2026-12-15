@@ -1354,7 +1354,7 @@ Simulates a panel discussion of renowned software engineering experts.
 /sc:spec-panel [specification_content|@file] [--target-release <release>] [--output <file>] [--unattended] [--report-dir <dir>] [--improve]
 ```
 
-`--re-review` (critique mode only) checks a revised spec against the findings of the previous review: give it the prior findings file and a saved copy of the spec as it was (`--baseline`); one without the other is a first review. A review loop runs at most 2 fix cycles (3 reviews) and then escalates to you with the open blocking findings. `--target-release` names the release a TDD input is scoped to, so the command does not ask. `--output <file>` is a file, not a folder. `--unattended --report-dir <dir>` is the worker mode: it writes its report and contract in that folder, and runs the Improve step only with `--improve`, writing `<report-dir>/improved-spec.md` and never changing the input specification.
+`--re-review` (critique mode only) checks a revised spec against the findings of the previous review: give it the prior findings file and a saved copy of the spec as it was (`--baseline`); one without the other is a first review. A review loop runs at most 3 fix cycles (4 reviews) and then escalates to you with the open blocking findings. `--target-release` names the release a TDD input is scoped to, so the command does not ask. `--output <file>` is a file, not a folder. `--unattended --report-dir <dir>` is the worker mode: it writes its report and contract in that folder, and runs the Improve step only with `--improve`, writing `<report-dir>/improved-spec.md` and never changing the input specification.
 
 **Examples:**
 
@@ -1403,7 +1403,7 @@ MARTIN FOWLER - Interface Design:
 /sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] [--output <file>] [--improve]
 ```
 
-The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 2 fix cycles, 3 reviews, then it escalates to you; the report header reads `review: N of 3`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
+The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 3 fix cycles, 4 reviews, then it escalates to you; the report header reads `review: N of 4`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
 
 **MCP servers:** context7 (the command file also lists litellm)
 

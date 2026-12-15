@@ -112,7 +112,7 @@ def prior_report(
             "k": "begin",
             "v": 1,
             "review": review,
-            "cap": 3,
+            "cap": 4,
             "nonce": "0" * 16,
             "spec_sha": hashlib.sha256(spec_text.encode()).hexdigest(),
             "spec_bytes": len(spec_text.encode()),
@@ -178,14 +178,14 @@ def prior_report(
         sr.FENCE_CLOSE,
         "",
     ]
-    if verdict == "FAIL" and review >= 3:
+    if verdict == "FAIL" and review >= 4:
         body += [
             "## Escalation to the user",
-            "ESCALATION: spec-panel-stoprule review 3 of 3, verdict FAIL",
+            "ESCALATION: spec-panel-stoprule review 4 of 4, verdict FAIL",
             "",
         ]
     body += [
-        f"<!-- stoprule v1 review={review}/3 spec={sha12(spec_text)} rubric={sha12(rubric_text)} confirmed=1 late=0 minor=0 unconfirmed=0 reason=confirmed pre_audit=na brief=FAIL grader_model=sonnet ratchet=off ledger=000000000000 -->",
+        f"<!-- stoprule v1 review={review}/4 spec={sha12(spec_text)} rubric={sha12(rubric_text)} confirmed=1 late=0 minor=0 unconfirmed=0 reason=confirmed pre_audit=na brief=FAIL grader_model=sonnet ratchet=off ledger=000000000000 -->",
         f"verdict: {verdict}",
     ]
     path = tmp_path / name
@@ -279,7 +279,36 @@ def test_begin_review1_opens_ledger_with_nonce_and_prints_rubric(review1):
     int(begin["nonce"], 16)
 
 
-def test_begin_exits_4_on_prior_review3_fail(tmp_path):
+def test_begin_exits_4_on_prior_review4_fail(tmp_path):
+    spec_text = spec_lines()
+    spec = tmp_path / "spec.md"
+    spec.write_text(spec_text, encoding="utf-8")
+    prior = prior_report(
+        tmp_path,
+        spec_text,
+        review=4,
+        verdict="FAIL",
+        finals=[
+            ("R4-1", "confirmed", "Line 2: the Pedalbay kiosk rule number 2", OUTCOME)
+        ],
+    )
+    code, out = run(
+        "begin",
+        "--report",
+        tmp_path / "r5.md",
+        "--spec",
+        spec,
+        "--re-review",
+        prior,
+        "--baseline",
+        spec,
+    )
+    assert code == 4
+    assert "ESCALATION: spec-panel-stoprule review 4 of 4, verdict FAIL" in out
+    assert not (tmp_path / "r5.md").exists()
+
+
+def test_begin_runs_review_4_after_a_review_3_fail(tmp_path):
     spec_text = spec_lines()
     spec = tmp_path / "spec.md"
     spec.write_text(spec_text, encoding="utf-8")
@@ -303,20 +332,20 @@ def test_begin_exits_4_on_prior_review3_fail(tmp_path):
         "--baseline",
         spec,
     )
-    assert code == 4
-    assert "ESCALATION: spec-panel-stoprule review 3 of 3, verdict FAIL" in out
-    assert not (tmp_path / "r4.md").exists()
+    assert code == 0, out
+    assert "begin: review 4 of 4" in out
+    assert records_of(tmp_path / "r4.md", "begin")[0]["cap"] == 4
 
 
-def test_begin_exits_4_with_loop_ended_on_prior_review3_pass(tmp_path):
+def test_begin_exits_4_with_loop_ended_on_prior_review4_pass(tmp_path):
     spec_text = spec_lines()
     spec = tmp_path / "spec.md"
     spec.write_text(spec_text, encoding="utf-8")
-    prior = prior_report(tmp_path, spec_text, review=3, verdict="PASS")
+    prior = prior_report(tmp_path, spec_text, review=4, verdict="PASS")
     code, out = run(
         "begin",
         "--report",
-        tmp_path / "r4.md",
+        tmp_path / "r5.md",
         "--spec",
         spec,
         "--re-review",
@@ -1225,7 +1254,7 @@ def test_check_passes_on_a_fresh_report_and_is_repeatable(review1, tmp_path):
     assert text.rstrip().splitlines()[-1] == "verdict: FAIL"
     sentinel = sr.parse_sentinel(text)
     assert (
-        sentinel["review"] == "1/3"
+        sentinel["review"] == "1/4"
         and sentinel["confirmed"] == "1"
         and sentinel["reason"] == "confirmed"
     )
@@ -1383,7 +1412,7 @@ def test_label_count_line_counts_a_critical_late_found_claim(review2, tmp_path):
     )
 
 
-def test_review3_escalation_holds_cap_sentence_and_unadjudicated_items(tmp_path):
+def test_review4_escalation_holds_cap_sentence_and_unadjudicated_items(tmp_path):
     v1 = spec_lines(12, "v1")
     r1, s1 = full_review(
         tmp_path,
@@ -1429,58 +1458,88 @@ def test_review3_escalation_holds_cap_sentence_and_unadjudicated_items(tmp_path)
                 "lockers release after the rider scans out or after a two hour timeout",
                 claimed="critical",
             ),
-            claim(
-                "R3-2", "Line 6: the Pedalbay kiosk rule number six", claimed="major"
-            ),
-            claim(
-                "R3-3",
-                "Line 7: the Pedalbay kiosk rule number 7 applies",
-                claimed="major",
-            ),
-            {"k": "prior", "id": "R2-1", "status": "open", "resolved_by": None},
+            {
+                "k": "prior",
+                "id": "R2-1",
+                "status": "resolved",
+                "resolved_by": "lockers release after",
+            },
         ],
-        lambda cid: cid != "R3-3",
+        lambda cid: True,
         prior=r2,
         baseline=s2,
     )
-    text = r3.read_text(encoding="utf-8")
+    # review 3 of 4 still FAILs but is not the cap: no escalation section, a Reviser brief
+    text3 = r3.read_text(encoding="utf-8")
+    assert "## Escalation to the user" not in text3
+    assert "## Reviser brief" in text3 and sr.parse_sentinel(text3)["review"] == "3/4"
+    v4 = v3.replace(
+        "lockers release after the rider scans out or after a two hour timeout (fix two).",
+        "lockers release after the rider scans out or after a one hour timeout (fix three).",
+    )
+    r4, s4 = full_review(
+        tmp_path,
+        4,
+        v4,
+        [
+            claim(
+                "R4-1",
+                "lockers release after the rider scans out or after a one hour timeout",
+                claimed="critical",
+            ),
+            claim(
+                "R4-2", "Line 6: the Pedalbay kiosk rule number six", claimed="major"
+            ),
+            claim(
+                "R4-3",
+                "Line 7: the Pedalbay kiosk rule number 7 applies",
+                claimed="major",
+            ),
+            {"k": "prior", "id": "R3-1", "status": "open", "resolved_by": None},
+        ],
+        lambda cid: cid != "R4-3",
+        prior=r3,
+        baseline=s3,
+    )
+    text = r4.read_text(encoding="utf-8")
     esc = text[text.index("## Escalation to the user") :]
     assert (
         esc.splitlines()[1]
-        == "ESCALATION: spec-panel-stoprule review 3 of 3, verdict FAIL"
+        == "ESCALATION: spec-panel-stoprule review 4 of 4, verdict FAIL"
     )
     assert (
         sr.CAP_SENTENCE
-        == "at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings"
+        == "at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings"
     )
-    assert sr.CAP_SENTENCE in esc and "This command will not run review 4." in esc
+    assert sr.CAP_SENTENCE in esc and "This command will not run review 5." in esc
     section_c = esc[
         esc.index("(c) Unadjudicated items, not audited in the run:") : esc.index(
             "(d) "
         )
     ]
-    assert "R3-2 (minor-form)" in section_c
-    assert "## Reviser brief" not in text and sr.parse_sentinel(text)["review"] == "3/3"
-    assert "| R2-1 | 2 | r2 open, r3 open |" in esc
-    assert run("check", "--report", r3, "--spec", s3)[0] == 0
+    assert "R4-2 (minor-form)" in section_c
+    assert "## Reviser brief" not in text and sr.parse_sentinel(text)["review"] == "4/4"
+    assert "| R3-1 | 3 | r3 open, r4 open |" in esc
+    assert run("check", "--report", r4, "--spec", s4)[0] == 0
     code, out = run(
         "begin",
         "--report",
-        tmp_path / "r4.md",
+        tmp_path / "r5.md",
         "--spec",
-        s3,
+        s4,
         "--re-review",
-        r3,
+        r4,
         "--baseline",
-        s3,
+        s4,
     )
     assert (
         code == 4
-        and "ESCALATION: spec-panel-stoprule review 3 of 3, verdict FAIL" in out
+        and "ESCALATION: spec-panel-stoprule review 4 of 4, verdict FAIL" in out
     )
+    assert not (tmp_path / "r5.md").exists()
 
 
-def test_review3_escalation_lists_a_grader_demoted_claim(tmp_path):
+def test_review4_escalation_lists_a_grader_demoted_claim(tmp_path):
     v1 = spec_lines(12, "v1")
     r1, s1 = full_review(
         tmp_path,
@@ -1514,21 +1573,42 @@ def test_review3_escalation_lists_a_grader_demoted_claim(tmp_path):
         "now waits for the scan out (fix one).",
         "waits for the scan out or a two hour timeout (fix two).",
     )
-    r3, _ = full_review(
+    r3, s3 = full_review(
         tmp_path,
         3,
         v3,
         [
             claim("R3-1", "rule number 3 waits for the scan out or a two hour timeout"),
-            {"k": "prior", "id": "R2-1", "status": "open", "resolved_by": None},
+            {
+                "k": "prior",
+                "id": "R2-1",
+                "status": "resolved",
+                "resolved_by": "waits for the scan out or",
+            },
         ],
-        lambda cid: False,
+        lambda cid: True,
         prior=r2,
         baseline=s2,
     )
-    text = r3.read_text(encoding="utf-8")
+    v4 = v3.replace(
+        "waits for the scan out or a two hour timeout (fix two).",
+        "waits for the scan out or a one hour timeout (fix three).",
+    )
+    r4, _ = full_review(
+        tmp_path,
+        4,
+        v4,
+        [
+            claim("R4-1", "rule number 3 waits for the scan out or a one hour timeout"),
+            {"k": "prior", "id": "R3-1", "status": "open", "resolved_by": None},
+        ],
+        lambda cid: False,
+        prior=r3,
+        baseline=s3,
+    )
+    text = r4.read_text(encoding="utf-8")
     section_c = text[text.index("(c) Unadjudicated items") : text.index("(d) ")]
-    assert "R3-1 (minor)" in section_c
+    assert "R4-1 (minor)" in section_c
 
 
 def test_begin_exits_5_on_prior_verdict_mismatch(tmp_path):
