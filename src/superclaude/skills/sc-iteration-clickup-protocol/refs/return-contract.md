@@ -47,9 +47,9 @@ A verb that stops or waits, and `finish` and `status` when they end well, print 
 
 ## What this skill reads of a planning run
 
-The planning run folder is read, never written. The read contract is `iteration-plan-read/1`; its single source is the table `READ_CONTRACT` in `scripts/lib/inputs.py`, and every file and key below is taken from that table and from the readers that use it (`intake_test`, `plan_projection`, `plan_hash`). A run that fails the intake test is `E-CLK-PLAN-NOT-READY` (the detail names the first failed condition); a file whose shape the contract does not know is `E-CLK-PLAN-SHAPE`.
+The planning run folder is read, except for the one file this skill writes there, `clickup/return-contract.yaml` (see `## The contract file`). The read contract is `iteration-plan-read/1`; its single source is the table `READ_CONTRACT` in `scripts/lib/inputs.py`, and every file and key below is taken from that table and from the readers that use it (`intake_test`, `plan_projection`, `plan_hash`). A run that fails the intake test is `E-CLK-PLAN-NOT-READY` (the detail names the first failed condition); a file whose shape the contract does not know is `E-CLK-PLAN-SHAPE`.
 
-Each file has one block of two bullets. "read" lists every key the code reads from that file; a key marked "(plan hash only)" is not looked up by name and only enters the plan hash, and every other key is looked up by name. "not read" lists the keys the design asked for that the planning skill does not write or that this skill does not use; the code never reads them. A key appears in exactly one of the two bullets of its file's block, and a file name that appears in several blocks (`plan/map.json` and `plan/*`) is judged per block.
+Each file has one block of two bullets. "read" lists every key the code reads from that file; a key marked "(plan hash only)" is not looked up by name and only enters the plan hash, and every other key is looked up by name. "not read" lists the keys that `inputs.py` does not look up, because the planning skill's first increment does not write them (`READ_CONTRACT` flags them False and `unwritten_keys()` lists them) or because another part of this skill, named in that file's block, handles the file itself. A key appears in exactly one of the two bullets of its file's block, and a file name that appears in several blocks (`plan/map.json` and `plan/*`) is judged per block.
 
 ### `state.json`
 
@@ -97,7 +97,7 @@ The iteration's title and dates come from `facts.json`, not from this file. The 
 - read: `text between BUILT-START and BUILT-END` (plan hash only)
 - not read: `the feature's text for the S3 worker`
 
-These files are hashed as part of `handoff/*`: the text between `BUILT-START` and `BUILT-END` of each enters the plan hash. Only the feature text that the S3 worker would use is unread.
+`inputs.py` does not look the feature files up. The driver checks, for each feature item, whether `handoff/features/<feature id>.md` exists, and the S3 text worker is given the path of each file that exists; a missing file is the usual case and is no error. The text between `BUILT-START` and `BUILT-END` of each file also enters the plan hash through `handoff/*`.
 
 ### `rulings.tsv`
 
@@ -116,12 +116,18 @@ Its `config-change` rows are left out of the hash.
 - read: `whole file` (plan hash only)
 - not read: none
 
+A file whose name starts `.tmp-` is left out of the plan hash (`_files_under` in `inputs.py`).
+
 ### `plan/*`
 
 - read: `whole file` (plan hash only)
 - not read: none
 
+A file whose name starts `.tmp-` is left out of the plan hash (`_files_under` in `inputs.py`).
+
 ### `handoff/*`
 
 - read: `text between BUILT-START and BUILT-END` (plan hash only)
 - not read: none
+
+A file whose name starts `.tmp-` is left out of the plan hash (`_files_under` in `inputs.py`).

@@ -55,6 +55,15 @@ EXPECTED_CODES = {
     "E-CLK-DUPLICATE-FOUND": (1, "finding"),
 }
 KINDS = {"stop", "wait", "finding", "stop-no-block"}
+# Claims the driver cannot back (the C-1d audit): only a GET 429 is tried again, a stop still writes the run's own
+# files, and no delete is sent by a step that stops before it. The sentences that say so about a delete, "Nothing is
+# sent." and "Nothing is sent twice.", are true and do not match.
+TOLD_CLAIMS_THE_SKILL_CANNOT_BACK = (
+    "after its retries",
+    "nothing was written",
+    "nothing more was written",
+    "nothing was sent",
+)
 CODE_KEYS = {"code", "exit", "kind", "steps", "meaning", "told"}
 # the second fields, on exactly these codes
 SECOND_FIELDS = {
@@ -154,6 +163,12 @@ def check_error_codes(data, expected=EXPECTED_CODES):
         for field in ("meaning", "told"):
             if not isinstance(item.get(field), str) or not item[field].strip():
                 problems.append(f"{name}: {field} is empty")
+                continue
+            for phrase in TOLD_CLAIMS_THE_SKILL_CANNOT_BACK:
+                if phrase in item[field].lower():
+                    problems.append(
+                        f"{name}: {field} says {phrase!r}, which the skill cannot back"
+                    )
         extras = {k: v for k, v in item.items() if k not in CODE_KEYS}
         wanted = SECOND_FIELDS.get(name)
         if extras != ({wanted[0]: wanted[1]} if wanted else {}):
@@ -334,12 +349,51 @@ ERROR_CODE_BREAKS = {
         note_in_s9=True
     ),
     "empty told": lambda codes: _find(codes, "E-CLK-AUTH").update(told=""),
+    # each phrase of TOLD_CLAIMS_THE_SKILL_CANNOT_BACK, put back on the code that had it
+    "told says after its retries": lambda codes: _find(codes, "E-CLK-READ").update(
+        told="A ClickUp read failed after its retries; run resume when ClickUp answers again."
+    ),
+    "told says nothing more was written": lambda codes: _find(
+        codes, "E-CLK-READ"
+    ).update(
+        told="A ClickUp read failed, so nothing more was written; run resume when ClickUp answers again."
+    ),
+    "told says nothing was written (stale approval)": lambda codes: _find(
+        codes, "E-CLK-APPROVAL-STALE"
+    ).update(
+        told="The files you approved have changed since, so nothing was written; read the new preview and approve again."
+    ),
+    "told says nothing was written (not approved)": lambda codes: _find(
+        codes, "E-CLK-NOT-APPROVED"
+    ).update(
+        told="That part has no recorded approval, so nothing was written; send the approval line first."
+    ),
+    "told says nothing was sent": lambda codes: _find(
+        codes, "E-CLK-DELETE-REFUSED"
+    ).update(
+        told="The scratch task was not deleted, for the condition shown; nothing was sent, so remove it by hand."
+    ),
+    "meaning says after its retries": lambda codes: _find(codes, "E-CLK-READ").update(
+        meaning="A ClickUp read failed after its retries; the run stops."
+    ),
+    "a capital letter does not hide the phrase": lambda codes: _find(
+        codes, "E-CLK-DELETE-REFUSED"
+    ).update(meaning="Nothing was sent."),
 }
 
 
 @pytest.mark.parametrize("name", sorted(ERROR_CODE_BREAKS))
 def test_error_code_check_fails_on(name):
     assert _codes(ERROR_CODE_BREAKS[name]) != []
+
+
+def test_the_true_nothing_is_sent_sentences_are_not_flagged():
+    data = load("error-codes.json")
+    assert "Nothing is sent." in _find(data["codes"], "E-CLK-DELETE-REFUSED")["meaning"]
+    assert (
+        "Nothing is sent twice." in _find(data["codes"], "E-CLK-WRITE-UNKNOWN")["told"]
+    )
+    assert check_error_codes(data) == []
 
 
 def test_every_expected_kind_is_a_known_kind():

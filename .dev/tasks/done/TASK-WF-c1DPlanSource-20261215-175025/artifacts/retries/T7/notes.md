@@ -1,0 +1,3 @@
+dd6ab5a05315536801eccd76fabbca078f5cec59
+A1 r1-1 F1.2 note docs/designs/sc-iteration-clickup.md:499 ac=scope n,n,n,n the exit-code 3 clause says any other failure stops at once, but a 401 or 403 on a read stops at once with exit 4 (E-CLK-AUTH, clickup_api.py:214-215), and a 404 at S0 stops as E-CLK-LIST (iterclick.py:1313-1317); the wording was dictated by the brief (same sentence at :843 and :1062 and in the copy)
+A2 r1-2 F2.1 note docs/designs/sc-iteration-clickup.md:493 ac=scope n,n,n,n the S9 stops cell lists three stop codes, but E-CLK-STATE-INVALID can also stop S9 (_journals raises it from _finish_run, iterclick.py:3308-3310); the cell is not false, no AC requires the code

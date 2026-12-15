@@ -22,7 +22,7 @@ When the block's `stop` is `E-CLK-ITERATION-KEY` at step 5 of the order below, t
 
 ## The run folder path
 
-The `ok` line prints `run=` and `key=` and no path. Build the folder by the router's rule: `<state root>/<key>/runs/<run id>`. When `resume` prints `next=intake`, S0 did not finish in that run: start again with `--plan-run`.
+The `ok` line prints `run=` and `key=` and no path. Build the folder by the protocol file's rule: `<state root>/<key>/runs/<run id>`. When `resume` prints `next=intake`, S0 did not finish in that run: start again with `--plan-run`.
 
 ## Order of S0
 

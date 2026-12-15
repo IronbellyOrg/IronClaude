@@ -1,0 +1,31 @@
+BASELINE: .dev/tasks/archive/TASK-WF-c1DPlanSource-20261215-170234/TASK-WF-c1DPlanSource-20261215-170234.md (sha256 fc80f9fe1f6e7a01f94cc24c7a6a40e157ce3da9575db0f0eb2bfc6cad86f442)
+CANDIDATE: .dev/tasks/to-do/TASK-WF-c1DPlanSource-20261215-175025/TASK-WF-c1DPlanSource-20261215-175025.md (sha256 3588fca82aef3667b0f3f06d7c15aa250b17bb7099198c7833a2f921f97cffba)
+--- diff -w BASELINE CANDIDATE (run by the coordinator) ---
+6c6
+< slug: TASK-WF-c1DPlanSource-20261215-170234
+---
+> slug: TASK-WF-c1DPlanSource-20261215-175025
+55,56c55,56
+< - A source scan `test_the_driver_joins_a_path_to_the_planning_run_only_where_the_table_says`: read every `scripts/**/*.py` of the skill except `lib/inputs.py` and find each expression that builds a path from the planning run folder variable (`Path(plan_run)` in `iterclick.py` and `Path(planning_run_dir)` in `lib/state.py`); the set of (file name, first joined name) pairs equals a table in the test (today `iterclick.py` with `handoff` and `state.py` with `clickup`). A pair that is not in the table fails with a message that tells the reader to describe the new use in the ref and add it to the table. The scan passes on the current driver.
+< - Failing cases: (1) a ref copy where `S3 text worker` is removed from the features block; (2) a copy where that block says "the code never reads them"; (3) a ref copy where the `.tmp-` clause is removed from the `plan/*` block (a check `check_tmp_clause(text)` that requires `.tmp-` in the blocks `cards/*`, `plan/*` and `handoff/*`); (4) a synthetic source text with a new `Path(plan_run) / "cards"` line that the scan function (written as a function of the source text, not only of the files) reports.
+---
+> - A source scan `test_the_driver_joins_a_path_to_the_planning_run_only_where_the_table_says`: read every `scripts/**/*.py` of the skill except `lib/inputs.py` and find each expression that builds a path from the planning run folder variable (`Path(plan_run)` in `iterclick.py` and `Path(planning_run_dir)` in `lib/state.py`); the scan keys on the full chain of joined constant names and reports each path once, as its longest chain and never a prefix of it; a use that joins nothing (for example `Path(plan_run).is_dir()`) is not reported; a name such as `base` or `folder` is followed only inside the function where it is assigned from the folder variable or from a join on it (M2). The set of (file name, chain) pairs equals a table in the test: `iterclick.py: handoff/features/*` and `state.py: clickup/return-contract.yaml` (M2). A pair that is not in the table fails with a message that tells the reader to describe the new use in the ref and add it to the table. The scan passes on the current driver.
+> - Failing cases: (1) a ref copy where `S3 text worker` is removed from the features block; (2) a copy where that block says "the code never reads them"; (3) a ref copy where the `.tmp-` clause is removed from the `plan/*` block (a check `check_tmp_clause(text)` that requires `.tmp-` in the blocks `cards/*`, `plan/*` and `handoff/*`); (4) a synthetic source text with a new `Path(plan_run) / "cards"` line that the scan function (written as a function of the source text, not only of the files) reports; (5) a new file joined under `handoff/`, `Path(plan_run) / "handoff" / "other.md"`, which the scan reports (M2); (6) the same join made through an alias name (`base = Path(plan_run)`, then `base / "handoff" / "other.md"`), which the scan reports (M2). Passing cases (M2): the two-step `state.py` chain (`base = Path(planning_run_dir)`, then `base / "clickup" / "return-contract.yaml"`) gives exactly the table's entry, and an unrelated `folder / ".git"` in another function is not reported.
+59c59
+< - On the real ref of Task 1 and the real driver the new checks return no problem and the behaviour test passes; each of the four failing cases returns a non-empty problem list (they are entries of a dict of breaks run by a parametrized test, as `READ_SECTION_BREAKS` is).
+---
+> - On the real ref of Task 1 and the real driver the new checks return no problem and the behaviour test passes; each of the six failing cases returns a non-empty problem list and each passing case returns none (M2) (they are entries of a dict of breaks run by a parametrized test, as `READ_SECTION_BREAKS` is).
+113c113
+< - Exit-code lines (page 499 and 843): "3 a read failed after its retries" says that a read did not finish (a 429 on a read is waited for and retried once; any other failure stops at once).
+---
+> - Exit-code lines (page 499 and 843, and the same sentence in the paragraph "Rules every verb follows", page 1062, copy 1064, found by that text (M1)): "3 a read failed after its retries" says that a ClickUp read did not finish (a 429 whose wait is within the maximum wait is waited for and retried once; a 429 whose wait is over the maximum, and any other failure, stops at once); a failed GitHub read is never a stop; nothing is written to ClickUp. The words "(ClickUp or GitHub)" and "nothing written" of page line 499 are dropped (M3).
+117a118
+> - `rg -n 'ClickUp or GitHub' <both files>` prints nothing, and each of the three changed exit-code lines in both files says "to ClickUp" (M3).
+119c120
+< - `git diff` of each file shows only the lines of this task, and no real ClickUp id or person's name is added to the page.
+---
+> - `git diff` of each file shows only the lines of this task, which include the exit-code sentence of the paragraph "Rules every verb follows" (M1), and no real ClickUp id or person's name is added to the page.
+129c130
+< - `cmp` of the two `design-spec.md` files prints nothing and exits 0; `rg -n 'in S9 a note only|after its retries|The router writes' ` on the planning worktree copy finds only the `E-CLK-PAGE-CAP` row.
+---
+> - `cmp` of the two `design-spec.md` files prints nothing and exits 0; `rg -n 'in S9 a note only|after its retries|The router writes|ClickUp or GitHub' ` on the planning worktree copy finds only the `E-CLK-PAGE-CAP` row.

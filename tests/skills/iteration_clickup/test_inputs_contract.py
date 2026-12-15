@@ -5,6 +5,7 @@ increment is replayed offline in a child process (also in a temporary folder) an
 the same module. Nothing reads the real home folder, a real state folder, a planning run of the person or the network.
 """
 
+import ast
 import builtins
 import hashlib
 import json
@@ -19,11 +20,12 @@ import pytest
 
 from . import planrun
 from .idrules import problems
-from .loader import REPO, load_lib
+from .loader import REPO, SCRIPTS, load_iterclick, load_lib
 from .planrun import RealRunUnavailable, build_planning_run, edit_json
 
 inputs = load_lib("inputs")
 texts = load_lib("texts")
+iterclick = load_iterclick()
 
 PLAN_SKILL = REPO / "src/superclaude/skills/sc-iteration-plan-protocol"
 
@@ -533,6 +535,266 @@ def test_the_read_section_check_fails_on(name):
     broken = READ_SECTION_BREAKS[name](text)
     assert broken != text
     assert check_read_section(broken, inputs.READ_CONTRACT) != []
+
+
+# ----------------------------------------------- the ref against the rest of the driver, not only against inputs.py
+# ``READ_CONTRACT`` says what ``inputs.py`` looks up. The driver also hands planning-run files on (the S3 text worker is
+# given each ``handoff/features/<feature id>.md`` that exists), so the ref must say so, and a new use of a planning-run
+# path in the scripts must be described in the ref before this table lets it through.
+DRIVER_USES = {"handoff/features/*.md": "S3 text worker"}
+TMP_CLAUSE_BLOCKS = ("cards/*", "plan/*", "handoff/*")
+FOLDER_NAMES = (
+    "plan_run",
+    "planning_run_dir",
+)  # the names the scripts give the planning run folder
+DRIVER_PLAN_RUN_PATHS = {
+    ("iterclick.py", "handoff/features/*"),
+    ("state.py", "clickup/return-contract.yaml"),
+}
+
+
+def _block_texts(section):
+    """File name -> the whole text of its ``###`` block (the bullets and the prose under them)."""
+    blocks = {}
+    for part in re.split(r"(?m)^### ", section)[1:]:
+        heading, _, rest = part.partition("\n")
+        blocks[heading.strip().strip("`")] = rest
+    return blocks
+
+
+def check_driver_uses(text):
+    """Problems of the ref's blocks for the files the driver itself uses: the block must name the use and must not say
+    the files are never read."""
+    section = _read_section(text)
+    if section is None:
+        return [f"no section {READ_SECTION!r}"]
+    blocks = _block_texts(section)
+    found = []
+    for name, words in DRIVER_USES.items():
+        block = blocks.get(name)
+        if block is None:
+            found.append(f"{name}: no block")
+            continue
+        if words not in block:
+            found.append(
+                f"{name}: the block does not name the driver's use ({words!r})"
+            )
+        if re.search(r"never reads?\b", block):
+            found.append(f"{name}: the block says the files are never read")
+    return found
+
+
+def check_tmp_clause(text):
+    """Problems of the ref's blocks that must say a file starting ``.tmp-`` is left out of the plan hash."""
+    section = _read_section(text)
+    if section is None:
+        return [f"no section {READ_SECTION!r}"]
+    blocks = _block_texts(section)
+    return [
+        f"{name}: the block does not say a .tmp- file is left out of the plan hash"
+        for name in TMP_CLAUSE_BLOCKS
+        if ".tmp-" not in blocks.get(name, "")
+    ]
+
+
+def plan_run_chains(source):
+    """The paths that one Python source builds from the planning run folder, each as its longest chain of joined names.
+
+    A scope is one function (the module's own statements are one more). A name is followed only inside the scope that
+    assigns it from the folder name or from a join on a followed name. A non-constant part of a join (an f-string) is
+    written ``*``. A use that joins nothing is not a path; a chain that is the start of a longer one in the same scope
+    is dropped."""
+    tree = ast.parse(source)
+
+    def chain(node, followed):
+        if isinstance(node, ast.Name):
+            return [] if node.id in FOLDER_NAMES else followed.get(node.id)
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "Path"
+            and len(node.args) == 1
+        ):
+            return chain(node.args[0], followed)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            left = chain(node.left, followed)
+            if left is None:
+                return None
+            right = node.right
+            is_text = isinstance(right, ast.Constant) and isinstance(right.value, str)
+            return left + [right.value if is_text else "*"]
+        return None
+
+    scopes = [
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
+    module = ast.Module(
+        body=[
+            s
+            for s in tree.body
+            if not isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        ],
+        type_ignores=[],
+    )
+    found = set()
+    for scope in [module, *scopes]:
+        followed, seen = {}, []
+        nodes = sorted(
+            ast.walk(scope),
+            key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)),
+        )
+        for node in nodes:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1:
+                target = node.targets[0]
+                parts = chain(node.value, followed)
+                if isinstance(target, ast.Name) and parts is not None:
+                    followed[target.id] = parts
+                    seen.append(parts)
+            elif isinstance(node, ast.BinOp):
+                parts = chain(node, followed)
+                if parts:
+                    seen.append(parts)
+        for parts in seen:
+            if parts and not any(
+                other != parts and other[: len(parts)] == parts for other in seen
+            ):
+                found.add("/".join(parts))
+    return found
+
+
+def driver_plan_run_paths():
+    """The (file name, chain) pairs of every script of the skill but ``lib/inputs.py``."""
+    pairs = set()
+    for path in sorted(SCRIPTS.rglob("*.py")):
+        if path.name == "inputs.py":
+            continue
+        for found in plan_run_chains(path.read_text(encoding="utf-8")):
+            pairs.add((path.name, found))
+    return pairs
+
+
+def check_driver_plan_run_paths(pairs):
+    """Problems of a set of (file name, chain) pairs against ``DRIVER_PLAN_RUN_PATHS``."""
+    found = [
+        f"{name}: a new use of the planning run folder, {chain!r}; describe it in refs/return-contract.md "
+        "and add it to DRIVER_PLAN_RUN_PATHS"
+        for name, chain in sorted(pairs - DRIVER_PLAN_RUN_PATHS)
+    ]
+    found += [
+        f"{name}: {chain!r} is in DRIVER_PLAN_RUN_PATHS and no longer found"
+        for name, chain in sorted(DRIVER_PLAN_RUN_PATHS - pairs)
+    ]
+    return found
+
+
+DRIVER_USE_BREAKS = {
+    "the S3 text worker is not named": lambda t: t.replace(
+        "S3 text worker", "S3 worker"
+    ),
+    "the block says the code never reads them": lambda t: t.replace(
+        "`inputs.py` does not look the feature files up.", "the code never reads them."
+    ),
+}
+TMP_CLAUSE_BREAKS = {
+    "the .tmp- clause is gone from the plan block": lambda t: re.sub(
+        r"(### `plan/\*`.*?)A file whose name starts `\.tmp-`[^\n]*\n",
+        r"\1",
+        t,
+        count=1,
+        flags=re.S,
+    ),
+}
+SCAN_FAILING = {
+    "a new top folder": 'x = Path(plan_run) / "cards"\n',
+    "a new file under handoff": 'x = Path(plan_run) / "handoff" / "other.md"\n',
+    "the same join through a name": (
+        "def f(plan_run):\n"
+        "    base = Path(plan_run)\n"
+        '    return base / "handoff" / "other.md"\n'
+    ),
+}
+SCAN_PASSING = {
+    "the two-step chain of state.py": (
+        (
+            "def write(planning_run_dir):\n"
+            "    base = Path(planning_run_dir)\n"
+            '    folder = base / "clickup"\n'
+            "    folder.mkdir(exist_ok=True)\n"
+            '    return folder / "return-contract.yaml"\n'
+        ),
+        {"clickup/return-contract.yaml"},
+    ),
+    "an unrelated name in another function": (
+        (
+            "def find(real):\n"
+            "    for folder in (real, *real.parents):\n"
+            '        if (folder / ".git").exists():\n'
+            "            return folder\n"
+        ),
+        set(),
+    ),
+    "a use that joins nothing": ("ok = Path(plan_run).is_dir()\n", set()),
+}
+
+
+def test_the_ref_names_how_the_driver_uses_the_files_inputs_py_does_not_read():
+    text = RETURN_CONTRACT_REF.read_text(encoding="utf-8")
+    assert check_driver_uses(text) == []
+    assert check_tmp_clause(text) == []
+
+
+@pytest.mark.parametrize("name", sorted(DRIVER_USE_BREAKS))
+def test_the_driver_use_check_fails_on(name):
+    text = RETURN_CONTRACT_REF.read_text(encoding="utf-8")
+    broken = DRIVER_USE_BREAKS[name](text)
+    assert broken != text
+    assert check_driver_uses(broken) != []
+
+
+@pytest.mark.parametrize("name", sorted(TMP_CLAUSE_BREAKS))
+def test_the_tmp_clause_check_fails_on(name):
+    text = RETURN_CONTRACT_REF.read_text(encoding="utf-8")
+    broken = TMP_CLAUSE_BREAKS[name](text)
+    assert broken != text
+    assert check_tmp_clause(broken) != []
+
+
+def test_the_driver_hands_each_existing_feature_file_to_the_text_worker(tmp_path):
+    features = tmp_path / "handoff" / "features"
+    features.mkdir(parents=True)
+    (features / "alpha.md").write_text("BUILT-START\ntext\nBUILT-END\n")
+    facts = {"flags": {"plan_run": str(tmp_path)}}
+    desired = {
+        "items": [
+            {"key": ["feature", "alpha"]},
+            {"key": ["feature", "beta"]},
+            {"key": ["task", "t-1"]},
+        ]
+    }
+    found, omitted = iterclick._feature_files(facts, desired)
+    assert found == [str(features / "alpha.md")]
+    assert omitted == [
+        "beta"
+    ]  # no file is the usual case and no error; a task item is not a feature
+
+
+def test_the_scripts_join_a_path_to_the_planning_run_only_where_the_table_says():
+    assert check_driver_plan_run_paths(driver_plan_run_paths()) == []
+
+
+@pytest.mark.parametrize("name", sorted(SCAN_FAILING))
+def test_the_scan_reports(name):
+    pairs = {("x.py", chain) for chain in plan_run_chains(SCAN_FAILING[name])}
+    assert pairs
+    assert check_driver_plan_run_paths(pairs | DRIVER_PLAN_RUN_PATHS) != []
+
+
+@pytest.mark.parametrize("name", sorted(SCAN_PASSING))
+def test_the_scan_finds_exactly(name):
+    source, expected = SCAN_PASSING[name]
+    assert plan_run_chains(source) == expected
 
 
 def test_the_module_opens_only_the_files_the_contract_names_and_changes_nothing(

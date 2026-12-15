@@ -163,7 +163,7 @@
       "kind": "stop",
       "steps": ["S0", "S1", "S6 to S9"],
       "meaning": "A ClickUp read failed; the run stops, at S9 as at every other step.",
-      "told": "A ClickUp read failed after its retries, so nothing more was written; run resume when ClickUp answers again."
+      "told": "A ClickUp read failed, so the run stopped there; run resume when ClickUp answers again."
     },
     {
       "code": "E-CLK-AMBIGUOUS",
@@ -204,7 +204,7 @@
       "kind": "stop",
       "steps": ["S6 to S8", "probe --cleanup"],
       "meaning": "The digest of the line's files today differs from the recorded one.",
-      "told": "The files you approved have changed since, so nothing was written; read the new preview and approve again."
+      "told": "The files you approved have changed since, so this step wrote nothing; read the new preview and approve again."
     },
     {
       "code": "E-CLK-NOT-APPROVED",
@@ -212,7 +212,7 @@
       "kind": "stop",
       "steps": ["S6 to S8", "probe --cleanup"],
       "meaning": "An apply step, or the probe's cleanup, has no recorded line for its part.",
-      "told": "That part has no recorded approval, so nothing was written; send the approval line first."
+      "told": "That part has no recorded approval, so this step wrote nothing; send the approval line first."
     },
     {
       "code": "E-CLK-DELETE-REFUSED",
@@ -220,7 +220,7 @@
       "kind": "stop",
       "steps": ["C-0 probe", "probe --cleanup"],
       "meaning": "A delete that the one exception for the probe's scratch task does not allow; one of its six conditions fails. Nothing is sent.",
-      "told": "The scratch task was not deleted, for the condition shown; nothing was sent, so remove it by hand."
+      "told": "The scratch task was not deleted, for the condition shown; no delete was sent, so remove it by hand."
     },
     {
       "code": "E-CLK-UNMAPPED-MATCH",

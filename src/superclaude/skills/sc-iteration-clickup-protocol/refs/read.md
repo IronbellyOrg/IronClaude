@@ -32,7 +32,7 @@ Every story of the new plan and of the previous iteration that has a repository 
 ## Stops
 
 - `E-CLK-AUTH`: ClickUp refused the token.
-- `E-CLK-RATE-LIMITED`: ClickUp answered 429 and the helper's wait and one retry did not get past it. The line carries `retry_after`. Relay the block's `next` to the person.
+- `E-CLK-RATE-LIMITED`: ClickUp answered 429 and the helper did not get past it: the wait that the answer asked for was over the maximum wait, or the one retry after a shorter wait was answered 429 too. The line carries `retry_after`. Relay the block's `next` to the person.
 - `E-CLK-READ`: another failed ClickUp read (a network failure, an HTTP error or an answer that is not JSON). Relay the block's `next` to the person.
 - `E-CLK-STATE-INVALID`: a run file or the state root that `read` needs is missing or unreadable.
 
