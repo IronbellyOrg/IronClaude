@@ -87,10 +87,10 @@ Since 5.0.0 `FLAGS.md` and `MODES.md` are no longer shipped, and old copies left
 | `--strategy` | Workflow approach | `systematic`, `agile`, `enterprise` |
 | `--depth` | Analysis depth | `quick`, `standard`, `deep` |
 | `--handoff` | Next command | `none`, `design`, `implement` |
-| `--remediate` | How the blocking findings of the plan's advisory review are handled | `none` (print the counts and the chosen route, change nothing), `surgical`, `regenerate`; omitted means the route the routing rule picks |
+| `--remediate` | How the findings of the plan's advisory review are handled | `none` (print the counts and the chosen route, change nothing), `surgical`, `regenerate`; omitted means the route the routing rule picks. A forced route the rules do not allow is printed as not forced: `regenerate` after a plan's first review is dropped, and `surgical` with no blocking finding gives the Medium pass or nothing |
 | `--revise <package-dir>` with `--review <REPORT.md>` | Repair a package that was reviewed outside `/sc:workflow`; no source is needed | An existing package under `.dev/tasks/to-do/` and a review report; both flags are required together |
 
-`--output` is retired (`E-LEGACY`): plans are always written to a new `.dev/tasks/to-do/TASK-WF-…/` package. `--parallel`, `--validate` and `--depth shallow|normal` are `E-LEGACY` too. Only blocking findings are repaired, in at most 2 fix cycles. Details: [`/sc:workflow`](commands.md#scworkflow---implementation-plan-generator).
+`--output` is retired (`E-LEGACY`): plans are always written to a new `.dev/tasks/to-do/TASK-WF-…/` package. `--parallel`, `--validate` and `--depth shallow|normal` are `E-LEGACY` too. Blocking findings are repaired first, in at most 2 fix cycles; once none is open, Medium findings get one Medium-only pass and one final review. Note findings are never repaired. Details: [`/sc:workflow`](commands.md#scworkflow---implementation-plan-generator).
 
 ### Implement Command Flags (`/sc:implement`)
 
@@ -101,6 +101,13 @@ Since 5.0.0 `FLAGS.md` and `MODES.md` are no longer shipped, and old copies left
 | `--ledger` | Progress ledger path | Path under `.dev/implement/` (default `.dev/implement/<slug>/progress.md`); a `/sc:workflow` plan always uses the `progress.md` beside it |
 | `--skip-final-review` | Skip the final whole-list review | Boolean; on a `/sc:workflow` plan it also blocks the archive |
 | `--commit-tasks` | Commit each finished task or batch on the current branch | Boolean; honoured only when you type it yourself |
+| `--unattended` | Worker mode for a coordinator: no person present, one contract file written; the four flags below are valid only with it | Boolean |
+| `--report-dir` | The one directory that receives `return-contract.yaml` (inside the checkout's `.dev/`, not inside `.dev/implement/` or `.dev/tasks/`) | Path; required with `--unattended` |
+| `--plan-review` | The final report of the review panel on this plan (verdict PASS, no blocking finding, plan text unchanged) | Path; required with `--unattended` unless `--plan-only` or `--waive-plan-review` is given; without a passing one the run stops `E-PLAN-NOT-REVIEWED` |
+| `--plan-only` | Run every start check and build nothing | Boolean; only with `--unattended` |
+| `--waive-plan-review` | Start without a review report; passed only by the coordinator after the owner approved the waiver for that issue; a finished run ends `partial` at best | Boolean; never together with `--plan-review` |
+
+A person never needs the five worker flags; a coordinator uses them. See [`/sc:implement`](commands.md#scimplement---feature-implementation).
 
 ### Brainstorm Command Flags (`/sc:brainstorm`)
 
@@ -220,6 +227,7 @@ Operations: `status`, `add <path>...`, `commit [<path>...]`, `branch [list | cre
 | `--conflict-max-tier` | Highest merge-conflict tier permitted, subject to the monitor ceiling | `0` (default: detect and report only), `1` (also root `uv.lock` regeneration, opt-in), `2` (also initial intent-based text/tree resolution at monitor `3`) |
 | `--merge-guard` | Hold the PR as a draft from create or attach until the final decision, at monitor `3` only | `draft` (default), `off` |
 | `--frozen-head` | Review a PR whose head must not change: caps the effective monitor at `1` (`0` stays `0`), forces the conflict tier to `0` and skips the plan gate; no edit, commit, push, reply, resolve, re-trigger or draft change | Switch with no value (default off); type it with `--monitor 3`; the run log records the freeze, so `--resume` keeps it |
+| `--worktree` | Run the whole job in another worktree of the same repository (coordinator use); halts `worktree_invalid` if the path is not one; the run log and output directory stay in the starting folder | Path; type it again with `--resume` |
 | `--head` / `--base` / `--title` / `--body` | PR details | Branch names, text |
 
 The monitor ceiling and conflict cap are independent: monitor defaults to `3`, conflict cap to `0`. Raising the cap does not authorize Tier 3 resolution or bypass monitor limits; monitor `0` skips conflict handling entirely. Eligible Tier 1 cases at monitor `1` propose, at `2` leave a validated uncommitted merge, and at `3` may push. Tier 2 requires monitor `3`, cap `2`, at least two remaining rounds and at most eight text-conflict files, and runs only before the first review. Thus `--max-rounds 1` cannot fund Tier 2 resolution. Only one conflict cycle is allowed per run; late text conflicts halt. A conflict that first appears while the CI wait is running gets one more Tier 1 sync only when no conflict cycle started earlier in the run; it needs `--conflict-max-tier` of at least 1 at every monitor level (with the default cap of 0 it ends with `tier_above_cap`), and with a cap of at least 1 monitor 1 only proposes and monitor 2 only leaves a validated uncommitted merge, both only after a `clean` or `report_only` review, and only monitor 3 pushes; a late text (Tier 2) conflict halts.
@@ -256,7 +264,8 @@ On `--create` the command sets the GitHub issue type and the Complexity issue fi
 |----------|---------|--------|
 | `<PR>` | The merged pull request to settle (required) | Number (`661`, `#661`) or its URL on the origin repo |
 | `--issue` | The issue to settle when the pull request names none or more than one | Issue number |
-| `--dispatch` | The worker's Dispatch id, used only to find the worker's task | Id |
+| `--dispatch` | The worker's Dispatch id; finds the worker's task and, after a done closeout, releases its terminal | Id |
+| `--handback-clear` | Attests that you read the coordinator's run note and found no open hand-back round, stop, keep order or terminal ask; without it closeout keeps the terminal | Boolean (takes no value) |
 
 There is no repository, dry-run or close option. A person or the orchestrator runs it; a dispatched worker never does.
 
@@ -268,6 +277,24 @@ There is no repository, dry-run or close option. A person or the orchestrator ru
 | `--pr` | The prep pull request, when its title is not the fixed one; needs a version | Pull request number |
 
 There is no dry-run, yes or unattended option, because running it with no argument is the dry run. A person runs it; a dispatched worker never does.
+
+### Release-Testing Command Flags (`/sc:release-testing`)
+
+| Argument | Purpose | Values |
+|----------|---------|--------|
+| `--commit` | The development commit to test | 7 to 40 hex digits; default the tip of the development branch |
+| `--team` | The team file (or its pointer file) that proposes who each issue is assigned to | Path; default the default team file, else the owner names the people |
+
+An unknown, valueless or repeated flag, a bad sha, a `--team` that starts with a dash or any non-flag argument prints the usage and stops with no write. A person runs it; a dispatched worker never does.
+
+### Release Command Flags (`/sc:release`)
+
+| Argument | Purpose | Values |
+|----------|---------|--------|
+| `<X.Y.Z>` | The version to release (required) | Three numbers, no leading `v`; the tag is `v` plus it |
+| `--check` | Read-only: print the state and, before the merge, the pre-merge checks; the result block says `status: checked` and nothing is written | Boolean (takes no value) |
+
+A missing or malformed version (a leading `v` included), an unknown or repeated flag, or a flag given a value prints the usage and stops. A person runs it; a dispatched worker never does.
 
 ### Sweep Command Flags (`/sc:sweep`)
 
