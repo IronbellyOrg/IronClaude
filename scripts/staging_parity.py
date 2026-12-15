@@ -592,14 +592,18 @@ TESTS_WORKFLOW = "Tests"
 
 
 def _run_jobs(sha: str) -> tuple[int, set[str], set[str]]:
-    """(status, names of the workflows that ran on `sha`, job names of its `Tests` runs)."""
+    """(status, names of the workflows that ran on `sha`, job names of its `Tests` runs).
+
+    Only a `Tests` run that the pull request started counts: the workflow also starts by hand
+    (`workflow_dispatch`), and a manual run on the same commit is no proof that CI ran for the pull request.
+    """
     status, runs = gh_read(f"{API}/actions/runs?head_sha={sha}&per_page=100")
     listed = runs.get("workflow_runs") if isinstance(runs, dict) else None
     if status != 200 or not isinstance(listed, list):
         return status, set(), set()
     jobs: set[str] = set()
     for run in listed:
-        if run.get("name") != TESTS_WORKFLOW:
+        if run.get("name") != TESTS_WORKFLOW or run.get("event") != "pull_request":
             continue
         status, data = gh_read(f"{API}/actions/runs/{run.get('id')}/jobs?per_page=100")
         found = data.get("jobs") if isinstance(data, dict) else None

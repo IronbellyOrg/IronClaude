@@ -163,7 +163,8 @@ def fake_world(admin=True, apps=None, overrides=None):
             sha = p.split("head_sha=")[1].split("&")[0]
             return 200, {
                 "workflow_runs": [
-                    {"name": n, "id": run_id(sha, n)} for n in _workflow_names()
+                    {"name": n, "id": run_id(sha, n), "event": "pull_request"}
+                    for n in _workflow_names()
                 ]
             }
         if "/actions/runs/" in p and "/jobs" in p:
@@ -193,6 +194,24 @@ def tests_jobs():
                 {"jobs": [{"name": n} for n in names]},
             )
         }
+
+    return entry
+
+
+@pytest.fixture
+def tests_run_event():
+    """tests_run_event(sha, event) -> the override that makes the `Tests` run of head `sha` start by `event`."""
+
+    def entry(sha, event):
+        runs = [
+            {
+                "name": n,
+                "id": run_id(sha, n),
+                "event": event if n == "Tests" else "pull_request",
+            }
+            for n in _workflow_names()
+        ]
+        return {f"/actions/runs?head_sha={sha}": (200, {"workflow_runs": runs})}
 
     return entry
 

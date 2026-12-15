@@ -290,6 +290,13 @@ def test_evidence_p2_and_p3_name_the_workflow_run_reads_the_script_makes():
     assert "actions/runs?head_sha=" in _step_row("P3")
 
 
+def test_evidence_p2_counts_only_the_run_the_pull_request_started():
+    # PR 1393 review: a manual (workflow_dispatch) `Tests` run on the same commit is no proof for the pull request.
+    p2 = _step_row("P2")
+    assert '.event=="pull_request"' in p2
+    assert "manual run" in p2
+
+
 def _rename_section():
     text = _GUIDE.read_text(encoding="utf-8")
     return text.split("## Rename a branch role", 1)[1].split(

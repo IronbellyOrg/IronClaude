@@ -343,6 +343,16 @@ def test_ci_checks_an_empty_proof_set_fails(run_parity, tests_jobs):
     assert statuses["ci-checks"] == "FAIL"
 
 
+@pytest.mark.parametrize("sha", [_PROOF, _LATEST])
+def test_ci_checks_a_manual_tests_run_is_not_a_pass(run_parity, tests_run_event, sha):
+    # PR 1393 review: the Tests workflow also starts by hand (workflow_dispatch); only the run the pull
+    # request started counts, on the proof head and on the reference head alike.
+    overrides = tests_run_event(sha, "workflow_dispatch")
+    _, statuses, lines = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "FAIL"
+    assert "no Tests jobs" in _ci_line(lines)
+
+
 def test_ci_checks_unreadable_job_answers_are_never_a_pass(run_parity):
     _, statuses, _ = run_parity(*_FULL, overrides={"/jobs": (500, None)})
     assert statuses["ci-checks"] != "PASS"
