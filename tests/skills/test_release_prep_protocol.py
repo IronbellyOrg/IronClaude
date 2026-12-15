@@ -53,14 +53,6 @@ def test_required_sections_exist():
         assert section(name).strip()
 
 
-def test_skill_is_at_most_80_lines():
-    assert len(TEXT.splitlines()) <= 80
-
-
-def test_the_folder_holds_exactly_one_file():
-    assert sorted(p.name for p in FOLDER.rglob("*")) == ["SKILL.md"]
-
-
 def test_the_stop_codes_of_the_error_table_equal_those_in_the_text():
     code = re.compile(r"E-[A-Z]+(?:-[A-Z]+)*")
     in_table = set(code.findall(section("Error handling")))

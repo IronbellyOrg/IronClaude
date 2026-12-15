@@ -1,0 +1,75 @@
+diff --git a/.dev/issues/1379/progress.md b/.dev/issues/1379/progress.md
+index dbd08861b..3dfac5701 100644
+--- a/.dev/issues/1379/progress.md
++++ b/.dev/issues/1379/progress.md
+@@ -10,7 +10,8 @@ Worktree: /home/coder/workspaces/worktrees/IronClaude/cap-removal, branch `clayp
+ - 14 Dec 2026, 7:46 PM: `.dev/issues/1379/cap-inventory.md` written before any edit: 17 entries to REMOVE, 4 to KEEP.
+ - 14 Dec 2026, 7:57 PM: `/sc:workflow` plan written, reviewed once (1 blocking finding: Task 5's check could not pass), repaired surgically and re-reviewed (PASS). Plan: `.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/`; the first plan is in `.dev/tasks/archive/TASK-WF-workflowSource-20261215-014522/`. The review ran at Tier 1 with one independent reviewer (no Tier 2 ensemble).
+ - 14 Dec 2026, 8:10 PM: `/sc:implement` ran all 9 tasks with a fresh reviewer for each; tasks 2 and 8 each had one blocking finding (an extra test; a dropped parenthetical), fixed and re-reviewed. Edits are in 5 test files and 1 design file only.
+-- 14 Dec 2026, 8:25 PM: gate: `make lint`, `ruff format --check` and `make verify-sync` pass (after `make sync-dev`, because this fresh worktree had no `.claude/` copies); pytest on tests/skills, tests/commands, tests/release_prep and tests/identity: 8389 passed, 1 failed. The one failure, `test_ws_tracked_settings_file_is_not_modified`, also fails on an untouched clone of `origin/integration` (an environment failure, `git add` of an ignored file).
++- 14 Dec 2026, 8:25 PM: gate: `make lint`, `ruff format --check` and `make verify-sync` pass (after `make sync-dev`, because this fresh worktree had no `.claude/` copies); pytest on tests/skills, tests/commands, tests/release_prep and tests/identity: the first run had 8389 passed and 1 failed (`test_ws_tracked_settings_file_is_not_modified`, which also fails on an untouched clone of `origin/integration`: this workspace's `~/.config/git/ignore` lists `**/.claude/settings.local.json`, so `git add` of that file is refused). The full run with an empty `XDG_CONFIG_HOME` passed: 8390 passed, 18 skipped, 2 xfailed (task 9 had a blocking finding for the failed run; fixed and re-reviewed).
++- 14 Dec 2026, 8:40 PM: pull requests 1375 and 1378 merged into `integration` during the work. The files this change edits are untouched by them (no conflict). 1378 raised the repo review-loop cap to 3 fix cycles, so the release-testing "2 fix cycles" text still lags it (kept entry 4; follow-up in its own pull request).
+ 
+ ## Final counts
+ 
+diff --git a/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/final-gate.log b/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/final-gate.log
+index 7390f8cd8..b7054e10f 100644
+--- a/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/final-gate.log
++++ b/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/final-gate.log
+@@ -1,22 +1,19 @@
+-$ uv run pytest tests/skills tests/commands tests/release_prep tests/identity -q -p no:cacheprovider
++$ XDG_CONFIG_HOME=<empty dir> uv run pytest tests/skills tests/commands tests/release_prep tests/identity -q -p no:cacheprovider
++........................................................................ [ 97%]
++..............                                                           [ 97%]
++tests/commands/test_workflow_command.py .......................          [ 97%]
++tests/commands/test_worktrees_command.py ....................            [ 98%]
++tests/release_prep/test_check.py ...........................             [ 98%]
++tests/release_prep/test_propose.py ....................................  [ 98%]
++tests/release_prep/test_script_rules.py ......................           [ 99%]
++tests/identity/test_github_files_and_floors.py ..................        [ 99%]
+ tests/identity/test_roles_file.py ...............................        [ 99%]
+ tests/identity/test_staging_parity.py .......................            [100%]
+ 
+-=================================== FAILURES ===================================
+-________________ test_ws_tracked_settings_file_is_not_modified _________________
+-tests/skills/test_issue_orca_worktree.py:3275: in test_ws_tracked_settings_file_is_not_modified
+-    git(wt, "add", WS_FILE)
+-tests/skills/test_issue_orca_worktree.py:204: in git
+-    proc = subprocess.run(
+-/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/subprocess.py:526: in run
+-    raise CalledProcessError(retcode, process.args,
+-E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-801/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+-=========================== short test summary info ============================
+-FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+-====== 1 failed, 8389 passed, 18 skipped, 2 xfailed in 754.30s (0:12:34) =======
+-rc=1
++=========== 8390 passed, 18 skipped, 2 xfailed in 750.76s (0:12:30) ============
++rc=0
+ 
+-baseline check: the one failing test, tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified, also fails on an untouched clone of origin/integration at 65a0fe5f1 (1 failed, 260 deselected). It runs `git add .claude/settings.local.json` in a scratch repo and git refuses, so it is an environment failure that this change does not touch. Every other test passed (8389 passed, 18 skipped, 2 xfailed).
++note: a first run of the same command, without the git setting below, ended with 1 failed, 8389 passed (kept as retries/T9/final-gate-attempt-1.log). The one failure, tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified, also fails on an untouched clone of origin/integration at 65a0fe5f1. Its cause is the user-level git ignore file ~/.config/git/ignore of this workspace, which has the line `**/.claude/settings.local.json`, so the test's `git add .claude/settings.local.json` is refused. The run above sets XDG_CONFIG_HOME to an empty directory, so that line is not read, and every test passes.
+ 
+ $ make lint
+ 
+@@ -43,8 +40,3 @@ $ make verify-sync
+ 
+ ✅ All components in sync.
+ rc=0
+-
+-cause of that one failure and its clean re-run: the user-level git ignore file `~/.config/git/ignore` of this workspace has the line `**/.claude/settings.local.json`, so the test's `git add .claude/settings.local.json` is refused. With an empty git config directory the whole file passes:
+-$ XDG_CONFIG_HOME=<empty dir> uv run pytest tests/skills/test_issue_orca_worktree.py -q -p no:cacheprovider
+-======================== 261 passed in 67.05s (0:01:07) ========================
+-So every test of the gate passes (8389 + 1 passed, 18 skipped, 2 xfailed) once that workspace setting is out of the way; the failure is not caused by this change.
+diff --git a/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/pr-body.md b/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/pr-body.md
+index 072a80dd7..f6182eb85 100644
+--- a/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/pr-body.md
++++ b/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/pr-body.md
+@@ -44,7 +44,7 @@ Design lines that talk about "about N lines" of code for other pieces of work (l
+ - Pull requests 1375 and 1377 (issue 1269's page and command): their own worker.
+ - `tests/skills/test_coordinator_protocol.py` caps: the coordinator's own.
+ - The iteration-planning design on `clayphi/iteration-plan-build-*` (127-line router, 60-line refs, 100-line command, "about 68 files") and the `page_cap` limits of `clayphi/iteration-clickup-build-c0`: listed in the inventory for the iteration review unit.
+-- Open pull request 1378 (issue 733) proposes raising the repo review-loop cap from 2 to 3 fix cycles. If it merges, the release-testing fix-cycle text and tests follow it in their own pull request.
++- Pull request 1378 (issue 733) merged into `integration` while this work was running: the repo review-loop cap is now 3 fix cycles, and the release-testing text, script (`pass_cap`), tests and design still say 2. That is a behavior change of the skill, not a size cap, so it is left for its own pull request (kept entry 4 of the inventory).
+ - Old plan and brainstorm records that quote the old numbers stay as they are (they are history).
+ 
+ No `CLAUDE.md` patch was needed. Issue 769 is closed, so there would have been no owner issue to wait for.

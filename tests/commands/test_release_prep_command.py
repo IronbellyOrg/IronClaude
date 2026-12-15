@@ -63,10 +63,6 @@ def test_stop_rules_come_before_activation():
         assert case in stop
 
 
-def test_command_is_at_most_70_lines():
-    assert len(TEXT.splitlines()) <= 70
-
-
 def test_activation_names_the_skill_and_both_copies():
     activation = section(TEXT, "Activation")
     assert "> Skill sc:release-prep-protocol" in activation
