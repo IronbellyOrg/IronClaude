@@ -310,10 +310,12 @@ def _rename_section():
 
 
 def test_rename_section_says_where_typed_names_in_installed_text_are_described():
-    # CR-07, as the owner settled it: no further issue is filed for slice 2 (issue 1392 was closed unfiled), so
-    # the section names issue 1268, where the work is described, and says that no issue of its own exists.
+    # CR-07, as the owner settled it: no further issue is filed for slice 2 (issue 1392 was closed unfiled). The
+    # work is described in the identity design (issue 1268 only links that design), so the section names the
+    # design's slice 2 section and says that no issue of its own exists.
     section = _rename_section()
     assert "typed branch names" in section
+    assert "Slice 2: stop typing names in installed text" in section
     assert "issue 1268" in section
     assert "no issue of its own" in section
     assert "issue 1392" not in section
