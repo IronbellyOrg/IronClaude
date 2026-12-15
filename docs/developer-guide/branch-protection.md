@@ -79,7 +79,7 @@ The roles file `.github/branch-roles.conf` names the development, staging and re
 5. Each branch holds its own copy of the roles file, so the rename reaches the staging and release branches through the normal promotions, and each branch's tests pass on its own copy.
 6. A later cleanup pull request drops the old names from the lists.
 
-These steps do not reach typed branch names that still sit in installed text (command and skill files, the worker brief, reflect's default base, the project instructions). That work is the section "Slice 2: stop typing names in installed text and two code defaults" of the branch identity design (`.dev/designs/20261210-identity-file/design.md` on the branch `clayphi/release-identity-file`, which issue 1268 links). It has no issue of its own yet (the owner files it), so a rename should wait for it or include it.
+These steps do not reach typed branch names that still sit in installed text (command and skill files, the worker brief, reflect's default base, the project instructions). That work is the section "Slice 2: stop typing names in installed text and two code defaults" of the branch identity design (`.dev/designs/20261210-identity-file/design.md` on the branch `clayphi/release-identity-file`, which issue 1268 links). It is tracked in issue 1392 (use branch roles instead of typed branch names in installed text and reflect's default base), so a rename should wait for it or include it.
 
 ## Set up the staging branch
 
