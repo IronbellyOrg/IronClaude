@@ -1806,6 +1806,27 @@ def test_post_ready_clean_confirms_only_a_landed_pending_redraft():
         check(window(outcome="clean", **overrides), A.NOOP, "clean")
 
 
+def test_post_ready_clean_needs_an_open_readable_pr():
+    # A PR closed or merged during the window, or a failed read, is never reported clean.
+    for guard_state in (window_guard(), None):
+        check(
+            window(
+                outcome="clean",
+                guard=guard_state,
+                read=rd(state="MERGED", is_draft=False, transitions=4),
+            ),
+            A.HALT_PR_NOT_OPEN,
+            "pr_not_open",
+        )
+        check(
+            window(
+                outcome="clean", guard=guard_state, read=rd(ok=False, state=None)
+            ),
+            A.HOLD,
+            "read_failed",
+        )
+
+
 # --- the single release site ----------------------------------------------------
 
 
