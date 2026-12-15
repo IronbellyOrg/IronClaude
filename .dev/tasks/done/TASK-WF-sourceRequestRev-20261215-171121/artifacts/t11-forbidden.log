@@ -1,0 +1,2 @@
+$ grep -n -E -- "--wave|--unattended" src/superclaude/commands/iteration-plan.md
+(no hit)

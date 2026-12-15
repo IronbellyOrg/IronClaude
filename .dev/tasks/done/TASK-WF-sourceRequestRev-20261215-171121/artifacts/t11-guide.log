@@ -1,0 +1,20 @@
+$ the /sc:iteration-plan section of docs/user-guide/commands.md (from its heading to the next ---), lines with Options, Examples, flags
+12:/sc:iteration-plan [--config <path>] [--iteration "<title>"]
+13:/sc:iteration-plan --resume <run-id> [--take-over] [--amend-config] [--refresh]
+14:/sc:iteration-plan --status <run-id>
+19:**Options:**
+23:| `--config` | a path | the install default team file | Names the team file. Start form only; refused with `--resume` |
+24:| `--iteration` | a title in quotes | the next iteration by start date | Names the target iteration. Start form only |
+25:| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`; a relative `run_root` is read from the session's current folder); this command states no rule for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND`; a run closed with its final status has no lock and cannot be resumed; every verb that has a run prints the absolute run folder as `dir=` |
+26:| `--take-over` | nothing | off | Moves the run lock to this session and puts every worker job that was started and not finished back to its stub. Needs `--resume`; refused with the run's stop code (exit 4) when the run is stopped, and with `E-ITER-RUN-LOCKED` when the run has no lock |
+27:| `--amend-config` | nothing | off | Loads an edited team file into the run: the team file recorded in the run is read again, and one `config-change` ruling is recorded for each top-level key that changed. Needs `--resume` and the run lock; a change to `schema`, `organization`, `project_number`, `iteration_field` or `run_root`, or to any repository key except `watched`, is refused with `E-ITER-CONFIG-INVALID` |
+28:| `--refresh` | nothing | off | Not built in this version. Needs `--resume` |
+29:| `--status` | a run id | none | A report of the run: it reads the run files and live GitHub and writes one new `status/<stamp>.md` in the run folder; it changes no plan file, no lock and nothing on GitHub (opening the run only takes the group and other permission bits off its files). Needs a run id; the run folder is found as for `--resume` and printed as `dir=`; it needs no lock, so any session can run it |
+31:**Examples:**
+34:/sc:iteration-plan
+35:/sc:iteration-plan --iteration "<title>"
+36:/sc:iteration-plan --config <path> --iteration "<title>"
+37:/sc:iteration-plan --resume <run-id>
+38:/sc:iteration-plan --resume <run-id> --take-over
+39:/sc:iteration-plan --resume <run-id> --amend-config
+40:/sc:iteration-plan --status <run-id>

@@ -1,0 +1,19 @@
+$ grep -n "Rule 7" scripts/lib/assignment.py
+331:    """Rule 7: move only rule-6 stories that fit the light profile to a light person, whole themes first, smallest first, up to the ceiling."""
+$ sed -n 353,362p scripts/lib/assignment.py
+                units.append(
+                    (
+                        0 if whole else 1,
+                        max(SIZE_RANK[inp.sel.cards[k]["size"]] for k in fit),
+                        len(fit),
+                        name,
+                        fit,
+                    )
+                )
+        for _w, _s, _n, _name, fit in sorted(units, key=lambda u: u[:4]):
+$ grep -n "^| 7 |" refs/assign.md
+32:| 7 | `light-rule` | a light person, moved from the stories that rule 6 placed with someone else and that this person may take: a group is the stories of one theme that the person may take and that rule 6 placed with someone else, with its largest story and its story count measured over those stories only; whole themes (every story of the theme movable) first, then smallest first (the group whose largest story is smaller, then the group with fewer stories, then by theme name), and light people are handled in config order; a group moves only when the person stays within the ceiling, so groups are taken up to the ceiling and a person is never padded up to it |
+$ grep -n -o -E "whole themes[^,]*first|smallest first|up to the ceiling" refs/assign.md
+32:whole themes (every story of the theme movable) first
+32:smallest first
+32:up to the ceiling

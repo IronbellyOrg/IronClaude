@@ -1,0 +1,9 @@
+Usage block flags:  ['--amend-config', '--config', '--iteration', '--refresh', '--resume', '--status', '--take-over']
+Options table flags: ['--amend-config', '--config', '--iteration', '--refresh', '--resume', '--status', '--take-over']
+argument-hint flags: ['--amend-config', '--config', '--iteration', '--refresh', '--resume', '--status', '--take-over']
+command: Usage == Options == argument-hint (both directions): True
+guide Syntax flags:  ['--amend-config', '--config', '--iteration', '--refresh', '--resume', '--status', '--take-over']
+guide Options flags: ['--amend-config', '--config', '--iteration', '--refresh', '--resume', '--status', '--take-over']
+guide Syntax == guide Options == command Usage: True
+command headings: ['## Triggers', '## Usage', '## Options', '## Examples', '## Outputs', '## Boundaries', '## Activation', '## STOP rules (checked after Activation)', '## Related Commands']
+headings equal the required list in order and no Required Input: True

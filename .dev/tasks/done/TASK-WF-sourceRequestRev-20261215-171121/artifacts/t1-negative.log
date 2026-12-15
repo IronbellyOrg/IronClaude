@@ -1,0 +1,12 @@
+== negative 1: revert expanduser in state.py
+81:        self.path = Path(path).resolve()
+FAILED tests/skills/iteration_plan/test_state.py::test_a_run_path_that_starts_with_a_tilde_is_expanded_to_an_absolute_path
+FAILED tests/skills/iteration_plan/test_driver.py::test_every_line_of_a_verb_with_a_run_names_the_absolute_run_folder_as_dir
+FAILED tests/skills/iteration_plan/test_worker_preflight.py::test_a_worker_started_with_a_tilde_run_path_gets_an_absolute_run_dir
+========================= 3 failed, 85 passed in 3.76s =========================
+== negative 2: drop the dir keys in iterplan.py (lines 413-415 and 2438)
+0
+FAILED tests/skills/iteration_plan/test_driver.py::test_every_line_of_a_verb_with_a_run_names_the_absolute_run_folder_as_dir
+FAILED tests/skills/iteration_plan/test_intake.py::test_a_clean_intake_leaves_a_lock_facts_a_config_copy_and_a_stub_record
+========================= 2 failed, 45 passed in 2.35s =========================
+restored both files byte for byte

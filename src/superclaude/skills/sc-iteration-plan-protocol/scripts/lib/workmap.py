@@ -290,8 +290,13 @@ def theme_features(inp: Inputs) -> dict:
     return out
 
 
-def build_tasks(inp: Inputs, stories: dict, owner_rank: dict) -> tuple:
-    """(tasks, proposals, merges): one task per (person, feature) holding a story; merges only on a `task-merge` ruling."""
+def build_tasks(
+    inp: Inputs, stories: dict, owner_rank: dict, problems: list | None = None
+) -> tuple:
+    """(tasks, proposals, merges): one task per (person, feature) holding a story; merges only on a `task-merge` ruling.
+
+    The config loader refuses two pairs that join to one task id; a pair that still does is never stored over the first:
+    it is added to `problems` (when given) naming both pairs, so `build map` fails rather than drop a story."""
     order = {f: i for i, f in enumerate(feature_order(inp.cfg))}
     groups: dict = {}
     for k, s in stories.items():
@@ -302,6 +307,14 @@ def build_tasks(inp: Inputs, stories: dict, owner_rank: dict) -> tuple:
         for k in ks:
             by_theme.setdefault(stories[k]["theme"], []).append(k)
         tid = f"{feature}-{person}"
+        if tid in tasks:
+            if problems is not None:
+                first = tasks[tid]
+                problems.append(
+                    f"task id {tid} would be made by two different (feature, person) pairs: "
+                    f"({first['feature']}, {first['person']}) and ({feature}, {person})"
+                )
+            continue
         tasks[tid] = {
             "id": tid,
             "feature": feature,
@@ -521,7 +534,7 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
                     ),
                     "start": start,
                 }
-    tasks, proposals, merges = build_tasks(inp, stories, owner_rank)
+    tasks, proposals, merges = build_tasks(inp, stories, owner_rank, problems)
     intents, checks = write_intents(inp, stories)
     for k, logins in checks.items():
         stories[k]["start"]["assignee_checks"] = sorted(logins)

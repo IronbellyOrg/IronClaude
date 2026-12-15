@@ -1,0 +1,14 @@
+# Task 19: failures of the full runs and the comparison with a7a834320
+
+## Which copy of superclaude the base run imports
+/tmp/ironclaude-base.FGWxWwjq/src/superclaude/__init__.py
+
+## Here (the work tree), the one failing test alone
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+============================== 1 failed in 50.30s ==============================
+
+## At a7a834320 (git archive export in /tmp/ironclaude-base.FGWxWwjq), the same test
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+============================== 1 failed in 6.07s ===============================

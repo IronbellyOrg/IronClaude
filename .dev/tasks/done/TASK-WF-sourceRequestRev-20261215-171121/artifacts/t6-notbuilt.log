@@ -1,0 +1,16 @@
+$ grep -n -i "not built" apply publish handoffs refresh
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md:3:Scaffolding: this wave is not built in this version. It is declared here so that the wave table, the end check and the result block stay complete.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md:8:- The wave ends when `record.md` holds the one line `wave 11 not built in this version`.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md:11:- Wave 13 reports `outcome: partial` with the escalation `wave 11 is not built`.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md:3:Scaffolding: this wave is not built in this version. It is declared here so that the wave table, the end check and the result block stay complete.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md:7:- The verb `publish-prep` prints a not-built line and exits 2. It writes nothing, except that when `--run` names a run this session holds and `record.md` lacks the line `wave 12 not built in this version`, the verb appends it.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md:8:- The wave ends when `record.md` holds the one line `wave 12 not built in this version`.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md:11:- Wave 13 reports `outcome: partial` with an escalation sentence that starts `wave 12 is not built`.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md:3:Scaffolding: this wave is not built in this version. It is declared here so that the wave table, the end check and the result block stay complete.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md:7:- The verbs `build handoffs` and `check handoffs` print a not-built line and exit 2. They write nothing, except that when `--run` names a run this session holds and `record.md` lacks the line `wave 8 not built in this version`, the verb appends it. `prepare qa --target handoffs` and `check qa --target handoffs` also print the not-built line and exit 2.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md:8:- The wave ends when `record.md` holds the one line `wave 8 not built in this version`. The driver writes it when it takes in the run.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md:11:- Wave 13 reports `outcome: partial` with an escalation sentence that starts `wave 8 is not built`.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md:3:Scaffolding: this wave is not built in this version. It is declared here so that the wave table and the result block stay complete.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md:9:- A refresh review (target `refresh`) is not built: `prepare qa --target refresh` and `check qa --target refresh` print a not-built line and exit 2.
+$ grep -n -i -E "ready-check|apply --approved|board write" apply publish handoffs refresh
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md:7:- The verbs `apply` (without `links`) and `ready-check` print a not-built line and exit 2. They write nothing, and no GitHub call is made.

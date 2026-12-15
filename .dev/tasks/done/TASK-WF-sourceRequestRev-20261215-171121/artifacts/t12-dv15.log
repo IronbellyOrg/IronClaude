@@ -1,0 +1,5 @@
+$ grep -n -E "DV15" docs/designs/sc-iteration-plan.md (line numbers and the first 120 characters)
+77:- **DV15. Ref tables are written from the code.** Where the requirements file and the code differ, the code is what r
+97:| DV15 ref tables written from the code | the requirements file's selection rules 3, 4, 7 and 13, the `person` ruling
+$ grep -c -E "20261209-iteration-planning-skill|drift-sweep-i2c|I-2b|I-2c" docs/designs/sc-iteration-plan.md
+0

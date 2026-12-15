@@ -1,0 +1,6 @@
+9f944466309cadee7d47dbbdd223a1782d98c6aa tree=4dfbcf45f88cc7175c501871862df95060b768f4
+Earlier blocking findings: F1.1 resolved.
+AC marks (reviewer): T11.AC1 to AC6 met.
+F2.1 sev=note trigger=none ac=T11.AC5 at=.dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-sentences.md:43 anchor=src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:2449 chk=n,n,n,n family=ledger-accuracy fix=item 43 should say status reads any run without the lock first=A2 origin=new: "read another session's run" is a session rule that the driver does not enforce for status.
+F2.2 sev=note trigger=none ac=T11.AC5 at=src/superclaude/commands/iteration-plan.md:40 anchor=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/closeout.py:283-284 chk=n,n,n,n family=sentence-precision fix=write reads live GitHub once the plan files exist first=A2 origin=new: live_text makes no GitHub read when keys.tsv or the plan files are missing.
+F2.3 sev=note trigger=none ac=T11.AC5 at=src/superclaude/commands/iteration-plan.md:98 anchor=n/a chk=n,n,n,n family=sentence-coverage fix=add ledger lines for the coordinator Related row and the one task per person and feature sentence first=A2 origin=new: both sentences are true but have no ledger line; the coordinator row reads loosely against the Will Do line about workers.

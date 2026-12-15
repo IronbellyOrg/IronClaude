@@ -1,0 +1,5 @@
+== negative: the 'if tid in tasks' block removed (lines 310-317)
+0
+FAILED tests/skills/iteration_plan/test_map.py::test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other
+========================= 1 failed, 79 passed in 1.60s =========================
+restored byte for byte

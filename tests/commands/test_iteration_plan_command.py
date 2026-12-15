@@ -19,6 +19,8 @@ SKILL = ROOT / "src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md"
 SECTIONS = [
     "Triggers",
     "Usage",
+    "Options",
+    "Examples",
     "Outputs",
     "Boundaries",
     "Activation",
@@ -34,7 +36,6 @@ USAGE_FLAGS = {
     "--take-over",
     "--amend-config",
 }
-MAX_LINES = 100
 
 
 def _command() -> str:
@@ -115,6 +116,88 @@ def check_usage(text: str) -> None:
     )
 
 
+OPTIONS_HEADER = ["Flag", "Takes", "Default", "Meaning", "Needs or refuses"]
+COMMAND_LINE = re.compile(r"^/sc:iteration-plan(?:\s|$)")
+
+
+def _usage_flags(text: str) -> set[str]:
+    block = _section(text, "Usage").split("```text", 1)[1].split("```", 1)[0]
+    return set(re.findall(r"--[a-z-]+", block))
+
+
+def _option_rows(text: str) -> tuple[list[str], list[list[str]]]:
+    lines = [ln for ln in _section(text, "Options").splitlines() if ln.startswith("|")]
+    cells = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in lines]
+    assert len(cells) >= 3, "the Options table has no rows"
+    return cells[0], cells[2:]
+
+
+CONFIG_PY = (
+    ROOT / "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py"
+)
+
+
+def _default_run_root() -> str:
+    """The default run root, read from the config loader's constant so the rows cannot drift from the code."""
+    found = re.search(r'^DEFAULT_RUN_ROOT = "([^"]+)"', CONFIG_PY.read_text(), re.M)
+    assert found, "config.py holds no DEFAULT_RUN_ROOT"
+    return found.group(1)
+
+
+def check_options(text: str) -> None:
+    header, rows = _option_rows(text)
+    assert header == OPTIONS_HEADER, f"the Options header is {header}"
+    flags = []
+    for row in rows:
+        assert len(row) == len(OPTIONS_HEADER), f"a row has {len(row)} cells: {row}"
+        found = re.fullmatch(r"`(--[a-z-]+)`", row[0])
+        assert found, f"the flag cell is not one backticked flag: {row[0]}"
+        flags.append(found.group(1))
+        assert row[2] and row[3], f"{row[0]} has a blank Default or Meaning"
+    assert len(flags) == len(set(flags)), f"a flag is listed twice: {flags}"
+    usage = _usage_flags(text)
+    assert not usage - set(flags), f"dropped from Options: {sorted(usage - set(flags))}"
+    assert not set(flags) - usage, f"not in Usage: {sorted(set(flags) - usage)}"
+    hint = re.search(r"^argument-hint: (.*)$", text, re.M)
+    assert hint, "the command has no argument-hint"
+    missing = [flag for flag in flags if flag not in hint.group(1)]
+    assert not missing, f"argument-hint does not list: {missing}"
+    resume = next(row for row in rows if row[0] == "`--resume`")
+    assert _default_run_root() in resume[4], (
+        "the --resume row does not name the default run root"
+    )
+    status = next(row for row in rows if row[0] == "`--status`")
+    assert "`dir=`" in resume[4] and "`dir=`" in status[4], (
+        "the --resume and --status rows do not name the dir= value"
+    )
+
+
+def check_examples(text: str) -> None:
+    block = _section(text, "Examples").split("```text", 1)[1].split("```", 1)[0]
+    lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+    assert lines, "the Examples block is empty"
+    usage = _usage_flags(text)
+    for line in lines:
+        assert COMMAND_LINE.match(line), f"not a command line: {line}"
+        flags = set(re.findall(r"--[a-z-]+", line))
+        assert flags <= usage, f"flags not in Usage: {sorted(flags - usage)} in {line}"
+        assert "--refresh" not in flags, f"--refresh is not built: {line}"
+        assert not {"--status", "--resume"} & flags or re.search(
+            r"--(?:status|resume)\s+<run-id>", line
+        ), f"no run id: {line}"
+        assert not ("--resume" in flags and "--config" in flags), (
+            f"--resume with --config: {line}"
+        )
+        assert "--resume" in flags or not {"--take-over", "--amend-config"} & flags, (
+            f"--take-over or --amend-config without --resume: {line}"
+        )
+    assert any("--resume" not in ln and "--status" not in ln for ln in lines), (
+        "no first-run example"
+    )
+    assert any("--resume" in ln for ln in lines), "no --resume example"
+    assert any("--status" in ln for ln in lines), "no --status example"
+
+
 def check_stop_rules_after_activation(text: str) -> None:
     assert text.index("## Activation") < text.index("## STOP rules"), (
         "the usage stop comes after Activation"
@@ -146,7 +229,6 @@ def check_boundaries(command: str, skill: str) -> None:
 
 
 def check_text_rules(text: str) -> None:
-    assert len(text.splitlines()) <= MAX_LINES, "more than 100 lines"
     assert "src/superclaude/" not in text
     assert not re.search(r"^#+\s*Unattended mode", text, re.M | re.I)
     assert "never a worker" in text
@@ -158,6 +240,14 @@ def check_text_rules(text: str) -> None:
         text,
     ), "a branch or repository literal"
     assert not re.search(r"(?<![\w.-])\d{5}(?![\w.-])", text), "a run of five digits"
+
+
+@pytest.mark.parametrize("flag", sorted(USAGE_FLAGS))
+def test_a_flag_dropped_from_the_argument_hint_fails(flag):
+    hint = re.search(r"^argument-hint: (.*)$", _command(), re.M).group(0)
+    broken = _command().replace(hint, hint.replace(flag, "--removed"), 1)
+    with pytest.raises(AssertionError, match="argument-hint does not list"):
+        check_options(broken)
 
 
 # -- positive tests -----------------------------------------------------------------
@@ -179,6 +269,14 @@ def test_usage_names_the_seven_flags_and_no_wave_or_unattended_flag():
     check_usage(_command())
 
 
+def test_options_name_every_usage_flag_once_with_a_default_and_a_meaning():
+    check_options(_command())
+
+
+def test_examples_are_built_forms_that_no_usage_stop_refuses():
+    check_examples(_command())
+
+
 def test_the_usage_stops_come_after_activation_and_name_every_case():
     check_stop_rules_after_activation(_command())
 
@@ -187,7 +285,7 @@ def test_boundaries_match_the_skill_will_do_and_will_not_do():
     check_boundaries(_command(), _skill())
 
 
-def test_size_worker_rule_and_no_literal():
+def test_worker_rule_and_no_literal():
     check_text_rules(_command())
 
 
@@ -258,7 +356,172 @@ def test_a_wave_or_unattended_flag_fails_the_usage_check(flag):
 
 def test_a_dropped_flag_fails_the_usage_check():
     with pytest.raises(AssertionError, match="seven flags"):
-        check_usage(_command().replace(" [--amend-config]", "", 1))
+        head, tail = _command().split(
+            "## Usage", 1
+        )  # the first match is in the argument-hint
+        check_usage(head + "## Usage" + tail.replace(" [--amend-config]", "", 1))
+
+
+def _in_options(old: str, new: str) -> str:
+    text = _command()
+    head, tail = text.split("## Options", 1)
+    assert old in tail.split("## Examples", 1)[0], f"the Options text lacks: {old}"
+    return head + "## Options" + tail.replace(old, new, 1)
+
+
+def _in_examples(old: str, new: str) -> str:
+    text = _command()
+    head, tail = text.split("## Examples", 1)
+    assert old in tail.split("## Outputs", 1)[0], f"the Examples text lacks: {old}"
+    return head + "## Examples" + tail.replace(old, new, 1)
+
+
+def _row(flag: str) -> str:
+    return next(
+        ln for ln in _section(_command(), "Options").splitlines() if f"`{flag}`" in ln
+    )
+
+
+@pytest.mark.parametrize(
+    ("why", "broken", "match"),
+    [
+        (
+            "a flag dropped from Options",
+            _in_options(_row("--refresh") + "\n", ""),
+            "dropped from Options",
+        ),
+        (
+            "a flag listed twice",
+            _in_options(
+                _row("--config") + "\n",
+                _row("--config") + "\n" + _row("--config") + "\n",
+            ),
+            "listed twice",
+        ),
+        (
+            "a blank Default",
+            _in_options("| the install default team file |", "|  |"),
+            "blank Default or Meaning",
+        ),
+        (
+            "a blank Meaning",
+            _in_options("| names the team file |", "|  |"),
+            "blank Default or Meaning",
+        ),
+        (
+            "a flag that Usage does not name",
+            _in_options(
+                _row("--status"),
+                _row("--status") + "\n| `--wave` | a number | none | a wave | none |",
+            ),
+            "not in Usage",
+        ),
+        (
+            "a renamed header cell",
+            _in_options("| Needs or refuses |", "| Notes |"),
+            "Options header",
+        ),
+        (
+            "a flag that is not backticked",
+            _in_options("| `--iteration` |", "| --iteration |"),
+            "flag cell",
+        ),
+        (
+            "the default run root dropped from the --resume row",
+            _in_options(
+                "~/.local/state/superclaude/iteration-plan/runs", "the default"
+            ),
+            "default run root",
+        ),
+        (
+            "the dir= value dropped from the --status row",
+            _in_options(" and printed as `dir=`", ""),
+            "dir= value",
+        ),
+    ],
+)
+def test_a_broken_options_table_fails(why, broken, match):
+    with pytest.raises(AssertionError, match=match):
+        check_options(broken)
+
+
+@pytest.mark.parametrize(
+    ("why", "broken", "match"),
+    [
+        (
+            "a --wave example",
+            _in_examples(
+                "/sc:iteration-plan --status <run-id>\n",
+                "/sc:iteration-plan --status <run-id>\n/sc:iteration-plan --wave 3\n",
+            ),
+            "flags not in Usage",
+        ),
+        (
+            "--resume with --config",
+            _in_examples(
+                "/sc:iteration-plan --resume <run-id>\n",
+                "/sc:iteration-plan --resume <run-id> --config <path>\n",
+            ),
+            "--resume with --config",
+        ),
+        (
+            "--take-over without --resume",
+            _in_examples(
+                "/sc:iteration-plan --resume <run-id> --take-over\n",
+                "/sc:iteration-plan --take-over\n",
+            ),
+            "without --resume",
+        ),
+        (
+            "--status without a run id",
+            _in_examples(
+                "/sc:iteration-plan --status <run-id>\n",
+                "/sc:iteration-plan --status\n",
+            ),
+            "no run id",
+        ),
+        (
+            "a --refresh example",
+            _in_examples(
+                "/sc:iteration-plan --resume <run-id> --take-over\n",
+                "/sc:iteration-plan --resume <run-id> --refresh\n",
+            ),
+            "--refresh is not built",
+        ),
+        (
+            "a line that is not the command",
+            _in_examples(
+                "/sc:iteration-plan --status <run-id>\n",
+                "/sc:iteration-plan --status <run-id>\nsc:iteration-plan\n",
+            ),
+            "not a command line",
+        ),
+        (
+            "no --status example",
+            _in_examples("/sc:iteration-plan --status <run-id>\n", ""),
+            "no --status example",
+        ),
+        (
+            "no --resume example",
+            _in_examples(
+                "/sc:iteration-plan --resume <run-id>\n/sc:iteration-plan --resume <run-id> --take-over\n/sc:iteration-plan --resume <run-id> --amend-config\n",
+                "",
+            ),
+            "no --resume example",
+        ),
+        (
+            "no first-run example",
+            _in_examples(
+                '/sc:iteration-plan\n/sc:iteration-plan --iteration "<title>"\n/sc:iteration-plan --config <path> --iteration "<title>"\n',
+                "",
+            ),
+            "no first-run example",
+        ),
+    ],
+)
+def test_a_broken_examples_block_fails(why, broken, match):
+    with pytest.raises(AssertionError, match=match):
+        check_examples(broken)
 
 
 @pytest.mark.parametrize(
@@ -271,8 +534,13 @@ def test_a_dropped_flag_fails_the_usage_check():
     ],
 )
 def test_dropping_a_usage_stop_fails(case):
+    head, tail = _command().split(
+        "## STOP rules", 1
+    )  # an earlier section names the code too
     with pytest.raises(AssertionError, match="STOP rules lack"):
-        check_stop_rules_after_activation(_command().replace(case, "x", 1))
+        check_stop_rules_after_activation(
+            head + "## STOP rules" + tail.replace(case, "x", 1)
+        )
 
 
 def test_stop_rules_before_activation_fail():
@@ -301,10 +569,9 @@ def test_stop_rules_before_activation_fail():
         "\nAsk Clay first.\n",
         "\nUse `integration` as the base.\n",
         "\nrun with --repo some-org/some-repo\n",
-        "\n" + "x\n" * 100,
     ],
 )
-def test_an_unattended_section_a_source_path_a_literal_or_a_long_file_fails(extra):
+def test_an_unattended_section_a_source_path_or_a_literal_fails(extra):
     with pytest.raises(AssertionError):
         check_text_rules(_command() + extra)
 

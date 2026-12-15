@@ -275,6 +275,9 @@ def test_a_clean_intake_leaves_a_lock_facts_a_config_copy_and_a_stub_record(
     assert code == 0 and " intake ok " in line
     (run_dir,) = runs(tmp_path)
     run = state.open_run(run_dir)
+    assert (
+        f" dir={run_dir.resolve()}" in line
+    )  # the absolute run folder a worker prompt needs
     assert run.p("run.lock").is_file() and state.lock_holder(run)["session"] == "s1"
     assert (
         run.p("config.lock.json").read_bytes() == (tmp_path / "team.json").read_bytes()

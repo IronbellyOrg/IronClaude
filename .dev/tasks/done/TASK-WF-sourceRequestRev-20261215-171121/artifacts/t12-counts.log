@@ -1,0 +1,16 @@
+$ grep -n -E "37|refs/errors.md|refs/files.md" docs/designs/sc-iteration-plan.md
+9:How this design was made: a 
+486:**Agent jobs and script jo
+702:- (b) at least one whole s
+894:Repository tests to edit (
+898:**`check_design_vs_require
+1100:- **Research.** The issue
+1106:- **Research.** The claim
+--- the matching fragments:
+9:ounds (convergence 100 percent, 135 of 137 points unanimous), scored (the opus dra
+486:-REVIEW-ENGINE` (DV10), so the count is 37, and 38 with `E-ITER-USAGE` (section 12
+702: (`cli/issue_watch/predicates.py` lines 371 to 375 and 395 to 396), so `apply` wai
+894:sh.py` (`_POST_REFRESH_ADDITIONS`, line 37), `tests/agents/test_agent_frontmatter_
+898:esign.json` still name two added codes (37 in all) and were not changed by this wo
+1100:_watch/predicates.py` lines 282 to 298, 371 to 398 and 410 to 432). `/sc:issue --p
+1106: 52 Project items with a Pipeline value 37 were `Full Submit`, 10 `Full`, 4 `Workt

@@ -1,0 +1,10 @@
+46:    hard_edges: list = field(default_factory=list)  # (story, prerequisite)
+218:    for story, prereq in inp.hard_edges:
+389:    hard = [
+392:        for d in re.split(r"[,\s]+", c.get("hard-depends-on", "none"))
+404:        hard += [(e["from"], e["to"]) for e in edges if e["kind"] == "hard" and e["to"]]
+405:    hard += [
+408:        if r["kind"] == "hard"
+410:    hard += [
+415:    hard += [
+433:        hard_edges=sorted(set(hard)),

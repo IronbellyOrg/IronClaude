@@ -1,0 +1,18 @@
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json b/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+index 737f69857..24e55d3fa 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+@@ -14,6 +14,13 @@
+       "effect": "usage stop",
+       "exit": 2
+     },
++    {
++      "code": "E-ITER-USAGE",
++      "wave": "any",
++      "when": "a usage error: an unknown verb, a missing or unknown flag, or a bad flag value",
++      "effect": "usage stop; no result block",
++      "exit": 2
++    },
+     {
+       "code": "E-ITER-CONFIG-MISSING",
+       "wave": "0",

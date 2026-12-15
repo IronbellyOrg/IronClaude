@@ -3,15 +3,22 @@
     {
       "code": "E-ITER-NOT-A-PERSON-SESSION",
       "wave": "before 0",
-      "when": "the command is started as a worker",
+      "when": "the command is started as a worker (no script of this skill detects it; `status --stop E-ITER-NOT-A-PERSON-SESSION` is the only call that accepts the code, and it exits 2 with no result block, which is why the exit cell says none)",
       "effect": "the command stops; no result block",
       "exit": null
     },
     {
       "code": "E-ITER-RUN-NOT-FOUND",
-      "wave": "before 0",
-      "when": "a run id names no run folder",
-      "effect": "usage stop",
+      "wave": "any",
+      "when": "a run folder, a run file, or a worker stub, prompt or id that the verb names does not exist or is not allowed, or a run file is not readable (an unreadable `config.lock.json` is this code; the message says which)",
+      "effect": "stop; a `status` that finds no run folder prints no result block",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-USAGE",
+      "wave": "any",
+      "when": "a usage error: an unknown verb, a missing or unknown flag, a missing required argument or a bad flag value (a damaged run table or key prints this code with exit 1)",
+      "effect": "usage stop; no result block",
       "exit": 2
     },
     {
@@ -24,14 +31,14 @@
     {
       "code": "E-ITER-CONFIG-INVALID",
       "wave": "0",
-      "when": "the team file breaks a rule; the key path is named",
+      "when": "the team file breaks a rule (the key path is named), the team file changed since the run was made (use `intake --amend`), or an amend changes a key a run cannot take in (start a new run), or a repository's identity file holds no `branch_roles` object, or a repository that has an identity file also has a `branches` map in the team file; a later verb stops the same way when `config.lock.json` no longer validates its rules",
       "effect": "stop",
       "exit": 2
     },
     {
       "code": "E-ITER-GH-AUTH",
       "wave": "0",
-      "when": "gh is not signed in or lacks a scope",
+      "when": "`gh auth status` fails three times (not signed in, no network, a timeout or `gh` not installed); no scope is inspected",
       "effect": "stop",
       "exit": 4
     },
@@ -44,8 +51,8 @@
     },
     {
       "code": "E-ITER-REPO-REFUSED",
-      "wave": "0",
-      "when": "a repository is not one the config names",
+      "wave": "any",
+      "when": "a `gh` call is not a read of a configured repository, or at intake a repository is owned by another organization or is the fork parent of another configured one",
       "effect": "stop",
       "exit": 4
     },
@@ -58,15 +65,15 @@
     },
     {
       "code": "E-ITER-REPO-RENAMED",
-      "wave": "0, 10, 11",
-      "when": "a repository's node id no longer matches its name",
+      "wave": "0",
+      "when": "the live full name differs from the configured name, or on resume the node id differs from the one recorded (no script raises it in waves 10 and 11)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-PROJECT-FIELD",
       "wave": "0",
-      "when": "a Project field or option the config names is missing",
+      "when": "the configured Project does not resolve, or its Iteration field is missing or is not an iteration field (a missing Status, Pipeline or Approved field or option only leaves the repository not watcher-ready)",
       "effect": "stop",
       "exit": 2
     },
@@ -94,14 +101,14 @@
     {
       "code": "E-ITER-RUN-LOCKED",
       "wave": "any",
-      "when": "another session holds the run lock",
+      "when": "another session holds the run lock (resume with `worker --take-over`), the run has no lock (it was closed with `status --final`), or a run folder of that name already exists",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-GH-READ",
       "wave": "any",
-      "when": "a GitHub read failed three times",
+      "when": "a GitHub read failed three times (`pull` and `live` print this code with exit 1 when a board item's field values are cut off)",
       "effect": "stop",
       "exit": 3
     },
@@ -114,29 +121,29 @@
     },
     {
       "code": "E-ITER-SNAPSHOT-COUNT",
-      "wave": "1",
-      "when": "the second live count does not match the snapshot",
+      "wave": "1, 2, 10",
+      "when": "the second live count differs from the snapshot after one re-pull, no complete snapshot exists (run `pull` first), or the board read or the ongoing rows do not agree with it",
       "effect": "check failed",
       "exit": 1
     },
     {
       "code": "E-ITER-OVERWRITE-REFUSED",
-      "wave": "1-4, 9, R",
-      "when": "a run file was changed outside its one writer, or an installed file hash changed",
-      "effect": "stop",
+      "wave": "2-4, 9",
+      "when": "a verb would overwrite a file a worker started (rerun with `--rebuild`, which backs it up first), a worker changed or added a file outside its stub, or an installed file hash changed (the run is then stopped for good and every later verb that takes the lock refuses)",
+      "effect": "refusal; after a changed installed file the run cannot go on",
       "exit": 4
     },
     {
       "code": "E-ITER-WORKER-STALLED",
-      "wave": "2-4, 9, R",
-      "when": "a replacement worker also failed, or the guard preflight refused",
+      "wave": "2-4, 9",
+      "when": "a replacement worker or reviewer also failed, a stub was already replaced once, the guard preflight refused, or the wave has no start record (no worker was started for it)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-CYCLE",
-      "wave": "3, 7",
-      "when": "the dependency graph has a cycle",
+      "wave": "3",
+      "when": "the dependency graph has a cycle (found by `check buckets`; `build map` at wave 7 reports a cycle as a plain problem line with no code)",
       "effect": "not a stop; fix the input and rerun",
       "exit": 1
     },
@@ -149,7 +156,7 @@
     },
     {
       "code": "E-ITER-REVIEW-CAP",
-      "wave": "4, 9, R, 10-12",
+      "wave": "4, 9, 10",
       "when": "the ledger holds 3 rounds with rows still blocking",
       "effect": "wait for the approver",
       "exit": 5
@@ -164,43 +171,43 @@
     {
       "code": "E-ITER-ROUTE-MISSING",
       "wave": "7, 8",
-      "when": "a handoff needs a route and has none",
+      "when": "a handoff needs a route and has none (raised by no script on this branch: wave 8 is not built)",
       "effect": "not a stop; fix the input and rerun",
       "exit": 1
     },
     {
       "code": "E-ITER-HAND-EDIT",
       "wave": "8",
-      "when": "a hand edit inside a fenced body",
+      "when": "a hand edit inside a fenced body (raised by no script on this branch: wave 8 is not built)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-HAND-EDIT-UNVERIFIED",
       "wave": "8",
-      "when": "a published copy could not be read to verify hand edits",
+      "when": "a published copy could not be read to verify hand edits (raised by no script on this branch: wave 8 is not built)",
       "effect": "stop",
       "exit": 3
     },
     {
       "code": "E-ITER-LIVE-DRIFT",
-      "wave": "10, 11",
-      "when": "a live value differs from the plan",
-      "effect": "not a stop at 10; a stop inside apply --approved",
+      "wave": "10",
+      "when": "a live value of a planned story (state, assignees, board value, milestone, open blockers, whether the blocker read worked, pull requests, carried-over, picked-up) differs from the earlier live read (from the wave 1 snapshot on the first read), a planned story is missing from the earlier read, or an in-scope issue was opened since the snapshot (only `live` raises it; wave 11 is not built)",
+      "effect": "check failed; the live projection moves to the new read, so rebuild the plan from wave 5 and run `plan-writes`; an \"opened since the snapshot\" line stays until a new snapshot",
       "exit": 1
     },
     {
       "code": "E-ITER-LIVE-STALE",
-      "wave": "10",
-      "when": "the live read or apply-plan.tsv is older than the last build or ruling",
-      "effect": "stop",
+      "wave": "9, 10",
+      "when": "there is no live read, the map or a ruling changed after the last live read, a newer live read than the one `plan-writes` used exists, or apply-plan.tsv is missing, older than its inputs or changed by hand (run `plan-writes` again)",
+      "effect": "refusal, nothing changed; run `live`, then `plan-writes` (and prepare the round again at wave 9), then repeat the verb",
       "exit": 4
     },
     {
       "code": "E-ITER-REVIEW-STALE",
       "wave": "10",
-      "when": "the review hashes differ from the current plan hash",
-      "effect": "stop",
+      "when": "the plan review has not run or has not passed, its hashes differ from the current plan, or an open Decision row is not named in accept-findings",
+      "effect": "refusal, nothing changed; run a new plan review round (or name the open Decision rows in accept-findings), then repeat `brief` or `ruling approve`",
       "exit": 4
     },
     {
@@ -213,49 +220,49 @@
     {
       "code": "E-ITER-APPROVAL-REFUSED",
       "wave": "10",
-      "when": "the approval line is not the exact line",
+      "when": "the approval message is not the exact line, or its channel, time, run id or accept-findings list is refused (the message names the part)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-APPROVAL-STALE",
-      "wave": "10-12",
-      "when": "the approval no longer matches the plan hash",
-      "effect": "stop",
+      "wave": "10",
+      "when": "the plan code in the line is not the current one, or approval-brief.md is missing or was built for another plan code",
+      "effect": "refusal, nothing recorded; run `brief` again and send the new approval line",
       "exit": 4
     },
     {
       "code": "E-ITER-NOT-APPROVED",
       "wave": "11, 12",
-      "when": "no approval is recorded",
+      "when": "no approval is recorded (raised by no script on this branch: waves 11 and 12 are not built)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-KIND-NOT-APPROVED",
       "wave": "11, 12",
-      "when": "a write kind is outside the approval",
+      "when": "a write kind is outside the approval (raised by no script on this branch: waves 11 and 12 are not built)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-WRITE-FAILED",
       "wave": "11, 12",
-      "when": "a write failed",
+      "when": "a write failed (raised by no script on this branch: waves 11 and 12 are not built)",
       "effect": "not a stop; outcome partial",
       "exit": 1
     },
     {
       "code": "E-ITER-WRITE-DRIFT",
       "wave": "11, 12",
-      "when": "a value changed between write and read-back",
+      "when": "a value changed between write and read-back (raised by no script on this branch: waves 11 and 12 are not built)",
       "effect": "not a stop; outcome partial",
       "exit": 1
     },
     {
       "code": "E-ITER-WATCH-NOT-READY",
       "wave": "11",
-      "when": "ready-check lists a story the watcher would skip",
+      "when": "ready-check lists a story the watcher would skip (raised by no script on this branch: wave 11 is not built)",
       "effect": "not a stop; outcome partial",
       "exit": 1
     }

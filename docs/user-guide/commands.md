@@ -542,7 +542,7 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 
 ### `/sc:iteration-plan` - Plan the Next Iteration
 
-**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. This is the first increment: it plans up to an approval brief and writes nothing to GitHub.
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is not released: it is on neither `master` nor `integration` and in no tag until its pull request merges, so no installed version has it. This is the first increment: it plans up to an approval brief and writes nothing to GitHub.
 
 **When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
 
@@ -558,7 +558,31 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 
 Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--take-over` or `--amend-config` without `--resume` prints the usage block and stops with nothing written. `--refresh` is not built in this version.
 
-**Output:** a run folder (under the config's `run_root`) with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last. A wait ends with one `DECISION NEEDED:` line.
+**Options:**
+
+| Flag | Takes | Default | What it does |
+|------|-------|---------|--------------|
+| `--config` | a path | the install default team file | Names the team file. Start form only; refused with `--resume` |
+| `--iteration` | a title in quotes | the next iteration by start date | Names the target iteration. Start form only |
+| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`; a relative `run_root` is read from the session's current folder); this command states no rule for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND`; a run closed with its final status has no lock and cannot be resumed; every verb that has a run prints the absolute run folder as `dir=` |
+| `--take-over` | nothing | off | Moves the run lock to this session and puts every worker job that was started and not finished back to its stub. Needs `--resume`; refused with the run's stop code (exit 4) when the run is stopped, and with `E-ITER-RUN-LOCKED` when the run has no lock |
+| `--amend-config` | nothing | off | Loads an edited team file into the run: the team file recorded in the run is read again, and one `config-change` ruling is recorded for each top-level key that changed. Needs `--resume` and the run lock; a change to `schema`, `organization`, `project_number`, `iteration_field` or `run_root`, or to any repository key except `watched`, is refused with `E-ITER-CONFIG-INVALID` |
+| `--refresh` | nothing | off | Not built in this version. Needs `--resume` |
+| `--status` | a run id | none | A report of the run: it reads the run files and live GitHub and writes one new `status/<stamp>.md` in the run folder; it changes no plan file, no lock and nothing on GitHub (opening the run only takes the group and other permission bits off its files). Needs a run id; the run folder is found as for `--resume` and printed as `dir=`; it needs no lock, so any session can run it |
+
+**Examples:**
+
+```bash
+/sc:iteration-plan
+/sc:iteration-plan --iteration "<title>"
+/sc:iteration-plan --config <path> --iteration "<title>"
+/sc:iteration-plan --resume <run-id>
+/sc:iteration-plan --resume <run-id> --take-over
+/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --status <run-id>
+```
+
+**Output:** a run folder (under the config's `run_root`) with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last by `status`, also after a stop. A wait ends with one `DECISION NEEDED:` line and prints no block; a usage error (`E-ITER-USAGE`) and a start as a worker (`E-ITER-NOT-A-PERSON-SESSION`) print none either.
 
 **Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over).
 

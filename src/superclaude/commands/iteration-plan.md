@@ -6,7 +6,7 @@ category: workflow
 complexity: advanced
 mcp-servers: []
 personas: [architect]
-argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> | --status <run-id>"
+argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> [--take-over] [--amend-config] [--refresh] | --status <run-id>"
 ---
 
 # /sc:iteration-plan: Plan the Next Iteration
@@ -27,11 +27,33 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 /sc:iteration-plan --status <run-id>
 ```
 
-`--config` names the team file (default: the install default). `--iteration` names the target iteration (default: the next one by start date). `--resume` continues a run at its first unfinished or stale wave; `--take-over` moves the run lock to this session; `--amend-config` loads an edited team file; `--refresh` is not built in this version. `--status` is read-only.
+## Options
+
+| Flag | Takes | Default | Meaning | Needs or refuses |
+|---|---|---|---|---|
+| `--config` | a path | the install default team file | names the team file | start form only; refused with `--resume` |
+| `--iteration` | a title in quotes | the next iteration by start date | names the target iteration | start form only |
+| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config`; the run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`; a relative `run_root` is read from the session's current folder); this command states no rule for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND`; a run closed with its final status has no lock and cannot be resumed; every verb that has a run prints the absolute run folder as `dir=` |
+| `--take-over` | nothing | off | moves the run lock to this session and puts every worker job that was started and not finished back to its stub | needs `--resume`; refused with the run's stop code (exit 4) when the run is stopped, and with `E-ITER-RUN-LOCKED` when the run has no lock |
+| `--amend-config` | nothing | off | loads an edited team file into the run: the team file recorded in the run is read again, and one `config-change` ruling is recorded for each top-level key that changed | needs `--resume` and the run lock; a change to `schema`, `organization`, `project_number`, `iteration_field` or `run_root`, or to any repository key except `watched`, is refused with `E-ITER-CONFIG-INVALID` |
+| `--refresh` | nothing | off | not built in this version | needs `--resume` |
+| `--status` | a run id | none | a report of the run: it reads the run files and live GitHub and writes one new `status/<stamp>.md` in the run folder; it changes no plan file, no lock and nothing on GitHub (opening the run only takes the group and other permission bits off its files) | needs a run id; the run folder is found as for `--resume` and printed as `dir=`; it needs no lock, so any session can run it |
+
+## Examples
+
+```text
+/sc:iteration-plan
+/sc:iteration-plan --iteration "<title>"
+/sc:iteration-plan --config <path> --iteration "<title>"
+/sc:iteration-plan --resume <run-id>
+/sc:iteration-plan --resume <run-id> --take-over
+/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --status <run-id>
+```
 
 ## Outputs
 
-A run folder with a record, the plan files, the review ledgers and `approval-brief.md`. Every run file starts as a stub with all its headers. One result block is printed last, also after a stop.
+A run folder with a record, the plan files, the review ledgers and `approval-brief.md`. Every file a worker or the session fills (the cards, the themes, the link reports, the review reports) starts as a stub that the driver wrote with all its headers. One result block is printed last by `status`, also after a stop, except that a wait ends in one `DECISION NEEDED:` line and `E-ITER-USAGE` and `E-ITER-NOT-A-PERSON-SESSION` print no block.
 
 ## Boundaries
 
@@ -42,7 +64,7 @@ A run folder with a record, the plan files, the review ledgers and `approval-bri
 - Record every person's ruling as an appended row with their own words.
 - Build the approval brief from run files and show it with the plan code.
 - End each wait with one `DECISION NEEDED:` line.
-- Print the result block last on every stop.
+- Print the result block last, once, from every successful `status` call (a wait, `E-ITER-USAGE` and `E-ITER-NOT-A-PERSON-SESSION` print none).
 
 **Will Not:**
 - Write to GitHub, ClickUp or any board in this version.

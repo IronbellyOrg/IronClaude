@@ -1,0 +1,8 @@
+E-ITER codes named in return-contract.md:
+E-ITER-NOT-A-PERSON-SESSION
+E-ITER-REVIEW-CAP
+E-ITER-ROLE-UNRESOLVED
+E-ITER-RUN-LOCKED
+E-ITER-USAGE
+missing from data/error-codes.json:
+(end)

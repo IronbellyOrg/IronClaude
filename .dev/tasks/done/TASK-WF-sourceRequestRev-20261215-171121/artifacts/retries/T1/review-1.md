@@ -1,0 +1,7 @@
+e5efb39f4a82204315ee23f61ca1550f117a6c41 tree=2b5ad498e85ba1e4b8a5b1128a4f83db0ce18b2e
+AC marks (reviewer, verbatim):
+- T1.AC1 unmet. The first command passes. `t1-test.log` ends "121 passed" (`.dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t1-test.log:6`). The second command does not. `t1-full.log:11` shows "2 failed, 854 passed, 1 skipped". Findings: F1.1.
+- T1.AC2 met. `t1-negative.log:22-27` shows the `expanduser` revert failing the test_state, test_driver and test_worker_preflight tests. `t1-negative.log:28-32` shows dropping the `dir` keys failing the test_driver and test_intake tests.
+- T1.AC3 met. `state.py:78` calls `expanduser` before `.resolve()`, and `create_run` and `open_run` both build `Run`. The diff has no hunk for `src/superclaude/hooks/scripts/iterplan-worker-guard.sh`, and `tilde-path` is still in it at line 1.
+- T1.AC4 met. The diff has no hunk for `src/superclaude/commands/iteration-plan.md`, so the launch path is unchanged.
+F1.1 sev=blocking trigger=B1 ac=T1.AC1 at=.dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t1-full.log:11 anchor="`uv run pytest tests/skills/iteration_plan tests/hooks/test_iterplan_worker_guard.py -q` passes" chk=y,n,n,n family=ac1-full-suite-red fix=Find out why the two tests fail (loop_state returns revise, escalate expected); then make the full command pass and re-save a complete t1-full.log first=A1 origin=new: The saved full-run log shows 2 failed tests; both sit in review-loop code this diff does not touch.

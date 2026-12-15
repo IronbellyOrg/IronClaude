@@ -1,0 +1,4 @@
+hunks in i1-vs-i2-code.diff (grep -c '^@@'): 57
+hunk rows in drift-sweep.md (grep -c '^| H[0-9]'): 57
+EQUAL
+rows marked I-2 only: 19

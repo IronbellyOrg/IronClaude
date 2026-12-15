@@ -1,0 +1,14 @@
+# t14 checks
+## E-ITER-NO-REVIEW-ENGINE in links.md (raised only at intake, wave 0)
+40:`E-ITER-WORKER-STALLED`, `E-ITER-OVERWRITE-REFUSED`, `E-ITER-REVIEW-CAP` (the wait of `refs/review.md`), `E-ITER-RUN-LOCKED`, `E-ITER-GH-READ` (exit 3, from `prepare qa --target links` only), and the exit 2 stops that every verb has (`E-ITER-RUN-NOT-FOUND`,
+raise sites in the scripts:
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py:292:            "E-ITER-NO-REVIEW-ENGINE",
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py:304:                "E-ITER-NO-REVIEW-ENGINE", "the shared review en
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py:310:            "E-ITER-NO-REVIEW-ENGINE",
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py:318:            "E-ITER-NO-REVIEW-ENGINE",
+## citation search (REQ, DV ids, D plus two digits, design section): expect no output
+(exit 1 of grep: 1 means no hit)
+## em or en dashes in the six refs: expect no output
+## worker contract and turn end marker tests
+
+============================= 1468 passed in 7.31s =============================

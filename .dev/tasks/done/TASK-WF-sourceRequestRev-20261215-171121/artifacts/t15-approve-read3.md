@@ -1,0 +1,42 @@
+R1 Medium | ref line 11 | code iterplan.py:269-306 (`_record`, `_finish`), state.py:624 | text says: `ruling approve` "writes nothing else, and nothing in `record.md`" | code does: `_finish` appends one log line to `record.md` for every verb call that holds the run lock, including `ruling approve`. The line reads `<time> ruling approve ok exit=0 approval=A1 ...`. Refused calls get one too, and every call also writes a receipt file. The code writes no accepted-at-the-cap line there, because `review.record_acceptance` (review.py:338) has no caller. | suggested text: "it writes `approvals.tsv`, plus the receipt and the one-line log entry every verb call gets; it adds no accepted-at-the-cap line to `record.md` (the session does that)". CODE-QUESTION: the docstring at review.py:339 says `ruling approve` calls `record_acceptance`, but nothing does.
+
+R2 Medium | ref line 7 | code iterplan.py:1736, 190-204 (`Ctx.config`), 653-659 (`_facts`) | text says: "A run with no `facts.json` is `E-ITER-RUN-NOT-FOUND` (exit 2)" | code does: `live` first reads `config.lock.json`. A missing or unreadable one is also `E-ITER-RUN-NOT-FOUND` (exit 2), checked before `facts.json`. A missing run folder or `state.json` gives the same code from `state.open_run`. `--require-fresh` returns before both reads. | suggested text: "A run with no `config.lock.json` or no `facts.json` (intake has not run) is `E-ITER-RUN-NOT-FOUND` (exit 2)".
+
+R3 Medium | ref lines 8, 10, 57 | code iterplan.py:1793 (`plan-writes`), 2131 (`brief`), 2240 (`ruling approve`) | text says: `brief` checks run in the order "(1) no map, exit 1"; `plan-writes` refuses with exit 1 when there is no map; the `ruling approve` checks start with `--by` | code does: all three read `config.lock.json` first, and `plan-writes` and `brief` read `facts.json` too. If either is missing they exit 2 `E-ITER-RUN-NOT-FOUND` before the no-map exit 1. `ruling approve` does the same before `--by`. | suggested text: "Before these checks, `plan-writes` and `brief` need `config.lock.json` and `facts.json`, and `ruling approve` needs `config.lock.json`; a missing one is `E-ITER-RUN-NOT-FOUND` (exit 2)".
+
+R4 Medium | ref line 10 | code brief.py:33, 416-419 | text says: the brief's own check covers the first line (five phrases), the watcher paragraph and Pipeline line count, and the "Left alone" heading | code does: `check_brief` also fails the brief (exit 1, nothing written) unless the text holds the opening sentence "Approval records your go; nothing is written to GitHub until increment I-2." The ref does not list that sentence as a check. | suggested text: add "the sentence `Approval records your go; nothing is written to GitHub until increment I-2.` must appear" to the list of checked parts.
+
+R5 Medium | ref line 30 | code writeplan.py:483-502 (`routes`), 382 (`on("trigger-label")`) | text says: "the stories that still need the label and fall past the limit, in plan order, become `manual` for the run and are listed as deferred" | code does: `routes` never looks at `writes.trigger-label`. With that kind switched off, no label row is planned, yet a story whose owner is at the limit still becomes `manual` and is listed as deferred. The deferral applies to a story that is open, on the watcher route, has an empty Approved field and lacks the label. Owner counts are the open trigger-labelled issues now plus the stories added earlier in this plan, compared with `>=` the limit (80). | suggested text: "the stories that are open, have no Approved value and do not yet carry the label, once the owner's open trigger-labelled issues plus the earlier stories of this plan reach the limit (the `trigger-label` write kind being switched off does not change this)". CODE-QUESTION: should a switched-off trigger-label write skip the deferral?
+
+R6 Note | ref line 7 | code live.py:129-145, iterplan.py:1764-1769 | text says: a planned key or left-person issue "that was not in the earlier read is also a difference" | code does: `<key>: not in the earlier read` appears only when the baseline is a previous `plan-facts.tsv`. For the first `live`, the baseline is built from the wave 1 files for every key, so a key absent from the snapshot shows as `state was <<closed>> and is <<open>>`. | suggested text: "(on a later `live`: `<key>: not in the earlier read`; on the first `live` the key reads as `state was <<closed>> ...`)".
+
+R7 Note | ref line 7 | code render.py:70-81, live.py:124-126 | text says: "every value of a drift line stands between `<<` and `>>`" | code does: `fenced` leaves the values `none` and `not recorded` unfenced, and cuts a value to 300 characters. Empty is `empty`. The `not in the earlier read` and `opened since the snapshot` lines have no value. | suggested text: "every value ... stands between `<<` and `>>` (cut at 300 characters; the plain words `none` and `not recorded` stay bare)".
+
+R8 Note | ref line 57 | code iterplan.py:2227, 376-383, 405 | text says: "any other value is a usage error before any `E-ITER` code" | code does: argparse `choices` fails and the call prints `E-ITER-USAGE` with exit 2. That is an E-ITER code. | suggested text: "any other value is `E-ITER-USAGE` (exit 2), before any approval check".
+
+R9 Note | ref line 57 | code iterplan.py:2267, brief.py:452-461 | text says: "`--at` that Python's `fromisoformat` cannot read ... is refused; ... words are single-space separated" | code does: `--at` has every `Z` replaced by `+00:00` first, so a trailing `Z` is accepted. The message is `.strip()`ped before matching, so leading or trailing whitespace is tolerated. Only single spaces between words are accepted. The recorded `time` is the raw `--at` text. | suggested text: add "a trailing `Z` is accepted; surrounding whitespace is trimmed; the time is stored as given".
+
+R10 Note | ref lines 5-11 | code state.py:179-191 (`hold`), iterplan.py:399 | text says: (nothing) | code does: every verb after intake, `live --require-fresh` and `ruling approve` included, first needs the run lock. Another session's lock, or none, gives `E-ITER-RUN-LOCKED` (exit 4). | suggested text: one line saying all verbs need this session's run lock, else `E-ITER-RUN-LOCKED` (exit 4).
+
+R11 Note | ref lines 10, 13 | code iterplan.py:2199-2208, brief.py:205-211, thresholds.json:10-14 | text says: a built brief is the wait with one `DECISION NEEDED:` line; the watcher paragraph has seven labelled parts | code does: the `brief` result also gives `plan_code`, `brief`, `watcher_stories` and `writes` (the count of rows to write). The watcher paragraph opens with a fixed passage naming `starts_per_cycle` (1) and `starts_per_24_hours` (50) from `data/thresholds.json`. The ref names neither. | suggested text: add the four result keys, and "the opening passage states the watcher's start limits from `thresholds.json`".
+
+R12 Note | ref line 11 | code iterplan.py:2348-2355 | text says: result keys `without`, `no_publish` and `accept_findings` ("`none` when empty") | code does: `without` is also `none` when empty, and `no_publish` is `yes` or `no`. | suggested text: "`without` and `accept_findings` give `none` when empty; `no_publish` gives `yes` or `no`".
+
+R13 Note | ref line 61 | code state.py:861-866 (`ends_10`) | text says: the wave ends on an approval row for the current plan hash, "or the changes the approver asked for are recorded as rulings and the waves they feed run again" | code does: `ends_10` checks only for an `approvals.tsv` row whose `plan_hash` equals the current one. The second clause is process, not a checked end. G11 and G12 appear only in SKILL.md:97 and this ref. | suggested text: "The wave ends when ...; if the approver asks for changes instead, record them as rulings and run the waves they feed again (the wave is not ended until then)".
+
+I checked these against the code and found no disagreement:
+- the 14 `apply-plan.tsv` columns
+- the order numbers (1, 2, 3, 3, 5, 6, 7, 8)
+- the `requires` chains and the reason words
+- the Pipeline table and Status table (both match `data/release-pieces.json`)
+- the start-left conditions
+- the `restricted` and `blocks approved` rules
+- the `brief` order and its exits
+- the `ruling approve` check order
+- the nine drift columns
+- the `--require-fresh` behaviour
+- the exit codes 1, 2, 3, 4 and 5
+
+I did not trace `config.validate`, `tables.write`, `planrecord.finish` or the review-ledger writers beyond reading the functions the ref names. I also did not test the exact `E-ITER-GH-READ` exit paths at run time.
+
+COUNTS blocking=0 medium=5 note=8

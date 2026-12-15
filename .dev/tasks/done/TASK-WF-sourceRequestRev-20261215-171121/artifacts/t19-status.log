@@ -1,0 +1,307 @@
+A  .dev/brainstorms/20261215-pr1326-strip/drift-sweep.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/audit-result.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/drift-sweep-i2c.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/result-build-i2b.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/result-build-i2c.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/revised-design.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/verification-planning-2.md
+A  .dev/brainstorms/20261215-pr1326-strip/evidence/verification-planning.md
+A  .dev/brainstorms/20261215-pr1326-strip/i1-vs-i2-code.diff
+A  .dev/brainstorms/20261215-pr1326-strip/i2b-i2c-skill.patch
+A  .dev/brainstorms/20261215-pr1326-strip/source-request-rev1.md
+A  .dev/brainstorms/20261215-pr1326-strip/source-request.md
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/TASK-WF-sourceRequest-20261215-163956.md
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/artifacts/codegraph-grounding.md
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/artifacts/reflect-pre-1/REPORT.md
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/artifacts/reflect-pre-1/artifacts/input-snapshot.yaml
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/artifacts/reflect-pre-1/reviewer-briefs/common.md
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-sourceRequest-20261215-163956/source.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/TASK-WF-sourceRequestRev-20261215-165350.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/artifacts/codegraph-grounding.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/artifacts/reflect-pre-2/REPORT.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/artifacts/reflect-pre-2/reviewer-briefs/common.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-165350/source.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/TASK-WF-sourceRequestRev-20261215-170610.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/artifacts/archive-undo.txt
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/artifacts/old-plan.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/artifacts/plan.diff
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/artifacts/prior-findings.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/artifacts/reflect-pre-3/diff-w.txt
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/artifacts/revision-log.md
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/return-contract.yaml
+A  .dev/tasks/archive/TASK-WF-sourceRequestRev-20261215-170610/source.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/TASK-WF-sourceRequestRev-20261215-171121.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/codegraph.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/old-plan.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/plan.diff
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/prior-findings.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/reflect-pre-4/REPORT.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/reflect-pre-4/diff-w.txt
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T1/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T1/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T1/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T1/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T1/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T10/review-2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T11/review-2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T12/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T12/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T12/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T12/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T13/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T13/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T13/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T13/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T13/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T14/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T14/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T14/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T14/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T14/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T14/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T15/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T15/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T15/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T15/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T15/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T15/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T16/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T16/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T16/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T17/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T17/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T17/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T17/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T17/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T18/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T18/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T18/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T19/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T2/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T2/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T3/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T3/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T4/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T4/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T5/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T5/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T5/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T5/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T5/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T5/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T6/review-2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T7/review-2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/probe-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/prompt-2-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T8/review-2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T9/notes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T9/prompt-1-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T9/q0-head
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/retries/T9/review-1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/revision-log.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t1-full.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t1-guard.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t1-negative.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t1-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t10-hard-grep.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t10-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t10-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t10-values.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-arch.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-flags.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-forbidden.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-guide.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-sentences.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t11-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t12-counts.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t12-docs.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t12-dv15.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t12-hits.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-map-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-map-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-map-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-select-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-select-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-select-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t13-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-assign-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-assign-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-assign-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-cards-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-cards-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-cards-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-checks.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-dependencies-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-dependencies-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-dependencies-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-links-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-links-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-links-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-review-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-review-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-review-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-themes-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-themes-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t14-themes-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-apply-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-apply-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-apply-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-approve-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-approve-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-approve-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-handoffs-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-handoffs-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-handoffs-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-intake-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-intake-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-intake-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-publish-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-publish-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-publish-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-refresh-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-refresh-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-refresh-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-return-contract-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-return-contract-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-return-contract-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-snapshot-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-snapshot-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-snapshot-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t15-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-A-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-A-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-A-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-B-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-B-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-B-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-C-read1.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-C-read2.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-C-read3.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-errors.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-hunks.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-raises.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t16-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t17-imports.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t17-negatives.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t17-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t18-negative.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t18-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-capsearch-wider.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-capsearch.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-failures-raw.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-failures.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-hits-files.tsv
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-hits.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-lint-architecture.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-ruff-check.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-ruff-format.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-sync.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-tests-named.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-tests-skills-commands.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-verify-sync.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t2-negative.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t2-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t3-codes.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t3-diff.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t3-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t4-errors.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t4-files.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t4-headings.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t4-i2only.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t4-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t5-citations.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t5-guardhash.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t5-pointers.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t5-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t6-codes.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t6-notbuilt.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t6-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t6-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t6-test2.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t7-overlay.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t7-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t7-rules.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t7-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t8-cycle.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t8-ids.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t8-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t8-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t9-reads.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t9-rule7.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t9-slugs.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t9-test.log
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/tableBU-status.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/progress.md
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/return-contract.yaml
+A  .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/source.md
+ M docs/designs/sc-iteration-plan.md
+ M docs/user-guide/commands.md
+ M src/superclaude/commands/iteration-plan.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/dependencies.md
+D  src/superclaude/skills/sc-iteration-plan-protocol/refs/errors.md
+D  src/superclaude/skills/sc-iteration-plan-protocol/refs/files.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/snapshot.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
+ M src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+ M src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py
+ M src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py
+ M tests/commands/test_iteration_plan_command.py
+ M tests/skills/iteration_plan/test_driver.py
+ M tests/skills/iteration_plan/test_intake.py
+ M tests/skills/iteration_plan/test_map.py
+ M tests/skills/iteration_plan/test_review_loop.py
+ M tests/skills/iteration_plan/test_state.py
+ M tests/skills/iteration_plan/test_worker_preflight.py
+ M tests/skills/test_iteration_plan_protocol.py
+?? .dev/tasks/to-do/TASK-WF-sourceRequestRev-20261215-171121/artifacts/t19-status.log

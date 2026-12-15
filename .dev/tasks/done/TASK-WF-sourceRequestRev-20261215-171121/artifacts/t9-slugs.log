@@ -1,0 +1,17 @@
+assign slugs in assignment.py: ['area-owner', 'github-assignee', 'light-rule', 'person-ruling', 'picked-up', 'same-owner', 'theme-owner']
+assign slugs in refs/assign.md (order): ['person-ruling', 'picked-up', 'area-owner', 'github-assignee', 'same-owner', 'theme-owner', 'light-rule']
+assign_rules in vocabulary.json: ['person-ruling', 'picked-up', 'area-owner', 'github-assignee', 'same-owner', 'theme-owner', 'light-rule']
+  in ref not in code: []
+  in code not in ref: []
+  in ref not in vocabulary: []
+  in vocabulary not in ref: []
+assign order equals vocabulary order: True
+split slugs in assignment.py: ['area-owner', 'github-assignee', 'light-rule', 'no-access', 'no-capability', 'person-ruling', 'picked-up', 'same-owner']
+split slugs in refs/assign.md (order): ['person-ruling', 'picked-up', 'area-owner', 'github-assignee', 'same-owner', 'light-rule', 'no-access', 'no-capability']
+split_rules in vocabulary.json: ['person-ruling', 'picked-up', 'area-owner', 'github-assignee', 'same-owner', 'light-rule', 'no-access', 'no-capability']
+  in ref not in code: []
+  in code not in ref: []
+  in ref not in vocabulary: []
+  in vocabulary not in ref: []
+split order equals vocabulary order: True
+ALL EQUAL: True

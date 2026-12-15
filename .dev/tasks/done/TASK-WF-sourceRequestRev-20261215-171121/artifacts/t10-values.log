@@ -1,0 +1,14 @@
+route     'manual'       in release-pieces.json: True
+route     'watcher'      in release-pieces.json: True
+level     'Full'         in release-pieces.json: True
+level     'Full Submit'  in release-pieces.json: True
+level     'None'         in release-pieces.json: True
+level     'Worktree'     in release-pieces.json: True
+status    'backlog'    -> 'Backlog'    equals release-pieces.json status_words: True
+status    'research'   -> 'Research'   equals release-pieces.json status_words: True
+status    'spec'       -> 'Spec'       equals release-pieces.json status_words: True
+status    'plan'       -> 'Plan'       equals release-pieces.json status_words: True
+status    'debug'      -> 'Debug'      equals release-pieces.json status_words: True
+status    'ready'      -> 'Ready'      equals release-pieces.json status_words: True
+status words in the JSON and not in the table: []
+ALL VALUES FOUND: True

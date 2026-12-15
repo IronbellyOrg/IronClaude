@@ -1,0 +1,6 @@
+$ grep -n -i -E "plan-facts|live" refs/select.md
+7:## The live overlay
+9:Before any rule runs, the rules read their input through a live overlay. When `live/plan-facts.tsv` exists (written by `live`, wave 10), its Iteration value, open or closed state and milestone of an issue replace the snapshot's for that issue: an issue the live read shows off the board or with no Iteration has no board iteration, and a live `closed` makes rule 1 match. A selection rebuilt after drift therefore selects on what GitHub says now. The wave is marked stale only when the overlay changes one of those three values for an issue (a live read that agrees with the snapshot changes nothing). The overlay changes no other fact.
+31:| 15 | The issue is in and no person passes the candidate filter: active, write access to the issue's repository (the stricter of the config and the access read live at intake, `people_access` in `facts.json`; an unknown live read leaves the config value) and every capability the card needs. A person ruling leaves only the person it names. | `no-writer` (out) |
+$ grep -c iteration_moves refs/select.md
+0

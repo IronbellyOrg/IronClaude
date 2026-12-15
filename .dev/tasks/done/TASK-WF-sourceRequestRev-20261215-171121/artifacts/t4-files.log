@@ -1,0 +1,7 @@
+files on disk (git ls-files, existing): 68
+paths named in the table: 68
+on disk, not in the table: []
+in the table, not on disk: []
+listed twice: []
+refs/files.md exists: False
+refs/errors.md exists: False

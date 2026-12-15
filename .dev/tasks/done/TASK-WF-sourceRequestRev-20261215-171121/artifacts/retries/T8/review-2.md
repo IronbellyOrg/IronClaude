@@ -1,0 +1,5 @@
+807778a32e7b629a52b62ca274c8dbc53ec7d5a5 tree=77d78dbb539c94b6b2b5d4eab2fe2a97439f4689
+Earlier blocking findings: F1.1 resolved.
+AC marks (reviewer): T8.AC1 met (mapcheck.py:44-623 against refs/map.md:30-55); T8.AC2 met (MAP-2, 12, 13, 22, 23, 25, 26 each read against the function body); T8.AC3 met (refs/map.md:11, :20, :67).
+F2.1 sev=note trigger=none ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md:59 anchor=src/superclaude/skills/sc-iteration-plan-protocol/data/vocabulary.json:47-55 chk=n,n,n,n family=ruling-kind-lists fix=name dependency and config-change among the session kinds first=A2 origin=new: the Rulings paragraph lists fewer session kinds than the data file (old text).
+F2.2 sev=note trigger=none ac=scope at=src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md:43 anchor=src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/assignment.py:59-64 chk=n,n,n,n family=check-row-precision fix=say MAP-14 applies only when the card's area has an owner first=A2 origin=new: MAP-14 skips a story whose area is unknown or none.

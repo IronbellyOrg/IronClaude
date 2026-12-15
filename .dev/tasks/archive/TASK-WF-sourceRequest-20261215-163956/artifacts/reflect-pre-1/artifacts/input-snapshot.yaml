@@ -1,0 +1,8 @@
+input_tree_sha256: computed-from-file-list-below
+file_list:
+  - path: source.md
+    sha256: 0c6b2204bfc900dafb5105eb3ebcd4c142d159e0f6e9e99ad2eb59395aff611b
+  - path: TASK-WF-sourceRequest-20261215-163956.md
+    sha256: 6ae6adbc7de110f43e28706ed1d28d04fb643b6d0a916463f678d996378583c8
+file_count: 2
+note: UC-1 input tree is the spec snapshot and the tasklist (no work-unit tree). Hashes taken 2026-12-15 before the review; re-checked after the review.

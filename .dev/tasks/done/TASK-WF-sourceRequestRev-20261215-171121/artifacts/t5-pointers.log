@@ -1,0 +1,6 @@
+heading in cards.md:
+11:## The worker loop
+pointers:
+src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md:3:One worker groups all the issues into themes, places each theme in a feature and writes the dependency lines. The worker loop is the section `The worker loop` of `refs/cards.md`, with wave number 3.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md:3:Workers judge candidate pairs of issues, one worker per slice of at most the slice size (`data/thresholds.json`). A review of the result follows on the shared review engine. The worker loop is the section `The worker loop` of `refs/cards.md`, with wave number 4.
+src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md:3:A fresh reviewer checks the links (wave 4, target `links`) or the plan (wave 9, target `plan`) against live GitHub. The shared review engine `superclaude review` keeps the ledger; the driver only reads it. The worker wave number is 4 for `links` and 9 for `plan`. The worker loop is the section `The worker loop` of `refs/cards.md`, with that wave number. At most three rounds run.

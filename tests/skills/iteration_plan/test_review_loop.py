@@ -829,6 +829,8 @@ def merge(box, n, target="plan"):
             f"qa=qa/{target}-r{n}.md",
             "--out",
             f"qa/{target}-r{n}-merged.md",
+            "--cap",
+            "3",  # the skill's review loop holds three reviews; the engine default is four since the merge of integration
         ],
     )
 

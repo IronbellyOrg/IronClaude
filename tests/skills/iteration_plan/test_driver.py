@@ -101,6 +101,27 @@ def test_a_verb_of_no_unbuilt_wave_writes_no_wave_line(run, capsys):
     assert "not built in this version" not in state.record_text(run)
 
 
+def test_every_line_of_a_verb_with_a_run_names_the_absolute_run_folder_as_dir(
+    run, capsys, monkeypatch
+):
+    code, lines, _ = drive(
+        capsys, "ruling", "list", "--run", str(run.path), "--session", "s1"
+    )
+    assert code == 0 and f" run={run.id} " in lines[0] + " "
+    assert f" dir={run.path}" in lines[0] and "dir=~" not in lines[0]
+    monkeypatch.setenv(
+        "HOME", str(run.path.parent.parent)
+    )  # the run sits at <home>/runs/<id>
+    code, lines, _ = drive(
+        capsys, "ruling", "list", "--run", f"~/runs/{run.id}", "--session", "s1"
+    )
+    assert code == 0 and f" dir={run.path}" in lines[0], lines
+    code, lines, _ = drive(
+        capsys, "status", "--run", f"~/runs/{run.id}", "--session", "s1"
+    )
+    assert f" dir={run.path}" in lines[0] and " status" in lines[0], lines
+
+
 def test_an_unknown_verb_and_a_bad_flag_are_usage_errors(run, capsys):
     code, lines, _ = drive(capsys, "frobnicate")
     assert code == 2 and "E-ITER-USAGE" in lines[0]

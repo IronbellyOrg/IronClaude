@@ -1,0 +1,3 @@
+51:- This version reads GitHub and writes only the run folder. Wave 11 (the board write) is not built, so an approval records the go and changes nothing on the board.
+151:| `E-ITER-LIVE-DRIFT` | 10, 11 | a live value differs from the plan | not a stop at 10; a stop inside apply --approved | 1 |
+161:| `E-ITER-WATCH-NOT-READY` | 11 | ready-check lists a story the watcher would skip | not a stop; outcome partial | 1 |

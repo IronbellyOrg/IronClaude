@@ -1,0 +1,6 @@
+tests/skills/iteration_plan/test_worker_preflight.py ................... [ 51%]
+..........................                                               [ 72%]
+tests/skills/iteration_plan/test_intake.py ............................. [ 96%]
+....                                                                     [100%]
+
+============================= 121 passed in 3.35s ==============================
