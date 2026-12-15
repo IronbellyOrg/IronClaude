@@ -24,6 +24,7 @@ The command (`~/.claude/commands/sc/release-testing.md`) has validated the argum
 | `scripts/promote.sh` | wave 1 and wave 3: `check`, `run`, `merge` |
 | `scripts/file-tests.sh` | wave 1 and wave 2: `propose`, `open`, `rows` |
 | `scripts/record.sh` | waves 2 to 4: `result`, `build`, `post`, `check` |
+| `scripts/common.sh` | the helpers the three scripts share (flags, refusals, origin, the row expansion); each script loads it from its own folder, nothing runs it by hand |
 
 ## Repository and GitHub call rules
 
@@ -57,7 +58,7 @@ Run the command, then look at its lines. Each row is a command to this session, 
 | `TEAM ok` | Use the `ASSIGN` lines as the table: write `none` as `-`, and give the `parent` line a login (ask the owner when its line says `none`) |
 | `TEAM missing` or `TEAM invalid` | Ask the owner to name a person for each group, or one person for all, and offer the `COLLAB` logins; write one line per row id of `templates/catalogue.md`, and a `parent <login>` line that names a person (the parent line is never `-`) |
 | `UNSET` or `orphan` | Stop: report every such line; rerun only after a person has fixed it |
-| `NEXT open_pr` | Run the `cd` line and the `/sc:pr-submit` line that follow it as one call, then go back to the repo root you started in (the script removes that checkout later, so never stay in it) and run (d) again |
+| `NEXT open_pr` | Run the `/sc:pr-submit` line that follows it (its `--worktree` value is the temporary checkout, so stay where you are), then run (d) again. Under `--worktree` pr-submit skips graph context and the oversized-PR fallback review, so row R1 covers neither |
 | `WAITING needs_approval` | Name the pull request to the owner (a person approves or merges it by hand), then run the same command again |
 | `PROMOTED` | Go to Wave 2 |
 | `ROWS` | When `orphan` or `unset` is not 0, stop as for `UNSET`; otherwise run the rows |
@@ -80,7 +81,7 @@ Print the block of `templates/result.md` last, also after a stop; every key stay
 | `gh auth status` fails | STOP `E-GH-AUTH`; it runs before any other `gh` call (the role lookups of Wave 0 come first) |
 | `jq` missing | STOP `E-NO-JQ` |
 | A `REFUSE <token>` line | Not a STOP code: end the wave as the table above says; do nothing by hand |
-| Generic tokens | `gh_failed`, `no_origin`, `git_old` |
+| Generic tokens | `gh_failed`, `no_origin`, `upstream_origin`, `git_old` |
 | Tokens of the rows and the record | `candidate_open`, `no_assignees`, `assignee_refused`, `no_parent`, `no_steps`, `bad_catalogue`, `too_many_rows`, `bad_form`, `safety_floor`, `stale_head`, `secret_found`, `scan_failed`, `pass_cap`, `no_row`, `not_pass`, `no_staging` |
 | Tokens of the promotion | `refs/promote.md` |
 | `RECORD refuse why=<token>` | `next` is `none`; the tokens are `none`, `head_moved`, `not_go` and `unreadable` |

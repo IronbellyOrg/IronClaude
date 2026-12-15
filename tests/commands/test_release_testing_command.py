@@ -113,11 +113,20 @@ def test_stop_rules_come_before_activation():
 
 
 def test_commit_rule_is_the_one_the_scripts_apply():
-    """The 7 to 40 hex digit rule of the STOP line is the one of every script."""
+    """The 7 to 40 hex digit rule of the STOP line is the one of every script.
+
+    The rule is written once, in the shared ``parse_flags`` of ``common.sh``; each script
+    applies it by calling that function and holds no copy of its own.
+    """
     scripts = ROOT / "src/superclaude/skills/sc-release-testing-protocol/scripts"
+    common = (scripts / "common.sh").read_text(encoding="utf-8")
+    parse_flags = common.split("\nparse_flags() {", 1)[1].split("\n}\n", 1)[0]
+    assert "[0-9a-fA-F]{7,40}" in parse_flags
     for name in ("promote.sh", "file-tests.sh", "record.sh"):
         body = (scripts / name).read_text(encoding="utf-8")
-        assert "[0-9a-fA-F]{7,40}" in body, name
+        assert '. "$SELF_DIR/common.sh"' in body, name
+        assert "\n    parse_flags " in body, name
+        assert "[0-9a-fA-F]{7,40}" not in body, name
 
 
 def test_activation_names_the_skill():

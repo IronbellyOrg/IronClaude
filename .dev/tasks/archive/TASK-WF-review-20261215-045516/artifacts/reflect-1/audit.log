@@ -1,0 +1,11 @@
+{wave: 0, step: 0.1, timestamp: 2026-12-15T04:57:00Z, outcome: ok, evidence_ref: null}   mode pre (explicit), engine panel (default)
+{wave: 0, step: 0.4, timestamp: 2026-12-15T05:03:35Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}
+{wave: 0, step: 0.5, timestamp: 2026-12-15T05:03:35Z, outcome: ok, evidence_ref: panel/resolution.json}   2 reviewers resolved (sonnet, haiku); third slot skipped, no model after exclusion
+{wave: 0, step: 0.5b, timestamp: 2026-12-15T05:03:35Z, outcome: warn, evidence_ref: null}   executor class not resolved
+{wave: 1, step: 1B.0, timestamp: 2026-12-15T05:04:00Z, outcome: ok, evidence_ref: t1-card.md}   27 parsed, 12 inferred, 0 unmapped
+{wave: 1, step: 1D, timestamp: 2026-12-15T05:05:13Z, outcome: ok, evidence_ref: null}   blind calibration of the T1 card: 0.55
+{wave: 2, step: gate, timestamp: 2026-12-15T05:05:13Z, outcome: ok, evidence_ref: null}   rule 4 (S_domains >= 3) and rule 6 (C < 0.85): ESCALATE
+{wave: 3, step: 3B, timestamp: 2026-12-15T05:09:33Z, outcome: ok, evidence_ref: reviewer-cards/}   2 of 2 reviewer cards collected
+{wave: 3, step: 3C, timestamp: 2026-12-15T05:10:00Z, outcome: skip, evidence_ref: null}   blind calibration of reviewer cards not run
+{wave: 4, step: merge, timestamp: 2026-12-15T05:10:00Z, outcome: skip, evidence_ref: null}   adversarial merge not run; merged by hand
+{wave: 5, step: validator, timestamp: 2026-12-15T05:10:00Z, outcome: skip, evidence_ref: null}   evidence-validator not run
