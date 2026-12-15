@@ -1078,7 +1078,7 @@ def test_the_user_guides_document_the_frozen_head_flag():
     assert "Its report says the head is frozen" in commands
     assert "A fix goes in a separate pull request" in commands
     assert "a rule the model follows, not a mechanical push block" in commands
-    assert "type `--frozen-head` again with `--resume`" in commands
+    assert "the run log records the freeze, so `--resume` keeps it" in commands
     row = next(
         line for line in flags.splitlines() if line.startswith("| `--frozen-head`")
     )
@@ -1092,6 +1092,16 @@ def test_the_user_guides_document_the_frozen_head_flag():
     ]
     # the new row follows `--merge-guard`, which keeps its place after the conflict cap
     assert names.index("`--frozen-head`") == names.index("`--merge-guard`") + 1
+
+
+def test_the_flags_row_for_frozen_head_keeps_its_resume_monitor_and_no_value_tokens():
+    """Issue 1388: the row still names `--resume`, `--monitor 3` and `no value` (it now says the freeze
+    survives `--resume`)."""
+    flags = (GUIDES / "flags.md").read_text(encoding="utf-8")
+    row = next(
+        line for line in flags.splitlines() if line.startswith("| `--frozen-head`")
+    )
+    assert "no value" in row and "`--monitor 3`" in row and "`--resume`" in row
 
 
 # --- resume row 4 branches on the held cycle's push kind (review finding) ----------

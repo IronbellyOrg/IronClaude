@@ -1,0 +1,1 @@
+codegraph run state: index_state=fresh access=mcp checked_at=2026-12-15T08:37:05Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names projectPath=/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names

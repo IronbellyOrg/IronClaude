@@ -1,0 +1,21 @@
+NOTE: run deselects tests/skills/test_release_testing_protocol.py::test_line_caps_are_asserted and tests/commands/test_release_testing_command.py::test_command_is_at_most_95_lines (pull request 1381 is open)
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-testing
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 399 items
+
+tests/release_prep/test_check.py ..............................          [  7%]
+tests/release_prep/test_propose.py ....................................  [ 16%]
+tests/release_prep/test_script_rules.py ......................           [ 22%]
+tests/skills/test_release_testing_promote.py ........................... [ 28%]
+........................................................................ [ 46%]
+...................                                                      [ 51%]
+tests/skills/test_release_protocol.py .................................. [ 60%]
+.................s...................................................... [ 78%]
+........................................................................ [ 96%]
+...............                                                          [100%]
+
+================== 398 passed, 1 skipped in 67.74s (0:01:07) ===================

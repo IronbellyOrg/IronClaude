@@ -1,0 +1,129 @@
+contract_version: 1.9.0
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/audit.log
+confidence_calibrated: 0.81
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.7857
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union:
+- INF-002
+- INF-004
+- INF-009
+- INF-010
+- INF-014
+- INF-028
+best_practice_grade: 4
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: af0dfb669284843ccc1be96f8e247f3cf59f0cfdeb0ae21ab949df47f281f38f
+  spec: 7fd497c55521ff9559c176b4e1bb9e7eb91099eef5540f658aebd334b67ccd19
+input_tree_sha256: d45a410d3d7578845ca1a2636c2765bdd3f6c18144ffce1ab1df2646f9872922
+input_tree_file_count: 46
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 119
+citations_revalidated: 119
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+- /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/reviewer-cards/reviewer-1-card.yaml
+- /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts:
+  blocking: 4
+  label_high: 0
+  medium: 3
+  note: 2
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+reviewer_briefs_materialized: 2
+plan_verdict: FAIL
+telemetry:
+  wave_durations_ms:
+    wave_0: 123000
+    wave_1: 72000
+    wave_2: 451000
+    wave_3: 2040000
+    wave_4: 335000
+  token_usage:
+    claude_agents: 1126748
+    note: sum of the per-agent totals the harness reported for the 7 agent runs of this reflect run; orchestration tokens not measured
+  reviewer_models:
+  - claude-sonnet-5-5
+  - claude-haiku-5-5
+  reviewer_personas:
+  - analyzer
+  - qa
+  reviewer_vendors:
+  - claude-gw
+  degraded_components: []
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 0.8052434456928839
+  calibration_coverage: 11/11
+  anchor_replaced: false
+  manifest_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 0.5
+  type_hierarchy_invoked: false
+  summarize_changes_invoked: false
+  references_extended_info_used: false
+  zero_drop_flag: true

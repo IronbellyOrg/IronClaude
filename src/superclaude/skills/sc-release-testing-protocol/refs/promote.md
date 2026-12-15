@@ -32,7 +32,7 @@ The review of the frozen promotion pull request is row `R1` of `refs/run.md`: it
 Only when the owner says so in chat; there is no flag. If fixes were merged into staging, do the flow-back below first. Four commands, in order:
 
 1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.
-2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.
+2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `--worktree` value of the `NEXT open_pr` line names it), `git worktree remove <tmp-folder>`.
 3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq '.[] | select(.state == "open") | .number'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.
 4. Close the parent: `gh issue close <P> --repo <R> --reason "not planned"`.
 

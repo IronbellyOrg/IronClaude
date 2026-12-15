@@ -1,0 +1,133 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: sonnet:analyzer
+source_cards:
+- reviewer-cards/reviewer-1-card.yaml
+- reviewer-cards/reviewer-2-card.yaml
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/adversarial/merged-verdict.md
+artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/adversarial/adversarial
+status: success
+unresolved_conflicts: 0
+fallback_mode: false
+invocation_method: task-agent
+finding_counts:
+  blocking: 4
+  label_high: 0
+  medium: 3
+  note: 2
+  rejected: 2
+merged_findings:
+- merged_id: M1
+  source_ids: reviewer-1:F1 (MAJOR, blocking, 0.88)
+  final_grade: Blocking
+  grade_basis_and_task: an acceptance check (plan:211) fails as written and a required behaviour pinned for legacy logs (NFR-12, `tests/pr_submit/test_run_log.py:442-443`)
+    changes; Task 11
+  claim: Task 11 adds a `frozen_head` key to `rebuild_state` but never says to update the exact key-set pin for legacy logs, so its check that
+    all of `tests/pr_submit/test_run_log.py` passes fails as written.
+  evidence_reread: plan:205, plan:207, plan:211; `tests/pr_submit/test_run_log.py:350-356`, `:438-439`, `:442-443`; `src/superclaude/pr_submit/run_log.py:214-217`,
+    `:219-240`
+  repair: 'add to Task 11''s edit list (plan:205-207): in `tests/pr_submit/test_run_log.py` add `"frozen_head": False` to `_NEW_KEY_DEFAULTS`
+    (lines 350-356) and reword the docstring of `test_fold_old_log_without_kind_rebuilds_identically` (lines 438-439) so it says a legacy log
+    also rebuilds `frozen_head` as `False`; in the method docstring''s legacy-log sentence (`run_log.py:214-217`) name `frozen_head` `False` among
+    the defaults. Add to plan:211 that this is the only edit to an existing test of that file.'
+- merged_id: M2
+  source_ids: reviewer-1:F2 (MAJOR, blocking, 0.87)
+  final_grade: Blocking
+  grade_basis_and_task: an acceptance check (plan:183) cannot pass, and Task 9's own file list (plan:172) forbids the pin update that would let
+    it pass; Task 9
+  claim: Task 9 also writes the level 0 rebase sentence into the Error Handling row that starts `\| Behind base branch`, which pin E12 holds whole
+    and which Task 9 may not update, so its check that the whole `tests/pr_submit` folder passes fails.
+  evidence_reread: plan:172, plan:179, plan:183; source.md:203, source.md:231; `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:376`, `:387`;
+    `tests/pr_submit/test_conflict_sync_protocol.py:444-445`, `:509-513`
+  repair: 'in plan:179 delete the words that add the sentence to the Error Handling row that starts `\| Behind base branch`, so the sentence goes
+    only into the Will Not line (`SKILL.md:376`), the line the spec names (source.md:231). Only if the row must change: add `tests/pr_submit/test_conflict_sync_protocol.py`
+    to Task 9''s file list (plan:172) and update fragment E12 (lines 444-445) to the new row text.'
+- merged_id: M3
+  source_ids: reviewer-2:F1 (MAJOR, blocking, 0.90)
+  final_grade: Blocking
+  grade_basis_and_task: an acceptance check (plan:183) cannot hold at the end of Task 9 under the stated task order; Tasks 9 and 10
+  claim: Task 9 requires the whole `tests/pr_submit` folder to pass, but Task 8's pins on the command's Will Not line stay failing until Task
+    10 writes that text, and Task 10 depends on Task 9.
+  evidence_reread: plan:157, plan:172, plan:183, plan:189, plan:193, plan:196
+  repair: '(either one): (a) in plan:183 require every test of `tests/pr_submit` that existed before Task 8, `tests/skills/test_worker_contract.py`
+    and every Task 8 pin for the skill and `refs/auggie-fallback.md` to pass, say that Task 8''s pins on the command''s Will Not line stay failing
+    until Task 10, and add "the whole `tests/pr_submit` folder passes" to Task 10''s check (plan:196); or (b) run Task 10 before Task 9: Task
+    10 depends on Task 8 (replace plan:189) and Task 9 depends on Task 10.'
+- merged_id: M4
+  source_ids: reviewer-2:F2 (MAJOR, blocking, 0.85)
+  final_grade: Blocking
+  grade_basis_and_task: acceptance checks plan:95 (Task 4), plan:210 (Task 11) and plan:224 (Task 12) cannot be met for their preservation cases;
+    Tasks 4, 11 and 12
+  claim: The plan requires every new test to fail before its change (plan:26) and repeats that in the checks of Tasks 4, 11 and 12, but some of
+    those tests cover behaviour that already works and pass today, so those checks are false as written.
+  evidence_reread: plan:26, plan:90, plan:95, plan:205, plan:207, plan:210, plan:221, plan:224, plan:128, plan:137-141; `scripts/staging_parity.py:65-89`;
+    `src/superclaude/pr_submit/run_log.py:128-135`, `:161-166`, `:219-240`; `src/superclaude/pr_submit/fsm.py:1023-1027`
+  repair: 'rewrite plan:26 so it covers tasks that change behaviour and splits their new tests into defect cases (fail before the change, pass
+    after) and preservation cases (pass before and after; the saved before-run shows them passing); name the preservation cases in each check:
+    Task 4 (plan:95) the 404 with a JSON body, the 500 with an unparsable body, the empty output with exit code 1 and the healthy 200; Task 11
+    (plan:210) "every key that existed before is rebuilt exactly as before" and the `append` and `read_events` round trip; Task 12 (plan:224)
+    the resumed run whose log records no freeze and the typed flag on a log that records nothing. Tasks 6 and 7 keep their own proof (plan:128,
+    plan:140).'
+- merged_id: M5
+  source_ids: reviewer-1:F3 (MAJOR, non-blocking, 0.80)
+  final_grade: Medium
+  grade_basis_and_task: a real gap that the executor would have to fill by invention, but no named check or decision rests on which seam is chosen;
+    Task 12
+  claim: Task 12 does not say how the recorded freeze reaches the reference model, which reads no run log, and the example it points to drives
+    `conflict_resume_plan`, not `run_skill`.
+  evidence_reread: plan:219, plan:221; `src/superclaude/pr_submit/fsm.py:28-30`, `:175`, `:976`, `:983`, `:1023-1032`; `tests/pr_submit/test_crash_recovery.py:575-585`
+  repair: in plan:219 say that the recorded value enters through one `RunConfig` input that the caller fills from `rebuild_state()["frozen_head"]`,
+    and that the run is frozen when that input or `RunConfig.frozen_head` is true; `run_skill` reads no log (`fsm.py:976`, "keeps the core pure/testable");
+    replace "for example the `_resume` helper in `tests/pr_submit/test_crash_recovery.py`" with "build `RunConfig` directly in the new tests".
+- merged_id: M6
+  source_ids: reviewer-2:F4 (MAJOR, blocking, 0.75)
+  final_grade: Medium
+  grade_basis_and_task: the deliverable is in the edit list (plan:237) and no existing check or decision changes; adding the pins strengthens
+    Task 13's checks; Task 13
+  claim: 'Task 13''s pins check the Required Input row, the removed wording and the Output Contract row but not the two instructions it writes
+    (append `run_started` with `frozen_head: true`; read the recorded freeze before Wave 0), so its checks can pass with those instructions missing.'
+  evidence_reread: plan:234, plan:237; source.md:49, source.md:194, source.md:228
+  repair: 'add to Task 13''s pin list (plan:234) two pins on the Wave 0 frozen head bullet of `SKILL.md`: it says that when the run log is opened
+    the run appends `run_started` with `frozen_head: true` as its first event, and that on `--resume` it reads `rebuild_state()["frozen_head"]`
+    before Wave 0 and treats the run as frozen when that value or the typed flag says so; both pins fail before the edit and pass after.'
+- merged_id: M7
+  source_ids: reviewer-1:F4 (MINOR, non-blocking, 0.70)
+  final_grade: Medium
+  grade_basis_and_task: a real gap in the fixture design the plan itself specifies, solvable with the existing override mechanism, and no named
+    check or decision rests on it; Task 5
+  claim: Task 5's fake world returns the same workflow runs for every head sha, so the jobs answer keyed by run id that the plan specifies cannot
+    differ between the proof head and the reference head unless the plan also says the ids depend on the sha.
+  evidence_reread: plan:107, plan:109; `tests/identity/conftest.py:54-59`, `:157-158`, `:161-164`
+  repair: in plan:107 say that the healthy `actions/runs?head_sha=<sha>` answer gives run ids that depend on the sha (or that each case overrides
+    the runs answer keyed on the head sha), so the `actions/runs/<id>/jobs` answer can differ between the two heads.
+- merged_id: M8
+  source_ids: reviewer-1:F5 (MINOR, non-blocking, 0.85)
+  final_grade: Note
+  grade_basis_and_task: form only; the branch cannot run and changes nothing; Task 9 (and Task 18's matching item)
+  claim: Task 9's branch for the case that `--no-remediation-offer` is not declared can never run, because the flag is declared and plan:178 says
+    so.
+  evidence_reread: plan:175, plan:178, plan:314; `src/superclaude/commands/auggie-review.md:8`, `:53-54`
+  repair: 'none required (optional: drop the conditional at plan:175 and the item "whether `--no-remediation-offer` was available" at plan:314)'
+- merged_id: M9
+  source_ids: reviewer-1:F6 (MINOR, non-blocking, 0.75), count half only
+  final_grade: Note
+  grade_basis_and_task: form only; the edit list names the files; Task 13
+  claim: Task 13's check says "the five edited files" while its edit list names six files.
+  evidence_reread: plan:237-240, plan:246
+  repair: 'none required (optional: "five" becomes "six" at plan:246)'
+- merged_id: M10
+  source_ids: reviewer-2:F3 (MAJOR, blocking, 0.80)
+  final_grade: Rejected
+  grade_basis_and_task: shown wrong by the brief and the plan text; no task affected
+  claim: The plan takes the CR-02 recording decision that the spec reserves for the owner first.
+  evidence_reread: brief:11; plan:25, plan:285, plan:314; source.md:131, source.md:194, source.md:228
+  repair: none (rejected)
+- merged_id: M11
+  source_ids: reviewer-2:F5 (MAJOR, non-blocking, 0.45)
+  final_grade: Rejected
+  grade_basis_and_task: aimed at a review-run artifact, not the plan; no task affected
+  claim: The coverage matrix omits the spec's requirements to keep real repository guidance, operational limits and read bounds.
+  evidence_reread: '`.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/artifacts/coverage-matrix.yaml:1-19`; brief:10; plan:19, plan:109,
+    plan:300; source.md:158, source.md:177-185; `scripts/staging_parity.py:615`, `:643`'
+  repair: none (rejected)

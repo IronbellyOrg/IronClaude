@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 271 items
+
+tests/identity/test_github_files_and_floors.py ..................        [  6%]
+tests/identity/test_roles_file.py ...............................        [ 18%]
+tests/identity/test_staging_parity.py .................................. [ 30%]
+...                                                                      [ 31%]
+tests/org_rulesets/test_apply.py ...................................     [ 44%]
+tests/org_rulesets/test_checks.py ...............................        [ 56%]
+tests/org_rulesets/test_cli.py ...........................               [ 66%]
+tests/org_rulesets/test_page.py ........s..                              [ 70%]
+tests/org_rulesets/test_render.py .....................................  [ 83%]
+tests/org_rulesets/test_runner.py ......................                 [ 91%]
+tests/docs/test_branch_protection_rulesets.py ....s.................     [100%]
+
+======================== 269 passed, 2 skipped in 9.95s ========================

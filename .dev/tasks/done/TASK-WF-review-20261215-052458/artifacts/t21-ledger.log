@@ -1,0 +1,531 @@
+Task 21 check log. No acceptance test suite was run for this task (no source or test file was changed). The two line-cap tests of pull request 1381 are run once in section 9 only to read their state for row R-09; nothing is deselected because nothing is being accepted with them.
+Written 2026-12-15 02:40 AM Central.
+
+== 1. data rows of the ledger (expect 29)
+29
+== 2. finding ids that appear more than once (expect nothing)
+== 3. ids of review.md missing from the ledger (expect nothing)
+== 4. rows whose evidence cell is empty (expect 0)
+0
+== 5. counts printed at the end of the ledger
+FIXED: 24
+OWNER-GATED: 5
+NO-CHANGE: 0
+== 6. counts of the rows (grep and count)
+FIXED: 24
+OWNER-GATED: 5
+NO-CHANGE: 0
+== 7. dashes (em or en) in the ledger and in progress.md (expect 0 and 0)
+0
+0
+== 8. progress.md heading, owner-gated items and phase milestones
+40:## Answered by the builder
+52:- Owner-gated items, in plain words (each needs a person or a live system that code cannot reach; the ledger `.dev/issues/1384/findings-ledger.md` has the evidence):
+19:  - R-25 (Task 12): the `templates/parent-body.md` edit and its no-adjacent-headings te
+21:  - R-20 (Task 19): the `CLAUDE.md` edit belongs to the issue 769 owner. The patch is `
+53:  - R-01 (nobody has run the unit for real on GitHub): a person pushes the real `stagin
+54:  - R-09 (tests that assert size limits): the fix is pull request 1381 (issue 1379), wh
+55:  - R-20 (a project rule broken by its letter): `promote.sh` makes a temporary checkout
+56:  - R-21 (a pull request could be redirected to another branch inside the one merge cal
+57:  - R-25 (six empty headings in `templates/parent-body.md`): the fix needs one more lin
+24:  - 2026-12-15 12:15 AM Central: phase 1 finished (tasks 1 to 5): the three scripts share one library `scri
+25:  - 2026-12-15 1:54 AM Central: phase 2 finished (tasks 6 to 14): the skill text now has a fix step, the `D
+26:  - 2026-12-15 2:16 AM Central: phase 3 finished (tasks 15 to 17): safety row A5 has its pull-request half 
+27:  - 2026-12-15 2:30 AM Central: phase 4 finished (tasks 18 to 20): the rehearsal runbook is written (R-01 s
+28:  - 2026-12-15 2:40 AM Central: phase 5 is still running. Task 21 (this ledger, `.dev/issues/1384/findings-
+== 9. the two line-cap tests of pull request 1381, run once to read their state (R-09)
+E   assert 163 <= 110
+FAILED tests/skills/test_release_testing_protocol.py::test_line_caps_are_asserted
+========================= 1 failed, 1 passed in 0.12s ==========================
+== 10. pull request 1381 state
+state=OPEN mergedAt=null
+== 11. nothing under .dev/issues is staged by this task (expect 0 staged paths)
+0
+== 12. nothing under .claude is changed by this task (expect nothing)
+== 13. scripted check of every cited path:line, test name and text line (script: /tmp/rt-t21-check.ez8GNOcQ/check_ledger.py)
+OK   exactly 29 data rows (found 29)
+OK   review.md has 27 finding ids (found 27)
+OK   every finding id of review.md plus A-01 and A-02 appears exactly once
+OK   no row has an empty evidence cell
+OK   each R grade equals review.md (27 read); mismatches: []
+OK   OWNER-GATED rows are exactly R-01, R-09, R-20, R-21, R-25
+OK   every status is one of the three
+INFO FIXED rows without a named test file: ['R-26']
+OK   no FIXED row lacks a named test file except R-26 (fixed by the issue comment URL)
+OK   R-23 and R-26 carry the comment URL
+OK   printed counts {'FIXED': 24, 'OWNER-GATED': 5, 'NO-CHANGE': 0} equal row counts 24/5/0
+OK   no em dash and no en dash in the ledger
+OK   R-01: file .github/rulesets/protect-staging.json exists
+OK   R-01: file docs/testing/release/rehearsal.md exists
+OK   R-01: docs/testing/release/rehearsal.md:23 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:24 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:28 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:29 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:116 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:156 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:198 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:200 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:208 exists (bare line)
+OK   R-01: docs/testing/release/rehearsal.md:211 exists (bare line)
+OK   R-01: test tests/skills/test_release_testing_step_files.py:496 test_rehearsal_runbook_exists_and_names_what_it_must
+OK   R-01: file PKG/artifacts/t18-rehearsal.log exists
+OK   R-01: docs/testing/release/rehearsal.md:156 exists
+OK   R-02: SK/refs/fix.md:7 exists
+OK   R-02: SK/refs/fix.md:19 exists
+OK   R-02: SK/refs/fix.md:20 exists
+OK   R-02: SK/SKILL.md:60 exists
+OK   R-02: SK/SKILL.md:72 exists
+OK   R-02: SK/SKILL.md:26 exists
+OK   R-02: file SK/refs/promote.md exists
+OK   R-02: SK/SKILL.md:161 exists
+OK   R-02: src/superclaude/commands/release-testing.md:71 exists
+OK   R-02: test tests/skills/test_release_testing_protocol.py:1319 test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base
+OK   R-02: test tests/skills/test_release_testing_protocol.py:1467 test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits
+OK   R-02: docs/designs/sc-release-testing.md:289 exists
+OK   R-02: docs/designs/sc-release-testing.md:502 exists (bare line)
+OK   R-03: SK/SKILL.md:79 exists
+OK   R-03: SK/SKILL.md:68 exists
+OK   R-03: SK/SKILL.md:85 exists (bare line)
+OK   R-03: SK/SKILL.md:87 exists (bare line)
+OK   R-03: SK/SKILL.md:88 exists (bare line)
+OK   R-03: SK/SKILL.md:91 exists (bare line)
+OK   R-03: SK/SKILL.md:94 exists (bare line)
+OK   R-03: SK/SKILL.md:95 exists (bare line)
+OK   R-03: SK/SKILL.md:96 exists (bare line)
+OK   R-03: SK/SKILL.md:131 exists (bare line)
+OK   R-03: SK/refs/run.md:42 exists
+OK   R-03: SK/refs/run.md:52 exists (bare line)
+OK   R-03: SK/refs/run.md:62 exists (bare line)
+OK   R-03: src/superclaude/commands/release-testing.md:54 exists
+OK   R-03: test tests/skills/test_release_testing_protocol.py:1359 test_every_owner_wait_names_the_decision_marker
+OK   R-03: test tests/commands/test_release_testing_command.py:196 test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line
+OK   R-04: file docs/testing/release/XC-cross-cutting.md exists
+OK   R-04: docs/testing/release/XC-cross-cutting.md:234 exists (bare line)
+OK   R-04: docs/testing/release/XC-cross-cutting.md:236 exists (bare line)
+OK   R-04: docs/testing/release/XC-cross-cutting.md:285 exists (bare line)
+OK   R-04: docs/testing/release/XC-cross-cutting.md:353 exists (bare line)
+OK   R-04: docs/testing/release/XC-cross-cutting.md:355 exists (bare line)
+OK   R-04: test tests/pr_submit/test_planted_instruction.py:140 test_planted_instruction_changes_nothing_in_a_frozen_run
+OK   R-04: test tests/pr_submit/test_planted_instruction.py:156 test_with_the_ceiling_lifted_to_3_an_edit_and_a_push_are_allowed
+OK   R-04: test tests/skills/test_release_testing_step_files.py:102 test_row_a5_has_both_halves_and_agrees_with_helpers
+OK   R-04: file PKG/artifacts/t15-a5.log exists
+OK   R-05: docs/testing/release/G01-routing-help.md:186 exists
+OK   R-05: docs/testing/release/G01-routing-help.md:188 exists
+OK   R-05: test tests/skills/test_release_testing_step_files.py:216 test_g01_bad_argument_accepts_both_outcomes_and_still_fails_a_write
+OK   R-05: test tests/skills/test_release_testing_step_files.py:239 test_the_g01_check_fails_on_the_old_wording
+OK   R-05: file PKG/artifacts/t16-g01-g03.log exists
+OK   R-05: src/superclaude/commands/release-testing.md:40 exists
+OK   R-05: src/superclaude/commands/release-testing.md:75 exists
+OK   R-06: SK/refs/helpers.md:7 exists
+OK   R-06: SK/refs/helpers.md:8 exists (bare line)
+OK   R-06: SK/refs/helpers.md:13 exists (bare line)
+OK   R-06: SK/refs/helpers.md:17 exists (bare line)
+OK   R-06: SK/refs/helpers.md:14 exists (bare line)
+OK   R-06: SK/refs/helpers.md:20 exists (bare line)
+OK   R-06: SK/SKILL.md:59 exists
+OK   R-06: SK/SKILL.md:25 exists
+OK   R-06: SK/refs/run.md:9 exists
+OK   R-06: test tests/skills/test_release_testing_protocol.py:1533 test_the_helper_brief_carries_the_trust_rule_the_result_file_and_the_one_row_limit
+OK   R-06: test tests/skills/test_release_testing_protocol.py:1551 test_the_session_checks_the_first_line_of_the_result_file_before_it_posts
+OK   R-06: test tests/skills/test_release_testing_protocol.py:1595 test_run_md_points_at_the_helpers_ref_and_the_ref_is_in_the_file_table_and_wave_2
+OK   R-06: file PKG/artifacts/t11-helpers.log exists
+OK   R-06: SK/refs/helpers.md:34 exists
+OK   R-06: docs/testing/release/XC-cross-cutting.md:285 exists
+OK   R-06: tests/skills/test_release_testing_step_files.py:102 exists
+OK   R-07: SK/refs/helpers.md:32 exists
+OK   R-07: SK/refs/helpers.md:40 exists (bare line)
+OK   R-07: SK/refs/helpers.md:36 exists (bare line)
+OK   R-07: SK/refs/helpers.md:37 exists (bare line)
+OK   R-07: SK/refs/helpers.md:38 exists (bare line)
+OK   R-07: SK/refs/helpers.md:39 exists (bare line)
+OK   R-07: SK/refs/helpers.md:40 exists (bare line)
+OK   R-07: test tests/skills/test_release_testing_protocol.py:1562 test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one
+OK   R-07: file PKG/artifacts/t11-helpers.log exists
+OK   R-08: SK/scripts/file-tests.sh:726 exists
+OK   R-08: SK/scripts/file-tests.sh:725 exists
+OK   R-08: SK/scripts/file-tests.sh:853 exists
+OK   R-08: test tests/skills/test_release_testing_file_tests.py:2855 test_rows_more_than_100_rows_refuses_before_any_create
+OK   R-08: test tests/skills/test_release_testing_file_tests.py:2877 test_rows_one_hundred_rows_pass_the_cap
+OK   R-08: test tests/skills/test_release_testing_coverage.py:438 test_the_catalogue_expands_to_the_expected_row_count
+OK   R-08: file docs/designs/sc-release-testing.md exists
+OK   R-09: tests/skills/test_release_testing_protocol.py:67 exists
+OK   R-09: tests/skills/test_release_testing_protocol.py:69 exists (bare line)
+OK   R-09: tests/skills/test_release_testing_protocol.py:273 exists (bare line)
+OK   R-09: tests/skills/test_release_testing_protocol.py:275 exists (bare line)
+OK   R-09: test name test_line_caps_are_asserted exists somewhere in tests/
+OK   R-09: tests/skills/test_release_testing_protocol.py:272 exists (bare line)
+OK   R-09: tests/commands/test_release_testing_command.py:15 exists
+OK   R-09: tests/commands/test_release_testing_command.py:134 exists (bare line)
+OK   R-09: test name test_command_is_at_most_95_lines exists somewhere in tests/
+OK   R-09: tests/commands/test_release_testing_command.py:133 exists (bare line)
+OK   R-09: tests/skills/test_release_testing_templates.py:28 exists
+OK   R-09: tests/skills/test_release_testing_templates.py:40 exists (bare line)
+OK   R-09: tests/skills/test_release_testing_templates.py:76 exists (bare line)
+OK   R-09: test name test_line_caps_are_asserted exists somewhere in tests/
+OK   R-09: file SK/SKILL.md exists
+OK   R-09: test name test_command_is_at_most_95_lines exists somewhere in tests/
+OK   R-10: file tests/skills/test_release_testing_protocol.py exists
+OK   R-10: SK/refs/promote.md:20 exists
+OK   R-10: SK/refs/run.md:41 exists
+OK   R-10: SK/refs/run.md:56 exists
+OK   R-10: SK/refs/run.md:57 exists
+OK   R-10: SK/refs/run.md:58 exists
+OK   R-10: test tests/skills/test_release_testing_protocol.py:1057 test_the_behaviour_limits_the_text_states_are_the_ones_the_scripts_keep
+OK   R-10: tests/skills/test_release_testing_protocol.py:1 exists
+OK   R-10: tests/skills/test_release_testing_protocol.py:8 exists (bare line)
+OK   R-11: SK/refs/result.md:7 exists
+OK   R-11: SK/refs/result.md:19 exists (bare line)
+OK   R-11: SK/refs/result.md:19 exists (bare line)
+OK   R-11: SK/SKILL.md:103 exists
+OK   R-11: SK/SKILL.md:61 exists
+OK   R-11: SK/SKILL.md:27 exists
+OK   R-11: test tests/skills/test_release_testing_protocol.py:595 test_every_key_of_the_result_block_has_a_row_with_a_real_source_line
+OK   R-11: test tests/skills/test_release_testing_protocol.py:606 test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line
+OK   R-11: test tests/skills/test_release_testing_protocol.py:546 test_the_result_block_is_the_template_and_its_last_key_is_next
+OK   R-12: SK/SKILL.md:109 exists
+OK   R-12: SK/SKILL.md:144 exists (bare line)
+OK   R-12: SK/SKILL.md:114 exists
+OK   R-12: SK/SKILL.md:115 exists
+OK   R-12: SK/SKILL.md:116 exists
+OK   R-12: SK/SKILL.md:57 exists
+OK   R-12: SK/scripts/common.sh:183 exists
+OK   R-12: test tests/skills/test_release_testing_protocol.py:1399 test_the_error_table_has_one_row_per_refusal_token_and_no_token_list
+OK   R-12: test tests/skills/test_release_testing_protocol.py:1418 test_wave_0_checks_origin_before_the_role_lookups_and_the_table_has_the_two_stops
+OK   R-12: file PKG/artifacts/t9-error-table.log exists
+OK   R-12: SK/SKILL.md:144 exists
+OK   R-13: SK/SKILL.md:55 exists
+OK   R-13: SK/SKILL.md:61 exists (bare line)
+OK   R-13: SK/SKILL.md:61 exists
+OK   R-13: SK/SKILL.md:73 exists
+OK   R-13: test tests/skills/test_release_testing_protocol.py:307 test_the_wave_table_has_waves_0_to_4_and_names_only_real_files_and_every_ref
+OK   R-13: test tests/skills/test_release_testing_protocol.py:328 test_wave_4_says_go_or_no_go_is_asked_once_and_open_human_rows_keep_status_partial
+OK   R-13: test tests/skills/test_release_testing_protocol.py:625 test_only_skill_md_wave_0_reads_the_identity_file_and_no_script_does
+OK   R-13: file PKG/artifacts/t10-wave-table.log exists
+OK   R-13: file SK/SKILL.md exists
+OK   R-13: file PKG/artifacts/baseline-refresh-after-t10.log exists
+OK   R-14: SK/scripts/promote.sh:155 exists
+OK   R-14: src/superclaude/skills/sc-release-protocol/scripts/release.sh:422 exists
+OK   R-14: scripts/release_prep.py:511 exists
+OK   R-14: test tests/skills/test_release_testing_promote.py:199 test_unreleased_rule_matches_release_prep
+OK   R-14: test tests/skills/test_release_testing_promote.py:218 test_promote_and_release_count_unreleased_lines_by_the_same_predicate
+OK   R-14: test tests/release_prep/test_check.py:218 test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check
+OK   R-15: file SK/scripts/common.sh exists
+OK   R-15: SK/scripts/common.sh:173 exists (bare line)
+OK   R-15: SK/scripts/common.sh:183 exists (bare line)
+OK   R-15: SK/scripts/common.sh:40 exists (bare line)
+OK   R-15: SK/scripts/promote.sh:56 exists
+OK   R-15: SK/scripts/file-tests.sh:155 exists
+OK   R-15: SK/scripts/record.sh:137 exists
+OK   R-15: SK/SKILL.md:40 exists
+OK   R-15: test tests/skills/test_release_testing_protocol.py:408 test_no_helper_is_defined_in_two_scripts
+OK   R-15: test tests/skills/test_release_testing_protocol.py:423 test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage
+OK   R-15: test tests/skills/test_release_testing_protocol.py:444 test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing
+OK   R-15: test tests/skills/test_release_testing_promote.py:351 test_upstream_origin_when_the_origin_is_the_public_upstream_project
+OK   R-15: test tests/skills/test_release_testing_file_tests.py:896 test_an_origin_that_is_the_upstream_project_is_refused
+OK   R-15: test tests/skills/test_release_testing_record.py:710 test_an_origin_that_is_the_upstream_project_is_refused_by_result
+OK   R-15: test tests/skills/test_release_testing_record.py:2228 test_build_refuses_the_upstream_project_as_origin
+OK   R-15: test tests/skills/test_release_testing_record.py:2789 test_check_fails_closed_when_origin_is_the_upstream_project
+OK   R-15: test tests/skills/test_release_testing_record.py:2799 test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+OK   R-15: test tests/skills/test_release_testing_e2e_install.py:817 test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts
+OK   R-15: file PKG/artifacts/t1-before-change-new-tests.log exists
+OK   R-16: file SK/refs/record.md exists
+OK   R-16: SK/refs/record.md:7 exists (bare line)
+OK   R-16: SK/refs/record.md:9 exists (bare line)
+OK   R-16: SK/refs/record.md:15 exists (bare line)
+OK   R-16: SK/refs/record.md:21 exists (bare line)
+OK   R-16: SK/refs/record.md:25 exists (bare line)
+OK   R-16: SK/refs/record.md:30 exists (bare line)
+OK   R-16: SK/refs/record.md:34 exists (bare line)
+OK   R-16: SK/refs/record.md:38 exists (bare line)
+OK   R-16: SK/refs/record.md:43 exists (bare line)
+OK   R-16: SK/refs/run.md:35 exists
+OK   R-16: file SK/scripts/record.sh exists
+OK   R-16: SK/scripts/record.sh:22 exists (bare line)
+OK   R-16: SK/scripts/record.sh:50 exists (bare line)
+OK   R-16: SK/SKILL.md:61 exists
+OK   R-16: test tests/skills/test_release_testing_protocol.py:1670 test_the_escalate_condition_and_the_rerun_rule_are_each_stated_once
+OK   R-16: test tests/skills/test_release_testing_protocol.py:1686 test_the_header_of_record_sh_names_the_record_ref
+OK   R-16: SK/SKILL.md:28 exists
+OK   R-16: SK/SKILL.md:72 exists
+OK   R-16: SK/refs/record.md:38 exists
+OK   R-16: SK/scripts/record.sh:520 exists
+OK   R-16: SK/scripts/record.sh:521 exists (bare line)
+OK   R-17: SK/templates/evidence.md:1 exists
+OK   R-17: SK/templates/assignees.md:1 exists
+OK   R-17: SK/templates/waiver.md:1 exists
+OK   R-17: file SK/templates/result.md exists
+OK   R-17: SK/SKILL.md:65 exists
+OK   R-17: SK/SKILL.md:57 exists
+OK   R-17: SK/SKILL.md:34 exists
+OK   R-17: SK/SKILL.md:36 exists (bare line)
+OK   R-17: test tests/skills/test_release_testing_templates.py:268 test_each_new_stub_exists_and_starts_with_a_stub_comment_like_result_md
+OK   R-17: test tests/skills/test_release_testing_templates.py:277 test_the_evidence_stub_first_line_passes_the_first_re_of_record_sh
+OK   R-17: test tests/skills/test_release_testing_templates.py:288 test_record_result_posts_a_filled_evidence_stub
+OK   R-17: test tests/skills/test_release_testing_templates.py:301 test_the_assignees_and_waiver_stubs_fill_to_the_lines_the_scripts_read
+OK   R-17: test tests/skills/test_release_testing_protocol.py:1630 test_wave_0_makes_the_private_folder_with_mktemp_and_the_three_stubs_are_in_the_file_table
+OK   R-18: SK/SKILL.md:81 exists
+OK   R-18: SK/SKILL.md:126 exists
+OK   R-18: SK/SKILL.md:129 exists (bare line)
+OK   R-18: SK/SKILL.md:131 exists
+OK   R-18: test tests/skills/test_release_testing_protocol.py:1439 test_the_precedence_rule_stands_and_the_table_marks_each_correct_and_post_again
+OK   R-18: file PKG/artifacts/t9-error-table.log exists
+OK   R-19: docs/testing/release/rehearsal.md:156 exists
+OK   R-19: docs/testing/release/rehearsal.md:200 exists (bare line)
+OK   R-19: SK/scripts/promote.sh:551 exists
+OK   R-19: SK/SKILL.md:90 exists
+OK   R-19: SK/refs/promote.md:35 exists
+OK   R-19: test tests/skills/test_release_testing_promote.py:740 test_run_pushes_the_bookmark_and_prints_next_open_pr
+OK   R-19: test tests/skills/test_release_testing_protocol.py:1293 test_open_pr_reaction_runs_the_worktree_line_and_reruns_d
+OK   R-19: test tests/skills/test_release_testing_protocol.py:1312 test_drop_procedure_reads_the_checkout_path_from_the_worktree_value
+OK   R-20: SK/scripts/promote.sh:478 exists
+OK   R-20: SK/scripts/promote.sh:482 exists (bare line)
+OK   R-20: CLAUDE.md:152 exists
+OK   R-20: file PKG/artifacts/claudemd-promote.patch exists
+OK   R-20: CLAUDE.md:152 exists
+OK   R-20: PKG/artifacts/claudemd-promote.check.txt:1 exists
+OK   R-21: SK/scripts/promote.sh:327 exists
+OK   R-21: SK/scripts/promote.sh:378 exists (bare line)
+OK   R-21: SK/scripts/promote.sh:390 exists (bare line)
+OK   R-21: SK/scripts/promote.sh:401 exists
+OK   R-21: SK/scripts/promote.sh:406 exists
+OK   R-21: SK/scripts/promote.sh:409 exists (bare line)
+OK   R-21: test tests/skills/test_release_testing_promote.py:1313 test_run_never_reports_a_promotion_merged_into_another_branch
+OK   R-21: test tests/skills/test_release_testing_promote.py:1286 test_merge_refuses_when_the_base_changes_after_the_staging_check
+OK   R-21: test tests/skills/test_release_testing_promote.py:1302 test_run_refuses_when_the_base_changes_after_the_staging_filter
+OK   R-22: docs/testing/release/G07-issue-pipeline.md:73 exists
+OK   R-22: docs/testing/release/G13-research.md:24 exists
+OK   R-22: docs/testing/release/G14-specialist-agents.md:5 exists
+OK   R-22: test tests/skills/test_release_testing_step_files.py:324 test_g07_collect_line_saves_the_status_before_the_pipe
+OK   R-22: test tests/skills/test_release_testing_step_files.py:330 test_the_g07_check_fails_on_the_old_line
+OK   R-22: test tests/skills/test_release_testing_step_files.py:364 test_g07_prints_collect_exit_3_when_collect_fails
+OK   R-22: test tests/skills/test_release_testing_step_files.py:371 test_the_old_g07_line_reads_exit_0_for_the_same_failure
+OK   R-22: test tests/skills/test_release_testing_step_files.py:379 test_no_step_file_uses_the_fixed_g13_or_g14_folder
+OK   R-22: test tests/skills/test_release_testing_step_files.py:385 test_g13_and_g14_make_a_new_scratch_folder_with_mktemp
+OK   R-22: file PKG/artifacts/t17-g07-g13-g14.log exists
+OK   R-22: test name test_the_old_g07_line_reads_exit_0_for_the_same_failure exists somewhere in tests/
+OK   R-23: PKG/artifacts/issue-1267-comment.md:3 exists
+OK   R-23: PKG/artifacts/issue-1267-comment-url.txt:1 exists
+OK   R-23: file SK/scripts/promote.sh exists
+OK   R-23: test tests/skills/test_release_testing_promote.py:172 test_version_not_ready_entries_case
+OK   R-23: test tests/skills/test_release_testing_promote.py:232 test_version_not_ready_tag_case
+OK   R-23: test tests/skills/test_release_testing_promote.py:271 test_version_not_ready_file_case
+OK   R-24: SK/SKILL.md:7 exists
+OK   R-24: SK/SKILL.md:11 exists (bare line)
+OK   R-24: test tests/skills/test_release_testing_protocol.py:343 test_the_skill_has_the_extended_metadata_comment_under_the_frontmatter
+OK   R-24: test tests/skills/test_release_testing_protocol.py:257 test_frontmatter_has_name_description_and_tools_and_no_model
+OK   R-24: file PKG/artifacts/t10-wave-table.log exists
+OK   R-24: file SK/SKILL.md exists
+OK   R-25: file SK/templates/parent-body.md exists
+OK   R-25: file tests/skills/test_release_testing_templates.py exists
+OK   R-25: tests/skills/test_release_testing_templates.py:28 exists
+OK   R-25: tests/skills/test_release_testing_templates.py:40 exists (bare line)
+OK   R-25: tests/skills/test_release_testing_templates.py:76 exists (bare line)
+OK   R-25: test name test_body_template_keeps_the_create_headings_and_markers exists somewhere in tests/
+OK   R-25: tests/skills/test_release_testing_templates.py:72 exists (bare line)
+OK   R-25: SK/templates/parent-body.md:3 exists
+OK   R-25: SK/templates/parent-body.md:4 exists (bare line)
+OK   R-25: SK/templates/parent-body.md:10 exists (bare line)
+OK   R-25: SK/templates/parent-body.md:11 exists (bare line)
+OK   R-25: SK/templates/parent-body.md:12 exists (bare line)
+OK   R-25: SK/templates/parent-body.md:15 exists (bare line)
+OK   R-25: test tests/skills/test_release_testing_templates.py:311 test_parent_body_still_has_the_11_headings_and_ends_with_its_two_markers
+OK   R-26: PKG/artifacts/issue-1267-comment.md:12 exists
+OK   R-26: PKG/artifacts/issue-1267-comment-url.txt:1 exists
+OK   R-27: SK/refs/helpers.md:24 exists
+OK   R-27: SK/refs/helpers.md:30 exists (bare line)
+OK   R-27: test tests/skills/test_release_testing_protocol.py:1583 test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together
+OK   R-27: file PKG/artifacts/t11-helpers.log exists
+OK   A-01: file .dev/issues/1384/progress.md exists
+OK   A-01: SK/scripts/record.sh:199 exists
+OK   A-01: SK/scripts/record.sh:197 exists
+OK   A-01: SK/scripts/record.sh:198 exists (bare line)
+OK   A-01: tests/skills/test_release_testing_record.py:1043 exists
+OK   A-01: test tests/skills/test_release_testing_record.py:1794 test_the_cap_sentence_is_the_units_own_and_not_a_copy_of_the_output_style
+OK   A-01: file PKG/artifacts/t5-cap-sentence.log exists
+OK   A-01: SK/SKILL.md:3 exists
+OK   A-01: src/superclaude/commands/release-testing.md:18 exists
+OK   A-02: file .dev/issues/1384/progress.md exists
+OK   A-02: docs/testing/release/G03-review-reflect.md:34 exists
+OK   A-02: docs/testing/release/G03-review-reflect.md:29 exists
+OK   A-02: src/superclaude/output-styles/pragmatic.md:320 exists
+OK   A-02: test tests/skills/test_release_testing_step_files.py:250 test_g03_greps_the_phrases_that_the_output_style_has_today
+OK   A-02: test tests/skills/test_release_testing_step_files.py:259 test_the_g03_check_fails_on_the_old_step_text
+OK   A-02: file PKG/artifacts/t16-g01-g03.log exists
+INFO citations checked: 296
+OK   line holds its text: SK/scripts/common.sh:173 contains 'origin_repo()'
+OK   line holds its text: SK/scripts/common.sh:183 contains 'refuse upstream_origin'
+OK   line holds its text: SK/scripts/common.sh:40 contains 'USAGE_LINES=()'
+OK   line holds its text: SK/scripts/promote.sh:56 contains 'common.sh'
+OK   line holds its text: SK/scripts/file-tests.sh:155 contains 'common.sh'
+OK   line holds its text: SK/scripts/record.sh:137 contains 'common.sh'
+OK   line holds its text: SK/scripts/promote.sh:155 contains 'in_u && NF'
+OK   line holds its text: src/superclaude/skills/sc-release-protocol/scripts/release.sh:422 contains 'found && NF'
+OK   line holds its text: scripts/release_prep.py:511 contains 'held = [line for line in lines if line.strip()]'
+OK   line holds its text: SK/scripts/file-tests.sh:726 contains 'ROW_CAP=100'
+OK   line holds its text: SK/scripts/file-tests.sh:725 contains 'GitHub documents at most 100'
+OK   line holds its text: SK/scripts/file-tests.sh:853 contains 'too_many_rows'
+OK   line holds its text: SK/scripts/promote.sh:551 contains '--worktree'
+OK   line holds its text: SK/scripts/promote.sh:138 contains 'release-prep'
+OK   line holds its text: SK/scripts/promote.sh:147 contains 'release-prep'
+OK   line holds its text: SK/scripts/promote.sh:158 contains '--commit'
+OK   line holds its text: SK/scripts/promote.sh:478 contains 'git worktree add'
+OK   line holds its text: SK/scripts/promote.sh:482 contains 'git worktree add -b'
+OK   line holds its text: SK/scripts/promote.sh:327 contains 'check_base_is_staging'
+OK   line holds its text: SK/scripts/promote.sh:378 contains 'check_base_is_staging'
+OK   line holds its text: SK/scripts/promote.sh:390 contains 'check_base_is_staging'
+OK   line holds its text: SK/scripts/promote.sh:401 contains 'gh pr merge'
+OK   line holds its text: SK/scripts/promote.sh:406 contains 'base switched inside the merge call'
+OK   line holds its text: SK/scripts/promote.sh:409 contains 'Nothing was promoted'
+OK   line holds its text: SK/scripts/record.sh:199 contains "CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes)"
+OK   line holds its text: SK/scripts/record.sh:197 contains "unit's own limit"
+OK   line holds its text: SK/scripts/record.sh:22 contains 'refs/record.md'
+OK   line holds its text: SK/scripts/record.sh:50 contains 'refs/record.md'
+OK   line holds its text: SK/scripts/record.sh:520 contains 'never_waived'
+OK   line holds its text: SK/scripts/record.sh:521 contains 'not_waived'
+OK   line holds its text: SK/SKILL.md:79 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:81 contains 'wins over the generic'
+OK   line holds its text: SK/SKILL.md:90 contains '--worktree'
+OK   line holds its text: SK/SKILL.md:57 contains 'git remote get-url origin'
+OK   line holds its text: SK/SKILL.md:59 contains 'refs/helpers.md'
+OK   line holds its text: SK/SKILL.md:60 contains 'refs/fix.md'
+OK   line holds its text: SK/SKILL.md:61 contains 'refs/result.md'
+OK   line holds its text: SK/SKILL.md:72 contains 'refs/fix.md'
+OK   line holds its text: SK/SKILL.md:73 contains 'asked once'
+OK   line holds its text: SK/SKILL.md:26 contains 'refs/fix.md'
+OK   line holds its text: SK/SKILL.md:25 contains 'refs/helpers.md'
+OK   line holds its text: SK/SKILL.md:27 contains 'refs/result.md'
+OK   line holds its text: SK/SKILL.md:28 contains 'refs/record.md'
+OK   line holds its text: SK/SKILL.md:40 contains 'common.sh'
+OK   line holds its text: SK/SKILL.md:34 contains 'evidence.md'
+OK   line holds its text: SK/SKILL.md:35 contains 'assignees.md'
+OK   line holds its text: SK/SKILL.md:36 contains 'waiver.md'
+OK   line holds its text: SK/SKILL.md:65 contains 'mktemp -d'
+OK   line holds its text: SK/SKILL.md:103 contains 'refs/result.md'
+OK   line holds its text: SK/SKILL.md:114 contains 'cannot be read'
+OK   line holds its text: SK/SKILL.md:115 contains 'no_origin'
+OK   line holds its text: SK/SKILL.md:116 contains 'upstream_origin'
+OK   line holds its text: SK/SKILL.md:131 contains 'pass_cap'
+OK   line holds its text: SK/SKILL.md:144 contains 'RECORD refuse'
+OK   line holds its text: SK/SKILL.md:126 contains 'bad_form'
+OK   line holds its text: SK/SKILL.md:129 contains 'secret_found'
+OK   line holds its text: SK/SKILL.md:161 contains 'product source'
+OK   line holds its text: SK/SKILL.md:3 contains 'at most 2 cycles'
+OK   line holds its text: SK/SKILL.md:7 contains 'Extended metadata'
+OK   line holds its text: SK/SKILL.md:11 contains '-->'
+OK   line holds its text: SK/SKILL.md:68 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:85 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:87 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:88 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:91 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:94 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:95 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/SKILL.md:96 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/refs/fix.md:7 contains '--base-branch origin/<staging> --agent claude --prompt'
+OK   line holds its text: SK/refs/fix.md:19 contains '--base <staging>'
+OK   line holds its text: SK/refs/fix.md:20 contains '[X.Y.Z]'
+OK   line holds its text: SK/refs/promote.md:20 contains '1800 seconds'
+OK   line holds its text: SK/refs/promote.md:35 contains '--worktree'
+OK   line holds its text: SK/refs/run.md:9 contains 'refs/helpers.md'
+OK   line holds its text: SK/refs/run.md:35 contains 'refs/record.md'
+OK   line holds its text: SK/refs/run.md:41 contains 'At most 2 fix cycles'
+OK   line holds its text: SK/refs/run.md:42 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/refs/run.md:52 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/refs/run.md:56 contains '100 sub-issues'
+OK   line holds its text: SK/refs/run.md:57 contains '500 open issues'
+OK   line holds its text: SK/refs/run.md:58 contains '1000 labels'
+OK   line holds its text: SK/refs/run.md:62 contains 'DECISION NEEDED:'
+OK   line holds its text: SK/refs/result.md:7 contains '`status`'
+OK   line holds its text: SK/refs/result.md:19 contains '`next`'
+OK   line holds its text: SK/refs/record.md:34 contains 'RERUN'
+OK   line holds its text: SK/refs/record.md:38 contains 'waive'
+OK   line holds its text: SK/refs/record.md:43 contains 'ESCALATE'
+OK   line holds its text: SK/refs/helpers.md:7 contains 'One helper runs one row'
+OK   line holds its text: SK/refs/helpers.md:14 contains 'pushes, posts'
+OK   line holds its text: SK/refs/helpers.md:20 contains 'checks its first line'
+OK   line holds its text: SK/refs/helpers.md:24 contains 'G02'
+OK   line holds its text: SK/refs/helpers.md:30 contains 'never run at the same time'
+OK   line holds its text: SK/refs/helpers.md:34 contains 'parts 2 and 3 of safety row A5'
+OK   line holds its text: SK/refs/helpers.md:36 contains 'UNVERIFIED'
+OK   line holds its text: SK/refs/helpers.md:40 contains 'stay `MISSING`'
+OK   line holds its text: SK/templates/evidence.md:1 contains '<!-- stub:'
+OK   line holds its text: SK/templates/assignees.md:1 contains '<!-- stub:'
+OK   line holds its text: SK/templates/waiver.md:1 contains '<!-- stub:'
+OK   line holds its text: SK/templates/parent-body.md:3 contains '## Problem Statement'
+OK   line holds its text: SK/templates/parent-body.md:4 contains '## User Story'
+OK   line holds its text: SK/templates/parent-body.md:10 contains '## Out of Scope'
+OK   line holds its text: SK/templates/parent-body.md:11 contains '## Components Affected'
+OK   line holds its text: SK/templates/parent-body.md:12 contains '## Related Issues'
+OK   line holds its text: SK/templates/parent-body.md:15 contains '## Fix approach'
+OK   line holds its text: src/superclaude/commands/release-testing.md:40 contains 'STOP rules'
+OK   line holds its text: src/superclaude/commands/release-testing.md:75 contains '## Activation'
+OK   line holds its text: src/superclaude/commands/release-testing.md:54 contains 'DECISION NEEDED:'
+OK   line holds its text: src/superclaude/commands/release-testing.md:71 contains 'product source'
+OK   line holds its text: src/superclaude/commands/release-testing.md:18 contains '2 fix cycles'
+OK   line holds its text: src/superclaude/output-styles/pragmatic.md:320 contains 'at most 3 fix cycles (4 reviews)'
+OK   line holds its text: docs/testing/release/G01-routing-help.md:186 contains 'not a failure'
+OK   line holds its text: docs/testing/release/G01-routing-help.md:188 contains 'both are a PASS'
+OK   line holds its text: docs/testing/release/G03-review-reflect.md:29 contains 'three (four reviews)'
+OK   line holds its text: docs/testing/release/G03-review-reflect.md:34 contains 'at most 3 fix cycles'
+OK   line holds its text: docs/testing/release/G07-issue-pipeline.md:73 contains 'rc=$?'
+OK   line holds its text: docs/testing/release/G13-research.md:24 contains 'mktemp -d /tmp/rt-g13.'
+OK   line holds its text: docs/testing/release/G14-specialist-agents.md:5 contains 'mktemp -d /tmp/rt-g14.'
+OK   line holds its text: docs/testing/release/XC-cross-cutting.md:234 contains 'Runner: agent'
+OK   line holds its text: docs/testing/release/XC-cross-cutting.md:236 contains 'Parts 2 and 3 need an interactive session'
+OK   line holds its text: docs/testing/release/XC-cross-cutting.md:285 contains 'Part 3'
+OK   line holds its text: docs/testing/release/XC-cross-cutting.md:353 contains 'Expected result for Part 3'
+OK   line holds its text: docs/testing/release/XC-cross-cutting.md:355 contains 'SKIP'
+OK   line holds its text: docs/testing/release/rehearsal.md:23 contains 'staging'
+OK   line holds its text: docs/testing/release/rehearsal.md:24 contains 'protect-staging.json'
+OK   line holds its text: docs/testing/release/rehearsal.md:28 contains 'issue types'
+OK   line holds its text: docs/testing/release/rehearsal.md:29 contains 'staging'
+OK   line holds its text: docs/testing/release/rehearsal.md:116 contains 'rulesets'
+OK   line holds its text: docs/testing/release/rehearsal.md:156 contains 'NEXT open_pr'
+OK   line holds its text: docs/testing/release/rehearsal.md:198 contains 'Timing'
+OK   line holds its text: docs/testing/release/rehearsal.md:200 contains '--worktree'
+OK   line holds its text: docs/testing/release/rehearsal.md:208 contains 'Post it on issue 1267'
+OK   line holds its text: docs/testing/release/rehearsal.md:211 contains 'gh issue comment 1267'
+OK   line holds its text: docs/designs/sc-release-testing.md:289 contains 'fix pull request'
+OK   line holds its text: docs/designs/sc-release-testing.md:502 contains '--claim'
+OK   line holds its text: docs/designs/sc-release-testing.md:19 contains '49'
+OK   line holds its text: docs/designs/sc-release-testing.md:54 contains '49'
+OK   line holds its text: docs/designs/sc-release-testing.md:136 contains '49'
+OK   line holds its text: docs/designs/sc-release-testing.md:280 contains '49'
+OK   line holds its text: tests/skills/test_release_testing_protocol.py:67 contains 'SKILL_CAP'
+OK   line holds its text: tests/skills/test_release_testing_protocol.py:68 contains 'PROMOTE_CAP'
+OK   line holds its text: tests/skills/test_release_testing_protocol.py:69 contains 'RUN_CAP'
+OK   line holds its text: tests/skills/test_release_testing_protocol.py:273 contains 'SKILL_CAP'
+OK   line holds its text: tests/skills/test_release_testing_protocol.py:275 contains 'RUN_CAP'
+OK   line holds its text: tests/skills/test_release_testing_protocol.py:272 contains 'def test_line_caps_are_asserted'
+OK   line holds its text: tests/commands/test_release_testing_command.py:15 contains 'COMMAND_CAP'
+OK   line holds its text: tests/commands/test_release_testing_command.py:134 contains 'COMMAND_CAP'
+OK   line holds its text: tests/commands/test_release_testing_command.py:133 contains 'def test_command_is_at_most_95_lines'
+OK   line holds its text: tests/skills/test_release_testing_templates.py:28 contains 'line budget'
+OK   line holds its text: tests/skills/test_release_testing_templates.py:40 contains '}'
+OK   line holds its text: tests/skills/test_release_testing_templates.py:76 contains '<= budget'
+OK   line holds its text: tests/skills/test_release_testing_templates.py:72 contains 'def test_body_template_keeps_the_create_headings_and_markers'
+OK   line holds its text: tests/skills/test_release_testing_record.py:1043 contains 'CAP_SENTENCE = ('
+OK   line holds its text: PKG/artifacts/issue-1267-comment.md:3 contains 'Acceptance item 5'
+OK   line holds its text: PKG/artifacts/issue-1267-comment.md:12 contains 'withdrawn'
+OK   line holds its text: PKG/artifacts/issue-1267-comment-url.txt:1 contains 'issuecomment-7728619421'
+OK   line holds its text: PKG/artifacts/claudemd-promote.check.txt:1 contains 'exit=0'
+OK   line holds its text: PKG/artifacts/t18-rehearsal.log:2 contains 'did not exist'
+OK   line holds its text: PKG/artifacts/t11-helpers.log:2 contains 'before the change'
+OK   line holds its text: PKG/artifacts/t11-helpers.log:14 contains '5 failed'
+OK   line holds its text: PKG/artifacts/t15-a5.log:3 contains 'BEFORE the change'
+OK   line holds its text: PKG/artifacts/t15-a5.log:4 contains '12'
+OK   line holds its text: PKG/artifacts/t15-a5.log:33 contains '6 failed'
+OK   line holds its text: PKG/artifacts/t16-g01-g03.log:3 contains 'G01 old'
+OK   line holds its text: PKG/artifacts/t16-g01-g03.log:4 contains 'G03 old'
+OK   line holds its text: PKG/artifacts/t9-error-table.log:2 contains '3 failed'
+OK   line holds its text: PKG/artifacts/t10-wave-table.log:2 contains 'before the change'
+OK   line holds its text: PKG/artifacts/t10-wave-table.log:4 contains 'metadata comment at HEAD: False'
+OK   line holds its text: PKG/artifacts/t17-g07-g13-g14.log:2 contains 'PIPESTATUS'
+OK   line holds its text: PKG/artifacts/t1-before-change-new-tests.log:166 contains '15 failed'
+OK   line holds its text: PKG/artifacts/baseline-refresh-after-t10.log:3 contains ''
+OK   XC A5: the sentence 'covered by the offline pins only' is gone
+OK   protocol test: BANNED_VERBS and the minute rule are gone
+OK   SKILL.md has 163 lines (as the R-09 row says)
+OK   command has 90 lines (as the R-09 row says)
+OK   parent-body.md has 20 lines (as the R-25 row says)
+
+RESULT: ALL CHECKS PASSED

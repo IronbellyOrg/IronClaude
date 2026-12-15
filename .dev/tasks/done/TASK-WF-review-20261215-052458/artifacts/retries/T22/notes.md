@@ -1,0 +1,4 @@
+0d432c3295ac85ca402a5244b18e6ad06656b86c
+A1 r1-1 F1.3 note .dev/tasks/to-do/TASK-WF-review-20261215-052458/artifacts/pr-body-scripts.md:17 ac=scope n,n,n,n the findings ledger stays in .dev/issues/1384 (not staged by the Task 21 rule), so it is not visible on GitHub; the counts and the open items are in the body
+A1 r1-1 F1.4 note .dev/tasks/to-do/TASK-WF-review-20261215-052458/artifacts/pr-body-scripts.md:40 ac=scope n,n,n,n the head branch is created in the branch step that follows Task 22
+A1 r2-1 F2.1 note .dev/tasks/to-do/TASK-WF-review-20261215-052458/artifacts/pr-body-scripts.md:17 ac=scope n,n,n,n the ledger rides in the first pull request per plan line 11 but Task 21 says not to stage .dev/issues; handled by a committed snapshot in the package artifacts, named in both bodies (see Answered by the builder)
