@@ -132,6 +132,18 @@ def _option_rows(text: str) -> tuple[list[str], list[list[str]]]:
     return cells[0], cells[2:]
 
 
+CONFIG_PY = (
+    ROOT / "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py"
+)
+
+
+def _default_run_root() -> str:
+    """The default run root, read from the config loader's constant so the rows cannot drift from the code."""
+    found = re.search(r'^DEFAULT_RUN_ROOT = "([^"]+)"', CONFIG_PY.read_text(), re.M)
+    assert found, "config.py holds no DEFAULT_RUN_ROOT"
+    return found.group(1)
+
+
 def check_options(text: str) -> None:
     header, rows = _option_rows(text)
     assert header == OPTIONS_HEADER, f"the Options header is {header}"
@@ -146,6 +158,18 @@ def check_options(text: str) -> None:
     usage = _usage_flags(text)
     assert not usage - set(flags), f"dropped from Options: {sorted(usage - set(flags))}"
     assert not set(flags) - usage, f"not in Usage: {sorted(set(flags) - usage)}"
+    hint = re.search(r"^argument-hint: (.*)$", text, re.M)
+    assert hint, "the command has no argument-hint"
+    missing = [flag for flag in flags if flag not in hint.group(1)]
+    assert not missing, f"argument-hint does not list: {missing}"
+    resume = next(row for row in rows if row[0] == "`--resume`")
+    assert _default_run_root() in resume[4], (
+        "the --resume row does not name the default run root"
+    )
+    status = next(row for row in rows if row[0] == "`--status`")
+    assert "`dir=`" in resume[4] and "`dir=`" in status[4], (
+        "the --resume and --status rows do not name the dir= value"
+    )
 
 
 def check_examples(text: str) -> None:
@@ -216,6 +240,14 @@ def check_text_rules(text: str) -> None:
         text,
     ), "a branch or repository literal"
     assert not re.search(r"(?<![\w.-])\d{5}(?![\w.-])", text), "a run of five digits"
+
+
+@pytest.mark.parametrize("flag", sorted(USAGE_FLAGS))
+def test_a_flag_dropped_from_the_argument_hint_fails(flag):
+    hint = re.search(r"^argument-hint: (.*)$", _command(), re.M).group(0)
+    broken = _command().replace(hint, hint.replace(flag, "--removed"), 1)
+    with pytest.raises(AssertionError, match="argument-hint does not list"):
+        check_options(broken)
 
 
 # -- positive tests -----------------------------------------------------------------
@@ -324,7 +356,10 @@ def test_a_wave_or_unattended_flag_fails_the_usage_check(flag):
 
 def test_a_dropped_flag_fails_the_usage_check():
     with pytest.raises(AssertionError, match="seven flags"):
-        check_usage(_command().replace(" [--amend-config]", "", 1))
+        head, tail = _command().split(
+            "## Usage", 1
+        )  # the first match is in the argument-hint
+        check_usage(head + "## Usage" + tail.replace(" [--amend-config]", "", 1))
 
 
 def _in_options(old: str, new: str) -> str:
@@ -390,6 +425,18 @@ def _row(flag: str) -> str:
             "a flag that is not backticked",
             _in_options("| `--iteration` |", "| --iteration |"),
             "flag cell",
+        ),
+        (
+            "the default run root dropped from the --resume row",
+            _in_options(
+                "~/.local/state/superclaude/iteration-plan/runs", "the default"
+            ),
+            "default run root",
+        ),
+        (
+            "the dir= value dropped from the --status row",
+            _in_options(" and printed as `dir=`", ""),
+            "dir= value",
         ),
     ],
 )

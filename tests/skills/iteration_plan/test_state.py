@@ -90,6 +90,19 @@ def test_create_run_names_the_folder_and_refuses_a_second_one(tmp_path):
         state.open_run(tmp_path / "runs" / "nope")
 
 
+def test_a_run_path_that_starts_with_a_tilde_is_expanded_to_an_absolute_path(
+    tmp_path, monkeypatch
+):
+    """The worker guard refuses a path that starts with ~, so the driver expands it before any path reaches a worker."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    run = make_run(tmp_path)
+    again = state.open_run(f"~/runs/{run.id}")
+    assert again.path == run.path and again.path.is_absolute()
+    assert "~" not in str(again.path) and str(again.p("state.json")).startswith(
+        str(tmp_path.resolve())
+    )
+
+
 # ---------------------------------------------------------------- the lock
 def test_lock_is_exclusive_held_by_session_moved_only_by_take_over_and_released_last(
     tmp_path,

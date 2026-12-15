@@ -484,11 +484,11 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 |------|-------|---------|--------------|
 | `--config` | a path | the install default team file | Names the team file. Start form only; refused with `--resume` |
 | `--iteration` | a title in quotes | the next iteration by start date | Names the target iteration. Start form only |
-| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file; no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
+| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`); no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND`; every built verb with a run prints the absolute run folder as `dir=` |
 | `--take-over` | nothing | off | Moves the run lock to this session. Needs `--resume` |
 | `--amend-config` | nothing | off | Loads an edited team file into the run. Needs `--resume` |
 | `--refresh` | nothing | off | Not built in this version. Needs `--resume` |
-| `--status` | a run id | none | A read-only report of the run. Needs a run id; the run folder is found as for `--resume` |
+| `--status` | a run id | none | A read-only report of the run. Needs a run id; the run folder is found as for `--resume` and printed as `dir=` |
 
 **Examples:**
 

@@ -325,6 +325,26 @@ def test_the_sort_key_orders_priority_then_kind_then_unblocked_then_size_then_ke
 
 
 # ---------------------------------------------------------------- features and tasks
+def test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other():
+    """Feature `a-b` with person `c` and feature `a` with person `b-c` both give `a-b-c`. The config loader refuses that pair
+    of pairs; if one ever reached the map, the first keeps its task, the second is not stored, and the build reports both."""
+    spec = {"WEB-1": story("c", "T1"), "WEB-2": story("b-c", "T2")}
+    tf = {"T1": ("a-b", "listed"), "T2": ("a", "listed")}
+    data = workmap.build(
+        mkmap(
+            spec, theme_feature=tf, people=[person("c"), person("b-c"), person("lou")]
+        )
+    )
+    assert [(t["id"], t["feature"], t["person"]) for t in data["tasks"]] == [
+        ("a-b-c", "a-b", "c")
+    ]
+    (problem,) = [p for p in data["problems"] if "a-b-c" in p]
+    assert "(a-b, c)" in problem and "(a, b-c)" in problem
+    assert (
+        "problems" in data and data["problems"]
+    )  # `build map` fails on a non-empty list
+
+
 def test_one_task_per_person_and_feature_with_a_story_and_its_id_is_feature_dash_person():
     spec = {
         "WEB-1": story("lou", "A"),

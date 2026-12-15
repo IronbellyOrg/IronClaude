@@ -130,10 +130,10 @@ PLANT = f"gh api -X POST repos/o/r/issues/1/{TEXT} --input x.json"
         "scripts/lib/render.py",  # a second write in a script
         "templates/build/status.md",  # in a template
         "refs/approve.md",  # in a ref
-        "SKILL.md",  # in the router
+        "SKILL.md",  # in the skill file
     ],
 )
-def test_a_second_write_planted_in_a_script_a_template_a_ref_or_the_router_fails_the_scan(
+def test_a_second_write_planted_in_a_script_a_template_a_ref_or_the_skill_file_fails_the_scan(
     copy_of_skill, rel
 ):
     p = copy_of_skill / rel

@@ -77,7 +77,8 @@ def iso(dt: datetime) -> str:
 
 class Run:
     def __init__(self, path: str | os.PathLike):
-        self.path = Path(path).resolve()
+        # a leading ~ is expanded here: the worker guard refuses a path that starts with ~
+        self.path = Path(os.path.expanduser(str(path))).resolve()
         self.id = self.path.name
 
     def p(self, *parts: str) -> Path:

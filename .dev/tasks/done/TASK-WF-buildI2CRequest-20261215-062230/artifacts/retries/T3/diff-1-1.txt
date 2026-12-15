@@ -1,0 +1,106 @@
+799779c00bdd643cfbd2e7ada9fa8209c64897ed
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md
+index 94f371352..2f9fdddd5 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2c.md
+@@ -31,4 +31,5 @@ Status: STUB. Filled as the work proceeds.
+ ## Open questions for the design owner
+ 
+ - **Task id format (brief item 8).** The brief asked for an unambiguous join of the feature id and the person id, because both may hold hyphens (feature `a-b` with person `c`, and feature `a` with person `b-c`, both give `a-b-c`). The id `<feature id>-<person id>` is part of the design's contract (D22, MAP-25, the refs, the tests), and the config loader already refuses every config in which two pairs join to one id (`scripts/lib/config.py` lines 429 to 439, test `tests/skills/iteration_plan/test_config.py::test_colliding_task_ids_are_refused`), so the plain join is unique for every config the loader accepts. This build kept the format and added detection: `build_tasks` in `scripts/lib/workmap.py` no longer stores a second pair over the first, and `build` adds a problem naming both pairs, so `build map` fails instead of dropping a story (test `test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other`). Decision for the owner: keep this, or change the join to a separator no id can hold (a change that reaches the design, refs, tests and every task id printed to a person).
++- **`E-ITER-ROUTE-MISSING` is raised nowhere (brief item 9).** It is in `data/error-codes.json` and in the `SKILL.md` table, and `refs/map.md` lists it among the stops, but no script raises it. It was not deleted. Decision for the owner: build the check that raises it (a handoff that needs a route and has none), or retire the code.
+ <!-- more open questions are added below as the run finds them -->
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md b/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+index 1c1db1e4e..ed2af0369 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+@@ -71,7 +71,7 @@ Every file of the first build, grouped, with what uses it. A test compares this
+ | `scripts/lib/live.py` `scripts/lib/writeplan.py` `scripts/lib/brief.py` `scripts/lib/closeout.py` | wave 10 and wave 13 |
+ | `scripts/lib/journal.py` `scripts/lib/apply.py` `scripts/lib/readycheck.py` | wave 11: the action journal (the only writer of `apply-journal.tsv`), `apply` with its checks and rows, and the read-only `ready-check` |
+ | `data/vocabulary.json` `data/thresholds.json` `data/tsv-schemas.json` `data/qa-reads.json` `data/release-pieces.json` | the closed lists, numbers, table columns, live reads per review target and release vocabularies the scripts read |
+-| `data/error-codes.json` | the 37 error codes |
++| `data/error-codes.json` | the 38 error codes |
+ | `templates/record.md` `templates/card-file.md` `templates/buckets.md` `templates/links-report.md` `templates/qa-report.md` | class A: stub-first run files that a worker or the session fills in place (wave 0, 2, 3, 4, 4 and 9) |
+ | `templates/prompts/prompt-card.md` `templates/prompts/prompt-merge.md` `templates/prompts/prompt-links.md` `templates/prompts/prompt-qa.md` | class P: worker prompts the driver fills first (`@@NAME@@`) |
+ | `templates/prompts/qa-checks/links.txt` `templates/prompts/qa-checks/plan.txt` | the check lists of the two review targets, one check per line |
+@@ -116,7 +116,7 @@ A wait prints no result block. A verb that needs a person exits 5 and prints one
+ 
+ ## Return contract
+ 
+-Every stop, and `status --final`, prints one block last, once: the root key `iteration_plan_return` with nine keys (`run`, `wave`, `outcome`, `plan`, `board`, `published`, `escalations`, `stop`, `next`). `outcome` is `complete`, `partial` or `stopped`. The form and the rules are in `refs/return-contract.md`. A usage stop and `E-ITER-NOT-A-PERSON-SESSION` print none.
++Every stop, and `status --final`, prints one block last, once: the root key `iteration_plan_return` with nine keys (`run`, `wave`, `outcome`, `plan`, `board`, `published`, `escalations`, `stop`, `next`). `outcome` is `complete`, `partial` or `stopped`. The form and the rules are in `refs/return-contract.md`. A usage stop (`E-ITER-USAGE`) and `E-ITER-NOT-A-PERSON-SESSION` print none.
+ 
+ ## Error handling
+ 
+@@ -126,6 +126,7 @@ Exit codes, shared by every verb: 0 done, 1 a check failed (fix the input and re
+ |---|---|---|---|---|
+ | `E-ITER-NOT-A-PERSON-SESSION` | before 0 | the command is started as a worker | the command stops; no result block | none |
+ | `E-ITER-RUN-NOT-FOUND` | before 0 | a run id names no run folder | usage stop | 2 |
++| `E-ITER-USAGE` | any | a usage error: an unknown verb, a missing or unknown flag, or a bad flag value | usage stop; no result block | 2 |
+ | `E-ITER-CONFIG-MISSING` | 0 | the team file or a pointer target does not exist | stop | 2 |
+ | `E-ITER-CONFIG-INVALID` | 0 | the team file breaks a rule; the key path is named | stop | 2 |
+ | `E-ITER-GH-AUTH` | 0 | gh is not signed in or lacks a scope | stop | 4 |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json b/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+index d01d99dcf..4c0f2e0e6 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+@@ -14,6 +14,13 @@
+       "effect": "usage stop",
+       "exit": 2
+     },
++    {
++      "code": "E-ITER-USAGE",
++      "wave": "any",
++      "when": "a usage error: an unknown verb, a missing or unknown flag, or a bad flag value",
++      "effect": "usage stop; no result block",
++      "exit": 2
++    },
+     {
+       "code": "E-ITER-CONFIG-MISSING",
+       "wave": "0",
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+index ea9ecd77a..2c68fb9ce 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+@@ -1,6 +1,6 @@
+ # Wave 13: Close and return
+ 
+-`status --run <run dir> --final` closes the run and prints the result block last, once. Without `--final`, `status --run <run dir>` writes a new status report from live reads and prints the same block. `status --stop <E-ITER code>` prints the block for a stop (leave `--run` out for a stop before any run). A stop that is a wait (`E-ITER-ROLE-UNRESOLVED`, `E-ITER-REVIEW-CAP`) prints one `DECISION NEEDED:` line and no block, and a usage stop and `E-ITER-NOT-A-PERSON-SESSION` print no block.
++`status --run <run dir> --final` closes the run and prints the result block last, once. Without `--final`, `status --run <run dir>` writes a new status report from live reads and prints the same block. `status --stop <E-ITER code>` prints the block for a stop (leave `--run` out for a stop before any run). A stop that is a wait (`E-ITER-ROLE-UNRESOLVED`, `E-ITER-REVIEW-CAP`) prints one `DECISION NEEDED:` line and no block, and a usage stop (`E-ITER-USAGE`) and `E-ITER-NOT-A-PERSON-SESSION` print no block.
+ 
+ ## Close
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index 80571cb81..0dc148c58 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -296,7 +296,7 @@ def check_error_codes(skill: Path) -> None:
+     )["codes"]
+     codes = [c["code"] for c in data]
+     assert len(codes) == len(set(codes)), "a code is listed twice in error-codes.json"
+-    assert len(codes) == 37, f"{len(codes)} codes, not 37"
++    assert len(codes) == 38, f"{len(codes)} codes, not 38"
+     rows = _error_rows(_skill_md(skill))
+     assert set(rows) == set(codes), (
+         f"the SKILL.md table and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
+@@ -881,6 +881,21 @@ def test_a_code_dropped_from_the_skill_table_fails_the_code_check(copy: Path) ->
+         check_error_codes(copy)
+ 
+ 
++def test_the_usage_code_dropped_from_the_skill_table_or_the_data_fails_the_code_check(
++    copy: Path,
++) -> None:
++    """`E-ITER-USAGE` is raised by the driver on every usage error; it must stay in both places."""
++    _drop_row(copy / "SKILL.md", "`E-ITER-USAGE`")
++    with pytest.raises(AssertionError, match="SKILL.md table and error-codes.json"):
++        check_error_codes(copy)
++    path = copy / "data" / "error-codes.json"
++    data = json.loads(path.read_text(encoding="utf-8"))
++    data["codes"] = [c for c in data["codes"] if c["code"] != "E-ITER-USAGE"]
++    path.write_text(json.dumps(data), encoding="utf-8")
++    with pytest.raises(AssertionError):
++        check_error_codes(copy)
++
++
+ def test_a_changed_cell_in_the_error_table_fails_the_code_check(copy: Path) -> None:
+     _edit(
+         copy / "SKILL.md",

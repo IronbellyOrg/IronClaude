@@ -127,7 +127,7 @@ def _waves(skill: Path) -> list[dict[str, str]]:
     return rows
 
 
-# -- the checkers: layout and size ------------------------------------------------
+# -- the checkers: layout, files, waves, error codes and rule tables -------------
 
 
 def check_layout(skill: Path) -> None:
@@ -173,9 +173,11 @@ def check_skill_md(skill: Path) -> None:
     assert not re.search(r"^#+\s*Activation", text, re.M | re.I), (
         "Activation is in the command"
     )
-    assert (
-        "~/.claude/commands/sc/iteration-plan.md" in text
-        and ".claude/commands/sc/iteration-plan.md" in text
+    installed = "~/.claude/commands/sc/iteration-plan.md"
+    assert installed in text, "SKILL.md does not name the installed command path"
+    # the installed path holds the project path as a substring, so it is taken out before the project path is looked for
+    assert ".claude/commands/sc/iteration-plan.md" in text.replace(installed, ""), (
+        "SKILL.md does not name the project command path"
     )
 
 
@@ -296,7 +298,7 @@ def check_error_codes(skill: Path) -> None:
     )["codes"]
     codes = [c["code"] for c in data]
     assert len(codes) == len(set(codes)), "a code is listed twice in error-codes.json"
-    assert len(codes) == 37, f"{len(codes)} codes, not 37"
+    assert len(codes) == 38, f"{len(codes)} codes, not 38"
     rows = _error_rows(_skill_md(skill))
     assert set(rows) == set(codes), (
         f"the SKILL.md table and error-codes.json differ: {sorted(set(rows) ^ set(codes))}"
@@ -335,6 +337,29 @@ def _vocab(skill: Path) -> dict:
     return json.loads((skill / "data" / "vocabulary.json").read_text(encoding="utf-8"))
 
 
+# One key phrase per condition the code of a selection rule enforces, and per ruling kind the sentence under
+# "Rulings that change it" names with who may record it. The rule numbers and reason words below cannot see a changed condition.
+SELECT_CONDITIONS = {
+    "15": ["A person ruling leaves only the person it names"],
+    "16": [
+        "a row of the selection that is out and is not closed",
+        "a prerequisite that is no selection row, or is closed, never puts a story out",
+        "owner-added or carried-over",
+    ],
+}
+SELECT_RULING_PHRASES = [
+    "`include` and `move` (the approver only",
+    "`exclude`, `umbrella-real-work`, `gate`, `card` and `person` (the approver, or the session with a cited source)",
+    "`dependency` (the session)",
+    "A `person` ruling is read by rule 15",
+    "An `answer` ruling (the approver, or the session with a cited source) marks this wave stale, but `select` reads no value from it",
+]
+# the guarantees list restates rule 16, so it is pinned too
+SELECT_TEXT_PHRASES = [
+    "hard prerequisite is a selection row that is out (and not closed)",
+]
+
+
 def check_select_rules(skill: Path) -> None:
     ref = (skill / "refs" / "select.md").read_text(encoding="utf-8")
     rows = [
@@ -343,6 +368,19 @@ def check_select_rules(skill: Path) -> None:
     nums = [int(c[0]) for c in rows]
     assert nums == list(range(1, 17)), f"the rule numbers are {nums}, not 1 to 16"
     assert all(len(c) == 3 and all(c) for c in rows), "a malformed selection row"
+    said = {c[0]: c[1] for c in rows}
+    for num, phrases in SELECT_CONDITIONS.items():
+        for phrase in phrases:
+            assert phrase in said[num], (
+                f"rule {num}: the row no longer states `{phrase}`"
+            )
+    for phrase in SELECT_TEXT_PHRASES:
+        assert phrase in ref, f"the guarantees list no longer states `{phrase}`"
+    rulings_text = _section(ref, "## Rulings that change it")
+    for phrase in SELECT_RULING_PHRASES:
+        assert phrase in rulings_text, (
+            f"the ruling sentence no longer states `{phrase}`"
+        )
     code = (skill / "scripts" / "lib" / "selection.py").read_text(encoding="utf-8")
     _ids_both_ways(
         nums, {int(n) for n in re.findall(r"#\s*(\d+)\b", code)}, "selection rule"
@@ -354,6 +392,48 @@ def check_select_rules(skill: Path) -> None:
     )
 
 
+# One key phrase per condition the code of that check enforces. A row that drops a condition fails the map check, because the
+# id comparison below cannot see a changed condition that keeps its id.
+MAP_CONDITIONS = {
+    "MAP-13": [
+        "is active",
+        "has write access to its repository",
+        "has every capability the card needs",
+        "the story fits the light profile",
+    ],
+    "MAP-23": [
+        "a known kind",
+        "a reason, a source",
+        "a known person (or the session) as author",
+        "is recorded by the approver",
+        "its source carries the approver's quoted words",
+    ],
+    "MAP-25": [
+        "ids are unique",
+        "each id is `<feature id>-<person id>`",
+        "each task's person has a story in the plan",
+        "is named by one host",
+        "is not also a task",
+        "no merge across people",
+        "has a task or a host that merged it",
+        "every story sits in its own person's task",
+        "the stories of the tasks are the stories of the plan",
+        "every story's task one of the plan's tasks",
+        "matches the host's list",
+        "has a task-merge ruling",
+    ],
+    "MAP-26": [
+        "each theme appears once",
+        "in a configured feature or in `other`",
+        "with the reason `listed`",
+        "unless a `feature` ruling moved it",
+        "has the reason `none` or `approver-choice`",
+        "the reason `none` belongs to `other` only",
+        "every story's feature is its theme's feature",
+    ],
+}
+
+
 def check_map_table(skill: Path) -> None:
     ref = (skill / "refs" / "map.md").read_text(encoding="utf-8")
     rows = _table_rows(_section(ref, "## The 26 checks"))
@@ -363,6 +443,10 @@ def check_map_table(skill: Path) -> None:
         assert len(cells) == 2 and all(cells), f"a malformed map row: {cells}"
         ids.append(cells[0].strip("`"))
     assert len(ids) == len(set(ids)), "a map check is listed twice"
+    said = {cells[0].strip("`"): cells[1] for cells in rows[1:]}
+    for cid, phrases in MAP_CONDITIONS.items():
+        for phrase in phrases:
+            assert phrase in said[cid], f"{cid}: the row no longer states `{phrase}`"
     code = (skill / "scripts" / "lib" / "mapcheck.py").read_text(encoding="utf-8")
     defined = {f"MAP-{n}" for n in re.findall(r"^def map_(\d+)\(", code, re.M)}
     bound = re.search(r"range\(1, (\d+)\)", code)
@@ -370,6 +454,20 @@ def check_map_table(skill: Path) -> None:
     built = {f"MAP-{i}" for i in range(1, int(bound.group(1)))}
     _ids_both_ways(defined, built, "map check (the functions and the CHECKS range)")
     _ids_both_ways(ids, defined, "map check")
+
+
+# One key phrase per condition of `assign` that the slug comparison below cannot see: who may record a `person` ruling, how the
+# same-owner rule follows a placed partner, and that a ruling is not stopped by the light ceiling.
+ASSIGN_PHRASES = [
+    "a `person` ruling names (recorded by the approver, or by the session with a cited source)",
+    "(by rules 1 to 4, or by this rule for another partner)",
+    "`person` (one story, one owner) is recorded with `ruling add` by the approver, or by the session with a cited source",
+    "`theme-owner` (one theme, one owner) is recorded by the approver only",
+    "a `person` ruling gave it to someone else",
+    "is not stopped by the ceiling",
+    "none of the exclusions that the profile's `exclude` list names applies",
+    "Any other tag the list names is read as a capability tag too",
+]
 
 
 def check_assign_rules(skill: Path) -> None:
@@ -382,6 +480,11 @@ def check_assign_rules(skill: Path) -> None:
     assert [s[0] for s in slugs] == _vocab(skill)["assign_rules"], (
         "the assign rules of the ref are not assign_rules of the data, in order"
     )
+    for phrase in ASSIGN_PHRASES:
+        assert phrase in ref, f"assign.md no longer states `{phrase}`"
+    light = _section(ref, "## The light profile")
+    for tag in _vocab(skill)["light_exclude_tags"]:
+        assert tag in light, f"the light profile no longer names the exclusion `{tag}`"
 
 
 def check_split_rules(skill: Path) -> None:
@@ -417,6 +520,14 @@ def check_loop_pointers(skill: Path) -> None:
         )
 
 
+def _default_run_root(skill: Path) -> str:
+    """The default run root, read from the config loader's constant so the text cannot drift from the code."""
+    code = (skill / "scripts" / "lib" / "config.py").read_text(encoding="utf-8")
+    found = re.search(r'^DEFAULT_RUN_ROOT = "([^"]+)"', code, re.M)
+    assert found, "config.py holds no DEFAULT_RUN_ROOT"
+    return found.group(1)
+
+
 def check_terms_defined(skill: Path) -> None:
     rows = _table_rows(_section(_skill_md(skill), "## Inputs"))
     assert ["Term", "Meaning"] in rows, "## Inputs holds no Term table"
@@ -426,8 +537,17 @@ def check_terms_defined(skill: Path) -> None:
             f"the Term table does not define {term}"
         )
     run_dir = terms["<run dir>"][1]
-    assert "absolute path" in run_dir and "~" in run_dir, (
-        "the <run dir> row does not say it is an absolute path with ~ expanded"
+    assert (
+        run_dir.startswith("The absolute path of the run folder") and "~" in run_dir
+    ), "the <run dir> row does not say it is an absolute path with ~ expanded"
+    root = _default_run_root(skill)
+    assert root in run_dir, "the <run dir> row does not name the default run root"
+    assert "`dir=<absolute path>`" in run_dir, "the <run dir> row does not name dir="
+    resume = next(c for c in rows if c[0] == "`--resume <run-id>`")
+    assert root in resume[1], "the --resume row does not name the default run root"
+    status = next(c for c in rows if c[0] == "`--status <run-id>`")
+    assert "found as for `--resume`" in status[1], (
+        "the --status row does not say the run folder is found as for --resume"
     )
 
 
@@ -466,6 +586,184 @@ def check_copied_values(skill: Path) -> None:
             )
             seen_statuses += 1
     assert seen_levels and seen_statuses, "the write plan copies no level and no Status"
+
+
+# -- the checkers: conditions of the refs that the drift sweep read against the code -------------------------
+
+
+# One key phrase per sentence a ref states about what the code enforces (a condition, a default, a stop). Each is a sentence
+# the sweep of I-2c corrected, so a revert or a later edit that drops it fails the ref check. A phrase that is not in its ref
+# fails with the ref name, so the phrase list cannot drift from the text either.
+REF_PHRASES: dict[str, list[str]] = {
+    "intake.md": [
+        "The owner must be the configured organization",
+        "(a repository with both is `E-ITER-CONFIG-INVALID`)",
+        "A role that neither gives is resolved by an approver `branch-role` ruling",
+        "plain `intake --run` on a changed file is `E-ITER-CONFIG-INVALID`",
+        "and every repository key other than `watched` cannot change in a run",
+    ],
+    "snapshot.md": [
+        "On a mismatch `pull` reads everything once more by itself",
+        "`keys.tsv`, `issues.tsv`, `board.tsv`, `fields.tsv`, `parents.tsv`, `blocked-by.tsv` and `known.tsv`",
+        "The newest comment that holds the closeout marker with the verdict `not_done`",
+        "a pull request of the snapshot closes or names it by exact number",
+        "`E-ITER-RUN-NOT-FOUND` (the run has no `facts.json`: run intake first)",
+    ],
+    "cards.md": [
+        "needs the wave 1 snapshot",
+        "`jq`, `realpath`, `find` or `timeout` missing from the `PATH`",
+        "the text outside the markers must equal the recorded stub",
+        "A file that still holds a fill marker fails as still a stub",
+        "it starts nothing, so restart those jobs",
+        "a file that appeared during the wave is reported",
+        "the stub must still start with `Status: incomplete`",
+        "a filled stub that changed outside its fill markers is not this stop",
+    ],
+    "themes.md": [
+        "refuses (exit 1) until wave 2 has ended",
+        "the rank is a whole number of 1 or more and the note is not empty",
+        "each of at most the slice size and each with the same feature and the same `feature_reason`",
+        "no story waits for itself",
+        "a `conditional` line has a condition other than `-`",
+    ],
+    "links.md": [
+        "needs wave 3 ended (exit 1 otherwise)",
+        "A stub a worker started is refused unless `--rebuild` is given",
+        "a pair of type `none` carries only the adjustment `none` or `confirmed`",
+        "the adjustment forms are fixed in `lib/links.py`",
+        "`plan/link-dependencies.tsv`, `plan/overlaps.tsv`, `plan/same-owner.tsv`, `plan/connected.tsv` and `plan/questions.tsv`",
+        "once the real apply has run, the dry run must report no changed file",
+        "and there is no `plan/links/slices.tsv`",
+    ],
+    "review.md": [
+        "it needs every link report to read `Status: complete`",
+        "a non-blocking `safety`, `data-loss` or `missing-requirement` finding",
+        "`brief` and `ruling approve` raise `E-ITER-REVIEW-CAP` when a",
+        "the ledger file itself keeps the first member's category",
+        "the approver names each open Decision row as `accept-findings plan:<id>`",
+        "a ledger with deferred Decision rows counts as accepted at the cap",
+        "`apply --approved` refuse",
+        "can never be accepted (category `unreadable`, ranked below `safety`",
+        "up to wave 4 (links loop) or wave 10 (plan loop)",
+    ],
+    "approve.md": [
+        "it needs the snapshot (`keys.tsv`) and the manifest, selection, assignment and themes files",
+        "each `live` keeps the rows it read as the new projection, so a changed value is reported once",
+        "is listed on every `live` until the snapshot is rebuilt",
+        "ruling other than a `config-change` ruling also changes the plan code",
+        "the number of start-left lines (one for each reason a story is left to a person)",
+        "when no live read exists, or when the map or the rulings changed after the last one",
+        "a changed rewrite after an approval makes the approval stale",
+        "`E-ITER-REVIEW-CAP` (exit 5, a wait that can never be accepted at the cap)",
+        "when `iteration` is switched off, a story with a `move` ruling gets no row at all",
+        "a `move` to an iteration title (not to a person)",
+        "`--relayed-by` on the chat channel, an `--at` that is not an ISO 8601 time",
+        "`without <kind>[,<kind>]` (each a write kind), then `no-publish`, then `accept-findings",
+        "so the old line gets `E-ITER-APPROVAL-STALE`, which is checked first",
+        "one watcher paragraph for the plan with a Pipeline line for each watcher story",
+    ],
+    "apply.md": [
+        "at least one whole second has passed since the trigger label was added",
+        "the assignees are exactly the owner",
+        "the plan holds no blocked-by kind (`E-ITER-KIND-NOT-APPROVED`)",
+        "no unresolved blocking review row (`E-ITER-REVIEW-CAP`, exit 5)",
+        "is not written and is journaled `failed`",
+        "a closed issue gives `skipped-closed`, and an issue approved since planning gives `drift`",
+        "the plan-time value leaves it open to be attempted again",
+        "`status --final` does not require it",
+        "an `iteration` kind that the approval dropped or the config switched off",
+    ],
+    "return-contract.md": [
+        "Another session's run lock refuses it (`E-ITER-RUN-LOCKED`, exit 4, and nothing is written) unless the run is stopped",
+        "When no stop is recorded, the first wave that is stale or has not ended by its end check",
+        "`--final` checks no wave and closes the run in whatever state it is",
+        "so a run closed with `--final` cannot be resumed or taken over",
+        "or null until `plan/map.json` exists",
+        "`stop` holds the code and `escalations` is empty",
+    ],
+    "refresh.md": [
+        "`pull --refresh` and `pairs --new` need `--run`",
+        "A run closed with `status --final` has no run lock, and the verbs that work on the plan need it (`status` does not)",
+    ],
+    "handoffs.md": [
+        "`prepare qa --target handoffs` and `check qa --target handoffs` also print the not-built line and exit 2",
+        "the fenced bodies of its files join the hash, so the plan code then changes",
+    ],
+    "publish.md": [
+        "(0 to 3, default 3)",
+        "`published` in the result block is null while the run has no `publish/` sub-folder",
+    ],
+    "dependencies.md": [
+        "a `partial` line needs its scope and a `conditional` line needs its condition",
+        "after any `card` ruling for that field has replaced it",
+        "a value that is not a single key is read as nothing and gives no error",
+        "Edges from cards, link rows, blocked-by links and rulings are not in that check",
+        "is a row of the selection that is out and is not closed",
+        "the message `<person>: a cycle among <keys>`, with no `E-ITER-CYCLE` code",
+        "the `merge-scope` pairs of `plan/overlaps.tsv`",
+    ],
+    "map.md": [
+        "fewer stories than `tasks.min_stories` in the config (none when it is 0 or unset)",
+        "the build refuses a task id that two different pairs of feature and person would share",
+        "then the size (smallest first)",
+        "`PLAN.md` has no count block",
+        "every problem, one per line with its check id, is in the `errors` list",
+        "It refuses with exit 1 when `plan/map.json` or `PLAN.md` is missing",
+        "the dependent story is named in section 4 or 5 of `PLAN.md`",
+        "except that the `shared-scope` exclusion of the light profile is not tested here",
+        "an `apply links` dry run changes no file",
+        "No number with a time unit",
+        "that the run knows (the role branches of the repositories in the facts and the branches in `ongoing.tsv`)",
+        "Every ruling in force has",
+        "`task-merge` ruling names the small task and the host proposed by the last `build map`",
+        "with no error code; no code of this wave raises `E-ITER-ROUTE-MISSING`",
+        "for a merge-scope pair across two owners only the later story waits",
+    ],
+    "select.md": [
+        "It refuses (exit 1, nothing written) unless wave 4 ended, and when an issue has no card",
+        "When a live read exists, its state and board iteration of an issue replace the snapshot's",
+        "every issue of `manifest.tsv` that `keys.tsv` knows has exactly one row",
+        "(active, with write access to its repository and the capabilities its card needs)",
+        "all problems are in the `errors` list of the receipt for that call",
+    ],
+    "assign.md": [
+        "the receipt of the call lists such owner and repository pairs",
+        "the first login that is a candidate wins, and a conventional prefix such as fix is not a login",
+        "a theme in parts such as `name/2` counts as one theme",
+        "measured over those stories only",
+        "holding the theme's unplaced stories would not take them past the ceiling",
+        "also records each theme's feature, feature reason and how its owner was chosen",
+        "Whether that person holds access is not checked when it is recorded",
+        "no end check tests it",
+    ],
+}
+
+
+SKILL_PHRASES: list[str] = [
+    "the driver does not check this",
+    "(and `status --final` flips `record.md`)",
+    "a project copy is used only if it is byte-identical to the user-level copy or to the shipped copy",
+    "or a verb or flag that is not built in this version",
+    "waves 0 to 7, 10 and 11 record input and output hashes in receipts",
+    "so a run closed with `--final` is not resumed",
+    "`select` ended ok (its accounting held) and `plan/selection.tsv` exists",
+    "(deferred Decision rows count as accepted at the cap)",
+    "`approvals.tsv` holds a row with the current plan hash",
+    "`record.md` starts with `Status: complete` and `result.md` exists",
+    "raise it while a `safety`, `data-loss`, `missing-requirement` or unreadable row is unresolved",
+    "a verb that stops prints only its `ITERPLAN` line",
+    "the two waits (`E-ITER-ROLE-UNRESOLVED`, `E-ITER-REVIEW-CAP`) print no block",
+]
+
+
+def check_ref_phrases(skill: Path) -> None:
+    for name, phrases in REF_PHRASES.items():
+        text = (skill / "refs" / name).read_text(encoding="utf-8")
+        for phrase in phrases:
+            assert phrase in text, f"refs/{name} no longer states `{phrase}`"
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    for phrase in SKILL_PHRASES:
+        assert phrase in text, f"SKILL.md no longer states `{phrase}`"
 
 
 # -- the checkers: text rules -----------------------------------------------------
@@ -522,7 +820,7 @@ def check_skill_calls(skill: Path) -> None:
 
 
 def check_no_fixed_names(skill: Path) -> None:
-    """No ref or the router fixes a skill or command other than /sc:iteration-plan: the publish and ClickUp skills come from the config."""
+    """No ref or the skill file fixes a skill or command other than /sc:iteration-plan: the publish and ClickUp skills come from the config."""
     for path in _prose(skill):
         body = path.read_text(encoding="utf-8")
         hit = FIXED_COMMAND_RE.search(body)
@@ -712,6 +1010,10 @@ def test_the_levels_and_status_words_the_ref_copies_are_in_the_data() -> None:
     check_copied_values(SKILL_DIR)
 
 
+def test_the_sentences_the_drift_sweep_corrected_are_still_in_their_refs() -> None:
+    check_ref_phrases(SKILL_DIR)
+
+
 def test_no_source_tree_path_no_wide_dash_no_orca_command_no_write_verb() -> None:
     check_text_rules(SKILL_DIR)
 
@@ -805,22 +1107,34 @@ def test_an_unbuilt_ref_that_is_not_declared_as_scaffolding_fails(copy: Path) ->
         check_layout(copy)
 
 
-def test_a_changed_tool_list_fails_the_router_check(copy: Path) -> None:
+def test_a_changed_tool_list_fails_the_skill_file_check(copy: Path) -> None:
     _edit(copy / "SKILL.md", "Task, Skill", "Task")
     with pytest.raises(AssertionError):
         check_skill_md(copy)
 
 
-def test_an_activation_heading_in_the_router_fails(copy: Path) -> None:
+def test_an_activation_heading_in_the_skill_file_fails(copy: Path) -> None:
     _append(copy / "SKILL.md", "\n## Activation")
     with pytest.raises(AssertionError, match="Activation"):
+        check_skill_md(copy)
+
+
+def test_a_skill_file_without_the_project_command_path_fails_the_skill_check(
+    copy: Path,
+) -> None:
+    _edit(
+        copy / "SKILL.md",
+        "; the project `.claude/commands/sc/iteration-plan.md` copy serves a dev checkout",
+        "",
+    )
+    with pytest.raises(AssertionError, match="project command path"):
         check_skill_md(copy)
 
 
 def test_a_wave_row_with_a_blank_ending_fails(copy: Path) -> None:
     _edit(
         copy / "SKILL.md",
-        "| `refs/select.md` | in plus out equals all issues, no closed issue is in |",
+        "| `refs/select.md` | `select` ended ok (its accounting held) and `plan/selection.tsv` exists |",
         "| `refs/select.md` | x |",
     )
     with pytest.raises(AssertionError, match="no ending check"):
@@ -830,8 +1144,8 @@ def test_a_wave_row_with_a_blank_ending_fails(copy: Path) -> None:
 def test_a_built_wave_marked_not_built_fails_the_data_agreement(copy: Path) -> None:
     _edit(
         copy / "SKILL.md",
-        "| `refs/select.md` | in plus out",
-        "| `refs/select.md` | not built in this version, in plus out",
+        "| `refs/select.md` | `select` ended ok",
+        "| `refs/select.md` | not built in this version, `select` ended ok",
     )
     with pytest.raises(AssertionError, match="vocabulary"):
         check_wave_table(copy)
@@ -878,6 +1192,21 @@ def _row_of(path: Path, first_cell: str) -> str:
 def test_a_code_dropped_from_the_skill_table_fails_the_code_check(copy: Path) -> None:
     _drop_row(copy / "SKILL.md", "`E-ITER-WATCH-NOT-READY`")
     with pytest.raises(AssertionError, match="SKILL.md table and error-codes.json"):
+        check_error_codes(copy)
+
+
+def test_the_usage_code_dropped_from_the_skill_table_or_the_data_fails_the_code_check(
+    copy: Path,
+) -> None:
+    """`E-ITER-USAGE` is raised by the driver on every usage error; it must stay in both places."""
+    _drop_row(copy / "SKILL.md", "`E-ITER-USAGE`")
+    with pytest.raises(AssertionError, match="SKILL.md table and error-codes.json"):
+        check_error_codes(copy)
+    path = copy / "data" / "error-codes.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["codes"] = [c for c in data["codes"] if c["code"] != "E-ITER-USAGE"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AssertionError):
         check_error_codes(copy)
 
 
@@ -1024,7 +1353,7 @@ def test_a_third_skill_call_fails(copy: Path) -> None:
         check_skill_calls(copy)
 
 
-def test_a_skill_call_in_the_router_fails(copy: Path) -> None:
+def test_a_skill_call_in_the_skill_file_fails(copy: Path) -> None:
     _append(copy / "SKILL.md", "- Call Skill first.")
     with pytest.raises(AssertionError, match="Skill tool appears"):
         check_skill_calls(copy)
@@ -1182,6 +1511,39 @@ def test_a_selection_rule_dropped_from_the_ref_fails_the_rule_check(copy: Path) 
         check_select_rules(copy)
 
 
+@pytest.mark.parametrize(
+    "num,phrase",
+    [(n, p) for n, ps in SELECT_CONDITIONS.items() for p in ps],
+)
+def test_a_condition_dropped_from_a_selection_row_fails_the_rule_check(
+    copy: Path, num: str, phrase: str
+) -> None:
+    path = copy / "refs" / "select.md"
+    row = _row_of(path, num)
+    assert phrase in row, (num, phrase)
+    _edit(path, row, row.replace(phrase, "", 1))
+    with pytest.raises(AssertionError, match=f"rule {num}: the row no longer states"):
+        check_select_rules(copy)
+
+
+@pytest.mark.parametrize("phrase", SELECT_TEXT_PHRASES)
+def test_a_corrected_guarantee_dropped_from_the_selection_ref_fails_the_rule_check(
+    copy: Path, phrase: str
+) -> None:
+    _edit(copy / "refs" / "select.md", phrase, "")
+    with pytest.raises(AssertionError, match="the guarantees list no longer states"):
+        check_select_rules(copy)
+
+
+@pytest.mark.parametrize("phrase", SELECT_RULING_PHRASES)
+def test_a_ruling_dropped_from_the_selection_ruling_sentence_fails_the_rule_check(
+    copy: Path, phrase: str
+) -> None:
+    _edit(copy / "refs" / "select.md", phrase, "")
+    with pytest.raises(AssertionError, match="the ruling sentence no longer states"):
+        check_select_rules(copy)
+
+
 def test_a_reason_word_changed_in_the_ref_fails_the_rule_check(copy: Path) -> None:
     path = copy / "refs" / "select.md"
     row = _row_of(path, "16")
@@ -1224,9 +1586,77 @@ def test_a_changed_check_range_in_the_code_fails_the_map_check(copy: Path) -> No
         check_map_table(copy)
 
 
+@pytest.mark.parametrize(
+    "name,phrase",
+    [(n, p) for n, ps in REF_PHRASES.items() for p in ps],
+)
+def test_a_corrected_sentence_dropped_from_a_ref_fails_the_ref_check(
+    copy: Path, name: str, phrase: str
+) -> None:
+    _edit(copy / "refs" / name, phrase, "")
+    with pytest.raises(AssertionError, match=f"refs/{name} no longer states"):
+        check_ref_phrases(copy)
+
+
+@pytest.mark.parametrize("phrase", SKILL_PHRASES)
+def test_a_corrected_sentence_dropped_from_the_skill_file_fails_the_check(
+    copy: Path, phrase: str
+) -> None:
+    _edit(copy / "SKILL.md", phrase, "")
+    with pytest.raises(AssertionError, match="SKILL.md no longer states"):
+        check_ref_phrases(copy)
+
+
+@pytest.mark.parametrize(
+    "cid,phrase",
+    [(c, p) for c, ps in MAP_CONDITIONS.items() for p in ps],
+)
+def test_a_condition_dropped_from_a_map_row_fails_the_map_check(
+    copy: Path, cid: str, phrase: str
+) -> None:
+    ref = copy / "refs" / "map.md"
+    rows = [
+        ln
+        for ln in ref.read_text(encoding="utf-8").splitlines()
+        if ln.startswith(f"| `{cid}` |")
+    ]
+    assert len(rows) == 1 and phrase in rows[0], (cid, phrase)
+    _edit(ref, rows[0], rows[0].replace(phrase, "", 1))
+    with pytest.raises(AssertionError, match=f"{cid}: the row no longer states"):
+        check_map_table(copy)
+
+
 def test_a_renamed_assign_slug_fails_the_assign_check(copy: Path) -> None:
     _edit(copy / "refs" / "assign.md", "| 7 | `light-rule` |", "| 7 | `light-rules` |")
     with pytest.raises(AssertionError, match="assign_rules"):
+        check_assign_rules(copy)
+
+
+@pytest.mark.parametrize("phrase", ASSIGN_PHRASES)
+def test_a_dropped_assign_condition_fails_the_assign_check(
+    copy: Path, phrase: str
+) -> None:
+    _edit(copy / "refs" / "assign.md", phrase, "")
+    with pytest.raises(AssertionError, match="assign.md no longer states"):
+        check_assign_rules(copy)
+
+
+@pytest.mark.parametrize(
+    "tag",
+    ["architecture-change", "owned-by-other", "design-shaping", "worker-contract"],
+)
+def test_a_light_profile_exclusion_dropped_from_the_ref_fails_the_assign_check(
+    copy: Path, tag: str
+) -> None:
+    path = copy / "refs" / "assign.md"
+    text = path.read_text(encoding="utf-8")
+    start = text.index("## The light profile")
+    end = text.index("## The seven rules")
+    path.write_text(
+        text[:start] + text[start:end].replace(tag, "removed") + text[end:],
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="the light profile no longer names"):
         check_assign_rules(copy)
 
 
@@ -1306,6 +1736,31 @@ def test_a_run_dir_row_that_is_not_an_absolute_path_fails_the_term_check(
         "The path of the run folder",
     )
     with pytest.raises(AssertionError, match="absolute path with ~ expanded"):
+        check_terms_defined(copy)
+
+
+@pytest.mark.parametrize(
+    ("first_cell", "match"),
+    [
+        ("| `<run dir>` |", "the <run dir> row does not name the default run root"),
+        (
+            "| `--resume <run-id>` |",
+            "the --resume row does not name the default run root",
+        ),
+    ],
+)
+def test_the_default_run_root_dropped_from_a_run_folder_row_fails_the_term_check(
+    copy: Path, first_cell: str, match: str
+) -> None:
+    root = _default_run_root(copy)
+    row = next(
+        ln
+        for ln in (copy / "SKILL.md").read_text(encoding="utf-8").splitlines()
+        if ln.startswith(first_cell)
+    )
+    assert root in row
+    _edit(copy / "SKILL.md", row, row.replace(root, "the default run root"))
+    with pytest.raises(AssertionError, match=match):
         check_terms_defined(copy)
 
 

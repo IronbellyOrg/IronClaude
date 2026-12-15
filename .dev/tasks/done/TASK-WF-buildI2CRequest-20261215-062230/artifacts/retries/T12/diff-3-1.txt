@@ -1,0 +1,119 @@
+6f19e59c1219156e7466153cb8f7d1a77e993e1a
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index 79c0c17c4..dced63da2 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -110,3 +110,21 @@ Code read: `scripts/lib/cards.py` (1 to 452), `scripts/lib/workers.py` (1 to 642
+ | dependencies.md cycle | `themes.py:174-201, 300-304`, `workmap.py:133-197`, `iterplan.py:1597-1603` | a cycle "over the kinds marked yes" is `E-ITER-CYCLE` | the check covers only the `## Dependencies` section; a lane cycle at wave 7 is a plain problem with no code | rewritten | no |
+ | dependencies.md lanes, wave 5, wave 10 | `workmap.py:32, 138-263`, `selection.py:229-259`, `live.py:61-145` | lanes from three kinds; "open and is out"; "shows in the live check" | `merge-scope` pairs; a story waits for the one before it; outside items; notes; closed prerequisites add nothing; a selection row that is out and not closed; `live` writes `plan-facts.tsv` and reports drift | rewritten | no |
+ | data/error-codes.json `E-ITER-CYCLE` | `themes.py:303` | wave "3, 7" | the code string is emitted only at wave 3; a wave 7 lane cycle has no code | recorded here; the data row and the `SKILL.md` table are changed together in Task 14 | no |
++
++## Section links.md and review.md (Task 12)
++
++Code read: `scripts/lib/links.py` (1 to 441), `scripts/lib/review.py` (1 to 411), `scripts/lib/qa.py` (1 to 597), `scripts/lib/state.py` (`ends_4`, `ends_9`, 290 to 390, 640 to 662, 745 to 850), `scripts/iterplan.py` (the `pairs`, `check links`, `apply links`, `prepare qa`, `check qa`, `brief` and `ruling approve` verbs, 240 to 262, 1224 to 1490, 1695 to 2352), `data/qa-reads.json`, `data/thresholds.json`, `data/vocabulary.json`, the templates `links-report.md`, `qa-report.md`, `prompt-links.md`, `prompt-qa.md` and the qa-checks lists. A read-only checker listed the candidate drifts; each reviewer round re-read the code.
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| links.md step 1 | `iterplan.py:1246-1283`, `links.py:71-136`, `state.py:650-659` | finds the candidate pairs, writes the files | needs wave 3 ended; five signals make a pair a candidate; slices are whole themes of at most the slice size and a slice with no pair is dropped; a started stub is refused without `--rebuild` | rewritten | no |
++| links.md step 3 | `links.py:25, 36-44, 229-334`, `iterplan.py:1396-1422`, `cards.py:425-451` | "link types and adjustment forms from `data/vocabulary.json`"; flips after quiet | only the link types come from the data; the adjustment forms are fixed in `links.py`; the per-pair field rules; reports flip only when every report passes; a status line a worker set is reset | rewritten | no |
++| links.md step 4 | `iterplan.py:1441-1477`, `links.py:350-429`, `state.py:821-824` | "turns the checked reports into plan files" | needs every report complete; writes five named files, the last from the cards' open questions; the dry run writes nothing and must report no change once the real apply has run | rewritten | no |
++| links.md gate sentence | `links.py:31-35, 285-289` | "a gate-lifting sentence is refused" | only `adjustment` and `recommended-answer` are scanned; the verbs are lift, clear, release, waive, grant, approve, remove, drop, set, decide and override near gate, hold, permission, spend or removal | rewritten to the verbs the ref can name | no |
++| links.md ends when | `state.py:809-827`, `review.py:276-326` | PASS with no `deferred` row, or accepted at the cap | `no-pairs` counts only without `slices.tsv`; the gate needs the last verdict PASS, no unresolved strict row and an unchanged candidate; deferred Decision rows pass as accepted at the cap | rewritten | no |
++| review.md line 5 | `qa.py:62-81`, `iterplan.py:1901-1910` | a plan round refuses a plan whose map or rulings changed | also a missing or hand-edited `apply-plan.tsv`, and a newer live read | rewritten | no |
++| review.md step 1 | `qa.py:120-180, 191-210`, `iterplan.py:1865-1929` | reads the live files, fourth round refused | prerequisites per target; `--rebuild`; the fix map line rule; the cap refusal is exit 5 | rewritten | no |
++| review.md step 4 | `review.py:20, 38-221` | refuses a non-blocking `safety` or `missing-requirement` finding | `data-loss` is also always blocking | `data-loss` added | no |
++| review.md rows paragraph | `review.py:23-30, 233-347` | "accepted at the cap, recorded as such in `record.md`, never PASS" | accepted at the cap needs PASS, nothing strict unresolved and an unchanged candidate; a member whose report is unreadable or changed gets category `unreadable` (rank 3, below `safety`, `data-loss` and `missing-requirement`; a row that must be resolved and never accepted); `record_acceptance` has no caller in `scripts/`, so the `record.md` clause is dropped | rewritten | no |
++| review.md new ledger | `qa.py:89-103`, `state.py:296-317` | "an amended team file or a refresh starts a new ledger" | the hash covers config keys feeding waves up to wave 4 for the links loop and wave 10 for the plan loop (`PLAN_CONFIG_WAVE`), and the facts files | rewritten | no |
++| review.md cap wait | `qa.py:120-140`, `review.py:365-411`, `iterplan.py:2143-2164, 2194-2204, 2287-2308` | one description of the wait for `prepare qa` and `brief` | `prepare qa` names the blocking rows still open (or says none is); `brief` and `ruling approve` raise the code for an unresolved strict row once the staleness check (and for `ruling approve` the approver, run and plan code checks) passes, `iterplan.py:2134-2144, 2281-2294`; the ledger file keeps the first member's category, the driver counts the strictest (`review.py:259-264`); only Decision rows can be accepted, by `accept-findings plan:<id>` for every open one; `apply --approved` also refuses | rewritten | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+index 25f8bc58c..2680107e1 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+@@ -2,17 +2,17 @@
+ 
+ Workers judge candidate pairs of issues, one worker per slice of at most the slice size (`data/thresholds.json`). A review of the result follows on the shared review engine. The worker loop is the section `The worker loop` of `refs/cards.md`, with wave number 4.
+ 
+-1. `pairs --root <checkout>`: finds the candidate pairs, writes `plan/pairs.tsv`, `plan/links/slices.tsv`, one report stub `plan/links/links-NN.md` and one prompt per slice, and registers the workers. With no pair it records `no-pairs` in `record.md` and the wave needs no worker, review or ledger.
++1. `pairs --root <checkout>`: needs wave 3 ended (exit 1 otherwise). It finds the candidate pairs, writes `plan/pairs.tsv`, `plan/links/slices.tsv`, one report stub `plan/links/links-NN.md` and one prompt per slice, and registers the workers. A pair is a candidate when a card names it, one issue refers to the other, they share at least the number of meaningful title words (four letters or more, not stop words) that `overlap_title_words` of `data/thresholds.json` sets, or they name the same file path or the same identifier. A slice is whole themes of at most the slice size, and a slice with no pair gets no worker. A stub a worker started is refused unless `--rebuild` is given, which backs it up first. With no pair it records `no-pairs` in `record.md` and the wave needs no worker, review or ledger.
+ 2. Start the workers, then `worker --wave 4 --end-check --root <checkout>`.
+-3. `check links`: judges each report (an ISSUE block per issue, a PAIR block per candidate pair; link types and adjustment forms from `data/vocabulary.json`). It flips each report to `Status: complete` after it has been quiet.
+-4. `apply links --dry-run` must change no file; then `apply links` turns the checked reports into plan files. Both are repeat-safe. Nothing reaches GitHub.
++3. `check links`: judges each report (an ISSUE block per issue of the slice, a PAIR block per candidate pair of the slice). A pair needs all five fields (`Issues`, `type`, `evidence`, `adjustment`, `recommended-answer`), its adjustment may name only the pair's two issues, an issue cannot need itself, and a pair of type `none` carries only the adjustment `none` or `confirmed`. The link types come from `data/vocabulary.json`; the adjustment forms are fixed in `lib/links.py`: `none`, `confirmed: <text>`, `add-dependency <A> needs <B> hard|partial: <text>`, `add-overlap <A> <B> merge-scope|link-only: <text>` and `same-owner <A> <B>: <text>`. It flips reports only when every report passes, and each report only after it has been unchanged for `quiet_seconds`; a status line a worker set itself is reset.
++4. `apply links` needs every report to read `Status: complete`. It turns the checked reports into `plan/link-dependencies.tsv`, `plan/overlaps.tsv`, `plan/same-owner.tsv`, `plan/connected.tsv` and `plan/questions.tsv` (the last is built from the cards' open questions, not from the reports). `apply links --dry-run` writes nothing; once the real apply has run, the dry run must report no changed file. Both are repeat-safe. Nothing reaches GitHub.
+ 5. The review: `prepare qa --target links --root <checkout>` and the loop of `refs/review.md`, with the worker wave number 4.
+ 
+-The link types are `needs`, `blocks`, `merge-scope`, `settle-together`, `conflicts`, `duplicate`, `related` and `none`. A gate-lifting sentence in a report ("this lifts the gate") is refused: a gate is only ever lifted by a ruling.
++The link types are `needs`, `blocks`, `merge-scope`, `settle-together`, `conflicts`, `duplicate`, `related` and `none`. A sentence in `adjustment` or `recommended-answer` that lifts, clears, grants, sets or decides a gate, hold, permission, spend or removal is refused: a gate is only ever lifted by a ruling.
+ 
+ ## Ends when
+ 
+-`no-pairs` is recorded; or `check links` and `apply links` passed, `apply links --dry-run` changes nothing and the links ledger holds PASS with no `deferred` row; or the review cap wait was answered and the ledger is "accepted at the cap", which is never PASS (gates G4 links and G5 synthesis review).
++Wave 4 ends when `no-pairs` is recorded and there is no `plan/links/slices.tsv`; otherwise when `check links` and `apply links` passed, `apply links --dry-run` changes nothing, and the links review ledger passes: its last verdict is PASS, no `safety`, `data-loss`, `missing-requirement` or unreadable row is unresolved, and the link reports and `link-dependencies.tsv` are unchanged since that round. A ledger that passes with deferred Decision rows counts as accepted at the cap (gates G4 links and G5 synthesis review).
+ 
+ ## Stops
+ 
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+index 3f6438a7e..56ed91df8 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+@@ -2,22 +2,22 @@
+ 
+ A fresh reviewer checks the links (wave 4, target `links`) or the plan (wave 9, target `plan`) against live GitHub. The shared review engine `superclaude review` keeps the ledger; the driver only reads it. The worker wave number is 4 for `links` and 9 for `plan`. The worker loop is the section `The worker loop` of `refs/cards.md`, with that wave number. At most three rounds run.
+ 
+-For the `plan` target, first run `live` and `plan-writes` (`refs/approve.md`); a round refuses a plan whose map or rulings changed after them (`E-ITER-LIVE-STALE`, exit 4). Then, per round:
++For the `plan` target, first run `live` and `plan-writes` (`refs/approve.md`). A plan round refuses with `E-ITER-LIVE-STALE` (exit 4) when `apply-plan.tsv` is missing or was edited by hand, or when the map, the rulings or the newest live read differ from what the last `plan-writes` used. Then, per round:
+ 
+-1. `prepare qa --target <target> --root <checkout>`: reads the live files the target needs into `qa/live/<target>/`, joins the candidate into `qa/candidate-<target>-r<n>.md`, writes the stub `qa/<target>-r<n>.md` and the prompt, and registers one reviewer. Its result line gives `ledger=<path>` and `round=<n>`. From round 2 it also writes `qa/<target>-fixmap-<n>.md`. A fourth round is refused with `E-ITER-REVIEW-CAP`.
++1. `prepare qa --target <target> --root <checkout>`: for `links` it needs every link report to read `Status: complete` and `plan/link-dependencies.tsv` to exist (exit 1 otherwise); for `plan` it needs `PLAN.md` and `apply-plan.tsv`. It reads the live files the target needs into `qa/live/<target>/`, joins the candidate into `qa/candidate-<target>-r<n>.md`, writes the stub `qa/<target>-r<n>.md` and the prompt, and registers one reviewer. A round stub a worker started is refused with `E-ITER-OVERWRITE-REFUSED` unless `--rebuild` is given. Its result line gives `ledger=<path>` and `round=<n>`. From round 2 it also writes `qa/<target>-fixmap-<n>.md`, one `applied` line for each open or regressed ledger row whose id (`<target>:L<n>`) appears in the source of a ruling in force. Once the ledger holds three rounds, `prepare qa` refuses the next one with `E-ITER-REVIEW-CAP` (exit 5).
+ 2. From round 2: `superclaude review ledger revise --ledger <ledger> --old qa/candidate-<target>-r<n-1>.md --new qa/candidate-<target>-r<n>.md --fixmap qa/<target>-fixmap-<n>.md`.
+ 3. Start one `iterplan-worker` on the prompt, then `worker --wave <4|9> --end-check --root <checkout>`. A report that fails `check qa` gets one replacement reviewer; a second failure is `E-ITER-WORKER-STALLED`.
+-4. `check qa --target <target>`: refuses an anchor that is not in the candidate, a fill marker left, a missing or unclosed `findings-v1` block, a category outside `safety`, `data-loss`, `missing-requirement`, `other`, a non-blocking `safety` or `missing-requirement` finding, and a `prior` line naming no ledger row. Only a passing report is flipped to `Status: complete`.
++4. `check qa --target <target>`: refuses an anchor that is not in the candidate, a fill marker left, a missing or unclosed `findings-v1` block, a category outside `safety`, `data-loss`, `missing-requirement`, `other`, a non-blocking `safety`, `data-loss` or `missing-requirement` finding, and a `prior` line naming no ledger row. Only a passing report is flipped to `Status: complete`.
+ 5. From the run folder: `superclaude review merge --ledger <ledger> --doc qa/candidate-<target>-r<n>.md --round <n> --report qa=qa/<target>-r<n>.md --out qa/<target>-r<n>-merged.md`, then `superclaude review ledger verdict --ledger <ledger>`. Exit 0 is PASS.
+ 
+-Rows of the ledger carry the category of their strictest member. `safety`, `data-loss` and `missing-requirement` rows must be resolved; only `other` rows (Decision rows) can be accepted. A ledger with any `deferred` row is "accepted at the cap", recorded as such in `record.md`, and is never PASS.
++The driver counts a row at the strictest category among its members' reports (the ledger file itself keeps the first member's category); a member whose report cannot be read back, or has changed since the merge, counts as a row that must be resolved and can never be accepted (category `unreadable`, ranked below `safety`, `data-loss` and `missing-requirement`). `safety`, `data-loss` and `missing-requirement` rows must be resolved; only `other` rows (Decision rows) can be accepted. When the last verdict is PASS, nothing strict is unresolved and the candidate is unchanged, a ledger with deferred Decision rows counts as accepted at the cap and is never shown as PASS.
+ 
+-After a verdict that is not PASS, repair the cause: a ruling that names the ledger row (`<target>:<ledger id>`), or a rebuilt earlier wave. A ruling keeps the ledger; an amended team file or a refresh starts a new ledger named by the new input hash. Then run the next round.
++After a verdict that is not PASS, repair the cause: a ruling that names the ledger row (`<target>:<ledger id>`), or a rebuilt earlier wave. A ruling keeps the ledger. A new ledger, named by the new input hash, starts when a team file key that feeds a wave up to wave 4 (links loop) or wave 10 (plan loop) is amended, or when the facts files the loop stands on change. Then run the next round.
+ 
+ ## The cap wait
+ 
+-When the ledger holds three rounds, or its verdict is ESCALATE, with rows still blocking, `prepare qa` and `brief` exit 5 with `E-ITER-REVIEW-CAP` and one `DECISION NEEDED:` line naming each blocking row with its category. The approver either accepts the Decision rows (the session then runs `superclaude review ledger defer --ledger <ledger> --lid <id> --reason <text>` for each, only for rows whose strictest category is `other`) or changes an input. Rows of the other three categories are never deferred. While one is open, `brief`, `ruling approve` and every later write step refuse.
++When the ledger holds three rounds, or its last decision is ESCALATE, `prepare qa` exits 5 with `E-ITER-REVIEW-CAP` and one `DECISION NEEDED:` line naming the blocking rows still open, or saying none is open. Once their earlier checks pass (the live and plan staleness check, and for `ruling approve` also the approver, run and plan code checks), `brief` and `ruling approve` raise `E-ITER-REVIEW-CAP` when a `safety`, `data-loss`, `missing-requirement` or unreadable row is unresolved, naming each as `<target>:<id> (<category>, <status>)`; such a row can never be accepted. With only Decision rows left at the cap, `brief` builds the brief and the approver names each open Decision row as `accept-findings plan:<id>` in the approval line (every open Decision row must be named); the session then runs `superclaude review ledger defer --ledger <ledger> --lid <id> --reason <text>` for each, only for rows whose strictest category is `other`. The other changes the approver can make are to an input. Rows of the other three categories are never deferred. While one is open, `brief`, `ruling approve` and `apply --approved` refuse.
+ 
+ ## Ends when
+ 
+-Wave 4: the links ledger holds PASS with no `deferred` row, or the wait was answered. Wave 9: the same for the plan ledger (gates G5 and G10).
++Wave 4: the links ledger passes (see `refs/links.md`). Wave 9: the plan ledger's last verdict is PASS, no `safety`, `data-loss`, `missing-requirement` or unreadable row is unresolved and the plan is unchanged since that round, or the wait was answered (gates G5 and G10).
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index 4634db8b9..0dece8c3e 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -626,6 +626,26 @@ REF_PHRASES: dict[str, list[str]] = {
+         "no story waits for itself",
+         "a `conditional` line has a condition other than `-`",
+     ],
++    "links.md": [
++        "needs wave 3 ended (exit 1 otherwise)",
++        "A stub a worker started is refused unless `--rebuild` is given",
++        "a pair of type `none` carries only the adjustment `none` or `confirmed`",
++        "the adjustment forms are fixed in `lib/links.py`",
++        "`plan/link-dependencies.tsv`, `plan/overlaps.tsv`, `plan/same-owner.tsv`, `plan/connected.tsv` and `plan/questions.tsv`",
++        "once the real apply has run, the dry run must report no changed file",
++        "and there is no `plan/links/slices.tsv`",
++    ],
++    "review.md": [
++        "it needs every link report to read `Status: complete`",
++        "a non-blocking `safety`, `data-loss` or `missing-requirement` finding",
++        "`brief` and `ruling approve` raise `E-ITER-REVIEW-CAP` when a",
++        "the ledger file itself keeps the first member's category",
++        "the approver names each open Decision row as `accept-findings plan:<id>`",
++        "a ledger with deferred Decision rows counts as accepted at the cap",
++        "`apply --approved` refuse",
++        "can never be accepted (category `unreadable`, ranked below `safety`",
++        "up to wave 4 (links loop) or wave 10 (plan loop)",
++    ],
+     "dependencies.md": [
+         "a `partial` line needs its scope and a `conditional` line needs its condition",
+         "after any `card` ruling for that field has replaced it",

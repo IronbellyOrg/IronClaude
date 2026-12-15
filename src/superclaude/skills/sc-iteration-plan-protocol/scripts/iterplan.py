@@ -410,6 +410,9 @@ def _main(argv: list[str] | None = None) -> int:
     kv = dict(result.kv)
     if run:
         kv.setdefault("run", run.id)
+        kv.setdefault(
+            "dir", str(run.path)
+        )  # the absolute run folder, for a worker prompt
     emit(name, result.status, kv, result.wait, result.block)
     try:
         _finish(run, verb, result, held)
@@ -2534,6 +2537,7 @@ def _status(ctx: Ctx) -> Result:
     report = _write_status(ctx, run, values)
     kv = {
         "run": run.id,
+        "dir": str(run.path),
         "outcome": values["outcome"],
         "wave": "none" if values["wave"] is None else values["wave"],
         "plan": values["plan"] or "none",

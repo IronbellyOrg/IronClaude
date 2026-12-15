@@ -1,0 +1,18 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildI2CRequest-20261215-062230
+plan_path: ./TASK-WF-buildI2CRequest-20261215-062230.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/build-i2c-request.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/tasks/to-do/TASK-WF-buildI2CRequest-20261215-062230/artifacts/reflect-pre-rereview/REPORT.md
+unresolved: []
+supersedes: TASK-WF-buildI2CRequest-20261215-061101
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 4, "note": 8}
+fix_cycles: 1
+reviewed_plan_sha256: 26be9d675334a00a143602fe3a668c9c1561ec29d5ccae1533235db3afe3222d

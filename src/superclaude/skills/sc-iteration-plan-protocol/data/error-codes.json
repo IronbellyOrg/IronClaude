@@ -15,6 +15,13 @@
       "exit": 2
     },
     {
+      "code": "E-ITER-USAGE",
+      "wave": "any",
+      "when": "a usage error: an unknown verb, a missing or unknown flag, or a bad flag value",
+      "effect": "usage stop; no result block",
+      "exit": 2
+    },
+    {
       "code": "E-ITER-CONFIG-MISSING",
       "wave": "0",
       "when": "the team file or a pointer target does not exist",
@@ -135,7 +142,7 @@
     },
     {
       "code": "E-ITER-CYCLE",
-      "wave": "3, 7",
+      "wave": "3",
       "when": "the dependency graph has a cycle",
       "effect": "not a stop; fix the input and rerun",
       "exit": 1
@@ -150,7 +157,7 @@
     {
       "code": "E-ITER-REVIEW-CAP",
       "wave": "4, 9, R, 10-12",
-      "when": "the ledger holds 3 rounds with rows still blocking",
+      "when": "the ledger holds 3 rounds or ended ESCALATE (`prepare qa`), or a safety, data-loss, missing-requirement or unreadable row is unresolved (`brief`, `ruling approve`, `apply --approved`)",
       "effect": "wait for the approver",
       "exit": 5
     },

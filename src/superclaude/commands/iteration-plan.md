@@ -6,7 +6,7 @@ category: workflow
 complexity: advanced
 mcp-servers: []
 personas: [architect]
-argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> | --status <run-id>"
+argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> [--take-over] [--amend-config] [--refresh] | --status <run-id>"
 ---
 
 # /sc:iteration-plan: Plan the Next Iteration
@@ -33,11 +33,11 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 |---|---|---|---|---|
 | `--config` | a path | the install default team file | names the team file | start form only; refused with `--resume` |
 | `--iteration` | a title in quotes | the next iteration by start date | names the target iteration | start form only |
-| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config`; the run id is the name of the run folder, which a start creates under the `run_root` of its team file; no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
+| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config`; the run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`); no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND`; every built verb with a run prints the absolute run folder as `dir=` |
 | `--take-over` | nothing | off | moves the run lock to this session | needs `--resume` |
 | `--amend-config` | nothing | off | loads an edited team file into the run | needs `--resume` |
 | `--refresh` | nothing | off | not built in this version | needs `--resume` |
-| `--status` | a run id | none | read-only report of the run | needs a run id; the run folder is found as for `--resume` |
+| `--status` | a run id | none | read-only report of the run | needs a run id; the run folder is found as for `--resume` and printed as `dir=` |
 
 ## Examples
 
