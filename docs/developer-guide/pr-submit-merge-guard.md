@@ -116,7 +116,7 @@ A frozen run reports `status` and `run_log_path` like any run. With verified fin
 
 ### Rules for the person who types it
 
-- Type it with `--monitor 3` (the repo rule) and again with `--resume`; nothing in the run log records it (`commands/pr-submit.md:58`; `SKILL.md:242`).
+- Type it with `--monitor 3` (the repo rule). The run log records the freeze on the `run_started` event (`frozen_head: true`), so `--resume` keeps it and the flag is not typed again (`commands/pr-submit.md:58`; `SKILL.md:242`; `run_log.py`, `rebuild_state()["frozen_head"]`).
 - A frozen run does not fix anything. Fixes belong in a separate pull request or a new commit on the source branch (`fsm.py:60-61`). `/sc:release-testing` does this for staging with its fix loop (`sc-release-testing-protocol/SKILL.md:46`).
 - When Augment declines a very large pull request, the Wave 6b fallback review may still post one review comment at the clamped level; the head does not change (`SKILL.md:328`). This is the one comment a frozen run can still write.
 

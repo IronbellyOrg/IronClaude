@@ -1,7 +1,6 @@
 """Pin the branch-protection ruleset JSON files (issue 702) and the guide that documents them."""
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -310,8 +309,14 @@ def _rename_section():
     )[0]
 
 
-def test_rename_section_says_where_typed_names_in_installed_text_are_tracked():
-    # CR-07: typed branch names still in installed text are tracked in a numbered issue, and the section says so.
+def test_rename_section_says_where_typed_names_in_installed_text_are_described():
+    # CR-07, as the owner settled it: slice 2 has its own issue, 1392 (open). The work is described in the identity
+    # design (issue 1268 only links that design), so the section names the design's slice 2 section and links
+    # issue 1392 as the issue for it, and no longer says the work has no issue.
     section = _rename_section()
     assert "typed branch names" in section
-    assert re.search(r"issue \d{3,5}", section)
+    assert "Slice 2: stop typing names in installed text" in section
+    assert "issue 1268" in section
+    assert "issue 1392" in section
+    assert "no issue of its own" not in section
+    assert "the owner files it" not in section
