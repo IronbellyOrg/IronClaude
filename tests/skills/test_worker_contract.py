@@ -4902,11 +4902,6 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_RECORD,
         "gh api",
-        "#                   gh api repos/<R>/git/ref/heads/<staging>).",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_RECORD,
-        "gh api",
         "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
     ): ("read-only", _RT_COMMENT),
     (

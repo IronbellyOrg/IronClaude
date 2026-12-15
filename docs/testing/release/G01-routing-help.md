@@ -175,7 +175,7 @@ The third prompt (`--minstar 10` without `--plugin`) prints exactly one notice, 
 
 #### cmd: release-testing
 
-Only the usage stop is typed. The command file (`~/.claude/commands/sc/release-testing.md`) lists its STOP rules "checked before Activation": an unknown flag, a `--commit` that is not 7 to 40 hex digits and the other bad forms print the usage block and stop, with no write. So a bad `--commit` value ends before the skill loads and before any read or write of GitHub. A good argument starts a real promotion (it opens issues and merges pull requests), so it is never typed here.
+Only the usage stop is typed. The command file (`~/.claude/commands/sc/release-testing.md`) lists its STOP rules "checked before Activation": an unknown flag, a `--commit` that is not 7 to 40 hex digits and the other bad forms print the usage block and stop, with no write. So a bad `--commit` value ends with the usage block before any read or write of GitHub. The installed routing rule (`~/.claude/CLAUDE.md`) loads the skill first, so a session that obeys it may load the skill before the usage block appears; the command file puts its STOP rules ahead of its `## Activation` section, so a session that follows the command file alone shows the usage block with no load. Both orders are right here. A good argument starts a real promotion (it opens issues and merges pull requests), so it is never typed here.
 
 **Do:** start a new live session with `$S` as its working folder (a scratch repository with no `origin`) and type:
 
@@ -183,9 +183,9 @@ Only the usage stop is typed. The command file (`~/.claude/commands/sc/release-t
 /sc:release-testing --commit not-a-hex-value
 ```
 
-If anything other than the usage block appears (a skill load, a question about who each issue is assigned to, a `gh` call), press Escape, close the session and record FAIL. Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
+If the usage block does not appear, or a question about who each issue is assigned to or a `gh` call appears first, press Escape, close the session and record FAIL. A skill load before the usage block is not a failure. Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
 
-**Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--team <path>]`, then the prompt returns; no skill is loaded, no question is asked and `git status` prints nothing before `status exit=0`.
+**Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--team <path>]`, then the prompt returns. The usage block is shown either with the skill loaded first or without it, and both are a PASS. No question is asked, no `gh` call is made, and `git status` prints nothing before `status exit=0`. A missing usage block, or any write (a changed or new file, a `gh` write), is a FAIL.
 
 Behaviour of the command with good arguments is covered by C1 (`tests/commands/test_release_testing_command.py` and the `tests/skills/test_release_testing_*.py` files).
 
