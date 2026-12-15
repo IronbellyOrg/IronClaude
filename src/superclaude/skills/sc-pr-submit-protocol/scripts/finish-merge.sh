@@ -14,6 +14,8 @@
 # Usage   : finish-merge.sh --base-sha <40hex> --precheck
 #           finish-merge.sh --base-sha <40hex> --merge-tree-oid <40hex> \
 #                           --manifest <file> --message-file <file>
+#           Either form takes [--worktree <path>]: act on that linked worktree (a folder
+#           of the same repository) instead of the current folder.
 #           The manifest is the finish_manifest text: one "<stage-1 oid or ->\t<path>"
 #           line per resolved path. Precheck mode accepts none of --merge-tree-oid,
 #           --manifest or --message-file; commit mode requires all three.
@@ -75,11 +77,14 @@ MANIFEST=""
 MESSAGE_FILE=""
 PRECHECK=0
 COMMIT_OPTS=0
+WORKTREE=""
+WORKTREE_SET=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --base-sha|--merge-tree-oid|--manifest|--message-file)
+        --base-sha|--merge-tree-oid|--manifest|--message-file|--worktree)
             [ $# -ge 2 ] || fail usage "missing value for $1"
             case "$1" in
+                --worktree) WORKTREE="$2"; WORKTREE_SET=1 ;;
                 --base-sha) BASE_SHA="$2" ;;
                 --merge-tree-oid) MT_OID="$2"; COMMIT_OPTS=1 ;;
                 --manifest) MANIFEST="$2"; COMMIT_OPTS=1 ;;
@@ -111,7 +116,12 @@ if [ "$PRECHECK" -eq 0 ]; then
     case "$MANIFEST" in /*) ;; *) MANIFEST="$PWD/$MANIFEST" ;; esac
     case "$MESSAGE_FILE" in /*) ;; *) MESSAGE_FILE="$PWD/$MESSAGE_FILE" ;; esac
 fi
-TOPLEVEL="$(git rev-parse --show-toplevel 2>/dev/null)" || TOPLEVEL=""
+# A passed --worktree names the linked worktree to act on; an empty value never means
+# the current folder.
+if [ "$WORKTREE_SET" -eq 1 ]; then
+    [ -n "$WORKTREE" ] && [ -d "$WORKTREE" ] || fail usage "--worktree is not a directory: $WORKTREE"
+fi
+TOPLEVEL="$(git -C "${WORKTREE:-.}" rev-parse --show-toplevel 2>/dev/null)" || TOPLEVEL=""
 [ -n "$TOPLEVEL" ] || fail usage "not inside a git work tree"
 cd -- "$TOPLEVEL" || fail usage "cannot enter $TOPLEVEL"
 

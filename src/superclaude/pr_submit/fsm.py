@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 from dataclasses import dataclass, field
 from typing import Callable
@@ -85,6 +86,7 @@ class SkillArgs:
     conflict_max_tier: int = DEFAULT_CONFLICT_MAX_TIER
     merge_guard: str = DEFAULT_MERGE_GUARD
     frozen_head: bool = False
+    worktree: str | None = None
 
     @property
     def armed(self) -> bool:
@@ -132,6 +134,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MERGE_GUARD,
     )
     parser.add_argument("--frozen-head", dest="frozen_head", action="store_true")
+    parser.add_argument("--worktree", default=None)
     return parser
 
 
@@ -174,6 +177,7 @@ def parse_args(argv: list[str]) -> SkillArgs:
         conflict_max_tier=conflict_max_tier,
         merge_guard=ns.merge_guard,
         frozen_head=ns.frozen_head,
+        worktree=ns.worktree,
     )
 
 
@@ -683,6 +687,25 @@ def pr_head_ok(
     if not (_SHA40.fullmatch(local_sha) and _SHA40.fullmatch(head_ref_oid)):
         return False
     return local_sha.lower() == head_ref_oid.lower()
+
+
+def worktree_same_repo(
+    target_common_dir: str | None, current_common_dir: str | None
+) -> bool:
+    """Whether a named folder belongs to the same repository as the current folder.
+
+    Both arguments are the absolute path of the repository's shared data folder that the
+    SKILL prints for the named folder and for the current folder. True only when both are
+    non-empty absolute strings that are equal after ``posixpath.normpath``; ``None``, an
+    empty string, ``"null"`` or a relative path fail closed. Core-pure: a pure string
+    check, like ``pr_head_ok``.
+    """
+    for path in (target_common_dir, current_common_dir):
+        if not isinstance(path, str) or path == "null" or not posixpath.isabs(path):
+            return False
+    return posixpath.normpath(target_common_dir) == posixpath.normpath(
+        current_common_dir
+    )
 
 
 def push_parent_ok(target_parents: list[str] | None, pre_push_sha: str | None) -> bool:

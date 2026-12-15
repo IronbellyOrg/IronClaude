@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-issue1366Ironbel-20261214-214610
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 0}
+fix_cycles: 3
+reviewed_plan_sha256: ff5264269315d5234ce3ae9758d795d98bd6c439cdbf4195f8c2d321b7396322
+status: success
+slug: TASK-WF-issue1366Ironbel-20261214-215046
+plan_path: ./TASK-WF-issue1366Ironbel-20261214-215046.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1366/.dev/reflect/pre-issue1366-20261214205717/artifacts/review-4-card.yaml
+unresolved: []

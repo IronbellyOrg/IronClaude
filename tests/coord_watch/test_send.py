@@ -88,10 +88,25 @@ def test_an_accepted_send_runs_the_one_template_with_the_event(fake, tmp_path):
     ]
     assert argv[6] == "--subject" and argv[7] == "Sweep change abcd"
     assert argv[8] == "--body" and argv[9] == "[SWEEP-CHANGE] abcd"
-    assert argv[-3] == "--payload" and argv[-1] == "--json"
-    assert json.loads(argv[-2]) == PAYLOAD
-    assert "--from" not in argv
+    assert argv[-5] == "--payload" and argv[-1] == "--json"
+    assert json.loads(argv[-4]) == PAYLOAD
+    # Orca refuses a send from cron without --from (X-006, 2026-12-14): the fixed name goes with it
+    assert argv[-3:-1] == ["--from", "coord-watch"] and argv.count("--from") == 1
     check(WATCH_SEND, argv)  # the same shape the policy allows
+
+
+def test_the_sender_name_of_the_send_is_the_one_of_the_policy_and_no_terminals_handle():
+    from superclaude.cli.coord_watch.policy import WATCH_FROM
+
+    assert WATCH_FROM == "coord-watch"
+    assert "--from" in WATCH_SEND.templates[0]
+    assert (
+        WATCH_SEND.templates[0][WATCH_SEND.templates[0].index("--from") + 1]
+        == WATCH_FROM
+    )
+    assert not WATCH_FROM.startswith(
+        "term_"
+    )  # a real terminal handle looks like term_<uuid>
 
 
 @pytest.mark.parametrize("mode", ["refuse", "refuse_exit_0"])
