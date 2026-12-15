@@ -2684,6 +2684,8 @@ def test_skill_frontmatter_has_name_description_and_allowed_tools() -> None:
     assert meta["name"] == "sc:release-protocol"
     assert meta["description"].startswith("Behavioral protocol for /sc:release")
     assert meta["allowed-tools"].strip()
+    # Waves 2 and 5 run /sc:pr-submit, which a skill can only invoke through Skill.
+    assert "Skill" in [tool.strip() for tool in meta["allowed-tools"].split(",")]
 
 
 def test_skill_pins_the_go_sentence_and_the_decision_needed_line() -> None:

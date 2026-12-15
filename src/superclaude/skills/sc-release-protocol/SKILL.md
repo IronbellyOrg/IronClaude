@@ -1,14 +1,14 @@
 ---
 name: sc:release-protocol
 description: "Behavioral protocol for /sc:release X.Y.Z: take a tested release candidate from the staging branch to a merged release pull request, an annotated tag, a GitHub release and a merge-back. scripts/release.sh makes every permanent write (the one pinned merge, the tag) after reads that prove the record, the ancestry, the prep data, the CI checks and the merge shape; the owner gives one go and merges by hand. Resumable: state says where the last run stopped."
-allowed-tools: Read, Write, Bash
+allowed-tools: Read, Write, Bash, Skill
 ---
 
 # /sc:release protocol
 
 The command has checked `<X.Y.Z>` and the optional `--check`. `<skill base>` is `~/.claude/skills/sc-release-protocol/` (installed) or `.claude/skills/sc-release-protocol/` (project copy); use the installed copy first. `release.sh` prints `CHECK <name> pass|fail|stop code=<CODE> key=value`; a stop ends the run before the next write. Roles come from `git config -f .github/branch-roles.conf --get roles.<role>` (development, staging, release); no branch name is typed here.
 
-Two scripts of other skills are called, installed path first and project path second: `~/.claude/skills/sc-release-testing-protocol/scripts/record.sh` or `.claude/skills/sc-release-testing-protocol/scripts/record.sh` (prints `RECORD ok commit=<sha> version=X.Y.Z parent=<n>`), and `~/.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh` or `.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh`. Every `gh` call names `--repo IronbellyOrg/IronClaude`.
+Two scripts of other skills are called, installed path first and project path second: `~/.claude/skills/sc-release-testing-protocol/scripts/record.sh` or `.claude/skills/sc-release-testing-protocol/scripts/record.sh` (prints `RECORD ok commit=<sha> version=X.Y.Z parent=<n>`), and `~/.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh` or `.claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh`. Every `gh` call except `gh auth status` names `--repo IronbellyOrg/IronClaude`.
 
 ## Resume: where each state word goes
 
