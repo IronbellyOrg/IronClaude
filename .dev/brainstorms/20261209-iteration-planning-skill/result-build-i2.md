@@ -1,65 +1,58 @@
 # Result of the I-2 build run: iteration planning skill, increment I-2 (board write with read-back)
 
-Status: STOPPED AT THE PLAN REVIEW CAP, AGAIN, AFTER THE ONE EXTRA ROUND CLAY ALLOWED. The plan exists and its review has two open blocking findings (new ones, R4-F1 and R4-F2); nothing was implemented, no test was run, no code changed. One question for Clay is in "Update after the extra round" and "What needs Clay".
+Status: BUILT, REVIEWED, ARCHIVED. All 23 tasks of plan 5 are complete, the final fresh review returned `pass` (second attempt), the package is in `.dev/tasks/done/`. No pull request was opened. Nothing was written to GitHub, `~/.claude` or any real board.
 
-## Update after the extra round (Clay's yes, relayed by the coordinator)
+## Where it is
 
-- Clay allowed one extra repair round (answer "1. extra repair round, yes"). I made plan 4 by the surgical route: `.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-174417/TASK-WF-buildIncrementI2-20261214-174417.md` (23 tasks). Only the three `complete` expectations of tasks 17 and 19 were changed (R3-F1); the reviser edited only the copy (checkout digest and review report unchanged), plan 3 is archived with a SUPERSEDED line.
-- One fresh reviewer (opus, read-only): R3-F1 resolved; two NEW blocking findings in the same acceptance text (report: `.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-174417/artifacts/reflect-4/REPORT.md`):
-  - R4-F1, task 17: a result block read right after `apply` or `ready-check` also carries "wave 11 has not ended" or "wave 13 has not ended"; only the block `status --final` writes has exactly the two not-built items. Fix: say it is the `status --final` block (or expect the extra item).
-  - R4-F2, tasks 16, 17, 19: `ready-check.md` also lists the writer's own stories ("start left to a person"); task 17 would escalate them, so task 19's "no other escalation" fails. Fix: escalate only stories listed with a skip word or `blocked`, or expect the "start left to a person" items in task 19.
-- The plan contract now says `review_verdict: FAIL`, `open_blockers: [R4-F1, R4-F2]`, `fix_cycles: 3`, so `/sc:implement` refuses it. I did not run it: Clay's yes covered one repair and one review, and that review did not pass; a second repair would be a second extra round, and I did not take it without a word.
-- Nothing else changed: no code, no tests, no pull request, nothing written to GitHub or `~/.claude`.
+- Branch: `clayphi/iteration-plan-build-i2` on `origin` (IronbellyOrg/IronClaude), cut from `clayphi/iteration-plan-build-i1` (base head `a461ce0bd`; I-1 is pull request 1326, still open when this was written). Head: see `git log -1` on the branch (the commit that holds this file); the last code commit is `3a6f88418`.
+- Pull request: none. The coordinator opens it with `/sc:pr-submit --monitor 3` after 1326 merges.
+- Plan that was run: `.dev/tasks/done/TASK-WF-buildIncrementI2-20261214-193955/` (plan 5; 23 tasks, 7 phases). Lineage: plans 1 to 4 are in `.dev/tasks/archive/` (`...-141042`, `...-143041`, `...-144102`, `...-174417`). Plan 1 had 15 blocking findings, plan 2 had 7, plan 3 had 1, plan 4 had 2 (both wording of expected outcomes), plan 5 passed its review.
+- Size against the base: 56 files, 8028 insertions, 174 deletions (27 files under `src/`, 26 under `tests/`).
 
-The text below is the earlier result (before the extra round); where it says plan 3 or R3-F1 read it as superseded by this section.
+## What was built
 
-## Summary
-
-- Branch: `clayphi/iteration-plan-build-i2`, cut from `clayphi/iteration-plan-build-i1`. Head before the commit that holds this file: `a461ce0bd` (equal to `origin/clayphi/iteration-plan-build-i1`, so no merge was needed). Pull request 1326 (I-1) was still open and unmerged, so `origin/integration` was not merged in either.
-- Pull request: none opened, as the brief says.
-- Plan (the one to run): `.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-144102/TASK-WF-buildIncrementI2-20261214-144102.md` (23 tasks, 7 phases, schema gate passed). Its package contract carries `review_verdict: FAIL` and `open_blockers: [R3-F1]`, so `/sc:implement` refuses it until the question below is answered.
-- Plan lineage: plan 1 `.dev/tasks/archive/TASK-WF-buildIncrementI2-20261214-141042/` (20 tasks, 15 blocking findings), plan 2 `.dev/tasks/archive/TASK-WF-buildIncrementI2-20261214-143041/` (23 tasks, 7 blocking findings), plan 3 (the one above, 1 blocking finding). Each replacement fixed what the review of the one before it named.
-
-## Plan check (reviews)
-
-Three review rounds, the cap (a first review plus two fix cycles). Each round used three or two fresh read-only reviewers on different model classes (sonnet, haiku, opus); they read the code themselves and cited what they read.
-
-| Round | Plan | Blocking | Medium | Route taken |
-|---|---|---|---|---|
-| 1 | plan 1 | 15 (2 labelled HIGH) | 10 | regenerate (more than three blockers) |
-| 2 | plan 2 | 7 (14 of the 15 resolved) | 7 | regenerate (more than six blockers; the script decides this, not me) |
-| 3 | plan 3 | 1 (all 7 earlier ones resolved) | 4 | stop: cap reached |
-
-The one open blocker, R3-F1 (task 17 and 19): the plan says a clean wave 11 run ends with outcome `complete`, but waves 8 and 12 stay unbuilt (they belong to I-3), and `lib/closeout.py` lines 153 to 164 add a "wave N is not built" escalation for each, which makes the outcome `partial`. Two acceptance checks (task 17 "a clean apply that wrote rows leaves `outcome` `complete`", task 19 "the wave 11 part ends `complete`") cannot pass as written. The fix is two sentences: say a clean I-2 run ends `partial` with exactly the wave 8 and wave 12 items. The review report is `.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-144102/artifacts/reflect-3/REPORT.md` (it also lists the four medium findings and three notes, none repaired by rule).
-
-Said plainly: the reflect reviews were the shortened form (the same shortening as I-1): no separate blind-calibration agent, no `sc-adversarial-protocol` debate, no separate evidence-validator agent; I merged the reviewers' returns by hand, so there is no convergence score. The reviewers returned text, so the `reviewer-cards/` folder is empty on purpose.
+- Wave 11: `apply` (dry run, and `--approved <id>` with the checks of the approval, rows run in the order of design 11.1, intent row before each real call, one write, read-back, result row, count rule per target iteration, exit codes) and `ready-check` (read-only, writes `ready-check.md`). Run files: `apply-dry.md`, `apply-journal.tsv` (one writer, `lib/journal.py`), `apply-log.md`, `restricted-writes.md`, `ready-check.md`.
+- Closed write calls in `Gh.write`; `set_approved()` with its guard (writer account, approval for the current plan hash, kind not dropped, conditions a to g); a value already set is never written over (two rulings are the exceptions: `move` for the Iteration, `assignee-remove` for one login); states `verified`, `already-correct`, `left-alone`, `drift`, `restricted`, `skipped-closed`, `failed`; an interrupted write is settled by reading the value and is never written twice.
+- End check of wave 11 (`ends_11`), board counts from the journal in the escalations and the result block, `status --final` takes the lock before it writes `result.md`.
+- I-1 follow-ups: selection rebuild reads `live/plan-facts.tsv`; `ruling approve` refuses a stale write plan; map check MAP-2 honours an `include` ruling; `qa.py` resolves a blocker by `repository_url`; `run_reads` no longer deletes earlier rounds' files; apply checks the plan is unchanged since the last live read.
+- The approval brief now says what a yes does. Registration: SKILL.md, refs (`apply.md` rewritten as the built ref, 34 lines), `files.md`, `errors.md` with `error-codes.json` (37 codes), `return-contract.md`, the command file, CHANGELOG, user guide, design copy, mirrors (`make sync-dev`, `make verify-sync` pass).
+- Tests: `test_apply.py`, `test_approved_guard.py`, `test_ready_check.py`, `test_wave_11_end.py`, the write cases of `test_release_order.py` and `test_never_overwrite.py`, the replay through waves 10 and 11 with the five paired negative cases (timeout after a successful add, third observed value, closed issue, read-only repository, interrupted journal resumed) and the stale variant, and the write path in `test_untrusted_sites.py`.
 
 ## Test and lint output
 
-None. No code was changed and no test was run; the working tree holds only plan packages and this file.
+- Whole acceptance command of Task 23 on the final tree (`tests/skills/test_iteration_plan_protocol.py`, `tests/commands/test_iteration_plan_command.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/skills/test_worker_contract.py`, `tests/skills/iteration_plan`): **2475 passed, 2 skipped, 0 failed** (`artifacts/t-final-full.log` in the package). Both skips are opt-in live tests in `test_live_smoke.py`.
+- `ruff check src/ tests/` and `ruff format --check src/ tests/` pass (`t23-lint.log`); `make verify-sync` passes (`t23-verify-sync.log`); no `.claude/` path is staged.
+- Rest of the repository (`tests` without the iteration_plan folder), run once: it hit my 1700 second limit at 92 percent, so it did NOT finish. The failures it showed before then are the three named below, all failing on the base commit. A second run of the folders after `tests/troubleshoot` also hit its time limit. So the repository outside the iteration-plan tests is checked up to about 92 percent only.
 
-## Follow-ups fixed and not fixed
+## Failing tests that also fail on the base commit (named, not fixed, except the first)
 
-Fixed: none yet (nothing implemented). Planned, each with a failing-first test: the selection rebuild reading `live/plan-facts.tsv` (task 1), the map iteration check honouring `include` (task 2), the QA blocker repository from `repository_url` (task 3), `run_reads` no longer deleting files (task 4), `ruling approve` refusing a stale write plan (task 5), the apply-plan staleness check inside wave 11 (task 10), `status --final` checking the lock before writing `result.md` and board counts from the journal in the escalations (task 17). Not planned, by the brief's own scope: the plan-2 mediums beyond those named, the T16/T18/T19 notes, the developer guide page, the guard header and `jq` path note, the two gitignore lines, the fixture theme names.
+1. `tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline` fails on the base commit with `E-ITER-NO-ITERATION`, because the real date passed the invented Iteration 4 start (`t5-base.log:24`). Deviation: I fixed its clock (test-only change, Task 17) because Tasks 17, 19 and 22 need that replay to pass. The Task 5 and Task 6 logs still show this one failure.
+2. `tests/cli/eval/test_claude_process_adapter.py`: the two ruff tests.
+3. `tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified`.
 
-## Not built
+## Deviations, with reasons
 
-Everything of I-2: `apply`, `set_approved()`, `ready-check`, the journal, `restricted-writes.md`, the opt-in live smoke test (it will be skipped by default, and running it needs Clay's yes and a throwaway Project item that Clay names), the registrations. I-3 and the ClickUp skill are out of scope.
+- Plan review and per-task reviews used the shortened form: fresh `reflect-reviewer` agents only, no separate blind-calibration agent or debate.
+- The `move` ruling's `iteration` row is built in I-2 (the brief asked for it as designed).
+- `live.drift` gained an `ok_new` parameter (callers pass move-ruling keys). `set_approved` takes a third argument, `tmp_dir`. The body check does not compare the field id (the option name is sent as `/sc:issue` does).
+- Extra dry-run words: "would leave: changed since planning (drift)" and "would skip: kind not run".
+- A timed-out assignee call is judged by the read-back alone.
+- After the first `live` read, waves 5, 6, 7 and 10 show as stale because `live/plan-facts.tsv` is an input of wave 5 (already so at the I-1 base); the replay runs `select`, `assign`, `build map`, `check map` again, as `status` says. The plan code stays the same.
+- Task 18 needed a third attempt (the first two reviews found journal checks that read the plan, not the journal); Task 21 and Task 23 each had a fix pass.
+- `test_apply.py` and `test_ongoing_live.py` gained shared builders and new fixtures (`apply_world`, `apply_box`, `apply_planned`); old fixtures behave as before.
 
-## Deviations and decisions, with reasons
+## Not built, not run
 
-- Stopped at the plan review cap and did not run `/sc:implement`, as the brief says ("at most the review cap, then stop and write the question into your result file"). The plan's contract is marked FAIL by `remediate.py mark`; I did not edit it by hand.
-- Interpretation kept from the request: the `move` ruling's `iteration` row is built in I-2 (the request says it stays and may write over a set Iteration), while design section 15 lists "the `move` ruling and its addendum" under I-3; the addendum, folders and messages stay unbuilt. If that reading is wrong, task 9 and the `move` cases of tasks 11 and 18 come out.
-- Recorded departure from REQ 7.8 in the plan: `apply` does not run `live` itself; the session runs `live`, `plan-writes`, then `apply`, and `apply` refuses on a stale plan or a live read older than the approval (a repeat `apply` runs without a new `live`).
-- Plan 2 and plan 1 are archived with a `SUPERSEDED` line by `remediate.py archive`; nothing was deleted.
-- `~/.claude` was not changed. The installed `/sc:workflow` and `remediate.py` were used as installed.
+- Nothing of I-3: waves 8 and 12, the refresh, handoff generators, `publish-prep`, messages, `--refresh`, the two blocked-by write kinds (a plan holding one is refused). Nothing of the ClickUp skill.
+- The live write smoke test (`test_apply_live_smoke_on_a_throwaway_item`) is written, collected and skipped. It has never run against a real board and needs Clay's yes and a throwaway issue he names (`ITERPLAN_LIVE_CONFIG`, `ITERPLAN_LIVE_WRITE_ITEM`, optionally `ITERPLAN_LIVE_WRITE_APPROVED_OK`).
 
-## What needs Clay
+## Follow-ups: fixed and not fixed
 
-One question (updated after the extra round: the open findings are now R4-F1 and R4-F2 of plan 4, both small wording fixes to the same acceptance text; the options below read the same with "plan 4" and "those two sentences" in place of the old ones). Allow one more repair round, run plan 4 as it stands, or stop?
+Fixed: the four named I-1 follow-ups and the four earlier ones listed in the brief; wording mismatches the final review found (the "never write over a set value" bullets now name the two exceptions; one test reason text).
 
-- Yes, allow one extra repair: I make a fourth package that changes only those two sentences (plus the four medium wording fixes if you want), have one fresh reviewer check it, then run `/sc:implement` on it. Costs one more review; nothing outside the plan changes.
-- No, run the plan as it stands: the plan's owner clears `review_verdict` by an explicit decision, and the executor's per-task review will meet the two wrong "complete" expectations and must resolve them by asserting `partial`. I would not do this without your word, because `/sc:implement` is built to refuse a FAIL plan.
-- No, stop here: the plan and this file stay committed on the branch for someone else to take over.
-
-My recommendation: the first option. The fix is two sentences and the cost is one review.
+Not fixed (medium or note, from the notes files and the final review):
+- `set_approved` does not compare the field id with the Approved field id resolved at wave 0.
+- `apply` treats any extra assignee added since planning as drift (stricter than REQ 7.8); ready-check compares logins ignoring case, the watcher compares exactly.
+- The Task 20 behaviour test proves only that the gh error line and the label refusal reach an output; the planted title, login, label and option name are not shown to arrive. In the replay test the dependent-rows check of `restricted-writes.md` is loose and one line is dead.
+- No saved base-commit run for the fails-first half of Tasks 1, 2, 3, 4, 6 and 17.
+- `refs/apply.md` and a few evidence tokens of Task 23 point at the nearest line, not the exact one.
