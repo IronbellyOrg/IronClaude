@@ -2925,7 +2925,7 @@ _GIT_REFS_REASON = (
 
 _ITERPLAN_REASON = (
     "/sc:iteration-plan is on the never-as-worker list; the line is error text or a source label of its "
-    "read-only gh wrapper, which refuses every write call"
+    "gh wrapper, which refuses every write call outside a closed list of writes"
 )
 
 # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)

@@ -46,7 +46,7 @@ A run folder with a record, the plan files, the review ledgers and `approval-bri
 - Print the result block last on every stop.
 
 **Will Not:**
-- Write to GitHub outside wave 11 (`apply --approved`), write over a value that is already set, or write to ClickUp or any other board.
+- Write to GitHub outside wave 11 (`apply --approved`), write over a value that is already set (except the Iteration a `move` ruling names and a login an `assignee-remove` ruling names), or write to ClickUp or any other board.
 - Run an Orca command, a git write or a pull request command.
 - Edit a worker's stub, a script, a hook or the team file.
 - Approve a plan, set `Approved` or answer a wait in the person's place.

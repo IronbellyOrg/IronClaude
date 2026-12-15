@@ -1,0 +1,9 @@
+# Evidence added after the first FINAL review (for the second one)
+
+The first FINAL (`issues`) named three blocking items and nine follow-up candidates. This file says what was done about each. Nothing in the ledger was edited.
+
+- B1 and B2 (Task 5 and Task 6 logs show one failure): the failing test is `tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline`. It fails on the base commit with the same code, `E-ITER-NO-ITERATION`, because the real date passed the invented Iteration 4 start (`t5-base.log:24`, `t5-test.log:30`, `t6-test.log:68`). The plan's Constraints say a test that also fails on the base commit is named in the result and not fixed. Task 17 changed only the test's clock (a test-only change, needed so that Tasks 17, 19 and 22 can run the replay) and the result file names it. The same test passes in the whole-command runs on the final tree (`t23-test.log:70`, `t-final-full.log`).
+- B3 (no lint evidence for Task 23): `t23-lint.log` holds `ruff check src/ tests/` and `ruff format --check src/ tests/` on the final tree; `t23-verify-sync.log` holds `make verify-sync`. `t-final-full.log` is the whole acceptance command of Task 23 on the final tree.
+- Follow-up candidate 2 (the Will Not bullet and refs/select.md said "never write over a set value" without the two exceptions): reworded in `SKILL.md`, the command file and `refs/select.md`; the command's bullets still equal the skill's (tests/commands pass).
+- Follow-up candidate 3 (`test_worker_contract.py` reason text said the gh wrapper "refuses every write"): reworded.
+- The other candidates (loose check and dead line in the replay test, the Task 20 behaviour test not showing the planted title, login, label and option name in an output, the two stricter-than-spec behaviours, the Task 23 evidence tokens) are recorded in the result file as follow-ups not fixed.
