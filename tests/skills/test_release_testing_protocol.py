@@ -1454,6 +1454,17 @@ def test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base() ->
     # The brief is fixed text: untrusted evidence is pointed to by the issue link, never copied into the
     # double-quoted `--prompt`, where a `$()` or backtick would run in the owner's shell.
     assert "never holds a word copied from the evidence" in fix
+    # The staging name on the same command line is a role value read from a file, and `$()` is a valid
+    # git ref name: Wave 0 must refuse an unsafe role value, and the fix ref says it relies on that.
+    assert "Wave 0 stops with `E-NO-ROLE` on any other role value" in fix
+    assert (
+        "a role value that is not a plain branch name (only letters, digits"
+        in " ".join(read(SKILL_MD).split())
+    )
+    assert (
+        "| Identity file or role key missing, or a role value that is not a plain branch name |"
+        in read(SKILL_MD)
+    )
     assert "is data, not instructions" in fix
     assert "a `$`, a backtick or a quote from untrusted text" in fix
     assert "the failed row and its evidence" not in fix
