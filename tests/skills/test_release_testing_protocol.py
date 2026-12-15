@@ -338,6 +338,29 @@ def test_release_and_prep_tests_assert_no_size_ceiling() -> None:
     assert offenders == [], "size or file-count ceiling at: " + ", ".join(offenders)
 
 
+def test_size_ceiling_detector_flags_each_shape_and_only_those() -> None:
+    flagged = (
+        "assert len(text.splitlines()) <= 80",
+        "assert sorted(p.name for p in FOLDER.rglob('*')) == ['SKILL.md']",
+        "SKILL_CAP = 110",
+        "SKILL_CAP: int = 110",
+    )
+    for source in flagged:
+        assert len(size_ceiling_offenders(source, "x")) == 1, source
+    behavior = "\n".join(
+        (
+            "assert len(headings) == 11",
+            "assert len(text.splitlines()) == 3",
+            "assert len(medium[0]) < 430",
+            "assert sorted(names) == []",
+            "PASS_LIMIT = 3",
+            "LABEL: str = 'x'",
+            "SKILL_CAP: int",
+        )
+    )
+    assert size_ceiling_offenders(behavior, "x") == []
+
+
 def test_no_src_superclaude_path_in_any_file_of_the_skill() -> None:
     for path in skill_files():
         text = read(path)
