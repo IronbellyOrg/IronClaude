@@ -295,9 +295,16 @@ def test_the_skill_routes_a_committed_prep_to_wave_3(run):
     wave1 = flat(wave_line(1))
     assert (
         "`PREP_IN_PROGRESS` with `state=committed` (the prep commit already exists): "
-        "go to Wave 3 and do not commit again"
+        "run the check of Wave 2 first; a failed leg is STOP `E-CHECK` (the commit "
+        "exists and this skill never amends it), and a pass goes to Wave 3 without "
+        "a second commit"
     ) in wave1
-    assert "go to Wave 3" in section(read(SKILL), "Error handling")
+    row = next(
+        ln
+        for ln in section(read(SKILL), "Error handling").splitlines()
+        if ln.startswith("| `PREP_IN_PROGRESS` with `state=committed`")
+    )
+    assert "run the check" in row and "Wave 3" in row and "`E-CHECK`" in row
 
 
 def test_the_scope_leg_decides_the_pathspec_commit(run):
@@ -356,3 +363,25 @@ def test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit():
         r"(?i)\b(edit|change|type|write)\b[^.\n]*\b(SOURCE_TAGS|tuple|hash)",
         read(SKILL),
     )
+
+
+# -- review round 1 of the part 2 pull request ------------------------------------------------
+
+
+def test_the_notes_repair_wording_does_not_call_a_subscript_a_placeholder():
+    # the script lets `table[key]` pass; the ref must not tell the skill to rewrite it
+    assert not rp._NOTES_TOKEN.search("the table[key] and a[b][c]")
+    ref = flat(read(REF))
+    assert "does not follow a word character or a closing bracket" in ref
+    assert "`table[key]` is not a placeholder" in ref
+
+
+def test_the_page_tells_a_by_hand_reader_the_path_limited_commit():
+    page = read(PAGE)
+    paths = "pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py"
+    after_fence = page.split(
+        'git commit -m "chore(release): prepare X.Y.Z"\n   ```', 1
+    )[1]
+    paragraph = flat(after_fence.split("\n7. ", 1)[0])
+    assert "run `git diff --cached --name-only` first" in paragraph
+    assert f'`git commit -m "chore(release): prepare X.Y.Z" -- {paths}`' in paragraph

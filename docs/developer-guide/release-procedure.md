@@ -78,7 +78,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    git commit -m "chore(release): prepare X.Y.Z"
    ```
 
-   The skill runs the check once more after the stage line, so that the scope leg reads what is staged. When task files are staged, the commit line above would take them into the prep commit (it commits the whole index); the skill then commits with the same message and the five paths named after a double dash, which leaves the task files staged and out of the commit.
+   The skill runs the check once more after the stage line, so that the scope leg reads what is staged. When task files are staged, the commit line above would take them into the prep commit (it commits the whole index). By hand, run `git diff --cached --name-only` first: when it lists anything besides the five prep paths, commit with the same message and the five paths named after a double dash, `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`, which leaves the task files staged and out of the commit. The skill does the same.
 7. **Open the release-prep PR** with `/sc:pr-submit --monitor 3 --head <branch> --base <development> --title "chore(release): prepare X.Y.Z"` in Claude Code. Fallback when that command cannot run:
 
    ```bash

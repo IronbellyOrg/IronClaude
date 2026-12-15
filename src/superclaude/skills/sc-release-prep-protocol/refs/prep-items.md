@@ -22,7 +22,7 @@ Already final when `CHANGELOG.md` has exactly one heading `## [X.Y.Z] - YYYY-MM-
 
 ### Release notes
 
-Already final when `docs/releases/vX.Y.Z.md` exists and holds no template token: no `X.Y.Z`, no `YYYY-MM-DD`, and no square-bracket placeholder left from the template. A file that exists with tokens left is not final: finish it, do not start it again.
+Already final when `docs/releases/vX.Y.Z.md` exists and holds no template token: no `X.Y.Z`, no `YYYY-MM-DD`, and no square-bracket placeholder left from the template (the `notes` leg of Part 2 prints each one; a subscript such as `table[key]` is not one). A file that exists with tokens left is not final: finish it, do not start it again.
 
 ### Retire data
 
@@ -62,7 +62,7 @@ Proves: `SOURCE_TAGS` in `src/superclaude/cli/install_retired_data.py` names the
 
 ### `notes`
 
-Proves: `docs/releases/vX.Y.Z.md` exists and holds no template token. Above the `CHECK` lines the script prints up to 10 lines `  docs/releases/vX.Y.Z.md:<n>: <text>` for the offending lines. Repair: write the file from the template as the Release notes item says if it is missing; otherwise replace each printed token with real text: the version for `X.Y.Z`, the release date for `YYYY-MM-DD`, and real words for a bracketed placeholder (a bracket that starts with a capital, or a lowercase bracket of two or more characters, unless it is a link `[text](url)` or a reference label). Do not delete a line only to make it pass.
+Proves: `docs/releases/vX.Y.Z.md` exists and holds no template token. Above the `CHECK` lines the script prints up to 10 lines `  docs/releases/vX.Y.Z.md:<n>: <text>` for the offending lines. Repair: write the file from the template as the Release notes item says if it is missing; otherwise replace each printed token with real text: the version for `X.Y.Z`, the release date for `YYYY-MM-DD`, and real words for a bracketed placeholder (a bracket that starts with a capital, or a lowercase bracket of two or more characters that does not follow a word character or a closing bracket, unless it is a link `[text](url)` or a reference label; a subscript such as `table[key]` is not a placeholder, and the script does not print it). Replace only the tokens the script printed. Do not delete a line only to make it pass.
 
 ### `scope`
 
