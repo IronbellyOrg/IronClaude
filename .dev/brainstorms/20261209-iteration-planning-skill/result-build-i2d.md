@@ -4,7 +4,7 @@ Status: complete (the run was resumed once after a workspace restart; this file 
 
 ## Where it is
 
-- Branch `clayphi/iteration-plan-build-i2` in the worktree `/home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2`. The base head is `2d8b6c667` (I-2c). The work is one new commit on top of it, pushed with a normal push (no pull request, as the brief says).
+- Branch `clayphi/iteration-plan-build-i2` in the worktree `/home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2`. The base head is `2d8b6c667` (I-2c). The work is one new commit (`cd46219d0`) on top of it, pushed with a normal push (no pull request, as the brief says).
 - Plan package: `.dev/tasks/to-do/TASK-WF-buildI2DRequest-20261215-165542/` (17 tasks; its ledger is `progress.md`, task notes and review files are under `artifacts/retries/`, the gate logs are `artifacts/t17-*.log`). Request: `.dev/brainstorms/20261209-iteration-planning-skill/build-i2d-request.md`.
 - Ledger of the independent reads: `.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2d.md` (a section per ref and one for `SKILL.md`, the command and the user guide). Mutation probe: `.dev/brainstorms/20261209-iteration-planning-skill/probe-i2d/` (`probe.py` and `probe-output.log`).
 - No code file outside `tests/` changed. No live GitHub or ClickUp call was made. Nothing under `.claude/` is staged.
