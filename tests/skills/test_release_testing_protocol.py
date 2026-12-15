@@ -708,6 +708,22 @@ def test_every_key_of_the_result_block_has_a_row_with_a_real_source_line() -> No
     assert "`refs/result.md`" in skill[skill.index("**Wave 4") :].split("\n## ", 1)[0]
 
 
+def test_the_status_row_does_not_stop_on_a_refusal_the_skill_says_does_not_stop() -> (
+    None
+):
+    # SKILL.md says "No" in the Stops? column for these tokens; refs/result.md must not call them `stopped`.
+    skill = read(SKILL_MD)
+    no_stop = re.findall(r"^\| `REFUSE (\w+)`.*\| No\b[^|]*\|\s*$", skill, re.M)
+    assert no_stop, "the error table lost its No rows"
+    result = read(RESULT_MD)
+    status = next(ln for ln in result.splitlines() if ln.startswith("| `status`"))
+    stop = next(ln for ln in result.splitlines() if ln.startswith("| `stop`"))
+    for token in no_stop:
+        assert f"`{token}`" in status, f"status row does not place {token}"
+    assert "`No`" in status and "`Yes`" in status
+    assert "that stopped the run" in stop
+
+
 @pytest.mark.parametrize("damage", ["drop_row", "next_not_last", "unknown_line"])
 def test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line(
     damage: str,

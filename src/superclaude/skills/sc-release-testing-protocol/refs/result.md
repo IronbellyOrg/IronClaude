@@ -4,7 +4,7 @@ Loaded in wave 4 of `SKILL.md`. The fixed shape is `templates/result.md`: copy i
 
 | Key | Where the value comes from | Allowed values | When nothing is known |
 |---|---|---|---|
-| `status` | `complete` after a `POSTED record` line followed by a `RECORD ok` or `RECORD refuse` line; `partial` while the run waits on a person (`WAITING needs_approval`, `ESCALATE`, an open `human` row, the owner's answer); `stopped` after a `REFUSE` line or a STOP code | `complete`, `partial`, `stopped` | never empty: a run that ended before any script line is `stopped` |
+| `status` | `complete` after a `POSTED record` line followed by a `RECORD ok` or `RECORD refuse` line; `partial` while the run waits on a person (`WAITING needs_approval`, `ESCALATE`, an open `human` row, the owner's answer) and after a `REFUSE` line whose row in the error table of `SKILL.md` says `No` (`assignee_refused`, `bad_form`, `safety_floor`, `stale_head`, `secret_found`) until the new answer or the corrected post is made; `stopped` after a `REFUSE` line whose row says `Yes`, or a STOP code | `complete`, `partial`, `stopped` | never empty: a run that ended before any script line is `stopped` |
 | `candidate` | `X=<X>` of the last `PARENT <P> X=<X> state=<state>` line of `file-tests.sh open`, or of a `candidate_open P=<P> X=<X>` refusal | the full sha | `none` |
 | `parent` | `<P>` of the same `PARENT` line, or of the `candidate_open P=<P> X=<X>` refusal | the issue number | `none` |
 | `promotion_pr` | `pr=` of the `PROMOTED commit=<c> source=<X> pr=<n>` line of `promote.sh run`, or of a `WAITING needs_approval pr=<n>` line | the pull request number | `none` |
@@ -15,5 +15,5 @@ Loaded in wave 4 of `SKILL.md`. The fixed shape is `templates/result.md`: copy i
 | `record_check` | the whole `RECORD ok` or `RECORD refuse` line of `record.sh check` | that line, `not_run` | `not_run` |
 | `human_open` | the ids of the rows whose Runner line is `human` and whose `ROW <id> MISSING` line is in the report | ids separated by commas | `none` |
 | `escalations` | the text after `ESCALATE` in the same report, copied | that sentence | `none` when no `ESCALATE` line came |
-| `stop` | a STOP code of wave 0 (`E-NO-ROLE`, `E-GH-AUTH`, `E-NO-JQ`), the `<token>` of a `REFUSE` line, or `unset` or `orphan` when a `ROWS` line shows that count above 0 | that code, token or word | `none` |
+| `stop` | a STOP code of wave 0 (`E-NO-ROLE`, `E-GH-AUTH`, `E-NO-JQ`), the `<token>` of a `REFUSE` line that stopped the run (its row says `Yes`; a `No` row is not a stop), or `unset` or `orphan` when a `ROWS` line shows that count above 0 | that code, token or word | `none` |
 | `next` | `/sc:release X.Y.Z` with the `version=` value of a `RECORD ok commit=<sha> version=X.Y.Z parent=<n>` line | that command, `none` | `none`, also after any `RECORD refuse` |
