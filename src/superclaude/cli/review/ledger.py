@@ -146,6 +146,11 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
         raise LedgerError(
             f"round {n} cannot be merged: the ledger expects round {expected}"
         )
+    if n > ledger["cap_reviews"]:
+        raise LedgerError(
+            f"round {n} cannot be merged: the review cap is {ledger['cap_reviews']} reviews"
+            " and the loop has escalated"
+        )
     ids = [r["reviewer_id"] for r in reviewers]
     if len(set(ids)) != len(ids):
         raise LedgerError("duplicate reviewer id in one round")

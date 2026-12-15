@@ -301,6 +301,16 @@ def test_verdict_and_decision_at_rounds_1_to_4():
     r4 = ldg.merge_round(led, new, 4, [rev("t1b-1", fl("M1", A_S3, ["FR-4"]))])
     assert (r4["verdict"], r4["decision"]) == ("FAIL", "ESCALATE")
     assert ldg.verdict(led)["decision"] == "ESCALATE"
+    # a fifth review is refused: the loop has escalated and the ledger is unchanged
+    ldg.apply_revision(
+        led,
+        new,
+        new,
+        [{"id": i, "action": "applied", "reason": "r"} for i in r4["brief_ids"]],
+    )
+    with pytest.raises(ldg.LedgerError, match="review cap is 4"):
+        ldg.merge_round(led, new, 5, [rev("t1b-1", fl("N1", A_S3, ["FR-4"]))])
+    assert len(led["rounds"]) == 4
 
     led2 = ldg.new_ledger("d.md")
     p = ldg.merge_round(led2, CLEAN, 1, [rev("t1b-1")])
