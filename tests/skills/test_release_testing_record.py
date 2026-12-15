@@ -30,6 +30,7 @@ from tests.skills.release_testing_fakes import (
     GIT,
     JQ,
     REPO_SLUG,
+    UPSTREAM_ORIGIN_URL,
     Result,
     ScratchRepo,
     random_roles,
@@ -706,6 +707,17 @@ def test_no_origin_is_refused(repo: ScratchRepo) -> None:
     refused(res, "no_origin", repo)
 
 
+def test_an_origin_that_is_the_upstream_project_is_refused_by_result(
+    repo: ScratchRepo,
+) -> None:
+    res = run_result(
+        repo, result_text(), env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL}
+    )
+    refused(res, "upstream_origin", repo)
+    assert res.stderr == ""
+    assert repo.gh.calls() == []  # nothing was asked of GitHub
+
+
 def test_the_file_is_copied_before_the_checks(
     repo: ScratchRepo, tmp_path: Path
 ) -> None:
@@ -1029,9 +1041,9 @@ ROW_NUMS = {"G01": 101, "G01C": 102, "G02": 103, "C1": 104, "U1": 105, "R1": 106
 BLOCKING = "FINDING Blocking Decision Step 8: a documented command is broken"
 RECORD_TEMPLATE = SKILL_DIR / "templates" / "record.md"
 CAP_SENTENCE = (
-    "A review loop (review, fix, re-review) runs at most 2 fix cycles (3 reviews), "
-    "then escalate to the user with the open blocking findings; never run a fourth "
-    "review and never pass open blocking findings."
+    "This release candidate allows at most 2 fix cycles (3 passes), "
+    "then escalate to the owner with the open blocking findings; never run a fourth "
+    "pass and never pass open blocking findings."
 )
 
 
@@ -1779,6 +1791,15 @@ def test_the_third_pass_that_still_fails_escalates_with_exit_11(
     assert rec["verdict"] == "FAIL" and rec["passes"] == "3"
 
 
+def test_the_cap_sentence_is_the_units_own_and_not_a_copy_of_the_output_style() -> None:
+    text = RECORD.read_text(encoding="utf-8")
+    line = next(ln for ln in text.splitlines() if ln.startswith("CAP_SENTENCE='"))
+    assert line == f"CAP_SENTENCE='{CAP_SENTENCE}'"
+    assert CAP_SENTENCE.startswith("This release candidate allows at most 2 fix cycles")
+    assert "A review loop (review, fix, re-review)" not in text
+    assert not re.search(r"copied and not reworded|sentence of the output style", text)
+
+
 def test_no_escalation_while_a_row_still_waits_for_its_rerun(
     repo: ScratchRepo, world: World
 ) -> None:
@@ -2204,6 +2225,15 @@ def test_build_refuses_without_an_origin(repo: ScratchRepo, world: World) -> Non
     refused(run_build(repo, world, env={"FAKE_ORIGIN_URL": "none"}), "no_origin", repo)
 
 
+def test_build_refuses_the_upstream_project_as_origin(
+    repo: ScratchRepo, world: World
+) -> None:
+    arm_build(repo, world, repo.base)
+    res = run_build(repo, world, env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL})
+    refused(res, "upstream_origin", repo)
+    assert repo.gh.calls() == []
+
+
 @pytest.mark.parametrize(
     "args",
     [
@@ -2381,6 +2411,7 @@ def run_check(
     repo_arg: str = REPO_SLUG,
     drop: str | None = None,
     env: dict[str, str] | None = None,
+    script: Path | None = None,
 ) -> Result:
     args = [
         "check",
@@ -2394,7 +2425,7 @@ def run_check(
     if drop is not None:
         i = args.index(drop)
         del args[i : i + 2]
-    return repo.run(RECORD, *args, env=env)
+    return repo.run(script or RECORD, *args, env=env)
 
 
 def check_refused(res: Result, why: str) -> None:
@@ -2753,6 +2784,39 @@ def test_check_fails_closed_without_an_origin_or_for_another_repository(
     res = run_check(repo, repo_arg="other/place")
     check_refused(res, "unreadable")
     assert repo.gh.calls() == []
+
+
+def test_check_fails_closed_when_origin_is_the_upstream_project(
+    repo: ScratchRepo,
+) -> None:
+    arm_check(repo, [rec_comment(make_record(H1))])
+    res = run_check(repo, env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL})
+    check_refused(res, "unreadable")
+    assert "upstream_origin" in res.stderr
+    assert repo.gh.calls() == []
+
+
+def test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script(
+    repo: ScratchRepo, tmp_path: Path
+) -> None:
+    """``check`` needs only ``common.sh`` next to it: it sources no other script."""
+    folder = tmp_path / "skill-without-file-tests"
+    shutil.copytree(
+        SKILL_DIR,
+        folder,
+        ignore=shutil.ignore_patterns("__pycache__", "file-tests.sh"),
+    )
+    script = folder / "scripts" / "record.sh"
+    assert script.is_file() and not (folder / "scripts" / "file-tests.sh").exists()
+    assert (folder / "scripts" / "common.sh").is_file()
+    arm_check(repo, [rec_comment(make_record(H1))])
+    res = run_check(repo, script=script)
+    assert (res.code, res.stdout, res.stderr) == (0, ok_line(), "")
+    # a refusal keeps its line and its exit code too
+    arm_check(repo, [rec_comment(make_record(H1, "NO-GO", "FAIL"))])
+    check_refused(run_check(repo, script=script), "not_go")
+    arm_check(repo, [rec_comment(make_record(H1))], head=H2)
+    check_refused(run_check(repo, script=script, head=H1), "head_moved")
 
 
 # -- check: usage, no write, no forgery -------------------------------------------

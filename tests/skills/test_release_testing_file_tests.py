@@ -28,6 +28,7 @@ from tests.skills.release_testing_fakes import (
     JQ,
     PREPARE_COMPLETE,
     REPO_SLUG,
+    UPSTREAM_ORIGIN_URL,
     FakePrepare,
     Result,
     ScratchRepo,
@@ -889,6 +890,27 @@ def test_gh_failures_are_refusals(repo: ScratchRepo) -> None:
     repo.gh.fail(r"^api user", stderr="gh: bad credentials")
     res = propose(repo)
     assert res.code == 1 and res.line.startswith("REFUSE gh_failed: ")
+
+
+@pytest.mark.parametrize("sub", ["propose", "open", "rows"])
+def test_an_origin_that_is_the_upstream_project_is_refused(
+    repo: ScratchRepo, sub: str
+) -> None:
+    extra = {
+        "propose": ["--commit", repo.x],
+        "open": ["--commit", repo.x],
+        "rows": ["--parent", "41", "--commit", repo.x],
+    }[sub]
+    res = repo.run(
+        FILE_TESTS,
+        sub,
+        *extra,
+        *repo.roles.args(),
+        env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL},
+    )
+    assert res.code == 1 and res.stderr == "", (res.stdout, res.stderr)
+    assert len(res.lines) == 1 and res.line.startswith("REFUSE upstream_origin: ")
+    assert repo.gh.calls() == []  # nothing was asked of GitHub
 
 
 # ---------------------------------------------------------------------------
@@ -2830,10 +2852,10 @@ def test_rows_a_malformed_catalogue_row_refuses(
     assert creates(repo) == []
 
 
-def test_rows_more_than_49_rows_refuses_before_any_create(
+def test_rows_more_than_100_rows_refuses_before_any_create(
     repo: ScratchRepo, prep: FakePrepare, skill: Path
 ) -> None:
-    ids = [f"C{k}" for k in range(1, 51)]
+    ids = [f"C{k}" for k in range(1, 102)]
     rows = [
         (i, f"Check {i}", "", "XC-cross-cutting.md", "**", "no", "Simple") for i in ids
     ]
@@ -2846,14 +2868,16 @@ def test_rows_more_than_49_rows_refuses_before_any_create(
     x, _ = setup_rows(repo, skill, rows=rows, steps=steps, table=table, ids=ids)
     res = run_rows(repo, skill, x)
     assert res.code == 1
-    assert res.line.startswith("REFUSE too_many_rows: the catalogue expands to 50 rows")
+    assert res.line.startswith(
+        "REFUSE too_many_rows: the catalogue expands to 101 rows and a parent holds at most 100"
+    )
     assert creates(repo) == []
 
 
-def test_rows_forty_nine_rows_pass_the_cap(
+def test_rows_one_hundred_rows_pass_the_cap(
     repo: ScratchRepo, prep: FakePrepare, skill: Path
 ) -> None:
-    ids = [f"C{k}" for k in range(1, 50)]
+    ids = [f"C{k}" for k in range(1, 101)]
     rows = [
         (i, f"Check {i}", "", "XC-cross-cutting.md", "**", "no", "Simple") for i in ids
     ]
@@ -2862,13 +2886,13 @@ def test_rows_forty_nine_rows_pass_the_cap(
             f"#### row: {i}\n**Expected result:** ok\n\n" for i in ids
         )
     }
-    # the 49th row has no line in the block: the run gets past the cap and stops there,
+    # the 100th row has no line in the block: the run gets past the cap and stops there,
     # which keeps the test fast (nothing is created)
     table = {i: "-" for i in ids[:-1]}
     x, _ = setup_rows(repo, skill, rows=rows, steps=steps, table=table, ids=ids)
     res = run_rows(repo, skill, x)
     assert res.code == 1
-    assert res.line.startswith("REFUSE no_assignees: ") and " C49;" in res.line
+    assert res.line.startswith("REFUSE no_assignees: ") and " C100;" in res.line
     assert creates(repo) == []
 
 
@@ -3005,8 +3029,8 @@ def test_rows_comment_marks_in_step_text_are_neutralised_in_the_body(
 def test_rows_without_the_marker_replacement_the_raw_text_reaches_the_body(
     repo: ScratchRepo, prep: FakePrepare, skill: Path
 ) -> None:
-    """The mutant: the '-->' replacement removed from a copy of the script."""
-    script = skill / "scripts" / "file-tests.sh"
+    """The mutant: the '-->' replacement removed from a copy of the library (``neutral``)."""
+    script = skill / "scripts" / "common.sh"
     lines = script.read_text(encoding="utf-8").splitlines(keepends=True)
     kept = [ln for ln in lines if "'-->'/'-- >'" not in ln]
     assert len(kept) == len(lines) - 1

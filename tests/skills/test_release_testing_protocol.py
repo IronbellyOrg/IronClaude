@@ -52,6 +52,10 @@ CATALOGUE = SKILL_DIR / "templates" / "catalogue.md"
 RESULT_TEMPLATE = SKILL_DIR / "templates" / "result.md"
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 SCRIPTS = ("promote.sh", "file-tests.sh", "record.sh")
+# A library is sourced, never run: it has no dispatcher and no subcommand, so the dispatcher
+# checks read SCRIPTS only; the checks of what a file prints, refuses and writes read both.
+LIBRARIES = ("common.sh",)
+CODE_FILES = (*SCRIPTS, *LIBRARIES)
 
 PR_SUBMIT_MODELS = REPO_ROOT / "src" / "superclaude" / "pr_submit" / "models.py"
 STOP_CODES = {"E-NO-ROLE", "E-GH-AUTH", "E-NO-JQ"}
@@ -190,7 +194,7 @@ def refusal_tokens() -> dict[str, set[str]]:
         r"\brefuse ([a-z]+(?:_[a-z]+)+)\b|printf 'REFUSE ([a-z]+(?:_[a-z]+)+)"
     )
     found = {}
-    for name in SCRIPTS:
+    for name in CODE_FILES:
         tokens = set()
         for line in code_lines(name):
             for m in pattern.finditer(line):
@@ -277,6 +281,101 @@ def test_no_src_superclaude_path_in_any_file_of_the_skill() -> None:
         if path.parent.name == "scripts":
             text = text.replace(ALLOWED_SRC_PATH, "")
         assert "src/superclaude" not in text, rel(path)
+
+
+# The helpers more than one script uses, which live in common.sh and nowhere else.
+SHARED_HELPERS = (
+    "usage_error",
+    "refuse",
+    "origin_repo",
+    "need_set",
+    "parse_flags",
+    "clip",
+    "make_work",
+    "catalogue_rows",
+    "find_candidates",
+    "read_subs",
+    "found_number",
+    "expand_rows",
+    "human_rows",
+    "neutral",
+    "load_steps",
+    "step_entries",
+    "criteria_text",
+    "lookup_login",
+    "append_row",
+)
+# A definition starts at column 0: the indented override of ``refuse`` inside ``cmd_check``
+# of record.sh is a redefinition at run time, not a second copy of the helper.
+FUNCTION_AT_COLUMN_0 = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\(\) \{", re.M)
+
+
+def functions_at_column_0(text: str) -> list[str]:
+    return FUNCTION_AT_COLUMN_0.findall(text)
+
+
+def helpers_defined_twice(texts: dict[str, str]) -> dict[str, list[str]]:
+    """``{function: [files]}`` for each function defined at column 0 in two files or more.
+
+    ``dispatch`` and the ``cmd_*`` functions belong to their own script by design: two
+    scripts may each have a ``cmd_check``, because each is the code of its own subcommand.
+    """
+    owners: dict[str, list[str]] = {}
+    for name, text in texts.items():
+        for func in functions_at_column_0(text):
+            if name in SCRIPTS and (func == "dispatch" or func.startswith("cmd_")):
+                continue
+            owners.setdefault(func, []).append(name)
+    return {f: sorted(n) for f, n in owners.items() if len(n) > 1}
+
+
+def test_no_helper_is_defined_in_two_scripts() -> None:
+    texts = {name: read(SCRIPTS_DIR / name) for name in CODE_FILES}
+    shared = set(functions_at_column_0(texts["common.sh"]))
+    assert set(SHARED_HELPERS) <= shared, sorted(set(SHARED_HELPERS) - shared)
+    assert helpers_defined_twice(texts) == {}
+    for script in SCRIPTS:
+        assert shared.isdisjoint(functions_at_column_0(texts[script])), script
+    # The detector is not empty: refuse pasted back into promote.sh is found.
+    pasted = {**texts, "promote.sh": texts["promote.sh"] + "\nrefuse() {\n    :\n}\n"}
+    assert helpers_defined_twice(pasted) == {"refuse": ["common.sh", "promote.sh"]}
+    # The override inside cmd_check is indented, so it is not a definition at column 0.
+    assert re.search(r"^ +refuse\(\) \{", texts["record.sh"], re.M)
+    assert "refuse" not in functions_at_column_0(texts["record.sh"])
+
+
+def test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage() -> (
+    None
+):
+    for name in SCRIPTS:
+        text = read(SCRIPTS_DIR / name)
+        assert 'SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)' in text, name
+        assert '. "$SELF_DIR/common.sh"' in text, name
+        assert re.search(r"^USAGE_LINES=\(", text, re.M), name
+    # record.sh needs no other script: it does not source file-tests.sh any more.
+    assert "file-tests.sh" not in "\n".join(code_lines("record.sh"))
+    assert "stay one file each" not in read(SCRIPTS_DIR / "file-tests.sh")
+
+
+WRITE_CALL = re.compile(
+    r"\bgh (?:issue (?:create|comment|close|edit|reopen)|pr (?:create|merge|close|edit|comment|review)"
+    r"|label (?:create|edit|delete)|release|repo (?:create|edit|delete))\b"
+    r"|\bgh api\b.*(?:-X|--method|--input|--field|--raw-field)\b"
+    r"|\bgit (?:push|commit|add|merge|stash|update-ref|reset|checkout|worktree (?:add|remove)|branch -[dD])\b"
+)
+
+
+def test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing() -> None:
+    assert LIBRARIES == ("common.sh",)
+    for name in LIBRARIES:
+        text = read(SCRIPTS_DIR / name)
+        assert "src/superclaude" not in text.replace(ALLOWED_SRC_PATH, ""), name
+        assert EM_DASH not in text and EN_DASH not in text, name
+        assert "branch-roles" not in text, name
+        assert "\ndispatch() {" not in text, name
+        code = "\n".join(code_lines(name))
+        assert WRITE_CALL.findall(code) == [], name
+    assert WRITE_CALL.search("gh issue create --repo x")  # the rule is not empty
 
 
 def test_installed_path_is_named_before_the_project_copy() -> None:
@@ -613,7 +712,9 @@ def printed_in_code(*words: str) -> bool:
     """True when a code line of a script starts a quoted string with these words."""
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"]{phrase}(?:[ '"\\]|$)""")
-    return any(pattern.search(line) for name in SCRIPTS for line in code_lines(name))
+    return any(
+        pattern.search(line) for name in CODE_FILES for line in code_lines(name)
+    )
 
 
 def line_words(text: str) -> list[tuple[str, ...]]:
@@ -708,11 +809,12 @@ def test_the_few_line_forms_the_text_spells_out_match_the_scripts() -> None:
         for ln in record_sh.splitlines()
     )
     assert any("printf 'RECORD refuse why=" in ln for ln in record_sh.splitlines())
-    # NEXT open_pr is followed by the cd line and then the pr-submit line.
+    # NEXT open_pr is followed directly by the pr-submit line, which carries --worktree.
     assert re.search(
-        r"printf 'NEXT open_pr\\n'\s*\n\s*printf 'cd %s\\n'[^\n]*\n\s*printf '/sc:pr-submit",
+        r"printf 'NEXT open_pr\\n'\s*\n\s*printf '/sc:pr-submit[^\n]*--worktree %s",
         promote_sh,
     )
+    assert "printf 'cd %s" not in promote_sh
     # An ASSIGN line for the parent can say none, and a human row says none too.
     assert "ASSIGN parent none" in tests_sh and "ASSIGN \\($r.id) none" in tests_sh
     # The TEAM lines.
@@ -728,7 +830,7 @@ def printing_lines(words: tuple[str, ...]) -> list[str]:
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"](?:REFUSE )?{phrase}(?:[ '"\\]|$)""")
     hits = []
-    for name in SCRIPTS:
+    for name in CODE_FILES:
         for number, line in enumerate(read(SCRIPTS_DIR / name).splitlines(), 1):
             if not line.lstrip().startswith("#") and pattern.search(line):
                 hits.append(f"{name}:{number}")
@@ -876,7 +978,7 @@ def printing_code(words: tuple[str, ...]) -> list[str]:
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"](?:REFUSE )?{phrase}(?:[ '"\\:]|$)""")
     return [
-        line for name in SCRIPTS for line in code_lines(name) if pattern.search(line)
+        line for name in CODE_FILES for line in code_lines(name) if pattern.search(line)
     ]
 
 
@@ -924,7 +1026,7 @@ def test_every_key_word_of_a_line_form_in_the_text_is_a_key_of_the_script_line()
 
 
 def test_a_bare_key_word_in_the_text_is_a_key_of_some_script_line() -> None:
-    everything = "\n".join("\n".join(code_lines(name)) for name in SCRIPTS)
+    everything = "\n".join("\n".join(code_lines(name)) for name in CODE_FILES)
     seen = set()
     for path in text_files():
         for span in spans(read(path)):
@@ -1043,24 +1145,30 @@ def test_the_carried_items_of_the_task_16_reviews_are_in_the_skill_text() -> Non
     assert "in the background" in promote and "a rerun is safe" in promote
 
 
-def test_open_pr_reaction_returns_to_the_repo_root_before_the_rerun() -> None:
-    """The script prints a `cd` into a checkout it removes later, so the text must leave it."""
+def test_open_pr_reaction_runs_the_worktree_line_and_reruns_d() -> None:
+    """The script prints one pr-submit line with --worktree and no `cd`, and the text matches."""
     script = read(SCRIPTS_DIR / "promote.sh")
-    assert "NEXT open_pr" in script and re.search(r"cd \S*\$?\{?\w*\}?", script)
+    assert "NEXT open_pr" in script and "--worktree %s" in script
     row = next(
         line
         for line in read(SKILL_MD).splitlines()
         if line.startswith("| `NEXT open_pr` |")
     )
     flat = " ".join(row.split())
-    assert "go back to the repo root you started in" in flat
-    assert "never stay in it" in flat
-    # The return comes after the pr-submit line and before the rerun of (d).
-    assert (
-        flat.index("/sc:pr-submit")
-        < flat.index("go back to")
-        < flat.index("run (d) again")
-    )
+    assert "`--worktree`" in flat
+    assert "as one call" not in flat
+    assert "`cd`" not in flat and "cd line" not in flat
+    # Under --worktree pr-submit skips graph context and the oversized-PR fallback review.
+    assert "graph context" in flat and "fallback review" in flat and "R1" in flat
+    # The rerun of (d) comes after the pr-submit line.
+    assert flat.index("/sc:pr-submit") < flat.index("run (d) again")
+
+
+def test_drop_procedure_reads_the_checkout_path_from_the_worktree_value() -> None:
+    promote = " ".join(read(PROMOTE_MD).split())
+    assert "git worktree remove <tmp-folder>" in promote
+    assert "the `--worktree` value of the `NEXT open_pr` line" in promote
+    assert "the `cd` line" not in promote
 
 
 def test_run_text_states_the_trust_model_of_step_files() -> None:

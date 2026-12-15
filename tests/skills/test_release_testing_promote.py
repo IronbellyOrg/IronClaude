@@ -11,9 +11,11 @@ script with a fake ``gh`` and a thin ``git`` first on ``PATH``. No network, no r
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -25,6 +27,7 @@ from tests.skills.release_testing_fakes import (
     JQ,
     REPO_SLUG,
     Result,
+    UPSTREAM_ORIGIN_URL,
     ScratchRepo,
     random_roles,
     version_files,
@@ -178,6 +181,53 @@ def test_version_not_ready_entries_case(repo: ScratchRepo) -> None:
     assert "--commit <that sha>" in line
 
 
+def _release_prep_module():
+    """Load scripts/release_prep.py under its own name (it is not a package)."""
+    path = REPO_ROOT / "scripts" / "release_prep.py"
+    spec = importlib.util.spec_from_file_location("release_prep_for_promote", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["", "### Added\n", "<!-- nothing yet -->\n", "- one entry\n"],
+    ids=["empty", "heading-only", "comment-only", "one-entry"],
+)
+def test_unreleased_rule_matches_release_prep(repo: ScratchRepo, body: str) -> None:
+    """promote.sh refuses exactly where release_prep says [Unreleased] is not empty."""
+    changelog = version_files("6.2.0")["CHANGELOG.md"].replace(
+        "## [Unreleased]\n\n", f"## [Unreleased]\n\n{body}\n", 1
+    )
+    sha = repo.commit(
+        repo.roles.development,
+        {"CHANGELOG.md": changelog, "note.txt": "n\n"},
+        "changelog variant",
+    )
+    ok, _ = _release_prep_module()._leg_unreleased_empty({"get": lambda _p: changelog})
+    res = check(repo, sha)
+    if ok:
+        assert res.code == 0, (res.stdout, res.stderr)
+    else:
+        line = refused(res, "version_not_ready")
+        assert line == ENTRIES_TEXT.format(sha7=sha[:7], v="6.2.0")
+
+
+def test_promote_and_release_count_unreleased_lines_by_the_same_predicate() -> None:
+    """The awk of promote.sh and of release.sh both count every non-blank line."""
+    release = (
+        REPO_ROOT
+        / "src/superclaude/skills/sc-release-protocol/scripts/release.sh"
+    ).read_text(encoding="utf-8")
+    promote = PROMOTE.read_text(encoding="utf-8")
+    rel = [ln.strip() for ln in release.splitlines() if ln.strip().startswith("found && NF")]
+    pro = [ln.strip() for ln in promote.splitlines() if ln.strip().startswith("in_u && NF")]
+    assert rel == ["found && NF { n++ }"], rel
+    assert pro == ["in_u && NF { n++ }"], pro
+
+
 @pytest.mark.parametrize("how", ["on origin", "injected ls-remote"])
 def test_version_not_ready_tag_case(repo: ScratchRepo, how: str) -> None:
     env = None
@@ -287,6 +337,34 @@ def test_no_origin_when_the_origin_url_is_not_github(
     repo: ScratchRepo, url: str
 ) -> None:
     refused(check(repo, env={"FAKE_ORIGIN_URL": url}), "no_origin")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        UPSTREAM_ORIGIN_URL,
+        UPSTREAM_ORIGIN_URL + ".git",
+        "git@github.com:superclaude-org/superclaude_framework.git",
+        "ssh://git@github.com/SUPERCLAUDE-ORG/SuperClaude_Framework",
+    ],
+)
+def test_upstream_origin_when_the_origin_is_the_public_upstream_project(
+    repo: ScratchRepo, url: str
+) -> None:
+    line = refused(check(repo, env={"FAKE_ORIGIN_URL": url}), "upstream_origin")
+    assert "upstream" in line
+    assert repo.gh.calls() == []  # nothing was asked of GitHub
+
+
+def test_a_fork_of_the_upstream_project_is_not_the_upstream_origin(
+    repo: ScratchRepo,
+) -> None:
+    repo.gh.on(r"repos/someone/SuperClaude_Framework/", stdout="")
+    res = check(
+        repo,
+        env={"FAKE_ORIGIN_URL": "https://github.com/someone/SuperClaude_Framework"},
+    )
+    assert res.code == 0, (res.stdout, res.stderr)
 
 
 def test_the_repository_is_read_from_the_url_of_origin(repo: ScratchRepo) -> None:
@@ -667,11 +745,12 @@ def test_run_pushes_the_bookmark_and_prints_next_open_pr(repo: ScratchRepo) -> N
     assert res.stderr == ""
     path = checkout_path(res)
     i = res.lines.index("NEXT open_pr")
-    assert res.lines[i + 1] == f"cd {path}"
-    submit = res.lines[i + 2]
+    # One pr-submit line follows and it carries the checkout as --worktree: no cd line.
+    assert not [ln for ln in res.lines if ln.startswith("cd ")], res.stdout
+    submit = res.lines[i + 1]
     assert submit.startswith(
-        f"/sc:pr-submit --monitor 3 --frozen-head --head {bookmark(repo)} "
-        f"--base {repo.roles.staging} "
+        f"/sc:pr-submit --monitor 3 --frozen-head --worktree {path} "
+        f"--head {bookmark(repo)} --base {repo.roles.staging} "
     )
     assert f"Parent: #{PARENT}" in submit
     # The review log must outlive the checkout that step_cleanup removes (row R1 reads it).
@@ -1321,7 +1400,13 @@ def stubbed_copy(repo: ScratchRepo, merge_sha: str) -> Path:
         f"    MERGE_SHA={merge_sha}\n"
         "}\n"
     )
-    copy = repo.root / "promote-stubbed.sh"
+    # The copy sources common.sh from its own folder, so the library is copied beside it.
+    folder = repo.root / "promote-stubbed"
+    folder.mkdir()
+    (folder / "common.sh").write_text(
+        (SCRIPTS_DIR / "common.sh").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    copy = folder / "promote.sh"
     copy.write_text(text[: -len(tail)] + stub + tail, encoding="utf-8")
     copy.chmod(0o755)
     return copy

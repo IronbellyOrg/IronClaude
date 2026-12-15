@@ -1,0 +1,166 @@
+============================= test session starts ==============================
+collected 15 items
+
+tests/skills/test_release_testing_promote.py FFFF                        [ 26%]
+tests/skills/test_release_testing_file_tests.py FFF                      [ 46%]
+tests/skills/test_release_testing_record.py FFFF                         [ 73%]
+tests/skills/test_release_testing_protocol.py FFF                        [ 93%]
+tests/skills/test_release_testing_e2e_install.py F                       [100%]
+
+=================================== FAILURES ===================================
+_ test_upstream_origin_when_the_origin_is_the_public_upstream_project[https://github.com/SuperClaude-Org/SuperClaude_Framework] _
+tests/skills/test_release_testing_promote.py:305: in test_upstream_origin_when_the_origin_is_the_public_upstream_project
+    line = refused(check(repo, env={"FAKE_ORIGIN_URL": url}), "upstream_origin")
+tests/skills/test_release_testing_promote.py:73: in refused
+    assert res.line.startswith(f"REFUSE {token}: "), res.line
+E   AssertionError: REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh --silent
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7d9ae7485bd0>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7485bd0> = 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh --silent'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh --silent' = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh failed: f... response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/auiv/nclkh --silent\n', stderr='', code=1).line
+_ test_upstream_origin_when_the_origin_is_the_public_upstream_project[https://github.com/SuperClaude-Org/SuperClaude_Framework.git] _
+tests/skills/test_release_testing_promote.py:305: in test_upstream_origin_when_the_origin_is_the_public_upstream_project
+    line = refused(check(repo, env={"FAKE_ORIGIN_URL": url}), "upstream_origin")
+tests/skills/test_release_testing_promote.py:73: in refused
+    assert res.line.startswith(f"REFUSE {token}: "), res.line
+E   AssertionError: REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm --silent
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7d9ae7486ef0>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7486ef0> = 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm --silent'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm --silent' = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm failed: f... response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/rjay/svoxm --silent\n', stderr='', code=1).line
+_ test_upstream_origin_when_the_origin_is_the_public_upstream_project[git@github.com:superclaude-org/superclaude_framework.git] _
+tests/skills/test_release_testing_promote.py:305: in test_upstream_origin_when_the_origin_is_the_public_upstream_project
+    line = refused(check(repo, env={"FAKE_ORIGIN_URL": url}), "upstream_origin")
+tests/skills/test_release_testing_promote.py:73: in refused
+    assert res.line.startswith(f"REFUSE {token}: "), res.line
+E   AssertionError: REFUSE gh_failed: gh api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm failed: fake gh: no response for: api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm --silent
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7d9ae7487110>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7487110> = 'REFUSE gh_failed: gh api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm failed: fake gh: no response for: api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm --silent'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm failed: fake gh: no response for: api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm --silent' = Result(stdout='REFUSE gh_failed: gh api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm failed: f... response for: api repos/superclaude-org/superclaude_framework/git/ref/heads/kisa/sglrm --silent\n', stderr='', code=1).line
+_ test_upstream_origin_when_the_origin_is_the_public_upstream_project[ssh://git@github.com/SUPERCLAUDE-ORG/SuperClaude_Framework] _
+tests/skills/test_release_testing_promote.py:305: in test_upstream_origin_when_the_origin_is_the_public_upstream_project
+    line = refused(check(repo, env={"FAKE_ORIGIN_URL": url}), "upstream_origin")
+tests/skills/test_release_testing_promote.py:73: in refused
+    assert res.line.startswith(f"REFUSE {token}: "), res.line
+E   AssertionError: REFUSE gh_failed: gh api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv failed: fake gh: no response for: api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv --silent
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x7d9ae7486ef0>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7486ef0> = 'REFUSE gh_failed: gh api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv failed: fake gh: no response for: api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv --silent'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv failed: fake gh: no response for: api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv --silent' = Result(stdout='REFUSE gh_failed: gh api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv failed: f... response for: api repos/SUPERCLAUDE-ORG/SuperClaude_Framework/git/ref/heads/gcbc/raykv --silent\n', stderr='', code=1).line
+_______ test_an_origin_that_is_the_upstream_project_is_refused[propose] ________
+tests/skills/test_release_testing_file_tests.py:912: in test_an_origin_that_is_the_upstream_project_is_refused
+    assert len(res.lines) == 1 and res.line.startswith("REFUSE upstream_origin: ")
+E   AssertionError: assert (1 == 1 and False)
+E    +  where 1 = len(['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd --silent'])
+E    +    where ['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd --silent'] = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd failed: f... response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd --silent\n', stderr='', code=1).lines
+E    +  and   False = <built-in method startswith of str object at 0x7d9ae7484470>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7484470> = 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd --silent'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd --silent' = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd failed: f... response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/ovdn/lvsgd --silent\n', stderr='', code=1).line
+_________ test_an_origin_that_is_the_upstream_project_is_refused[open] _________
+tests/skills/test_release_testing_file_tests.py:912: in test_an_origin_that_is_the_upstream_project_is_refused
+    assert len(res.lines) == 1 and res.line.startswith("REFUSE upstream_origin: ")
+E   AssertionError: assert (1 == 1 and False)
+E    +  where 1 = len(['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal --silent'])
+E    +    where ['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal --silent'] = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal failed: f... response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal --silent\n', stderr='', code=1).lines
+E    +  and   False = <built-in method startswith of str object at 0x7d9ae7487550>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7487550> = 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal --silent'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal --silent' = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal failed: f... response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/suzj/kutal --silent\n', stderr='', code=1).line
+_________ test_an_origin_that_is_the_upstream_project_is_refused[rows] _________
+tests/skills/test_release_testing_file_tests.py:912: in test_an_origin_that_is_the_upstream_project_is_refused
+    assert len(res.lines) == 1 and res.line.startswith("REFUSE upstream_origin: ")
+E   AssertionError: assert (1 == 1 and False)
+E    +  where 1 = len(['REFUSE no_parent: #41 is not an open candidate parent of relu (title, candidate marker and author are all checked); run open first'])
+E    +    where ['REFUSE no_parent: #41 is not an open candidate parent of relu (title, candidate marker and author are all checked); run open first'] = Result(stdout='REFUSE no_parent: #41 is not an open candidate parent of relu (title, candidate marker and author are all checked); run open first\n', stderr='', code=1).lines
+E    +  and   False = <built-in method startswith of str object at 0x7d9ae68a7ab0>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae68a7ab0> = 'REFUSE no_parent: #41 is not an open candidate parent of relu (title, candidate marker and author are all checked); run open first'.startswith
+E    +      where 'REFUSE no_parent: #41 is not an open candidate parent of relu (title, candidate marker and author are all checked); run open first' = Result(stdout='REFUSE no_parent: #41 is not an open candidate parent of relu (title, candidate marker and author are all checked); run open first\n', stderr='', code=1).line
+_______ test_an_origin_that_is_the_upstream_project_is_refused_by_result _______
+tests/skills/test_release_testing_record.py:716: in test_an_origin_that_is_the_upstream_project_is_refused_by_result
+    refused(res, "upstream_origin", repo)
+tests/skills/test_release_testing_record.py:195: in refused
+    assert len(res.lines) == 1 and res.line.startswith(f"REFUSE {token}: "), res.stdout
+E   AssertionError: REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha
+E     
+E   assert (1 == 1 and False)
+E    +  where 1 = len(['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha'])
+E    +    where ['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha'] = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: f...nse for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha\n', stderr='', code=1).lines
+E    +  and   False = <built-in method startswith of str object at 0x7d9ae7484470>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7484470> = 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha' = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz failed: f...nse for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/izod/zjwsz -q .object.sha\n', stderr='', code=1).line
+______________ test_build_refuses_the_upstream_project_as_origin _______________
+tests/skills/test_release_testing_record.py:2224: in test_build_refuses_the_upstream_project_as_origin
+    refused(res, "upstream_origin", repo)
+tests/skills/test_release_testing_record.py:195: in refused
+    assert len(res.lines) == 1 and res.line.startswith(f"REFUSE {token}: "), res.stdout
+E   AssertionError: REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha
+E     
+E   assert (1 == 1 and False)
+E    +  where 1 = len(['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha'])
+E    +    where ['REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha'] = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: f...nse for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha\n', stderr='', code=1).lines
+E    +  and   False = <built-in method startswith of str object at 0x7d9ae7486ef0>('REFUSE upstream_origin: ')
+E    +    where <built-in method startswith of str object at 0x7d9ae7486ef0> = 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha'.startswith
+E    +      where 'REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: fake gh: no response for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha' = Result(stdout='REFUSE gh_failed: gh api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs failed: f...nse for: api repos/SuperClaude-Org/SuperClaude_Framework/git/ref/heads/bsqi/ynpbs -q .object.sha\n', stderr='', code=1).line
+_________ test_check_fails_closed_when_origin_is_the_upstream_project __________
+tests/skills/test_release_testing_record.py:2786: in test_check_fails_closed_when_origin_is_the_upstream_project
+    assert "upstream_origin" in res.stderr
+E   AssertionError: assert 'upstream_origin' in 'record.sh check: --repo acme/widgets is not the repository of origin\n'
+E    +  where 'record.sh check: --repo acme/widgets is not the repository of origin\n' = Result(stdout='RECORD refuse why=unreadable\n', stderr='record.sh check: --repo acme/widgets is not the repository of origin\n', code=1).stderr
+_____ test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script ______
+tests/skills/test_release_testing_record.py:2802: in test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+    assert (folder / "scripts" / "common.sh").is_file()
+E   AssertionError: assert False
+E    +  where False = is_file()
+E    +    where is_file = ((PosixPath('/tmp/pytest-of-coder/pytest-879/test_check_runs_from_a_skill_f0/skill-without-file-tests') / 'scripts') / 'common.sh').is_file
+___________________ test_no_helper_is_defined_in_two_scripts ___________________
+tests/skills/test_release_testing_protocol.py:332: in test_no_helper_is_defined_in_two_scripts
+    texts = {name: read(SCRIPTS_DIR / name) for name in CODE_FILES}
+tests/skills/test_release_testing_protocol.py:332: in <dictcomp>
+    texts = {name: read(SCRIPTS_DIR / name) for name in CODE_FILES}
+tests/skills/test_release_testing_protocol.py:134: in read
+    return path.read_text(encoding="utf-8")
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py:1134: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py:1119: in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/fix-release-testing/src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh'
+_ test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage __
+tests/skills/test_release_testing_protocol.py:351: in test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage
+    assert 'SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)' in text, name
+E   AssertionError: promote.sh
+E   assert 'SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)' in '#!/bin/bash\n# promote.sh: put a tested commit X from the development branch onto the staging branch.\n#\n# Usage   :...     merge) cmd_merge "$@" ;;\n        *) usage_error "unknown subcommand: $SUBCMD" ;;\n    esac\n}\n\ndispatch "$@"\n'
+________ test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing ________
+tests/skills/test_release_testing_protocol.py:370: in test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing
+    text = read(SCRIPTS_DIR / name)
+tests/skills/test_release_testing_protocol.py:134: in read
+    return path.read_text(encoding="utf-8")
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py:1134: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py:1119: in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/fix-release-testing/src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh'
+__ test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts ___
+tests/skills/test_release_testing_e2e_install.py:827: in test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts
+    assert sorted(p.name for p in scripts.iterdir()) == [
+E   AssertionError: assert ['file-tests...., 'record.sh'] == ['common.sh',..., 'record.sh']
+E     
+E     At index 0 diff: 'file-tests.sh' != 'common.sh'
+E     Right contains one more item: 'record.sh'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_promote.py::test_upstream_origin_when_the_origin_is_the_public_upstream_project[https://github.com/SuperClaude-Org/SuperClaude_Framework]
+FAILED tests/skills/test_release_testing_promote.py::test_upstream_origin_when_the_origin_is_the_public_upstream_project[https://github.com/SuperClaude-Org/SuperClaude_Framework.git]
+FAILED tests/skills/test_release_testing_promote.py::test_upstream_origin_when_the_origin_is_the_public_upstream_project[git@github.com:superclaude-org/superclaude_framework.git]
+FAILED tests/skills/test_release_testing_promote.py::test_upstream_origin_when_the_origin_is_the_public_upstream_project[ssh://git@github.com/SUPERCLAUDE-ORG/SuperClaude_Framework]
+FAILED tests/skills/test_release_testing_file_tests.py::test_an_origin_that_is_the_upstream_project_is_refused[propose]
+FAILED tests/skills/test_release_testing_file_tests.py::test_an_origin_that_is_the_upstream_project_is_refused[open]
+FAILED tests/skills/test_release_testing_file_tests.py::test_an_origin_that_is_the_upstream_project_is_refused[rows]
+FAILED tests/skills/test_release_testing_record.py::test_an_origin_that_is_the_upstream_project_is_refused_by_result
+FAILED tests/skills/test_release_testing_record.py::test_build_refuses_the_upstream_project_as_origin
+FAILED tests/skills/test_release_testing_record.py::test_check_fails_closed_when_origin_is_the_upstream_project
+FAILED tests/skills/test_release_testing_record.py::test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+FAILED tests/skills/test_release_testing_protocol.py::test_no_helper_is_defined_in_two_scripts
+FAILED tests/skills/test_release_testing_protocol.py::test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage
+FAILED tests/skills/test_release_testing_protocol.py::test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing
+FAILED tests/skills/test_release_testing_e2e_install.py::test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts
+============================== 15 failed in 6.08s ==============================

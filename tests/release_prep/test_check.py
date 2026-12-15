@@ -1,8 +1,12 @@
 """check: the eight legs, the merge-commit read and the PREP_MERGED line."""
 
+import re
+import shutil
+import subprocess
+
 import pytest
 
-from tests.release_prep.conftest import DEV, SHA, rp
+from tests.release_prep.conftest import DEV, ROOT, SHA, rp
 
 GOOD = {
     "pyproject.toml": 'version = "6.2.0"\n',
@@ -193,34 +197,33 @@ def test_check_accepts_base_or_pr_but_not_both(world):
     assert stop.value.code == 2
 
 
-def test_the_prep_tree_meets_the_three_conditions_of_the_release_testing_line_4(world):
-    """A copy of the three conditions of release-testing's check line 4, written inline;
-    the real line-4 test joins when promote.sh exists."""
+PROMOTE_SH = (
+    ROOT
+    / "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh"
+)
 
-    def line_4(files, version):
-        init = rp.re.search(
-            r'__version__\s*=\s*"([^"]+)"', files["src/superclaude/__init__.py"]
-        )
-        proj = rp._PYPROJECT_VERSION.search(files["pyproject.toml"])
-        top = rp._HEADING_VERSION.search(files["CHANGELOG.md"])
-        unreleased = [
-            x for x in rp._section(files["CHANGELOG.md"], "Unreleased") if x.strip()
-        ]
-        return (
-            init.group(1) == proj.group(1) == top.group(1) == version and not unreleased
-        )
 
-    assert line_4(GOOD, "6.2.0")
-    assert not line_4({**GOOD, "pyproject.toml": 'version = "6.1.0"\n'}, "6.2.0")
-    assert not line_4(
-        {
-            **GOOD,
-            "CHANGELOG.md": GOOD["CHANGELOG.md"].replace(
-                "[Unreleased]\n", "[Unreleased]\n- x\n"
-            ),
-        },
-        "6.2.0",
+def _promote_unreleased_count(changelog):
+    """Run the real Case 1 awk program of promote.sh on ``changelog``; return its count."""
+    text = PROMOTE_SH.read_text(encoding="utf-8")
+    program = re.search(r"CHANGELOG\.md \| awk '\n(.*?)'\)", text, re.S).group(1)
+    out = subprocess.run(
+        ["awk", program], input=changelog, capture_output=True, text=True, check=True
     )
+    return int(out.stdout)
+
+
+@pytest.mark.skipif(shutil.which("awk") is None, reason="awk is needed")
+@pytest.mark.parametrize("body", ["", "### New\n", "<!-- x -->\n", "- x\n"])
+def test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check(body):
+    """The join test of line 4 of release-testing: the awk program of promote.sh (read from
+    the script, not copied) and _leg_unreleased_empty give the same answer. The refusal
+    itself is tested in tests/skills/test_release_testing_promote.py
+    (test_unreleased_rule_matches_release_prep)."""
+    changelog = GOOD["CHANGELOG.md"].replace("[Unreleased]\n", f"[Unreleased]\n{body}", 1)
+    ok, _ = rp._leg_unreleased_empty({"get": lambda _path: changelog})
+    assert (_promote_unreleased_count(changelog) == 0) == ok
+    assert ok == (body == "")
 
 
 POST_CUT = GOOD[
