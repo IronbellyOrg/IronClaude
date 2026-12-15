@@ -1,0 +1,8 @@
+input_tree_sha256: UNCOMPUTED-see-file_list
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementC1-20261214-140843/TASK-WF-buildIncrementC1-20261214-140843.md
+    sha256: ea7c824998f7f40307ea07317d322213ab3dca102d30fe2413388a96fb0741eb
+  - path: .dev/tasks/to-do/TASK-WF-buildIncrementC1-20261214-140843/source.md
+    sha256: 5c23f374ce388ebd496a48ac0eaf6fb06886f75f73ffbaebbb4e22357e8e7e15
+file_count: 2
+note: UC-1 input tree = the tasklist and the spec (source.md). The tasklist links no other existing file at depth 1 (its ./artifacts/deviations.md does not exist yet). The design and code files the reviewers read are evidence, not run input. Wave 0 step 0.4, snapshot taken 2026-12-14T14:35Z after two plan edits made before the review began.
