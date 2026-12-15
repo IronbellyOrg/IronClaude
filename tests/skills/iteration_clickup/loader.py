@@ -7,6 +7,7 @@ patches ``urllib`` and none depends on where pytest was started.
 
 import importlib
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -17,29 +18,54 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RECORDED = FIXTURES / "recorded"
 
 
-def _prepare():
-    folder = str(SCRIPTS)
-    if folder in sys.path:
-        sys.path.remove(folder)
-    sys.path.insert(0, folder)
-    # a different top-level package named "lib" imported earlier by another test must not win
-    for name in [n for n in sys.modules if n == "lib" or n.startswith("lib.")]:
-        paths = [str(p) for p in getattr(sys.modules[name], "__path__", [])]
-        origin = str(getattr(sys.modules[name], "__file__", "") or "")
-        if not any(p.startswith(folder) for p in paths) and not origin.startswith(
-            folder
-        ):
-            del sys.modules[name]
+def _is_lib(name):
+    return name == "lib" or name.startswith("lib.")
+
+
+# This skill's own ``lib`` modules, kept so every load returns the same objects (a test
+# that patches ``lib.clickup_api`` must patch the module the driver really uses).
+_OWN = {}
+
+
+@contextmanager
+def isolated():
+    """Run an import with this skill's ``scripts/`` first on ``sys.path`` and no foreign ``lib``.
+
+    The planning skill has a package named ``lib`` too. On entry every ``lib`` entry of
+    ``sys.modules`` and the whole of ``sys.path`` are saved and the ``lib`` entries
+    removed; this skill's own ``lib`` modules are put back; on exit they are taken out
+    again and the saved entries and path are restored, so the planning tests see the same
+    ``lib`` objects before and after.
+    """
+    saved_path = list(sys.path)
+    saved_modules = {n: m for n, m in sys.modules.items() if _is_lib(n)}
+    for name in saved_modules:
+        del sys.modules[name]
+    sys.modules.update(_OWN)
+    sys.path[:] = [str(SCRIPTS)] + [p for p in saved_path if p != str(SCRIPTS)]
     importlib.invalidate_caches()
+    try:
+        yield
+    finally:
+        for name in [n for n in sys.modules if _is_lib(n)]:
+            _OWN[name] = sys.modules.pop(name)
+        sys.modules.update(saved_modules)
+        sys.path[:] = saved_path
+        importlib.invalidate_caches()
+
+
+def load_lib(name):
+    """Return the module ``lib.<name>`` of this skill."""
+    with isolated():
+        return importlib.import_module(f"lib.{name}")
 
 
 def load_api():
     """Return the module ``lib.clickup_api``."""
-    _prepare()
-    return importlib.import_module("lib.clickup_api")
+    return load_lib("clickup_api")
 
 
 def load_iterclick():
     """Return the module ``iterclick`` (the driver)."""
-    _prepare()
-    return importlib.import_module("iterclick")
+    with isolated():
+        return importlib.import_module("iterclick")

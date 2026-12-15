@@ -1,0 +1,5 @@
+SWEEP refs/superclaude/implement/TASK-WF-buildIncrementC1-20261214-150147/retry/T25/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DELETED src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md
+DONE
+exit=0

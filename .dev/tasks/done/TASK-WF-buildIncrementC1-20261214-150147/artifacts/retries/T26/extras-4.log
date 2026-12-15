@@ -1,0 +1,30 @@
+   10 src/superclaude/skills/sc-iteration-clickup-protocol/refs/apply.md
+   12 src/superclaude/skills/sc-iteration-clickup-protocol/refs/approve.md
+   43 src/superclaude/skills/sc-iteration-clickup-protocol/refs/derive.md
+   35 src/superclaude/skills/sc-iteration-clickup-protocol/refs/handmade.md
+   35 src/superclaude/skills/sc-iteration-clickup-protocol/refs/import.md
+   44 src/superclaude/skills/sc-iteration-clickup-protocol/refs/intake.md
+   32 src/superclaude/skills/sc-iteration-clickup-protocol/refs/preview.md
+   41 src/superclaude/skills/sc-iteration-clickup-protocol/refs/read.md
+   46 src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md
+   43 src/superclaude/skills/sc-iteration-clickup-protocol/refs/rollover.md
+   34 src/superclaude/skills/sc-iteration-clickup-protocol/refs/texts.md
+  375 total
+--- dashes
+--- banned
+--- codes
+--- reads
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/handmade.md:3:Read at S2 when `derive` has run. `derive` lists the hand-made tasks into `handmade.json`; `preview` writes the person's run file `handmade.md` and adds the full comment of each offer to `handmade.json`. Never Read the run's `handmade.md` or `handmade.json`: give the person the path of the run's `handmade.md`, and the counts of the `preview` and `derive` lines.
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/preview.md:3:Read when `preview` is next. `preview --run <run folder>` makes no request to ClickUp or GitHub. Never Read the run's `preview.md`, `rollover.md` or `handmade.md`: the person reads them, and the session only relays their paths. Build each path from the run folder.
+src/superclaude/skills/sc-iteration-clickup-protocol/refs/rollover.md:3:Read at S2 when `derive` has run, and again at S4. The review is a pure function of the files `derive` read: no model judges an outcome. `derive` writes `rollover.json`; `preview` writes the run's own `rollover.md` and `changes.json`. Never Read the run's `rollover.md` or `rollover.json`: give the person the path of the run's `rollover.md`.
+--- tests
+.................................................................        [100%]
+
+============================= 1263 passed in 4.89s =============================
+--- wide
+.......................................                                  [100%]
+
+======================= 1965 passed, 2 skipped in 58.29s =======================
+--- after the repair (r4-2 tree): two named tests plus tests/skills/iteration_clickup
+
+======================= 3228 passed, 2 skipped in 58.91s =======================

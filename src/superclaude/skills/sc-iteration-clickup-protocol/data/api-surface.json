@@ -33,7 +33,7 @@
       "write": false,
       "status": "verified",
       "evidence": "installed:~/.claude/skills/agent-work-report-protocol/scripts/clickup.py:118-124",
-      "note": "Read from the installed copy of the work report skill's script (its source lives in the IronFlow repository); its header records the shapes as verified live on 2026-10-30. Each workspace in the answer lists its members.",
+      "note": "Read from the installed copy of the work report skill's script; its header records the shapes as verified live on 2026-10-30. Each workspace in the answer lists its members.",
       "verbs": ["intake"]
     },
     {
@@ -100,7 +100,7 @@
       "status": "UNVERIFIED",
       "evidence": "",
       "note": "Both query keys come from reference documentation read on 2026-12-11, not yet recorded live.",
-      "verbs": ["read", "apply", "probe", "status"],
+      "verbs": ["import", "read", "derive", "apply", "probe", "status"],
       "facts": [
         {
           "name": "include_subtasks_lists_closed_and_archived_subtasks",

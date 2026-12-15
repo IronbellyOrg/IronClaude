@@ -1,0 +1,269 @@
+{
+  "schema": "iteration-clickup-error-codes/1",
+  "about": "The 32 error codes of the skill, one object each. exit is null only for the code that prints no block. kind is stop, wait, finding or stop-no-block. A second field names the step where the kind differs: kind_in_plan_run, kind_in_derive, note_in_s9 (a note only in S9), contract_status (skipped in a plan-run contract).",
+  "codes": [
+    {
+      "code": "E-CLK-NOT-A-PERSON-SESSION",
+      "exit": null,
+      "kind": "stop-no-block",
+      "steps": ["before S0"],
+      "meaning": "The session holds an Orca dispatch preamble with a Task and Dispatch ID, so it is a worker run; this skill is never a worker.",
+      "told": "This skill only runs in a session a person started, so it did not run."
+    },
+    {
+      "code": "E-CLK-RUN-NOT-FOUND",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["before S0"],
+      "meaning": "A resume or status names a run id with no run folder under the state root of the team file.",
+      "told": "No run with that id exists in the team state folder; check the run id and the state folder."
+    },
+    {
+      "code": "E-CLK-RUN-LOCKED",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["any writing step"],
+      "meaning": "A run lock or the writer lock is held; a lock is never removed for its age, only a take-over moves it.",
+      "told": "Another run holds the lock; wait for it to end, or take it over by name if you are sure it is dead."
+    },
+    {
+      "code": "E-CLK-CONFIG-MISSING",
+      "exit": 2,
+      "kind": "stop",
+      "contract_status": "skipped",
+      "steps": ["S0"],
+      "meaning": "No team file at the default path or the config path, or the target of a pointer is missing.",
+      "told": "The team file was not found; create it or pass the path with the config flag."
+    },
+    {
+      "code": "E-CLK-CONFIG-INVALID",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["S0"],
+      "meaning": "A rule of the team file is broken; the message names the key path and never repeats a value.",
+      "told": "The team file breaks a rule at the key path shown; fix that key and start again."
+    },
+    {
+      "code": "E-CLK-NO-TOKEN",
+      "exit": 2,
+      "kind": "stop",
+      "contract_status": "skipped",
+      "steps": ["S0"],
+      "meaning": "The ClickUp token variable is unset or empty.",
+      "told": "The ClickUp token is not set; set it in the shell that runs Claude Code. It is never asked for in chat."
+    },
+    {
+      "code": "E-CLK-PLAN-NOT-READY",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S0", "every resume"],
+      "meaning": "The intake test failed, naming the first condition, or the plan hash of the planning run changed since S0.",
+      "told": "The planning run is not ready or has changed since this run began; finish or approve the plan, then start a new ClickUp run."
+    },
+    {
+      "code": "E-CLK-PLAN-SHAPE",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["S0", "S2"],
+      "meaning": "A planning run file has a shape the read contract does not know, or one story is on two wanted tasks.",
+      "told": "A planning file has a shape this skill does not know, or one story sits on two tasks; fix the plan and start again."
+    },
+    {
+      "code": "E-CLK-NEEDS-PLAN-SKILL",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["S0"],
+      "meaning": "The agent file that the text worker setting names, or the planning driver that the planning scripts setting names, is in neither place.",
+      "told": "The planning skill is not installed; install it, or correct the text worker or planning scripts setting, and start again."
+    },
+    {
+      "code": "E-CLK-AUTH",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["any step with a ClickUp call"],
+      "meaning": "ClickUp answered with HTTP 401 or 403.",
+      "told": "The token's account cannot read or write the list; check the token's user and its access to the workspace."
+    },
+    {
+      "code": "E-CLK-LIST",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["S0"],
+      "meaning": "The target list cannot be read, or it sits in another folder than the folder id.",
+      "told": "The target list cannot be read or is in another folder than the one the team file names; check the list id and folder id."
+    },
+    {
+      "code": "E-CLK-NO-DUE-DATE",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["S0"],
+      "meaning": "The planning run records no end date for the iteration.",
+      "told": "The plan has no end date for this iteration, so no due date can be set; add the end date to the plan."
+    },
+    {
+      "code": "E-CLK-WRITER",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S0"],
+      "meaning": "The ClickUp user of the token is not the writer named in the team file.",
+      "told": "The token's account and the writer in the team file must be the same person."
+    },
+    {
+      "code": "E-CLK-STATE-INVALID",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S0 to S9"],
+      "meaning": "The state root is unusable, or one iteration's journal or mapping is unreadable or contradicts itself; the stop applies to that iteration.",
+      "told": "The state folder or one iteration's records cannot be trusted at the path shown; nothing was written for that iteration."
+    },
+    {
+      "code": "E-CLK-ITERATION-KEY",
+      "exit": 5,
+      "kind": "wait",
+      "steps": ["S0 of a plan-run start"],
+      "meaning": "The iteration key is bound to another iteration id, or another id has the same dates.",
+      "told": "This iteration's key is already bound to another iteration; give the iteration-key answer shown and send the same command again."
+    },
+    {
+      "code": "E-CLK-PREVIOUS-MISSING",
+      "exit": 2,
+      "kind": "stop",
+      "steps": ["S0"],
+      "meaning": "The previous iteration named or found has no mapping and no receipt import.",
+      "told": "The previous iteration cannot be read; add its receipt to the receipt imports, correct the state root, or pass previous none."
+    },
+    {
+      "code": "E-CLK-IMPORT-UNMATCHED",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S0", "S2"],
+      "meaning": "A receipt item of this run's iteration matches no wanted item, so a push could create its twin.",
+      "told": "A receipt item matches nothing the plan wants, so a push could create a twin of it; fix the receipt or the plan."
+    },
+    {
+      "code": "E-CLK-PAGE-CAP",
+      "exit": 3,
+      "kind": "stop",
+      "note_in_s9": true,
+      "steps": ["S1", "S2", "S6", "S9"],
+      "meaning": "A listing reached the page limit before ClickUp's last page flag or an empty page.",
+      "told": "A ClickUp listing is longer than the page limit, so no duplicate can be ruled out; raise the page limit and run again."
+    },
+    {
+      "code": "E-CLK-RATE-LIMITED",
+      "exit": 3,
+      "kind": "stop",
+      "note_in_s9": true,
+      "steps": ["S0", "S1", "S6 to S9"],
+      "meaning": "HTTP 429 that the helper's rule does not absorb.",
+      "told": "ClickUp asked us to slow down; run resume after the time shown. The same approval still holds."
+    },
+    {
+      "code": "E-CLK-READ",
+      "exit": 3,
+      "kind": "stop",
+      "note_in_s9": true,
+      "steps": ["S0", "S1", "S6 to S9"],
+      "meaning": "A read failed after its retries; in S9 the duplicate scan is marked incomplete instead.",
+      "told": "A ClickUp read failed after its retries, so nothing more was written; run resume when ClickUp answers again."
+    },
+    {
+      "code": "E-CLK-AMBIGUOUS",
+      "exit": 5,
+      "kind": "wait",
+      "kind_in_plan_run": "finding",
+      "steps": ["S2", "S6"],
+      "meaning": "Two or more live tasks carry one item's recovery line.",
+      "told": "Two or more ClickUp tasks look like the same item; say which one to keep with an adopt answer."
+    },
+    {
+      "code": "E-CLK-WORKER-STALLED",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S3"],
+      "meaning": "The text worker failed twice, or the planning skill's worker verb refused (its guard preflight, or its end check).",
+      "told": "The text writer could not finish its job, for the cause shown; no other writer is used. Fix the cause and run resume."
+    },
+    {
+      "code": "E-CLK-TEXT-CHECK",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S3"],
+      "meaning": "The worker's text failed a check of the texts check twice, naming the item and the rule.",
+      "told": "The written text for the item shown failed the rule shown twice; run resume to try that step again."
+    },
+    {
+      "code": "E-CLK-APPROVAL-REFUSED",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S5", "C-0 probe write half", "C-0 probe-delete line"],
+      "meaning": "A line or a yes that is not exact, not for this run and code, not from the approver, or not by an allowed channel.",
+      "told": "That line was not accepted: it must be exact, for this run, from the approver, and sent by chat or a coordinator's relay."
+    },
+    {
+      "code": "E-CLK-APPROVAL-STALE",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S6 to S8", "probe --cleanup"],
+      "meaning": "The digest of the line's files today differs from the recorded one.",
+      "told": "The files you approved have changed since, so nothing was written; read the new preview and approve again."
+    },
+    {
+      "code": "E-CLK-NOT-APPROVED",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["S6 to S8", "probe --cleanup"],
+      "meaning": "An apply step, or the probe's cleanup, has no recorded line for its part.",
+      "told": "That part has no recorded approval, so nothing was written; send the approval line first."
+    },
+    {
+      "code": "E-CLK-DELETE-REFUSED",
+      "exit": 4,
+      "kind": "stop",
+      "steps": ["C-0 probe", "probe --cleanup"],
+      "meaning": "A delete that the one exception for the probe's scratch task does not allow; one of its six conditions fails. Nothing is sent.",
+      "told": "The scratch task was not deleted, for the condition shown; nothing was sent, so remove it by hand."
+    },
+    {
+      "code": "E-CLK-UNMAPPED-MATCH",
+      "exit": 4,
+      "kind": "stop",
+      "kind_in_derive": "finding",
+      "steps": ["S2", "S6"],
+      "meaning": "A task that looks like this skill's item is in no mapping and no receipt import.",
+      "told": "A ClickUp task looks like one of our items but is in no record; import its receipt or give an adopt answer."
+    },
+    {
+      "code": "E-CLK-WRITE-UNKNOWN",
+      "exit": 1,
+      "kind": "stop",
+      "steps": ["S6 to S8", "C-0 probe"],
+      "meaning": "No answer came after a create was sent; it is never resent automatically.",
+      "told": "ClickUp did not answer after a create was sent; run resume, which checks first. Nothing is sent twice."
+    },
+    {
+      "code": "E-CLK-WRITE-FAILED",
+      "exit": 1,
+      "kind": "finding",
+      "steps": ["S6 to S8"],
+      "meaning": "ClickUp refused one call with a 4xx other than 401, 403 or 429.",
+      "told": "ClickUp refused one change, for the item and call shown; the other changes went on."
+    },
+    {
+      "code": "E-CLK-DRIFT",
+      "exit": 1,
+      "kind": "finding",
+      "steps": ["S6 to S8"],
+      "meaning": "An item's live value is neither the one seen at preview nor the wanted one.",
+      "told": "Someone changed this item since the preview, so it was left alone; a new run shows a new preview."
+    },
+    {
+      "code": "E-CLK-DUPLICATE-FOUND",
+      "exit": 1,
+      "kind": "finding",
+      "steps": ["S9"],
+      "meaning": "An item of this iteration exists twice in the search scope.",
+      "told": "An item exists twice in ClickUp; say which one to keep with an adopt answer. Nothing is deleted."
+    }
+  ]
+}

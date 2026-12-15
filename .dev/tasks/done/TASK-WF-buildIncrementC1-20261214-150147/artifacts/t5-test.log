@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 725 items
+
+tests/skills/iteration_clickup/test_api_facts.py ....................... [  3%]
+.............                                                            [  4%]
+tests/skills/iteration_clickup/test_clickup_api.py ..................... [  7%]
+........................................................................ [ 17%]
+.....................................                                    [ 22%]
+tests/skills/iteration_clickup/test_config.py .......................... [ 26%]
+........................................................................ [ 36%]
+........................................................................ [ 46%]
+........................................................................ [ 56%]
+..                                                                       [ 56%]
+tests/skills/iteration_clickup/test_data_files.py ...................... [ 59%]
+.................                                                        [ 61%]
+tests/skills/iteration_clickup/test_gh_read.py ......................... [ 65%]
+.......................................................................  [ 75%]
+tests/skills/iteration_clickup/test_guard.py ................            [ 77%]
+tests/skills/iteration_clickup/test_lib_isolation.py ......              [ 78%]
+tests/skills/iteration_clickup/test_live_smoke.py s...........           [ 79%]
+tests/skills/iteration_clickup/test_probe_read.py ...................... [ 82%]
+.........................................                                [ 88%]
+tests/skills/iteration_clickup/test_request_parity.py .................  [ 90%]
+tests/skills/iteration_clickup/test_state_root.py ...................... [ 93%]
+............................................                             [100%]
+
+======================== 724 passed, 1 skipped in 2.40s ========================
+rc=0

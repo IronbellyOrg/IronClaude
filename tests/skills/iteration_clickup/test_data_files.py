@@ -1,0 +1,400 @@
+"""The three closed data files: ``vocabulary.json``, ``error-codes.json`` and ``jargon.json``.
+
+Each file has one check function that returns a list of problems. The real file must give
+an empty list; a paired negative breaks one thing in a copy and the same function must
+report it. ``EXPECTED_CODES`` names all 32 codes literally with their exit and kind, so a
+code missing from the data file, or missing from this table, fails.
+"""
+
+import copy
+import json
+import re
+
+import pytest
+
+from . import idrules
+from .loader import DATA
+
+# Characters are written as escapes so that no source file holds a literal dash.
+EM_DASH = "\u2014"
+EN_DASH = "\u2013"
+
+# code: (exit, kind). The exits are those of design section 11.3.
+EXPECTED_CODES = {
+    "E-CLK-NOT-A-PERSON-SESSION": (None, "stop-no-block"),
+    "E-CLK-RUN-NOT-FOUND": (2, "stop"),
+    "E-CLK-RUN-LOCKED": (4, "stop"),
+    "E-CLK-CONFIG-MISSING": (2, "stop"),
+    "E-CLK-CONFIG-INVALID": (2, "stop"),
+    "E-CLK-NO-TOKEN": (2, "stop"),
+    "E-CLK-PLAN-NOT-READY": (4, "stop"),
+    "E-CLK-PLAN-SHAPE": (2, "stop"),
+    "E-CLK-NEEDS-PLAN-SKILL": (2, "stop"),
+    "E-CLK-AUTH": (4, "stop"),
+    "E-CLK-LIST": (2, "stop"),
+    "E-CLK-NO-DUE-DATE": (2, "stop"),
+    "E-CLK-WRITER": (4, "stop"),
+    "E-CLK-STATE-INVALID": (4, "stop"),
+    "E-CLK-ITERATION-KEY": (5, "wait"),
+    "E-CLK-PREVIOUS-MISSING": (2, "stop"),
+    "E-CLK-IMPORT-UNMATCHED": (4, "stop"),
+    "E-CLK-PAGE-CAP": (3, "stop"),
+    "E-CLK-RATE-LIMITED": (3, "stop"),
+    "E-CLK-READ": (3, "stop"),
+    "E-CLK-AMBIGUOUS": (5, "wait"),
+    "E-CLK-WORKER-STALLED": (4, "stop"),
+    "E-CLK-TEXT-CHECK": (4, "stop"),
+    "E-CLK-APPROVAL-REFUSED": (4, "stop"),
+    "E-CLK-APPROVAL-STALE": (4, "stop"),
+    "E-CLK-NOT-APPROVED": (4, "stop"),
+    "E-CLK-DELETE-REFUSED": (4, "stop"),
+    "E-CLK-UNMAPPED-MATCH": (4, "stop"),
+    "E-CLK-WRITE-UNKNOWN": (1, "stop"),
+    "E-CLK-WRITE-FAILED": (1, "finding"),
+    "E-CLK-DRIFT": (1, "finding"),
+    "E-CLK-DUPLICATE-FOUND": (1, "finding"),
+}
+KINDS = {"stop", "wait", "finding", "stop-no-block"}
+CODE_KEYS = {"code", "exit", "kind", "steps", "meaning", "told"}
+# the second fields, on exactly these codes
+SECOND_FIELDS = {
+    "E-CLK-AMBIGUOUS": ("kind_in_plan_run", "finding"),
+    "E-CLK-UNMAPPED-MATCH": ("kind_in_derive", "finding"),
+    "E-CLK-PAGE-CAP": ("note_in_s9", True),
+    "E-CLK-RATE-LIMITED": ("note_in_s9", True),
+    "E-CLK-READ": ("note_in_s9", True),
+    "E-CLK-CONFIG-MISSING": ("contract_status", "skipped"),
+    "E-CLK-NO-TOKEN": ("contract_status", "skipped"),
+}
+KIND_COUNTS = {"wait": 2, "finding": 3, "stop-no-block": 1, "stop": 26}
+
+# the lists whose members the task names exactly
+EXACT_LISTS = {
+    "story_outcomes": [
+        "done",
+        "cancelled",
+        "rolled-over-unchanged",
+        "rolled-over-reassigned",
+        "newly-planned",
+        "dropped",
+        "handled-elsewhere",
+    ],
+    "unresolved_states": ["unclear", "unknown"],
+    "how_words": ["duplicate", "replaced", "merged-into", "split-into", "moved"],
+    "old_item_actions": ["close", "comment", "reassign", "leave", "close-duplicate"],
+    "approval_kinds": ["push", "rollover", "handmade", "probe-delete"],
+    "channels": ["chat", "relay"],
+    "channels_not_yet_allowed": ["dashboard"],
+}
+# the lists that must also hold these words (and may hold more)
+MUST_HOLD = {
+    "journal_events": ["deleted-probe"],
+    "item_states": ["deleted-probe"],
+    "item_kinds": ["probe"],
+    "op_words": ["delete"],
+}
+OTHER_LISTS = {
+    "ruling_kinds",
+    "outcomes",
+    "waits",
+    "write_kinds",
+}
+LIST_NAMES = set(EXACT_LISTS) | set(MUST_HOLD) | OTHER_LISTS
+
+JARGON_SECTIONS = {
+    "words": "word",
+    "phrases": "phrase",
+    "code_shapes": "regex",
+    "characters": "char",
+    "path_shapes": "regex",
+    "link_shapes": "regex",
+}
+JARGON_WORDS = ["epic", "wave", "stub", "ruling", "lane"]
+
+
+def load(name):
+    return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+def raw(name):
+    return (DATA / name).read_text(encoding="utf-8")
+
+
+def check_error_codes(data):
+    problems = []
+    codes = data.get("codes")
+    if not isinstance(codes, list):
+        return ["codes is not a list"]
+    names = [c.get("code") for c in codes]
+    for name in {n for n in names if names.count(n) > 1}:
+        problems.append(f"{name}: listed twice")
+    if len(codes) != 32:
+        problems.append(f"{len(codes)} codes, not 32")
+    for name in set(EXPECTED_CODES) - set(names):
+        problems.append(f"{name}: missing from the data file")
+    for name in set(names) - set(EXPECTED_CODES):
+        problems.append(f"{name}: not in the expected table")
+    counts = {}
+    for item in codes:
+        name = item.get("code")
+        if not isinstance(name, str) or not name.startswith("E-CLK-"):
+            problems.append(f"{name!r}: does not start with E-CLK-")
+        code_exit = item.get("exit")
+        in_range = isinstance(code_exit, int) and not isinstance(code_exit, bool)
+        if code_exit is not None and not (in_range and 0 <= code_exit <= 5):
+            problems.append(f"{name}: exit {code_exit!r} is not null or 0 to 5")
+        kind = item.get("kind")
+        if kind not in KINDS:
+            problems.append(f"{name}: kind {kind!r} is not one of {sorted(KINDS)}")
+        counts[kind] = counts.get(kind, 0) + 1
+        if name in EXPECTED_CODES and (code_exit, kind) != EXPECTED_CODES[name]:
+            problems.append(
+                f"{name}: exit and kind are {(code_exit, kind)}, expected {EXPECTED_CODES[name]}"
+            )
+        steps = item.get("steps")
+        if not (
+            isinstance(steps, list)
+            and steps
+            and all(isinstance(s, str) and s.strip() for s in steps)
+        ):
+            problems.append(f"{name}: steps is not a non-empty list of words")
+        for field in ("meaning", "told"):
+            if not isinstance(item.get(field), str) or not item[field].strip():
+                problems.append(f"{name}: {field} is empty")
+        extras = {k: v for k, v in item.items() if k not in CODE_KEYS}
+        wanted = SECOND_FIELDS.get(name)
+        if extras != ({wanted[0]: wanted[1]} if wanted else {}):
+            problems.append(f"{name}: second fields are {extras}, expected {wanted}")
+    for kind, number in KIND_COUNTS.items():
+        if counts.get(kind, 0) != number:
+            problems.append(f"{counts.get(kind, 0)} codes of kind {kind}, not {number}")
+    return problems
+
+
+def _list_problems(name, value):
+    if not isinstance(value, list) or not value:
+        return [f"{name}: not a non-empty list"]
+    found = []
+    if not all(isinstance(w, str) and w.strip() for w in value):
+        found.append(f"{name}: holds a word that is not a non-empty string")
+    for word in {w for w in value if value.count(w) > 1}:
+        found.append(f"{name}: {word!r} is listed twice")
+    return found
+
+
+def check_vocabulary(data):
+    problems = []
+    for name in sorted(LIST_NAMES):
+        if name not in data:
+            problems.append(f"{name}: missing")
+            continue
+        problems += _list_problems(name, data[name])
+    for name, words in EXACT_LISTS.items():
+        if isinstance(data.get(name), list) and sorted(data[name]) != sorted(words):
+            problems.append(f"{name}: is {data[name]}, expected {words}")
+    for name, words in MUST_HOLD.items():
+        for word in words:
+            if isinstance(data.get(name), list) and word not in data[name]:
+                problems.append(f"{name}: lacks {word!r}")
+    priority = data.get("priority_words")
+    if not isinstance(priority, dict) or set(priority) != {"1", "2", "3", "4"}:
+        return problems + ["priority_words: keys are not exactly 1 to 4"]
+    for key, entry in priority.items():
+        if not isinstance(entry.get("word"), str) or not entry["word"].strip():
+            problems.append(f"priority_words[{key}]: no word")
+        wanted = "verified" if key == "2" else "UNVERIFIED"
+        if entry.get("status") != wanted:
+            problems.append(f"priority_words[{key}]: status is not {wanted}")
+    if priority["2"].get("word") != "high":
+        problems.append("priority_words[2]: word is not high")
+    return problems
+
+
+def _entry_label(entry):
+    return entry.get("text") or entry.get("name") or entry.get("char")
+
+
+def _sample_fails(kind, entry):
+    """True when the entry's own sample is caught by the entry."""
+    sample = entry["sample"]
+    if kind in ("word", "phrase"):
+        pattern = r"(?<!\w)" + re.escape(entry["text"]) + r"(?!\w)"
+        return re.search(pattern, sample, re.IGNORECASE) is not None
+    if kind == "regex":
+        return re.search(entry["pattern"], sample) is not None
+    return entry["char"] in sample
+
+
+def check_jargon(data, text):
+    problems = []
+    if EM_DASH in text or EN_DASH in text:
+        problems.append("the file holds a literal em or en dash")
+    for section, kind in JARGON_SECTIONS.items():
+        entries = data.get(section)
+        if not isinstance(entries, list) or not entries:
+            problems.append(f"{section}: not a non-empty list")
+            continue
+        for entry in entries:
+            label = f"{section}[{_entry_label(entry)}]"
+            if entry.get("kind") != kind:
+                problems.append(f"{label}: kind is not {kind}")
+                continue
+            sample = entry.get("sample")
+            if not isinstance(sample, str) or not sample.strip():
+                problems.append(f"{label}: no sample")
+            elif not _sample_fails(kind, entry):
+                problems.append(f"{label}: its sample does not fail the entry")
+    words = [e.get("text") for e in data.get("words", [])]
+    if sorted(words) != sorted(JARGON_WORDS):
+        problems.append(f"words are {words}, expected {JARGON_WORDS}")
+    names = {e.get("name") for e in data.get("characters", [])}
+    if names != {"backtick", "em dash", "en dash"}:
+        problems.append(f"characters are {sorted(names)}")
+    for escape in ("\\u2014", "\\u2013"):
+        if escape not in text:
+            problems.append(f"the file lacks the escape {escape}")
+    return problems
+
+
+# --- the real files ---
+
+
+def test_error_codes_file_is_clean():
+    assert check_error_codes(load("error-codes.json")) == []
+
+
+def test_error_codes_second_fields_sit_on_exactly_the_named_codes():
+    by_code = {c["code"]: c for c in load("error-codes.json")["codes"]}
+    with_extras = {n for n, c in by_code.items() if set(c) - CODE_KEYS}
+    assert with_extras == set(SECOND_FIELDS)
+    for name, (field, value) in SECOND_FIELDS.items():
+        assert by_code[name][field] == value
+
+
+def test_vocabulary_file_is_clean():
+    assert check_vocabulary(load("vocabulary.json")) == []
+
+
+def test_vocabulary_priority_two_is_high_and_verified():
+    priority = load("vocabulary.json")["priority_words"]
+    assert priority["2"]["word"] == "high" and priority["2"]["status"] == "verified"
+    assert {priority[k]["status"] for k in "134"} == {"UNVERIFIED"}
+
+
+def test_jargon_file_is_clean():
+    assert check_jargon(load("jargon.json"), raw("jargon.json")) == []
+
+
+def test_jargon_file_holds_the_dashes_as_escapes_only():
+    text = raw("jargon.json")
+    assert EM_DASH not in text and EN_DASH not in text
+    data = load("jargon.json")
+    chars = {e["name"]: e["char"] for e in data["characters"]}
+    assert chars["em dash"] == EM_DASH and chars["en dash"] == EN_DASH
+
+
+@pytest.mark.parametrize("name", ["vocabulary.json", "error-codes.json", "jargon.json"])
+def test_data_files_hold_no_id_like_token(name):
+    assert idrules.problems(load(name)) == []
+
+
+# --- paired negatives: each break must be caught by the same check function ---
+
+
+def _codes(mutate):
+    data = copy.deepcopy(load("error-codes.json"))
+    mutate(data["codes"])
+    return check_error_codes(data)
+
+
+def _find(codes, name):
+    return next(c for c in codes if c["code"] == name)
+
+
+ERROR_CODE_BREAKS = {
+    "duplicate code": lambda codes: codes.__setitem__(1, copy.deepcopy(codes[0])),
+    "33rd code": lambda codes: codes.append(
+        {**copy.deepcopy(codes[1]), "code": "E-CLK-EXTRA"}
+    ),
+    "code without the prefix": lambda codes: codes[1].update(code="E-XXX-RUN"),
+    "exit out of range": lambda codes: _find(codes, "E-CLK-AUTH").update(exit=6),
+    "exit that is not an integer": lambda codes: _find(codes, "E-CLK-AUTH").update(
+        exit="4"
+    ),
+    "third wait": lambda codes: _find(codes, "E-CLK-AUTH").update(kind="wait"),
+    "unknown kind": lambda codes: _find(codes, "E-CLK-AUTH").update(kind="halt"),
+    "wrong exit": lambda codes: _find(codes, "E-CLK-AUTH").update(exit=3),
+    "missing code": lambda codes: codes.pop(),
+    "second field missing": lambda codes: _find(codes, "E-CLK-READ").pop("note_in_s9"),
+    "second field on another code": lambda codes: _find(codes, "E-CLK-AUTH").update(
+        note_in_s9=True
+    ),
+    "empty told": lambda codes: _find(codes, "E-CLK-AUTH").update(told=""),
+}
+
+
+@pytest.mark.parametrize("name", sorted(ERROR_CODE_BREAKS))
+def test_error_code_check_fails_on(name):
+    assert _codes(ERROR_CODE_BREAKS[name]) != []
+
+
+def test_every_expected_code_is_named_once_with_its_exit_and_kind():
+    assert len(EXPECTED_CODES) == 32
+    kinds = [kind for _, kind in EXPECTED_CODES.values()]
+    assert {k: kinds.count(k) for k in KIND_COUNTS} == KIND_COUNTS
+
+
+def _vocabulary(mutate):
+    data = copy.deepcopy(load("vocabulary.json"))
+    mutate(data)
+    return check_vocabulary(data)
+
+
+VOCABULARY_BREAKS = {
+    "duplicate word": lambda d: d["story_outcomes"].append("done"),
+    "empty list": lambda d: d.__setitem__("channels_not_yet_allowed", []),
+    "missing list": lambda d: d.pop("waits"),
+    "no deleted-probe event": lambda d: d["journal_events"].remove("deleted-probe"),
+    "no probe kind": lambda d: d["item_kinds"].remove("probe"),
+    "priority two unverified": lambda d: d["priority_words"]["2"].update(
+        status="UNVERIFIED"
+    ),
+    "priority three verified": lambda d: d["priority_words"]["3"].update(
+        status="verified"
+    ),
+    "priority four missing": lambda d: d["priority_words"].pop("4"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(VOCABULARY_BREAKS))
+def test_vocabulary_check_fails_on(name):
+    assert _vocabulary(VOCABULARY_BREAKS[name]) != []
+
+
+def _jargon(mutate, text=None):
+    data = copy.deepcopy(load("jargon.json"))
+    mutate(data)
+    return check_jargon(data, raw("jargon.json") if text is None else text)
+
+
+JARGON_BREAKS = {
+    "word without a sample": lambda d: d["words"][0].pop("sample"),
+    "phrase with an empty sample": lambda d: d["phrases"][0].update(sample=" "),
+    "shape without a sample": lambda d: d["code_shapes"][0].pop("sample"),
+    "sample the entry does not catch": lambda d: d["words"][0].update(sample="clear"),
+    "regex sample the pattern does not catch": lambda d: d["link_shapes"][0].update(
+        sample="plain words"
+    ),
+    "word dropped": lambda d: d["words"].pop(),
+    "empty section": lambda d: d.__setitem__("path_shapes", []),
+}
+
+
+@pytest.mark.parametrize("name", sorted(JARGON_BREAKS))
+def test_jargon_check_fails_on(name):
+    assert _jargon(JARGON_BREAKS[name]) != []
+
+
+@pytest.mark.parametrize("dash", [EM_DASH, EN_DASH])
+def test_jargon_check_fails_on_a_literal_dash(dash):
+    assert _jargon(lambda d: None, raw("jargon.json") + dash) != []

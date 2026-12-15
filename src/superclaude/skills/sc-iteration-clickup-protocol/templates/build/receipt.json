@@ -1,0 +1,11 @@
+{
+  "list_id": {{LIST_ID}},
+  "source": {{SOURCE}},
+  "run": {{RUN}},
+  "due": {{DUE}},
+  "status": {{STATUS}},
+  "created": {{CREATED}},
+  "closed": {{CLOSED}},
+  "changed": {{CHANGED}},
+  "duplicates": {{DUPLICATES}}
+}
