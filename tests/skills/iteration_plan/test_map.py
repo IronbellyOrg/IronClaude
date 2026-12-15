@@ -279,6 +279,41 @@ def test_a_cross_owner_merge_scope_pair_makes_only_the_later_story_wait():
     )
 
 
+def test_a_cross_owner_merge_scope_pair_never_turns_round_a_prerequisite_order():
+    # WEB-1 sorts first (Urgent) but needs WEB-2 of the other owner: only WEB-1 waits, WEB-2 can start now
+    spec = {
+        "WEB-1": story("lou", **{"priority-proposal": "Urgent"}),
+        "WEB-2": story("max"),
+    }
+    inp = mkmap(
+        spec, edges=[("WEB-1", "WEB-2", "hard")], merge_scope=[("WEB-1", "WEB-2")]
+    )
+    assert (
+        workmap.merge_waits(
+            inp, {"WEB-1": "lou", "WEB-2": "max"}, {"WEB-1": 0, "WEB-2": 1}
+        )
+        == []
+    )
+    data = workmap.build(inp)
+    one, two = data["stories"]["WEB-1"]["start"], data["stories"]["WEB-2"]["start"]
+    assert data["problems"] == [] and two["now"] and not one["now"]
+    assert [b["kind"] for b in one["between_people"]] == ["hard"]
+    # the pair still orders two stories that no edge orders, and a transitive prerequisite counts too
+    three = {**spec, "WEB-3": story("lou")}
+    inp = mkmap(
+        three,
+        edges=[("WEB-1", "WEB-3", "hard"), ("WEB-3", "WEB-2", "hard")],
+        merge_scope=[("WEB-1", "WEB-2")],
+    )
+    sorts = {"WEB-1": 0, "WEB-2": 1, "WEB-3": 2}
+    owners = {"WEB-1": "lou", "WEB-2": "max", "WEB-3": "lou"}
+    assert workmap.merge_waits(inp, owners, sorts) == []
+    inp = mkmap(spec, merge_scope=[("WEB-1", "WEB-2")])
+    assert workmap.merge_waits(
+        inp, {"WEB-1": "lou", "WEB-2": "max"}, {"WEB-1": 0, "WEB-2": 1}
+    ) == [("WEB-2", "WEB-1")]
+
+
 def test_a_cycle_among_hard_edges_is_reported_as_a_problem():
     data = workmap.build(
         mkmap(
@@ -1005,6 +1040,133 @@ def test_the_real_loader_feeds_lanes_from_merge_scope_overlaps_only_never_from_s
         ["WEB-1"],
         ["WEB-2", "WEB-3"],
     ]
+
+
+def test_the_real_loader_takes_blockers_from_the_newest_live_read_where_it_could_read_them(
+    box,
+):
+    box.p("plan").mkdir(exist_ok=True)
+    box.p("cards").mkdir(exist_ok=True)
+    names = ("WEB-1", "WEB-2", "WEB-3", "WEB-4")
+    tables.write(
+        box.p("keys.tsv"),
+        [
+            {
+                "key": k,
+                "repo": "sample-org/web",
+                "repo_node_id": "R1",
+                "number": k[-1],
+                "issue_node_id": f"I{k[-1]}",
+                "state": "open",
+                "title": f"T {k}",
+                "assignees": "",
+                "board_item_id": "",
+                "iteration": "",
+            }
+            for k in names
+        ],
+    )
+    tables.write(
+        box.p("manifest.tsv"),
+        [{"key": k, "input_file": f"inputs/{k}.md", "batch": "01"} for k in names],
+    )
+    box.p("cards", "batch-01.md").write_text(
+        "Status: complete\n\n"
+        + "".join(
+            card_text(
+                k,
+                kind="bug-fix",
+                area="none",
+                **{"priority-change": "same", "priority-evidence": "none"},
+            )
+            for k in names
+        ),
+        encoding="utf-8",
+    )
+    sel = {"in_out": "in", "reason": "ready", "detail": "", "fit": "ready"}
+    sel |= {"size": "S", "priority": "Medium", "theme": "Billing", "title": "t"}
+    tables.write(box.p("plan", "selection.tsv"), [{**sel, "key": k} for k in names])
+    tables.write(
+        box.p("plan", "assignment.tsv"),
+        [
+            {
+                "key": k,
+                "person": "lou",
+                "rule": "theme-owner",
+                "theme": "Billing",
+                "split_rule": "",
+                "start_check": "no",
+                "detail": "",
+            }
+            for k in names
+        ],
+    )
+    tables.write(
+        box.p("plan", "themes.tsv"),
+        [
+            {
+                "theme": "Billing",
+                "feature": "other",
+                "feature_reason": "none",
+                "owner": "lou",
+                "basis": "most-held",
+                "stories": ",".join(names),
+            }
+        ],
+    )
+    # the snapshot says WEB-1 and WEB-3 are blocked by WEB-2 and WEB-4
+    tables.write(
+        box.p("blocked-by.tsv"),
+        [
+            {"key": "WEB-1", "blocker": "WEB-2", "blocker_state": "open"},
+            {"key": "WEB-3", "blocker": "WEB-4", "blocker_state": "open"},
+        ],
+    )
+    cfg = iterplan.Ctx(args=None, run=box, session="s1").config()
+    facts = {
+        "iteration": {"title": "Iteration 3"},
+        "ending_iteration": None,
+        "writer": {"person": cfg["writer"]},
+        "repositories": {},
+        "people_access": {},
+    }
+
+    def blockers():
+        inp = workmap.load_inputs(box, cfg, facts)
+        return sorted(
+            (e["from"], e["to"])
+            for e in inp.edges
+            if e["evidence"] == "live blocked-by link"
+        )
+
+    assert blockers() == [("WEB-1", "WEB-2"), ("WEB-3", "WEB-4")]
+    (box.p("live")).mkdir(exist_ok=True)
+
+    def row(key, open_blockers, read):
+        return {
+            "key": key,
+            "state": "open",
+            "assignees": "",
+            "board_value": "(not on the board)",
+            "milestone": "",
+            "open_blockers": open_blockers,
+            "blocker_read": read,
+            "pull_requests": "",
+            "carry": "no",
+            "picked_up": "no",
+            "evidence": "e",
+        }
+
+    # WEB-1 was read and its blocker is gone; WEB-2 gained one; WEB-3's read failed, so its snapshot link stays
+    tables.write(
+        box.p("live", "plan-facts.tsv"),
+        [
+            row("WEB-1", "", "ok"),
+            row("WEB-2", "WEB-4", "ok"),
+            row("WEB-3", "", "unknown"),
+        ],
+    )
+    assert blockers() == [("WEB-2", "WEB-4"), ("WEB-3", "WEB-4")]
 
 
 # ---------------------------------------------------------------- check map (MAP-1 to MAP-26)

@@ -197,8 +197,40 @@ def lanes_for(inp: Inputs, person: str, keys: list, sorts: dict) -> tuple:
     return [(f"{person}-{i}", lane) for i, lane in enumerate(lanes, 1)], problems
 
 
+def merge_waits(inp: Inputs, owner_of: dict, sorts: dict) -> list:
+    """[(waiter, other)] for the merge-scope pairs of two owners: the later story waits for the earlier one.
+
+    A pair is left out when the earlier story already waits, through the dependency edges or a pair
+    taken before it, for the later one: that order wins, so the two stories never wait for each other.
+    """
+    adj: dict = {}
+    for e in inp.edges:
+        if (
+            e["kind"] in LANE_KINDS
+            and e["from"] in owner_of
+            and e["to"] in owner_of
+            and e["from"] != e["to"]
+        ):
+            adj.setdefault(e["from"], set()).add(e["to"])
+    out = []
+    for a, b in inp.merge_scope:
+        if a in owner_of and b in owner_of and owner_of[a] != owner_of[b]:
+            first, second = sorted((a, b), key=lambda k: sorts[k])
+            if reachable(adj, first, second):
+                continue
+            adj.setdefault(second, set()).add(first)
+            out.append((second, first))
+    return out
+
+
 def start_info(
-    inp: Inputs, key: str, pos: int, lane_keys: list, owner_of: dict, sorts: dict
+    inp: Inputs,
+    key: str,
+    pos: int,
+    lane_keys: list,
+    owner_of: dict,
+    sorts: dict,
+    mwaits: list | None = None,
 ) -> dict:
     """The start line of one story as data: `now`, or what it waits for."""
     waits, between, external, after_state, notes = [], [], [], [], []
@@ -241,22 +273,18 @@ def start_info(
             after_state.append(
                 {"predicate": e["condition"], "resolver": e.get("resolver", e["scope"])}
             )
-    for a, b in inp.merge_scope:
-        if key in (a, b):
-            other = b if key == a else a
-            if (
-                other in owner_of
-                and owner_of[other] != owner_of[key]
-                and sorts[key] > sorts[other]
-            ):  # the later story of the pair waits, never both
-                between.append(
-                    {
-                        "story": other,
-                        "owner": owner_of[other],
-                        "kind": "merge-scope",
-                        "scope": "",
-                    }
-                )
+    for waiter, other in (
+        merge_waits(inp, owner_of, sorts) if mwaits is None else mwaits
+    ):
+        if waiter == key:  # the later story of the pair waits, never both
+            between.append(
+                {
+                    "story": other,
+                    "owner": owner_of[other],
+                    "kind": "merge-scope",
+                    "scope": "",
+                }
+            )
     if pos > 0 and not waits:
         waits.append(
             lane_keys[pos - 1]
@@ -473,8 +501,10 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
         lanes_out[person] = [
             {"id": lid, "stories": lane} for lid, lane in all_lanes[person]
         ]
+    mwaits = merge_waits(inp, owner_of, sorts)
     if not problems:
-        # a lane only holds one owner's stories, so a cycle through two owners shows in no lane: look over the whole graph
+        # a lane only holds one owner's stories, so a cycle through two owners shows in no lane: look over the whole graph,
+        # the waits between people for merge scope included
         # (an in-lane cycle is reported above and a cross-owner one on the rebuild after it is fixed)
         cross = themes.find_cycle(
             [
@@ -484,6 +514,7 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
                 and e["from"] in owner_of
                 and e["to"] in owner_of
             ]
+            + [{"from": w, "to": o, "kind": "hard"} for w, o in mwaits]
         )
         if cross:
             problems.append(
@@ -508,7 +539,7 @@ def build(inp: Inputs, prior: dict | None = None) -> dict:
                 feature, reason, _owner = features.get(
                     theme, (VOCAB["feature_other_id"], "none", "")
                 )
-                start = start_info(inp, k, pos, lane, owner_of, sorts)
+                start = start_info(inp, k, pos, lane, owner_of, sorts, mwaits)
                 stories[k] = {
                     "key": k,
                     "title": render.untrusted_title(inp.keys[k]["title"])
@@ -677,9 +708,18 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             r["condition"],
             r["evidence"],
         )
+    # the newest live read replaces the snapshot's blocked-by links of a story whose blocker list it could read
+    live_rows = {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
     for r in _read(run, "blocked-by.tsv"):
+        if live_rows.get(r["key"], {}).get("blocker_read") == "ok":
+            continue
         if r["blocker"] and r["blocker_state"] == "open":
             add(r["key"], r["blocker"], "hard", evidence="live blocked-by link")
+    for k, r in live_rows.items():
+        if r["blocker_read"] == "ok":
+            for b in r["open_blockers"].split(","):
+                if KEY.fullmatch(b.strip()):
+                    add(k, b.strip(), "hard", evidence="live blocked-by link")
     for r in sel.rulings:
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip()):
             add(r["key"], r["value"].strip(), "hard", evidence=f"ruling {r['id']}")
