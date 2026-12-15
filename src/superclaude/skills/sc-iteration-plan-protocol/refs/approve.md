@@ -1,6 +1,6 @@
 # Wave 10: Live check and approval
 
-This version reads GitHub and plans the writes, but writes nothing: wave 11 is not built, so an approval records the person's go and changes nothing on any board.
+This version reads GitHub, plans the writes and, after a yes, writes them with `apply --approved` (wave 11). An approval is the person's go: without it nothing is written to any board.
 
 Order, each verb with `--run <run dir>`:
 
@@ -10,7 +10,7 @@ Order, each verb with `--run <run dir>`:
 4. `brief --root <checkout>`: builds `approval-brief.md` whole from the run files. It refuses a stale live read or write plan (`E-ITER-LIVE-STALE`), an open blocking ledger row, or a plan review that has not passed (`E-ITER-REVIEW-STALE`, exit 4). A built brief is the approval wait: exit 5 with one `DECISION NEEDED:` line that carries the exact approval line.
 5. `ruling approve --message "<the line>" --at <ISO time> --by <approver id> --channel chat|relay [--relayed-by <name>]`: records the line in `approvals.tsv` bound to the plan hash. It refuses a plan that a later live read or ruling made stale (`E-ITER-LIVE-STALE`, exit 4): run `live` and `plan-writes` again, then `brief`.
 
-The brief opens with the plan code, the models used and the reviewer-model choice. It says that approval records the go and that nothing is written to GitHub in this version. It lists what a yes would write by kind, the left-alone rows, each story's launch route (for a manual story: claim it by hand) and, for each watcher story, the watcher paragraph.
+The brief opens with the plan code, the models used and the reviewer-model choice. Its first sentence says what a yes does: it lets `apply --approved` write the rows listed below to GitHub, in the order shown, with `approved` last for each story the watcher may start and only from the writer account. It lists what a yes would write by kind, the left-alone rows, each story's launch route (for a manual story: claim it by hand) and, for each watcher story, the watcher paragraph.
 
 ## The approval line
 

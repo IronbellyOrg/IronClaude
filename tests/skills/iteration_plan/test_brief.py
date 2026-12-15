@@ -122,8 +122,8 @@ def test_a_brief_is_built_on_a_current_review_and_live_read_and_is_the_approval_
     )
     assert "different model class" in first and "same model as the workers" in first
     assert (
-        "## What yes writes\n\nApproval records your go; nothing is written to GitHub until increment I-2."
-        in text
+        f"## What yes writes\n\n{brief.OPENING}" in text
+        and "until increment I-2" not in text
     )
     assert (
         "A recorded `move` ruling to an iteration writes the Iteration of that one issue at `apply`, over the value now set; it starts nothing."
@@ -254,7 +254,19 @@ def test_a_first_line_without_the_reviewer_model_statement_is_refused(
     )
 
 
-def test_a_what_yes_writes_part_without_the_i_2_opening_is_refused(
+def test_the_checker_refuses_the_old_opening_and_a_missing_one_and_passes_the_new_one():
+    old = "Approval records your go; nothing is written to GitHub until increment I-2."
+    first = "Plan code abc. Models: m, workers and reviewers w. Reviewer model: different model class, same model as the workers."
+    body = lambda opening: f"{first}\n\n## What yes writes\n\n{opening}\n"  # noqa: E731
+    sentence = "does not open with the sentence about what a yes lets `apply` write"
+    assert not brief.check_brief(body(brief.OPENING), "abc", 0, False)
+    assert any(sentence in p for p in brief.check_brief(body(old), "abc", 0, False))
+    assert any(sentence in p for p in brief.check_brief(body(""), "abc", 0, False))
+    assert "until increment I-2" not in brief.OPENING
+    assert "apply --approved" in brief.OPENING and "writer account" in brief.OPENING
+
+
+def test_a_what_yes_writes_part_without_the_opening_is_refused(
     brief_box, capsys, monkeypatch
 ):
     monkeypatch.setattr(brief, "what_yes_writes", lambda r: "Counts only.")
@@ -263,7 +275,7 @@ def test_a_what_yes_writes_part_without_the_i_2_opening_is_refused(
         capsys,
         monkeypatch,
         "opening",
-        "does not open with the sentence about increment I-2",
+        "does not open with the sentence about what a yes lets `apply` write",
     )
 
 
