@@ -31,7 +31,7 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 
 ### 🚢 [Release Procedure](release-procedure.md)
 
-**Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the G1-G9 go/no-go gate, tag, GitHub release and post-release follow-through  
+**Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the record and the checks before the merge, tag, GitHub release and post-release follow-through  
 **Target Audience**: Maintainers cutting a release; go here for every release or tagging question
 
 ### 🔒 [Branch Protection](branch-protection.md)
@@ -116,7 +116,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 - [codegraph Integration](codegraph-integration.md) - How install sets up and registers codegraph and retires the old Serena and codebase-memory-mcp registrations
 - [File-Based Session Memory](session-memory.md) - The markdown memory store under `<project>/.superclaude/memory/` and which commands and agents read and write it (6.0.0 removed the fallback to the old Serena folder)
 - [Review Severity and the 2-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 2 fix cycles
-- [Release Procedure](release-procedure.md) - The steps and the G1-G9 gate for cutting a release
+- [Release Procedure](release-procedure.md) - The steps and the checks before the merge for cutting a release
 - [Orca run-use Test](orca-run-use-test.md) - Isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 - [Agent Dispositions](agent-dispositions.md) - The keep, refactor or remove decision for each agent file, with the callers found by search
 - [Orchestration CLI Internals](orchestration-cli-internals.md) - How `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
@@ -193,7 +193,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 
 **Release**:
 
-- [Release Procedure](release-procedure.md) - Version bump, release notes, G1-G9 gate, tag and GitHub release
+- [Release Procedure](release-procedure.md) - Version bump, release notes, the checks before the merge, tag and GitHub release
 - [Branch Protection](branch-protection.md) - Rulesets for `master`, `integration` and `v*` tags; apply, check, break glass
 - [Branch Protection for Other Repos](branch-protection-multi-repo.md) - Apply the rulesets to other repos, one repo per run
 - [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - Draft decision record for protecting private repositories (issue 839)
