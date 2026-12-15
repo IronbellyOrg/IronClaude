@@ -143,6 +143,67 @@ def test_the_wake_send_runner_is_read_at_call_time(monkeypatch):
     assert seen == [WATCH_OK]
 
 
+# --- the watcher's Run lookup: one read argv through its own checked runner (issue 1347) ----------
+
+WATCH_READ_OK = ["orchestration", "run-list", "--json"]
+
+
+def test_the_watcher_run_list_reaches_the_shared_runner_once_through_read_runner(
+    started,
+):
+    assert watch_policy.read_runner(WATCH_READ_OK) == (0, "{}")
+
+    assert started == [["/fake/orca", *WATCH_READ_OK]]
+
+
+def test_the_watcher_runners_refuse_each_others_argv_before_any_process_starts(
+    started,
+):
+    with pytest.raises(ArgvRejected):
+        watch_policy.read_runner(WATCH_OK)  # the send argv through the read runner
+    with pytest.raises(ArgvRejected):
+        watch_policy.send_runner(
+            WATCH_READ_OK
+        )  # the run-list argv through the send runner
+
+    assert started == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["orchestration", "run-list"],  # no --json
+        ["orchestration", "run-list", "--json", "--x"],  # an extra flag
+        ["orchestration", "run-list", "--json", "--include-remote"],
+        ["orchestration", "run-current", "--json"],  # another subcommand
+        ["orchestration", "worker-list", "--run", RUN, "--json"],
+        [
+            "orchestration",
+            "check",
+            "--run",
+            RUN,
+            "--json",
+        ],  # a read that marks messages read
+        ["orchestration", "run-create", "--objective", "x", "--json"],  # a write verb
+        ["worktree", "create", "--name", "x"],
+        [],
+    ],
+)
+def test_the_watcher_read_runner_refuses_anything_but_run_list(started, argv):
+    with pytest.raises(ArgvRejected):
+        watch_policy.read_runner(argv)
+
+    assert started == []
+
+
+def test_the_watcher_read_runner_is_read_at_call_time(monkeypatch):
+    seen = []
+    monkeypatch.setattr(orca, "orca_runner", lambda argv: seen.append(argv) or (0, "r"))
+
+    assert watch_policy.read_runner(WATCH_READ_OK) == (0, "r")
+    assert seen == [WATCH_READ_OK]
+
+
 def test_the_runner_is_read_at_call_time(monkeypatch):
     seen = []
     monkeypatch.setattr(

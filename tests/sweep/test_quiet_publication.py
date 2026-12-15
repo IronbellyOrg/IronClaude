@@ -284,3 +284,140 @@ def test_the_fingerprint_reads_only_the_listed_paths():
 
     assert contract.fingerprint(data) == contract.fingerprint(changed)
     assert contract.fingerprint(data) != contract.fingerprint({**data, "window": "4h"})
+
+
+# --- the fingerprint ignores order and the future note (issue 1347, follow-up) -----------------
+
+
+def quiet_scan() -> dict:
+    """A small scan with the paths of ``QUIET_FINGERPRINT_FIELDS`` filled."""
+
+    def row(row_id, cls, notes=()):
+        return {
+            "row_id": row_id,
+            "class": cls,
+            "waiting_kind": None,
+            "rule": "running",
+            "policy": None,
+            "person_started": False,
+            "detail": {"dimensions": {"result": None}},
+            "notes": list(notes),
+        }
+
+    return {
+        "schema_version": 1,
+        "observed_at": "2026-12-14T10:00:00Z",
+        "window": "6h",
+        "scope": {"root": "/x", "runs": ["run_aaaaaaaaaaaa"]},
+        "rows": [
+            row("orca:d1", "working"),
+            row("orca:d2", "idle", ["note b", "note a"]),
+            row("orca:d3", "waiting"),
+        ],
+        "sources": [
+            {"name": "git status a", "unscanned": None},
+            {"name": "git status b", "unscanned": None},
+            {"name": "orca worker-list", "unscanned": "timed out"},
+        ],
+        "ask_coverage": {"complete": True},
+    }
+
+
+def test_the_same_scan_in_another_order_with_the_future_note_elsewhere_has_an_equal_fingerprint():
+    one = quiet_scan()
+    one["rows"][0]["notes"] = [
+        classify_future()
+    ]  # the note sits on row d1 in one scan ...
+    two = quiet_scan()
+    two["rows"].reverse()
+    two["sources"].reverse()
+    by_id = {row["row_id"]: row for row in two["rows"]}
+    by_id["orca:d2"]["notes"] = [
+        "note a",
+        classify_future(),
+        "note b",
+    ]  # ... on d2 here
+
+    assert contract.fingerprint(one) == contract.fingerprint(two)
+
+
+def classify_future() -> str:
+    from superclaude.cli.sweep.classify import NOTE_FUTURE
+
+    return NOTE_FUTURE
+
+
+def test_two_rows_that_swap_their_classes_have_different_fingerprints():
+    one, two = quiet_scan(), quiet_scan()
+    one["rows"][0]["class"], one["rows"][1]["class"] = "idle", "working"
+
+    assert contract.fingerprint(one) != contract.fingerprint(two)
+
+
+def test_a_row_gaining_an_unreadable_note_has_a_different_fingerprint():
+    from superclaude.cli.sweep.classify import NOTE_CONTRACT_UNREADABLE
+
+    one, two = quiet_scan(), quiet_scan()
+    one["rows"][2]["notes"].append(NOTE_CONTRACT_UNREADABLE)
+
+    assert contract.fingerprint(one) != contract.fingerprint(two)
+
+
+def test_a_changed_unscanned_text_has_a_different_fingerprint():
+    one, two = quiet_scan(), quiet_scan()
+    one["sources"][2]["unscanned"] = "cut by the time budget"
+
+    assert contract.fingerprint(one) != contract.fingerprint(two)
+
+
+def test_six_shuffled_copies_of_one_scan_give_six_equal_fingerprints():
+    """The LC3 shape: six quiet ticks of one state, listed in six different orders."""
+    import random
+
+    prints = set()
+    for seed in range(6):
+        scan = quiet_scan()
+        rng = random.Random(seed)
+        rng.shuffle(scan["rows"])
+        rng.shuffle(scan["sources"])
+        scan["rows"][seed % 3]["notes"].append(
+            classify_future()
+        )  # it moves about as well
+        prints.add(contract.fingerprint(scan))
+
+    assert len(prints) == 1
+
+
+def test_the_fingerprint_does_not_change_its_input():
+    import copy
+
+    scan = quiet_scan()
+    scan["rows"].reverse()
+    scan["rows"][0]["notes"] = [classify_future(), "z", "a"]
+    before = copy.deepcopy(scan)
+
+    contract.fingerprint(scan)
+
+    assert scan == before
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {},
+        {"rows": None, "sources": "x"},
+        {"rows": ["not a row", {"row_id": None, "notes": "x"}, {"notes": [1, None]}]},
+        {
+            "sources": [
+                None,
+                {"name": None, "unscanned": 3},
+                {"name": "b"},
+                {"name": "a"},
+            ]
+        },
+        [1, 2],
+        None,
+    ],
+)
+def test_a_malformed_scan_is_fingerprinted_without_an_exception(data):
+    assert len(contract.fingerprint(data)) == 64

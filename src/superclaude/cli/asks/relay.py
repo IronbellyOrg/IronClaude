@@ -214,7 +214,15 @@ def origin_repo_name() -> tuple[str | None, str]:
         return None, f"git could not read the origin remote ({type(exc).__name__})"
     if proc.returncode != 0:
         return None, "git could not read the origin remote"
-    slug = parse_origin(proc.stdout)
+    return repo_name_from_origin(proc.stdout)
+
+
+def repo_name_from_origin(stdout: str) -> tuple[str | None, str]:
+    """The repository name in the stdout of ``git remote get-url origin``, or ``(None, cause)``.
+
+    Starts no process: the part of ``origin_repo_name`` that the change watcher shares (issue 1347).
+    """
+    slug = parse_origin(stdout)
     if slug is None:
         return None, "the origin remote is not a GitHub URL"
     return slug.split("/", 1)[1], ""
@@ -256,6 +264,15 @@ def discover_project_run() -> Discovery:
         return _unreadable(
             f"`orchestration run-list` did not run ({type(exc).__name__})"
         )
+    return project_run_from_reply(code, out, name)
+
+
+def project_run_from_reply(code: int, out: str, name: str) -> Discovery:
+    """Validate a ``run-list --json`` reply and pick the one Run named ``COORD-<name>``.
+
+    Starts no process: the part of ``discover_project_run`` that the change watcher shares (issue
+    1347). The checks, the legacy-row skip and the three outcomes are those documented there.
+    """
     if code != 0:
         return _unreadable(f"`orchestration run-list` exited {code}")
     try:

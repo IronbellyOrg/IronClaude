@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-findingsAndFixPr-20261214-233955
+plan_path: ./TASK-WF-findingsAndFixPr-20261214-233955.md
+source_path: ./source.md
+source_origin: .dev/diagnosis/sweep-engine-stage-2-live-20261214/findings-and-fix-proposals.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1347/.dev/reflect/pre-findingsAndFixPr-20261214222708/REPORT.md
+unresolved:
+  - "Medium pass skipped: the first review's report has no findings block, so medium-ids read 0 of 12 ids (unreadable 12). The six Medium findings F-04 to F-08 and F-17 are listed in artifacts/prior-findings.md and stay unrepaired in the plan text; /sc:implement treats them as a checklist."
+  - "Re-review 2 of 3 (read-only, scoped to the changed lines and the three blockers) passed: F-01, F-02, F-03 resolved. Follow-up candidates: N1 (Medium, Task 11 matching rule leaves out the end-of-text case that _names_project accepts) and N2 (Note, wording of the Task 11 acceptance line)."
+supersedes: TASK-WF-findingsAndFixPr-20261214-222106
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 6, "note": 8}
+fix_cycles: 1
+reviewed_plan_sha256: c7c7bab4e9f73b013484bd26999ee9f2c30fff40c839ed0a674b778629db909c

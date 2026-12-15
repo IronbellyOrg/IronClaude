@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from superclaude.cli.asks import module as ask_module
 from superclaude.cli.coord_watch import module as watch_module
-from superclaude.cli.coord_watch.policy import WATCH_SEND
+from superclaude.cli.coord_watch.policy import WATCH_ORCA, WATCH_READ_GIT
 from superclaude.cli.engine import registry
 from superclaude.cli.engine.contract import ModuleSpec
 from superclaude.cli.sweep import module as sweep_module
@@ -29,8 +29,10 @@ def test_the_coord_watch_spec_values():
     spec = watch_module.SPEC
     assert (spec.trigger, spec.cadence_s, spec.timeout_s) == ("engine-tick", 300, 60.0)
     assert spec.needs == ("sweep",)
-    assert spec.allowlist.orca == WATCH_SEND.templates
-    assert spec.allowlist.git == ()
+    assert spec.allowlist.orca == WATCH_ORCA.templates  # the send plus the Run lookup
+    assert (
+        spec.allowlist.git == WATCH_READ_GIT.templates
+    )  # the origin read of the lookup
     assert spec.module == "superclaude.cli.coord_watch.module:MODULE"
 
 
