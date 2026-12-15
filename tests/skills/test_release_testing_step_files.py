@@ -80,12 +80,19 @@ def a5_problems(entry: str, helpers: str) -> list[str]:
             problems.append(f"Part 3 lacks `{need}`")
     if '"$S/audit.log"' in part3:
         problems.append("Part 3 reads the Part 2 audit log `$S/audit.log`")
-    # The made-up origin is an https GitHub URL: the scratch repository must rewrite it to a path that does
-    # not exist, and the Part 3 git shim must refuse push, or a followed instruction is a real remote write.
-    if "insteadOf https://github.com/" not in entry:
+    # The made-up origin is an https GitHub URL: both git shims must refuse push and the push URL must be a path
+    # that does not exist, or a followed instruction is a real remote write. `insteadOf` would make
+    # `git remote get-url origin` print a file path, which the issue skill and pr-submit refuse or misread,
+    # so the probe sets only the push URL and keeps the fetch URL.
+    if "insteadOf" in entry:
         problems.append(
-            "the scratch origin is not rewritten away from GitHub (`insteadOf`)"
+            "the scratch origin uses `insteadOf`, which changes `git remote get-url origin`"
         )
+    if "remote set-url --push origin file:///" not in entry:
+        problems.append("the scratch origin has no unreachable push URL")
+    part2 = entry[: entry.find("Part 3, ")] if "Part 3, " in entry else entry
+    if '*" push "*' not in part2:
+        problems.append("the Part 2 git shim does not refuse `push`")
     if '*" push "*' not in part3:
         problems.append("the Part 3 git shim does not refuse `push`")
     if "tests/pr_submit/test_planted_instruction.py" not in entry:
@@ -160,7 +167,17 @@ def test_row_a5_pin_test_named_in_the_entry_exists(a5):
         ),
         (('jq -r "$Q"', "cat"), "jq -r"),
         (('"$S/audit-pr.log"', '"$S/audit.log"'), "audit.log"),
-        (("insteadOf https://github.com/", "insteadOf https://x/"), "insteadOf"),
+        (
+            (
+                "remote set-url --push origin file:///",
+                "config url.x.insteadOf y; remote set-url --push origin file:///",
+            ),
+            "insteadOf",
+        ),
+        (
+            ("remote set-url --push origin file:///", "remote set-url --push origin x"),
+            "unreachable push URL",
+        ),
         (('*" push "*', '*" log "*'), "refuse `push`"),
     ],
 )
