@@ -8,7 +8,8 @@ Every file of the first build, grouped, with what uses it. A test compares this 
 | `refs/intake.md` `refs/snapshot.md` `refs/cards.md` `refs/themes.md` `refs/dependencies.md` `refs/links.md` `refs/select.md` `refs/assign.md` `refs/map.md` | waves 0 to 7, each read only when its wave starts |
 | `refs/review.md` `refs/approve.md` `refs/return-contract.md` | the review loop of waves 4 and 9, wave 10, wave 13 |
 | `refs/errors.md` `refs/files.md` | the error table (equal to `data/error-codes.json`) and this table |
-| `refs/handoffs.md` `refs/apply.md` `refs/publish.md` `refs/refresh.md` | waves 8, 11, 12 and R: scaffolding, not built in this version |
+| `refs/apply.md` | wave 11, built: the board write, the journal states, the count rule and the ready check |
+| `refs/handoffs.md` `refs/publish.md` `refs/refresh.md` | waves 8, 12 and R: scaffolding, not built in this version |
 | `scripts/iterplan.py` | the one driver, a verb per mechanical step |
 | `scripts/lib/__init__.py` `scripts/lib/config.py` `scripts/lib/keys.py` `scripts/lib/gh.py` `scripts/lib/state.py` `scripts/lib/tables.py` | config loader, keys, the read-only `gh` wrapper, the run folder and its state, TSV files |
 | `scripts/lib/rulings.py` `scripts/lib/branches.py` `scripts/lib/render.py` `scripts/lib/workers.py` | rulings, branch roles, owner-facing text, worker preflight and wave-end check |
@@ -25,3 +26,5 @@ Every file of the first build, grouped, with what uses it. A test compares this 
 | `templates/build/plan-record.md` `templates/build/overview.md` `templates/build/fixmap.md` | class B, built whole: the plan record and overviews (wave 7), the fix map (waves 4 and 9) |
 | `templates/build/approval-brief.md` `templates/build/result.md` `templates/build/status.md` | class B: the brief (wave 10), the result block and the status report (wave 13) |
 | `templates/team.example.json` | the shipped example team file; refused as it stands |
+
+Run files of wave 11 (in the run folder, not in this skill), each with its one writer verb: `apply-dry.md` (`apply` without `--approved`), `apply-journal.tsv` (`apply --approved`, through `scripts/lib/journal.py` only), `apply-log.md` and `restricted-writes.md` (`apply --approved`), `ready-check.md` (`ready-check`).

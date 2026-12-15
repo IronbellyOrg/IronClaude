@@ -4,7 +4,7 @@
 
 ## Close
 
-1. Every wave up to 12 has ended, or has the one record line `wave <n> not built in this version`.
+1. Every wave up to 12 has ended by its end check (wave 11: a clean `apply --approved` and `ready-check`), or has the one record line `wave <n> not built in this version`.
 2. The ClickUp step: when the config field `clickup_skill` is not `none` and that skill is installed (the installed command file `~/.claude/commands/sc/<value>.md` first, the project `.claude/commands/sc/<value>.md` second), a later version calls it with the `Skill` tool. This version does not: the record gets the one line `ClickUp: not called (not built in this version)`. That changes no outcome and fails no gate.
 3. `result.md` is written from `templates/build/result.md`, and `record.md` gets `Status: complete` as its first line, last of all. The run lock is released.
 

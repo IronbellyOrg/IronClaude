@@ -29,10 +29,10 @@ GUARD = (
 MAX_SKILL_LINES = 127
 MAX_REF_LINES = 60
 MAX_UNBUILT_REF_LINES = 25
-UNBUILT_REFS = {"handoffs", "apply", "publish", "refresh"}
+UNBUILT_REFS = {"handoffs", "publish", "refresh"}
 BUILT_REFS = {
     "intake", "snapshot", "cards", "themes", "dependencies", "links", "select", "assign", "map",
-    "review", "approve", "return-contract", "errors", "files",
+    "review", "approve", "apply", "return-contract", "errors", "files",
 }  # fmt: skip
 WAVE_NAMES = [str(n) for n in range(14)] + ["R"]
 WORKER_TOOLS = ["Read", "Grep", "Glob", "Edit"]
@@ -607,7 +607,7 @@ def test_a_router_over_127_lines_fails(copy: Path) -> None:
 
 
 def test_an_unbuilt_ref_that_is_not_declared_as_scaffolding_fails(copy: Path) -> None:
-    _edit(copy / "refs" / "apply.md", "Scaffolding", "Notes")
+    _edit(copy / "refs" / "handoffs.md", "Scaffolding", "Notes")
     with pytest.raises(AssertionError, match="scaffolding"):
         check_layout(copy)
 

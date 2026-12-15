@@ -43,7 +43,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new on `master` after the `v6.1.0` tag) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
-| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief (new on `master` after the `v6.1.0` tag) | `iteration-plan.md` | Writes only its run folder; nothing is written to GitHub in this version |
+| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief (new on `master` after the `v6.1.0` tag) | `iteration-plan.md` | Writes its run folder; after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
 
 ### 2. DISCOVERY
 
@@ -462,11 +462,11 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 
 ### `/sc:iteration-plan` - Plan the Next Iteration
 
-**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. This is the first increment: it plans up to an approval brief and writes nothing to GitHub.
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. This is the second increment: it plans up to an approval brief and, after the approver's exact line, writes the approved board and issue rows with read-back (`apply --approved`, then `ready-check`).
 
 **When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
 
-**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per issue and group the issues into themes and features. The session then selects and assigns the stories, builds a work map with one task per person and feature, has a fresh reviewer check the links and the plan against live GitHub (up to three rounds), re-reads GitHub, plans the board writes and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`. Waves 8 (handoff files), 11 (board write) and 12 (publication) and the refresh are not built yet: the run records "wave <n> not built in this version" and ends `partial`.
+**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per issue and group the issues into themes and features. The session then selects and assigns the stories, builds a work map with one task per person and feature, has a fresh reviewer check the links and the plan against live GitHub (up to three rounds), re-reads GitHub, plans the board writes and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`. After the approval, `apply --approved` writes the rows in order and reads each back, and `ready-check` says whether the issue watcher would start each approved story. Waves 8 (handoff files) and 12 (publication) and the refresh are not built yet: the run records "wave <n> not built in this version" and ends `partial`.
 
 **Syntax:**
 

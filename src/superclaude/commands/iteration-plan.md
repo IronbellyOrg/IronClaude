@@ -1,7 +1,7 @@
 ---
 name: iteration-plan
 version: "1.0.0"
-description: "Plan the next iteration of a team from its GitHub issues: the driver script reads GitHub and the team file, fixed-prompt workers judge each issue, a fresh reviewer checks the plan against live GitHub, and the person approves one brief. This version stops at the approval brief and writes nothing to GitHub"
+description: "Plan the next iteration of a team from its GitHub issues: the driver script reads GitHub and the team file, fixed-prompt workers judge each issue, a fresh reviewer checks the plan against live GitHub, and the person approves one brief. This version also writes the approved rows to the board with read-back (`apply --approved`, then `ready-check`), only after the approver's exact line is recorded"
 category: workflow
 complexity: advanced
 mcp-servers: []
@@ -13,7 +13,7 @@ argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> 
 
 `/sc:iteration-plan` plans one iteration of a team. It reads the team file and live GitHub, has workers write one judgment card per issue, groups the issues into themes and features, selects and assigns the stories, builds a work map, has a fresh reviewer check the plan, and ends with an approval brief for the person. It is for a person, or for a coordinator session on the person's recorded authorization. It is never a worker.
 
-This version builds waves 0 to 7, the plan review, the live check, the approval brief and the close. Waves 8, 11 and 12 and the refresh are not built, and nothing is written to GitHub.
+This version builds waves 0 to 7, the plan review, the live check, the approval brief, the board write (`apply --approved`, then `ready-check`) and the close. Waves 8 and 12 and the refresh are not built. Nothing is written to GitHub until the approver's exact line is recorded.
 
 ## Triggers
 
@@ -41,11 +41,12 @@ A run folder with a record, the plan files, the review ledgers and `approval-bri
 - Let the checker verbs, not the session, decide whether a wave ended.
 - Record every person's ruling as an appended row with their own words.
 - Build the approval brief from run files and show it with the plan code.
+- After a yes, write the approved rows with `apply --approved`, read each back, and run `ready-check` to see that the watcher would start every approved story.
 - End each wait with one `DECISION NEEDED:` line.
 - Print the result block last on every stop.
 
 **Will Not:**
-- Write to GitHub, ClickUp or any board in this version.
+- Write to GitHub outside wave 11 (`apply --approved`), write over a value that is already set, or write to ClickUp or any other board.
 - Run an Orca command, a git write or a pull request command.
 - Edit a worker's stub, a script, a hook or the team file.
 - Approve a plan, set `Approved` or answer a wait in the person's place.

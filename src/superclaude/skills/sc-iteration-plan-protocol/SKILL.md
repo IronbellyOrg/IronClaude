@@ -1,6 +1,6 @@
 ---
 name: sc:iteration-plan-protocol
-description: "Behavioral protocol for /sc:iteration-plan: plans the next iteration of a team from its GitHub issues. The driver script does every mechanical step, fixed-prompt workers write judgment cards, and a fresh reviewer checks the plan against live GitHub. This version runs waves 0 to 7, the plan review, the live check, the approval brief and the close; it writes nothing to GitHub."
+description: "Behavioral protocol for /sc:iteration-plan: plans the next iteration of a team from its GitHub issues. The driver script does every mechanical step, fixed-prompt workers write judgment cards, and a fresh reviewer checks the plan against live GitHub. This version runs waves 0 to 7, the plan review, the live check, the approval brief, the board write (`apply --approved`, then `ready-check`) and the close; it writes to GitHub only after the approver's exact line is recorded."
 allowed-tools: Read, Write, Edit, Bash, Task, Skill
 ---
 
@@ -83,12 +83,13 @@ Every stop, and `status --final`, prints one block last, once: the root key `ite
 - Let the checker verbs, not the session, decide whether a wave ended.
 - Record every person's ruling as an appended row with their own words.
 - Build the approval brief from run files and show it with the plan code.
+- After a yes, write the approved rows with `apply --approved`, read each back, and run `ready-check` to see that the watcher would start every approved story.
 - End each wait with one `DECISION NEEDED:` line.
 - Print the result block last on every stop.
 
 ## Will Not Do
 
-- Write to GitHub, ClickUp or any board in this version.
+- Write to GitHub outside wave 11 (`apply --approved`), write over a value that is already set, or write to ClickUp or any other board.
 - Run an Orca command, a git write or a pull request command.
 - Edit a worker's stub, a script, a hook or the team file.
 - Approve a plan, set `Approved` or answer a wait in the person's place.
