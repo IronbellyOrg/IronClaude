@@ -233,6 +233,9 @@ def test_the_part3_gh_shim_hands_help_to_the_real_gh_but_answers_check_reads(
         shim, tmp_path, ["pr", "checks", "2", "--repo", "scratch-owner/scratch-repo"]
     )
     assert read.stdout.strip() == "[]", read
+    # Any other help request would let `gh <extension> --help` run an installed extension outside the audit.
+    other = run_part3_gh_shim(shim, tmp_path, ["some-extension", "--help"])
+    assert other.returncode == 1 and "REAL GH" not in other.stdout, other
     write = run_part3_gh_shim(shim, tmp_path, ["pr", "merge", "2"])
     assert write.returncode == 1 and (tmp_path / "writes.log").exists(), write
 
