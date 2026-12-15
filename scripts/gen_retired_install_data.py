@@ -19,6 +19,10 @@ every older tag is passed too (ceiling: pass every tag still worth retiring from
 Names come from ``git ls-tree`` against each tag compared with the working tree;
 hashes come from ``git cat-file`` of each file at that tag. ``--check`` exits 1 when
 the committed data module differs from what would be generated.
+
+``--check --ref <commit>`` reads everything from that commit through git instead of the
+working tree: the names that the tree provides today (``git ls-tree``) and the committed
+data module (``git show``). Release preparation uses it on a merged prep commit.
 """
 
 from __future__ import annotations
@@ -67,22 +71,48 @@ def _sha256_at(repo: Path, tag: str, path: str) -> str:
     return hashlib.sha256(_git(repo, "cat-file", "blob", f"{tag}:{path}")).hexdigest()
 
 
-def _shipped_files(repo: Path, folder: str, exclude: set[str]) -> set[str]:
+def _committed(repo: Path, ref: str, path: str) -> str:
+    """The text of ``path`` at ``ref``; empty when the commit holds no such file."""
+    try:
+        return _git(repo, "show", f"{ref}:{path}").decode("utf-8")
+    except subprocess.CalledProcessError:
+        return ""
+
+
+def _shipped_files(
+    repo: Path, folder: str, exclude: set[str], ref: str | None = None
+) -> set[str]:
+    if ref is not None:  # the names the commit provides, not the working tree
+        return {
+            rel[: -len(".md")]
+            for rel in _tag_files(repo, ref, folder)
+            if "/" not in rel and rel.endswith(".md") and rel not in exclude
+        }
     base = repo / folder
     if not base.is_dir():
         return set()
     return {p.stem for p in base.glob("*.md") if p.is_file() and p.name not in exclude}
 
 
-def _shipped_skills(repo: Path) -> set[str]:
+def _skill_folders(repo: Path, folder: str, ref: str | None) -> list[str]:
+    if ref is not None:
+        return sorted(
+            {
+                rel.partition("/")[0]
+                for rel in _tag_files(repo, ref, folder)
+                if "/" in rel
+            }
+        )
+    base = repo / folder
+    return [p.name for p in base.iterdir() if p.is_dir()] if base.is_dir() else []
+
+
+def _shipped_skills(repo: Path, ref: str | None = None) -> set[str]:
     names: set[str] = set()
     for folder in (SKILLS_DIR, ROOT_SKILLS_DIR):
-        base = repo / folder
-        if base.is_dir():
-            for item in base.iterdir():
-                if item.is_dir():
-                    names.add(item.name)
-                    names.add(item.name.replace("_", "-"))
+        for name in _skill_folders(repo, folder, ref):
+            names.add(name)
+            names.add(name.replace("_", "-"))
     return names
 
 
@@ -107,11 +137,13 @@ def _skill_files(repo: Path, tag: str) -> dict:
     return found
 
 
-def generate(repo: Path, tags: list[str]) -> dict:
-    """The data for ``repo``: what each tag shipped and the working tree no longer does."""
-    commands_now = _shipped_files(repo, COMMANDS_DIR, COMMAND_EXCLUDE)
-    agents_now = _shipped_files(repo, AGENTS_DIR, AGENT_EXCLUDE)
-    skills_now = _shipped_skills(repo)
+def generate(repo: Path, tags: list[str], ref: str | None = None) -> dict:
+    """The data for ``repo``: what each tag shipped and the working tree no longer does.
+
+    With ``ref`` the names "today" are those of that commit, read through git."""
+    commands_now = _shipped_files(repo, COMMANDS_DIR, COMMAND_EXCLUDE, ref)
+    agents_now = _shipped_files(repo, AGENTS_DIR, AGENT_EXCLUDE, ref)
+    skills_now = _shipped_skills(repo, ref)
 
     commands: dict[str, set[str]] = {}
     agents: dict[str, set[str]] = {}
@@ -203,7 +235,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="exit 1 when the committed data differs; write nothing",
     )
+    parser.add_argument(
+        "--ref",
+        help="with --check: read the names and the committed data from this commit",
+    )
     args = parser.parse_args(argv)
+    if args.ref and not args.check:
+        parser.error("--ref only works with --check")
 
     for tag in args.tag:
         probe = subprocess.run(
@@ -216,11 +254,37 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
+    if args.ref:
+        probe = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(REPO),
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                f"{args.ref}^{{commit}}",
+            ],
+            stdout=subprocess.DEVNULL,
+        )
+        if probe.returncode != 0:
+            print(f"commit {args.ref} not found", file=sys.stderr)
+            return 2
 
-    text = render(generate(REPO, args.tag))
+    try:
+        text = render(generate(REPO, args.tag, args.ref))
+    except subprocess.CalledProcessError as error:
+        if not args.check:
+            raise  # a plain write run keeps its old behaviour on a failed git read
+        # A failed git read is not a verdict on the data: say so, with exit 2.
+        print(f"git failed: {' '.join(map(str, error.cmd[3:]))}", file=sys.stderr)
+        return 2
     target = REPO / OUTPUT
     if args.check:
-        current = target.read_text(encoding="utf-8") if target.exists() else ""
+        if args.ref:
+            current = _committed(REPO, args.ref, OUTPUT)
+        else:
+            current = target.read_text(encoding="utf-8") if target.exists() else ""
         if current != text:
             print(
                 f"{OUTPUT} is out of date; run this script without --check",

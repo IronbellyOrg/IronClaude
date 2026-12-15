@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Read-only checks for /sc:release-prep: where a release prep stands, and whether it is done.
 
-Two subcommands. Both are read-only: the only write is ``git fetch origin``, no file is
-written, and gh runs only ``pr list`` and ``pr view`` with ``--repo``. The branch roles come
+Two subcommands; ``check`` runs nine legs, the last one the scope of the index (or of the
+merge commit). Both are read-only: the only write is ``git fetch origin``, no file is
+written, gh runs only ``pr list`` and ``pr view`` with ``--repo``, and the one other command is
+the retire-data generator with ``--check``, which writes nothing. The branch roles come
 from ``.github/branch-roles.conf``, so this script types no branch name. Python 3.10,
 standard library only (Python 3.10 has no TOML reader), so version lines are read by pattern.
 
@@ -12,7 +14,7 @@ Usage:
 
 Every call ends with one line, the only line a caller reads:
 ``RELEASE_PREP <WORD> [version=X.Y.Z] [base=<branch>] [pr=<n>] [commit=<40hex>]
-[token=<t>|leg=<l>] next: <text>``. Exit 0 for PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN,
+[state=committed] [token=<t>|leg=<l>] next: <text>``. Exit 0 for PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN,
 PREP_PR_MERGED, CHECKED_OK and PREP_MERGED; exit 1 for REFUSED and CHECK_FAILED; exit 2 for a
 usage error.
 """
@@ -44,6 +46,7 @@ GIT_READS = (
     "cat-file",
     "merge-base",
     "rev-parse",
+    "rev-list",
     "log",
     "status",
     "diff",
@@ -51,6 +54,14 @@ GIT_READS = (
     "remote",
 )
 GH_READS = (("pr", "list"), ("pr", "view"))
+# The retire-data generator, run only with --check (it then writes no file); see _generator_form.
+GENERATOR = "scripts/gen_retired_install_data.py"
+# The two rules of branch_roles.py (BRANCH_NAME without its anchors, and _GIT_REJECTS) for a role
+# name, copied because this script runs with no project environment and cannot import
+# superclaude. tests/release_prep/test_parity.py keeps both copies in step.
+_PLAIN_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]{0,254}")
+_GIT_REJECTS = re.compile(r"\.\.|//|[./]$|/\.|\.lock(?:/|$)")
+_COMMIT = re.compile(r"[0-9a-f]{40}")
 _VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _TAG = re.compile(r"v([0-9]+)\.([0-9]+)\.([0-9]+)")
 _ORIGIN = re.compile(r"(?:^|[/@])github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?/?$")
@@ -61,12 +72,47 @@ PREP_PATHS = (
     "CHANGELOG.md",
     "src/superclaude/cli/install_retired_data.py",
 )
-_NOTES_PATH = re.compile(r"docs/releases/v[0-9]+\.[0-9]+\.[0-9]+\.md")
 _PYPROJECT_VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.M)
 _HEADING_VERSION = re.compile(r"^## \[([0-9]+\.[0-9]+\.[0-9]+)\]", re.M)
+_HEADING = re.compile(r"## \[([^\]]+)\]")
+# shortcut: month and day are range-checked, not the length of the month (2026-02-30 passes);
+# the script imports no date module, upgrade if a bad day of a short month ever slips by.
+_DATE = r"[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])"
+_HEADING_DATE = re.compile(rf"## \[[^\]]+\] - ({_DATE})")
+# A template placeholder in a notes page: X.Y.Z, YYYY-MM-DD, or a bracket that is not a link
+# or a reference label: one that starts with a capital, or a lowercase one of two or more
+# characters that does not follow a word character or a closing bracket (so a subscript
+# like table[key], a checkbox [x] and a label [text][ref] pass).
+_NOTES_TOKEN = re.compile(
+    r"X\.Y\.Z|YYYY-MM-DD"
+    r"|\[[A-Z][^\]\n]+\](?![(\[:])"
+    r"|(?<![\w\]])\[[a-z][^\]\n]+\](?![(\[:])"
+)
+
+
+def _generator_form(argv: list[str]) -> bool:
+    """Exactly: this interpreter, the generator, --check, one or more --tag vN.N.N, and
+    optionally --ref <40 hex> last. --check makes the generator read only."""
+    if argv[:3] != [sys.executable, GENERATOR, "--check"]:
+        return False
+    rest = argv[3:]
+    if len(rest) > 2 and rest[-2] == "--ref":
+        if not _COMMIT.fullmatch(rest[-1]):
+            return False
+        rest = rest[:-2]
+    return (
+        len(rest) >= 2
+        and len(rest) % 2 == 0
+        and all(
+            rest[i] == "--tag" and _TAG.fullmatch(rest[i + 1])
+            for i in range(0, len(rest), 2)
+        )
+    )
 
 
 def _allowed(argv: list[str]) -> bool:
+    if argv[0] == sys.executable:  # the one command that is neither git nor gh
+        return _generator_form(argv)
     if argv[0] == "git":
         verb = argv[1]
         if verb == "config":  # reads only: never a set or an unset
@@ -80,7 +126,7 @@ def _allowed(argv: list[str]) -> bool:
 
 
 def _run(argv: list[str]) -> tuple[int, str]:
-    """The one place that runs git or gh. Tests replace it."""
+    """The one place that runs git, gh or the generator (--check only). Tests replace it."""
     if not _allowed(argv):
         raise ValueError(f"not a read: {' '.join(argv[:3])}")
     done = subprocess.run(argv, capture_output=True, text=True, check=False)
@@ -109,6 +155,14 @@ def _roles() -> dict[str, str] | None:
     return found if all(found.values()) else None  # type: ignore[return-value]
 
 
+def _bad_role(roles: dict[str, str]) -> str | None:
+    """The first role whose name is not a plain branch name, or None."""
+    for name, value in roles.items():
+        if not _PLAIN_NAME.fullmatch(value) or _GIT_REJECTS.search(value):
+            return name
+    return None
+
+
 def _origin() -> str | None:
     """owner/repo of origin, or None when it is not GitHub or is the upstream project."""
     code, out = _run(["git", "remote", "get-url", "origin"])
@@ -123,7 +177,8 @@ def _vt(version: str) -> tuple[int, ...]:
 
 
 def _tags() -> list[tuple[int, ...]] | None:
-    """Release tags (vN.N.N only), sorted by number; None when the listing failed or is empty."""
+    """Release tags (vN.N.N only), sorted by number; None when the listing failed or holds
+    no release tag (an archive-only list is not a first release)."""
     code, out = _run(["git", "ls-remote", "--tags", "origin"])
     if code != 0 or not out.strip():
         return None
@@ -133,7 +188,30 @@ def _tags() -> list[tuple[int, ...]] | None:
         match = _TAG.fullmatch(ref)  # drops v3.9, archive/... and peeled ^{} lines
         if match:
             found.add(tuple(int(part) for part in match.groups()))
-    return sorted(found)
+    return sorted(found) or None
+
+
+def _pending(dev: str, tags: list[tuple[int, ...]]) -> str | None:
+    """The newest changelog version of the development ref when it has no release tag."""
+    found = _HEADING_VERSION.search(_show(dev, "CHANGELOG.md") or "")
+    return found.group(1) if found and _vt(found.group(1)) not in tags else None
+
+
+def _git_failed(read: str, version: str | None, base: str) -> int:
+    """An unknown state is a stop: a failed read must never pass as a clean one."""
+    return refuse(
+        "git_failed",
+        f"{read} failed, so the state is unknown; check the repository and the network, "
+        "then rerun",
+        version=version,
+        base=base,
+    )
+
+
+def _ancestor(older: str, newer: str) -> bool | None:
+    """True or False from the ancestry read (exit 0 or 1); None when the read itself failed."""
+    code = _run(["git", "merge-base", "--is-ancestor", older, newer])[0]
+    return {0: True, 1: False}.get(code)
 
 
 def _context(version: str | None) -> tuple[int | None, dict]:
@@ -144,6 +222,13 @@ def _context(version: str | None) -> tuple[int | None, dict]:
             "no_role",
             "the role file .github/branch-roles.conf is missing or lacks a role; run this "
             "from an IronClaude checkout",
+            version=version,
+        ), {}
+    bad = _bad_role(roles)
+    if bad:
+        return refuse(
+            "no_role",
+            f"roles.{bad} in {ROLE_FILE} is not a plain branch name; fix that role, then rerun",
             version=version,
         ), {}
     repo = _origin()
@@ -161,7 +246,8 @@ def _context(version: str | None) -> tuple[int | None, dict]:
             base=roles["development"],
         ), {}
     # Fetch only now: origin is proven not to be the upstream project (never fetch from it).
-    _run(["git", "fetch", "origin", "--tags", "--quiet"])
+    if _run(["git", "fetch", "origin", "--tags", "--quiet"])[0] != 0:
+        return _git_failed("git fetch origin", version, roles["development"]), {}
     return None, {"roles": roles, "repo": repo, "base": roles["development"]}
 
 
@@ -190,6 +276,20 @@ def _section(text: str | None, name: str) -> list[str] | None:
                 found = []
         elif found is not None:
             found.append(line)
+    return found
+
+
+def _sections(text: str | None) -> dict[str, list[str]]:
+    """Every '## [x]' block in order: x -> its heading line, then its non-blank lines stripped."""
+    found: dict[str, list[str]] = {}
+    key = None
+    for line in (text or "").splitlines():
+        if line.startswith("## ["):
+            match = _HEADING.match(line)
+            key = match.group(1) if match else line
+            found.setdefault(key, [line.rstrip()])
+        elif key is not None and line.strip():
+            found[key].append(line.strip())
     return found
 
 
@@ -278,6 +378,22 @@ def _pr_step(ctx: dict, version: str | None, number: int | None) -> int | None:
                 base=base,
                 pr=num,
             )
+        # An open prep PR counts only into the development branch; the row --pr names
+        # must be into it whatever its state.
+        wrong = [
+            row
+            for row in rows
+            if row.get("baseRefName") != base
+            and (number is not None or row.get("state") == "OPEN")
+        ]
+        if wrong:
+            return refuse(
+                "open_prep_pr",
+                f"PR {wrong[0]['number']} has base {wrong[0].get('baseRefName')} but prep "
+                f"must go into {base}; close it and open the prep PR into {base}",
+                version=version,
+                base=base,
+            )
         opened = [row for row in rows if row.get("state") == "OPEN"]
         if opened:
             num = opened[0]["number"]
@@ -303,19 +419,46 @@ def _pr_step(ctx: dict, version: str | None, number: int | None) -> int | None:
     return None
 
 
-def _dirty(status: str) -> str | None:
-    """The first path with changes other than prep work, or None. Allowed: the four fixed
-    prep paths, a notes file, and untracked files under .dev/ (the work-files folder).
-    Every other tracked change is dirty, and so is every untracked file outside .dev/."""
+def _notes_path(version: str | None) -> str | None:
+    """The one notes page of the requested version; with no version typed there is none."""
+    return f"docs/releases/v{version}.md" if version else None
+
+
+def _status_paths(status: str):
+    """(untracked, path) for every path of a status listing; a rename gives both paths."""
     for line in status.splitlines():
-        untracked = line[:2] == "??"
         for path in (part.strip().strip('"') for part in line[3:].split(" -> ")):
-            if path in PREP_PATHS or _NOTES_PATH.fullmatch(path):
-                continue
-            if untracked and path.startswith(".dev/"):
-                continue
-            return path
+            yield line[:2] == "??", path
+
+
+def _dirty(status: str, version: str | None = None) -> str | None:
+    """The first path with changes other than prep work, or None. Allowed: the four fixed
+    prep paths, the notes page of the requested version, any path under .dev/tasks/ in any
+    state (task packages are always staged), and untracked files under .dev/ (the
+    work-files folder). Every other tracked change is dirty, and so is every untracked
+    file outside .dev/."""
+    for untracked, path in _status_paths(status):
+        if path in PREP_PATHS or path == _notes_path(version):
+            continue
+        if path.startswith(".dev/tasks/") or (untracked and path.startswith(".dev/")):
+            continue
+        return path
     return None
+
+
+def _committed(status: str, version: str) -> bool:
+    """True when HEAD already holds the prep (the version in pyproject.toml, in the
+    changelog and as the notes page) and no status line touches a prep path."""
+    prep = {*PREP_PATHS, _notes_path(version)}
+    if any(path in prep for _, path in _status_paths(status)):
+        return False
+    pyproject = _PYPROJECT_VERSION.search(_show("HEAD", "pyproject.toml") or "")
+    return bool(
+        pyproject
+        and pyproject.group(1) == version
+        and f"## [{version}]" in (_show("HEAD", "CHANGELOG.md") or "")
+        and _show("HEAD", _notes_path(version)) is not None
+    )
 
 
 def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
@@ -325,37 +468,49 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
     dev, rel = f"origin/{base}", f"origin/{roles['release']}"
     fields = {"version": version, "base": base}
     code, head = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"])
-    if code == 0 and head.strip() in roles.values():
+    if code != 0:
+        return _git_failed("git rev-parse", version, base), None
+    if head.strip() in roles.values():
         return refuse(
             "role_branch",
             f"HEAD is the {head.strip()} branch itself; make a prep branch from {dev} and "
             "run there",
             **fields,
         ), None
-    if _run(["git", "merge-base", "--is-ancestor", rel, dev])[0] != 0:
+    merged_back = _ancestor(rel, dev)
+    if merged_back is None:
+        return _git_failed("the ancestry read", version, base), None
+    if not merged_back:
         return refuse(
             "not_merged_back",
             f"the previous release is not merged back: merge {rel} into {dev} first",
             **fields,
         ), None
-    pending = _HEADING_VERSION.search(_show(dev, "CHANGELOG.md") or "")
-    if pending and _vt(pending.group(1)) not in tags:
+    pending = _pending(dev, tags)
+    if pending:
         return refuse(
             "release_pending",
-            f"release {pending.group(1)} is in the changelog on {dev} but has no tag; "
-            f"finish it first (/sc:release-testing, then /sc:release {pending.group(1)}) "
-            "or merge a revert PR, then rerun",
+            f"release {pending} is in the changelog on {dev} but has no tag; run "
+            f"/sc:release-prep {pending} (it prints the merge commit for "
+            "/sc:release-testing --commit <sha>), or finish that release by other means "
+            f"(/sc:release-testing, then /sc:release {pending}) or merge a revert PR, "
+            "then rerun",
             **fields,
         ), None
     code, status = _run(["git", "status", "--porcelain"])
-    other = _dirty(status) if code == 0 else None
+    if code != 0:
+        return _git_failed("git status", version, base), None
+    other = _dirty(status, version)
     if other:
         return refuse(
             "dirty",
             f"{other} has other changes; commit or stash them, then rerun",
             **fields,
         ), None
-    if _run(["git", "merge-base", "--is-ancestor", dev, "HEAD"])[0] != 0:
+    from_dev = _ancestor(dev, "HEAD")
+    if from_dev is None:
+        return _git_failed("the ancestry read", version, base), None
+    if not from_dev:
         return refuse(
             "not_from_development",
             f"HEAD does not contain {dev}; make the prep branch from the development tip",
@@ -380,6 +535,7 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
             "[Unreleased] in CHANGELOG.md holds nothing to cut; merge a change first",
             **fields,
         ), None
+    ctx["committed"] = in_tree is not None and _committed(status, in_tree)
     return None, in_tree
 
 
@@ -387,7 +543,7 @@ def _facts(ctx: dict) -> None:
     """Print the facts for a proposal and the three candidates; it picks none."""
     pyproject, changelog = _read("pyproject.toml"), _read("CHANGELOG.md")
     current = _PYPROJECT_VERSION.search(pyproject or "")
-    newest = ctx["tags"][-1] if ctx["tags"] else (0, 0, 0)
+    newest = ctx["tags"][-1]
     heads = [
         line
         for line in _section(changelog, "Unreleased") or []
@@ -419,14 +575,14 @@ def cmd_propose(args: argparse.Namespace) -> int:
     if tags is None:
         return refuse(
             "tag_list_failed",
-            "the tag list of origin could not be read (empty or failed); check the network "
-            "and the origin remote, then rerun",
+            "the tag list of origin could not be read (failed, empty, or holding no vN.N.N "
+            "release tag); check the network and the origin remote, then rerun",
             version=version,
             base=ctx["base"],
         )
     if version is not None:
-        newest = ".".join(map(str, tags[-1])) if tags else "none"
-        if tags and _vt(version) < tags[-1]:
+        newest = ".".join(map(str, tags[-1]))
+        if _vt(version) < tags[-1]:
             return refuse(
                 "not_above",
                 f"{version} is below the newest release tag v{newest}; choose a higher version",
@@ -442,7 +598,11 @@ def cmd_propose(args: argparse.Namespace) -> int:
                 base=ctx["base"],
             )
     base = ctx["base"]
-    code = _pr_step(ctx, version, args.pr)
+    # With no version typed, a changelog heading of the development branch that has no tag
+    # is the version to look up: after the merge the owner may stand on that branch, and the
+    # tree refusals (role_branch first) must not hide the merged prep PR.
+    lookup = version or _pending(f"origin/{base}", tags)
+    code = _pr_step(ctx, lookup, args.pr)
     if code is not None:
         return code
     code, in_tree = _tree_step(ctx, version)
@@ -451,10 +611,10 @@ def cmd_propose(args: argparse.Namespace) -> int:
     if in_tree is not None:
         return emit(
             "PREP_IN_PROGRESS",
-            f"continue prep for {in_tree}: finish the page's items, run check {in_tree} "
-            f"--base origin/{base}, then stage, commit and open the PR",
+            f"run check {in_tree} --base origin/{base} when the page's items are done",
             version=in_tree,
             base=base,
+            state="committed" if ctx["committed"] else None,
         )
     if version is not None:
         return emit(
@@ -516,7 +676,29 @@ def _leg_section_ok(ctx: dict) -> tuple[bool, str]:
     text, version = ctx["get"]("CHANGELOG.md") or "", ctx["version"]
     count = len(re.findall(rf"^## \[{re.escape(version)}\]", text, re.M))
     held = [line for line in _section(text, version) or [] if line.strip()]
-    return count == 1 and bool(held), f"{count} heading(s), {len(held)} line(s) of text"
+    detail = f"{count} heading(s), {len(held)} line(s) of text"
+    if count != 1 or not held:
+        return False, detail
+    # The heading is "## [X.Y.Z] - YYYY-MM-DD", and the date is not earlier than the date of
+    # the next older section (ISO dates compare as text).
+    sections = _sections(text)
+    heading = sections[version][0]
+    dated = _HEADING_DATE.fullmatch(heading)
+    if not dated:
+        return (
+            False,
+            detail + f"; the heading '{heading}' has no valid date (YYYY-MM-DD)",
+        )
+    names = list(sections)
+    below = names[names.index(version) + 1 :]
+    # an older heading without a date ends the comparison; it is not this prep's to judge
+    before = _HEADING_DATE.fullmatch(sections[below[0]][0]) if below else None
+    if before and dated.group(1) < before.group(1):
+        return False, (
+            detail + f"; dated {dated.group(1)}, earlier than [{below[0]}] dated "
+            f"{before.group(1)}"
+        )
+    return True, detail + f"; dated {dated.group(1)}"
 
 
 def _leg_entries_kept(ctx: dict) -> tuple[bool, str]:
@@ -525,18 +707,36 @@ def _leg_entries_kept(ctx: dict) -> tuple[bool, str]:
         return False, f"[Unreleased] could not be read at {ctx['label']}"
     # A fix PR's base already holds the cut: its release section is the baseline too.
     before = before + (_section(ctx["base_text"], ctx["version"]) or [])
-    after = {
-        line.strip()
-        for line in _section(ctx["get"]("CHANGELOG.md"), ctx["version"]) or []
-    }
-    lost = [
-        line.strip()
-        for line in before
-        if line.strip() and "docs/releases/" not in line and line.strip() not in after
-    ]
-    return not lost, f"{len(lost)} entry line(s) of {ctx['label']} lost" + (
+    text = ctx["get"]("CHANGELOG.md")
+    # Counted, not a set: a line that appeared twice must still appear twice.
+    owed: dict[str, int] = {}
+    for line in before:
+        line = line.strip()
+        if line and "docs/releases/" not in line:
+            owed[line] = owed.get(line, 0) + 1
+    for line in _section(text, ctx["version"]) or []:
+        if line.strip() in owed:
+            owed[line.strip()] -= 1
+    lost = [line for line, count in owed.items() for _ in range(max(count, 0))]
+    detail = f"{len(lost)} entry line(s) of {ctx['label']} lost" + (
         f": {lost[0]}" if lost else ""
     )
+    # Every older release section of the base is still there, line for line.
+    old, new = _sections(ctx["base_text"]), _sections(text)
+    older = [name for name in old if name not in ("Unreleased", ctx["version"])]
+    broken = [
+        f"older section [{name}] is "
+        + ("missing" if name not in new else "changed (heading or lines)")
+        for name in older
+        if new.get(name) != old[name]
+    ]
+    if broken:
+        detail += (
+            "; " + broken[0] + (f" (and {len(broken) - 1} more)" if broken[1:] else "")
+        )
+    else:
+        detail += f"; {len(older)} older section(s) kept unchanged"
+    return not lost and not broken, detail
 
 
 def _leg_tag_absent(ctx: dict) -> tuple[bool, str]:
@@ -560,9 +760,30 @@ def _leg_source_tags(ctx: dict) -> tuple[bool, str]:
     )
     names = re.findall(r'"([^"]+)"', listed.group(1)) if listed else []
     newest = "v" + ".".join(map(str, tags[-1]))
+    held = f"newest tag {newest}, SOURCE_TAGS holds {', '.join(names) or 'nothing'}"
+    repair = (
+        "; run scripts/gen_retired_install_data.py with --tag for the previous release tag "
+        "and every older tag you still retire from, never edit the tuple or a hash by hand"
+    )
+    if newest not in names:
+        return False, held + repair
+    if not all(_TAG.fullmatch(name) for name in names):
+        return False, held + "; a listed name is not a release tag" + repair
+    # The whole file, not only the newest name: the generator's own comparison of the names
+    # and hashes it would write. On the merge commit it reads that commit through git.
+    command = [sys.executable, GENERATOR, "--check"]
+    for name in names:
+        command += ["--tag", name]
+    if ctx["commit"]:
+        command += ["--ref", ctx["commit"]]
+    code = _run(command)[0]
+    if code == 0:
+        return True, held + "; the generator finds the file up to date"
+    if code == 1:
+        return False, held + "; the generated data is out of date" + repair
     return (
-        newest in names,
-        f"newest tag {newest}, SOURCE_TAGS holds {', '.join(names) or 'nothing'}",
+        False,
+        held + f"; the generator could not run (exit {code}), so the data is not shown",
     )
 
 
@@ -571,16 +792,33 @@ def _leg_notes(ctx: dict) -> tuple[bool, str]:
     text = ctx["get"](path)
     if text is None:
         return False, f"{path} is missing"
-    # A bracket that starts with a capital is a template placeholder, unless it is a link.
-    token = re.compile(r"X\.Y\.Z|YYYY-MM-DD|\[[A-Z][^\]\n]+\](?![(\[:])")
     hits = [
         f"{no}: {line.strip()}"
         for no, line in enumerate(text.splitlines(), 1)
-        if token.search(line)
+        if _NOTES_TOKEN.search(line)
     ]
     for hit in hits[:10]:
         print(f"  {path}:{hit}")
     return not hits, f"{len(hits)} line(s) of {path} hold a template token"
+
+
+def _leg_scope(ctx: dict) -> tuple[bool, str]:
+    """Every path in the index (or changed by the merge commit) is a prep path, the notes
+    page of this version, or a task file (task packages are always staged)."""
+    paths, where = ctx["paths"], ctx["where"]
+    if paths is None:
+        return False, f"the paths {where} could not be read, so the scope is not shown"
+    notes = _notes_path(ctx["version"])
+    tasks = [path for path in paths if path.startswith(".dev/tasks/")]
+    for path in paths:
+        if path not in PREP_PATHS and path != notes and path not in tasks:
+            return False, f"{path} is {where} but is not a prep path"
+    detail = f"{len(paths) - len(tasks)} prep path(s) {where}"
+    if tasks and ctx["pr"] is None:
+        detail += f"; {len(tasks)} task path(s) are staged and must stay out of the prep commit"
+    elif tasks:
+        detail += f"; {len(tasks)} task path(s) also {where}"
+    return True, detail
 
 
 LEGS = [
@@ -592,6 +830,7 @@ LEGS = [
     ("tag_absent", _leg_tag_absent),
     ("source_tags", _leg_source_tags),
     ("notes", _leg_notes),
+    ("scope", _leg_scope),
 ]
 
 
@@ -629,6 +868,18 @@ def _merge_commit(ctx: dict, number: int) -> tuple[int | None, str | None]:
             "prep has not landed on the development branch",
             **fields,
         ), None
+    # A merge commit has two parents; a squash or a rebase merge has one, and the checks
+    # below read the first parent as the base.
+    code, parents = _run(["git", "rev-list", "--parents", "-n", "1", commit])
+    if code != 0:
+        return _git_failed("git rev-list", ctx["version"], ctx["base"]), None
+    if len(parents.split()) != 3:
+        return refuse(
+            "gh_failed",
+            f"PR {number} was not merged with a merge commit (it has one parent: a squash "
+            "or rebase merge); the prep PR must be merged with the Merge commit button",
+            **fields,
+        ), None
     return None, commit
 
 
@@ -657,12 +908,38 @@ def cmd_check(args: argparse.Namespace) -> int:
             "the first parent of the merge commit"  # the sha is shown on a pass only
         )
     ctx["base_text"] = _show(ctx["ref"], "CHANGELOG.md")
+    # The scope leg: the index before the commit, the paths the merge changed after it.
+    if args.pr is not None:
+        diff = ["git", "diff", "--name-only", "--no-renames", ctx["ref"], ctx["commit"]]
+        ctx["where"] = "changed by the merge"
+    else:
+        diff = ["git", "diff", "--cached", "--name-only", "--no-renames"]
+        ctx["where"] = "staged"
+    code, listed = _run(diff)
+    ctx["paths"] = (
+        listed.splitlines() if code == 0 else None
+    )  # empty list: nothing changed
+    ctx["pr"] = args.pr
     failed = None
     for name, leg in LEGS:
         ok, detail = leg(ctx)
         print(f"CHECK {name} {'pass' if ok else 'fail'} {detail}")
         failed = failed or (None if ok else name)
     fields = {"version": version, "base": ctx["base"], "pr": args.pr}
+    if failed in ("tag_absent", "version_format") and args.pr is not None:
+        # A fix PR can not change a tag: the version is released, or a newer release exists.
+        if ctx["tags"] is None:
+            text = (
+                "the tag list of origin could not be read, so the tag legs are not shown; "
+                "check the network and the origin remote, then run check again"
+            )
+        else:
+            text = (
+                f"{version} is already released or is not above the newest release tag, so "
+                "no fix PR can help; start the next release with /sc:release-prep and no "
+                "version"
+            )
+        return emit("CHECK_FAILED", text, **fields, leg=failed)
     if failed and args.pr is not None:
         return emit(
             "CHECK_FAILED",
@@ -688,7 +965,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         )
     return emit(
         "CHECKED_OK",
-        "stage the five prep paths and commit them",
+        "every leg passed; the page says what comes next",
         **fields,
     )
 
@@ -706,7 +983,7 @@ def main(argv: list[str] | None = None) -> int:
         "--pr", type=int, help="the prep PR number, when its title is not the fixed one"
     )
     check = sub.add_parser(
-        "check", help="run the eight legs on the tree or on a merged prep PR"
+        "check", help="run the nine legs on the tree or on a merged prep PR"
     )
     check.add_argument("version")
     where = check.add_mutually_exclusive_group()
