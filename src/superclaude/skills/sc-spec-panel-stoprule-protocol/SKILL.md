@@ -31,7 +31,7 @@ Reviewer and reviser sessions run only script calls that write no file: `--dry-r
 
 The coordinator re-runs `check` on the report before dispatching the reviser and stops on exit 6. It then fills the reviser template's finding range with `D1-Dk` from the Reviser brief's `Reviser range:` line, or `NONE` ("No confirmed blocking findings: make no spec edit"). After the reviser it runs `check-disposition --report <report> --disposition <disposition file>` and records any id applied outside D1..Dk (reported, never blocking).
 
-Recorder steps, outside the loop: `verify-transcript --report <report> --transcript <session .jsonl>` (prints `grader-integrity: verified|mismatch|unverified`), `count --report <review-3 report>` (prints `m0_label_cm`, `m0_deferred_cm`, `m1_open_confirmed`) and `audit-sample --report <reports...> --seed <n> --owner-k 5`.
+Recorder steps, outside the loop: `verify-transcript --report <report> --transcript <session .jsonl>` (prints `grader-integrity: verified|mismatch|unverified`), `count --report <last review report>` (prints `m0_label_cm`, `m0_deferred_cm`, `m1_open_confirmed`) and `audit-sample --report <reports...> --seed <n> --owner-k 5`.
 
 ## The ledger
 

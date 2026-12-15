@@ -152,7 +152,11 @@ def test_review_loop_escalates_at_review_four_and_starts_no_review_five(tmp_path
     # Review 1, revision, review 2, second revision, review 3, third revision, review 4 escalates.
     assert exit_codes == [10, 10, 10, 11]
     assert merged[4].read_text().splitlines()[0] == "review: 4 of 4"
-    assert reviser_runs == [1, 2, 3]  # the reviser ran three times and not after review 4
+    assert reviser_runs == [
+        1,
+        2,
+        3,
+    ]  # the reviser ran three times and not after review 4
 
     # The reviews that were started: the 4 of the first review, then 1 re-review each.
     rounds = [n for n, _ in started]
@@ -164,7 +168,12 @@ def test_review_loop_escalates_at_review_four_and_starts_no_review_five(tmp_path
     last = data["rounds"][-1]
     assert (last["verdict"], last["decision"]) == ("FAIL", "ESCALATE")
     status = {row["lid"]: row["status"] for row in data["rows"]}
-    assert status == {"L1": "resolved", "L2": "resolved", "L3": "resolved", "L4": "open"}
+    assert status == {
+        "L1": "resolved",
+        "L2": "resolved",
+        "L3": "resolved",
+        "L4": "open",
+    }
     assert last["brief_ids"] == ["L4"]  # the open blocking row of the fourth review
 
     # The same decision through the CLI, as the caller reads it.

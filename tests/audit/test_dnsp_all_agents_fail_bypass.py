@@ -33,7 +33,7 @@ escalation-ladder semantics) is a contract violation and surfaces as
 ``R-122-guard-precedence-violation``.
 
 The Fix Cycles rule line is byte-stable across the M6 landing
-under COMP-006-M6 (sha256 ``c1c4ae4d8fa874df75b1ab4ca17891c01635ca522df6383cbfcb6fbfa480b4ee``;
+under COMP-006-M6 (sha256 ``a600a04a6b778be1e2b4253557f1a3600d6e42f97d38cec1154d92ad9bf8d351``;
 re-pinned when the line moved to blocking findings and max 3 cycles per phase).
 TEST-020 verifies the sha256 at runtime so a regression that mutates
 the escalation line breaks the fixture immediately.
@@ -75,7 +75,7 @@ RF_TEAM_LEAD_FIX_CYCLES_FIXTURE_PATH = (
 RF_TEAM_LEAD_FIX_CYCLES_ANCHOR = "- **Fix Cycles**: "
 # SHA-256 of the snapshot fixture. Derived at module import so the value
 # stays in sync with the fixture file. Equals the COMP-006-M6 pin
-# (`c1c4ae4d8fa874df75b1ab4ca17891c01635ca522df6383cbfcb6fbfa480b4ee`, re-pinned
+# (`a600a04a6b778be1e2b4253557f1a3600d6e42f97d38cec1154d92ad9bf8d351`, re-pinned
 # for the blocking-findings / max-3-cycles rule) as long as the rule content
 # has not been mutated.
 RF_TEAM_LEAD_FIX_CYCLES_SHA256 = hashlib.sha256(
@@ -387,14 +387,14 @@ class TestRfTeamLeadFixCyclesByteStability:
                 f"{hashlib.sha256(live_bytes).hexdigest()!r}."
             )
 
-    def test_fix_cycles_line_contains_max_2_cycles_token(
+    def test_fix_cycles_line_contains_max_3_cycles_token(
         self, wrapper_texts: Dict[Path, str]
     ):
         for p, txt in wrapper_texts.items():
             rule_line = _find_fix_cycles_line(txt)
-            assert "max 2 cycles per phase" in rule_line, (
+            assert "max 3 cycles per phase" in rule_line, (
                 f"{p.name} Fix Cycles rule no longer names the "
-                f"max-2-cycles contract: {rule_line!r}"
+                f"max-3-cycles contract: {rule_line!r}"
             )
 
     def test_fix_cycles_line_contains_halt_and_ask_user_token(

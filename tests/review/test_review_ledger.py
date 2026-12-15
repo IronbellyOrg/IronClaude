@@ -293,7 +293,10 @@ def test_verdict_and_decision_at_rounds_1_to_4():
     # review 3 of 4: one fix cycle is left, so the loop still asks for a revision
     assert (r3["verdict"], r3["decision"]) == ("FAIL", "REVISE")
     ldg.apply_revision(
-        led, new, new, [{"id": i, "action": "applied", "reason": "r"} for i in r3["brief_ids"]]
+        led,
+        new,
+        new,
+        [{"id": i, "action": "applied", "reason": "r"} for i in r3["brief_ids"]],
     )
     r4 = ldg.merge_round(led, new, 4, [rev("t1b-1", fl("M1", A_S3, ["FR-4"]))])
     assert (r4["verdict"], r4["decision"]) == ("FAIL", "ESCALATE")
