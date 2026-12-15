@@ -2218,11 +2218,28 @@ def test_open_back_with_an_open_release_pull_request_and_an_untagged_merge_outst
     c, m = tag_ready(scratch)
     scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
     _open_release_pr(scratch, c, m)
-    assert state_word(scratch.release("state", VERSION)) == "PR_OPEN"
+    state = scratch.release("state", VERSION)
+    assert state_word(state) == "PR_OPEN"
+    # PR 1406 review round 4 (Codex P2): the PR_OPEN line names it too, so `before` can skip.
+    line = next(x for x in state.lines if x.startswith("CHECK state pass word=PR_OPEN"))
+    assert f"untagged_merge={m[:8]} untagged_pr=5" in line
     res = run_open(scratch, "back")
     assert res.code == 1, res.stdout
     assert f"CHECK open_merged_by_version pass pr=5 merge={m[:8]}" in res.stdout
     assert "NEXT open_pr" in res.lines
+
+
+def test_before_skips_in_pr_open_when_state_names_an_untagged_merge(
+    scratch: Scratch,
+) -> None:
+    # `before` would stop RECORD head_moved (the record check runs before the ancestor check).
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    _open_release_pr(scratch, c, m)
+    res = scratch.release("before", VERSION)
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == f"CHECK before skip state=PR_OPEN untagged_merge={m[:8]}"
+    assert scratch.record_log.read_text() == ""  # record.sh never called
 
 
 def test_open_back_with_an_open_release_pull_request_and_the_merge_back_done(
@@ -2232,9 +2249,22 @@ def test_open_back_with_an_open_release_pull_request_and_the_merge_back_done(
     scratch.seed_commit("candidate", {"late.txt": "late\n"}, "the fix-forward")
     scratch.seed_merge("trunk", "prod")
     _open_release_pr(scratch, c, m)
+    state = scratch.release("state", VERSION)
+    assert "untagged_merge" not in state.stdout and state_word(state) == "PR_OPEN"
     res = run_open(scratch, "back")
     assert "why=wrong_state state=PR_OPEN kind=back" in res.stdout
     assert "open_merged_by_version" not in res.stdout
+
+
+def test_skill_keeps_the_title_and_notes_files_in_one_private_folder() -> None:
+    # PR 1406 review round 4 (Codex security P2): no predictable name under /tmp.
+    text = skill_text()
+    go = skill_section("The go")
+    assert 'mktemp -d "${TMPDIR:-/tmp}/sc-release-vX.Y.Z.XXXXXX"' in go
+    assert "`<title-file>` is `<work-dir>/title.txt`" in go
+    assert "`<notes-file>` is `<work-dir>/notes.md`" in go
+    assert "release-title-vX.Y.Z.txt" not in text
+    assert "lives under `${TMPDIR:-/tmp}`" not in text
 
 
 def test_skill_names_the_by_version_merge_back_route_for_a_moved_staging() -> None:
@@ -4006,8 +4036,9 @@ def test_skill_routes_every_state_word_to_its_wave() -> None:
     # the review read is limited to PR_OPEN in wave 2.
     assert (
         "5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; after a declined tag "
-        "whose merge-back is still outstanding when staging has moved: `state` prints `NO_PR` with "
-        "`untagged_merge=`, or `PR_OPEN`; in `DONE` go to wave 6)" in text
+        "whose merge-back is still outstanding when staging has moved: `state` prints "
+        "`untagged_merge=` on its `NO_PR` or `PR_OPEN` line; in `DONE` go to wave 6)"
+        in text
     )
     assert "In `PR_OPEN` read the review" in text
 

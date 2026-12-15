@@ -288,7 +288,14 @@ cmd_state() {
         pr_head=$(jq -r '.[0].headRefOid // ""' <<<"$prs")
         ST_PR=$(jq -r '.[0].number' <<<"$prs")
         ST_HEAD=$pr_head
-        state_pass PR_OPEN "pr=$ST_PR" "open_prs=$n" "head=${pr_head:0:8}"
+        # An untagged release merge whose merge-back is still outstanding is named here too: the
+        # word stays PR_OPEN (merge and tag read it), but `before` skips and wave 5 comes first.
+        if find_untagged state; then
+            state_pass PR_OPEN "pr=$ST_PR" "open_prs=$n" "head=${pr_head:0:8}" \
+                "untagged_merge=${ST_UNTAGGED:0:8}" "untagged_pr=$ST_UNTAGGED_PR"
+        else
+            state_pass PR_OPEN "pr=$ST_PR" "open_prs=$n" "head=${pr_head:0:8}"
+        fi
         return 0
     fi
     if find_merged_pr state; then
@@ -566,9 +573,10 @@ cmd_before() {
             ;;
     esac
     if [ -n "$ST_UNTAGGED" ]; then
-        # NO_PR after a declined tag: the release merge is already on the release branch, and the
-        # record check would stop head_moved against the new staging tip. Only the merge-back is left.
-        printf 'CHECK before skip state=NO_PR untagged_merge=%s\n' "${ST_UNTAGGED:0:8}"
+        # NO_PR or PR_OPEN after a declined tag: the release merge is already on the release branch,
+        # and the record check would stop head_moved against the new staging tip. The merge-back
+        # comes first (a new candidate cannot pass the ancestor check before it).
+        printf 'CHECK before skip state=%s untagged_merge=%s\n' "$ST_WORD" "${ST_UNTAGGED:0:8}"
         return 0
     fi
     # RECORD: bound to the pull request head when one exists, else to a fresh staging tip.
@@ -637,11 +645,6 @@ cmd_open() {
     git fetch origin >/dev/null 2>&1 || fail open why=checkout_failed step=fetch
     git worktree prune >/dev/null 2>&1 || fail open why=checkout_failed step=prune
     cmd_state
-    # An open staging-to-release pull request makes `state` print PR_OPEN before it looks for an
-    # untagged merge, so look for it here too (no tag can exist on that path).
-    if [ "$KIND" = back ] && [ "$ST_WORD" = PR_OPEN ]; then
-        find_untagged open || true
-    fi
     if [ "$KIND" = back ] && { [ "$ST_WORD" = NO_PR ] || [ "$ST_WORD" = PR_OPEN ]; } && [ -n "$ST_UNTAGGED" ]; then
         # After a declined tag the owner may find staging moved on, and `state` then prints NO_PR
         # because MERGED is tied to the live staging tip. The merge-back needs only the release

@@ -17,7 +17,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
 | Word | Run | Skip |
 |---|---|---|
 | `NO_PR` | waves 2 to 6; but when the state line carries `untagged_merge=<sha8> pr=<n>` (a declined tag: the release merge is on the release branch, no tag of the name exists, staging has moved since, and its merge-back is still outstanding, meaning the release tip is not yet in the development branch; once the merge-back is done the key is gone and a same-version fix-forward is a normal run), only waves 5 and 6: `release.sh before` prints `CHECK before skip ... untagged_merge=<sha8>` and the tag can no longer be made; `release.sh open X.Y.Z --kind back` prints `CHECK open_merged_by_version` for that merge | none |
-| `PR_OPEN` | wave 2 (read the review; `REVIEW` stops here), then 3 to 6; if `release.sh before` stops `NOT_ANCESTOR` and a release merge of this version was never tagged, run wave 5 first (`open --kind back` accepts it in `PR_OPEN` too and prints `CHECK open_merged_by_version`), then go on | none |
+| `PR_OPEN` | wave 2 (read the review; `REVIEW` stops here), then 3 to 6; but when the state line carries `untagged_merge=<sha8> untagged_pr=<n>` (an untagged release merge of this version whose merge-back is still outstanding, with a new release pull request already open), run wave 5 first and skip `before`: it prints `CHECK before skip state=PR_OPEN untagged_merge=<sha8>` (the record check would stop `head_moved`), `open --kind back` prints `CHECK open_merged_by_version`, then go on with wave 2 | none |
 | `MERGED` | wave 4 with the resumed go (the run asks the go again; a decline of the tag ends `partial`, see Declined or unanswered go), then 5 and 6 | waves 2 and 3: the pull request is merged, never stop `REVIEW` for it |
 | `TAGGED` | wave 4 publish from the tag message (the tag step prints `already_final ... parent=<n>`, with `CHECK tagged_resume` when staging moved); the resumed go and the release title are built from the tag message, never from `record.sh check` and never from the notes, so there is no `PREP` stop on this path; then 5 and 6 | waves 2 and 3 |
 | `DONE` | wave 6, after the `gh release view` line of wave 4 (if the release is missing, wave 4's `gh release create` line comes first) | waves 2, 3 and 5, and the tag step (`open --kind back` fails with `why=wrong_state` in `DONE`) |
@@ -25,7 +25,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
 ## Waves
 
 0. **Intake.** `gh auth status`; read the three roles (a missing file or role: stop and say what to add). The script checks `origin` is the fork (stop `ORIGIN`).
-1. **State.** `<skill base>/scripts/release.sh state X.Y.Z` prints `word=NO_PR|PR_OPEN|MERGED|TAGGED|DONE`. Only in `NO_PR` or `PR_OPEN` run `release.sh before X.Y.Z` (reads only; in `NO_PR` with `untagged_merge=` on the state line it prints a skip and the run goes to wave 5). With `--check` stop here, print the result block with `status: checked`, write nothing.
+1. **State.** `<skill base>/scripts/release.sh state X.Y.Z` prints `word=NO_PR|PR_OPEN|MERGED|TAGGED|DONE`. Only in `NO_PR` or `PR_OPEN` run `release.sh before X.Y.Z` (reads only; with `untagged_merge=` on the state line, in `NO_PR` or `PR_OPEN`, it prints a skip and the run does wave 5 first). With `--check` stop here, print the result block with `status: checked`, write nothing.
 2. **Open the pull request, ask for the go.** From `NO_PR` run `release.sh open X.Y.Z --kind release`: it prepares a checkout and prints `cd <folder>` and the `/sc:pr-submit --monitor 3 --frozen-head ...` line; run both, then change back to the project folder (a later `open` removes that checkout and stops while you are inside it) and run `open` again. A pull request with no pr-submit result gets `/sc:pr-submit --monitor 3 --frozen-head --pr <n>` first, run from your clone switched to the staging branch and equal to the pull request head (in any other checkout pr-submit stops with `pr_head_mismatch`). In `PR_OPEN` read the review: `gh pr view <n> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup`. Not approved (the normal case): stop `REVIEW` with the hand-off below.
 3. **Merge.** After the go, `release.sh merge X.Y.Z --go <sha8>` (an approved pull request only). After a hand merge this wave is done.
 4. **Tag and publish.** After the go (a resumed run asks again), `release.sh tag X.Y.Z --go <sha8> --title "$(cat <title-file>)"`, then the notes from the merge commit, not the working tree:
@@ -34,8 +34,8 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
    gh release view vX.Y.Z --repo IronbellyOrg/IronClaude
    gh release create vX.Y.Z --repo IronbellyOrg/IronClaude --verify-tag --title "vX.Y.Z - $(cat <title-file>)" --notes-file <notes-file>
    ```
-   `<notes-file>` and `<title-file>` live under `${TMPDIR:-/tmp}` (`<title-file>` is made in "The go"); an existing release (the `view` succeeds) ends the step. A declined tag skips the tag and the publish: go to wave 5 and see Declined or unanswered go.
-5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; after a declined tag whose merge-back is still outstanding when staging has moved: `state` prints `NO_PR` with `untagged_merge=`, or `PR_OPEN`; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
+   `<notes-file>` and `<title-file>` live in the private `<work-dir>` that "The go" makes; an existing release (the `view` succeeds) ends the step. A declined tag skips the tag and the publish: go to wave 5 and see Declined or unanswered go.
+5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; after a declined tag whose merge-back is still outstanding when staging has moved: `state` prints `untagged_merge=` on its `NO_PR` or `PR_OPEN` line; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
    ```
    gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup
    bash <poll-ci-checks.sh> --pr <m> --repo IronbellyOrg/IronClaude
@@ -67,7 +67,7 @@ Reply exactly: go release X.Y.Z at <sha8>
 DECISION NEEDED: go release X.Y.Z at <sha8>?
 ```
 
-`<short description>` is the text after `Release vX.Y.Z - ` in the `title:` line of `docs/releases/vX.Y.Z.md` at the record commit, read by one typed line before the go is asked and written to `<title-file>` (`${TMPDIR:-/tmp}/release-title-vX.Y.Z.txt`):
+`<short description>` is the text after `Release vX.Y.Z - ` in the `title:` line of `docs/releases/vX.Y.Z.md` at the record commit, read by one typed line before the go is asked and written to `<title-file>`. First make one private folder, `<work-dir>`, with `mktemp -d "${TMPDIR:-/tmp}/sc-release-vX.Y.Z.XXXXXX"` (mode 0700, random name, so no other local user can plant or swap a file in it; leave it in place and make a new one on every run): `<title-file>` is `<work-dir>/title.txt` and `<notes-file>` is `<work-dir>/notes.md`. The shell state does not survive between steps, so name the folder's path in each typed line.
 
 ```
 git show <record-commit>:docs/releases/vX.Y.Z.md | sed -n 's/^title: "Release vX.Y.Z - \(.*\)"$/\1/p' > <title-file>
