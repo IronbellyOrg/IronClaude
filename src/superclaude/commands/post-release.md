@@ -43,6 +43,10 @@ Drives three workstreams over the tagged release, each following **scan → cons
 
 Auto-detects **ground-up vs additive** mode from prior manifests, anchors every scan to the **tagged commit** (not the working tree), classifies the install surface into one of four classes (`vm-e2e`, `local-deploy`, `package`, `no-install-surface`), and writes a manifest that makes the next release additive. Honesty is the whole point: a documented gap or a genuinely-failing install is a correct outcome, never fabricated coverage.
 
+## STOP rules (checked before Activation)
+
+Print the usage block and stop, with no write, for: no `<version>`; an unknown flag; a repeated flag; a flag with no value (`--output` needs a directory).
+
 ## Examples
 
 ### Ground-up first run
@@ -75,11 +79,15 @@ The full behavioral specification is in the protocol skill.
 **Will Not:**
 
 - Contain the three-workstream protocol body, lazy ref-loading instructions, return-contract fields, or the `SC:POST-RELEASE:RUN` / `SC:POST-RELEASE:RESULT` machine-readable headers — those live only in the protocol skill.
-- Advertise a standalone post-release-update skill.
-- Rename the protocol skill directory to bare `sc-post-release`. The protocol skill MUST live at `sc-post-release-protocol` (the Activation handoff above targets `sc:post-release-protocol`); the installer's `_has_corresponding_command` in `src/superclaude/cli/install_skills.py` strips only the `sc-` prefix, so a bare `sc-post-release` would be silently skipped as "served by the `post-release` command" and never installed standalone.
+- Fabricate coverage, expected results, or an e2e pass; mark a workstream "done" without evidence.
+- Write source/docs/scripts before the consolidated-plan gate (the two stub output files are the one named exception), or let a read-only scanner mutate the repo.
+- Commit, push, open a PR, provision a VM, or run installs against a shared/real target without confirmation (or standing authorization).
+- Stage a host repo's machine-generated / sync-output directories, retarget a PR at anything other than the repo's own `origin`, or write secrets into any artifact.
+- Run as a worker. This command is never a worker command: it is on the never-as-worker list and runs only in a person's own session.
 
 ## Related Commands
 
 | Command | Integration | Usage |
 |---------|-------------|-------|
+| `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc:post-release` after it |
 | `Skill sc:post-release-protocol` | Activation target | Full Wave 0–5 post-release protocol |

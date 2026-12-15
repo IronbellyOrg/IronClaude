@@ -1,0 +1,34 @@
+MUTATION: a missing installed hook file counts as fine
+TEST: test_installed_hooks_a_removed_hook_file_fails_and_is_named
+SCRATCH: /tmp/impl-1388/mut/mut.j_pbrngv
+      - FAIL
+      + PASS
+/tmp/impl-1388/mut/mut.j_pbrngv/tests/identity/test_staging_parity.py:343: AssertionError: assert 'PASS' == 'FAIL'
+=========================== short test summary info ============================
+FAILED ../../../../../../tmp/impl-1388/mut/mut.j_pbrngv/tests/identity/test_staging_parity.py::test_installed_hooks_a_removed_hook_file_fails_and_is_named
+1 failed, 39 deselected in 1.27s
+CAUGHT: yes
+
+MUTATION: the version stamp comparison is dropped
+TEST: test_installed_hooks_a_lowered_version_stamp_fails_with_both_stamps
+SCRATCH: /tmp/impl-1388/mut/mut.xm78wr0f
+      - FAIL
+      + PASS
+/tmp/impl-1388/mut/mut.xm78wr0f/tests/identity/test_staging_parity.py:359: AssertionError: assert 'PASS' == 'FAIL'
+=========================== short test summary info ============================
+FAILED ../../../../../../tmp/impl-1388/mut/mut.xm78wr0f/tests/identity/test_staging_parity.py::test_installed_hooks_a_lowered_version_stamp_fails_with_both_stamps
+1 failed, 39 deselected in 1.27s
+CAUGHT: yes
+
+MUTATION: the identity-floor check is dropped
+TEST: test_installed_hooks_a_floor_line_without_staging_fails
+SCRATCH: /tmp/impl-1388/mut/mut.x0806s2u
+      - FAIL
+      + PASS
+/tmp/impl-1388/mut/mut.x0806s2u/tests/identity/test_staging_parity.py:372: AssertionError: assert 'PASS' == 'FAIL'
+=========================== short test summary info ============================
+FAILED ../../../../../../tmp/impl-1388/mut/mut.x0806s2u/tests/identity/test_staging_parity.py::test_installed_hooks_a_floor_line_without_staging_fails
+1 failed, 39 deselected in 1.31s
+CAUGHT: yes
+
+caught 3 of 3

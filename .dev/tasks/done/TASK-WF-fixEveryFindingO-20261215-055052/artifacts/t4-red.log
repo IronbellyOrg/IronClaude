@@ -1,0 +1,41 @@
+# Task 4 red: PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/release_prep -q -p no:cacheprovider against the unfixed script (no scope leg)
+    scope = next(line for line in out.splitlines() if line.startswith("CHECK scope"))
+E   StopIteration
+_____ test_a_prep_that_changed_four_of_the_five_paths_passes_the_scope_leg _____
+tests/release_prep/test_check.py:245: in test_a_prep_that_changed_four_of_the_five_paths_passes_the_scope_leg
+    assert code == 0 and _legs_in(out)["scope"] == "pass"
+E   KeyError: 'scope'
+___________________ test_a_clean_index_passes_the_scope_leg ____________________
+tests/release_prep/test_check.py:250: in test_a_clean_index_passes_the_scope_leg
+    assert _legs_in(call("check", "6.2.0")[2])["scope"] == "pass"
+E   KeyError: 'scope'
+______________ test_a_task_folder_lookalike_is_outside_the_scope _______________
+tests/release_prep/test_check.py:256: in test_a_task_folder_lookalike_is_outside_the_scope
+    assert _legs_in(call("check", "6.2.0")[2])["scope"] == "fail"
+E   KeyError: 'scope'
+_________________ test_a_failed_index_read_fails_the_scope_leg _________________
+tests/release_prep/test_check.py:263: in test_a_failed_index_read_fails_the_scope_leg
+    assert code == 1 and " leg=scope " in last
+E   assert (0 == 1)
+_______ test_a_merge_that_touched_a_sixth_path_fails_the_scope_leg_on_pr _______
+tests/release_prep/test_check.py:271: in test_a_merge_that_touched_a_sixth_path_fails_the_scope_leg_on_pr
+    assert code == 1 and " leg=scope " in last and "README.md" in out
+E   assert (0 == 1)
+_____________ test_a_normal_prep_merge_passes_the_scope_leg_on_pr ______________
+tests/release_prep/test_check.py:283: in test_a_normal_prep_merge_passes_the_scope_leg_on_pr
+    assert code == 0 and "PREP_MERGED" in last and _legs_in(out)["scope"] == "pass"
+E   KeyError: 'scope'
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_check.py::test_the_table_covers_all_nine_legs
+FAILED tests/release_prep/test_check.py::test_a_prepared_tree_passes_every_leg
+FAILED tests/release_prep/test_check.py::test_each_leg_can_be_the_first_failing_leg[scope]
+FAILED tests/release_prep/test_check.py::test_pr_runs_every_leg_on_the_merge_commit_and_prints_the_sha_on_a_pass
+FAILED tests/release_prep/test_check.py::test_a_staged_notes_file_of_another_version_fails_the_scope_leg
+FAILED tests/release_prep/test_check.py::test_a_staged_task_file_passes_the_scope_leg_with_the_count
+FAILED tests/release_prep/test_check.py::test_a_prep_that_changed_four_of_the_five_paths_passes_the_scope_leg
+FAILED tests/release_prep/test_check.py::test_a_clean_index_passes_the_scope_leg
+FAILED tests/release_prep/test_check.py::test_a_task_folder_lookalike_is_outside_the_scope
+FAILED tests/release_prep/test_check.py::test_a_failed_index_read_fails_the_scope_leg
+FAILED tests/release_prep/test_check.py::test_a_merge_that_touched_a_sixth_path_fails_the_scope_leg_on_pr
+FAILED tests/release_prep/test_check.py::test_a_normal_prep_merge_passes_the_scope_leg_on_pr
+======================== 12 failed, 117 passed in 0.85s ========================

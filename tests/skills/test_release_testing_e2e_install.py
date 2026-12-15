@@ -807,3 +807,42 @@ def test_a4_with_a_private_origin_keeps_its_injection_and_goes_green(
         assert "GH_TOKEN=unset" in _ls_remote_calls(tmp_path)[0]
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# The release-testing skill folder reaches the installed skills folder whole
+# ---------------------------------------------------------------------------
+
+
+def test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts(
+    tmp_path,
+):
+    """The three scripts source ``common.sh`` from their own folder, so the install must carry it."""
+    from superclaude.cli.install_skill import install_skill_command
+
+    skills = tmp_path / "installed-skills"
+    ok, message = install_skill_command("sc-release-testing-protocol", skills)
+    assert ok, message
+    scripts = skills / "sc-release-testing-protocol" / "scripts"
+    assert sorted(p.name for p in scripts.iterdir()) == [
+        "common.sh",
+        "file-tests.sh",
+        "promote.sh",
+        "record.sh",
+    ]
+    for name in ("common.sh", "file-tests.sh", "promote.sh", "record.sh"):
+        syntax = subprocess.run(
+            [BASH, "-n", str(scripts / name)], capture_output=True, text=True
+        )
+        assert syntax.returncode == 0, (name, syntax.stderr)
+    # Run from the installed folder, each script loads its library and prints its own usage.
+    for name in ("file-tests.sh", "promote.sh", "record.sh"):
+        run = subprocess.run(
+            [BASH, str(scripts / name)],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=60,
+        )
+        assert run.returncode == 2, (name, run.stdout, run.stderr)
+        assert f"usage: {name}" in run.stderr, (name, run.stderr)

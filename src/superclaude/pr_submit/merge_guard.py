@@ -569,12 +569,20 @@ class FinalEvidence:
     unverified_medium_plus_count: int | None = None  # disclosure only
 
 
-def _read_gate(guard: dict | None, read: GuardRead) -> GuardDecision | None:
-    """The read, open-state and foreign-toggle rows shared by the whole-run decisions."""
+def _open_gate(read: GuardRead) -> GuardDecision | None:
+    """The read and open-state rows: a failed read holds, a closed or merged PR halts."""
     if not read.ok:
         return GuardDecision(GuardAction.HOLD, "read_failed")
     if read.state != "OPEN":
         return GuardDecision(GuardAction.HALT_PR_NOT_OPEN, "pr_not_open")
+    return None
+
+
+def _read_gate(guard: dict | None, read: GuardRead) -> GuardDecision | None:
+    """The read, open-state and foreign-toggle rows shared by the whole-run decisions."""
+    gated = _open_gate(read)
+    if gated:
+        return gated
     verdict = classify_toggles(guard, read)
     if verdict == "unreadable":
         return GuardDecision(GuardAction.HOLD, "timeline_unreadable")
@@ -712,6 +720,8 @@ def post_ready_decision(
     # Row 1: a clean window sends clean, unless an earlier re-draft landed on the live
     # draft and its settle failed. That one still needs its confirming call (row 10), or
     # the fold keeps the guard unavailable and the next final release is blocked.
+    # A clean window still needs an open PR: one closed or merged during the window is
+    # not a successful run, so the read and open-state rows run before clean is sent.
     landed_redraft = (
         state.get("release_cause") == PURPOSE_FINAL
         and bool(state.get("run_owned"))
@@ -719,7 +729,7 @@ def post_ready_decision(
         and read.is_draft is True
     )
     if outcome == "clean" and not landed_redraft:  # row 1
-        return GuardDecision(GuardAction.NOOP, "clean")
+        return _open_gate(read) or GuardDecision(GuardAction.NOOP, "clean")
     if state.get("release_cause") != PURPOSE_FINAL:  # row 2
         return GuardDecision(GuardAction.NOOP, "not_final")
     if not state.get("run_owned"):  # row 3

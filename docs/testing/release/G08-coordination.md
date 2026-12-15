@@ -87,7 +87,7 @@ ls -A "$T/root"
 find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
 ```
 
-**Expected result:** no `FAIL` line and `help exit=0` (2 leaves on 14 Dec: `status` and `tick`); `status` prints one line per module (`sweep`, `asks`) and `status exit=0`; the `--json` call prints the start of one JSON object; the listing of the scratch root shows only `.git`; the last line is `0`.
+**Expected result:** no `FAIL` line and `help exit=0` (2 leaves on 14 Dec: `status` and `tick`); `status` prints one line per module (three: `sweep`, `asks`, `coord_watch`) and `status exit=0`; the `--json` call prints the start of one JSON object; the listing of the scratch root shows only `.git`; the last line is `0`.
 
 `status` writes nothing. `tick` is never run here: it runs every due module, and the sweep module reads the running Orca. A traceback, or any file under the scratch root other than `.git` or under `$T/home` outside `.cache`, is a FAIL.
 

@@ -40,6 +40,9 @@ JQ = shutil.which("jq")
 
 REPO_SLUG = "acme/widgets"
 FAKE_ORIGIN_URL = f"git@github.com:{REPO_SLUG}.git"
+# The URL of the public upstream project. A static fixture string: the fake git answers it
+# for ``git remote get-url origin`` and nothing ever contacts it.
+UPSTREAM_ORIGIN_URL = "https://github.com/SuperClaude-Org/SuperClaude_Framework"
 
 # ---------------------------------------------------------------------------
 # Role names

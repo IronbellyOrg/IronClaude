@@ -1,6 +1,8 @@
 {
-  "schema_version": 1,
-  "_comment": "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries.",
+  "schema_version": 2,
+  "status": "incomplete",
+  "lineage": "unverified",
+  "_comment": "Machine-readable record of a release's external-surface pass. The NEXT run diffs against this to stay incremental. Carry forward unchanged entries so this stays a complete picture of the surface, not just one release's delta. Fill every field from real evidence; leave arrays empty rather than inventing entries. status is incomplete while the run is still working (a stub left by an aborted run) and complete only after the run recorded every workstream, honest red results and open gaps included; only a complete manifest can be the next run's baseline. lineage is passed, failed or unverified: the result of the tag-on-mainline check. schema_version 2 added status and lineage; a manifest of schema_version 1 has neither key and was written once at the end of its run, so it counts as complete.",
   "repo": "<repo-name>",
   "version": "<version, e.g. v1.4.1>",
   "tag": "<git tag>",

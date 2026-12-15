@@ -577,13 +577,12 @@ def _build_context(
                     raise probes.BindingError(
                         f'{exc} run "superclaude sweep ledger" first'
                     ) from None
-                # Keep a ledger Run unless every worktree id it names lies outside the project.
-                runs = tuple(
-                    entry["id"]
-                    for entry in data["runs"]
-                    if ledger_entry_in_scope(entry, scope)
-                )
-                run_source = ledger.source_line(data, now)
+                # Keep a ledger Run unless every worktree id it names lies outside the project, and
+                # leave out a Run idle for more than 7 days (`entry_recent`; the header counts them).
+                in_scope = [e for e in data["runs"] if ledger_entry_in_scope(e, scope)]
+                recent = [e for e in in_scope if ledger.entry_recent(e, now)]
+                runs = tuple(entry["id"] for entry in recent)
+                run_source = ledger.source_line(data, now, len(in_scope) - len(recent))
         last_scan = ledger.last_scan(
             ledger.ledger_path(None)
         )  # read only; None if unknown

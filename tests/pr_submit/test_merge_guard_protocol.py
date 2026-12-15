@@ -236,6 +236,24 @@ def test_the_security_review_row_names_its_four_values_and_holds_any_other():
     for value in ("answered", "pending", "unobservable", "absent"):
         assert f"`{value}`" in final, value
     assert "any other value is unknown and holds `security_review_unknown`" in final
+    # issue 1047: the value comes from the completed marker of the head on a fresh poll
+    for phrase in (
+        "`codex_security_review(payload, contract, current_head_sha=<live head>)`",
+        "one fresh comment poll taken right before the evidence is built",
+        "`codex-security-review:v1` marker",
+        "full `headSha` names the live head",
+        "There is no bounded wait",
+        # the fresh poll is also read for open bot threads, which the marker helper ignores
+        "`codex_security_review` reads comments and ignores threads",
+        "`fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>, dispositioned_thread_ids=<the run log's resolved_thread_ids>)`",
+        # isResolved alone is not trusted: the PR opener can resolve a late thread
+        "`isResolved` alone is not trusted",
+        "this run recorded resolving it",
+        "which returns `(security_review, threads_unanswered)`",
+        "never read one value without the other",
+        "holds `threads_unanswered_unknown`",
+    ):
+        assert phrase in final, phrase
 
 
 def test_resume_runs_below_ordinal_3_and_with_the_flag_off_and_uses_published():
@@ -1060,7 +1078,7 @@ def test_the_user_guides_document_the_frozen_head_flag():
     assert "Its report says the head is frozen" in commands
     assert "A fix goes in a separate pull request" in commands
     assert "a rule the model follows, not a mechanical push block" in commands
-    assert "type `--frozen-head` again with `--resume`" in commands
+    assert "the run log records the freeze, so `--resume` keeps it" in commands
     row = next(
         line for line in flags.splitlines() if line.startswith("| `--frozen-head`")
     )
@@ -1074,6 +1092,16 @@ def test_the_user_guides_document_the_frozen_head_flag():
     ]
     # the new row follows `--merge-guard`, which keeps its place after the conflict cap
     assert names.index("`--frozen-head`") == names.index("`--merge-guard`") + 1
+
+
+def test_the_flags_row_for_frozen_head_keeps_its_resume_monitor_and_no_value_tokens():
+    """Issue 1388: the row still names `--resume`, `--monitor 3` and `no value` (it now says the freeze
+    survives `--resume`)."""
+    flags = (GUIDES / "flags.md").read_text(encoding="utf-8")
+    row = next(
+        line for line in flags.splitlines() if line.startswith("| `--frozen-head`")
+    )
+    assert "no value" in row and "`--monitor 3`" in row and "`--resume`" in row
 
 
 # --- resume row 4 branches on the held cycle's push kind (review finding) ----------
@@ -1205,10 +1233,15 @@ def test_the_probe_table_records_the_observed_values_of_the_2026_12_14_probe():
         "`@codex security review` is a comment trigger"
         in rows["Codex security review"][-1]
     )
-    # the code still treats the security review as unobservable (a code change defines it)
+    # issue 1047: the security review is answered by the completed marker of the head
     assert rows["Codex security review"][2].startswith(
-        "`security_review`: `unobservable` until the evidence value is defined in code"
+        "`security_review`: `answered` from the completed `codex-security-review:v1` marker"
     )
+    assert "the completion signal is unknown" not in rows["Codex security review"][-1]
+    observed_bullet = _section("Probe table").split("- Codex security review:")[1]
+    observed_bullet = observed_bullet.split("- CI:")[0]
+    assert "through `codex_security_review` on a fresh poll" in observed_bullet
+    assert "defining it is a code change" not in observed_bullet
 
 
 def test_the_rules_for_unknown_are_stated():

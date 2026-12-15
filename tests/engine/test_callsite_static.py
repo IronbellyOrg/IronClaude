@@ -20,6 +20,8 @@ from .test_callsite_inventory import (
     RUN_LEDGER,
     SEND,
     WATCH,
+    WATCH_GIT,
+    WATCH_READ,
 )
 
 VERBS = {"orchestration", "worktree", "terminal", "automations", "git"}
@@ -51,7 +53,11 @@ def misfits(source: str, family: str) -> list[str]:
         if family == "ledger":
             fits = shape_ok(RUN_LEDGER, argv)
         elif family == "watch":
-            fits = shape_ok(WATCH, argv)
+            fits = (
+                shape_ok(WATCH_GIT, argv[1:])
+                if argv[0] == "git"
+                else shape_ok(WATCH, argv) or shape_ok(WATCH_READ, argv)
+            )
         elif argv[0] == "git":
             fits = shape_ok(GIT, argv[1:])
         else:
@@ -76,9 +82,9 @@ def test_every_watcher_literal_argv_fits_the_wake_policy():
         source = path.read_text(encoding="utf-8")
         assert misfits(source, "watch") == [], path.name
         found += len(argv_literals(source))
-    assert (
-        found == 1
-    )  # the one send of send.py; a second argv literal must be looked at
+    # the send of send.py plus the run-list and the origin read of target.py; a fourth argv
+    # literal must be looked at
+    assert found == 3
 
 
 def test_a_watcher_literal_outside_the_wake_policy_is_flagged():
@@ -100,7 +106,8 @@ def test_the_git_call_is_seen_here_and_is_the_only_one():
         if argv[0] == "git"
     ]
     assert [(n, a) for n, _, a in gits] == [
-        ("relay.py", ("git", "remote", "get-url", "origin"))
+        ("relay.py", ("git", "remote", "get-url", "origin")),
+        ("target.py", ("git", "-C", None, "remote", "get-url", "origin")),
     ]
 
 

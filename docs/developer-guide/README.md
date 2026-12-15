@@ -54,16 +54,24 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 
 - [Codegraph Integration](codegraph-integration.md): pinned codegraph download, MCP registration, the auto-index hook and the MCP retire step
 - [Session Memory](session-memory.md): the file-based `.superclaude/memory/` store behind `/sc:pm` and the PM agent
-- [Review Severity Rule](review-severity-rule.md): blocking vs minor findings and the two-fix-cycle limit
-- [Release Procedure](release-procedure.md): go/no-go checks, release notes, tag and GitHub release
+- [Review Severity Rule](review-severity-rule.md): blocking vs minor findings and the three-fix-cycle limit (four reviews)
+- [Release Procedure](release-procedure.md): the checks before the merge, release notes, tag and GitHub release
+- [Branch Roles and the Release Pipeline](release-pipeline.md): the three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing`, `/sc:release` and `/sc:post-release` (the model behind the procedure above)
+- [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md): how `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form
+- [Test Suite Layout and CI](test-suite-and-ci.md): how `tests/` is laid out, which tests pin text byte for byte and what CI runs
+- [The Plugin Mirror](plugin-mirror.md): what `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes
+- [The Pragmatic Output Style and Its Generated Helper](pragmatic-helper-style.md): why the style has a generated 9,600-character helper and the gates that keep it current
 - [Orca run-use Test](orca-run-use-test.md): isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
-- [Branch Protection](branch-protection.md): the rulesets that make `master` and `integration` pull-request-only, with apply, check and break-glass commands
+- [Branch Protection](branch-protection.md): the rulesets that make `master` and `integration` pull-request-only, with apply, check and break-glass commands; a fourth ruleset file, `protect-staging.json`, is applied by an admin when the staging branch is created
 - [Branch Protection for Other Repos](branch-protection-multi-repo.md): the same rulesets on other repositories of an organization, one repository per run
 - [Developer Guide: Commands, Skills and Agents](SuperClaude-Developer-Guide-Commands-Skills-Agents.md): how to write and register a command, skill or agent, and how commands run as Orca workers
 - [Agent Dispositions](agent-dispositions.md): the keep, refactor or remove decision for each agent file, with the callers found by search
-- [Orchestration CLI Internals](orchestration-cli-internals.md): how `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
-- [Paid Real-Model Tests](paid-tests.md): the `tests/paid` suite, its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
-- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (on `master`, not in tag `v6.1.0`)
+- [Orchestration CLI Internals](orchestration-cli-internals.md): how `superclaude contract`, `asks` and `estimate` work inside (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Sweep Engine](sweep-engine.md): `superclaude engine`, the module contract, the sweep, ask-net and change-watcher modules, the state files and the cron line (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Sweep Engine Runbook](sweep-engine-runbook.md): the host steps, the X-006 send check, the cutover order and the dated results of the 2026-12-14 and 2026-12-15 runs
+- [Paid Real-Model Tests](paid-tests.md): the `tests/paid` suite, its two switches and its cost caps (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Private Repository Protection: Decision Record](private-repo-protection-decision.md): the issue 839 decision on how private repositories get protection (revision 2: option C, accept no protection, chosen 2026-12-14; not yet posted or confirmed on the issue)
 - [Git Standards and Repository Protocols](git-standards-protocols.md): imported from another project and not IronClaude's process; do not follow it (see the [Documentation Index](documentation-index.md))
 
 ## Key Framework Concepts

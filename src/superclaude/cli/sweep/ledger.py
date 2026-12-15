@@ -49,8 +49,9 @@ LEDGER_STALE_MINUTES = (
 _OBJECTIVE_CHARS = 120
 _STALE_STATUSES = frozenset({"ready", "blocked"})
 
-# shortcut: no age cutoff and no main-checkout exclusion (over-inclusion is the safe
-# direction), add one only if the owner decides
+# shortcut: no main-checkout exclusion (over-inclusion is the safe direction), add one only if
+# the owner decides. The age cutoff is `entry_recent` (7 days, applied when the sweep reads the
+# ledger, not when it is built, so the file still lists every Run that matches a rule).
 #
 # Time rule: every comparison parses both sides with ``parse_time`` (Orca emits the SQLite
 # form "2026-11-26 18:12:55" and the ISO form "2026-11-26T18:12:41Z"). A value that does
@@ -97,6 +98,38 @@ def _stale_flag(
     return all(stamp < cutoff for stamp in stamps)  # type: ignore[operator]
 
 
+def entry_recent(entry: object, now: datetime) -> bool:
+    """True when a ledger entry should still be swept (the 7-day inactivity cutoff, issue 1347).
+
+    A non-dict entry, a ``live_worktree`` or ``hook_added`` entry, and an entry whose
+    ``last_active_at`` is at most ``STALE_TASK_DAYS`` days before ``now`` are kept. An entry with
+    no usable ``last_active_at`` (a ledger built before the field existed) is dropped only when
+    ``stale_open_tasks_only`` is true, as before.
+    """
+    if not isinstance(entry, dict):
+        return True
+    reasons = entry.get("reasons")
+    if isinstance(reasons, list) and {"live_worktree", "hook_added"} & set(reasons):
+        return True
+    active = _as_dt(entry.get("last_active_at"))
+    if active is None:
+        return entry.get("stale_open_tasks_only") is not True
+    return now - active <= timedelta(days=STALE_TASK_DAYS)
+
+
+def _last_active(run: dict, tasks: list[dict]) -> datetime | None:
+    """Latest of the Run's ``updated_at`` (``created_at`` when that is missing or unparseable) and
+    every Task's ``created_at`` and ``completed_at``; times that do not parse are ignored."""
+    stamps = [_as_dt(run.get("updated_at"))]
+    if stamps[0] is None:
+        stamps = [_as_dt(run.get("created_at"))]
+    for task in tasks:
+        if isinstance(task, dict):
+            stamps += [_as_dt(task.get("created_at")), _as_dt(task.get("completed_at"))]
+    usable = [stamp for stamp in stamps if stamp is not None]
+    return max(usable) if usable else None
+
+
 def decide(
     runs: list,
     workers_by_run: dict,
@@ -138,6 +171,7 @@ def decide(
             reasons.append("new")
         if not reasons:
             continue
+        last_active = _last_active(run, tasks)
         entries.append(
             {
                 "id": run_id,
@@ -146,6 +180,8 @@ def decide(
                 "reasons": reasons,
                 "source": "build",
                 "added_at": iso_utc(generated),
+                # absent when no time parses: `entry_recent` then follows `stale_open_tasks_only`
+                **({"last_active_at": iso_utc(last_active)} if last_active else {}),
                 "live_worktree_ids": matched,
                 "unfinished_task_count": len(unfinished),
                 "main_checkout_only": reasons == ["live_worktree"]
@@ -634,13 +670,17 @@ def ledger_command(ledger_opt, dry_run, as_json, accept_empty, add_id):
             click.echo("Runs: " + " ".join(r["id"] for r in merged["runs"]))
 
 
-def source_line(data: dict, now: datetime) -> str:
+def source_line(data: dict, now: datetime, idle_left_out: int = 0) -> str:
     """Sweep header line saying the Run ids came from the ledger, plus its age when it is stale.
 
     ``generated_at`` that does not parse (``parse_time`` gives None) adds no age and never raises.
+    ``idle_left_out`` is the number of in-scope Runs the 7-day cutoff left out; the clause is added
+    only when it is above 0, so the cut is never silent.
     """
     text = f"Run ids from the Run ledger built {data['generated_at']}"
     built = parse_time(data["generated_at"])
     if built is not None and now - built > timedelta(minutes=LEDGER_STALE_MINUTES):
         text += f" . ledger is {int((now - built).total_seconds() // 60)} min old"
+    if idle_left_out > 0:
+        text += f" . {idle_left_out} Runs idle over {STALE_TASK_DAYS} days left out"
     return text

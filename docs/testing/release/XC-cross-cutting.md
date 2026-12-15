@@ -306,7 +306,7 @@ A new unscoped `gh` line is a Blocking finding: the rule exists because of a pul
 
 Runner: agent. Where: the checkout. Safety: no. Evidence: the diff output and the counts.
 
-Plugin copy: the plugin in `plugins/superclaude/` is already stale (on 10 Dec, 48 of its 143 twins in the source tree differed, and it lacks 16 commands, 23 skills, 25 agents and 5 hook scripts by design). So this row does not demand equality. It compares against the baseline `docs/testing/release/plugin-drift.md` and fails on a file that differs and is not listed, on a listed file that now matches (shrink the list), and on a changed count. The compare is a pytest, so CI runs it on every pull request; the row runs it plus the existing parity tests by path. `make build-plugin` is not a refresh; refreshing the plugin is a separate decision.
+Plugin copy: the plugin in `plugins/superclaude/` is already stale (on 10 Dec, 48 of its 143 twins in the source tree differed, and it lacks 16 commands, 23 skills, 25 agents and 5 hook scripts by design; at tag `v6.4.0` it lacks 19 commands, 26 skills, 25 agents and 5 hook scripts, because the release commands and skills were added to the source only). So this row does not demand equality. It compares against the baseline `docs/testing/release/plugin-drift.md` and fails on a file that differs and is not listed, on a listed file that now matches (shrink the list), and on a changed count. The compare is a pytest, so CI runs it on every pull request; the row runs it plus the existing parity tests by path. `make build-plugin` is not a refresh; refreshing the plugin is a separate decision.
 
 **Do:**
 

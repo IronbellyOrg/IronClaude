@@ -37,11 +37,14 @@ SPEC_PANELS = (SRC, PLUGIN)
 spec_panel = pytest.mark.parametrize("rel", SPEC_PANELS)
 
 # Pins computed from base commit ca3435a9bd91feccad28811a70d9d692baa1887e.
+# Bullets 1 and 4 were re-pinned for issue 733 (review cap 3 to 4 reviews): the
+# `review: N of 3` header reads `of 4` and the Cap bullet carries the new cap
+# numbers; nothing else in them changed.
 BULLET_SHA256 = {
-    1: "4a66059635030714e1f6ce5b86c42f3d5f9462b90624537a7a37905eaeb67159",
+    1: "32e5b182beff335a722ae24fc9e9d7aba128265bba5de724d2b5f6ad1b9c25d5",
     2: "d1fc3576904b647bfad0d672e3b4669a94abae498faf9082d8e9398ee89dfb05",
     3: "dceca1dd36a5500849f6a09c22ec0439b3119835c11142571d18facc46badb88",
-    4: "150c1a7ed6108eddd47e634257b3435ce38a367f8ca166462cbe0ba2e4621ffd",
+    4: "c05f80668cc1f3f5f3e1e7355af9ab94a9091d3b751d23686e37cf6b995788d7",
     7: "0bb0fc7ffce434c4cf1d7bd16d5afe03b2e32ec09028da6aa87123de3a7e0e23",
 }
 HARD_GATE_SHA256 = {

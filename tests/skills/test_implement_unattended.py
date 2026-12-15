@@ -809,9 +809,11 @@ _EDITS = {
         ("The coordinator keeps watching its Run", True),
         ("- The flag changes what a command does, so the coordinator reads", True),
         ("- 2026-12-03 (O1): when a worker's plan passed review on disk", True),
-        # `/sc:iteration-plan` joins the never-as-worker list (the iteration planning skill, PR 1326)
-        ("- **Never-as-worker list**", True),
+        # issue 1269: `/sc:release` joins the never-as-worker list; the iteration planning
+        # skill (PR 1326) adds `/sc:iteration-plan` to the same line.
+        ("- **Never-as-worker list**: `/sc:agent`, `/sc:closeout`", True),
     ),
+    # The issue 733 lines of this file are in the base now; only the issue 1269 line is open.
     "tests/skills/test_worker_contract.py": (
         # the expected text of that never-as-worker line
         (

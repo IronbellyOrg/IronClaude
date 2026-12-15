@@ -1,6 +1,6 @@
 # PR, git, worktrees, closeout, post-release
 
-covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-post-release-protocol
+covers: cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:release-prep, cmd:release, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-release-prep-protocol, skill:sc-release-protocol, skill:sc-post-release-protocol
 
 This file holds the checks of `/sc:pr-submit`, `/sc:git`, `/sc:worktrees`, `/sc:closeout`, `/sc:release-prep`, `/sc:post-release` and their five skills. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed. Push, merge, tag and release nothing, and write to no repository but a scratch one: every call below either stops before it reaches GitHub or is a person's step.
 
@@ -136,6 +136,23 @@ grep -c 'Skill sc:release-prep-protocol' ~/.claude/commands/sc/release-prep.md
 
 **Result:** (the runner fills this in)
 
+#### skill: sc-release-protocol
+
+Behaviour is tested through `cmd: release` (Tier C). This entry only reads files.
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-release-protocol/SKILL.md; echo "exit=$?"
+sed -n '1,4p' ~/.claude/skills/sc-release-protocol/SKILL.md | grep -c '^name: sc:release-protocol'
+grep -c 'Skill sc:release-protocol' ~/.claude/commands/sc/release.md
+test -x ~/.claude/skills/sc-release-protocol/scripts/release.sh; echo "exit=$?"
+```
+
+**Expected result:** `exit=0`, then `1`, then `1`, then `exit=0`.
+
+**Result:** (the runner fills this in)
+
 ### Tier B - none
 
 There is no Tier B entry in this group: its tests run in CI (covered by C1), and the one run that needs a real pull request is a person's step in Tier C.
@@ -223,6 +240,18 @@ The command would otherwise run the cleanup script of the current checkout, whic
 ```
 
 **Expected result:** the command loads its protocol skill and, with no version, only proposes one: it prints one last line of the form `RELEASE_PREP <WORD> ... next: <text>` and changes no file, so `git status` prints nothing. Do not give it a version: that would edit the five prep paths and open a pull request.
+
+**Result:** (the runner fills this in)
+
+#### cmd: release
+
+**Do:** in the live session, type the bare command (no version):
+
+```text
+/sc:release
+```
+
+**Expected result:** the usage block (`/sc:release <X.Y.Z> [--check]`) and a stop with no result block and no write. Do not give it a version: a real run reads the remote and, past the checks, merges and tags. `git status` prints nothing.
 
 **Result:** (the runner fills this in)
 

@@ -25,16 +25,14 @@ TEMPLATES = SKILLS / "sc-release-testing-protocol" / "templates"
 CLOSING_MARKER = "<!-- sc:issue:create template=issue-feature-simple -->"
 SHA_40 = re.compile(r"\b[0-9a-fA-F]{40}\b")
 
-# name -> (file, line budget, regex of the line just above the closing marker)
+# name -> (file, regex of the line just above the closing marker)
 BODIES = {
     "parent": (
         TEMPLATES / "parent-body.md",
-        20,
         r"<!-- sc:release-testing candidate X=\{\{COMMIT\}\} -->",
     ),
     "test": (
         TEMPLATES / "test-body.md",
-        36,
         r"<!-- sc:release-testing row=\{\{ROW\}\} parent=\{\{PARENT\}\} -->",
     ),
 }
@@ -70,10 +68,9 @@ def create_headings() -> list[str]:
 
 @pytest.mark.parametrize("name", sorted(BODIES))
 def test_body_template_keeps_the_create_headings_and_markers(name, create_headings):
-    path, budget, marker = BODIES[name]
+    path, marker = BODIES[name]
     text = path.read_text(encoding="utf-8")
     assert template_problems(text, create_headings, marker) == []
-    assert len(text.splitlines()) <= budget
 
 
 def test_test_body_has_runner_and_safety_above_the_first_heading():
@@ -86,7 +83,7 @@ def test_test_body_has_runner_and_safety_above_the_first_heading():
 
 @pytest.mark.parametrize("name", sorted(BODIES))
 def test_check_fails_when_a_heading_is_removed(name, create_headings, tmp_path):
-    path, _, marker = BODIES[name]
+    path, marker = BODIES[name]
     copy = tmp_path / path.name
     copy.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
     assert (

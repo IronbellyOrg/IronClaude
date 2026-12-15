@@ -6,11 +6,15 @@ How the **additive** run mode works — the incremental path taken when a prior 
 
 Mode detection (in SKILL.md) found a prior manifest. Read it. It tells you the last release's `version`/`tag`, the `install_surface_class`, and — per workstream — the files touched/created, the feature inventory, and the coverage checklist. That prior state is your baseline.
 
+## Which manifest is a baseline
+
+Only a manifest whose `status` is `complete`, or one that has no `status` key and `schema_version` 1 (a schema 1 manifest was written once, at the end of its run), can be the baseline. A complete manifest that records a red install, a `failed` or `unverified` lineage or open gaps stays usable: honest results are the point of the manifest. An `incomplete` manifest, the stub of an interrupted run, is never a baseline. The return contract's `partial` means the run finished and recorded everything it could, so its manifest is `complete`. `scripts/resolve.py baseline` applies these rules: it picks the highest tag strictly below `<version>` (a prerelease tag such as `v6.2.0-rc.1` sorts below its release and above the release before it) and breaks a tie between two manifests of one tag by the later `generated_at`, compared as a point in time (a zone is honored, a time with no zone counts as UTC, and text that is not an ISO 8601 time sorts last), then by path.
+
 ## Step 1 — Establish the delta
 
 Compute what changed between the previous release and this one from two sources:
 
-1. **Code diff:** `git diff <prev_tag>..<this_tag>` (name-only first to scope, then per-file where a workstream needs detail). This is the ground truth for "what actually changed."
+1. **Code diff:** with `<prev_tag>` the published tag (`tag_check=TAG_OK`, or fetched by `lineage <prev_tag>` as Wave 1 of the skill says), `git diff <prev_tag>..<this_tag>` (name-only first to scope, then per-file where a workstream needs detail). This is the ground truth for "what actually changed."
 2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus every `CHANGELOG.md` section above the baseline up to `<version>`, read from the file at the tag (`git show <tag>:CHANGELOG.md`; the headings may omit the leading `v`). This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
 
 Cross the two: the code diff catches changes the PRD forgot to mention; the PRD catches intent the diff can't express. Build a **delta feature list** — new capabilities, changed capabilities, removed capabilities — each tagged with the audience(s) it touches (user / sysop / implementer / installer).
@@ -49,7 +53,9 @@ Produce the new `post-release-manifest.json` for `<version>` by evolving the pri
 - Update entries for artifacts you touched.
 - Add entries for artifacts you created.
 - Mark removed capabilities so their now-deleted docs/guides aren't flagged as gaps next time.
-- A manifest written before the guide workstreams were removed may carry `D_user_e2e_guides`, `E_sysop_e2e_guides` and the guide fields of its coverage checklist (any field whose name contains `guide`). Drop them when carrying entries forward; leave earlier guide folders in place as history.
+- A manifest of `schema_version` 1 (written before the guide workstreams were removed) may carry `D_user_e2e_guides`, `E_sysop_e2e_guides` and the guide fields of its coverage checklist (any field whose name contains `guide`). Drop them when carrying entries forward; leave earlier guide folders in place as history.
+- Re-open every gap of workstreams A and B that the baseline still lists as open: each becomes an item of this run's worklist, and it stays in `gaps` until a run closes it. Earlier gaps are not carried forward silently.
+- Set `schema_version` to 2, `status` to `incomplete` while the run works (`scripts/resolve.py finish` makes it `complete`), and `lineage` to the result of the lineage check.
 - Set `previous_version`/`previous_tag` to the baseline you diffed against, `run_mode: "additive"`, and refresh `generated_at`.
 
 The report still summarizes all three workstreams, but each section leads with the delta ("since `<prev_tag>`: 2 new user features, 1 changed flag, install unchanged") so a reader sees at a glance what this release moved.

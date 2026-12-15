@@ -1,0 +1,36 @@
+# T9 green: the new tests against the real promote.sh (RELEASE_PREP_PROMOTE_SH unset), then the whole release_prep folder and the promote harness file.
+$ uv run pytest tests/release_prep/test_promote_line4.py -q -p no:cacheprovider 2>&1 | tail -40
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 5 items
+
+tests/release_prep/test_promote_line4.py .....                           [100%]
+
+============================== 5 passed in 1.23s ===============================
+$ uv run pytest tests/release_prep tests/skills/test_release_testing_promote.py -q -p no:cacheprovider 2>&1 | tail -40
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 418 items
+
+tests/release_prep/test_check.py ....................................... [  9%]
+.............................................................            [ 23%]
+tests/release_prep/test_parity.py ...................................... [ 33%]
+...................................................                      [ 45%]
+tests/release_prep/test_promote_line4.py .....                           [ 46%]
+tests/release_prep/test_propose.py ..................................... [ 55%]
+.....................................                                    [ 64%]
+tests/release_prep/test_script_rules.py ................................ [ 71%]
+..........                                                               [ 74%]
+tests/skills/test_release_testing_promote.py ........................... [ 80%]
+........................................................................ [ 97%]
+.........                                                                [100%]
+
+============================= 418 passed in 31.57s =============================

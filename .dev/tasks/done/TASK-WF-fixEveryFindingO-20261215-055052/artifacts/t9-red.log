@@ -1,0 +1,30 @@
+# T9 red: the same tests run against a scratch COPY of promote.sh whose rule is changed on one line (entries -gt 0 became -gt 999). Scratch copy: /tmp/t9-scratch.hqG98n8i/promote.sh. Real promote.sh not edited.
+$ diff real scratch
+243c243
+<     if [ "$entries" -gt 0 ]; then
+---
+>     if [ "$entries" -gt 999 ]; then
+$ RELEASE_PREP_PROMOTE_SH=<scratch> uv run pytest tests/release_prep/test_promote_line4.py -q -p no:cacheprovider 2>&1 | tail -40
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 5 items
+
+tests/release_prep/test_promote_line4.py ..F..                           [100%]
+
+=================================== FAILURES ===================================
+_______________ test_a_non_empty_unreleased_is_version_not_ready _______________
+tests/release_prep/test_promote_line4.py:91: in test_a_non_empty_unreleased_is_version_not_ready
+    line = refused_version_not_ready(res)
+tests/release_prep/test_promote_line4.py:63: in refused_version_not_ready
+    assert res.code == 1, (res.stdout, res.stderr)
+E   AssertionError: ('CHECK_OK commit=c43ef1e81a2c6860473250d848b13f89cd976606 version=6.2.0 tree=474ef13d2eda99ebb3b8bec45bf5aa26dda86e46
+E     ', '')
+E   assert 0 == 1
+E    +  where 0 = Result(stdout='CHECK_OK commit=c43ef1e81a2c6860473250d848b13f89cd976606 version=6.2.0 tree=474ef13d2eda99ebb3b8bec45bf5aa26dda86e46\n', stderr='', code=0).code
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_promote_line4.py::test_a_non_empty_unreleased_is_version_not_ready
+========================= 1 failed, 4 passed in 0.96s ==========================

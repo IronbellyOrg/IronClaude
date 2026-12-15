@@ -6,6 +6,11 @@ real module; Orca is a fake executable that logs its argv and answers by a mode 
 ``claude``, ``codex``, ``git``, ``orca`` and ``orca-ide`` sit first on ``PATH`` and log any call, so a
 tick that started a model or one of those commands by name would show (a process started by absolute
 path would not). The real sweep publication is Task 5.
+
+The module finds the coordinator Run itself (issue 1347, follow-up): the fake Orca answers ``run-list``
+with the ``COORD-IronClaude`` Run whatever the mode is, and the ``git`` shim answers the origin read
+with a GitHub URL. ``Lab.calls()`` holds the sends only; ``Lab.reads()`` the ``run-list`` reads, and
+``Lab.git()`` the shim's log, which must hold the one allowed origin read and nothing else.
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from superclaude.cli.coord_watch.policy import WATCH_SEND
+from superclaude.cli.coord_watch.policy import WATCH_ORCA, WATCH_READ_GIT
 from superclaude.cli.engine import state
 from superclaude.cli.engine.allowlist import check
 from superclaude.cli.engine.worker import run_tick
@@ -40,7 +45,9 @@ import json, os, sys
 with open(os.environ["FAKE_ORCA_LOG"], "a") as log:
     log.write(json.dumps(sys.argv[1:]) + "\\n")
 mode = open(os.environ["FAKE_ORCA_MODE_FILE"]).read().strip()
-if mode == "accept":
+if sys.argv[1:3] == ["orchestration", "run-list"]:  # the lookup of the coordinator Run
+    print('{{"ok":true,"result":{{"runs":[{{"id":"run_0123456789ab","objective":"COORD-IronClaude: relay"}}]}}}}')
+elif mode == "accept":
     print('{{"ok":true,"result":{{"id":"m1"}}}}')
 elif mode == "refuse":
     print('{{"ok":false,"error":{{"message":"no such run"}}}}')
@@ -49,6 +56,7 @@ else:
     print("this is not json")
 """
 SHIM = '#!/bin/sh\necho "$0 $@" >> "$SHIM_LOG"\n'
+GIT_SHIM = SHIM + 'echo "https://github.com/IronbellyOrg/IronClaude.git"\n'
 
 
 def at(seconds: int) -> str:
@@ -73,8 +81,9 @@ class Lab:
         exe.chmod(0o755)
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
+        self.bin = bin_dir
         for name in ("claude", "codex", "git", "orca", "orca-ide"):
-            (bin_dir / name).write_text(SHIM)
+            (bin_dir / name).write_text(GIT_SHIM if name == "git" else SHIM)
             (bin_dir / name).chmod(0o755)
         monkeypatch.setenv("SHIM_LOG", str(self.shims))
         monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
@@ -117,10 +126,27 @@ class Lab:
             now=lambda: moment,
         )
 
-    def calls(self) -> list[list[str]]:
+    def every_call(self) -> list[list[str]]:
         if not self.log.exists():
             return []
         return [json.loads(line) for line in self.log.read_text().splitlines()]
+
+    def reads(self) -> list[list[str]]:
+        """The ``run-list`` reads of the coordinator-Run lookup, one per tick that ran the watcher."""
+        return [a for a in self.every_call() if a[:2] == ["orchestration", "run-list"]]
+
+    def calls(self) -> list[list[str]]:
+        """The sends: every logged call that is not that read."""
+        return [a for a in self.every_call() if a[:2] != ["orchestration", "run-list"]]
+
+    def git(self) -> list[str]:
+        """The lines the ``git`` shim logged; only ``git`` ran, the other shims never did."""
+        if not self.shims.exists():
+            return []
+        return self.shims.read_text().splitlines()
+
+    def origin_read(self) -> str:
+        return f"{self.bin / 'git'} -C {self.root} remote get-url origin"
 
     def sent(self) -> list[dict]:
         """Each send as ``{subject, body, payload}``."""
@@ -148,10 +174,13 @@ class Lab:
 def lab(tmp_path, monkeypatch):
     lab = Lab(tmp_path, monkeypatch)
     yield lab
-    # the process record: the only command any tick started is the allowed send, never a model
-    assert not lab.shims.exists(), lab.shims.read_text()
-    for argv in lab.calls():
-        check(WATCH_SEND, argv)
+    # the process record: the only commands any tick started are the allowed send, the ``run-list``
+    # read and the one origin read, never a model and never another command by name
+    assert set(lab.git()) <= {lab.origin_read()}, lab.shims.read_text()
+    for argv in lab.every_call():
+        check(WATCH_ORCA, argv)
+    for line in lab.git():
+        check(WATCH_READ_GIT, line.split()[1:])
 
 
 def test_an_unchanged_scan_twice_sends_nothing_and_publishes_nothing(lab):
@@ -315,5 +344,23 @@ def test_every_process_the_ticks_start_is_the_allowed_send_and_none_is_a_model(l
 
     calls = lab.calls()
     assert len(calls) == 1
-    check(WATCH_SEND, calls[0])
-    assert not lab.shims.exists()  # no claude, codex, git, orca or orca-ide was run
+    check(WATCH_ORCA, calls[0])
+    # no claude, codex, orca or orca-ide was run: the shim log holds only the origin read, once per tick
+    assert lab.git() == [lab.origin_read()] * 2
+    assert (
+        len(lab.reads()) == 2
+    )  # one ``run-list`` per tick, nothing else was asked of Orca
+
+
+def test_a_tick_without_a_usable_watcher_run_reads_nothing_and_a_sweep_only_tick_neither(
+    lab,
+):
+    lab.tick(BASE, t=0)  # 1 lookup
+    lab.tick(BASE, t=300, only="sweep")  # the watcher does not run
+    lab.tick(ASKING, t=600, fail=True)  # the sweep fails: the watcher does not run
+    assert len(lab.reads()) == 1 and lab.git() == [lab.origin_read()]
+
+    lab.tick(BASE, t=900)  # 2 lookups
+
+    assert len(lab.reads()) == 2 and lab.git() == [lab.origin_read()] * 2
+    assert lab.calls() == []
