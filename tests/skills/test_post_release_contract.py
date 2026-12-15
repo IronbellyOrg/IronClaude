@@ -451,12 +451,16 @@ def _ref(name: str) -> str:
     return (_REFS / name).read_text(encoding="utf-8")
 
 
-def test_scanners_are_bound_to_a_read_only_profile_looked_up_project_first():
+def test_scanners_are_bound_to_a_read_only_profile_from_the_installed_folder_only():
     text = _ref("fan-out-pattern.md")
     assert "exactly `Read, Grep, Glob`" in text and "`audit-scanner`" in text
-    assert text.index(".claude/agents/<name>.md") < text.index(
-        "~/.claude/agents/<name>.md"
+    # Codex security review of PR 1389: a project copy is written by whoever can commit to the
+    # target repository and its instruction body is not checked, so only the installed copy counts.
+    assert "~/.claude/agents/<name>.md" in text
+    assert ".claude/agents/<name>.md" not in text.replace(
+        "~/.claude/agents/<name>.md", ""
     )
+    assert "never the project's own" in text
     assert "read its definition before use" in text
     assert "do not substitute an unrestricted agent" in text
     assert "scanner profile unavailable, scanned inline" in text
