@@ -74,3 +74,13 @@ N-b. D03, D04, D05 step headings that start a real `claude` carry no `[CLAUDE-SE
 Checked: every item above by reading the cited source lines and running the commands named (E01 block in five env-file variants; D12 Steps 10 to 12 in four PATH situations; D06 Step 7 and a failing-mktemp variant; D06 Step 8 with a failing mkdir; the two scan scripts over all .md and .sh files; the test suite). Not run: D06 Steps 9 to 17 and E01 Part 1 (need GitHub, a Claude session or a gateway), E17 Step 8, any Tier C session, and a real `claude` at /usr/bin:/bin (none on this host; the SKIPPED branch was tested with a recorder in a stand-in folder). The scan reads fenced blocks and inline spans; a command split across a heredoc or typed only in a numbered prose line may be missed.
 
 VERDICT: FAIL (B1 is a reachable destructive command with no folder guard; C1 and C2 are medium Safety cases with one-line group fixes; M1, M2, M3/N1, N2 and the six N3 fixes are all verified true).
+
+## Addendum (2026-12-15, after the coordinator's fix request): one review of the fixes, head 8650602e6
+
+- B1 (D06 restore line): already fixed on the branch before this pass (`cd /tmp/d06/sbx && { git restore ...; }` at D06:444 of the merged tree).
+- C1: the `mkdir -p X && cd X` blocks in D03 (:89), D04 (:149), D05 (:80, :135, :168), D06 Step 8 (:245), D09 (:229, :587), D13 (:164), D16 (:86) are now `... && cd X && {` ... `}`. E06 (:233): `git -C "${R:?mktemp failed}"`. Test (rr.sh): each block run with a failing mkdir inside a victim repo that held an uncommitted edit: victim branch, commits and edit unchanged for all 10 blocks. Success path for D13, D16, D06 Step 8: repo built, commits as before (1, 1, 2).
+- C2: D06 Step 9 is one group behind `cd ... && B && OWNER && [ -n ] && {`. With a fake `gh`: a missing sbx folder with `OWNER` preset ran nothing (no gh call); the normal path made the same three gh calls as before.
+- Resume row (D06:576): now says the run log records `--frozen-head` (`run_log.py:215-217`, `rebuild_state()["frozen_head"]`) and not `--worktree` (no `worktree` in run_log.py).
+- `bash -n` of every bash block in user/ and sysop/: only the 8 placeholder blocks (`<...>`) fail, none of them touched here. Tests: `uv run pytest tests/docs tests/core -q`: 473 passed, 1 skipped. Only docs/ files changed.
+
+VERDICT after fixes: PASS (the three findings and B1 are closed; E05:240 and the placeholder blocks are left as they were).
