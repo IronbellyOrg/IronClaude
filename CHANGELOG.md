@@ -4,6 +4,16 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: /sc:post-release reads its git answers from a script, leaves an honest run status and is never a worker (issue 1386)
+
+- A new helper, `scripts/resolve.py` in the skill folder, answers the git questions the skill text used to describe by hand: `tag` (is the local tag the published tag), `lineage` (is the tag on the default branch, read live from origin), `baseline` (which earlier manifest this run builds on), and `stub` and `finish` (the two output files). Each call prints one `RESOLVE <subcommand> <WORD> key=value ...` line, and the run acts on that word and never re-derives it by hand.
+- A local tag that points at a different commit than origin's now stops the run before any scan or write, with both commits named. The run never moves, retargets or deletes the tag.
+- The report and the manifest are created as `incomplete` stubs right after Wave 2 and are marked `complete` only by `finish`, the last write of the run. A run that stops half way leaves a stub that is never taken as a baseline. A rerun of a finished version writes a `.new` pair beside the finished pair and swaps it in only at `finish`.
+- The manifest is now `schema_version` 2 and has `status` (`incomplete` or `complete`) and `lineage` (`passed`, `failed` or `unverified`). A schema 1 manifest with no status still counts as complete. A complete manifest that records a red install or open gaps is still a valid baseline.
+- Baselines are ordered by version number, with a prerelease such as `v6.2.0-rc.1` below its release. Two manifests with one tag are resolved by the later `generated_at`, then by path. The run says how many commits its checkout is behind the default branch, because newer manifests may be missing.
+- `/sc:post-release` joins the never-as-worker list: it is a person-run command that writes docs and may open a pull request, and it has no `--unattended` mode. The command file now has STOP rules (no version, an unknown flag, a repeated flag, a flag with no value) and Boundaries that match the skill.
+- The skill gains a files table, skill-wide sections after the waves, a complete error table, a pull request guardrail that names the target repository on every command, and a read-only scanner profile (`Read, Grep, Glob`) with the main run saving each returned inventory.
+
 ## [6.3.0] - 2026-12-14
 
 Six new slash commands (`/sc:release-testing`, `/sc:release-prep`, `/sc:coordinator`, `/sc:spec-panel-stoprule`, `/sc:closeout` and `/sc:worktrees`), three new `superclaude` command groups (`asks`, `contract`, `estimate`), six new agents, and a breaking cleanup: nine agents are removed and `/sc:post-release` no longer writes hand-test guides. No 6.2.0 was released: 6.3.0 follows 6.1.0. Read the [6.3.0 release notes](docs/releases/v6.3.0.md) for the summary and the upgrade steps.
@@ -21,6 +31,7 @@ Six new slash commands (`/sc:release-testing`, `/sc:release-prep`, `/sc:coordina
 - Workstreams D and E (the human-run test guides for users and for system operators) are no longer written, and the two guide templates are removed. Release-testing owns the pre-tag test set now. Guide folders written by earlier runs stay where they are as history. `/sc:post-release` now has three workstreams: user docs, technical docs, and install and deploy scripts.
 - A tag is matched by its exact name, and a missing tag stops the run. The route that let a person confirm a run before the tag existed is removed.
 - The additive baseline is the last post-released tag, which is the tag recorded in the previous manifest.
+
 ### New command: /sc:release-prep and the sc-release-prep-protocol skill (issue 1321)
 
 - `/sc:release-prep [X.Y.Z] [--pr <n>]` runs the prep phase of a release in a fixed order (version, changelog, release notes, retire data), runs an early check before it commits, opens the prep pull request through `/sc:pr-submit --monitor 3` and stops at the owner's hand merge. With no version it only proposes one and writes nothing; run it again after the merge to get the commit to test.

@@ -1,0 +1,70 @@
+"""The changelog entry and the user guide section of /sc:post-release (issue 1386, findings B1, N3).
+
+POST_RELEASE_DOCS_ROOT points the cases at another copy of the docs, for example the files of an
+earlier release read with `git show` into a temporary folder, to see a case fail.
+"""
+
+import os
+import re
+from pathlib import Path
+
+ROOT = Path(
+    os.environ.get("POST_RELEASE_DOCS_ROOT", Path(__file__).resolve().parents[2])
+)
+DASHES = ("\N{EM DASH}", "\N{EN DASH}")
+
+
+def _changelog() -> str:
+    return (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+
+
+def _unreleased() -> str:
+    text = _changelog()
+    start = text.index("## [Unreleased]")
+    return text[start : text.index("\n## [", start + 1)]
+
+
+def _guide_section() -> str:
+    text = (ROOT / "docs/user-guide/commands.md").read_text(encoding="utf-8")
+    start = text.index("### `/sc:post-release` - Post-Release Follow-Through")
+    return text[start : text.index("\n---\n", start)]
+
+
+def test_release_prep_heading_does_not_touch_the_list_above_it():
+    lines = _changelog().splitlines()
+    index = lines.index(
+        "### New command: /sc:release-prep and the sc-release-prep-protocol skill (issue 1321)"
+    )
+    assert lines[index - 1] == ""
+
+
+def test_unreleased_entry_names_the_change_in_plain_english():
+    entry = _unreleased()
+    assert "(issue 1386)" in entry
+    for phrase in (
+        "scripts/resolve.py",
+        "`incomplete`",
+        "schema_version` 2",
+        "never a worker",
+        "STOP rules",
+        "`.new` pair",
+    ):
+        assert phrase in entry, phrase
+    assert not [d for d in DASHES if d in entry]
+
+
+def test_user_guide_says_a_person_runs_it_and_it_is_never_a_worker():
+    section = _guide_section()
+    assert "never-as-worker list" in section
+    assert "a person, in their own session" in section
+    assert "no `--unattended` mode" in section
+
+
+def test_user_guide_says_what_it_writes_and_how_a_run_is_resumed():
+    section = _guide_section()
+    assert (
+        "`post-release-report.md`" in section
+        and "`post-release-manifest.json`" in section
+    )
+    assert re.search(r"say `incomplete`", section)
+    assert "run the same command again" in section
