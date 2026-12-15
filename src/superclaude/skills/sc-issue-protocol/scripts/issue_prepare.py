@@ -6,14 +6,35 @@ exists, as::
 
     issue_prepare.py --repo <owner/repo> --issue <N> --out <dir>/prepare.json
                      [--status <word>] [--level <word>] [--membership-reads <1..3>]
+                     [--assignee <login> | --no-assign] [--no-label]
+                     [--complexity simple|medium|complex]
+                     [--priority urgent|high|medium|low] [--iteration current]
 
-It makes at most four setup writes, each only when the value is not already
+It makes at most six setup writes, each only when the value is not already
 there: assign the running login, apply the watcher's trigger label, set the
-Project Status, set the Project Pipeline. It reads each value back and prints
+Project Status, set the Project Pipeline (the four setup writes), one POST for the
+organization's issue fields (``--complexity``, ``--priority``) and set the Project
+Iteration (``--iteration current``). ``--assignee <login>`` makes that login
+the issue's only assignee (it removes the others) after one read that the login
+has push permission; ``--no-assign`` skips every assignee write and ``--no-label``
+skips the label. ``--complexity`` and ``--priority`` set the organization's issue
+fields of those names (one read of the organization's fields, one read of the
+issue's field values, one POST for the values that differ, one read back).
+``--iteration current`` sets the Project's Iteration field to the one iteration whose
+dates include today (UTC): ``start <= today < start + duration days``; it needs the
+issue's Project item (read with Status and Pipeline), not the approval check. It reads each value back and prints
 one line per requested item (``prepared:``, ``already:`` or ``not set:``). It
 never writes the approval field or a grant row, it never creates a label, a
-Project item, a Project field or a field option (it applies a label the
-repository already has), and it never prints an issue title, body or comment.
+Project item, a Project field, an issue field or a field option (it applies a
+label the repository already has), and it never prints an issue title, body or
+comment.
+
+The Complexity and Priority writes are the first code for a rule that existed only
+as prose: ``refs/labels.md`` (the POST body, the single-select read-back that
+compares ``single_select_option.name`` and never the numeric ``value``) and
+``refs/create.md`` (the one allowed ``orgs/`` path). The reply shapes of the two
+issue-field endpoints are not pinned by those files; the assumptions are in
+``read_org_fields`` and ``read_field_values``.
 
 Output: the item lines, then ``note:`` and ``fix:`` lines, then
 ``prepare: complete|partial|failed``. ``--out`` receives the same facts as JSON.
@@ -28,8 +49,10 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Callable
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import NamedTuple
 
@@ -54,14 +77,33 @@ LEVEL_WORDS = {
 }
 """Level words the person may type, mapped to the Project Pipeline option names."""
 
-ITEM_ORDER = ("assignee", "label", "Status", "Pipeline")
-"""The four setup items, in the order their lines are printed."""
+COMPLEXITY_WORDS = {"simple": "Simple", "medium": "Medium", "complex": "Complex"}
+"""Complexity words the person may type, mapped to the issue field's option names."""
+
+PRIORITY_WORDS = {"urgent": "Urgent", "high": "High", "medium": "Medium", "low": "Low"}
+"""Priority words the person may type, mapped to the issue field's option names."""
+
+ITEM_ORDER = (
+    "assignee",
+    "label",
+    "Status",
+    "Pipeline",
+    "Complexity",
+    "Priority",
+    "Iteration",
+)
+"""The setup items, in the order their lines are printed."""
+
+ITERATION_SUBJECT = "Iteration current"
+"""What a ``not set:`` line names for the Iteration item."""
 
 # The repository pattern of cli/issue_pipeline/complete.py and the issue-number
 # range of cli/issue_watch/launch.py (MAX_ISSUE_NUMBER).
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 MAX_ISSUE_NUMBER = 999_999_999
-MAX_CALLS = 20
+MAX_CALLS = 30
+PUSH_PERMISSIONS = ("admin", "maintain", "write")
+"""The collaborator permissions that may be assigned an issue (push access)."""
 CALL_TIMEOUT_S = 60
 ERROR_LINE_MAX = 200
 MAX_WAIT_S = 30
@@ -121,12 +163,21 @@ ITEMS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: S
             pipelineField: field(name: "Pipeline") {
               ... on ProjectV2SingleSelectField { id options { id name } }
             }
+            iterationField: field(name: "Iteration") {
+              ... on ProjectV2IterationField {
+                id
+                configuration { iterations { id title startDate duration } }
+              }
+            }
           }
           status: fieldValueByName(name: "Status") {
             ... on ProjectV2ItemFieldSingleSelectValue { name }
           }
           pipeline: fieldValueByName(name: "Pipeline") {
             ... on ProjectV2ItemFieldSingleSelectValue { name }
+          }
+          iteration: fieldValueByName(name: "Iteration") {
+            ... on ProjectV2ItemFieldIterationValue { iterationId }
           }
         }
         pageInfo { hasNextPage endCursor }
@@ -140,6 +191,13 @@ MOVE_MUTATION = """mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optio
     projectV2Item { id }
   }
 }"""
+
+ITERATION_MUTATION = """mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $iterationId: String!) {
+  updateProjectV2ItemFieldValue(input: {projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: {iterationId: $iterationId}}) {
+    projectV2Item { id }
+  }
+}"""
+"""MOVE_MUTATION with the value key ``iterationId``; the drift test compares the two."""
 
 Runner = Callable[[list[str]], "tuple[int, str, str]"]
 """One ``gh`` call: argument list in, ``(returncode, stdout, stderr)`` out."""
@@ -280,6 +338,13 @@ class Context(NamedTuple):
     config_dir: Path
     run: Runner
     sleep: Callable[[float], None]
+    assignee: str | None = None  # --assignee: the one login the issue should have
+    no_assign: bool = False  # --no-assign: no assignee write
+    no_label: bool = False  # --no-label: no label write
+    complexity: str | None = None  # Complexity option name, None when not requested
+    priority: str | None = None  # Priority option name, None when not requested
+    iteration: bool = False  # --iteration current: set the Project Iteration
+    today: date | None = None  # the date "current" means; None is today in UTC
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -294,6 +359,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--membership-reads", type=int, default=1)
     parser.add_argument("--membership-wait-s", type=float, default=3)
     parser.add_argument("--config-dir", default="~/.config/superclaude")
+    parser.add_argument("--assignee", default=None)
+    parser.add_argument("--no-assign", action="store_true")
+    parser.add_argument("--no-label", action="store_true")
+    parser.add_argument("--complexity", default=None)
+    parser.add_argument("--priority", default=None)
+    parser.add_argument("--iteration", default=None)
     return parser.parse_args(argv)
 
 
@@ -318,6 +389,16 @@ def validate(args: argparse.Namespace) -> str | None:
         return "--membership-reads must be 1, 2 or 3"
     if not 0 <= args.membership_wait_s <= MAX_WAIT_S:
         return f"--membership-wait-s must be from 0 to {MAX_WAIT_S}"
+    if args.assignee is not None and not _LOGIN.fullmatch(args.assignee):
+        return "--assignee must be a GitHub login"
+    if args.assignee is not None and args.no_assign:
+        return "--assignee and --no-assign cannot be used together"
+    if args.complexity is not None and args.complexity not in COMPLEXITY_WORDS:
+        return f"--complexity must be one of {', '.join(COMPLEXITY_WORDS)}"
+    if args.priority is not None and args.priority not in PRIORITY_WORDS:
+        return f"--priority must be one of {', '.join(PRIORITY_WORDS)}"
+    if args.iteration not in (None, "current"):
+        return "--iteration must be current"
     return None
 
 
@@ -447,6 +528,21 @@ def read_login(ctx: Context) -> str | None:
     return login if rc == 0 and _LOGIN.fullmatch(login) else None
 
 
+def may_push(ctx: Context, login: str) -> bool:
+    """True when ``login`` is a collaborator with push permission: the one read."""
+    rc, out, _ = ctx.run(
+        [
+            "gh",
+            "api",
+            "--method",
+            "GET",
+            f"repos/{ctx.repo}/collaborators/{login}/permission",
+        ]
+        + ["--jq", ".permission"]
+    )
+    return rc == 0 and out.strip() in PUSH_PERMISSIONS
+
+
 def read_approval(ctx: Context) -> str:
     """``yes``, ``no`` or ``unreadable``: the one read of the approval field."""
     rc, out, _ = ctx.run(
@@ -488,11 +584,19 @@ def denied(report: Report, stderr: str) -> str:
 
 def mark_closed(ctx: Context, report: Report, label: str) -> None:
     """A closed issue gets no write: every requested item says so."""
-    subjects = {"assignee": "assignee", "label": _label_subject(label)}
+    subjects = {}
+    if not ctx.no_assign:
+        subjects["assignee"] = "assignee"
+    if not ctx.no_label:
+        subjects["label"] = _label_subject(label)
     if ctx.status:
         subjects["Status"] = f"Status {ctx.status}"
     if ctx.level:
         subjects["Pipeline"] = f"Pipeline {ctx.level}"
+    for name, value in _wanted_fields(ctx):
+        subjects[name] = f"field {name} {value}"
+    if ctx.iteration:
+        subjects["Iteration"] = ITERATION_SUBJECT
     for item, subject in subjects.items():
         report.not_set(item, subject, "issue is closed")
 
@@ -505,23 +609,34 @@ def _label_subject(name: str) -> str:
 def sync_issue_side(
     ctx: Context, report: Report, issue: Issue, login: str | None, label: str
 ) -> None:
-    """Assign the running login and apply the trigger label; read both back once."""
+    """Assign the running login (or the one ``--assignee`` login) and apply the trigger
+    label; read both back once. ``--no-assign`` and ``--no-label`` skip their item."""
     subject = _label_subject(label)
     added_assignee = added_label = False
-    if login is None:
+    target = ctx.assignee or login
+    have = {a.casefold() for a in issue.assignees}
+    if ctx.no_assign:
+        pass
+    elif target is None:
         report.not_set("assignee", "assignee", "lookup failed")
-    elif login.casefold() in (a.casefold() for a in issue.assignees):
-        report.already("assignee", f"assignee @{login}")
+    elif (have == {target.casefold()}) if ctx.assignee else (target.casefold() in have):
+        report.already("assignee", f"assignee @{target}")
+    elif ctx.assignee and not may_push(ctx, target):
+        report.not_set("assignee", "assignee", "assignee_refused")
     else:
-        rc, _, err = ctx.run(
-            ["gh", "issue", "edit", str(ctx.issue), "--repo", ctx.repo]
-            + ["--add-assignee", "@me"]
-        )
+        argv = ["gh", "issue", "edit", str(ctx.issue), "--repo", ctx.repo]
+        argv += ["--add-assignee", target if ctx.assignee else "@me"]
+        others = [a for a in issue.assignees if a.casefold() != target.casefold()]
+        if ctx.assignee and others:
+            argv += ["--remove-assignee", ",".join(others)]
+        rc, _, err = ctx.run(argv)
         if rc == 0:
             added_assignee = True
         else:
             report.not_set("assignee", "assignee", denied(report, err))
-    if not _LABEL_NAME.fullmatch(label):
+    if ctx.no_label:
+        pass
+    elif not _LABEL_NAME.fullmatch(label):
         report.not_set("label", subject, "label name not allowed")
     elif label.casefold() in (name.casefold() for name in issue.labels):
         report.already("label", subject)
@@ -543,11 +658,14 @@ def sync_issue_side(
     if not (added_assignee or added_label):
         return
     after = read_issue(ctx)
-    if added_assignee and login is not None:
+    if added_assignee and target is not None:
+        now = {a.casefold() for a in after.assignees} if after else set()
         if after is None:
             report.not_set("assignee", "assignee", "lookup failed")
-        elif login.casefold() in (a.casefold() for a in after.assignees):
-            report.prepared("assignee", f"assignee @{login}")
+        elif (
+            (now == {target.casefold()}) if ctx.assignee else (target.casefold() in now)
+        ):
+            report.prepared("assignee", f"assignee @{target}")
         else:
             report.not_set("assignee", "assignee", "not applied after write")
     if added_label:
@@ -559,6 +677,141 @@ def sync_issue_side(
             report.not_set("label", subject, "not applied after write")
 
 
+def _wanted_fields(ctx: Context) -> list[tuple[str, str]]:
+    """The requested issue fields as ``(field name, option name)``, Complexity first."""
+    pairs = (("Complexity", ctx.complexity), ("Priority", ctx.priority))
+    return [(name, value) for name, value in pairs if value]
+
+
+def _get_list(ctx: Context, path: str, wrapper: str) -> list | None:
+    """GET ``path``: a JSON list, or an object holding the list under ``wrapper``; else None."""
+    rc, out, _ = ctx.run(["gh", "api", "--method", "GET", path])
+    data = _loads(out) if rc == 0 else None
+    if isinstance(data, dict):
+        data = data.get(wrapper)
+    return data if isinstance(data, list) else None
+
+
+def read_org_fields(ctx: Context) -> dict[str, tuple[object, list[str]]] | None:
+    """The organization's issue fields as ``{lowercase name: (id, option names)}``, or None.
+
+    The one allowed ``orgs/`` read (``refs/create.md``). Assumed shape, not pinned by
+    ``refs/create.md`` or ``refs/labels.md``: a list of fields (or an object holding one
+    under ``fields``), each with an ``id``, a ``name`` and ``options`` that each have a
+    ``name``; the watcher's ``repo_init.py`` reads the same endpoint the same way.
+    """
+    owner = ctx.repo.split("/")[0]
+    rows = _get_list(ctx, f"orgs/{owner}/issue-fields", "fields")
+    if rows is None:
+        return None
+    fields: dict[str, tuple[object, list[str]]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("name"), str):
+            continue
+        field_id = row.get("id")
+        if isinstance(field_id, bool) or not isinstance(field_id, (int, str)):
+            continue
+        options = [
+            o["name"]
+            for o in row.get("options") or []
+            if isinstance(o, dict) and isinstance(o.get("name"), str)
+        ]
+        fields.setdefault(row["name"].casefold(), (field_id, options))
+    return fields
+
+
+def read_field_values(ctx: Context) -> dict[str, str] | None:
+    """The issue's single-select values as ``{field id: lowercase option name}``, or None.
+
+    Assumed shape, from the read-back rule of ``refs/labels.md``: a list of rows (or an
+    object holding one under ``issue_field_values``), each with an ``issue_field_id``
+    and a ``single_select_option`` that has a ``name``. The row's numeric ``value`` is an
+    option id and is never compared with an option name.
+    """
+    rows = _get_list(
+        ctx,
+        f"repos/{ctx.repo}/issues/{ctx.issue}/issue-field-values",
+        "issue_field_values",
+    )
+    if rows is None:
+        return None
+    seen: dict[str, str] = {}
+    for row in rows:
+        option = row.get("single_select_option") if isinstance(row, dict) else None
+        name = option.get("name") if isinstance(option, dict) else None
+        if isinstance(name, str) and row.get("issue_field_id") is not None:
+            seen[str(row["issue_field_id"])] = name.casefold()
+    return seen
+
+
+def post_field_values(
+    ctx: Context, report: Report, pending: list[tuple[object, str]]
+) -> str | None:
+    """One POST for all ``(field id, option name)`` pairs; None when accepted, else the reason.
+
+    A POST adds values; a PUT would replace every value on the issue, so it is never used.
+    The body goes in a private temporary file (``--input``) because the runner has no stdin.
+    """
+    body = {"issue_field_values": [{"field_id": i, "value": v} for i, v in pending]}
+    try:
+        with tempfile.TemporaryDirectory(prefix="issue-prepare-") as folder:
+            path = Path(folder) / "issue-field-values.json"
+            path.write_text(json.dumps(body), encoding="utf-8")
+            rc, _, err = ctx.run(
+                ["gh", "api", "--method", "POST"]
+                + [f"repos/{ctx.repo}/issues/{ctx.issue}/issue-field-values"]
+                + ["--input", str(path)]
+            )
+    except OSError:
+        return "write denied (request file not written)"
+    return None if rc == 0 else denied(report, err)
+
+
+def sync_fields(ctx: Context, report: Report) -> None:
+    """Set the requested Complexity and Priority issue fields and read them back.
+
+    Reads the organization's fields once and the issue's values once, writes only the
+    values that differ in one POST, then reads the values back and compares option
+    names. A field or option the organization lacks is reported, never created.
+    """
+    fields = read_org_fields(ctx)
+    pending: list[tuple[str, str, object, str]] = []  # name, subject, field id, option
+    current: dict[str, str] | None = None
+    for name, value in _wanted_fields(ctx):
+        subject = f"field {name} {value}"
+        if fields is None:
+            report.not_set(name, subject, "lookup failed")
+            continue
+        found = fields.get(name.casefold())
+        if found is None:
+            report.not_set(name, subject, "field not found in org")
+            continue
+        field_id, options = found
+        option = next((o for o in options if o.casefold() == value.casefold()), None)
+        if option is None:
+            report.not_set(name, subject, "option not found")
+            continue
+        if current is None:  # read once, and only when something may be written
+            current = read_field_values(ctx) or {}
+        if current.get(str(field_id)) == option.casefold():
+            report.already(name, subject)
+        else:
+            pending.append((name, subject, field_id, option))
+    if not pending:
+        return
+    failure = post_field_values(ctx, report, [(i, o) for _, _, i, o in pending])
+    if failure is not None:
+        for name, subject, _, _ in pending:
+            report.not_set(name, subject, failure)
+        return
+    after = read_field_values(ctx)
+    for name, subject, field_id, option in pending:
+        if after is not None and after.get(str(field_id)) == option.casefold():
+            report.prepared(name, subject)
+        else:  # a failed or unreadable read-back does not prove success (refs/labels.md)
+            report.not_set(name, subject, "not applied after write")
+
+
 class ProjectField(NamedTuple):
     """A single-select Project field: its id and its option ids by option name."""
 
@@ -566,14 +819,32 @@ class ProjectField(NamedTuple):
     options: dict[str, str]
 
 
+class Iteration(NamedTuple):
+    """One iteration of the Project's Iteration field: it covers ``days`` days from ``start``."""
+
+    iteration_id: str
+    title: str
+    start: date
+    days: int
+
+
+class IterationField(NamedTuple):
+    """The Project's Iteration field: its id and its active iterations."""
+
+    field_id: str
+    iterations: tuple[Iteration, ...]
+
+
 class Item(NamedTuple):
-    """The issue's one live Project item with the two fields setup may set."""
+    """The issue's one live Project item with the fields setup may set."""
 
     item_id: str
     status: str | None
     pipeline: str | None
     status_field: ProjectField | None
     pipeline_field: ProjectField | None
+    iteration_id: str | None = None
+    iteration_field: IterationField | None = None
 
 
 def _graphql(
@@ -672,6 +943,32 @@ def _node_id(value: object) -> bool:
     return isinstance(value, str) and bool(_NODE_ID.fullmatch(value))
 
 
+def _iteration_field(raw: object) -> IterationField | None:
+    """The Iteration field and its iterations; an iteration with a bad id, date or length is left out."""
+    if not isinstance(raw, dict) or not _node_id(raw.get("id")):
+        return None
+    config = raw.get("configuration")
+    rows = config.get("iterations") if isinstance(config, dict) else None
+    found = []
+    for row in rows if isinstance(rows, list) else []:
+        try:
+            start = date.fromisoformat(row["startDate"])
+            days = row["duration"]
+            title = row["title"]
+            ident = row["id"]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if (
+            _node_id(ident)
+            and isinstance(title, str)
+            and isinstance(days, int)
+            and not isinstance(days, bool)
+            and days > 0
+        ):
+            found.append(Iteration(ident, title, start, days))
+    return IterationField(raw["id"], tuple(found))
+
+
 def _value(raw: object) -> str | None:
     name = raw.get("name") if isinstance(raw, dict) else None
     return name if isinstance(name, str) else None
@@ -692,6 +989,8 @@ def select_live(nodes: list[dict], project_id: str) -> tuple[Item | None, str | 
     project = node.get("project") or {}
     if not _node_id(node.get("id")):
         return None, "lookup failed"
+    current = node.get("iteration")
+    current = current.get("iterationId") if isinstance(current, dict) else None
     return (
         Item(
             node["id"],
@@ -699,6 +998,8 @@ def select_live(nodes: list[dict], project_id: str) -> tuple[Item | None, str | 
             _value(node.get("pipeline")),
             _field(project.get("statusField")),
             _field(project.get("pipelineField")),
+            current if _node_id(current) else None,
+            _iteration_field(project.get("iterationField")),
         ),
         None,
     )
@@ -728,12 +1029,20 @@ def move(
     item_id: str,
     field_id: str,
     option_id: str,
+    iteration: bool = False,
 ) -> str | None:
-    """Send the one Project-field mutation; None when accepted, else the reason."""
+    """Send the one Project-field mutation; None when accepted, else the reason.
+
+    ``iteration`` sends ``option_id`` as an iteration id (``ITERATION_MUTATION``)."""
+    query, key = (
+        (ITERATION_MUTATION, "iterationId")
+        if iteration
+        else (MOVE_MUTATION, "optionId")
+    )
     rc, out, err = ctx.run(
-        ["gh", "api", "graphql", "-f", f"query={MOVE_MUTATION}"]
+        ["gh", "api", "graphql", "-f", f"query={query}"]
         + ["-f", f"projectId={project_id}", "-f", f"itemId={item_id}"]
-        + ["-f", f"fieldId={field_id}", "-f", f"optionId={option_id}"]
+        + ["-f", f"fieldId={field_id}", "-f", f"{key}={option_id}"]
     )
     data = _loads(out) if rc == 0 else None
     if isinstance(data, dict) and not data.get("errors"):
@@ -747,33 +1056,81 @@ def read_live(ctx: Context, project_id: str, max_pages: int = PAGE_CAP) -> Item 
     return select_live(nodes, project_id)[0] if nodes is not None else None
 
 
+def sync_iteration(ctx: Context, report: Report, project_id: str, item: Item) -> None:
+    """Set the Project Iteration to the iteration whose dates include today, read it back.
+
+    An iteration covers today when ``start <= today < start + duration days``; today is
+    ``ctx.today`` or the current UTC date. No iteration, or more than one, covering
+    today writes nothing. The current value is replaced: the flag asks for "current".
+    """
+    field = item.iteration_field
+    if field is None:
+        report.not_set("Iteration", ITERATION_SUBJECT, "field or option not found")
+        return
+    today = ctx.today or datetime.now(timezone.utc).date()
+    covering = [
+        i
+        for i in field.iterations
+        if i.start <= today < i.start + timedelta(days=i.days)
+    ]
+    if len(covering) != 1:
+        report.not_set(
+            "Iteration",
+            ITERATION_SUBJECT,
+            "no iteration covers today"
+            if not covering
+            else "more than one iteration covers today",
+        )
+        return
+    chosen = covering[0]
+    shown = _SHOWN.fullmatch(chosen.title)
+    subject = f"{ITERATION_SUBJECT} ({chosen.title})" if shown else ITERATION_SUBJECT
+    if item.iteration_id == chosen.iteration_id:
+        report.already("Iteration", subject)
+        return
+    failure = move(
+        ctx, report, project_id, item.item_id, field.field_id, chosen.iteration_id, True
+    )
+    after = read_live(ctx, project_id) if failure is None else None
+    if failure is not None:
+        report.not_set("Iteration", ITERATION_SUBJECT, failure)
+    elif after is None:
+        report.not_set("Iteration", ITERATION_SUBJECT, "lookup failed")
+    elif after.iteration_id == chosen.iteration_id:
+        report.prepared("Iteration", subject)
+    else:
+        report.not_set("Iteration", ITERATION_SUBJECT, "not applied after write")
+
+
 def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
-    """Set the requested Pipeline, then Status, on the issue's live Project item.
+    """Set the requested Pipeline, then Status, then the Iteration, on the issue's live item.
 
     Pipeline is written first and Status last, so the issue is never left at an acting
     Status with a wrong level: Status is written only when a requested Pipeline is
     already in place or reads back as applied, and a Pipeline that is refused, missing
     or not applied holds Status back (``Pipeline not set``). A refused write does not
-    stop the assignee or the label. Nothing is written for an approved issue or when
-    the approval could not be read.
+    stop the assignee or the label. Nothing is written for Pipeline or Status on an
+    approved issue or when the approval could not be read; the Iteration does not
+    depend on the approval.
     """
-    wanted = [
-        (name, value)
-        for name, value in (("Pipeline", ctx.level), ("Status", ctx.status))
-        if value
-    ]
 
-    def refuse(reason: str) -> None:
-        for name, value in wanted:
-            report.not_set(name, f"{name} {value}", reason)
+    def refuse(reason: str, with_iteration: bool = True) -> None:
+        for name, value in (("Pipeline", ctx.level), ("Status", ctx.status)):
+            if value:
+                report.not_set(name, f"{name} {value}", reason)
+        if ctx.iteration and with_iteration:
+            report.not_set("Iteration", ITERATION_SUBJECT, reason)
 
-    if report.approval != "no":
+    if (ctx.level or ctx.status) and report.approval != "no":
         refuse(
             "issue is already approved"
             if report.approval == "yes"
-            else "approval unreadable"
+            else "approval unreadable",
+            with_iteration=False,
         )
-        return
+        if not ctx.iteration:
+            return
+        ctx = ctx._replace(status=None, level=None)
     project_id, reason = resolve_project(ctx, settings)
     if not settings.config_found:
         report.note("watcher config: not found")
@@ -786,6 +1143,8 @@ def sync_project(ctx: Context, report: Report, settings: Settings) -> None:
         return
     if ctx.status == "Ready" and ctx.level is None and item.pipeline in (None, "None"):
         report.note("Ready with no Pipeline never starts")
+    if ctx.iteration:
+        sync_iteration(ctx, report, project_id, item)
     written: list[tuple[str, str]] = []
     pipeline_ok = True  # False once a requested Pipeline is refused or missing
     pipeline_written = False
@@ -877,11 +1236,13 @@ def prepare(ctx: Context, report: Report) -> None:
     if issue.state != "OPEN":
         mark_closed(ctx, report, settings.trigger_label)
         return
-    login = read_login(ctx)
+    login = None if ctx.no_assign or ctx.assignee else read_login(ctx)
     if ctx.status or ctx.level:
         report.approval = read_approval(ctx)
     sync_issue_side(ctx, report, issue, login, settings.trigger_label)
-    if ctx.status or ctx.level:
+    if ctx.complexity or ctx.priority:
+        sync_fields(ctx, report)
+    if ctx.status or ctx.level or ctx.iteration:
         sync_project(ctx, report, settings)
 
 
@@ -897,6 +1258,7 @@ def main(
     argv: list[str] | None = None,
     runner: Runner | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    today: date | None = None,
 ) -> int:
     try:
         args = parse_args(argv)
@@ -916,6 +1278,13 @@ def main(
         config_dir=Path(args.config_dir).expanduser(),
         run=runner or make_runner(),
         sleep=sleep,
+        assignee=args.assignee,
+        no_assign=args.no_assign,
+        no_label=args.no_label,
+        complexity=COMPLEXITY_WORDS[args.complexity] if args.complexity else None,
+        priority=PRIORITY_WORDS[args.priority] if args.priority else None,
+        iteration=args.iteration == "current",
+        today=today,
     )
     report = Report()
     prepare(ctx, report)

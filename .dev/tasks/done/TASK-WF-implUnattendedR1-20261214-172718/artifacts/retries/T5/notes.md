@@ -1,0 +1,2 @@
+3d5d87cdbba6621d041e2fdd7a27fc7761528f12
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-implement-protocol/scripts/unattended_report.py:1016 ac=scope n,n,n,n The preflight reports ready whenever --plan-review-json is present, though the task defines ready as gate evaluated and passed; a review JSON with verdict FAIL or a non-zero check_exit would still give ready. The real-run path trusts the executor the same way, so no check fails.

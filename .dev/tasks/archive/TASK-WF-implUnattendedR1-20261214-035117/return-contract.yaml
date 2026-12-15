@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-implUnattendedR1-20261214-035117
+plan_path: ./TASK-WF-implUnattendedR1-20261214-035117.md
+source_path: ./source.md
+source_origin: /tmp/sc-issue733-src/implUnattendedR1.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/REPORT.md
+unresolved:
+  - "Review verdict FAIL: 4 open Blocking findings (MF-1 to MF-4) in the second review; route escalate (a regenerate already ran in this run). /sc:implement refuses this package until they are repaired and re-reviewed."
+  - "Owner decisions pending: see the DECISION NEEDED block of the run's final report (approval-gate defaults, plan choices MF-1 departure from UI-07)."
+  - "SUPERSEDED by TASK-WF-implUnattendedR1-20261214-130614: do not run /sc:implement on this package."
+supersedes: TASK-WF-implUnattended-20261214-025541
+remediation_route: regenerate
+finding_counts: {"blocking": 8, "label_high": 0, "medium": 6, "note": 4}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["MF-1", "MF-2", "MF-3", "MF-4"]
+fix_cycles: 0
+reviewed_plan_sha256: 109b2ef65408c5f3435f9ebc8b949a70d9fcad68fa6acfa306382a627b43a815
+superseded_by: TASK-WF-implUnattendedR1-20261214-130614

@@ -1,0 +1,13 @@
+$ mutation checks of the new name-pin test (one mention removed at a time, in memory)
+unmutated: pass
+command Options row removed: fails as it should
+command Will Not clause removed: fails as it should
+skill Wave 0 bullet removed: fails as it should
+skill Will Not Do line removed: fails as it should
+state-machine paragraph removed: fails as it should
+$ uv run pytest tests/pr_submit/test_static_grep.py -k frozen_head -q
+
+======================= 2 passed, 27 deselected in 0.09s =======================
+$ ruff
+All checks passed!
+1 file already formatted

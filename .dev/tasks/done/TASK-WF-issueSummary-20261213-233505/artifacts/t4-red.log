@@ -1,0 +1,34 @@
+baseline revision: 266a3680efd7da95aca7b6b4910973193537009d (origin/integration at plan time)
+RED   pre-change texts: 30 of 30 wording pieces missing (plus no brittle reference)
+  missing: gate:clause-a
+  missing: gate:optout-reads-no-id
+  missing: gate:optout-launch-unchanged
+  missing: gate:any-other-none
+  missing: gate:clause-b
+  missing: gate:clause-b-cells
+  missing: gate:clause-b-no-other-line
+  missing: gate:clause-c
+  missing: gate:clause-c-stop
+  missing: gate:clause-d
+  missing: gate:exception
+  missing: template:exception
+  missing: template:one-bullet-per-row
+  missing: template:bullet-shape
+  missing: template:optout-reads-no-id
+  missing: template:optout-launch-unchanged
+  missing: template:none-is-a-claim
+  missing: template:evidence-line-1
+  missing: template:evidence-line-2
+  missing: template:evidence-exit-code
+  missing: template:evidence-not-run
+  missing: template:works-needs-same-session
+  missing: template:example-intro
+  missing: template:example-row
+  missing: template:example-bullet
+  missing: template:example-evidence-name
+  missing: template:counter-example
+  missing: template:counter-example-bullet
+  missing: template:counter-example-consequence
+  missing: gate:order
+GREEN shipped texts: 0 pieces missing
+result: red before (helper reports the pre-change texts), green after (helper reports nothing)

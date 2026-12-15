@@ -53,6 +53,7 @@ from .conftest import (
     load_fixture,
     make_config,
     marker_comment,
+    orca_id_at,
     write_scenario,
 )
 from .conftest import result as command_result
@@ -291,6 +292,16 @@ def _launched_every_time(n: int) -> LaunchOutcome:
     return LaunchOutcome("launched", f"op-test-{n:04d}", "ok")
 
 
+# The id a real-launcher scenario's cycle makes (see ``Run``); a scripted reply
+# that must end ``launched`` echoes it.
+SENT_ID = orca_id_at(CYCLE_NOW, 1)
+
+
+def _echo_sent_id(payload: dict) -> dict:
+    """The payload with its operation id replaced by the id the cycle sent."""
+    return {**payload, "result": {**payload["result"], "operationId": SENT_ID}}
+
+
 class Run:
     """One scenario's world, deps, launcher and command outputs."""
 
@@ -307,7 +318,11 @@ class Run:
         self.launcher = FakeLauncher(_launched_every_time)
         deps = self.world.deps(tmp_path, tmp_state, launcher=self.launcher)
         if sc is not None and sc.real_launcher:
-            deps = dataclasses.replace(deps, launcher=OrcaLauncher(self.spy))
+            deps = dataclasses.replace(
+                deps,
+                launcher=OrcaLauncher(self.spy),
+                new_operation_id=lambda when: SENT_ID,
+            )
         self.deps = deps
         self.config_path = write_config(tmp_path / "cfg.json", self.world.config)
         self.outputs: dict[str, str] = {}
@@ -487,10 +502,13 @@ def _build_scenarios() -> list[Scenario]:
 
 
 def _orca_reply(world: GhWorld, reply: CommandResult) -> None:
-    argv = launch.launch_argv(
+    # The cycle's first launch carries ``--retry-launch <id>``; ``Run`` pins the id
+    # maker to SENT_ID for a real-launcher scenario, so the reply is keyed by it.
+    argv = launch.retry_argv(
         ORCA_PATH,
         world.config.worktree,
         "/sc:issue --claim 7 --pipeline none --stage research",
+        SENT_ID,
     )
     world.runner.script[tuple(argv)] = reply
 
@@ -527,13 +545,17 @@ LAUNCH_SCENARIOS = [
             w,
             command_result(
                 # [UNVERIFIED, assumed shape] the reply comes from the fixture
-                # (design 636, 840) so FU-1 changes it in one place.
+                # (design 636, 840) so FU-1 changes it in one place. The fixture's
+                # fixed id is replaced by the id the cycle sent (an echo), or the
+                # launch would end ``unknown/operation_id_mismatch``.
                 stdout=json.dumps(
-                    {
-                        **load_fixture("orca_launch_success.json")["payload"],
-                        "title": SENT,
-                        "body": SENT,
-                    }
+                    _echo_sent_id(
+                        {
+                            **load_fixture("orca_launch_success.json")["payload"],
+                            "title": SENT,
+                            "body": SENT,
+                        }
+                    )
                 )
             ),
         ),
@@ -692,6 +714,69 @@ def test_slo_prints_only_the_closed_key_set_over_audit_lines_that_carry_text(
     assert set(report) == SLO_KEYS
     assert report["lines_read"] == 2  # the lines were read, their text was not printed
     assert report["files_read"] == ["audit.jsonl"]
+    for label, text in run.outputs.items():
+        assert STEM not in text.upper(), f"the canary reached {label}: {text!r}"
+
+
+def test_status_prints_no_audit_text_and_counts_only_valid_skip_decisions(
+    tmp_path, tmp_state, monkeypatch
+):
+    """Issue 1105: the new status lines and keys carry no audit-file text, in both formats."""
+    run = Run(tmp_path, tmp_state, monkeypatch)
+
+    def decision(**fields):
+        line = {
+            "kind": "decision",
+            "ts": "2026-11-07T10:00:00Z",
+            "reason": "not_approved",
+            "issue": 7,
+            "dry_run": False,
+        }
+        return {**line, **fields}
+
+    lines = (
+        decision(reason=SENT),  # an unknown reason string: rejected
+        decision(issue=SENT),  # an issue that is not a number: rejected
+        decision(reason=["x", SENT]),  # an unhashable reason: rejected
+        decision(reason={"a": SENT}),  # an unhashable reason: rejected
+        decision(note=SENT),  # a valid skip: counted, its text never read
+        decision(issue=8, approver_detail=SENT),  # a valid skip: counted
+        decision(issue=9, **{"title": SENT}),  # a valid skip with an extra key
+        decision(issue=10),  # one plain valid skip
+        {
+            "kind": "cycle",
+            "ts": "2026-11-07T11:00:00Z",
+            "reason": "cycle_complete",
+            "exit": 0,
+            "dry_run": False,
+            "discovery_count": 85,
+        },
+    )
+    (run.state_dir / "audit.jsonl").write_text(
+        "".join(json.dumps(ln) + "\n" for ln in lines), encoding="utf-8"
+    )
+
+    # Both formats, called directly: ``run.status()`` also runs ``slo``, outside this change.
+    run.command("status", "status")
+    run.command("status --json", "status", "--json")
+
+    report = json.loads(run.outputs["status --json"])
+    assert report["skip_counts"] == {
+        "by_reason": {"not_approved": 4},  # only the four valid skips
+        "evidence": "partial",
+        "ignored_lines": 4,  # the four rejected lines show only as this number
+    }
+    assert report["last_discovery"] == {
+        "count": 85,
+        "sample": "latest",
+        "warning": True,
+        "evidence": "partial",
+    }
+    shown = run.outputs["status"].splitlines()
+    assert (
+        "skips in audit tail: not_approved=4 [evidence: partial; ignored lines: 4]"
+        in shown
+    )
     for label, text in run.outputs.items():
         assert STEM not in text.upper(), f"the canary reached {label}: {text!r}"
 

@@ -1,0 +1,22 @@
+selected_tier: 2
+fired_rule_number: 4            # S_domains 3 (src, docs, tests) >= 3; first ESCALATE row after the table-wide pre-filter
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 28 > parsed_count 3; table-wide pre-filter forbids any T1 stop row
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1        # 7 tasks, 10 files named
+  task_count: 1
+  blast_radius: 2      # WORKER-CONTRACT.md read by two pin tests and the architecture reference
+  spec_density: 1
+  ambiguity_signals: 1 # parsed-sparse labeling; calibrated C 0.76 (< 0.85)
+escalation_reason: "coverage_degraded parsed-sparse pre-filter; S_domains 3 (rule 4); calibrated C 0.76 < 0.85 (rule 6 would also fire)"
+inputs:
+  C: 0.76
+  S_scope: 7
+  S_domains: 3
+  S_dev_density: 0.1613
+  coverage_pct: 0.3333
+  coverage_pct_union: 0.8387
+t2_engine_requested: panel      # default engine, flag absent
+t2_engine_effective: legacy
+panel_fallback_reason: "gateway model ids: ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL are claude-gw-tier1a, claude-gw-tier1b and claude-gw-tier2 (rule D4: unsupported cell, gateway runs the legacy rotation)"

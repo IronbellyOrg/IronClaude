@@ -1,0 +1,8 @@
+load_start=11.43 8.19 7.52
+{"set": "all", "round": 1, "files": 1857, "bytes_read": 2826990320, "seconds": 30.59, "ask_coverage_unknown": 0, "cut_reads": 330}
+{"set": "all", "round": 2, "files": 1857, "bytes_read": 2826990320, "seconds": 31.0, "ask_coverage_unknown": 0, "cut_reads": 330}
+{"set": "all", "round": 3, "files": 1857, "bytes_read": 2826990320, "seconds": 29.06, "ask_coverage_unknown": 0, "cut_reads": 330}
+{"set": "recent", "round": 1, "files": 36, "bytes_read": 49216746, "seconds": 0.63, "ask_coverage_unknown": 0, "cut_reads": 20}
+{"set": "recent", "round": 2, "files": 36, "bytes_read": 49216746, "seconds": 0.64, "ask_coverage_unknown": 0, "cut_reads": 20}
+{"set": "recent", "round": 3, "files": 36, "bytes_read": 49216746, "seconds": 0.64, "ask_coverage_unknown": 0, "cut_reads": 20}
+load_end=7.48 7.76 7.44

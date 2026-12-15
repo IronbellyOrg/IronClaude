@@ -136,3 +136,40 @@ def test_merge_guard_default_and_choices():
             parse_args(["--merge-guard", bad])
     with pytest.raises(SystemExit):
         parse_args(["--merge-guard"])
+
+
+def test_frozen_head_default_off():
+    """Issue 1276: `--frozen-head` is off by default and leaves every other default
+    (monitor 3, conflict tier 0) alone."""
+    assert parse_args([]).frozen_head is False
+    assert SkillArgs().frozen_head is False
+    args = parse_args([])
+    assert (args.monitor, args.conflict_max_tier) == (DEFAULT_MONITOR, 0)
+
+
+@pytest.mark.parametrize(("requested", "effective"), [(3, 1), (2, 1), (1, 1), (0, 0)])
+def test_frozen_head_clamps_monitor_to_one(requested, effective):
+    """Issue 1276: a requested level 3, 2 or 1 becomes 1 and level 0 stays 0; the
+    returned arguments keep `frozen_head` True."""
+    args = parse_args(["--monitor", str(requested), "--frozen-head"])
+    assert (args.monitor, args.frozen_head) == (effective, True)
+    # no --monitor means the default level 3, which the flag also clamps to 1
+    assert parse_args(["--frozen-head"]).monitor == 1
+
+
+@pytest.mark.parametrize("tier", [0, 1, 2])
+def test_frozen_head_forces_conflict_tier_zero(tier):
+    """Issue 1276: a requested conflict tier is forced to 0 when frozen, and left
+    alone when the flag is absent."""
+    frozen = parse_args(["--frozen-head", "--conflict-max-tier", str(tier)])
+    assert frozen.conflict_max_tier == 0
+    assert parse_args(["--conflict-max-tier", str(tier)]).conflict_max_tier == tier
+
+
+def test_frozen_head_takes_no_value():
+    """Issue 1276: the flag is a switch. Plain `--frozen-head` must parse and give True
+    (this part fails when the flag does not exist); a value is rejected."""
+    assert parse_args(["--frozen-head"]).frozen_head is True
+    for bad in (["--frozen-head", "x"], ["--frozen-head=1"], ["--frozen-head=true"]):
+        with pytest.raises(SystemExit):
+            parse_args(bad)

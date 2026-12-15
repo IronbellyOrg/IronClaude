@@ -130,8 +130,9 @@ class Config:
     """The ``owner/name`` the watcher serves; the fork when the key is absent."""
     approver_roles: bool = False
     """True when ``approver_roles`` is ``"on"``: maintain and admin holders approve."""
-    approval_launch_account_allowed: bool = False
-    """True lets the launch account approve through its role (owner decision 1)."""
+    approval_launch_account_allowed: bool = True
+    """True (the default) lets the launch account approve through its maintain or admin role
+    (``approver_roles`` must be on); an explicit ``false`` in the config opts out."""
     approvers_source: ApproversSource | None = None
     """The approvers list on a repo branch (issue 900); None in file mode."""
 
@@ -323,7 +324,7 @@ def load_config(path: str | os.PathLike[str]) -> Config:
     roles = raw.get("approver_roles", "off")
     if roles not in ("off", "on") or type(roles) is not str:
         raise _invalid('approver_roles must be the string "off" or "on"')
-    launch_allowed = raw.get("approval_launch_account_allowed", False)
+    launch_allowed = raw.get("approval_launch_account_allowed", True)
     if type(launch_allowed) is not bool:
         raise _invalid("approval_launch_account_allowed must be true or false")
 
@@ -662,7 +663,7 @@ def approver_policy(
     leave out each host's own login the way a generated local file did. The launch
     accounts are therefore dropped from the list ids here: a host signed in as a
     listed approver does not approve its own launches (it still can by role, when
-    ``approval_launch_account_allowed`` is true). File mode keeps its hand-listing rule.
+    ``approval_launch_account_allowed`` is not set to false). File mode keeps its hand-listing rule.
     """
     if config.approvers_source is not None:
         static_ids = static_ids - launch_ids
@@ -708,8 +709,6 @@ def roster_report(
         if owner in static_ids:
             kind = "static_list_ignored" if config.approvers_source else "static_list"
             lines.append(f"warning: approver_is_launch_account ({kind})")
-        if config.approval_launch_account_allowed:
-            lines.append("warning: approver_is_launch_account (role_opt_in)")
     warnings: list[str] = []
     if roles_on and owner is None:
         warnings.append("warning: owner_account_id_unset")
@@ -848,6 +847,7 @@ class Deps:
     config: Config
     which: Callable[[str], str | None]
     host: str
+    new_operation_id: Callable[[datetime], str] = launch.new_operation_id
 
 
 @dataclass(frozen=True)
@@ -1889,6 +1889,8 @@ class _Cycle:
         self._origin_gate()
         assert self.doc is not None and self.login is not None
         assert self.account_id is not None
+        now = self.now()  # one reading: the id time and the pending time agree
+        op_id = d.new_operation_id(now)  # watcher-made, saved before the call
         ctx = record.PendingContext(
             approver_id=approval.approver_id,  # type: ignore[arg-type]
             approval_event_id=approval.approval_event_id,  # type: ignore[arg-type]
@@ -1897,32 +1899,30 @@ class _Cycle:
             launch_login=self.login,
             launch_account_id=self.account_id,
             launch_prompt=prompt,
+            operation_id=op_id,
         )
         before_pending = self.doc  # restored whole: a partial undo fails validate
-        self._set(record.mark_pending(self.doc, c.n, ctx, self.now()))
-        c.marked = True
-        # Issue 891: Implement (like every Status) is recorded only now, so a
-        # skipped or failed attempt leaves the earlier value for the retry.
-        self._set(
-            record.set_seen_status(
-                self.doc,
-                c.n,
-                item.status_name or "",
-                self.now(),
-                [i.number for i in self.discovered or ()],
-            )
-        )
-        self._save()  # FR-010: durable before the launch call
-        # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
-        # (design 647, AC-19). Put the previous document back and start no launch.
-        if not self.deadline.launch_allowed():
-            self._set(before_pending)
-            c.marked = False
-            self._save()
-            raise _Skip("budget_exhausted")
+        self._write_pending(c, item, ctx, now, before_pending)
         _remember_prompt(cfg.state_dir, c.n, prompt)
-        outcome = d.launcher.launch(orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S)
-        now = self.now()
+        outcome = d.launcher.launch(
+            orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S, operation_id=op_id
+        )
+        if outcome.kind == "unknown" and outcome.detail == "replay_refused_locally":
+            # The Orca CLI refused the id before any host call: nothing started, so
+            # one send without it cannot duplicate. The entry loses only its id; the
+            # cut-off check inside _write_pending guards the second call.
+            self._set(before_pending)
+            if d.store.disabled():  # DISABLED may have appeared during the first call
+                c.marked = False
+                self._save()
+                raise _Stop("disabled_mid_cycle", stamp=True)
+            self._write_pending(
+                c, item, replace(ctx, operation_id=None), now, before_pending
+            )
+            outcome = d.launcher.launch(
+                orca, cfg.worktree, prompt, LAUNCH_TIMEOUT_S, operation_id=None
+            )
+        now = self.now()  # a fresh reading taken after the launcher returned
         if outcome.kind == "launched":
             op = outcome.operation_id or ""
             self._set(record.mark_launched(self.doc, c.n, op, now))
@@ -1939,6 +1939,43 @@ class _Cycle:
         self._set(record.mark_spawn_error(self.doc, c.n, now))
         self._cond("spawn_error")
         return "spawn_error", "abandoned"
+
+    def _write_pending(
+        self,
+        c: _Cand,
+        item: predicates.ProjectItem,
+        ctx: record.PendingContext,
+        now: datetime,
+        before_pending: StoreDoc,
+    ) -> None:
+        """Write the ``pending`` entry durably, or put ``before_pending`` back.
+
+        The pending write, the seen-status write and the save, then the cut-off
+        check with its undo. A step the legacy relaunch can run again.
+        """
+        assert self.doc is not None
+        self._set(record.mark_pending(self.doc, c.n, ctx, now))
+        c.marked = True
+        # Issue 891: Implement (like every Status) is recorded only now, so a
+        # skipped or failed attempt leaves the earlier value for the retry.
+        self._set(
+            record.set_seen_status(
+                self.doc,
+                c.n,
+                item.status_name or "",
+                now,
+                [i.number for i in self.discovered or ()],
+            )
+        )
+        self._save()  # FR-010: durable before the launch call
+        # Reflect R-1: the pending save may itself have crossed the 120 s cut-off
+        # (design 647, AC-19). Put the previous document back and start no launch;
+        # the id goes with it, and the next cycle makes a fresh one.
+        if not self.deadline.launch_allowed():
+            self._set(before_pending)
+            c.marked = False
+            self._save()
+            raise _Skip("budget_exhausted")
 
     # -- W11: the recovery pass (source sections 4.2 to 4.4) -----------------------
 
@@ -2290,19 +2327,23 @@ def _remember_prompt(state_dir: Path, n: int, prompt: str) -> None:
         pass
 
 
-def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
-    """Return the ``cycle_streak`` of the audit log tail; never raise for a read.
+def _status_tail(log: audit.AuditLog | None) -> audit.AuditTail:
+    """The one audit tail read of a ``status_report`` call; never raise for a read.
 
-    ``audit`` is ``None`` for the default streak (no evidence). ``OSError``,
-    ``ValueError`` and ``RecursionError`` become ``evidence: "error"``; any other
-    exception is a programming error and surfaces.
+    ``log`` is ``None`` for an empty tail with no evidence. ``OSError``,
+    ``ValueError`` and ``RecursionError`` become ``read_error: "audit_unreadable"``;
+    any other exception is a programming error and surfaces. One call, never retried.
     """
-    if audit is None:
-        return cycle_streak(())
+    if log is None:
+        return audit.AuditTail((), 0, (), False, None)
     try:
-        tail = audit.read_tail()
+        return log.read_tail()
     except (OSError, ValueError, RecursionError):
-        return cycle_streak((), read_error="audit_unreadable")
+        return audit.AuditTail((), 0, (), False, "audit_unreadable")
+
+
+def _streak_for(tail: audit.AuditTail) -> CycleStreak:
+    """Return the ``cycle_streak`` of the captured audit tail; no I/O."""
     return cycle_streak(
         tail.lines,
         skipped=tail.skipped,
@@ -2312,43 +2353,31 @@ def _streak_for(audit: audit.AuditLog | None) -> CycleStreak:
     )
 
 
-def _last_skip_reasons(log: audit.AuditLog | None) -> dict[int, str]:
+def _last_skip_reasons(tail: audit.AuditTail) -> dict[int, str]:
     """Issue number to the reason of its newest ``skip`` decision in the audit tail.
 
-    Read-only; an unreadable tail reads as none (same errors as ``_streak_for``).
+    Pure: no I/O. An unreadable or empty tail has no lines and reads as none.
     """
-    if log is None:
-        return {}
-    try:
-        tail = log.read_tail()
-    except (OSError, ValueError, RecursionError):
-        return {}
     out: dict[int, str] = {}
     for item in tail.lines:  # oldest first, so a later line wins
         reason, issue = item.get("reason"), item.get("issue")
         if (
             item.get("kind") == "decision"
             and type(issue) is int
+            and type(reason) is str
             and audit.REASON_TABLE.get(reason, ("",))[0] == "skip"
         ):
             out[issue] = reason
     return out
 
 
-def _roles_warning(log: audit.AuditLog | None) -> dict | None:
+def _roles_warning(tail: audit.AuditTail) -> dict | None:
     """The newest ``approver_roles_unreadable`` warning of the last cycle, or None.
 
     The warning is written before its cycle's ``cycle`` line: a warning still
     pending at the end belongs to a cycle in progress; a ``cycle`` line settles it,
-    and a cycle with no such warning clears the last one. Same errors as
-    ``_last_skip_reasons``.
+    and a cycle with no such warning clears the last one. Pure: no I/O.
     """
-    if log is None:
-        return None
-    try:
-        tail = log.read_tail()
-    except (OSError, ValueError, RecursionError):
-        return None
     pending = settled = None
     for item in tail.lines:  # oldest first
         kind = item.get("kind")
@@ -2361,6 +2390,110 @@ def _roles_warning(log: audit.AuditLog | None) -> dict | None:
                 "wait_s": wait if type(wait) is int else None,
             }
     return pending or settled
+
+
+def _tail_evidence(tail: audit.AuditTail, ignored_lines: int) -> str:
+    """How far the tail can be trusted; the first matching token wins.
+
+    ``error`` (a read error), ``missing`` (no file was read), ``partial`` (a torn
+    ending or ignored lines), ``limited`` (the budget cut the window), else
+    ``complete`` (the read window only, not proof that every record was written).
+    """
+    if tail.read_error is not None:
+        return "error"
+    if tail.files_read == ():
+        return "missing"
+    if tail.torn or ignored_lines > 0:
+        return "partial"
+    if tail.exhausted:
+        return "limited"
+    return "complete"
+
+
+def _discovery_sample(tail: audit.AuditTail) -> tuple[int | None, str, int]:
+    """``(count, sample, rejected_cycle_lines)``: the newest valid discovery count.
+
+    One pass over the ``cycle`` lines, oldest first, in physical order. A dry run
+    is ignored. A cycle line without a count keeps the older count but marks it
+    ``previous``; a present count that is not a non-negative ``int`` is rejected
+    and also ages the sample. Warning lines are never a source. Pure: no I/O.
+    """
+    newest: int | None = None
+    aged = False
+    rejected = 0
+    for line in tail.lines:
+        if line.get("kind") != "cycle":
+            continue
+        if classify_cycle(line) is None:
+            rejected += 1
+            continue
+        if line["dry_run"] is True:
+            continue
+        value = line.get("discovery_count")
+        if value is None:
+            aged = True
+            continue
+        if not (type(value) is int and value >= 0):
+            rejected += 1
+            aged = True
+            continue
+        newest, aged = value, False
+    if newest is None:
+        return None, "unknown", rejected
+    return newest, "previous" if aged else "latest", rejected
+
+
+def _skip_counts(tail: audit.AuditTail) -> tuple[dict[str, int], int]:
+    """``(counts, rejected_decision_lines)``: skip decisions per reason in the tail.
+
+    One pass. Only real (not dry-run) ``decision`` lines with a valid issue number
+    and a reason of the reason table whose kind is exactly ``skip`` are counted;
+    the skip set is read from ``audit.REASON_TABLE`` at call time, never listed
+    here. A rejected line adds to the second value and its text is never kept.
+    """
+    counts: dict[str, int] = {}
+    rejected = 0
+    for line in tail.lines:
+        if line.get("kind") != "decision":
+            continue
+        dry_run = line.get("dry_run")
+        if type(dry_run) is not bool:
+            rejected += 1
+            continue
+        if dry_run:
+            continue
+        if not predicates.valid_issue_number(line.get("issue")):
+            rejected += 1
+            continue
+        reason = line.get("reason")
+        if type(reason) is not str or reason not in audit.REASON_TABLE:
+            rejected += 1
+            continue
+        if audit.REASON_TABLE[reason][0] == "skip":
+            counts[reason] = counts.get(reason, 0) + 1
+    return {name: counts[name] for name in sorted(counts)}, rejected
+
+
+def _tail_facts(tail: audit.AuditTail) -> tuple[dict, dict]:
+    """The ``last_discovery`` and ``skip_counts`` report objects of one tail.
+
+    Pure. Both objects carry the same evidence token. With no file read the count,
+    warning and breakdown are null (never a zero); with a file read the breakdown is
+    an object, possibly empty. ``ignored_lines`` adds the damaged lines of the reader
+    and the lines the two reducers rejected; a torn fragment is not counted.
+    """
+    count, sample, rejected_cycles = _discovery_sample(tail)
+    by_reason, rejected_decisions = _skip_counts(tail)
+    ignored = tail.skipped + rejected_decisions + rejected_cycles
+    evidence = _tail_evidence(tail, ignored)
+    if tail.files_read == ():
+        count, sample, warning, by_reason = None, "unknown", None, None
+    else:
+        warning = None if count is None else count >= DISCOVERY_WARN
+    return (
+        {"count": count, "sample": sample, "warning": warning, "evidence": evidence},
+        {"by_reason": by_reason, "evidence": evidence, "ignored_lines": ignored},
+    )
 
 
 def status_report(
@@ -2380,15 +2513,20 @@ def status_report(
     ``argv`` is ``None`` rather than a guessed command.
 
     Reads local files only: ``dispatch.json``, the ``DISABLED`` mtime, the kept
-    prompts beside the store and, through ``audit.read_tail``, the bounded tail of
-    ``audit.jsonl`` and ``audit.jsonl.1`` for the ``cycle_streak`` key. No lock,
-    no write, no probe, no ``gh``; the audit read creates and changes no file.
-    ``audit`` may be ``None`` (the key then holds the default streak). Only typed
-    scalars are returned, never issue text. An unreadable store raises
-    ``StoreError`` before the audit log is touched; an unreadable audit log
-    never raises, it shows as ``cycle_streak.read_error``. The retry argv uses
-    the first ``_ORCA_CLIS`` name ``which`` resolves; with none resolved it uses
-    the bare first name and does not raise (OQ-50).
+    prompts beside the store and, through one ``_status_tail`` read, the bounded
+    tail of ``audit.jsonl`` and ``audit.jsonl.1``. That one tail feeds the
+    ``cycle_streak`` key, the retry reasons, ``approver_roles_warning`` and the two
+    objects ``last_discovery`` (the newest discovery count, its sample, a warning at
+    ``DISCOVERY_WARN`` or more) and ``skip_counts`` (skip decisions per reason, and
+    the lines ignored). Both objects carry one evidence token: ``error``,
+    ``missing``, ``partial``, ``limited`` or ``complete``. No lock, no write, no
+    probe, no ``gh``; the audit read creates and changes no file. ``audit`` may be
+    ``None`` (the keys then hold the default streak and the ``missing`` objects).
+    Only typed scalars are returned, never issue text. An unreadable store raises
+    ``StoreError`` before the audit log is touched; an unreadable audit log never
+    raises, it shows as ``cycle_streak.read_error`` and the ``error`` token. The
+    retry argv uses the first ``_ORCA_CLIS`` name ``which`` resolves; with none
+    resolved it uses the bare first name and does not raise (OQ-50).
     """
     doc = _read_store_doc(store)
     last = doc.last_completed_cycle_at
@@ -2400,6 +2538,7 @@ def status_report(
     next_at = doc.next_permitted_at
     orca = _retry_orca(which)
     kept = read_prompts(getattr(store, "state_dir", Path("/nonexistent")))
+    tail = _status_tail(audit)
     stale: list[dict] = []
     retry: list[dict] = []
     pending_items: dict[int, dict] = {}
@@ -2453,9 +2592,10 @@ def status_report(
             if retry_state == "pending":
                 pending_items[n] = retry[-1]
     if pending_items:  # D-11: the issue's last skip reason in the audit tail
-        skips = _last_skip_reasons(audit)
+        skips = _last_skip_reasons(tail)
         for n, item in pending_items.items():
             item["retry_reason"] = skips.get(n)
+    last_discovery, skip_counts = _tail_facts(tail)
     return {
         "healthy": age is not None and age <= HEALTH_AGE_S,
         "last_completed_cycle_age_seconds": age,
@@ -2465,8 +2605,10 @@ def status_report(
         "day_cap_used": record.day_cap_count(doc, now),
         "stale": stale,
         "retry": retry,
-        "cycle_streak": _streak_for(audit).as_json(),
-        "approver_roles_warning": _roles_warning(audit),
+        "cycle_streak": _streak_for(tail).as_json(),
+        "approver_roles_warning": _roles_warning(tail),
+        "last_discovery": last_discovery,
+        "skip_counts": skip_counts,
     }
 
 

@@ -1,0 +1,145 @@
+contract_version: "1.9.0"
+status: partial                 # one dropped citation (F12, citation 1); no blocking finding
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/release-post-release-update/.dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/release-post-release-update/.dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/audit.log
+confidence_calibrated: 0.83     # mean of the two reviewer-card calibrations (0.82, 0.84); the Tier 1 card scored 0.76
+escalation_rule_matched: 4      # table-wide pre-filter coverage_degraded parsed-sparse also forced Tier 2
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null
+coverage_pct_union: 0.7143
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-002, INF-006]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 only fields are not applicable in mode pre
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+# Input integrity
+input_sha256:
+  tasklist: 65fab4cb5a66b5d3076fcf4618aa00e7557e32f34cb1a1a8a3e49dbbd93a3c58
+  spec: b987f0940868a361163bd730e90a6115f4def663c7bc3451a38e21ab42680063
+input_tree_sha256: c7c949fda63ee19e43f700890c3ab11870d1e9ceecade8e88e5bcfe0eb47917a
+input_tree_file_count: 25
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/release-post-release-update/.dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 40
+citations_revalidated: 40
+citations_dropped: 1
+citations_dropped_extrapolated: 1
+citations_inferred: 0
+citation_budget_policy: full_reread   # 40 is above the sampling threshold of 20, but every citation was re-read
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2
+reviewer_cards:
+  - .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/reviewer-cards/reviewer-1-card.yaml
+  - .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/adversarial/adversarial
+adversarial_convergence_score: 0.9444
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 4, note: 11}
+
+# Asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+# Budget pre-flight
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+# Promotion (UC-2 only)
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+# Telemetry (non-stable)
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 1.0
+  calibration_coverage: "20/20"
+  anchor_replaced: false
+  manifest_path: .dev/tasks/to-do/TASK-WF-planTheBuildOfTh-20261212-155110/artifacts/reflect-pre/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 0.5
+  reviewer_models: [claude-sonnet-5-5 (pinned, ran as claude-gw-tier1b), claude-haiku-5-5 (pinned, ran as claude-gw-tier1b)]
+  reviewer_personas: [analyzer, qa]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  degraded_components: [reviewer-model-pins]
+  memory_hits: 0
+  memory_misses: 2
+  memory_persist_skipped: true
+  memory_retention_actions: 0
+  hypothesis_source: inline-fallback
+  fallback_path: null
+  codegraph_index_state: fresh
+  notes: The reviewer replies were cut off by a notice size limit and were resent; see panel/notes.md.

@@ -895,3 +895,64 @@ def test_s5a_retrigger_widened_for_merge_cycles_only():
     )
     machine = _prose(SKILL_DIR / "refs" / "state-machine.md")
     assert "The parent check applies only when the cycle applied edits" in machine
+
+
+def test_frozen_head_wave0_bullet_says_the_plan_gate_is_skipped():
+    """Issue 1276 (item PS-1b): the new Wave 0 bullet says the clamp applies before any
+    wave and that the plan gate is skipped when the head is frozen."""
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    bullets = [
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 frozen head")
+    ]
+    assert len(bullets) == 1
+    bullet = bullets[0]
+    assert "`--frozen-head`" in bullet
+    assert "the clamp applies before any wave" in bullet
+    assert (
+        "cap the requested ordinal at 1 and force `--conflict-max-tier` to 0" in bullet
+    )
+    assert "The plan gate bullet above is skipped" in bullet
+    assert "`plan_gate_refused`" in bullet
+    # the end report replaces the level-1 offer, and the head never changes
+    assert 'replaces the level-1 "fix these? y/n" offer' in bullet
+    assert "the head does not change" in bullet
+    # it sits after the Wave 0 plan gate and merge-guard bullets and before Wave 1
+    assert skill.index("- **Wave 0 plan gate") < skill.index(bullet)
+    assert skill.index("- **Wave 0 merge-guard hook") < skill.index(bullet)
+    assert skill.index(bullet) < skill.index("- **Wave 1 (L1+):**")
+    # the pinned plan gate bullet is unchanged by the new bullet
+    gate = next(
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0 plan gate")
+    )
+    assert "a convergence point, not a deterministic layer" in gate
+
+
+def test_frozen_head_is_named_in_command_skill_and_state_machine_ref():
+    """Issue 1276: the flag is named in the command file (hint, Options row, Activation
+    list, Will Not boundary), in the skill (Required Input row, Wave 0 bullet, Will Not
+    Do list) and in the state-machine reference (one paragraph, no new state)."""
+    command = (REPO_ROOT / "src/superclaude/commands/pr-submit.md").read_text(
+        encoding="utf-8"
+    )
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    machine = (SKILL_DIR / "refs" / "state-machine.md").read_text(encoding="utf-8")
+    flag = "`--frozen-head`"
+
+    hint = next(ln for ln in command.splitlines() if ln.startswith("argument-hint:"))
+    assert "[--frozen-head]" in hint
+    assert any(ln.startswith("| `--frozen-head` |") for ln in command.splitlines())
+    activation = command.split("## Activation", 1)[1].split("## Boundaries", 1)[0]
+    assert flag in activation
+    will_not = next(ln for ln in command.splitlines() if ln.startswith("**Will Not:**"))
+    assert flag in will_not
+
+    assert any(ln.startswith("| `--frozen-head` |") for ln in skill.splitlines())
+    assert any(
+        ln.startswith("- **Wave 0 frozen head") and flag in ln
+        for ln in skill.splitlines()
+    )
+    will_not_do = skill.split("## Will Not Do", 1)[1].split("## Error Handling", 1)[0]
+    assert flag in will_not_do
+
+    assert "**Frozen head (`--frozen-head`" in machine
+    assert "adds no new state" in machine

@@ -1,0 +1,6 @@
+Task 5 first step: read the two runner files before any product edit.
+ABSENT  .dev/issues/1272/eval/runner/layer-m-results.json
+ABSENT  .dev/issues/1272/eval/runner/host-reads.md
+folder .dev/issues/1272/eval/runner/ exists: no
+result: both runner files are absent, so the task ends blocked (Constraints: no task writes under eval/runner/). The decision section of eval-report.md stays scaffolding and the brainstorm skill file is unchanged.
+git status --porcelain of the skill file: []

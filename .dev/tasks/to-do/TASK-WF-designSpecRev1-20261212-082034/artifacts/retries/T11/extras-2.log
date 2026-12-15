@@ -1,0 +1,2 @@
+7dcb9b11d143a573ea9a0398855f5cb0809763d2
+Q6 extras: lint pass (make lint, t11-lint.log); typecheck skip; full suite unrelated-red (t11-full.log: 17 failed, 11 errors, none reads a file this task touched).

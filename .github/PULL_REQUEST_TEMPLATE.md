@@ -42,7 +42,10 @@ Not applicable: this PR does not change a skill, command or agent.
 - [ ] Add appropriate tests for new features/fixes.
 - [ ] Lint/Format/Typecheck all pass.
 - [ ] Ledger: .dev/tasks/<pkg>/... (every task QA passed), or not applicable.
+- [ ] Launch contexts: each LC- row of the design has a result (`works`, `not run` with an issue #N, or `not applicable`) and evidence in this PR description.
+- [ ] Any changed command that reads live Orca or ledger data was run once read-only against the real host, output pasted, or not applicable.
 - [ ] CI/CD pipeline successful (green status).
+- [ ] One approving review requested from a second person (the author cannot approve; the code owner reviews a change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS`).
 
 ### Security
 

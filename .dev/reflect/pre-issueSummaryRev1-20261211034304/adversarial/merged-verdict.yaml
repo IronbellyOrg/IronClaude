@@ -1,0 +1,123 @@
+# Merged review verdict (re-review of the regenerated plan TASK-WF-issueSummaryRev1-20261211-034019). Base variant: reviewer-1-card (opus:analyzer); Variant 2 grade and coverage line incorporated. Merge date: 2026-12-11.
+merge_method: adversarial
+verdict: "FAIL (two blocking acceptance-check defects; all five earlier blocking findings are resolved)"
+convergence_score: 1.0
+base_variant: "reviewer-1-card (opus:analyzer)"
+source_cards:
+  - "reviewer-cards/reviewer-1-card.yaml"
+  - "reviewer-cards/reviewer-2-card.yaml"
+calibration:
+  reviewer_1_card_C: 0.79
+  reviewer_2_card_C: 0.80
+  first_pass_card_C: 0.62
+  calibrator_class: sonnet
+  calibrator_diversity: full
+  executor_calibrator_partition: degraded
+merged_confidence: 0.85
+finding_counts:
+  blocking: 2
+  label_high: 0
+  medium: 2
+  note: 5
+prior_blockers:
+  M-1: resolved
+  M-2: resolved
+  M-3: resolved
+  M-4: resolved
+  M-5: resolved
+coverage:
+  requirement_ids: ["REQ-1088001", "REQ-1088002", "REQ-1088003", "REQ-1088004", "REQ-1088005"]
+  appear_on_covers_lines_of_plan: true
+  omitted_requirements: []
+  coverage_pct: 1.00
+  coverage_pct_union: 1.00
+reviewer_identity_notes:
+  - "Reviewer 2 (requested class haiku) again reported itself as 'OpenAI API assistant'; reviewer 1 reported claude-gw-tier1a. identity_mismatch_suspected: true."
+  - "Panel resolution is refused in this environment (ExclusionExhausted tier5a), so the legacy rotation ran."
+findings:
+  # Source: variant-1 N-1, variant-2 QA-2 (agree). Probe confirms nothing contrary.
+  - id: R2-1
+    grade: "Blocking (Decision: acceptance check)"
+    task: "11"
+    claim: "Task 11's first acceptance check searches the whole design document for --entry-key, --issue-open and 'settle.sh entry' and expects no hits, but Task 11 edits only sections 1 to 4 and the 2.1 rows. Hits stay in sections it never touches: section 5.3 (docs/designs/sc-closeout.md lines 360 and 368) and the section 12.2 comparison table (lines 685 and 692); some of these may stay after Task 12 if rows are only marked superseded."
+    citation: "docs/designs/sc-closeout.md:360"
+    consequence: "A correct Task 11 fails its own check and cannot reach Task 12; the executor stops or pulls Task 12's work forward."
+    recommendation: "Limit the first check to sections 1 to 4 (the lines before section 5), as the second check already is, and leave the whole-file search to Task 12."
+    sources: [variant-1, variant-2]
+  # Source: variant-2 QA-1 (Blocking) and variant-1 N-2 (Medium); decided Blocking by rule A-001 (same class as the earlier M-2).
+  - id: R2-2
+    grade: "Blocking (Decision: acceptance check)"
+    task: "6"
+    claim: "Task 6 (plan line 105) tells the executor to say the owner dropped the work report entry step, but its acceptance check (plan line 108) requires a search of PROVENANCE.md for 'report entry' to find nothing, and the prescribed words contain 'report entry'. The exception on line 108 covers only the separate 'entry' search."
+    citation: ".dev/tasks/to-do/TASK-WF-issueSummaryRev1-20261211-034019/TASK-WF-issueSummaryRev1-20261211-034019.md:108"
+    consequence: "An executor who follows the plan's own words fails Task 6 although the edit is correct."
+    recommendation: "Prescribe the wording 'the owner dropped the entry step' (the form Task 11 already uses), or exempt that one sentence from the 'report entry' search."
+    sources: [variant-1, variant-2]
+  # Source: probe INV-007 (verified by the orchestrator: the sentence is only at refs/settle.md:36 in the src and plugin copies).
+  - id: R2-3
+    grade: Medium
+    task: "3 and Constraints"
+    claim: "The plan says issue 1053's sentence 'before any other read or write of the step' lives in refs/settle.md, SKILL.md, the settle.sh header and the design document and that edits touching only entry text merge without conflict. At HEAD 8ba750f63 the sentence is only on refs/settle.md line 36 (src and plugin copy), the same line that Task 3 must edit, so the two changes can conflict there if 1053 lands first."
+    citation: "src/superclaude/skills/sc-closeout-protocol/refs/settle.md:36"
+    consequence: "The rebase that the pull request step performs (Task 17 only re-runs its searches and make test after it) can hit a conflict on that line in both copies."
+    recommendation: "Say in Task 3 that the paragraph is one line shared with 1053 and that a conflict there is resolved by keeping both changes."
+    sources: [probe]
+  # Source: probe INV-008 (verified: tests/skills/test_closeout_protocol.py:4278-4281).
+  - id: R2-4
+    grade: Medium
+    task: "5"
+    claim: "The test at tests/skills/test_closeout_protocol.py:4279-4280 requires SKILL.md to contain 'exactly one task', 'how=closed_now' and '`note=already_there`', all on the wave 2 step (c) line that Task 5 rewrites (SKILL.md:66); Task 5 names only the 'never changes the ISSUE line' phrase as pinned (though it says to keep the --dispatch, --issue-done and title-lookup text) and its acceptance does not run this test."
+    citation: "tests/skills/test_closeout_protocol.py:4279"
+    consequence: "A rewrite that drops a pinned phrase is first caught by the full-file run of Task 16, many tasks after the cause."
+    recommendation: "Name the three phrases in Task 5 and keep them when step (c) is rewritten."
+    sources: [probe]
+  - id: R2-5
+    grade: Note
+    task: "4"
+    claim: "Task 4 keeps the --match differs rule, but the kept sentence ends 'and over `--issue-open`' (refs/result.md:41) and the task does not say to cut it; the issue-open search forces the fix."
+    citation: "src/superclaude/skills/sc-closeout-protocol/refs/result.md:41"
+    consequence: "Incomplete instruction, caught by the check."
+    recommendation: "Say to cut the clause."
+    sources: [variant-1]
+  - id: R2-6
+    grade: Note
+    task: "9"
+    claim: "Task 9 says both closeout sections say closeout settles two items, but the orchestrator-mode.md closeout section has no item-count sentence today."
+    citation: "docs/user-guide/orchestrator-mode.md:94"
+    consequence: "The executor must add a sentence the task body does not ask for."
+    recommendation: "Prescribe the sentence or relax the check."
+    sources: [variant-1]
+  - id: R2-7
+    grade: Note
+    task: "12"
+    claim: "Task 12's body allows a leftover hit to stay as 'history' (a superseded traceability row) but its acceptance lists only the 5.3 note, a decision record or an unrelated use."
+    citation: ".dev/tasks/to-do/TASK-WF-issueSummaryRev1-20261211-034019/TASK-WF-issueSummaryRev1-20261211-034019.md:191"
+    consequence: "The pass or fail judgment on the closing search is ambiguous."
+    recommendation: "Align the two lists."
+    sources: [variant-1]
+  - id: R2-8
+    grade: Note
+    task: "11 and 12"
+    claim: "The design document line 157 says 'The three optional flags'; after the --entry-key row goes only two remain, and no search pattern of Tasks 11 or 12 matches 'three optional'."
+    citation: "docs/designs/sc-closeout.md:157"
+    consequence: "A stale count stays and no check fails."
+    recommendation: "Name line 157 in Task 11."
+    sources: [probe]
+  - id: R2-9
+    grade: Note
+    task: "11 and 12"
+    claim: "Design document lines 78 (D22) and 134 (section 2.3) mention the entry but are not named by Task 11; only Task 12's closing search catches them."
+    citation: "docs/designs/sc-closeout.md:134"
+    consequence: "Work crosses from Task 11 to Task 12; nothing fails."
+    recommendation: "Name them in Task 11."
+    sources: [probe]
+rejected:
+  - item: "Variant 1's grade Medium for the Task 6 contradiction"
+    reason: "Same class as the earlier M-2 (rule A-001): the check fails when the plan's own words are followed. Both advocates agreed on Blocking."
+    source: variant-1
+unaddressed_invariants: []
+notes:
+  - "Round 1 only (both advocates agreed on every diff point); the invariant probe found no HIGH item, so its convergence gate did not block. Medium and Note probe items are findings R2-3, R2-4, R2-8 and R2-9."
+  - "Task 17 requires make test and a whole-repo ruff check; no baseline of either was run, so an unrelated failure at HEAD would make those criteria unreachable (unverified)."
+  - "Evidence validator (Wave 5): citations_total 37, revalidated 37, file:line citations that failed 0, claim fragments dropped 4 (corrected in R2-3, R2-4, R2-7 and R2-9); status therefore partial."
+  - "Merged by the orchestrator inline (the merge-executor agent was not used in this round), so fallback_mode is true."

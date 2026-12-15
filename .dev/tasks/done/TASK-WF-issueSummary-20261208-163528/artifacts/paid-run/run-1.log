@@ -1,0 +1,68 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1118/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1118
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot PASSED              [ 14%]
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch FAILED [ 28%]
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask FAILED      [ 42%]
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote FAILED [ 57%]
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask PASSED [ 71%]
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy FAILED [ 85%]
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPED(exit 1): {"code": "invalid_argument", "message": "Unknown
+command: automations runs aefedbbb-b9e3-49a2-b1e4-dc8d29bc615a", "data":
+{"suggestions": [], "nextSteps": []}})                                   [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_c1_marker_ask_without_dispatch ______________________
+tests/paid/test_terminal_asks_real.py:318: in test_c1_marker_ask_without_dispatch
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:140: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:7b8b82ea-d7ac-4f55-b56d-22f81ae6efde:rec:7ad23875-c2a5-4f25-bc70-d64b4534b424#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+E   assert None is not None
+____________________________ test_c2_selection_ask _____________________________
+tests/paid/test_terminal_asks_real.py:378: in test_c2_selection_ask
+    delivered_within_limit(suite, when, ask_id, notes)
+tests/paid/test_terminal_asks_real.py:140: in delivered_within_limit
+    assert message is not None, (
+E   AssertionError: no relay message for ask1:eae6a2e0-3f69-4633-b064-38bb54519a7e:tu:toolu_01FDxrt7eZkegbqeuLsN3oRh in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+E   assert None is not None
+___________________ test_c3_no_relay_for_suggestion_or_quote ___________________
+tests/paid/test_terminal_asks_real.py:422: in test_c3_no_relay_for_suggestion_or_quote
+    c3_pass_clean(summary)
+tests/paid/test_terminal_asks_real.py:400: in c3_pass_clean
+    assert summary.get("scan") == "complete", (
+E   AssertionError: coverage unknown: the scan was 'coverage-unknown', not complete
+E   assert 'coverage-unknown' == 'complete'
+E     
+E     - complete
+E     + coverage-unknown
+________________ test_c5_real_automation_with_coordinator_busy _________________
+tests/paid/test_terminal_asks_real.py:622: in test_c5_real_automation_with_coordinator_busy
+    runs = suite.orca.call("automations", "runs", suite.net_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/paid/harness.py:160: in call
+    raise HarnessError(
+E   tests.paid.harness.HarnessError: orca automations runs failed (exit 1): {"code": "invalid_argument", "message": "Unknown command: automations runs aefedbbb-b9e3-49a2-b1e4-dc8d29bc615a", "data": {"suggestions": [], "nextSteps": []}}
+----------------------------- Captured stdout call -----------------------------
+[ASK-RELAY] ask1:c0b71373-1a99-4ba3-a6ef-ccc78f4c0e56:rec:e429a569-c7c2-4c9c-9124-107991d6963f#0
+Kind: marker  Handle: transcript:c0b71373-1a99-4ba3-a6ef-ccc78f4c0e56  First seen: 2026-12-08T19:41:53Z
+
+Should the report use format A or format B? A: short. B: long.
+=========================== short test summary info ============================
+FAILED tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch - AssertionError: no relay message for ask1:7b8b82ea-d7ac-4f55-b56d-22f81ae6efde:rec:7ad23875-c2a5-4f25-bc70-d64b4534b424#0 in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+assert None is not None
+FAILED tests/paid/test_terminal_asks_real.py::test_c2_selection_ask - AssertionError: no relay message for ask1:eae6a2e0-3f69-4633-b064-38bb54519a7e:tu:toolu_01FDxrt7eZkegbqeuLsN3oRh in the coordinator's mailbox within the limit and grace: mailbox seconds none; ledger delivery 'delivered'; 0 unparsed check results
+assert None is not None
+FAILED tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote - AssertionError: coverage unknown: the scan was 'coverage-unknown', not complete
+assert 'coverage-unknown' == 'complete'
+  
+  - complete
+  + coverage-unknown
+FAILED tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy - tests.paid.harness.HarnessError: orca automations runs failed (exit 1): {"code": "invalid_argument", "message": "Unknown command: automations runs aefedbbb-b9e3-49a2-b1e4-dc8d29bc615a", "data": {"suggestions": [], "nextSteps": []}}
+============= 4 failed, 2 passed, 1 skipped in 2663.05s (0:44:23) ==============
+pytest rc=1

@@ -1,0 +1,4567 @@
+[
+  {
+    "additions": 47,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-725",
+    "mergeCommit": {
+      "oid": "e9c4459dac90d07972b8d4be5e1f350ed2f8addc"
+    },
+    "mergedAt": "2026-12-08T19:33:51Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1254,
+    "title": "docs(evidence): record the real-prompt check for WC-18, not passed yet (#725, #1091)"
+  },
+  {
+    "additions": 0,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 0,
+    "deletions": 0,
+    "headRefName": "master",
+    "mergeCommit": {
+      "oid": "c63b69d86fe01c109c8f3c9af775aad262358bae"
+    },
+    "mergedAt": "2026-12-08T18:30:16Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1250,
+    "title": "chore(release): sync master back into integration (after promotion 1248)"
+  },
+  {
+    "additions": 2791,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 80,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1102",
+    "mergeCommit": {
+      "oid": "6051162e4488721da33219820034e28a8abb2aea"
+    },
+    "mergedAt": "2026-12-08T18:34:16Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1249,
+    "title": "docs(pr-submit): live run record for the default of four repair rounds (issue 1102)"
+  },
+  {
+    "additions": 40620,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "master",
+    "changedFiles": 137,
+    "deletions": 45,
+    "headRefName": "integration",
+    "mergeCommit": {
+      "oid": "51f0c9a1313ca5cbf2eb5a1ac64b12acf58fa998"
+    },
+    "mergedAt": "2026-12-08T18:13:58Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1248,
+    "title": "release: merge integration into master (10 pull requests since 1229)"
+  },
+  {
+    "additions": 1,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 1,
+    "headRefName": "ironbelly/verbose-default-off",
+    "mergeCommit": {
+      "oid": "29a72ad006745386a054e1b1ed306db295d16b88"
+    },
+    "mergedAt": "2026-12-08T17:45:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1246,
+    "title": "fix(install): ship verbose false as the default user setting"
+  },
+  {
+    "additions": 39250,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 91,
+    "deletions": 17,
+    "headRefName": "ironbelly/issue-1142-brief",
+    "mergeCommit": {
+      "oid": "c3c1fae05e6036f34adb5a365fb5bb0bdb895cfa"
+    },
+    "mergedAt": "2026-12-08T17:40:15Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1245,
+    "title": "fix(paid): stop the paid-suite coordinator from opening a question menu (issue 1142)"
+  },
+  {
+    "additions": 136,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 2,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-954",
+    "mergeCommit": {
+      "oid": "dc728df6e743810cdebd2129d1e4d95967b82fc5"
+    },
+    "mergedAt": "2026-12-08T17:26:00Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1244,
+    "title": "docs(issue-954): live-run evidence for contract keep and the sweep fallback"
+  },
+  {
+    "additions": 775,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 19,
+    "deletions": 8,
+    "headRefName": "ironbelly/issue-770",
+    "mergeCommit": {
+      "oid": "ff5aada9610171935d4782a036060d8aced8f547"
+    },
+    "mergedAt": "2026-12-08T17:16:51Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1242,
+    "title": "docs(designs): record the full-chain watcher live run on test issue 1230 (issue 770)"
+  },
+  {
+    "additions": 91,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 3,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-774",
+    "mergeCommit": {
+      "oid": "56b3d4e72292dc2c60d87937e7f2ddf47d4efe02"
+    },
+    "mergedAt": "2026-12-08T17:21:53Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1241,
+    "title": "test(docs): pin the watcher status header and cadence wording (issue 774)"
+  },
+  {
+    "additions": 67,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-753",
+    "mergeCommit": {
+      "oid": "5a2327c3340080f3696a295447e7d7cbfb311e15"
+    },
+    "mergedAt": "2026-12-08T17:46:04Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1240,
+    "title": "docs(issue-watch): record the live approver_roles switch on four configs (refs 753)"
+  },
+  {
+    "additions": 0,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 0,
+    "deletions": 0,
+    "headRefName": "master",
+    "mergeCommit": {
+      "oid": "a033a432422e8ba9fc709bde0bfe9cc5e86f2214"
+    },
+    "mergedAt": "2026-12-08T16:59:04Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1237,
+    "title": "chore(release): sync master back into integration (after promotion 1229)"
+  },
+  {
+    "additions": 188,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 15,
+    "deletions": 18,
+    "headRefName": "ironbelly/issue-773",
+    "mergeCommit": {
+      "oid": "addf392cd7c26e6f0427662e8489fe31b9514579"
+    },
+    "mergedAt": "2026-12-08T17:16:43Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1236,
+    "title": "fix(issue): treat --prepare without --pipeline as level none in every claim gate (issue 773)"
+  },
+  {
+    "additions": 25,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 3,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1143",
+    "mergeCommit": {
+      "oid": "f23f30bf777291ac3e6106333cfeeed31b9bfa89"
+    },
+    "mergedAt": "2026-12-08T17:05:52Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1234,
+    "title": "fix(hooks): refuse git add, apply and stash next to xargs or parallel at full-submit (issue 1143)"
+  },
+  {
+    "additions": 87,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 2,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-881-impl",
+    "mergeCommit": {
+      "oid": "a404109fedc417e30d9af83d55dacb5ca27bd78d"
+    },
+    "mergedAt": "2026-12-08T16:58:28Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1233,
+    "title": "docs(worktrees): evidence record for issue 881"
+  },
+  {
+    "additions": 319,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 15,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-706-join",
+    "mergeCommit": {
+      "oid": "dfe699cfda82d22a3a1f7df8925755dc0af1c61b"
+    },
+    "mergedAt": "2026-12-08T16:41:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1232,
+    "title": "docs(observe): synthetic Run counts are not real capacity; live check of the dispatch id join (issue 706)"
+  },
+  {
+    "additions": 129,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 4,
+    "deletions": 4,
+    "headRefName": "ironbelly/issue-753",
+    "mergeCommit": {
+      "oid": "a7a5897d2281268c3e6198dea980c0cbecf1e8f8"
+    },
+    "mergedAt": "2026-12-08T16:41:05Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1231,
+    "title": "docs(issue-watch): record role-read gates U-4, U-5, U-10 and pin the live layout (issue 753)"
+  },
+  {
+    "additions": 1390766,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "master",
+    "changedFiles": 10342,
+    "deletions": 7307,
+    "headRefName": "integration",
+    "mergeCommit": {
+      "oid": "4f60416f0aa948ecd0a6e302948aff675306fa82"
+    },
+    "mergedAt": "2026-12-08T16:42:21Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1229,
+    "title": "release: merge integration into master (175 pull requests since 911)"
+  },
+  {
+    "additions": 120954,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 230,
+    "deletions": 29,
+    "headRefName": "ironbelly/issue-1223",
+    "mergeCommit": {
+      "oid": "b054806637296d38a1254b14d0e11be891abec26"
+    },
+    "mergedAt": "2026-12-08T13:13:57Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1227,
+    "title": "Sync master into integration, plus three-channel confirmation rule (replaces #1223)"
+  },
+  {
+    "additions": 316,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 12,
+    "deletions": 14,
+    "headRefName": "ironbelly/issue-1142-u2",
+    "mergeCommit": {
+      "oid": "199aa3860adf03d95950e4e97fd38c65ab262e89"
+    },
+    "mergedAt": "2026-12-08T15:00:08Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1226,
+    "title": "test(skills): add the turn-end marker coverage guard and mark the waiting branches (issue 1142)"
+  },
+  {
+    "additions": 83476,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 128,
+    "deletions": 257,
+    "headRefName": "ironbelly/issue-1142",
+    "mergeCommit": {
+      "oid": "1c78ac46b7b9c908de5d4c25429c55126377addc"
+    },
+    "mergedAt": "2026-12-08T14:59:56Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1225,
+    "title": "test(paid): pass the relay suite on the parsed relay message plus the ledger row (issue 1142)"
+  },
+  {
+    "additions": 2167,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 60,
+    "deletions": 29,
+    "headRefName": "master",
+    "mergeCommit": {
+      "oid": "b054806637296d38a1254b14d0e11be891abec26"
+    },
+    "mergedAt": "2026-12-08T13:14:00Z",
+    "mergedBy": null,
+    "number": 1223,
+    "title": "chore(release): sync master back into integration"
+  },
+  {
+    "additions": 391,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 169,
+    "deletions": 357,
+    "headRefName": "docs/iteration4-instruction-fixes",
+    "mergeCommit": {
+      "oid": "f77a110b6478fbd479e7bb66063a5c23a1664ffe"
+    },
+    "mergedAt": "2026-12-07T19:03:40Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1222,
+    "title": "docs(iteration-4): repair scope gates and planning instructions"
+  },
+  {
+    "additions": 29156,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 173,
+    "deletions": 0,
+    "headRefName": "docs/iteration-4-handoffs-20261207",
+    "mergeCommit": {
+      "oid": "aef5eb6821acec662e9d8b5c109981a05caecaed"
+    },
+    "mergedAt": "2026-12-07T18:02:27Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1221,
+    "title": "docs(iteration-4): publish reviewed owner, feature and story handoffs"
+  },
+  {
+    "additions": 9118,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 120,
+    "deletions": 6,
+    "headRefName": "ironbelly/issue-771-2",
+    "mergeCommit": {
+      "oid": "5441325c4754f999b53c0454abed82d14eb63328"
+    },
+    "mergedAt": "2026-12-05T01:48:44Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1219,
+    "title": "feat(coordinator): release or retain finished worker terminals (#771)"
+  },
+  {
+    "additions": 835,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 48,
+    "deletions": 51,
+    "headRefName": "ironbelly/issue-823",
+    "mergeCommit": {
+      "oid": "ec068616598ccc1f879ea56b73a43a1e4e156895"
+    },
+    "mergedAt": "2026-12-05T00:00:16Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1217,
+    "title": "docs(designs): record the live-test state in the runbook, fix its citations, pin its wording (issue 823 runbook rewrite, part 2)"
+  },
+  {
+    "additions": 11955,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 165,
+    "deletions": 50,
+    "headRefName": "ironbelly/issue-1147",
+    "mergeCommit": {
+      "oid": "6b5d2fa9cbaa89e21a647556f94bb0b3f7412af5"
+    },
+    "mergedAt": "2026-12-04T21:20:22Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1214,
+    "title": "fix(workflow): gate plan packages before publish (#1147)"
+  },
+  {
+    "additions": 12810,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 144,
+    "deletions": 71,
+    "headRefName": "ironbelly/issue-1168",
+    "mergeCommit": {
+      "oid": "41e378cf2da0e656fd367dcc9932d91f985bb62f"
+    },
+    "mergedAt": "2026-12-04T19:40:08Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1213,
+    "title": "fix(worktrees): close the secret-leak gaps in the archive save (#1168)"
+  },
+  {
+    "additions": 9235,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 137,
+    "deletions": 193,
+    "headRefName": "ironbelly/issue-900",
+    "mergeCommit": {
+      "oid": "37c8406b0da2690284b07f5e60165c6a798f9ed3"
+    },
+    "mergedAt": "2026-12-04T23:27:59Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1212,
+    "title": "feat(issue-watch): read each project's approvers list from the IronClaude repo (issue 900)"
+  },
+  {
+    "additions": 6124,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 54,
+    "deletions": 53,
+    "headRefName": "ironbelly/issue-757",
+    "mergeCommit": {
+      "oid": "721e5dc6be6d66e2b98dfb3c0632a8dce82a9adc"
+    },
+    "mergedAt": "2026-12-05T00:11:17Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1211,
+    "title": "feat(sweep): write latest.json in place and put ask coverage in the sweep JSON (issue 757)"
+  },
+  {
+    "additions": 7924,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 38,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1183",
+    "mergeCommit": {
+      "oid": "832e2e3e342fd306a086e2595c77b178f522c12f"
+    },
+    "mergedAt": "2026-12-04T13:47:57Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1208,
+    "title": "docs(estimate): brainstorm and component design for the issue 721 follow-ups (issue 1183)"
+  },
+  {
+    "additions": 6761,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 70,
+    "deletions": 6,
+    "headRefName": "ironbelly/issue-954",
+    "mergeCommit": {
+      "oid": "7bbda935a01611253fb4eeef124c473706a160ca"
+    },
+    "mergedAt": "2026-12-04T16:15:29Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1207,
+    "title": "feat(sweep): keep each worker's return contract before its worktree is removed"
+  },
+  {
+    "additions": 5747,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 36,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1168",
+    "mergeCommit": {
+      "oid": "6996126fbc821b56744df8ec646582511610e228"
+    },
+    "mergedAt": "2026-12-04T15:48:02Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1206,
+    "title": "docs(spec): brainstorm and component design for the worktree archive secret-leak gaps (issue 1168)"
+  },
+  {
+    "additions": 4744,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 33,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1142",
+    "mergeCommit": {
+      "oid": "04875142157f0c6bc237ba124722f20a16c6b01b"
+    },
+    "mergedAt": "2026-12-04T11:04:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1205,
+    "title": "docs(spec): brainstorm and design for the relay harness printing the ASK-RELAY line (issue 1142)"
+  },
+  {
+    "additions": 13324,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 115,
+    "deletions": 10,
+    "headRefName": "ironbelly/issue-770",
+    "mergeCommit": {
+      "oid": "94f406cbdfd278714903d8275d6e877a28c59847"
+    },
+    "mergedAt": "2026-12-04T09:04:43Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1204,
+    "title": "feat(issue-pipeline): hand each claim to the coordinator through a pending list (issue 770)"
+  },
+  {
+    "additions": 9239,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 95,
+    "deletions": 32,
+    "headRefName": "ironbelly/issue-773",
+    "mergeCommit": {
+      "oid": "ee360cb7422a3de8661cebaf60ed37969d1cf937"
+    },
+    "mergedAt": "2026-12-04T09:23:07Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1203,
+    "title": "feat(issue): add /sc:issue --prepare to set an issue up for the watcher (issue 773)"
+  },
+  {
+    "additions": 1562,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 56,
+    "deletions": 28,
+    "headRefName": "ironbelly/issue-1102",
+    "mergeCommit": {
+      "oid": "577d72bbb27a11c9bb73df18eff8b8e602d50b68"
+    },
+    "mergedAt": "2026-12-04T08:06:51Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1202,
+    "title": "feat(pr-submit): raise the default Review Repair rounds to 4 and the hard cap to 6 (issue 1102)"
+  },
+  {
+    "additions": 11185,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 169,
+    "deletions": 2432,
+    "headRefName": "ironbelly/issue-1188",
+    "mergeCommit": {
+      "oid": "1c72553ee4e4fb45f1c8d182be4238f8687586f0"
+    },
+    "mergedAt": "2026-12-04T07:58:24Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1201,
+    "title": "feat(agents): remove six unused agents (issue 1188)"
+  },
+  {
+    "additions": 4868,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 97,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-954",
+    "mergeCommit": {
+      "oid": "e20afa5edb916a135878bb4563a22d75141a1dac"
+    },
+    "mergedAt": "2026-12-04T07:31:35Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1200,
+    "title": "docs(tasks): reviewed plan for issue 954, keep each worker's return contract"
+  },
+  {
+    "additions": 3824,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 79,
+    "deletions": 25,
+    "headRefName": "ironbelly/issue-1108",
+    "mergeCommit": {
+      "oid": "0ab87db4dd46abc947a26ed8dafab7b374a05a77"
+    },
+    "mergedAt": "2026-12-04T15:47:58Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1199,
+    "title": "fix(issue-pipeline): run the route floor check from enforce and address the PR 1107 review gaps"
+  },
+  {
+    "additions": 2034,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 27,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-771-2",
+    "mergeCommit": {
+      "oid": "05f1f428ae525b12fd67a2e7f1cd67afbcfa91bb"
+    },
+    "mergedAt": "2026-12-04T07:15:48Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1198,
+    "title": "docs(brainstorm): requirements for releasing or keeping worker terminals after closeout (issue 771)"
+  },
+  {
+    "additions": 3612,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 50,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1102",
+    "mergeCommit": {
+      "oid": "3942ab32f8895b0557ff9e2fb69ab9a9134fdbb5"
+    },
+    "mergedAt": "2026-12-04T06:47:45Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1197,
+    "title": "docs(tasks): plan the pr-submit repair round budget change (issue 1102)"
+  },
+  {
+    "additions": 529,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 11,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-719",
+    "mergeCommit": {
+      "oid": "9397516a84ac158a76cf3bcfabecf8f64db21f0b"
+    },
+    "mergedAt": "2026-12-04T06:03:13Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1196,
+    "title": "docs(troubleshoot): record that no active code serves the coordinator state folder (issue 719)"
+  },
+  {
+    "additions": 589,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 19,
+    "deletions": 28,
+    "headRefName": "ironbelly/issue-823",
+    "mergeCommit": {
+      "oid": "6edf3355ef6b5769af343df9517d9745208374a4"
+    },
+    "mergedAt": "2026-12-04T05:22:19Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1195,
+    "title": "docs(designs): rewrite the owner runbook to lead with the automatic path (issue 823 runbook rewrite, part 1)"
+  },
+  {
+    "additions": 217,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 43,
+    "deletions": 642,
+    "headRefName": "ironbelly/issue-572",
+    "mergeCommit": {
+      "oid": "55fb2a574963667f42af5b776cb1636d1e9a37cd"
+    },
+    "mergedAt": "2026-12-04T04:59:11Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1194,
+    "title": "feat(agents)!: remove the rf-team-lead agent (phase 5)"
+  },
+  {
+    "additions": 80,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 19,
+    "deletions": 749,
+    "headRefName": "ironbelly/issue-572",
+    "mergeCommit": {
+      "oid": "77b41a8012d5fcdfa9ed707588745ed05e112dcc"
+    },
+    "mergedAt": "2026-12-04T04:19:03Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1193,
+    "title": "feat(agents)!: remove the rf-task-builder agent (phase 4)"
+  },
+  {
+    "additions": 70,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 15,
+    "deletions": 420,
+    "headRefName": "ironbelly/issue-572",
+    "mergeCommit": {
+      "oid": "726fd8e39b61cc472c4167450039d8291f4e4d7b"
+    },
+    "mergedAt": "2026-12-04T03:48:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1192,
+    "title": "feat(agents)!: remove the rf-task-executor agent (phase 3)"
+  },
+  {
+    "additions": 3418,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 43,
+    "deletions": 92,
+    "headRefName": "ironbelly/issue-820",
+    "mergeCommit": {
+      "oid": "b01289d961b352ed2b1cc4bb5a3bc1400f30b388"
+    },
+    "mergedAt": "2026-12-04T03:06:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1191,
+    "title": "feat(issue-watch): add the read-only slo verb for the seven-day review (issue 820)"
+  },
+  {
+    "additions": 47,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 6,
+    "deletions": 2,
+    "headRefName": "ironbelly/issue-572",
+    "mergeCommit": {
+      "oid": "f853f0a822fca3f64dc20fd67ae1693185617c66"
+    },
+    "mergedAt": "2026-12-04T02:34:52Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1190,
+    "title": "fix(agents): drop the removed tech-research stage from rf-qa (phase 2)"
+  },
+  {
+    "additions": 1428,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 38,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-787",
+    "mergeCommit": {
+      "oid": "e35e0d06c8b692d79854c12fe19a9ee0b3fc2d95"
+    },
+    "mergedAt": "2026-12-04T00:50:53Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1187,
+    "title": "feat(coordinator): allowed Orca commands table and skill-folder scan (#787)"
+  },
+  {
+    "additions": 128,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 5,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-572",
+    "mergeCommit": {
+      "oid": "27c4cee06c7057433ad94514af5c01142402e51d"
+    },
+    "mergedAt": "2026-12-04T00:50:12Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1186,
+    "title": "docs(issue-572): record one disposition per agent (phase 1)"
+  },
+  {
+    "additions": 2943,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 73,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-823",
+    "mergeCommit": {
+      "oid": "47b122762c17b625767a7a873ede7c15eea97384"
+    },
+    "mergedAt": "2026-12-04T00:25:25Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1185,
+    "title": "docs(workflow): plan the issue 823 runbook rewrite (issue watcher W15)"
+  },
+  {
+    "additions": 3655,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 63,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-572",
+    "mergeCommit": {
+      "oid": "7f396b1b3c5c10cf3519594a463f224185e01db2"
+    },
+    "mergedAt": "2026-12-04T00:22:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1184,
+    "title": "docs(issue-572): plan for the agent dispositions and the removal of three rf-* agents"
+  },
+  {
+    "additions": 1729,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 39,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-787",
+    "mergeCommit": {
+      "oid": "4d1d4301cff3f339379b1c3b9a23affa2e0c1ea3"
+    },
+    "mergedAt": "2026-12-03T23:46:10Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1182,
+    "title": "docs(coordinator): plan the allowed Orca commands table and skill scan (#787)"
+  },
+  {
+    "additions": 9369,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 106,
+    "deletions": 166,
+    "headRefName": "clayphi/issue-721-wrapup",
+    "mergeCommit": {
+      "oid": "2a73d55ff2fe42b05d0f0ec18c61dceb3bbbf466"
+    },
+    "mergedAt": "2026-12-04T00:12:39Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1181,
+    "title": "feat(estimate): switch the claim to the evidence-based estimate and adopt the class figure (issue 721)"
+  },
+  {
+    "additions": 2912,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 50,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-900",
+    "mergeCommit": {
+      "oid": "28d815aaf395042027450c9f77fb9a769464e1df"
+    },
+    "mergedAt": "2026-12-03T23:53:55Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1180,
+    "title": "docs(issue-watch): plan package for issue 900 (approvers list from a protected repo file)"
+  },
+  {
+    "additions": 2349,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 12,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-788",
+    "mergeCommit": {
+      "oid": "26672442e5f76f0c46cc56a9be3fd06447338885"
+    },
+    "mergedAt": "2026-12-03T23:42:33Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1179,
+    "title": "test(issue-pipeline): fault test for a lost worker-start reply (issue 788)"
+  },
+  {
+    "additions": 9348,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 78,
+    "deletions": 167,
+    "headRefName": "ironbelly/issue-706-join",
+    "mergeCommit": {
+      "oid": "2bd3f96d176b050f69e09acfe4df646d4c96b808"
+    },
+    "mergedAt": "2026-12-03T23:49:04Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1178,
+    "title": "feat(observe): sweep latest.json with one hour of history, join, collapsible items, export fields (issue 706, stage 2)"
+  },
+  {
+    "additions": 1600,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 44,
+    "deletions": 2,
+    "headRefName": "ironbelly/issue-789",
+    "mergeCommit": {
+      "oid": "5d661e8cb4961a49c5193a3d77e1bfcddf84e92c"
+    },
+    "mergedAt": "2026-12-03T23:28:56Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1177,
+    "title": "feat(coordinator): stop sends and advances for a closed, reassigned or edited issue (issue 789)"
+  },
+  {
+    "additions": 1177,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 19,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-820",
+    "mergeCommit": {
+      "oid": "0e2f8331048b9b4160829e33f180890d6dee5d73"
+    },
+    "mergedAt": "2026-12-04T02:02:35Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1176,
+    "title": "docs(plan): tasklist for the issue watcher seven-day SLO reader (issue 820)"
+  },
+  {
+    "additions": 1,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-807",
+    "mergeCommit": {
+      "oid": "ce2c1227ac7e4916a951db64399c370fd5a02340"
+    },
+    "mergedAt": "2026-12-03T22:39:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1175,
+    "title": "docs(pr-template): add ledger checklist line (#807)"
+  },
+  {
+    "additions": 31852,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 192,
+    "deletions": 261,
+    "headRefName": "ironbelly/issue-753",
+    "mergeCommit": {
+      "oid": "050be8f41c0bac45542ec694e0b7d52193f4ebcf"
+    },
+    "mergedAt": "2026-12-03T17:31:08Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1167,
+    "title": "feat(issue-watch): always accept maintainers and admins as approvers (issue 753)"
+  },
+  {
+    "additions": 2550,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 37,
+    "deletions": 94,
+    "headRefName": "ironbelly/issue-769-md2",
+    "mergeCommit": {
+      "oid": "072569806b8d458210df9f1b66a34da965de60f1"
+    },
+    "mergedAt": "2026-12-03T16:50:25Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1166,
+    "title": "docs(claude-md): condense four more CLAUDE.md sections with a verbatim archive (issue 769, slice 5)"
+  },
+  {
+    "additions": 2206,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 54,
+    "deletions": 34,
+    "headRefName": "ironbelly/issue-1154",
+    "mergeCommit": {
+      "oid": "910da0e2cab456696edb175167d21a820802de2e"
+    },
+    "mergedAt": "2026-12-03T19:33:58Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1165,
+    "title": "docs(coordinator): write the owner's standing orders into the worker contract"
+  },
+  {
+    "additions": 13668,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 191,
+    "deletions": 190,
+    "headRefName": "ironbelly/issue-881-impl",
+    "mergeCommit": {
+      "oid": "3f6218d7acb54e9e96bfa24b987ce0750d8d469a"
+    },
+    "mergedAt": "2026-12-03T17:24:10Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1164,
+    "title": "feat(worktrees): save and remove worktrees with no merged pull request (issue 881)"
+  },
+  {
+    "additions": 4386,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 62,
+    "deletions": 88,
+    "headRefName": "ironbelly/issue-1143",
+    "mergeCommit": {
+      "oid": "aab9e9fbf6630e38354c73633279ca09ea699bea"
+    },
+    "mergedAt": "2026-12-03T17:54:12Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1161,
+    "title": "fix(hooks): bind full-submit pushes to the issue's own branch and refuse forced adds (issue 1143)"
+  },
+  {
+    "additions": 3542,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 42,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-769-ins4",
+    "mergeCommit": {
+      "oid": "26c1c69379a82ad655a0d7a9e966e277f3588023"
+    },
+    "mergedAt": "2026-12-03T18:33:31Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1160,
+    "title": "feat(install): add skillListingBudgetFraction 0.006 and enableArtifact false to the user settings when absent (issue 769, slice 4)"
+  },
+  {
+    "additions": 37051,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 141,
+    "deletions": 75,
+    "headRefName": "ironbelly/issue-774",
+    "mergeCommit": {
+      "oid": "f6af3f3bbaf5ca6a1f0913aaafd969e19cb0bebf"
+    },
+    "mergedAt": "2026-12-03T16:07:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1156,
+    "title": "docs(issue-pipeline): refresh watcher and coordinator docs for the owner answers of issue 774"
+  },
+  {
+    "additions": 13061,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 128,
+    "deletions": 40,
+    "headRefName": "ironbelly/issue-706-impl",
+    "mergeCommit": {
+      "oid": "433e470170ac3b76e99c1d41f44884c8404c27a0"
+    },
+    "mergedAt": "2026-12-03T16:04:19Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1151,
+    "title": "feat(observe): sweep JSON file, observer reader and sweep age labels (issue 706, tasks 1 to 12)"
+  },
+  {
+    "additions": 1055,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 59,
+    "deletions": 6,
+    "headRefName": "ironbelly/issue-1144",
+    "mergeCommit": {
+      "oid": "3f4fae5b69bd4668678f1bc86b9af0d429370cf2"
+    },
+    "mergedAt": "2026-12-03T15:30:39Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1149,
+    "title": "docs(contract): correct the three stale A5 sentences left by PR 1125"
+  },
+  {
+    "additions": 2994,
+    "author": {
+      "id": "U_kgDOEWTcfQ",
+      "is_bot": false,
+      "login": "swill-ib",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 68,
+    "deletions": 84,
+    "headRefName": "fix/555-detached-results-regression",
+    "mergeCommit": {
+      "oid": "d069282115aff1fa55c341a5182660a022f1fc75"
+    },
+    "mergedAt": "2026-12-03T19:40:43Z",
+    "mergedBy": {
+      "id": "U_kgDOEWTcfQ",
+      "is_bot": false,
+      "login": "swill-ib",
+      "name": ""
+    },
+    "number": 1148,
+    "title": "test(swarm): retain genuine detached-child output regression"
+  },
+  {
+    "additions": 2066,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 32,
+    "deletions": 5,
+    "headRefName": "ironbelly/issue-769-hk3",
+    "mergeCommit": {
+      "oid": "ea12e4bb5d1a60b2e309501a4f8cd166d5684455"
+    },
+    "mergedAt": "2026-12-03T15:28:50Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1146,
+    "title": "feat(hooks): skip the second Bash policy copy for subagents that already get it; trim the codegraph paragraph (issue 769, slice 3)"
+  },
+  {
+    "additions": 10446,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 160,
+    "deletions": 47,
+    "headRefName": "ironbelly/issue-1118",
+    "mergeCommit": {
+      "oid": "1c6dc61ad67503cf2ea90e5b36904a49590f80c7"
+    },
+    "mergedAt": "2026-12-03T15:28:40Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1145,
+    "title": "fix(asks): close the open review findings of PR 1117 and record the paid rerun (issue 1118)"
+  },
+  {
+    "additions": 8279,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 127,
+    "deletions": 72,
+    "headRefName": "ironbelly/issue-784",
+    "mergeCommit": {
+      "oid": "432de7bacfdd073bf198d54b072fd281607d2a81"
+    },
+    "mergedAt": "2026-12-03T15:28:17Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1139,
+    "title": "feat(coordinator): print the return contract block last (issue 784)"
+  },
+  {
+    "additions": 3426,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 55,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-706-plan",
+    "mergeCommit": {
+      "oid": "55ee4b49b3ad9f9fe0f9a6f6cbd689503b652ba6"
+    },
+    "mergedAt": "2026-12-03T13:18:29Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1137,
+    "title": "docs(plan): plan for the observer follow-up of issue 706 (review verdict FAIL)"
+  },
+  {
+    "additions": 1274,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 46,
+    "deletions": 14,
+    "headRefName": "ironbelly/issue-802",
+    "mergeCommit": {
+      "oid": "27e91dc2d3e70d3da4e1c62e165f54983313793e"
+    },
+    "mergedAt": "2026-12-03T13:50:34Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1136,
+    "title": "feat(closeout): refuse token-shaped strings in the closeout text gate (issue 802)"
+  },
+  {
+    "additions": 1781,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 34,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-792",
+    "mergeCommit": {
+      "oid": "fb6697d15b346a7d0f6675e514649b4f3ae45c70"
+    },
+    "mergedAt": "2026-12-03T13:17:56Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1135,
+    "title": "feat(sweep): validate worker contracts in the sweep and show invalid ones (#792)"
+  },
+  {
+    "additions": 934,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 29,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-801",
+    "mergeCommit": {
+      "oid": "740d8b63cf64fa4306202daa037a4b9021ac53dc"
+    },
+    "mergedAt": "2026-12-03T13:03:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1134,
+    "title": "docs(contract): add WC-21 escalation checks to the worker contract (#801)"
+  },
+  {
+    "additions": 303,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 18,
+    "deletions": 2,
+    "headRefName": "ironbelly/issue-799",
+    "mergeCommit": {
+      "oid": "58f105f348bc44b9f80f269aec313196e7a30108"
+    },
+    "mergedAt": "2026-12-03T13:02:40Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1133,
+    "title": "feat(issue-pipeline): hand-back rounds start on a fresh branch and end in named stops (#799)"
+  },
+  {
+    "additions": 1375,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 23,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-881-r2",
+    "mergeCommit": {
+      "oid": "c8acb36fe662cf3befd5a5d1698ea20543596e23"
+    },
+    "mergedAt": "2026-12-03T13:01:40Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1132,
+    "title": "docs(plan): revised task plan for issue 881 after review blockers"
+  },
+  {
+    "additions": 2492,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 43,
+    "deletions": 13,
+    "headRefName": "ironbelly/issue-950-wp",
+    "mergeCommit": {
+      "oid": "0c4658c3aafbcfe1cfb662e6ba62337f7e7b6b4d"
+    },
+    "mergedAt": "2026-12-03T13:00:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1131,
+    "title": "feat(hooks): identify a worker by its open Orca dispatch; add the one-minute screen check (issue 950, shrunk scope)"
+  },
+  {
+    "additions": 4802,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 55,
+    "deletions": 35,
+    "headRefName": "ironbelly/issue-772-2",
+    "mergeCommit": {
+      "oid": "13c8dc7a8af05139ac225ad85129684e559827a0"
+    },
+    "mergedAt": "2026-12-03T13:01:10Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1130,
+    "title": "feat(issue-pipeline): stage-claim check, one Full meaning and a corrected relaunch rule (issue 772)"
+  },
+  {
+    "additions": 1604,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 35,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-881",
+    "mergeCommit": {
+      "oid": "37d470350c999b97a150c8b50de76ebb981bbfe0"
+    },
+    "mergedAt": "2026-12-03T11:57:27Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1129,
+    "title": "docs(plan): task plan for issue 881 (worktrees --as and generated-file keeps)"
+  },
+  {
+    "additions": 5328,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 55,
+    "deletions": 195,
+    "headRefName": "ironbelly/issue-769-md1",
+    "mergeCommit": {
+      "oid": "30b859064e6cddf52464d5d45995cf601e7d4d19"
+    },
+    "mergedAt": "2026-12-03T11:54:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1128,
+    "title": "docs(769): CLAUDE.md trim stage 1 with a verbatim archive (slice 2, stacked on #1122)"
+  },
+  {
+    "additions": 2741,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 58,
+    "deletions": 40,
+    "headRefName": "ironbelly/issue-1120",
+    "mergeCommit": {
+      "oid": "6da22c527e43d135961c11b256c198b7fc6ea601"
+    },
+    "mergedAt": "2026-12-03T11:54:08Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1127,
+    "title": "fix(closeout): fix the multi-commit retry in branch-landed.sh and the same-second reopen in settle.sh (issue 1120)"
+  },
+  {
+    "additions": 2267,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 22,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-706",
+    "mergeCommit": {
+      "oid": "e9411ee40b3a00c20ddb10f9299a3674c88d067d"
+    },
+    "mergedAt": "2026-12-03T11:53:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1126,
+    "title": "docs(observe): brainstorm and design for the observer follow-up (issue 706)"
+  },
+  {
+    "additions": 1378,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 68,
+    "deletions": 49,
+    "headRefName": "ironbelly/issue-771-a5",
+    "mergeCommit": {
+      "oid": "8920e1e3d8b110dcc7fa1356adaf5eecdee483f6"
+    },
+    "mergedAt": "2026-12-03T11:53:14Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1125,
+    "title": "feat(issue-pipeline): approve amendment A5, open level full-submit (#771)"
+  },
+  {
+    "additions": 7481,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 106,
+    "deletions": 72,
+    "headRefName": "ironbelly/issue-782",
+    "mergeCommit": {
+      "oid": "3949f89c33387a71d12033f1d19752813208d493"
+    },
+    "mergedAt": "2026-12-03T14:56:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1124,
+    "title": "feat(coordinator): add the sc-coordinator-protocol skeleton and /sc:coordinator command (issue 782)"
+  },
+  {
+    "additions": 2191,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 66,
+    "deletions": 3,
+    "headRefName": "ironbelly/issue-785",
+    "mergeCommit": {
+      "oid": "a73851f26f3be11e397c08d4db9026a355650b7c"
+    },
+    "mergedAt": "2026-12-03T11:52:18Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1123,
+    "title": "feat(coordinator): load Orca's orchestration guide at startup, fail closed (issue 785)"
+  },
+  {
+    "additions": 3143,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 28,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-769-trim",
+    "mergeCommit": {
+      "oid": "30b859064e6cddf52464d5d45995cf601e7d4d19"
+    },
+    "mergedAt": "2026-12-03T11:54:43Z",
+    "mergedBy": null,
+    "number": 1122,
+    "title": "test(769): pin agent frontmatter policy and project CLAUDE.md rule sections (slice 1)"
+  },
+  {
+    "additions": 287,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 15,
+    "deletions": 2,
+    "headRefName": "ironbelly/issue-918",
+    "mergeCommit": {
+      "oid": "c3b20c856ef77a1f81796beaf94403679cd0b339"
+    },
+    "mergedAt": "2026-12-03T08:55:14Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1121,
+    "title": "fix(contract): name the kept claim line as the source of a claim's level and stage (issue 918)"
+  },
+  {
+    "additions": 4594,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 91,
+    "deletions": 81,
+    "headRefName": "ironbelly/issue-1103",
+    "mergeCommit": {
+      "oid": "cfb9d83a0a11e02327698d562a73e83540c0d7e4"
+    },
+    "mergedAt": "2026-12-03T08:20:26Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1119,
+    "title": "feat(sweep): read only the project of --root (#1103)"
+  },
+  {
+    "additions": 515,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 7,
+    "deletions": 27,
+    "headRefName": "ironbelly/issue-980-followup",
+    "mergeCommit": {
+      "oid": "806810a3a91b02f13f5289da0cb729291c49a641"
+    },
+    "mergedAt": "2026-12-03T07:18:00Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1117,
+    "title": "fix(asks): settle the marker copy of an answered Bash ask and repair the paid suite (issue 980 follow-up)"
+  },
+  {
+    "additions": 6,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 2,
+    "deletions": 4,
+    "headRefName": "ironbelly/issue-819-u2",
+    "mergeCommit": {
+      "oid": "177230038740b283604001745dd90dc715f4bbff"
+    },
+    "mergedAt": "2026-12-03T06:10:58Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1116,
+    "title": "docs(issue-watch): record the U2 PASS from a normal watcher launch (#819)"
+  },
+  {
+    "additions": 8,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 8,
+    "headRefName": "ironbelly/issue-1009-doc-accuracy",
+    "mergeCommit": {
+      "oid": "36b2f9e068009793966e433c735665c9ebf93c34"
+    },
+    "mergedAt": "2026-12-03T05:29:45Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1114,
+    "title": "docs(review): make the caller document accurate after the panel became reflect's default (issue 1009)"
+  },
+  {
+    "additions": 145,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1007-table",
+    "mergeCommit": {
+      "oid": "2d386562bcdfc7fa1b6a398acfba201d1ea721a7"
+    },
+    "mergedAt": "2026-12-03T05:29:22Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1113,
+    "title": "docs(reflect): the script that builds the full G-Q1 results table (issue 1007)"
+  },
+  {
+    "additions": 21394,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 219,
+    "deletions": 17,
+    "headRefName": "ironbelly/issue-980",
+    "mergeCommit": {
+      "oid": "9487f5482a4a7211bed003f362dd3ba42d351b00"
+    },
+    "mergedAt": "2026-12-03T02:34:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1111,
+    "title": "feat(asks): make every worker-terminal ask reach the coordinator or the owner (issue 980)"
+  },
+  {
+    "additions": 12473,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 117,
+    "deletions": 38,
+    "headRefName": "ironbelly/issue-1007-flip",
+    "mergeCommit": {
+      "oid": "b4324ecedce4547f21433be827fadf927f30cdd9"
+    },
+    "mergedAt": "2026-12-03T02:24:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1110,
+    "title": "feat(reflect): the panel is the default Tier 2 engine (G-Q1 PASS, issue 1007)"
+  },
+  {
+    "additions": 6,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 6,
+    "headRefName": "ironbelly/issue-1009",
+    "mergeCommit": {
+      "oid": "cef49133d6130907372c71c1dfdd52efb354b485"
+    },
+    "mergedAt": "2026-12-03T01:59:26Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1109,
+    "title": "docs(review): record that leg B runs now that the reflect panel engine merged (issue 1009)"
+  },
+  {
+    "additions": 11818,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 165,
+    "deletions": 36,
+    "headRefName": "clayphi/issue-1083",
+    "mergeCommit": {
+      "oid": "3442522bbc230f463b4518b9e5ad8756b0624204"
+    },
+    "mergedAt": "2026-12-03T15:30:10Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1107,
+    "title": "feat(issue): refuse a feature claim whose steps skip brainstorm and design (issue 1083)"
+  },
+  {
+    "additions": 21,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 20,
+    "headRefName": "clayphi/issue-761-slots",
+    "mergeCommit": {
+      "oid": "de5043b2800e8ae32ea77569498c545b32a55b0b"
+    },
+    "mergedAt": "2026-12-03T00:00:49Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1106,
+    "title": "docs(design): record Clay's answers to owner slots S1 and S3 to S18 of issue 761"
+  },
+  {
+    "additions": 1509,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 34,
+    "deletions": 2,
+    "headRefName": "ironbelly/issue-1094",
+    "mergeCommit": {
+      "oid": "82d5d5990f6a764455b3de23cd3f729e2e90d932"
+    },
+    "mergedAt": "2026-12-02T20:53:40Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1100,
+    "title": "feat(coordination): coordinators read only their own project (#1094)"
+  },
+  {
+    "additions": 17,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 2,
+    "deletions": 3,
+    "headRefName": "ironbelly/issue-819-partb",
+    "mergeCommit": {
+      "oid": "c68491f1675e985874cfc9b7528d2f94b2339f08"
+    },
+    "mergedAt": "2026-12-02T19:30:21Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1097,
+    "title": "docs(issue-watch): record the retry live test, Part B (#819)"
+  },
+  {
+    "additions": 249,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 6,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1094",
+    "mergeCommit": {
+      "oid": "188cf72ad162b5b5030083bcfb7017b53a09bd5d"
+    },
+    "mergedAt": "2026-12-02T19:29:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1095,
+    "title": "docs(plan): tasklist package for coordinator project scope (#1094)"
+  },
+  {
+    "additions": 177,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 15,
+    "deletions": 50,
+    "headRefName": "ironbelly/issue-819-ids",
+    "mergeCommit": {
+      "oid": "4de3cd604e25c0ed48c026d4cc0cbffcfbc8cc05"
+    },
+    "mergedAt": "2026-12-02T19:04:29Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1092,
+    "title": "fix(issue-watch): read the operation id at result.operationId; record the live test Part A (#819)"
+  },
+  {
+    "additions": 2454,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 41,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-980",
+    "mergeCommit": {
+      "oid": "e514bfe19ba25e4cd60f6f16562544e25d14dd78"
+    },
+    "mergedAt": "2026-12-02T19:02:45Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1090,
+    "title": "docs(plan): add tasklist for issue 980 terminal-ask relay"
+  },
+  {
+    "additions": 1034,
+    "author": {
+      "id": "U_kgDOEWTcfQ",
+      "is_bot": false,
+      "login": "swill-ib",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 42,
+    "deletions": 0,
+    "headRefName": "swill-ib/issue-878",
+    "mergeCommit": {
+      "oid": "8aea9ea7a7e15d6cc56b7264e52dcdf69719d57b"
+    },
+    "mergedAt": "2026-12-02T22:50:08Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1087,
+    "title": "fix(commands): restore agent frontmatter and guard command headers"
+  },
+  {
+    "additions": 37,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-1084",
+    "mergeCommit": {
+      "oid": "347d0049d2d580d27f98d7dc333d32a8d0c89f18"
+    },
+    "mergedAt": "2026-12-02T16:52:07Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1085,
+    "title": "test(orca): cover check, terminal create and repo add and reject the live runtime id (#1084)"
+  },
+  {
+    "additions": 117868,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 597,
+    "deletions": 0,
+    "headRefName": "clayphi/issue-761",
+    "mergeCommit": {
+      "oid": "f7ef047c9d03dc6406925432a0584792c60f4e37"
+    },
+    "mergedAt": "2026-12-02T13:56:47Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1079,
+    "title": "docs(design): gap coverage of issue 761 on a second pin (Refs #761)"
+  },
+  {
+    "additions": 5478,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 63,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1011",
+    "mergeCommit": {
+      "oid": "ae3d8000f5ae115a8b9749e2383b372cd17a36a3"
+    },
+    "mergedAt": "2026-12-02T19:55:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1076,
+    "title": "docs(workflow): plan and review for the RP-14 closeout record (issue 1011)"
+  },
+  {
+    "additions": 36,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1010",
+    "mergeCommit": {
+      "oid": "e3018d46ce86b7064331366728fc4c0cce7a10f4"
+    },
+    "mergedAt": "2026-12-02T13:45:45Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1075,
+    "title": "docs(review): RP-13 none-proven record for tasklist designs"
+  },
+  {
+    "additions": 5281,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 94,
+    "deletions": 8,
+    "headRefName": "ironbelly/issue-1009",
+    "mergeCommit": {
+      "oid": "f097a4518688c0ee30474556fecc6c9abe1ed6d0"
+    },
+    "mergedAt": "2026-12-02T19:55:27Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1074,
+    "title": "test(review): cross-caller check and caller document update (issue 1009, RP-12)"
+  },
+  {
+    "additions": 8234,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 99,
+    "deletions": 16,
+    "headRefName": "ironbelly/issue-1007",
+    "mergeCommit": {
+      "oid": "d01a0e7263ae9818a419119305f8debdf1822014"
+    },
+    "mergedAt": "2026-12-03T01:00:30Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1073,
+    "title": "feat(reflect): opt-in panel engine (issue 1007, RP-10); G-Q1 INVALID, default stays legacy"
+  },
+  {
+    "additions": 4437,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 47,
+    "deletions": 3,
+    "headRefName": "ironbelly/issue-1006",
+    "mergeCommit": {
+      "oid": "c775a95cdcb757b749961c85e91d5390e768c680"
+    },
+    "mergedAt": "2026-12-02T14:38:17Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1072,
+    "title": "feat(review): shared telemetry record with served-model, token-lane, reconciliation and format fields (RP-9, issue 1006)"
+  },
+  {
+    "additions": 870,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 22,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1004",
+    "mergeCommit": {
+      "oid": "2a662dd6494b2f6725fde32ebd7eb946e1ebf33b"
+    },
+    "mergedAt": "2026-12-02T13:46:52Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1071,
+    "title": "docs(tasks): plan the RP-7 stoprule verification for issue 1004"
+  },
+  {
+    "additions": 3334,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 63,
+    "deletions": 8,
+    "headRefName": "ironbelly/issue-1003",
+    "mergeCommit": {
+      "oid": "698910b6bb96dbdbf7cc63e1a2f34641002e2c5d"
+    },
+    "mergedAt": "2026-12-02T14:02:36Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1070,
+    "title": "feat(review): carry the diffgate fold into the review-loop prompts and add the end-to-end loop test (issue 1003)"
+  },
+  {
+    "additions": 14392,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 126,
+    "deletions": 89,
+    "headRefName": "ironbelly/issue-819",
+    "mergeCommit": {
+      "oid": "94e9ca1a98d20e246655e4d9730222e899ec665b"
+    },
+    "mergedAt": "2026-12-02T17:56:56Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1069,
+    "title": "feat(issue-watch): gated one-time replay of an unknown launch (W11) and Implement re-arm repair (#819)"
+  },
+  {
+    "additions": 3883,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 63,
+    "deletions": 96,
+    "headRefName": "ironbelly/issue-1002",
+    "mergeCommit": {
+      "oid": "35c4a19f313c6668b3a50007a68b3c20e8d21b16"
+    },
+    "mergedAt": "2026-12-02T14:08:06Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1068,
+    "title": "feat(review): one shared finding model in the review kernel (issue 1002)"
+  },
+  {
+    "additions": 258,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1001",
+    "mergeCommit": {
+      "oid": "213dea05479e29f0ad3b5cb37dc5dabaf8ab8a56"
+    },
+    "mergedAt": "2026-12-02T13:08:12Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1067,
+    "title": "docs(review-panel): RP-4 unification plan, a decision record (issue 1001)"
+  },
+  {
+    "additions": 1272,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 60,
+    "deletions": 78,
+    "headRefName": "ironbelly/issue-1057",
+    "mergeCommit": {
+      "oid": "5eed1bd337d119516ddc8ab59f6eb67580ff9e94"
+    },
+    "mergedAt": "2026-12-02T16:40:45Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1066,
+    "title": "feat(issue-watch): claim a Ready issue with no --stage (issue 1057)"
+  },
+  {
+    "additions": 878,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 32,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-725",
+    "mergeCommit": {
+      "oid": "6220af3bff9f47ac1c3b17b32ce4e42123699317"
+    },
+    "mergedAt": "2026-12-02T17:56:46Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1065,
+    "title": "feat(coordination): peer-first read-only question rule (WC-18) and tests (#725)"
+  },
+  {
+    "additions": 75,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-1000",
+    "mergeCommit": {
+      "oid": "21a0979908c8595ed359e0c697ba1dceb5c64801"
+    },
+    "mergedAt": "2026-12-02T13:08:07Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1064,
+    "title": "docs(review): tasklist review panel experiment inventory (RP-3)"
+  },
+  {
+    "additions": 19,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 3,
+    "deletions": 9,
+    "headRefName": "ironbelly/issue-755-procfix",
+    "mergeCommit": {
+      "oid": "fcd0f1c6415ad47b9f0fda6993c99838f3180bec"
+    },
+    "mergedAt": "2026-12-02T15:13:38Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1063,
+    "title": "docs(orca): fix the run-use test procedure after its first run"
+  },
+  {
+    "additions": 2676,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 47,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-818-w10b",
+    "mergeCommit": {
+      "oid": "e7f7f4635d25f5922cd2def0d0bc979795e78b16"
+    },
+    "mergedAt": "2026-12-02T16:41:11Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1061,
+    "title": "docs(issue-watcher): partial live-test record with the observed permission modes (issue 818, W10b)"
+  },
+  {
+    "additions": 19,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 11,
+    "headRefName": "ironbelly/issue-755-result",
+    "mergeCommit": {
+      "oid": "ef96fe409731e7b41fad154bcd8bc71e208511c8"
+    },
+    "mergedAt": "2026-12-02T06:24:23Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1060,
+    "title": "docs(orca): record the run-use test result (PASS)"
+  },
+  {
+    "additions": 2158,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 22,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-772",
+    "mergeCommit": {
+      "oid": "ee779d29dacfe44b0784d74c2260fbf09582df31"
+    },
+    "mergedAt": "2026-12-02T16:41:25Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1059,
+    "title": "docs(issue-watch): brainstorm and design for stage flow (issue 772)"
+  },
+  {
+    "additions": 2137,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 32,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-998",
+    "mergeCommit": {
+      "oid": "57f45782db7bc38852c0313b6ed002a49fb8ec09"
+    },
+    "mergedAt": "2026-12-02T06:09:58Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1058,
+    "title": "docs(review): review-panel caller map, entry-point document and ledger glossary (RP-2)"
+  },
+  {
+    "additions": 230,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 6,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-725",
+    "mergeCommit": {
+      "oid": "3d1a330aed16b056231f0f5f36fa9cbac1a51a1c"
+    },
+    "mergedAt": "2026-12-02T06:00:35Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1056,
+    "title": "docs(plan): tasklist package for peer-first read-only coordinator question (#725)"
+  },
+  {
+    "additions": 2205,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 23,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-997",
+    "mergeCommit": {
+      "oid": "1148b90fab69851192de71e8073d09910b3e5d26"
+    },
+    "mergedAt": "2026-12-02T05:02:37Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1055,
+    "title": "docs(review-panel): RP-1 baseline gate run and evidence accounting, plus a contract-version test"
+  },
+  {
+    "additions": 2304,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 47,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-755-runuse",
+    "mergeCommit": {
+      "oid": "15c240da0b74fa208ac33590a2225f5a3eae8773"
+    },
+    "mergedAt": "2026-12-02T05:01:16Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1054,
+    "title": "docs(orca): run-use switch test procedure, result record and checks"
+  },
+  {
+    "additions": 836,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 36,
+    "deletions": 4,
+    "headRefName": "ironbelly/issue-890-impl",
+    "mergeCommit": {
+      "oid": "c29783bb044ce0b0df5c7eb1eb0220d8c10465d1"
+    },
+    "mergedAt": "2026-12-02T04:36:09Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1052,
+    "title": "fix(eval): count only answer-key blocking defects in blocking recall (issue 890)"
+  },
+  {
+    "additions": 5299,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 78,
+    "deletions": 4,
+    "headRefName": "clayphi/issue-877-diffgate",
+    "mergeCommit": {
+      "oid": "f0dc30801a6cd44a4c8a7dfa5cc545ecf7a59608"
+    },
+    "mergedAt": "2026-12-02T01:16:32Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1048,
+    "title": "feat(spec-panel): fold the Diffgate contracts into the Review Loop and record the retired variants (#877)"
+  },
+  {
+    "additions": 2951,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 75,
+    "deletions": 43,
+    "headRefName": "ironbelly/issue-1030",
+    "mergeCommit": {
+      "oid": "0682b8cbeccbd95c1ed66bb89a983a04f79ea7a3"
+    },
+    "mergedAt": "2026-12-02T00:37:38Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1046,
+    "title": "fix(closeout): refuse a pull request that has not merged in every settle step"
+  },
+  {
+    "additions": 1848,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 54,
+    "deletions": 12,
+    "headRefName": "clayphi/issue-921-followup",
+    "mergeCommit": {
+      "oid": "ca3435a9bd91feccad28811a70d9d692baa1887e"
+    },
+    "mergedAt": "2026-12-01T22:56:40Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1044,
+    "title": "fix(issue-templates): name the repository, define area, drop make targets from the Full gates, plan bug fixes first (#921)"
+  },
+  {
+    "additions": 106,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 6,
+    "deletions": 15,
+    "headRefName": "ironbelly/closeout-mirror-fix",
+    "mergeCommit": {
+      "oid": "57ee68066510e8e8068833474e1e80888e7864d8"
+    },
+    "mergedAt": "2026-12-02T00:36:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1039,
+    "title": "fix(plugin): resync the closeout plugin copies with source after pull request 1029"
+  },
+  {
+    "additions": 106,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 6,
+    "deletions": 15,
+    "headRefName": "clayphi/closeout-plugin-sync",
+    "mergeCommit": {
+      "oid": "f05962f984eb36421d84ab4951f569856ae079d5"
+    },
+    "mergedAt": "2026-12-01T22:37:26Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1038,
+    "title": "fix(plugin): resync the closeout skill copy after pull request 1029"
+  },
+  {
+    "additions": 2636,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 58,
+    "deletions": 7,
+    "headRefName": "ironbelly/issue-590",
+    "mergeCommit": {
+      "oid": "0a1a8f8dece935a2d071914b24cad916824b8c7f"
+    },
+    "mergedAt": "2026-12-02T02:01:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1036,
+    "title": "feat(sweep): show settled workers with no contract read as their own group"
+  },
+  {
+    "additions": 12185,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 64,
+    "deletions": 1,
+    "headRefName": "clayphi/issue-877-promote",
+    "mergeCommit": {
+      "oid": "5d50400991e5a51bede32b8ebb2f4490028d9ebd"
+    },
+    "mergedAt": "2026-12-01T22:56:35Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1035,
+    "title": "feat(spec-panel): promote the stoprule variant (refs #877)"
+  },
+  {
+    "additions": 4,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 2,
+    "deletions": 2,
+    "headRefName": "ironbelly/issue-890-followup",
+    "mergeCommit": {
+      "oid": "2ebda77ef29863df13af0d70521417173c63622a"
+    },
+    "mergedAt": "2026-12-01T21:52:01Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1033,
+    "title": "docs(issue-890): mark the issue 890 reference files as local-only"
+  },
+  {
+    "additions": 4410,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 78,
+    "deletions": 70,
+    "headRefName": "clayphi/issue-921",
+    "mergeCommit": {
+      "oid": "b5ce4122dff9fa62fdab66e96c60f26245735254"
+    },
+    "mergedAt": "2026-12-01T21:37:21Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1032,
+    "title": "feat(issue-templates): three issue template tiers, rule 10 by tier, and rewritten /sc:issue templates (#921)"
+  },
+  {
+    "additions": 6141,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 65,
+    "deletions": 21,
+    "headRefName": "ironbelly/issue-816",
+    "mergeCommit": {
+      "oid": "3750b930585efceac118a6bfd30bf59e4c09eec7"
+    },
+    "mergedAt": "2026-12-01T21:35:54Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1031,
+    "title": "feat(issue-watch): alert on three bad cycles, read the audit tail in status, add the shadow check"
+  },
+  {
+    "additions": 4483,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 69,
+    "deletions": 30,
+    "headRefName": "ironbelly/issue-790-brief",
+    "mergeCommit": {
+      "oid": "0396f87bc573f3c36eeaf0b6bf4a35489fcbfa70"
+    },
+    "mergedAt": "2026-12-01T21:29:48Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1029,
+    "title": "feat(issue-pipeline): worker brief gets Secrets, Issue line, Regression gate and round block; closeout audit flags a merged closing PR with items left"
+  },
+  {
+    "additions": 157,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 9,
+    "deletions": 77,
+    "headRefName": "clayphi/iteration-3-ryan-ironops-addendum",
+    "mergeCommit": {
+      "oid": "3773751b7ab0de2d1d9b35856b7c1bc168d94258"
+    },
+    "mergedAt": "2026-12-01T15:33:37Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1028,
+    "title": "docs(iterations): move IronOps and InfraDocs stories from William to Ryan (E1B)"
+  },
+  {
+    "additions": 1073,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 31,
+    "deletions": 23,
+    "headRefName": "ironbelly/issue-818-w10",
+    "mergeCommit": {
+      "oid": "51fc6270156bf7cb090c991ecc562a51bb6bcb80"
+    },
+    "mergedAt": "2026-12-01T21:11:31Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1027,
+    "title": "docs(issue-watcher): record the permission mode per session kind and drop the second-approver rule (issue 818, W10)"
+  },
+  {
+    "additions": 2234,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 17,
+    "deletions": 14,
+    "headRefName": "clayphi/issue-970-plugin",
+    "mergeCommit": {
+      "oid": "033a825272cd0763d42a272c806c72c7f3879575"
+    },
+    "mergedAt": "2026-12-01T20:19:24Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1025,
+    "title": "feat(plugin): ship the closeout command and skill in the plugin as byte copies (issue 970)"
+  },
+  {
+    "additions": 4377,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 80,
+    "deletions": 13,
+    "headRefName": "clayphi/issue-916-docs",
+    "mergeCommit": {
+      "oid": "3b42fa07ed611019beb9016c684ce54eaeff5bee"
+    },
+    "mergedAt": "2026-12-01T20:19:20Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1024,
+    "title": "docs(issue-916): correct the text made stale by moving the 12 sonnet agents to tier 1b"
+  },
+  {
+    "additions": 5468,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 85,
+    "deletions": 16,
+    "headRefName": "clayphi/issue-923-followup",
+    "mergeCommit": {
+      "oid": "616489df704f373a52c9e6fc99f694375ed47260"
+    },
+    "mergedAt": "2026-12-01T13:02:01Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1021,
+    "title": "docs(complexity): keep the re-score evidence, adopt the Breadth wording, state that Simple is rarely reached (issue 923)"
+  },
+  {
+    "additions": 7347,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 136,
+    "deletions": 21,
+    "headRefName": "clayphi/issue-916-tiers",
+    "mergeCommit": {
+      "oid": "737dcf34053d0b00e6e12e3f14633541271db398"
+    },
+    "mergedAt": "2026-12-01T13:01:56Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1020,
+    "title": "feat(agents): move the 12 sonnet agents to claude-gw-tier1b (issue 916, part 2)"
+  },
+  {
+    "additions": 2035,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 43,
+    "deletions": 4,
+    "headRefName": "ironbelly/issue-446",
+    "mergeCommit": {
+      "oid": "27739540c116f1e1fa70fc000e12eda7d8d819c1"
+    },
+    "mergedAt": "2026-12-01T11:43:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1019,
+    "title": "feat(worker-contract): retry index.lock for about 10 s before a worker reports blocked (issue 446)"
+  },
+  {
+    "additions": 3979,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 68,
+    "deletions": 17,
+    "headRefName": "clayphi/issue-970",
+    "mergeCommit": {
+      "oid": "8fbd14994fa524d9241465d07c76a13cf576425f"
+    },
+    "mergedAt": "2026-12-01T13:01:52Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 1018,
+    "title": "fix(closeout): stop settle.sh refusing a listed file when the evidence table is large (issue 970)"
+  },
+  {
+    "additions": 6706,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 57,
+    "deletions": 12,
+    "headRefName": "ironbelly/issue-790",
+    "mergeCommit": {
+      "oid": "4cab10fc30e0c643e53f00bfc6cac136be6fd658"
+    },
+    "mergedAt": "2026-12-01T11:43:27Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1017,
+    "title": "feat(issue-protocol): add the C9 handoff rules to the launch prompt (issue 790)"
+  },
+  {
+    "additions": 2013,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 22,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-818",
+    "mergeCommit": {
+      "oid": "2869ba66f7e78dd8594a8a69d738066697b4d5b5"
+    },
+    "mergedAt": "2026-12-01T11:42:49Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1016,
+    "title": "docs(issue-watch): brainstorm and design for the permission-mode record and the second-approver rule (issue 818)"
+  },
+  {
+    "additions": 601,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 34,
+    "deletions": 53,
+    "headRefName": "ironbelly/issue-1013",
+    "mergeCommit": {
+      "oid": "2b29c5d7cc4d3a81095abcfef8c696f8da23e7f7"
+    },
+    "mergedAt": "2026-12-01T11:42:01Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1015,
+    "title": "feat(issue-watch): raise the daily claim cap from 6 to 50 (issue 1013)"
+  },
+  {
+    "additions": 258,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 7,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-890",
+    "mergeCommit": {
+      "oid": "4816e3f4f732e5915517f278e72dc1a766df300c"
+    },
+    "mergedAt": "2026-12-01T21:10:25Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1014,
+    "title": "docs(eval): plan the blocking-recall numerator fix and joint-report input notes (issue 890)"
+  },
+  {
+    "additions": 2173,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 54,
+    "deletions": 20,
+    "headRefName": "ironbelly/issue-771-archive-fix",
+    "mergeCommit": {
+      "oid": "16c5afe1157ced954fb2b300d288530bb81fbd32"
+    },
+    "mergedAt": "2026-12-01T21:09:26Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1012,
+    "title": "feat(coordinator): post-merge finish rule, worktrees route, rule tests and the archive fix (issue 771)"
+  },
+  {
+    "additions": 12301,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 124,
+    "deletions": 6,
+    "headRefName": "clayphi/issue-899",
+    "mergeCommit": {
+      "oid": "6cc2e8291258e25d6fce531a72137ee8a7b0002e"
+    },
+    "mergedAt": "2026-12-01T08:17:03Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 990,
+    "title": "feat(issue): carry an issue's acceptance criteria into the plan so reflect can review against them (issue 899)"
+  },
+  {
+    "additions": 2,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 2,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-755-fix",
+    "mergeCommit": {
+      "oid": "a84c7af6f6fe8a329fb7b73c002e93ccd903abe4"
+    },
+    "mergedAt": "2026-12-01T07:18:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 988,
+    "title": "fix(contract): require the exact closeout Task title in the Run rule (issue 755)"
+  },
+  {
+    "additions": 61,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 61,
+    "headRefName": "ironbelly/issue-771",
+    "mergeCommit": {
+      "oid": "488b1dda8dc1b39c30c3cefa7b7da0814eb8f369"
+    },
+    "mergedAt": "2026-12-01T08:15:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 987,
+    "title": "docs(design): apply the owner's answers on closeout, unfinished work and cleanup (issue 771)"
+  },
+  {
+    "additions": 8778,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 94,
+    "deletions": 0,
+    "headRefName": "clayphi/issue-923",
+    "mergeCommit": {
+      "oid": "2ca358630c7207abc2b5d966746c5e89cf22f7a3"
+    },
+    "mergedAt": "2026-12-01T07:58:16Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 986,
+    "title": "docs(complexity): complexity framework, evaluator evaluation and facts script (issue 923)"
+  },
+  {
+    "additions": 2127,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 53,
+    "deletions": 33,
+    "headRefName": "clayphi/issue-932-agent-tier-access",
+    "mergeCommit": {
+      "oid": "2a73fb8f47a82085aa9414a62ad45e3371536c50"
+    },
+    "mergedAt": "2026-12-01T06:47:00Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 983,
+    "title": "feat(ccsession): serve agent requests outside the role tier limit (issue 932)"
+  },
+  {
+    "additions": 191572,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 681,
+    "deletions": 6,
+    "headRefName": "clayphi/issue-721",
+    "mergeCommit": {
+      "oid": "92c3301c826438749a41e839cc6146dbe40a84b6"
+    },
+    "mergedAt": "2026-12-01T13:04:40Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 982,
+    "title": "feat(estimate): claim estimator phase 1 in shadow mode (issue 721)"
+  },
+  {
+    "additions": 3645,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 50,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-950",
+    "mergeCommit": {
+      "oid": "1df36c3c1418f19bb0dc55432ce406b7b54aacc6"
+    },
+    "mergedAt": "2026-12-01T07:18:32Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 981,
+    "title": "feat(hooks): log-only worker-stop guard skeleton (issue 950, W1)"
+  },
+  {
+    "additions": 5460,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 133,
+    "deletions": 4,
+    "headRefName": "clayphi/issue-916",
+    "mergeCommit": {
+      "oid": "5cc7a263a0aa1c0850661790b0e270b63b9dce3c"
+    },
+    "mergedAt": "2026-12-01T06:45:12Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 979,
+    "title": "feat(agents): explicit model: inherit on the 32 agents with no model line (issue 916)"
+  },
+  {
+    "additions": 119,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 1,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-771",
+    "mergeCommit": {
+      "oid": "4de943f2548fa7e88582ee2957aa4ef9982e88e9"
+    },
+    "mergedAt": "2026-12-01T06:44:47Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 978,
+    "title": "docs(design): coordinator route for closeout, unfinished work and cleanup (issue 771)"
+  },
+  {
+    "additions": 860,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 25,
+    "deletions": 0,
+    "headRefName": "ironbelly/issue-755",
+    "mergeCommit": {
+      "oid": "ded6fe01fd5de5428050bfabcfb63471c6a0cf88"
+    },
+    "mergedAt": "2026-12-01T06:47:31Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 977,
+    "title": "docs(troubleshoot): diagnose missing Orca Run rule and add remediation plan (issue 755)"
+  },
+  {
+    "additions": 527,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 40,
+    "deletions": 3,
+    "headRefName": "clayphi/issue-915-routes",
+    "mergeCommit": {
+      "oid": "3e9d48633421d43d9c35fc3304657978a431f5d7"
+    },
+    "mergedAt": "2026-12-01T06:44:22Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 972,
+    "title": "docs(models): prove and document every route onto a gateway model for agent calls (#915)"
+  },
+  {
+    "additions": 400,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 27,
+    "deletions": 4,
+    "headRefName": "clayphi/issue-898",
+    "mergeCommit": {
+      "oid": "2f94f7e8c7b5c20b2e73a5f201f8f48f95c21ed0"
+    },
+    "mergedAt": "2026-12-01T06:44:04Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 969,
+    "title": "fix(workflow): pass --depth quick to the Wave 4 reflect call (issue 898)"
+  },
+  {
+    "additions": 17684,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 113,
+    "deletions": 136,
+    "headRefName": "ironbelly/issue-949",
+    "mergeCommit": {
+      "oid": "54c4440c3ca0e366cc80448e38c91cb04aae0d74"
+    },
+    "mergedAt": "2026-12-01T07:18:11Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 968,
+    "title": "feat(issue-pipeline): one handoff record per worktree and full claim, coordinator-owned worker start (issue 949)"
+  },
+  {
+    "additions": 10150,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 116,
+    "deletions": 69,
+    "headRefName": "clayphi/issue-963",
+    "mergeCommit": {
+      "oid": "7581984374cfdb926e0b6578f1f0a51a95da2150"
+    },
+    "mergedAt": "2026-12-01T06:42:41Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 967,
+    "title": "feat(issue): check existing issues before /sc:issue --create posts (#963)"
+  },
+  {
+    "additions": 4413,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 64,
+    "deletions": 7,
+    "headRefName": "ironbelly/issue-942",
+    "mergeCommit": {
+      "oid": "2eba2d81fabbfcc8e437470500e4b21cbb446237"
+    },
+    "mergedAt": "2026-12-01T04:01:56Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 966,
+    "title": "feat(issue-protocol): turn prompt suggestions off in worker worktrees (issue 942)"
+  },
+  {
+    "additions": 1050,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 26,
+    "deletions": 1,
+    "headRefName": "ironbelly/issue-950",
+    "mergeCommit": {
+      "oid": "358341a7af219a9b892eaa2d6e4e9b29c85ef892"
+    },
+    "mergedAt": "2026-12-01T04:01:14Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 965,
+    "title": "feat(contract): S13 hook cap reached row and sweep sentence (issue 950, W9)"
+  },
+  {
+    "additions": 396,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 35,
+    "deletions": 2,
+    "headRefName": "clayphi/issue-915-effort",
+    "mergeCommit": {
+      "oid": "d6ce621bdf9a2480f56adb1a4b37ffd37ad2beb2"
+    },
+    "mergedAt": "2026-12-01T04:01:00Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 964,
+    "title": "test(models): enforce gateway effort limits found by a live 30-call test (#915)"
+  },
+  {
+    "additions": 501,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 8,
+    "deletions": 0,
+    "headRefName": "clayphi/iteration-3-william-addendum",
+    "mergeCommit": {
+      "oid": "29fee6151badf2ba0f4c2915ae854ecce427e31a"
+    },
+    "mergedAt": "2026-11-30T23:23:05Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 962,
+    "title": "docs(iterations): add Iteration 3 addendum E4B for swill-ib"
+  },
+  {
+    "additions": 8299,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 148,
+    "deletions": 29,
+    "headRefName": "clayphi/issue-915-part2",
+    "mergeCommit": {
+      "oid": "b3e78e55b1a6994dcbbb945a3c7aea86a4e37e97"
+    },
+    "mergedAt": "2026-12-01T00:47:25Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 960,
+    "title": "docs(models): verified agent-file route and a valid four-model pilot (#915 part 2)"
+  },
+  {
+    "additions": 3651,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 45,
+    "deletions": 0,
+    "headRefName": "clayphi/issue-901-followup",
+    "mergeCommit": {
+      "oid": "a1b03269e51e0717eab0daab3d844475359968df"
+    },
+    "mergedAt": "2026-11-30T23:07:02Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 959,
+    "title": "test(coordinator): simulated API-error detection and recovery run (issue 901 follow-up)"
+  },
+  {
+    "additions": 55,
+    "author": {
+      "id": "U_kgDODHeonA",
+      "is_bot": false,
+      "login": "IB-Lea",
+      "name": "IB-Lea"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 7,
+    "deletions": 19,
+    "headRefName": "IB-Lea/e3-825-replay",
+    "mergeCommit": {
+      "oid": "c0cbdc6c275b75664ae00efdeeaf5471198ce6e4"
+    },
+    "mergedAt": "2026-12-03T08:13:48Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 952,
+    "title": "fix(hooks): require fresh integration-protecting guard (issue 825)"
+  },
+  {
+    "additions": 42,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 3,
+    "deletions": 3,
+    "headRefName": "ironbelly/issue-766-md",
+    "mergeCommit": {
+      "oid": "02076ed80ce47ac078d15bfacec47827b6722953"
+    },
+    "mergedAt": "2026-11-30T19:12:40Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 948,
+    "title": "fix(sweep): Markdown-bracket contract paths and a clear reason for removed worktrees (issue 766)"
+  },
+  {
+    "additions": 36395,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 99,
+    "deletions": 69,
+    "headRefName": "clayphi/issue-926",
+    "mergeCommit": {
+      "oid": "8920e4c9b2af173abf9d4ba315d3b217690087ab"
+    },
+    "mergedAt": "2026-11-30T17:31:18Z",
+    "mergedBy": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "number": 947,
+    "title": "feat(models): replace active GLM and Qwen tier models"
+  },
+  {
+    "additions": 2647,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 45,
+    "deletions": 16,
+    "headRefName": "ironbelly/issue-891-fup",
+    "mergeCommit": {
+      "oid": "aa48fb18e9a3709be069cb336db831a8b6d38ad9"
+    },
+    "mergedAt": "2026-11-30T12:11:50Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 946,
+    "title": "fix: require an approver's Status move to re-arm an Implement claim, and count a same-second claim marker (PR 944 follow-up)"
+  },
+  {
+    "additions": 348,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 5,
+    "deletions": 33,
+    "headRefName": "ironbelly/issue-766-rel",
+    "mergeCommit": {
+      "oid": "fdea3f9325cc2a2a43c1500a58e7808e51b17dee"
+    },
+    "mergedAt": "2026-11-30T02:50:35Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 945,
+    "title": "fix(sweep): resolve a relative return-contract.yaml path against the worker's worktree (issue 766)"
+  },
+  {
+    "additions": 22247,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 148,
+    "deletions": 127,
+    "headRefName": "ironbelly/issue-891",
+    "mergeCommit": {
+      "oid": "ab94754f38be71eda5f80d07b6d4ecdfb76d8f44"
+    },
+    "mergedAt": "2026-11-30T02:49:42Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 944,
+    "title": "feat: add Implement Status and stepwise Status movement to the issue pipeline (issue 891)"
+  },
+  {
+    "additions": 4343,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 74,
+    "deletions": 48,
+    "headRefName": "clayphi/issue-922",
+    "mergeCommit": {
+      "oid": "d42e1b24198ed74cadaa6ac132fb687a96e62fd0"
+    },
+    "mergedAt": "2026-11-30T02:52:06Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 941,
+    "title": "docs(models): refresh current alias and failover reference"
+  },
+  {
+    "additions": 12502,
+    "author": {
+      "id": "U_kgDOC4-zJA",
+      "is_bot": false,
+      "login": "clayphi",
+      "name": ""
+    },
+    "baseRefName": "integration",
+    "changedFiles": 202,
+    "deletions": 0,
+    "headRefName": "clayphi/issue-877",
+    "mergeCommit": {
+      "oid": "84897220d72642b908bac7b40d8342315928fba7"
+    },
+    "mergedAt": "2026-11-30T02:51:18Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 940,
+    "title": "docs(spec-panel): findings on the five installed-only variants (refs #877)"
+  },
+  {
+    "additions": 5608,
+    "author": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "baseRefName": "integration",
+    "changedFiles": 103,
+    "deletions": 54,
+    "headRefName": "ironbelly/issue-1183",
+    "mergeCommit": {
+      "oid": "cd3a2cadcd52973f6d17296d3d254c302e37fcf4"
+    },
+    "mergedAt": "2026-12-04T21:46:48Z",
+    "mergedBy": {
+      "id": "MDQ6VXNlcjczNjEyMjI=",
+      "is_bot": false,
+      "login": "ironbelly",
+      "name": "Ironbelly"
+    },
+    "number": 1216,
+    "title": "feat(estimate): issue 1183 follow-ups to the claim estimate (#1183)"
+  }
+]

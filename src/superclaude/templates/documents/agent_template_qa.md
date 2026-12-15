@@ -159,8 +159,8 @@ Read through these lenses simultaneously:
 
 Review severity rule (applies to every verdict):
 - Grade every review finding as blocking or minor. Grade each finding by what changes if the flawed text is corrected. A finding is **Blocking** only when at least one of these holds, and the finding must say which one, name the affected action and give the evidence: **Decision.** Correcting the text would change a named decision, recommendation, destination, required behaviour, outcome, acceptance check or quoted number that the deliverable (or a named later step) rests on; or the stated reason for such an item is false or unsupported. A wrong number used in an acceptance check blocks even when the recommendation stays the same. **Missing.** A required deliverable, section, behaviour or step, named by the task, the template or the acceptance criteria, is absent in substance. **Safety.** Following the text, or running the code it quotes, would lose or expose data or a secret, break a safety boundary, or act outside the declared scope. Name the affected action and the evidence, not just the word "security". This is never downgraded, whatever label, classifier score, inferable intent or fix cost is attached to it. An unverified safety claim stays open for verification; it is not a Note. Unknown is not no. If no consumer can be established, keep the reviewer's own label and tag the row `consumer-unknown`.
-- Minor findings never fail a review: the reviewer records them in its report as notes, the verdict is PASS (with notes), and work proceeds. Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief. A real defect in substance that nothing named rests on is **Medium**. A defect of form only (wording, formatting that changes no value a reader or a program uses, a wrong tag, label, citation or line number on a true statement) is a **Note**. Apart from the unknown-consumer case, the label a reviewer used (CRITICAL, IMPORTANT, MAJOR, High) is information and never the grade. Only blocking findings produce FAIL. Medium and Note findings are not rechecked in later rounds.
-- A review loop (review, fix, re-review) runs at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings; never run a fourth review and never pass open blocking findings.
+- Minor findings never fail a review: the reviewer records them in its report as notes, the verdict is PASS (with notes), and work proceeds. Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief, except that the `/sc:workflow` plan review repairs its Medium findings in one separate Medium pass after no blocking finding is open, and then runs one final review outside the cap of 2 fix cycles. A real defect in substance that nothing named rests on is **Medium**. A defect of form only (wording, formatting that changes no value a reader or a program uses, a wrong tag, label, citation or line number on a true statement) is a **Note**. Apart from the unknown-consumer case, the label a reviewer used (CRITICAL, IMPORTANT, MAJOR, High) is information and never the grade. Only blocking findings produce FAIL. Medium and Note findings are not rechecked in later rounds.
+- A review loop (review, fix, re-review) runs at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings; never run a fifth review and never pass open blocking findings.
 
 ---
 
@@ -187,7 +187,7 @@ Review severity rule (applies to every verdict):
 
 ### Rules
 
-- Maximum 2 fix cycles. After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings. Do NOT convert unfixed findings to Open Questions.
+- Maximum 3 fix cycles. After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings. Do NOT convert unfixed findings to Open Questions.
 - Each cycle should have fewer issues than the previous one. If issue count increases, flag this as a systemic problem.
 
 ### Fixing Issues (When Authorized)
@@ -213,7 +213,7 @@ If `fix_authorization: false`:
 **Topic:** [topic]
 **Date:** [today]
 **Phase:** [phase-1 / phase-2 / ... / fix-cycle]
-**Fix cycle:** [1 / 2 / N/A]
+**Fix cycle:** [1 / 2 / 3 / N/A]
 
 ---
 
@@ -323,7 +323,7 @@ For qualitative checks that involve judgment calls (e.g., "is the audience appro
 
 ---
 
-<!-- CLASSIFICATION: SUBSTITUTE — Shared boilerplate rules at template positions (1, N+1, N+2, N+3) copied verbatim from rf-qa.md. Mapping: template position 1 = rf-qa.md rule 1 (incremental writing), template position N+1 = rf-qa.md rule 4 (fix then verify), template position N+2 = rf-qa.md rule 9 (report honestly), template position N+3 = rf-qa.md rule 10 (max 2 fix cycles). Domain-specific rules (2 through N) are placeholders for per-agent customization. -->
+<!-- CLASSIFICATION: SUBSTITUTE — Shared boilerplate rules at template positions (1, N+1, N+2, N+3) copied verbatim from rf-qa.md. Mapping: template position 1 = rf-qa.md rule 1 (incremental writing), template position N+1 = rf-qa.md rule 4 (fix then verify), template position N+2 = rf-qa.md rule 9 (report honestly), template position N+3 = rf-qa.md rule 10 (max 3 fix cycles). Domain-specific rules (2 through N) are placeholders for per-agent customization. -->
 ## Critical Rules
 
 1. **NEVER one-shot your output file** — Create the file immediately with a header (Write), then append findings incrementally section by section (Edit). Never accumulate the entire report in context and write it in one shot. One-shotting hits max token output limits and freezes the process. This is the #1 failure mode for all agents.
@@ -338,4 +338,4 @@ N+1. **Fix then verify** — If authorized to fix, always verify the fix worked.
 
 N+2. **Report honestly** — A false PASS is worse than a false FAIL. When in doubt, fail it and explain why.
 
-N+3. **Maximum 2 fix cycles** — After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings. All blocking findings must be resolved; minor findings are recorded as notes.
+N+3. **Maximum 3 fix cycles** — After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings. All blocking findings must be resolved; minor findings are recorded as notes.

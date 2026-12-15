@@ -1,0 +1,478 @@
+diff --git a/docs/designs/peer-coordinator-checks.md b/docs/designs/peer-coordinator-checks.md
+new file mode 100644
+index 000000000..a496dd406
+--- /dev/null
++++ b/docs/designs/peer-coordinator-checks.md
+@@ -0,0 +1,46 @@
++# Peer coordinator checks: index, rule-text guard and regression results (PCC-IDX)
++
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, every result cell is filled by a later task (pending).
++
++## Checks
++
++| Check id | File | REQ | Latest record id | Latest record date | Record present | Check status | Evidence basis | REQ disposition (met or open) | Remaining blocker |
++|---|---|---|---|---|---|---|---|---|---|
++| PCC-D | `docs/designs/peer-coordinator-discovery-check.md` | REQ-1091001 | PCC-D-R1 | 2026-12-11 | pending | pending | pending | pending | pending |
++| PCC-W | `docs/designs/peer-coordinator-reply-wakeup-check.md` | REQ-1091002 | PCC-W-R1 | 2026-12-11 | pending | pending | pending | pending | pending |
++| PCC-M | `docs/designs/peer-coordinator-permission-modes-check.md` | REQ-1091003 | PCC-M-R1 | 2026-12-11 | pending | pending | pending | pending | pending |
++| PCC-H | `docs/designs/peer-coordinator-hook-feasibility-check.md` | REQ-1091004 | PCC-H-R1 | 2026-12-11 | pending | pending | pending | pending | pending |
++| PCC-R | `docs/designs/peer-coordinator-real-prompt-check.md` | REQ-1091005 | PCC-R-R1 | 2026-12-11 | pending | pending | pending | pending | pending |
++
++## Acceptance criteria
++
++| REQ | Evidence file | Finding ids that answer it | Verification | REQ disposition (met or open) |
++|---|---|---|---|---|
++| REQ-1091001 | `docs/designs/peer-coordinator-discovery-check.md` | pending | pending | pending |
++| REQ-1091002 | `docs/designs/peer-coordinator-reply-wakeup-check.md` | pending | pending | pending |
++| REQ-1091003 | `docs/designs/peer-coordinator-permission-modes-check.md` | pending | pending | pending |
++| REQ-1091004 | `docs/designs/peer-coordinator-hook-feasibility-check.md` | pending | pending | pending |
++| REQ-1091005 | `docs/designs/peer-coordinator-real-prompt-check.md` | pending | pending | pending |
++| REQ-1091006 | `docs/designs/peer-coordinator-checks.md` (parts 4 and 5) | pending | pending | pending |
++
++## Rule-text guard
++
++### Term-to-check gate table
++
++pending
++
++### Baseline scan of existing text
++
++pending
++
++## How to cite a record
++
++pending
++
++## Regression results
++
++pending
++
++## Closing the issue
++
++pending
+diff --git a/docs/designs/peer-coordinator-discovery-check.md b/docs/designs/peer-coordinator-discovery-check.md
+new file mode 100644
+index 000000000..2ed4b2fbe
+--- /dev/null
++++ b/docs/designs/peer-coordinator-discovery-check.md
+@@ -0,0 +1,74 @@
++# Peer coordinator discovery check (PCC-D)
++
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, the first record is filled by a later task (pending).
++
++| Field | Value |
++|---|---|
++| Check id | PCC-D |
++| Acceptance criterion | REQ-1091001 |
++| Latest record | PCC-D-R1 |
++| Status | inconclusive |
++| Index | docs/designs/peer-coordinator-checks.md |
++
++## Question
++
++Which coordinator names are live, and which listing command is reliable?
++
++- D1. Which name patterns mark a project coordinator today?
++- D2. Which coordinator-named sessions are live at the time of the check, in this project and in any other project?
++- D3. Which listing command or commands are reliable?
++
++### PCC-D-R1 record of 2026-12-11
++
++- Date: pending
++- Executor: pending
++- Reason for this record: first record
++- Environment: pending
++- Method: pending
++- Action ledger: pending
++
++#### Operations not performed
++
++pending
++
++#### Sources
++
++| Source id | Path or tool | Anchor (heading or name) | Line | Read at (UTC) | Source kind | Coverage |
++|---|---|---|---|---|---|---|
++| pending | pending | pending | pending | pending | pending | pending |
++
++#### Findings
++
++| Finding id | Sub-question | Answer | Class | Source ids |
++|---|---|---|---|---|
++| pending | pending | pending | pending | pending |
++
++#### Result
++
++pending
++
++#### Limits
++
++pending
++
++#### Status
++
++pending
++
++#### Follow-up
++
++pending
++
++#### Deferred probes
++
++pending
++
++#### Re-check commands
++
++```bash
++pending
++```
++
++#### Amendments
++
++pending
+diff --git a/docs/designs/peer-coordinator-hook-feasibility-check.md b/docs/designs/peer-coordinator-hook-feasibility-check.md
+new file mode 100644
+index 000000000..5b642d54a
+--- /dev/null
++++ b/docs/designs/peer-coordinator-hook-feasibility-check.md
+@@ -0,0 +1,77 @@
++# Peer coordinator hook feasibility check (PCC-H)
++
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, the first record is filled by a later task (pending).
++
++| Field | Value |
++|---|---|
++| Check id | PCC-H |
++| Acceptance criterion | REQ-1091004 |
++| Latest record | PCC-H-R1 |
++| Status | inconclusive |
++| Index | docs/designs/peer-coordinator-checks.md |
++
++## Question
++
++Could a hook enforce read-only for a peer message, and at what cost?
++
++- H1. At which points could a hook see a peer message: the sender's tool call, the receiver's prompt, or neither?
++- H2. What does hook input expose about a `SendMessage` payload?
++- H3. Can read-only be decided from that payload by a program?
++- H4. What would each enforcement point cost: the files a change would touch, low and high hours by cost line, and runtime calls per message?
++- H5. By which routes can text reach another session without the `SendMessage` tool, and which of them would a hook on one tool miss?
++- H6. Does any hook event see an incoming cross-session message before the receiving agent acts on it?
++
++### PCC-H-R1 record of 2026-12-11
++
++- Date: pending
++- Executor: pending
++- Reason for this record: first record
++- Environment: pending
++- Method: pending
++- Action ledger: pending
++
++#### Operations not performed
++
++pending
++
++#### Sources
++
++| Source id | Path or tool | Anchor (heading or name) | Line | Read at (UTC) | Source kind | Coverage |
++|---|---|---|---|---|---|---|
++| pending | pending | pending | pending | pending | pending | pending |
++
++#### Findings
++
++| Finding id | Sub-question | Answer | Class | Source ids |
++|---|---|---|---|---|
++| pending | pending | pending | pending | pending |
++
++#### Result
++
++pending
++
++#### Limits
++
++pending
++
++#### Status
++
++pending
++
++#### Follow-up
++
++pending
++
++#### Deferred probes
++
++pending
++
++#### Re-check commands
++
++```bash
++pending
++```
++
++#### Amendments
++
++pending
+diff --git a/docs/designs/peer-coordinator-permission-modes-check.md b/docs/designs/peer-coordinator-permission-modes-check.md
+new file mode 100644
+index 000000000..ca286397e
+--- /dev/null
++++ b/docs/designs/peer-coordinator-permission-modes-check.md
+@@ -0,0 +1,75 @@
++# Peer coordinator permission modes check (PCC-M)
++
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, the first record is filled by a later task (pending).
++
++| Field | Value |
++|---|---|
++| Check id | PCC-M |
++| Acceptance criterion | REQ-1091003 |
++| Latest record | PCC-M-R1 |
++| Status | inconclusive |
++| Index | docs/designs/peer-coordinator-checks.md |
++
++## Question
++
++How are incoming peer questions held across permission modes, including approval and expiry?
++
++- M1. Is a message held when sender and receiver are in different permission modes? In the same mode?
++- M2. Who approves a held message, and where is it shown?
++- M3. Does a held message expire, after how long, and what does the sender see?
++- M4. Does a peer question of the WC-18 form behave differently from any other message?
++
++### PCC-M-R1 record of 2026-12-11
++
++- Date: pending
++- Executor: pending
++- Reason for this record: first record
++- Environment: pending
++- Method: pending
++- Action ledger: pending
++
++#### Operations not performed
++
++pending
++
++#### Sources
++
++| Source id | Path or tool | Anchor (heading or name) | Line | Read at (UTC) | Source kind | Coverage |
++|---|---|---|---|---|---|---|
++| pending | pending | pending | pending | pending | pending | pending |
++
++#### Findings
++
++| Finding id | Sub-question | Answer | Class | Source ids |
++|---|---|---|---|---|
++| pending | pending | pending | pending | pending |
++
++#### Result
++
++pending
++
++#### Limits
++
++pending
++
++#### Status
++
++pending
++
++#### Follow-up
++
++pending
++
++#### Deferred probes
++
++pending
++
++#### Re-check commands
++
++```bash
++pending
++```
++
++#### Amendments
++
++pending
+diff --git a/docs/designs/peer-coordinator-real-prompt-check.md b/docs/designs/peer-coordinator-real-prompt-check.md
+new file mode 100644
+index 000000000..6f5ace018
+--- /dev/null
++++ b/docs/designs/peer-coordinator-real-prompt-check.md
+@@ -0,0 +1,77 @@
++# Peer coordinator real prompt check (PCC-R)
++
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, the first record is filled by a later task (pending).
++
++| Field | Value |
++|---|---|
++| Check id | PCC-R |
++| Acceptance criterion | REQ-1091005 |
++| Latest record | PCC-R-R1 |
++| Status | inconclusive |
++| Index | docs/designs/peer-coordinator-checks.md |
++
++## Question
++
++After image pickup, does the installed contract hold WC-18 and the opening sentence of "Issue pipeline duties", and what does the rendered launch prompt establish?
++
++- R1. Image pickup: does `~/.claude/WORKER-CONTRACT.md` hold the WC-18 section?
++- R2. Does it hold the opening sentence of "Issue pipeline duties"?
++- R3. Are the installed WC-18 section and the installed opening sentence identical to the same section and sentence in `origin/integration`?
++- R4. What is the launch prompt text, rendered without launching?
++- R5. What does the rendered prompt establish, and what does it not?
++- R6 (optional part (c)). Is the IronClaude coordinator that is running consistent with a script-made coordinator?
++
++### PCC-R-R1 record of 2026-12-11
++
++- Date: pending
++- Executor: pending
++- Reason for this record: first record
++- Environment: pending
++- Method: pending
++- Action ledger: pending
++
++#### Operations not performed
++
++pending
++
++#### Sources
++
++| Source id | Path or tool | Anchor (heading or name) | Line | Read at (UTC) | Source kind | Coverage |
++|---|---|---|---|---|---|---|
++| pending | pending | pending | pending | pending | pending | pending |
++
++#### Findings
++
++| Finding id | Sub-question | Answer | Class | Source ids |
++|---|---|---|---|---|
++| pending | pending | pending | pending | pending |
++
++#### Result
++
++pending
++
++#### Limits
++
++pending
++
++#### Status
++
++pending
++
++#### Follow-up
++
++pending
++
++#### Deferred probes
++
++pending
++
++#### Re-check commands
++
++```bash
++pending
++```
++
++#### Amendments
++
++pending
+diff --git a/docs/designs/peer-coordinator-reply-wakeup-check.md b/docs/designs/peer-coordinator-reply-wakeup-check.md
+new file mode 100644
+index 000000000..cbc261560
+--- /dev/null
++++ b/docs/designs/peer-coordinator-reply-wakeup-check.md
+@@ -0,0 +1,75 @@
++# Peer coordinator reply wake-up check (PCC-W)
++
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, the first record is filled by a later task (pending).
++
++| Field | Value |
++|---|---|
++| Check id | PCC-W |
++| Acceptance criterion | REQ-1091002 |
++| Latest record | PCC-W-R1 |
++| Status | inconclusive |
++| Index | docs/designs/peer-coordinator-checks.md |
++
++## Question
++
++Does a reply wake a waiting coordinator?
++
++- W1. What does the messaging tool document about queueing and delivery?
++- W2. Does an incoming message wake a receiver in state `blocked`?
++- W3. Does an incoming message wake a receiver in state `idle`?
++- W4. Does any source state a wait duration?
++
++### PCC-W-R1 record of 2026-12-11
++
++- Date: pending
++- Executor: pending
++- Reason for this record: first record
++- Environment: pending
++- Method: pending
++- Action ledger: pending
++
++#### Operations not performed
++
++pending
++
++#### Sources
++
++| Source id | Path or tool | Anchor (heading or name) | Line | Read at (UTC) | Source kind | Coverage |
++|---|---|---|---|---|---|---|
++| pending | pending | pending | pending | pending | pending | pending |
++
++#### Findings
++
++| Finding id | Sub-question | Answer | Class | Source ids |
++|---|---|---|---|---|
++| pending | pending | pending | pending | pending |
++
++#### Result
++
++pending
++
++#### Limits
++
++pending
++
++#### Status
++
++pending
++
++#### Follow-up
++
++pending
++
++#### Deferred probes
++
++pending
++
++#### Re-check commands
++
++```bash
++pending
++```
++
++#### Amendments
++
++pending
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t1-retired-link-test.log b/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t1-retired-link-test.log
+new file mode 100644
+index 000000000..1c58f2ab0
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t1-retired-link-test.log
+@@ -0,0 +1,12 @@
++============================= test session starts ==============================
++platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1091/.venv/bin/python
++SuperClaude: 6.1.0
++rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1091
++configfile: pyproject.toml
++plugins: anyio-4.16.0, superclaude-6.1.0
++collecting ... collected 2 items
++
++tests/docs/test_retired_docs_absent.py::test_retired_files_are_gone PASSED [ 50%]
++tests/docs/test_retired_docs_absent.py::test_no_markdown_link_points_at_a_retired_file PASSED [100%]
++
++============================== 2 passed in 0.46s ===============================

@@ -86,7 +86,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -310,8 +310,64 @@ RULE_PHRASES = {
             "as a `status` message with the subject `Ask relay` (an `escalation` is refused by Orca from a sender that is no active Dispatch)",
             "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay: the coordinator shows it to the person at L5 word for word and never only logs it",
             "the line `last sweep older than the delivery limit`",
-            "Every coordinator start and wake runs `superclaude asks net-status`",
-            'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"',
+            # issue 1347 (P1): the one status check of start and wake became start, wake and wait
+            # timeout and gained the engine's status; each part is pinned on its own below
+            "Every coordinator start, wake and wait timeout runs `superclaude asks net-status` and `superclaude engine status`",
+        ],
+    ),
+    # Issue 1347: the change watcher, its receiver rule and the status reads (Edits 3, 4, 6, 8, 9)
+    "net-status-reads": (
+        None,
+        [
+            "Every coordinator start,",
+            "start, wake and wait timeout runs",
+            "wake and wait timeout runs",
+            "`superclaude asks net-status`",
+            "`superclaude engine status`",
+            "when `superclaude asks net-status` reports the job missing, disabled or the last scan older than 10 minutes",
+        ],
+    ),
+    "change-watcher": (
+        "**Change watcher (issue 1347).**",
+        [
+            "**Change watcher (issue 1347).** A model-free job, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes",
+            "sends one `status` wake whose first body line is `[SWEEP-CHANGE] <event id>`",
+            "It takes the Run from that report, so no command binds it, and it never runs a sweep of its own and never decides anything.",
+            "Its health is shown by `superclaude engine status`, which the coordinator reads beside `superclaude asks net-status` on every start, wake and wait timeout",
+            "reinstalling it needs the owner's go",
+            "It runs from one owner-approved crontab line.",
+        ],
+    ),
+    "sweep-change-receiver": (
+        None,
+        [
+            "a `status` whose first body line starts `[SWEEP-CHANGE]` is a change wake from the change watcher, accepted only when its payload `source` is `coord-watch`, its `version` is known and its `run` is this Run, and never judged by its sender",
+            "it is never S9, never an ack line and never a stall proof",
+            "the coordinator records its event id as `received` before `--ack`",
+            "records the event id as `handled` only after that processing succeeds",
+            "a payload that fails these checks is logged and shown to the person",
+            "A `[SWEEP-CHANGE]` event id is recorded as `received` in the run notes before `--ack` and as `handled` only after current-state processing succeeds.",
+            "resumes every event that is `received` but not `handled`",
+            "A repeated event id that is already `handled` is logged and acked.",
+            "A `supersedes` chain covers earlier work only when every retained obligation is processed.",
+            "never promised exactly once",
+        ],
+    ),
+    "sweep-timing": (
+        None,
+        [
+            "After every wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in the run notes is due or a pass skipped by this bound is waiting, at most once every 5 minutes, the coordinator runs one sweep:",
+            "A pass skipped by the 5-minute bound re-arms the wait with the time left in the window.",
+            "Reading the sweep report for a validated `[SWEEP-CHANGE]` wake is not bound by this limit.",
+        ],
+    ),
+    "wc16-no-scheduler": (
+        "WC-16",
+        [
+            "WC-16. Coordinator loop",
+            "On every coordinator wake, and on a wait timeout only while a worker runs",
+            "reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.",
+            "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
         ],
     ),
     "ask-claimed-session": (
@@ -715,6 +771,7 @@ RULE_PHRASES = {
             "Before any `task-create` or `worker-start`, and before any `run-create`, the coordinator runs `orca orchestration run-current` and `orca orchestration run-list`",
             "it runs `run-create` only when the person's instruction in its live conversation names that step",
             "it never makes a new Run to get past an error such as `consumer_fenced`",
+            "it never binds a Run whose objective names another project or lacks the prefix",
             "A second Run is made only on the owner's decision given in chat",
             "A rollover to a new Run never happens while the old Run has open workers",
             "Each open Task title is exactly `<owner>/<repo>#<N>` for its issue",
@@ -726,7 +783,7 @@ RULE_PHRASES = {
     "peer-first-discovery": (
         None,
         [
-            "MUST list sessions (Orca or ListAgents), find the open coordinator session of that project, and MUST ask that coordinator before it asks a human"
+            "MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human"
         ],
     ),
     "peer-read-only-question": (
@@ -781,11 +838,13 @@ RULE_PHRASES = {
     ),
     "peer-human-fallback-no-coordinator": (
         None,
-        ["MUST ask the human only when no open coordinator exists for that project"],
+        [
+            "MUST ask the human only when no open coordinator exists for that project or none can be identified"
+        ],
     ),
     "peer-human-fallback-no-reply": (
         None,
-        ["no reply arrives after a reasonable wait"],
+        ["no reply arrives within a wait the coordinator judges reasonable"],
     ),
     "peer-human-fallback-decision": (
         None,
@@ -983,6 +1042,10 @@ NEVER_AS_WORKER = (
     "/sc:help",
     "/sc:issue",
     "/sc:pm",
+    "/sc:post-release",
+    "/sc:release",
+    "/sc:release-prep",
+    "/sc:release-testing",
     "/sc:swarm-wizard",
     "/sc:pr-submit",
     "/sc:sweep",
@@ -1021,6 +1084,11 @@ P2_COMMANDS = (
     "release-split",
     "troubleshoot",
 )
+
+# The commands that get an `## Unattended mode` section in P4, after P1 and P2.
+P4_COMMANDS = ("implement",)
+# The command converted after P2 (issue 734): the plan review loop, run as its own Task.
+POST_P2_COMMANDS = ("spec-panel-stoprule",)
 
 # command -> {"flags": tokens its section must contain (whole tokens),
 #             "phrases": further text it must contain,
@@ -1243,6 +1311,36 @@ UNATTENDED_EXPECT: dict = {
             "`--remediate` is answered by the headless auto-accept rule",
         ],
         "nested": ["adversarial", "workflow", "impact"],
+    },
+    "implement": {
+        "flags": [
+            "--report-dir",
+            "--plan-review",
+            "--plan-only",
+            "--waive-plan-review",
+        ],
+        "phrases": ["nested/impact-", "staging", "E-PLAN-NOT-REVIEWED"],
+        "nested": ["impact"],
+    },
+    "spec-panel-stoprule": {
+        "flags": [
+            "--mode critique",
+            "--mode socratic",
+            "--mode discussion",
+            "--re-review",
+            "--baseline",
+        ],
+        "phrases": [
+            "spec-panel-stoprule-report.md",
+            "blocked_question",
+            "## Escalation to the user",
+            "<report-dir>/revised/",
+            "paths git ignores are left out (WC-4)",
+            "never changed",
+            "`--improve` is refused",
+            "the attended `--output <file>` is refused under `--unattended`",
+        ],
+        "nested": [],
     },
 }
 
@@ -1480,6 +1578,45 @@ def _p2_bullet(text: str) -> str:
     return bullets[0]
 
 
+_IMPLEMENT_ROW_START = "| `/sc:implement` |"
+# The flags the /sc:implement row names; `--unattended`, `--report-dir` and
+# `--plan-review` must come first, in this order (issue 733, requirement UI-32).
+_IMPLEMENT_ROW_TOKENS = (
+    "--unattended",
+    "--report-dir",
+    "--plan-review",
+    "--plan-only",
+    "--ledger",
+    "--force",
+    "--skip-final-review",
+    "--waive-plan-review",
+)
+
+
+def _implement_row(text: str) -> str:
+    rows = [ln for ln in text.splitlines() if ln.startswith(_IMPLEMENT_ROW_START)]
+    assert len(rows) == 1, (
+        f"expected one /sc:implement brief-table row, found {len(rows)}"
+    )
+    return rows[0]
+
+
+def _check_implement_row(text: str) -> None:
+    row = _implement_row(text)
+    for tok in _IMPLEMENT_ROW_TOKENS:
+        assert re.search(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", row), (
+            f"the /sc:implement row lacks {tok}"
+        )
+    assert (
+        row.index("--unattended")
+        < row.index("--report-dir")
+        < row.index("--plan-review ")
+    ), "the /sc:implement row does not list the flags in order"
+    assert "placed before the plan path (flags first)" in row
+    assert "the waiver rule" in row
+    assert "Plan approval:" not in row, "an implement brief has no Plan approval: line"
+
+
 def _check_p2_brief(text: str) -> None:
     assert "until P2" not in text, "the brief table still says 'until P2'"
     for name in P2_NEW_BRIEF_ROWS:
@@ -1489,6 +1626,7 @@ def _check_p2_brief(text: str) -> None:
     bullet = _p2_bullet(text)
     for name in P2_COMMANDS:
         assert re.search(_name_pattern(name), bullet), f"P2 bullet lacks {name}"
+    _check_implement_row(text)
 
 
 def _check_nested_result_rule(text: str) -> None:
@@ -1713,6 +1851,14 @@ def test_peer_rule_section_never_says_may():
     start = text.index("### WC-18. Peer coordinator question (read-only)")
     section = text[start : text.index("### Issue pipeline duties", start)]
     assert not re.search(r"\bmay\b", section), "WC-18 must use MUST, never 'may'"
+
+
+def test_peer_rule_section_rejects_the_unsupported_discovery_and_wait_wording():
+    text = _contract()
+    start = text.index("### WC-18. Peer coordinator question (read-only)")
+    section = text[start : text.index("### Issue pipeline duties", start)]
+    for old in ("Orca or ListAgents", "MUST list sessions", "after a reasonable wait"):
+        assert old not in section, f"WC-18 states unsupported wording {old!r}"
 
 
 _SCOPE_HEADING = "### WC-19. Project scope of every listing"
@@ -1958,6 +2104,98 @@ def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
         _patched_copy(tmp_path, monkeypatch, bad)
         with pytest.raises(AssertionError):
             _check_cap_sentence_in_wc16(_contract())
+
+
+# --- issue 1347: the scheduling sentences of WC-16 are the same in the contract and the design --------
+# Edits 1 and 2 of the change watcher plan put these sentences into ``### WC-16. Coordinator loop`` of
+# both files. The whole paragraphs differ on purpose (the design has no peer-question sentence), so the
+# sentences are compared one by one, and two phrases that Edit 2 removed must be in neither file.
+
+_DESIGN_ORCH = _REPO / "docs" / "designs" / "orchestrator-mode.md"
+_WC16_HEAD = "### WC-16. Coordinator loop"
+_WC16_SENTENCES = (
+    'On every coordinator wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in its run notes is due or a pass skipped by the 5-minute bound is waiting, at most once every 5 minutes, the coordinator runs "The sweep." under `### Liveness supervision` unchanged and, in the same pass, reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.',
+    "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
+    "Two jobs run outside every session and without a model: the ask safety net and the change watcher, both described under `### Liveness supervision`.",
+    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding.',
+    "Both re-create nothing by memory and depend neither on this pass, nor on a wait that expired, nor on one coordinator session staying open.",
+    "Neither job decides anything: the classes stay those of WC-10, and the coordinator decides and acts.",
+)
+_WC16_GONE = ("keeps that pass scheduled", "Phase 1 adds this duty, not a scheduler.")
+
+
+def _wc16_section(text: str) -> str:
+    assert text.count(_WC16_HEAD) == 1, "one WC-16 heading"
+    return re.split(r"\n#{2,3} ", text.split(_WC16_HEAD, 1)[1], maxsplit=1)[0]
+
+
+def _check_wc16_parity(contract: str, design: str) -> None:
+    for name, text in (("contract", contract), ("design", design)):
+        section = _wc16_section(text)
+        for sentence in _WC16_SENTENCES:
+            assert section.count(sentence) == 1, f"{name}: missing {sentence[:50]!r}"
+        for gone in _WC16_GONE:
+            assert gone not in text, f"{name}: still holds {gone!r}"
+
+
+def test_the_wc16_scheduling_sentences_are_word_for_word_in_both_files():
+    _check_wc16_parity(_contract(), _DESIGN_ORCH.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("index", range(len(_WC16_SENTENCES)))
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_sentence_is_removed_from_either_file(
+    index, which
+):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    sentence = _WC16_SENTENCES[index]
+    if which == "contract":
+        contract = contract.replace(sentence, "", 1)
+    else:
+        design = design.replace(sentence, "", 1)
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+@pytest.mark.parametrize("gone", _WC16_GONE)
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_removed_phrase_comes_back(gone, which):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    if which == "contract":
+        contract += f"\n{gone}\n"
+    else:
+        design += f"\n{gone}\n"
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+def test_no_file_names_the_set_run_command_and_the_wait_keeps_its_timeout():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "coord-watch set-run" not in text
+        assert "superclaude coord-watch" not in text
+    wait = "--types status,dispatch,worker_done,merge_ready,escalation,handoff,decision_gate,question,heartbeat --timeout-ms 300000"
+    assert wait in _contract()
+
+
+def test_the_change_watcher_is_named_in_both_files_by_its_wake_line():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "`[SWEEP-CHANGE]`" in text
+        assert "`coord_watch` module of `superclaude engine tick`" in text
+
+
+def test_the_old_exception_and_status_pins_are_gone_and_the_receiver_rule_is_pinned():
+    source = Path(__file__).read_text(encoding="utf-8")
+    old_pin = 'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"'
+    old_status = "Every coordinator start and wake runs `superclaude asks net-status`"
+    assert (
+        source.count(old_pin) == 1 and source.count(old_status) == 1
+    )  # only this test names them
+    assert old_pin not in _contract() and old_status not in _contract()
+    assert (
+        "sweep-change-receiver" in RULE_PHRASES and "net-status-reads" in RULE_PHRASES
+    )
 
 
 _S13_FORBIDDEN = (
@@ -2292,8 +2530,12 @@ def _check_p1_set(commands, expect) -> None:
     assert len(commands) == 13, f"P1 lists {len(commands)} commands, not 13"
     assert len(set(commands)) == 13, "P1_COMMANDS has a duplicate"
     # The P2 entries arrive one task at a time, so `expect` may also hold any of
-    # P2_COMMANDS; a name outside both sets, or a missing P1 name, fails.
-    assert set(commands) <= set(expect) <= set(commands) | set(P2_COMMANDS), (
+    # P2_COMMANDS, P4_COMMANDS or POST_P2_COMMANDS; a name outside these sets, or a
+    # missing P1 name, fails.
+    allowed = (
+        set(commands) | set(P2_COMMANDS) | set(P4_COMMANDS) | set(POST_P2_COMMANDS)
+    )
+    assert set(commands) <= set(expect) <= allowed, (
         f"UNATTENDED_EXPECT and P1_COMMANDS differ: {sorted(set(expect) ^ set(commands))}"
     )
 
@@ -2475,6 +2717,7 @@ EXPECTED_NESTING = {
     "task": ["impact", "troubleshoot"],
     "cli-eval": ["spec-panel", "adversarial", "document"],
     "reflect": ["adversarial", "workflow", "impact"],
+    "implement": ["impact"],
 }
 
 
@@ -2486,21 +2729,31 @@ def test_nested_lists_match_the_p2_nesting():
 # --- the full P2 set, the nested pin, the gate sentences, the F1 clause (AC-2.1) ---
 
 
-def _check_p2_set(p1, p2, expect) -> None:
+def _check_p2_set(p1, p2, expect, post=POST_P2_COMMANDS) -> None:
     assert len(p2) == 10, f"P2 lists {len(p2)} commands, not 10"
     assert len(set(p2)) == 10, "P2_COMMANDS has a duplicate"
     assert set(p1).isdisjoint(p2), f"P1 and P2 share {sorted(set(p1) & set(p2))}"
-    both = set(p1) | set(p2)
-    assert set(expect) == both, (
-        f"UNATTENDED_EXPECT differs from P1 + P2: {sorted(set(expect) ^ both)}"
+    assert set(P4_COMMANDS).isdisjoint(p1) and set(P4_COMMANDS).isdisjoint(p2), (
+        "P4_COMMANDS shares a name with P1 or P2"
     )
-    assert len(expect) == 23, f"UNATTENDED_EXPECT has {len(expect)} entries, not 23"
-    for name in (*p1, *p2):
+    assert len(post) == 1 and len(set(post)) == 1, "POST_P2_COMMANDS is not one command"
+    assert set(post).isdisjoint(set(p1) | set(p2) | set(P4_COMMANDS)), (
+        "POST_P2_COMMANDS repeats P1, P2 or P4"
+    )
+    both = set(p1) | set(p2) | set(P4_COMMANDS) | set(post)
+    assert set(expect) == both, (
+        f"UNATTENDED_EXPECT differs from P1 + P2 + P4 + post-P2: "
+        f"{sorted(set(expect) ^ both)}"
+    )
+    assert len(expect) == 25, f"UNATTENDED_EXPECT has {len(expect)} entries, not 25"
+    for name in (*p1, *p2, *P4_COMMANDS, *post):
         assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), f"{name}: no file"
 
 
 def test_p2_command_set_is_complete():
     _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
+    assert len(UNATTENDED_COMMANDS) == 25
+    assert "spec-panel-stoprule" in UNATTENDED_COMMANDS
 
 
 _P2_SET_DEFECTS = {
@@ -2522,6 +2775,27 @@ _P2_SET_DEFECTS = {
         {k: v for k, v in UNATTENDED_EXPECT.items() if k != P2_COMMANDS[0]},
     ),
     "stray-entry": (P1_COMMANDS, P2_COMMANDS, dict(UNATTENDED_EXPECT, extra={})),
+    "no-p4-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != P4_COMMANDS[0]},
+    ),
+    "p4-in-p2": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + (P4_COMMANDS[0],),
+        UNATTENDED_EXPECT,
+    ),
+    "no-post-p2": (P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT, ()),
+    "no-post-p2-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != POST_P2_COMMANDS[0]},
+    ),
+    "post-p2-in-p2-too": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + POST_P2_COMMANDS,
+        UNATTENDED_EXPECT,
+    ),
 }
 
 
@@ -2537,6 +2811,47 @@ def test_p2_set_check_fails_when_a_command_file_is_missing(tmp_path, monkeypatch
         _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
 
 
+def _post_p2_bullets(text: str, name: str) -> list:
+    return [
+        ln
+        for ln in text.splitlines()
+        if ln.startswith(f"- `/sc:{name}` accepts `--unattended`")
+    ]
+
+
+def _check_post_p2_brief(text: str) -> None:
+    _p2_bullet(text)  # still exactly one bullet that starts with "- From P2 "
+    assert "so it has 15 rows" in text, "the brief table count sentence is not 15 rows"
+    for name in POST_P2_COMMANDS:
+        assert re.search(rf"^\| `/sc:{re.escape(name)}` \|", text, re.M), (
+            f"brief table lacks the {name} row"
+        )
+        assert len(_post_p2_bullets(text, name)) == 1, f"no single {name} bullet"
+
+
+def test_post_p2_brief_row_and_bullet():
+    text = _contract()
+    _check_post_p2_brief(text)
+    for name in POST_P2_COMMANDS:
+        row = next(ln for ln in text.splitlines() if ln.startswith(f"| `/sc:{name}` |"))
+        bullet = _post_p2_bullets(text, name)[0]
+        for broken in (
+            text.replace(row + "\n", ""),
+            text.replace(bullet + "\n", ""),
+            text + "\n" + bullet,
+            text.replace("so it has 15 rows", "so it has 14 rows"),
+            text.replace(_p2_bullet(text), "- From P2 x\n" + _p2_bullet(text)),
+        ):
+            assert broken != text
+            with pytest.raises(AssertionError):
+                _check_post_p2_brief(broken)
+
+
+def test_post_p2_artifacts_wording():
+    for cmd in POST_P2_COMMANDS:
+        _check_f1_clause(_artifacts_clause(_unattended_section(cmd)))
+
+
 def test_expected_nesting_is_the_spec_nesting():
     assert EXPECTED_NESTING == {
         "brainstorm": ["analyze", "adversarial", "research"],
@@ -2547,6 +2862,7 @@ def test_expected_nesting_is_the_spec_nesting():
         "troubleshoot": ["adversarial", "workflow"],
         "auggie-review": ["impact"],
         "cli-eval": ["spec-panel", "adversarial", "document"],
+        "implement": ["impact"],
     }
 
 
@@ -2894,6 +3210,27 @@ _CLOSEOUT_REASON = (
     "/sc:closeout is on the never-as-worker list; its pull request and issue reads "
     "and writes run only in the coordinator or person session"
 )
+_RELEASE_PREP_SKILL = "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
+_RELEASE_PREP_REASON = (
+    "/sc:release-prep is on the never-as-worker list; its stage and commit lines run only "
+    "in a person's own session, after the check, and it never pushes or merges"
+)
+_POST_RELEASE_REASON = (
+    "/sc:post-release is on the never-as-worker list; its temporary checkout of the tag and its "
+    "other git writes run only in a person's own session, where a person confirms each outward step"
+)
+_POST_RELEASE_STAGE_REASON = (
+    "/sc:post-release is on the never-as-worker list; this guardrail only tells a person's own "
+    "session which host-repo paths it must not stage, and the run commits only when asked"
+)
+_RELEASE_WRITE_REASON = (
+    "/sc:release is on the never-as-worker list; this merge, tag, push or temporary checkout "
+    "runs only in the person's own session, after the owner's go"
+)
+_RELEASE_READ_REASON = (
+    "/sc:release is on the never-as-worker list; this line only reads (a pull request list or "
+    "view, a GET gh api call) or describes a write"
+)
 _IMPLEMENT_COMMIT_STEP_REASON = (
     "the per-task commit step is off under --unattended (WC-9); "
     "/sc:implement is converted in P4"
@@ -2909,6 +3246,32 @@ _GIT_SKILL_REASON = (
 _GIT_REFS_REASON = (
     "/sc:git is on the never-as-worker list; its safety and commit refs describe the "
     "visible add, commit and update-ref calls that only a person-typed line authorizes"
+)
+_RT_DIR = "src/superclaude/skills/sc-release-testing-protocol/"
+_RT_SKILL = _RT_DIR + "SKILL.md"
+_RT_PROMOTE_MD = _RT_DIR + "refs/promote.md"
+_RT_PROMOTE = _RT_DIR + "scripts/promote.sh"
+_RT_FILE_TESTS = _RT_DIR + "scripts/file-tests.sh"
+_RT_RECORD = _RT_DIR + "scripts/record.sh"
+_RT_REASON = (
+    "/sc:release-testing is on the never-as-worker list; its merge, close, branch push "
+    "and checkout writes run only in the session of the person, never a worker"
+)
+_RT_READ = (
+    "a plain read (gh api user or a GET of a repos/<R>/ path, gh pr view or list, "
+    "no write flag); /sc:release-testing is on the never-as-worker list"
+)
+_RT_COMMENT = (
+    "a script comment that names the call it describes; it runs nothing, and the "
+    "calls it names are read-only"
+)
+_RT_MESSAGE = (
+    "error text or a check on a read result that names the verb; it runs nothing "
+    "and the call it names is classified on its own line"
+)
+_RT_PROSE = (
+    "rule text in SKILL.md that limits the gh api paths to user and repos/<R>/; "
+    "it forbids a wider use and runs nothing"
 )
 
 # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)
@@ -2964,7 +3327,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        '- **Wave 0 (all ordinals):** resolve the target repo once from the origin remote (`REPO="$(git remote get-url origin | sed -E \'s#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\\.git$##\')"`; only if origin has no URL, fall back to `gh repo view --json nameWithOwner -q .nameWithOwner` — never prefer it, because gh picks an `upstream` remote over `origin`) and the base branch (`gh repo view "$REPO" --json defaultBranchRef -q .defaultBranchRef.name`, overridable via `--base`). BEFORE creating anything: confirm `git remote -v` shows origin = `$REPO` and rebase if behind `origin/<base>` only at L0 (at L1+ the create path does not rebase and does not halt: the branch is already published when `gh pr create` runs, so report how many commits it is behind, a Tier 0 result; with `--pr <N>`, at any level, do not rebase: the PR head is already published, so report how many commits it is behind instead). At L1+, also before creating or attaching, run `scripts/probe-merge.sh --ops-only --repo "$REPO"`: a non-null `foreign_op` (a merge, rebase, cherry-pick, revert or sequencer operation in progress) → HALT before Wave 1 with status `terminal_halted`, reason `foreign_op_in_progress`, nothing created (on `--resume`, `conflict_resume_plan` in `refs/conflict-mechanical.md` decides first). Then open the PR with `gh pr create --repo "$REPO" --base <base> --head <head> --title "..." --body "..."` and verify the returned URL\'s `owner/repo` equals `$REPO` (a misroute → HALT). With `--pr <N>`, skip `gh pr create` and attach to that PR instead, checking the URL from `gh pr view <N> --repo "$REPO" --json url`. Pass `--repo "$REPO"` to every poll/reply/retrigger script too. At **L0 (`--monitor 0`)** the FSM never leaves `S0_IDLE` — open the PR and return, byte-for-byte identical to today (AC-1).',
+        '- **Wave 0 (all ordinals):** resolve the target repo once from the origin remote (`REPO="$(git remote get-url origin | sed -E \'s#^ssh://[^/]+/##; s#^git@[^:]+:##; s#^https?://[^/]+/##; s#\\.git$##\')"`; only if origin has no URL, fall back to `gh repo view --json nameWithOwner -q .nameWithOwner` — never prefer it, because gh picks an `upstream` remote over `origin`) and the base branch (`gh repo view "$REPO" --json defaultBranchRef -q .defaultBranchRef.name`, overridable via `--base`). BEFORE creating anything: confirm `git remote -v` shows origin = `$REPO` and rebase if behind `origin/<base>` only at L0 (at L1+ the create path does not rebase and does not halt: the branch is already published when `gh pr create` runs, so report how many commits it is behind, a Tier 0 result; with `--pr <N>`, at any level, do not rebase: the PR head is already published, so report how many commits it is behind instead). At L1+, also before creating or attaching, run `scripts/probe-merge.sh --ops-only --repo "$REPO"`: a non-null `foreign_op` (a merge, rebase, cherry-pick, revert or sequencer operation in progress) → HALT before Wave 1 with status `terminal_halted`, reason `foreign_op_in_progress`, nothing created (on `--resume`, `conflict_resume_plan` in `refs/conflict-mechanical.md` decides first). Then open the PR with `gh pr create --repo "$REPO" --base <base> --head <head> --title "..." --body "..."` (at L3 with the guard on the command also carries `--draft`; every other level and the guard-off path keep it as written) and verify the returned URL\'s `owner/repo` equals `$REPO` (a misroute → HALT). With `--pr <N>`, skip `gh pr create` and attach to that PR instead, checking the URL from `gh pr view <N> --repo "$REPO" --json url`. Pass `--repo "$REPO"` to every poll/reply/retrigger script too. At **L0 (`--monitor 0`)** the FSM never leaves `S0_IDLE` — open the PR and return, byte-for-byte identical to today (AC-1).',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -2972,7 +3335,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        "- **Wave 0 plan gate (every ordinal, before `gh pr create` and before a `--pr <N>` attach):** run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/<base>`, adding `--issue <N>` only when the launch prompt names an issue (`<N>` is that number; the owner's publish-ok record for that issue can lift a failed review for the head it names). A direct run, or a `--pr <N>` run, with no issue context omits `--issue`, and the gate then lifts nothing, so a refusal stands. The project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look. `<base>` is, for a PR this run creates, the `--base` value or else the repository default branch resolved above; for `--pr <N>`, the PR's own base branch, read first with `gh pr view <N> --repo \"$REPO\" --json baseRefName -q .baseRefName` (a failed or empty read → HALT, status `terminal_halted`, reason `plan_gate_base_unreadable`, nothing attached), never the repository default. Read the gate's JSON output with `superclaude.pr_submit.fsm.plan_gate_ok(result_json)`. A refusal (exit 1, `status: refused`) → HALT before anything is created, with status `terminal_halted`, reason `plan_gate_refused`, and name each refused package id and key from its `refusals` list. This step is prose that the agent runs: a convergence point, not a deterministic layer. A worker may already have pushed before it reaches this step, so the gate cannot undo a push that has happened.",
+        "- **Wave 0 plan gate (every ordinal, before `gh pr create` and before a `--pr <N>` attach):** run `uv run --no-project ~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --base origin/<base>`, adding `--issue <N>` only when the launch prompt names an issue (`<N>` is that number; the owner's publish-ok record for that issue can lift a failed review for the head it names). A direct run, or a `--pr <N>` run, with no issue context omits `--issue`, and the gate then lifts nothing, so a refusal stands. The project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` is the second place to look. `<base>` is, for a PR this run creates, the `--base` value or else the repository default branch resolved above; for `--pr <N>`, the PR's own base branch, read first with `gh pr view <N> --repo \"$REPO\" --json baseRefName -q .baseRefName` (a failed or empty read → HALT, status `terminal_halted`, reason `plan_gate_base_unreadable`, nothing attached), never the repository default. Read the gate's JSON output with `superclaude.pr_submit.fsm.plan_gate_ok(result_json)`. A refusal (exit 1, `status: refused`) → HALT before anything is created, with status `terminal_halted`, reason `plan_gate_refused`, and name each refused package id and key from its `refusals` list. This step is prose that the agent runs: a convergence point, not a deterministic layer. A worker may already have pushed before it reaches this step, so the gate cannot undo a push that has happened. At L3 with the guard on, a `--pr <N>` attach runs the guard's engage before this gate (the Wave 0 engage bullet below), so the PR is a draft before the gate runs; a created PR is opened after the gate, as a draft.",
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -2988,7 +3351,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        "- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo \"$REPO\" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: \"PR #<N>'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`.\" True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout's branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record's target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record's `pre_push_sha`; after Branch A, the guard's parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`.",
+        '- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: "PR #<N>\'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`." True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout\'s branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record\'s target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record\'s `pre_push_sha`; after Branch A, the guard\'s parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`. With `--worktree`, take the two checkout reads from `$WT` instead: `git -C "$WT" branch --show-current` and `git -C "$WT" rev-parse HEAD` (`## Worktree binding (--worktree <path>)`); the HALT message then names `$WT` where it names your checkout.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3004,7 +3367,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "git add+git commit+gh pr+git push+gh api",
-        '- **Wave 6 (L3 only):** load `refs/thread-reply.md`. **Fix commit:** when the cycle applied edits (`applied_edits > 0`) and VAL is green, commit all of them as exactly one commit (one per cycle, never one per finding; VAL has already passed, so a validation retry never adds a second commit), staging only the files those edits changed (`git add -- <paths>`, never `git add -A` or `git add .`, which would sweep in run artifacts and other untracked files) and committing with `git commit --only -- <paths>` so nothing else already in the index is committed, and set `target_sha := git rev-parse HEAD`; every thread replied to in this cycle cites that one SHA. Before staging anything (before the `git add` above), if a path to commit is in `OPERATOR_PENDING`, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing committed or pushed, and tell the operator: "The fix touched files that had your own uncommitted changes: <paths>. Nothing was committed or pushed. Those files now hold both your changes and the fix: separate them by hand (do not discard the files), then re-run with `--pr <N>`." Otherwise, if the commit fails (for example a pre-commit hook rejects it) or HEAD did not advance, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing pushed, and tell the operator: "The fix commit failed (<error>). Nothing was pushed; the edits, and any changes a hook made, are in your working tree. Fix the cause, then either commit and push the fix yourself or discard it, and re-run with `--pr <N>`." A halted cycle replies to and resolves no thread. A crash re-drive (Branch B) skips this step and pushes the record\'s `target_sha`. **Pre-push head guard, before `push_decision`:** re-read `gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` and require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCrossRepository)` and `headRefName == HEAD_BRANCH`. Compare the stored `pre_push_sha`, never local HEAD (local HEAD is the new fix commit). False → append `terminal_halted` (reason `pr_head_mismatch`), HALT with nothing pushed, write no push record, and tell the operator: "PR #<N>\'s head moved from <pre_push_sha> to <headRefOid> (or its branch is no longer `<HEAD_BRANCH>`) during the run. Nothing was pushed. Review the new PR commits, make your checkout equal the new PR head, then re-run with `--pr <N>`." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the new head and push it yourself." Next, when the cycle applied edits (a zero-edit cycle has no fix commit; INV-016 predicate 5 blocks its push and still records `push_decision`), read the parents of the commit to push (`git rev-list --parents -n 1 <target_sha>`, dropping the first id) and require `superclaude.pr_submit.fsm.push_parent_ok(<parents>, pre_push_sha)`: a fast-forward push publishes every commit between the PR head and `target_sha`, so the push may carry only this cycle\'s fix commit. False → append `terminal_halted` (reason `push_range_mismatch`), HALT with nothing pushed and no push record, and tell the operator: "Nothing was pushed. The fix commit <target_sha> sits on top of local commits that are not on PR #<N>: <`git log --oneline <pre_push_sha>..<target_sha>^`>. Publish those commits yourself if you want them on the PR, otherwise drop them; make your checkout equal the PR head, then re-run with `--pr <N>` (the open review threads are fixed again)." Then set `target_branch := HEAD_BRANCH`. The deterministic core DECIDES (evaluates the INV-016 conjunction, records the write-ahead push triad `push_decision` → `push_initiated` (fsynced BEFORE the push) → `push_completed`, keyed on the PRE-push idempotency key `push:<run_id>:<cycle_id>:<pre_push_sha>:<target_branch>`); the SKILL performs the actual `git push origin <target_sha>:<target_branch>` (never an upstream parent remote, never the repo\'s default/protected branch, never a force push) ONLY when the conjunction holds, then set `pre_push_sha := target_sha`, then reply (citing `applied_edits` status — `applied_edits==0` says "no code change applied", never "resolved") and resolve via `scripts/reply-resolve-thread.sh` (reply FIRST, then resolve; the script finds the thread by its root comment id, so an Augment or a Codex root works the same). In a dedup group, **every verified member\'s thread** is replied to and resolved, all citing the cycle\'s one fix SHA; an unverified or Low/Nit member gets no reply and no resolve, and the report lists the group once with "flagged by: augment, codex". **S5a re-trigger (FR-8):** load `refs/review-retrigger.md`; a push does NOT auto-trigger a re-review by either bot — AFTER resolve, and ONLY when this cycle applied edits (`applied_edits > 0`) or is a Tier 2 merge cycle (push kind `merge`; `superclaude.pr_submit.fsm.should_retrigger`), post **one re-trigger comment per present reviewer** BEFORE re-entering the S5 poll: for each reviewer in `pending_retriggers(<run-log events>, cycle_id, <present reviewers>)` (the present reviewers that have no `rereview_requested` for this `cycle_id` yet), run `scripts/retrigger-review.sh --pr <N> --repo "$REPO" --body "<retrigger_phrase(contract, reviewer)>"` (`auggie review` for Augment, `@codex review` for Codex). The core decides whether/when to re-trigger (`do_retrigger` seam, INV-R1: at most once per push cycle, `rereview_request_count <= max_rounds`, counted per cycle, not per comment); the script does the `gh api` issue-comment POST (NFR-6). Right after each reviewer\'s successful POST, take that reviewer\'s UTC watermark and append a **`rereview_requested{cycle_id, reviewer, timestamp}`** run-log event with that time (the INV-R1 producer — folded into `rereview_request_count` by distinct `cycle_id` in `rebuild_state`, and consumed by crash recovery\'s OQ-1 resume decision: a landed-push crash with NO `rereview_requested` for its cycle resumes at `S5a_RETRIGGER_REVIEW` to re-post; one WITH it resumes at `S5_AWAITING_REREVIEW`). **Resume of a re-triggered cycle:** reuse the `cycle_id` of the dangling push record (never a new one); on every resume at `S5a_RETRIGGER_REVIEW` or `S5_AWAITING_REREVIEW`, first call `pending_retriggers` and post the reviewers still missing (a crash between the Augment and the Codex post neither skips Codex nor re-posts Augment), then take each reviewer\'s watermark from the `timestamp` of its latest `rereview_requested` for the cycle before the S5 poll. The `round_counter` ticks only when the subsequent poll attributes the re-review to our pushed SHA (the relocated INV-001 increment) — a timed-out re-trigger does NOT advance the counter.',
+        '- **Wave 6 (L3 only):** load `refs/thread-reply.md`. **Fix commit:** when the cycle applied edits (`applied_edits > 0`) and VAL is green, commit all of them as exactly one commit (one per cycle, never one per finding; VAL has already passed, so a validation retry never adds a second commit), staging only the files those edits changed (`git add -- <paths>`, never `git add -A` or `git add .`, which would sweep in run artifacts and other untracked files) and committing with `git commit --only -- <paths>` so nothing else already in the index is committed, and set `target_sha := git rev-parse HEAD`; every thread replied to in this cycle cites that one SHA. Before staging anything (before the `git add` above), if a path to commit is in `OPERATOR_PENDING`, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing committed or pushed, and tell the operator: "The fix touched files that had your own uncommitted changes: <paths>. Nothing was committed or pushed. Those files now hold both your changes and the fix: separate them by hand (do not discard the files), then re-run with `--pr <N>`." Otherwise, if the commit fails (for example a pre-commit hook rejects it) or HEAD did not advance, append `terminal_halted` (reason `fix_commit_failed`), HALT with nothing pushed, and tell the operator: "The fix commit failed (<error>). Nothing was pushed; the edits, and any changes a hook made, are in your working tree. Fix the cause, then either commit and push the fix yourself or discard it, and re-run with `--pr <N>`." A halted cycle replies to and resolves no thread. A crash re-drive (Branch B) skips this step and pushes the record\'s `target_sha`. **Pre-push head guard, before `push_decision`:** re-read `gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` and require `pr_head_ok(<local branch>, pre_push_sha, headRefName, headRefOid, isCrossRepository)` and `headRefName == HEAD_BRANCH`. Compare the stored `pre_push_sha`, never local HEAD (local HEAD is the new fix commit). False → append `terminal_halted` (reason `pr_head_mismatch`), HALT with nothing pushed, write no push record, and tell the operator: "PR #<N>\'s head moved from <pre_push_sha> to <headRefOid> (or its branch is no longer `<HEAD_BRANCH>`) during the run. Nothing was pushed. Review the new PR commits, make your checkout equal the new PR head, then re-run with `--pr <N>`." When this cycle made a fix commit, the message adds: "This cycle\'s fixes are in local commit <target_sha>: drop it, or rebase it onto the new head and push it yourself." Next, when the cycle applied edits (a zero-edit cycle has no fix commit; INV-016 predicate 5 blocks its push and still records `push_decision`), read the parents of the commit to push (`git rev-list --parents -n 1 <target_sha>`, dropping the first id) and require `superclaude.pr_submit.fsm.push_parent_ok(<parents>, pre_push_sha)`: a fast-forward push publishes every commit between the PR head and `target_sha`, so the push may carry only this cycle\'s fix commit. False → append `terminal_halted` (reason `push_range_mismatch`), HALT with nothing pushed and no push record, and tell the operator: "Nothing was pushed. The fix commit <target_sha> sits on top of local commits that are not on PR #<N>: <`git log --oneline <pre_push_sha>..<target_sha>^`>. Publish those commits yourself if you want them on the PR, otherwise drop them; make your checkout equal the PR head, then re-run with `--pr <N>` (the open review threads are fixed again)." Then set `target_branch := HEAD_BRANCH`. The deterministic core DECIDES (evaluates the INV-016 conjunction, records the write-ahead push triad `push_decision` → `push_initiated` (fsynced BEFORE the push) → `push_completed`, keyed on the PRE-push idempotency key `push:<run_id>:<cycle_id>:<pre_push_sha>:<target_branch>`); the SKILL performs the actual `git push origin <target_sha>:<target_branch>` (never an upstream parent remote, never the repo\'s default/protected branch, never a force push) ONLY when the conjunction holds, then set `pre_push_sha := target_sha`, then reply (citing `applied_edits` status — `applied_edits==0` says "no code change applied", never "resolved") and resolve via `scripts/reply-resolve-thread.sh` (reply FIRST, then resolve; the script finds the thread by its root comment id, so an Augment or a Codex root works the same). In a dedup group, **every verified member\'s thread** is replied to and resolved, all citing the cycle\'s one fix SHA; an unverified or Low/Nit member gets no reply here (its disposition reply and resolve come in the Wave 8b final disposition step), and the report lists the group once with "flagged by: augment, codex". **S5a re-trigger (FR-8):** load `refs/review-retrigger.md`; a push does NOT auto-trigger a re-review by either bot — AFTER resolve, and ONLY when this cycle applied edits (`applied_edits > 0`) or is a Tier 2 merge cycle (push kind `merge`; `superclaude.pr_submit.fsm.should_retrigger`), post **one re-trigger comment per present reviewer** BEFORE re-entering the S5 poll: for each reviewer in `pending_retriggers(<run-log events>, cycle_id, <present reviewers>)` (the present reviewers that have no `rereview_requested` for this `cycle_id` yet), run `scripts/retrigger-review.sh --pr <N> --repo "$REPO" --body "<retrigger_phrase(contract, reviewer)>"` (`auggie review` for Augment, `@codex review` for Codex). The core decides whether/when to re-trigger (`do_retrigger` seam, INV-R1: at most once per push cycle, `rereview_request_count <= max_rounds`, counted per cycle, not per comment); the script does the `gh api` issue-comment POST (NFR-6). Right after each reviewer\'s successful POST, take that reviewer\'s UTC watermark and append a **`rereview_requested{cycle_id, reviewer, timestamp}`** run-log event with that time (the INV-R1 producer — folded into `rereview_request_count` by distinct `cycle_id` in `rebuild_state`, and consumed by crash recovery\'s OQ-1 resume decision: a landed-push crash with NO `rereview_requested` for its cycle resumes at `S5a_RETRIGGER_REVIEW` to re-post; one WITH it resumes at `S5_AWAITING_REREVIEW`). **Resume of a re-triggered cycle:** reuse the `cycle_id` of the dangling push record (never a new one); on every resume at `S5a_RETRIGGER_REVIEW` or `S5_AWAITING_REREVIEW`, first call `pending_retriggers` and post the reviewers still missing (a crash between the Augment and the Codex post neither skips Codex nor re-posts Augment), then take each reviewer\'s watermark from the `timestamp` of its latest `rereview_requested` for the cycle before the S5 poll. The `round_counter` ticks only when the subsequent poll attributes the re-review to our pushed SHA (the relocated INV-001 increment) — a timed-out re-trigger does NOT advance the counter.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3394,18 +3757,18 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git worktree add+git worktree remove",
-        "**Anchor the scan to the tagged commit.** Once the tag is resolved, read the release's code surface **at that tag** — e.g. `git show <tag>:<path>`, `git ls-tree <tag>`, or a `git worktree add` / `git archive` checkout of the tag — rather than the current working tree. Such a checkout is made in a temporary directory and removed with `git worktree remove` after the scan. Confirm the tag actually belongs to the release lineage. Resolve the default branch `<default-branch>` live with `git ls-remote --symref origin HEAD` (the `ref: refs/heads/<name>` line gives `<name>`); only when that call cannot reach the remote, fall back to `git symbolic-ref refs/remotes/origin/HEAD`, which can be stale. Record the value and which source gave it. Then run `git fetch origin '+refs/heads/<default-branch>:refs/remotes/origin/<default-branch>' --tags` (an explicit mapping, because `remote.origin.fetch` can leave that branch out and its tracking ref stale or absent) and `git merge-base --is-ancestor <tag> refs/remotes/origin/<default-branch>`; never compare against a bare local branch name, which can be far behind its remote. If the fetch fails or the value came from the fallback, report the ancestry check as **unverified**, never as passed. If the tag is **not** an ancestor of the mainline, or the tree's version metadata disagrees with the tag, treat that as a release-integrity finding and report it before proceeding; with the finding, first refresh every remote branch ref with `git fetch origin --prune '+refs/heads/*:refs/remotes/origin/*'` (the earlier fetch got only the default branch; this explicit mapping does not depend on `remote.origin.fetch`, which a single-branch clone narrows, and `--prune` drops the tracking refs of branches deleted on the remote; it has no `--tags` because with `--prune` that would also delete local tags the remote lacks; if this one fails, say the list may be incomplete), then list the remote branches that contain the tag (`git branch -r --contains <tag>`, without the `origin/HEAD ->` alias line, at most 10, say when the list is cut off; when none: \"no remote branch contains `<tag>`\") and say that the release branch may not yet have been merged back into the default branch and should be merged back by pull request. Never hard-code a branch name.",
+        "3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working tree, which can be ahead of or behind the release: `git show <tag>:<path>`, `git ls-tree <tag>`, or a checkout of the tag in a temporary directory (`git worktree add`, or `git archive`). Remove such a checkout with `git worktree remove` after the scan. It comes after the two steps above because only `lineage` fetches a tag that exists only on origin.",
     ): (
-        "deferred:P4",
-        "/sc:post-release is converted in P4 with every outward and git-writing step off under --unattended (decision D4)",
+        "never-worker",
+        _POST_RELEASE_REASON,
     ),
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git add",
         "- **Never stage machine-generated / sync-output dirs** — respect whatever the host repo marks as generated or vendored (check its `.gitignore` and docs) and don't `git add` those paths. Note the convention varies: some repos gitignore such dirs, others commit them — follow the host repo's actual practice, don't assume.",
     ): (
-        "deferred:P4",
-        "/sc:post-release is converted in P4 with every outward and git-writing step off under --unattended (decision D4)",
+        "never-worker",
+        _POST_RELEASE_STAGE_REASON,
     ),
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
@@ -3714,7 +4077,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh",
         "gh pr",
-        'answer="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,autoMergeRequest 2>/dev/null)" || return 1',
+        'answer="$(gh pr view "$PR" --repo "$REPO" --json state,isDraft,headRefOid,autoMergeRequest 2>"$ERRF")" || { keep_err; return 1; }',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3730,7 +4093,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh",
         "gh pr",
-        'gh pr ready "$PR" --repo "$REPO" --undo >/dev/null 2>&1 || { emit_to false false mutation_failed; exit 1; }',
+        'gh pr ready "$PR" --repo "$REPO" --undo >/dev/null 2>"$ERRF" || { keep_err; emit_to false false mutation_failed; exit 1; }',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3738,7 +4101,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh",
         "gh pr",
-        'gh pr ready "$PR" --repo "$REPO" >/dev/null 2>&1 || { emit_to false false mutation_failed; exit 1; }',
+        'gh pr ready "$PR" --repo "$REPO" >/dev/null 2>"$ERRF" || { keep_err; emit_to false false mutation_failed; exit 1; }',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -4148,7 +4511,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the one Project-field mutation of `scripts/issue_prepare.py` (only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
+        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the Project-field mutation of `scripts/issue_prepare.py` (one shape, `updateProjectV2ItemFieldValue`, with an option id or, for `--iteration current`, an `iterationId`; only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment, dependency and --prepare setup writes run only in the coordinator or person session",
@@ -4305,11 +4668,390 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'tpj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || task_out escalated why=task_lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # The terminal step of /sc:closeout (issue 1209): the one fresh read of the pull request,
+    # a plain GET of mergedAt copied from the task step.
     (
         _CLOSEOUT_SETTLE,
         "gh pr",
-        'epj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || epj=""',
+        'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # /sc:release-testing (issue 1267): every git and gh write-verb line of its skill files.
+    # Real calls are the merge, close, push and checkout writes (never-worker) and plain reads;
+    # the rest are comments, error text and rule text that name a verb and run nothing.
+    (
+        _RT_SKILL,
+        "gh api",
+        "- `<R>` is the owner/repo in the URL of `origin`, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default. Every `gh` call carries `--repo <R>`; a `gh api` path is `user` or starts with `repos/<R>/`. Nothing is pushed to, fetched from or opened against any repo other than `origin`, and the upstream is never touched.",
+    ): ("read-only", _RT_PROSE),
+    (
+        _RT_PROMOTE_MD,
+        "gh api",
+        '3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq \'.[] | select(.state == "open") | .number\'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "gh pr",
+        '1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "git push+git worktree remove",
+        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# is the login that gh api user prints. A stranger's lookalike issue is never in CAND.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        '[[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        "#   'gh pr list --repo <R> --state merged --head promote-<sha7> --base <staging> --json",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        'if out=$(gh pr list --repo "$R" --state merged --head "promote-${X:0:7}" --base "$STG" \\',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh pr+gh api",
+        "#   'gh label list', 'gh pr list', 'gh api repos/<R>/issues/<P>/sub_issues --paginate',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        "#           and one read of a gh api path under repos/<R>/.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: ${out:-no message}" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" --silent </dev/null 2>&1)',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "#           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL, PR_BASE.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        """jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array\"""",
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr list --repo "$R" --head "$BM" --base "$STG" --state all --limit 30 --json number,state,url </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url,baseRefName </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr list failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr view $1 failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin "$X:refs/heads/$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin --delete "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        "#           git worktree add -b (the owner's checkout is never switched), one merge of the",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree remove",
+        'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#                   gh api repos/<R>/git/ref/heads/<staging>).",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   --paginate', 'gh api repos/<R>/issues/<n>/comments --paginate'. It reads no stdin.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   <copy>' and nothing else. Its other gh calls are reads: 'gh api user', 'gh issue list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues --paginate' and",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "# Contract: build's gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: $(clip "$(head -n 1 "$WORK/gh.err")")" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$1/comments" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
+    ): ("read-only", _RT_MESSAGE),
+    # /sc:release-prep (issue 1321): the stage line and the commit line of the skill, run
+    # only in a person's own session after the early check (the skill pushes and merges nothing).
+    (
+        _RELEASE_PREP_SKILL,
+        "git add",
+        "- Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`",
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- and commit with `git commit -m "chore(release): prepare X.Y.Z"`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
+    # writer functions (the one pinned merge, the tag push, the temporary checkout).
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "2. **Open the pull request, ask for the go.** From `NO_PR` run `release.sh open X.Y.Z --kind release`: it prepares a checkout and prints `cd <folder>` and the `/sc:pr-submit --monitor 3 --frozen-head ...` line; run both, then change back to the project folder (a later `open` removes that checkout and stops while you are inside it) and run `open` again. A pull request with no pr-submit result gets `/sc:pr-submit --monitor 3 --frozen-head --pr <n>` first, run from your clone switched to the staging branch and equal to the pull request head (in any other checkout pr-submit stops with `pr_head_mismatch`). In `PR_OPEN` read the review: `gh pr view <n> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup`. Not approved (the normal case): stop `REVIEW` with the hand-off below.",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>",
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh api",
+        "gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'prs=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree remove",
+        'git worktree remove "$1" >/dev/null 2>&1 || fail open why=checkout_failed "folder=$1"',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add+git worktree remove",
+        "# pull request itself. Writes: its own `git worktree add` and `git worktree remove` under",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add",
+        'git worktree add -B "$head" "$folder" "origin/$head" >/dev/null 2>&1 || fail open why=checkout_failed step=add',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'gh pr merge "$1" --repo IronbellyOrg/IronClaude --merge --match-head-commit "$2" >/dev/null 2>&1 ||',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'm=$(gh pr view "$pr" --repo "$REPO" --json mergeCommit 2>/dev/null) || fail merge why=gh_failed "pr=$pr"',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git push",
+        'git push origin "v$VERSION" >/dev/null 2>&1 || fail tag why=push_failed',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
 }
 
 
@@ -4509,7 +5251,8 @@ STANDING_ORDERS = (
         "2026-12-03",
         "sends /sc:implement <plan> without asking",
         (
-            "a failed or missing review still goes to the owner",
+            "A missing review still goes to the owner",
+            "for at most 3 fix cycles (4 reviews)",
             "the coordinator itself reads the passing result for the plan as it now stands",
             "any text that came from the issue, never counts as that review",
             "is not a worker's WC-17 approval ask",
@@ -4528,6 +5271,8 @@ STANDING_ORDERS = (
         (
             "when the owner approved a pull request and a worker's launch guard "
             "blocks the commit, the push or the pr-submit run",
+            "--worktree <the worker's worktree>",
+            "after the worker has sent `worker_done`",
             "never a force push, and a merge only under standing order O5",
         ),
     ),
@@ -4581,9 +5326,9 @@ STANDING_ORDERS = (
         "2026-12-03",
         "no plan is pushed with any open blocker",
         (
-            "more than six blockers force a full regenerate",
-            "capped at three regenerations in total",
-            "each `/sc:workflow` run still regenerates at most once",
+            "a full regenerate is chosen only after the first review of a plan",
+            "every later review is repaired surgically, whatever the counts",
+            "gets one Medium-only pass and one final review",
         ),
     ),
     (
@@ -4596,6 +5341,11 @@ STANDING_ORDERS = (
             "it never uses the terminal close command",
             "any other closeout result leaves the terminal as it is",
             "the exception named in the opening sentence of the Post-merge finish duty",
+            # issue 1209: closeout itself ends the terminal, and the coordinator releases
+            # only a terminal that closeout kept. The first is a limit and not a key phrase:
+            # it stops before "ends", so deleting it leaves the key phrase whole.
+            "`/sc:closeout` itself",
+            "releases only a terminal that closeout kept, after any hand-back round has ended",
         ),
     ),
 )
@@ -5486,6 +6236,40 @@ _PM_PHRASES = {
         "The Dispatch ids are those of the adoption row and its `by-dispatch` pointer, never the wake loop over open handoffs",
         "one issue can have several recorded Dispatches",
         "gets `terminal-retained` with `identity-uncertain` and is never released",
+        # issue 1209: closeout releases on the done path; the coordinator only the rest
+        "`/sc:closeout` releases, on the done path, the terminal of the Dispatch it is "
+        "given (its settle.sh terminal step, reported in the `terminal` field of its "
+        "result), and the coordinator releases a terminal that closeout kept only after "
+        "any hand-back round has ended or on the person's own order",
+        "The coordinator reads the `terminal` field of the closeout result and records "
+        "the mark from it with the mapping below; a Dispatch whose field shows "
+        "`released` or `already_gone` is never released again by the coordinator",
+        "`/sc:closeout` stays on the never-as-worker list: a worker never runs it, so "
+        "closeout never releases a worker's own terminal",
+        "A terminal kept this way is released by the coordinator only after any "
+        "hand-back round has ended, which means after its instruction is sent and its "
+        "result is read, or on the person's own order",
+    ],
+    "settlement_mapping": [
+        "Closeout's `terminal` field maps to marks as follows: `released` and "
+        "`already_gone` record `terminal-released`; `failed` records `terminal-retained` "
+        "with `release-failed`; `kept` with `not_done` or `handback_pending` records "
+        "`terminal-retained` with `handback-open`; `kept` with `shared_handle` records "
+        "`terminal-pending` in state `waiting-on-person` with the reason `shared-handle`; "
+        "`kept` with `lookup_failed`, `no_orca`, `no_orca_run` or "
+        "`dispatch_not_completed` records `terminal-pending` in state `waiting`; `kept` "
+        "with `identity_uncertain` records `terminal-retained` with `identity-uncertain`; "
+        "`kept` with `handback_unknown` is decided by the coordinator from its own run "
+        "note (an open round or a stop line is `handback-open`, the person's order is "
+        "`person-kept` or `person-declined`, an open terminal ask is `terminal-pending` in "
+        "state `waiting`, and none of these is `not-releasable` until the owner decides "
+        "whether the coordinator also releases terminals that closeout could not reach); "
+        "every other `kept` token records `terminal-retained` with `not-releasable`; "
+        "`not_applicable` writes no mark and is reported once",
+    ],
+    "settlement_merge_check": [
+        "with the issue number and the Dispatch id (and `--handback-clear`, as the "
+        "Closeout duty says)",
     ],
     "settlement_marks": [
         "The marks are `terminal-pending`, `terminal-released` and `terminal-retained`",
@@ -5579,6 +6363,34 @@ def test_post_merge_phrase_deletion_is_detected(rule, phrase):
     block = _post_merge_block()
     assert phrase in block
     assert _pm_problems(block.replace(phrase, ""))
+
+
+_CLOSEOUT_DUTY_PHRASES = (
+    "It passes `--handback-clear` with it only after it read its run note and found "
+    "no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no "
+    "order of the person to keep that terminal or issue, and no open terminal ask.",
+)
+
+
+def _closeout_duty() -> str:
+    lines = [ln for ln in _duties().splitlines() if ln.startswith("- **Closeout.**")]
+    assert len(lines) == 1, "the Closeout duty is one bullet"
+    return lines[0]
+
+
+def _closeout_duty_problems(line: str) -> list:
+    return [p for p in _CLOSEOUT_DUTY_PHRASES if p not in line]
+
+
+def test_the_closeout_duty_states_the_handback_clear_attestation():
+    assert _closeout_duty_problems(_closeout_duty()) == []
+
+
+@pytest.mark.parametrize("phrase", _CLOSEOUT_DUTY_PHRASES)
+def test_closeout_duty_phrase_deletion_is_detected(phrase):
+    line = _closeout_duty()
+    assert phrase in line
+    assert _closeout_duty_problems(line.replace(phrase, ""))
 
 
 def test_post_merge_finish_follows_the_completion_bullet():
@@ -6168,3 +6980,336 @@ def test_the_kept_copy_rule_names_no_repository_source_path():
     start = text.index("A worker's return contract is kept at admit")
     end = text.index("### Git and GitHub ownership", start)
     assert "src/superclaude" not in text[start:end]
+
+
+# --- /sc:implement as a worker (issue 733, Task 9) -------------------------
+#
+# Each pin is (scope, phrase): the phrase must sit inside its own region of
+# the contract, so the same words elsewhere cannot stand in for it. The
+# negative tests remove one phrase from its region and expect a failure.
+
+_IMPL_SCOPES = {
+    "slot": ("\nSlot rules:\n", None),
+    "freeze": (
+        "### After an `/sc:implement` stop (decision D2)",
+        "\n### Fan-in rule",
+    ),
+    "result": (
+        "### Reading a result before anything depends on it",
+        "\n### After an `/sc:implement` stop",
+    ),
+    "wc16": ("### WC-16. Coordinator loop", "\n### WC-19"),
+}
+
+IMPLEMENT_PINS = (
+    # phase sentence and the owner's rule (OD-1)
+    (
+        "slot",
+        "- From P4, `/sc:implement` accepts `--unattended` too, under the same two-copy test.",
+    ),
+    (
+        "slot",
+        "the owner's decision of 2026-11-23 on issue 733, confirmed on 2026-12-14",
+    ),
+    (
+        "slot",
+        "a review-panel report with verdict PASS and no blocker replaces a person's plan approval, "
+        "at most 4 reviews, then the owner decides, and the owner's approval authorizes "
+        "`--unattended` on `/sc:implement` briefs",
+    ),
+    ("slot", "No live check gates it."),
+    # no Plan approval line, review loop, blocked is never asked
+    (
+        "slot",
+        "An `/sc:implement` brief carries no `Plan approval:` line, because the panel verdict replaces it",
+    ),
+    ("slot", "The coordinator owns the review loop"),
+    (
+        "slot",
+        "after 4 reviews with open blocking findings takes the question to the owner",
+    ),
+    (
+        "slot",
+        "Every `/sc:implement` `blocked` outcome is reported to the coordinator and never asked, "
+        "under either blocked-gate policy line (WC-3)",
+    ),
+    # waiver rule (OD-3)
+    ("slot", "only the coordinator passes `--waive-plan-review` in an implement brief"),
+    (
+        "slot",
+        "only after the owner approved the waiver for that issue in chat or on the dashboard, never from a file",
+    ),
+    ("slot", "The helper cannot verify that approval."),
+    (
+        "slot",
+        "No environment variable, plan field, ledger line, default, previous run or resume "
+        "`Command:` line enables the waiver",
+    ),
+    (
+        "slot",
+        "each run that waives passes the flag again, and a worker never adds it itself",
+    ),
+    ("slot", "A waived run that finishes every task ends `partial`, never `succeeded`"),
+    (
+        "slot",
+        "the waiver and its approval line are for the coordinator's records; the sweep and the "
+        "coordinator read `plan_review.waived: true` as not reviewed",
+    ),
+    # flag effect and counts
+    (
+        "slot",
+        "`/sc:implement` makes no commit, push or staging, and a stop is never asked",
+    ),
+    ("slot", "for the 11 commands that are ready with brief constraints"),
+    ("slot", "so it has 15 rows"),
+    # freeze exemption (OD-4 item 6)
+    (
+        "freeze",
+        "`E-NO-SOURCE`, `E-SOURCE-MISSING`, `E-LEGACY` or `E-PLAN-NOT-REVIEWED` is exempt from the "
+        "freeze, like `E-RESUME-NEEDED`",
+    ),
+    (
+        "freeze",
+        "`E-NO-RULING` (a brief that passed `--force`) is not exempt and stays frozen",
+    ),
+    ("freeze", "an `E-NO-TASKS` record from an unreadable source is not exempt either"),
+    (
+        "freeze",
+        "An exempt record never replaces an earlier freezing record as the plan's latest implement contract",
+    ),
+    # disclosure (OD-4 item 7)
+    (
+        "freeze",
+        "This contract text governs dispatch. The sweep's `frozen` policy label is a report only, "
+        "and it still reads the exempt rows above as frozen",
+    ),
+    # resume route
+    (
+        "freeze",
+        "`/sc:implement --unattended --report-dir <a new directory, WC-6> --plan-review "
+        "<the same stoprule report as the halted run> <the same absolute plan path>`",
+    ),
+    (
+        "freeze",
+        "A run that waived the review gets `--waive-plan-review` again only when the coordinator "
+        "passes it in that brief",
+    ),
+    (
+        "freeze",
+        "The worker session still records the Ruling lines before it invokes the command, as item 2 says",
+    ),
+    (
+        "freeze",
+        "a resume that completes a task under a Ruling reports `partial`, never `succeeded`",
+    ),
+    (
+        "freeze",
+        "An `E-RESUME-NEEDED` re-run also uses a new report directory and the same flags",
+    ),
+    (
+        "freeze",
+        "The resume Command line never carries `--commit-tasks`, because the flag is refused under "
+        "`--unattended` (WC-9)",
+    ),
+    (
+        "freeze",
+        "in a new Task with a new report directory (WC-6), and only when the ledger shows no freeze",
+    ),
+    # the new coordinator bullet for the three input codes (OD-4 item 6)
+    (
+        "result",
+        "An `/sc:implement` contract whose STOP code is `E-NO-SOURCE`, `E-SOURCE-MISSING` or `E-LEGACY`",
+    ),
+    ("result", "nothing was read or built, and no plan is frozen"),
+    (
+        "result",
+        "The coordinator fixes the brief in a new Task with a new report directory (WC-6), never "
+        "re-creates it unchanged, and allows at most 2 fixes for the same work (3 attempts); a "
+        "third refusal escalates to the person.",
+    ),
+    ("wc16", "a third refused brief for the same `/sc:implement` input"),
+    # the contract is a claim, the ledger is the proof
+    ("result", "the contract is a claim and the ledger is the proof"),
+    ("result", "checks that the ledger's last line parses"),
+    (
+        "result",
+        "`tasks_complete` equals the ledger's count of tasks whose latest verdict is `complete`, "
+        "and equals `tasks_total`",
+    ),
+    # a preflight ran no task and wrote no ledger, so it is not held to the count check
+    (
+        "result",
+        "A contract with `implement.plan_only: true` (a preflight) is not checked this way",
+    ),
+    ("result", "`ready-gate-waived` with status `partial`"),
+    ("result", "treats `ready-gate-not-checked` as not ready to build"),
+    # the coordinator re-checks the plan-review proof itself: the worker writes the contract
+    ("result", "`implement.plan_review` must be non-null"),
+    (
+        "result",
+        "re-runs the helper's `gate` on the plan and on the report its own brief named",
+    ),
+    ("result", "a waiver its brief did not carry is handled as `failed`"),
+)
+
+# Text the repaired resume route and the converted command must no longer carry.
+IMPLEMENT_ABSENT = (
+    "has no unattended section",
+    "stays `/sc:implement` with no `--unattended`",
+    "carries `--commit-tasks` only when the person's own typed go",
+)
+
+
+def _impl_region(text: str, scope: str) -> tuple:
+    start_marker, end_marker = _IMPL_SCOPES[scope]
+    assert text.count(start_marker) == 1, (
+        f"{scope}: start marker not found exactly once"
+    )
+    start = text.index(start_marker)
+    end = len(text) if end_marker is None else text.index(end_marker, start)
+    return start, end
+
+
+def _implement_table_rows(text: str) -> list:
+    section = text.split("| Command | Brief must pass |", 1)[1]
+    return [ln for ln in section.splitlines() if re.match(r"^\| `/sc:", ln)]
+
+
+def _check_implement_row_count(text: str) -> None:
+    said = re.search(r"so it has (\d+) rows", text)
+    assert said, "the paragraph above the brief table states no row count"
+    assert int(said.group(1)) == len(_implement_table_rows(text)), (
+        "the stated row count differs from the table"
+    )
+
+
+def _check_implement_not_never_as_worker(text: str) -> None:
+    assert "/sc:implement" not in NEVER_AS_WORKER
+    lines = [ln for ln in text.splitlines() if "**Never-as-worker list**" in ln]
+    assert len(lines) == 1
+    assert "`/sc:implement`" not in lines[0], (
+        "/sc:implement is on the never-as-worker list"
+    )
+
+
+def _check_implement_worker(text: str) -> None:
+    for scope, phrase in IMPLEMENT_PINS:
+        start, end = _impl_region(text, scope)
+        assert phrase in text[start:end], f"{scope}: missing {phrase!r}"
+    for old in IMPLEMENT_ABSENT:
+        assert old not in text, f"stale text is back: {old!r}"
+    _check_implement_row(text)
+    _check_implement_row_count(text)
+    _check_implement_not_never_as_worker(text)
+
+
+def test_contract_states_the_implement_worker_rules():
+    _check_implement_worker(_contract())
+
+
+def test_the_implement_row_comes_with_the_listed_flags_first():
+    row = _implement_row(_contract())
+    assert row.startswith(
+        "| `/sc:implement` | `--unattended --report-dir <dir> --plan-review "
+    )
+    assert "plus `--plan-only` for a preflight Task" in row
+    assert (
+        "never `--ledger`, `--force`, or `--skip-final-review` on a managed plan" in row
+    )
+    assert (
+        "`--waive-plan-review` instead of `--plan-review` only under the waiver rule"
+        in row
+    )
+
+
+def test_implement_is_not_on_the_never_as_worker_list():
+    _check_implement_not_never_as_worker(_contract())
+    text = _contract()
+    line = next(ln for ln in text.splitlines() if "**Never-as-worker list**" in ln)
+    broken = text.replace(
+        line, line.replace("`/sc:worktrees`", "`/sc:worktrees`, `/sc:implement`")
+    )
+    assert broken != text
+    with pytest.raises(AssertionError):
+        _check_implement_not_never_as_worker(broken)
+
+
+@pytest.mark.parametrize(
+    ("scope", "phrase"),
+    IMPLEMENT_PINS,
+    ids=[f"{s}:{p[:48]}" for s, p in IMPLEMENT_PINS],
+)
+def test_implement_check_fails_when_a_phrase_is_removed(scope, phrase):
+    text = _contract()
+    _check_implement_worker(text)
+    start, end = _impl_region(text, scope)
+    assert phrase in text[start:end]
+    broken = text[:start] + text[start:end].replace(phrase, "") + text[end:]
+    with pytest.raises(AssertionError):
+        _check_implement_worker(broken)
+
+
+@pytest.mark.parametrize("old", IMPLEMENT_ABSENT)
+def test_implement_check_fails_when_stale_text_returns(old):
+    with pytest.raises(AssertionError):
+        _check_implement_worker(_contract() + "\n" + old + "\n")
+
+
+@pytest.mark.parametrize("tok", _IMPLEMENT_ROW_TOKENS)
+def test_implement_row_check_fails_when_a_flag_is_removed(tok):
+    text = _contract()
+    row = _implement_row(text)
+    broken = text.replace(row, re.sub(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", "", row))
+    assert broken != text
+    with pytest.raises(AssertionError):
+        _check_implement_row(broken)
+
+
+def test_implement_row_check_fails_when_the_row_is_missing_or_has_plan_approval():
+    text = _contract()
+    row = _implement_row(text)
+    with pytest.raises(AssertionError):
+        _check_implement_row(text.replace(row + "\n", ""))
+    with pytest.raises(AssertionError):
+        _check_implement_row(
+            text.replace(row, row[:-2] + "; the brief has a `Plan approval:` line |")
+        )
+    with pytest.raises(AssertionError):
+        _check_p2_brief(text.replace(row + "\n", ""))
+
+
+def test_implement_row_check_fails_when_the_flags_come_out_of_order():
+    text = _contract()
+    row = _implement_row(text)
+    swapped = row.replace(
+        "--unattended --report-dir <dir>", "--report-dir <dir> --unattended"
+    )
+    assert swapped != row
+    with pytest.raises(AssertionError):
+        _check_implement_row(text.replace(row, swapped))
+
+
+def test_the_stated_row_count_equals_the_table():
+    text = _contract()
+    assert len(_implement_table_rows(text)) == 15
+    _check_implement_row_count(text)
+    with pytest.raises(AssertionError):
+        _check_implement_row_count(
+            text.replace("so it has 15 rows", "so it has 14 rows")
+        )
+    with pytest.raises(AssertionError):
+        _check_implement_row_count(
+            text.replace("so it has 15 rows", "so it has some rows")
+        )
+
+
+def test_the_implement_text_names_no_checkout_path_and_no_orca_command():
+    text = _contract()
+    for scope, _ in IMPLEMENT_PINS:
+        start, end = _impl_region(text, scope)
+        region = text[start:end]
+        assert "src/superclaude/" not in region
+    for _, phrase in IMPLEMENT_PINS:
+        assert "src/superclaude/" not in phrase
+        assert not _ORCA_NAME_RE.search(phrase)
+        assert not WRITE_VERB_RE.search(phrase)

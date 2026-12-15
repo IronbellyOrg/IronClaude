@@ -1,0 +1,21 @@
+# Wave 3C blind calibration of reviewer-2-card.yaml (confidence-calibrator, opus class)
+calibration:
+  citation_grounding: 0.85
+  coverage_completeness: 0.65
+  deviation_classification_clarity: 0.80
+  risk_surface_coverage: 0.75
+  recommendation_actionability: 0.60
+  C: 0.74
+  rationale: >-
+    Checked and matched: plan :54-57 (Task 3), plan :15 (Goal omits the rollout limit), source.md :3 ("sessions that Orca does not
+    track"), :13 (rollout limit), :28 (tab-map test); /tmp/integ-src classify.py :768-777 (cut tail -> j.left, no join), :826-831
+    (tab-map join), :1040-1093 (unjoined loop, stale at :1075, Orca row tail None -> False); probes.py :575-581 (session_join =
+    assigneeHandle), :945-949. F1 holds. Weak: F2 cites coverage.yaml :1-24, which holds ids and ratios only; F1's block omits the
+    code citations its table gives; the 66/63/3 tally is not checkable; F1 gives no concrete options; no check whether a stale Orca
+    worker can hold a live pending ask in practice.
+  per_finding:
+    F1: 0.80
+    F2: 0.65
+calibrator_note: >-
+  Read only the card, plan, source.md, coverage.yaml and the cited integration ranges (plus classify.py :1040-1099); not merged-output.md,
+  REPORT.md, recheck-integration.md, models.py, report.py, store.py, relay.py, test_classify.py or the INF row texts; ran nothing.

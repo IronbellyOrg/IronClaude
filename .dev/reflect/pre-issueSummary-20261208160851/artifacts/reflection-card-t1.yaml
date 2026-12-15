@@ -1,0 +1,17 @@
+card: tier-1 single-agent reflection (orchestrator), UC-1 pre
+subject: plan TASK-WF-issueSummary-20261208-160723 against source.md (issue 1118 summary)
+grounding:
+  - tests/paid/harness.py:52-55 DELIVERY_LIMIT_S = 600, GRACE_S = 120
+  - tests/paid/harness.py:728-729 reads IRONCLAUDE_PAID_SPENT_USD / IRONCLAUDE_PAID_SPENT_CALLS
+  - tests/paid/test_terminal_asks_real.py:261,314,368,408,458,548,649 case definitions C0 to C6
+  - tests/paid/test_terminal_asks_real.py:508-510,544 capture_titles and capture_sweep calls (C4 only)
+  - tests/paid/harness.py:622,633,659,691 wait_relay, print_relay, capture_titles, capture_sweep
+  - git log: PR 1225 (issue-1142 U1) and PR 1226 (issue-1142 U2) merged; src/superclaude/cli/sweep/testsession.py absent (U3 not built)
+  - no relay-messages.txt or titles/ folder exists under .dev (no U1 rerun evidence yet)
+findings:
+  - the plan covers the single remaining paid rerun, its records, the U3 gate reading and the 1118 reconciliation (INF-002 to INF-006, INF-008)
+  - INF-001 is held only by a Constraints bullet; INF-007 (preserve settlement, option order, duplicate, concurrency checks) is only indirectly covered by Task 2's third criterion
+  - the plan does not build U3 and does not touch product code, as the source requires
+  - risk: Task 1 mixes the free gate and the paid run in one task; a free-gate failure halts it
+  - risk: the capture files exist only for C4 (design 3.6), so Task 4 can read only C4's captures
+self_confidence: 0.80

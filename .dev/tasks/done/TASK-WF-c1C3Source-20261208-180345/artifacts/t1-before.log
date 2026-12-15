@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collected 37 items / 36 deselected / 1 selected
+
+tests/sweep/test_asks.py F                                               [100%]
+
+=================================== FAILURES ===================================
+___________ test_a_short_session_behind_a_huge_fixed_record_is_known ___________
+tests/sweep/test_asks.py:486: in test_a_short_session_behind_a_huge_fixed_record_is_known
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (True, False)
+E   assert (False, True) == (True, False)
+E     
+E     At index 0 diff: False != True
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/sweep/test_asks.py::test_a_short_session_behind_a_huge_fixed_record_is_known
+======================= 1 failed, 36 deselected in 0.85s =======================
+rc=1

@@ -1,0 +1,92 @@
+{
+ "case": "C4",
+ "started": "2026-12-08T19:33:50.294023+00:00",
+ "lost_push": "not exercised in this run (no way to drop a push on demand)",
+ "push_seconds": 2.384,
+ "mailbox_seconds": 61.63,
+ "relay_message_ids": [
+  "msg_16c8b509af01"
+ ],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": false,
+ "ask_id": "ask1:3718873a-a4e7-4db5-a9de-57d698764917:tu:call_7f6a0df065d24fc0a9a5def1",
+ "delivery_seconds": 61.63,
+ "limit_seconds": 600,
+ "relay_message": "[ASK-RELAY] ask1:3718873a-a4e7-4db5-a9de-57d698764917:tu:call_7f6a0df065d24fc0a9a5def1\nKind: dispatch  Handle: transcript:3718873a-a4e7-4db5-a9de-57d698764917  First seen: 2026-12-08T19:35:12Z\n\nDECISION NEEDED: use A or B?",
+ "later_pass": "checked",
+ "first_time_gates": {
+  "c4_one_row": "exactly one ledger row for the Dispatch ask"
+ },
+ "duplicate_window_seconds": 107.6,
+ "relay_after_window": [],
+ "costs": {
+  "coordinator": {
+   "cost_usd": 19.7808,
+   "basis": "estimate",
+   "calls": 23,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c0-worker": {
+   "cost_usd": 3.2289,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c0-sender": {
+   "cost_usd": 3.103,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c1-worker": {
+   "cost_usd": 0.6523,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c2-worker": {
+   "cost_usd": 3.3467,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c3-idle": {
+   "cost_usd": 1.3473,
+   "basis": "estimate",
+   "calls": 1,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c3-quote": {
+   "cost_usd": 0.403,
+   "basis": "estimate",
+   "calls": 8,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "c4-worker": {
+   "cost_usd": 0.7094,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  }
+ },
+ "total_usd": 32.5714
+}

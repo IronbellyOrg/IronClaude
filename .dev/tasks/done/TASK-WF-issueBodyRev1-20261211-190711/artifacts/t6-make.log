@@ -1,0 +1,8 @@
+sync rc=0
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify rc=0
+uv run ruff check .
+All checks passed!
+lint rc=0

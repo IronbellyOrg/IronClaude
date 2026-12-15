@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-c1C3Source-20261208-180345
+plan_path: ./TASK-WF-c1C3Source-20261208-180345.md
+source_path: ./source.md
+source_origin: .dev/issues/1142/c1-c3-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-c1C3Source-20261208175001/re-review-2.md
+unresolved:
+  - "Review history: first review FAIL (1 Blocking F1, 2 Medium F2-F3, 3 Note F4-F6), report .dev/reflect/pre-c1C3Source-20261208175001/REPORT.md; re-review 2 PASS (F1 resolved, 1 new Medium N1), re-review-2.md. Scope of the last review: changed lines plus prior blockers."
+  - "Medium findings were not repaired (by design: only blocking findings are); they stay as follow-up candidates: F2 make 2 MiB the lowest fallback in Task 3 and end Task 6 as blocked (no spend) if 2 MiB still exceeds the budget, and record each suite transcript's byte size next to the window in the Task 6 report; F3 in Task 5 append the C3 pass summary right after relay_pass_summary() and before both assertions, say 'every pass that ran' in the acceptance, and add a free test; N1 in Task 1 compare (tail_complete, ask_coverage_unknown) as one tuple so the before-log prints both values."
+  - "Notes: F4 handle a None pass summary in the C1/C3 messages; F5 record a git status baseline before Task 1, mention the unscanned-sources case beside unknown_rows, and record that the IRONCLAUDE_PAID_* cap variables are unset before spend; F6 source.md says '41 lines or fewer' but the transcripts hold 28 to 53 lines (nothing depends on it)."
+  - "The plan's PR commit must also hold the untracked evidence folders .dev/issues/1142/, .dev/reflect/pre-briefFixSource-20261208152948/ and .dev/reflect/pre-c1C3Source-20261208175001/ (source.md R6)."
+supersedes: TASK-WF-c1C3Source-20261208-174549
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 2, "note": 3}
+fix_cycles: 1

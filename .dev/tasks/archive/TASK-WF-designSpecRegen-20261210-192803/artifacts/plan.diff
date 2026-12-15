@@ -1,0 +1,27 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpecRegen-20261210-192102
++slug: TASK-WF-designSpecRegen-20261210-192803
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-10"
+@@ -177,12 +177,12 @@
+ 
+ Covers: REQ-1172001
+ 
+-Implement source sections 8 and 12. Build `$E/questions-extract-<YYYYMMDD>.json` with `jq` from the test-Run snapshots only: per phase (smoke, steady, fresh, B1, B2, B3, any rerun) the Run id, phase name, accepted sent id set, unresolved count and the snapshot `questions` group; phases recorded "not done" appear with that status and no snapshot group. Finish the record: the action ledger with four classes (Orca reads, Orca writes, evidence-file writes, GitHub writes), each with its count from `$T/actions.log` and `$T/write.log`, or "none" and the reason; the procedure as `Step N` headings or table rows with command, pass condition and actor, and with the Run ids, read gap, burst sizes and message total as named parameters; the done section with the done status ("completed", "completed with filed defects" or "blocked"), the met acceptance lines, every task recorded "not done" with its reason, the #1171 tick list, the list of steps a #727 release 1.105 test could replace, and "nothing from #727 was built". Run the final leak gate: `grep -rl Q1172-SYNTHETIC-CANARY $E $T/drafts/` prints nothing, and `jq '[.. | objects | keys[]] | unique'` on the extract shows only `runId`, `phase`, `status`, `sent`, `unresolved`, `questions` and the snapshot group keys (`state`, `observedOpen`, `windowFull`, `retained`, `evicted`, `closureEvidence`, `items`, `id`, `createdAt`, `ageSeconds`, `inWindow`, `code`). Write the #1172 summary draft to `$T/drafts/1172.md` (summary counts, the two verdict lines, the decision and every link; the record permalink is added after the story's push, and the post then follows the same leak gate and `--body-file` rule). Close the `t1172-test` terminal. Leave `$T` in place until the #1172 comment is posted after the push, then remove it and state the removal in the record.
++Implement source sections 8 and 12. Build `$E/questions-extract-<YYYYMMDD>.json` with `jq` from the test-Run snapshots only: per phase (smoke, steady, fresh, B1, B2, B3, any rerun) the Run id, phase name, accepted sent id set, unresolved count and the snapshot `questions` group; phases recorded "not done" appear with that status and no snapshot group. Finish the record: the action ledger with four classes (Orca reads, Orca writes, evidence-file writes, GitHub writes), each with its count from `$T/actions.log` and `$T/write.log`, or "none" and the reason; the procedure as `Step N` headings or table rows with command (the canary token written as `<canary prefix>`, R1), pass condition and actor, and with the Run ids, read gap, burst sizes and message total as named parameters; the done section with the done status ("completed", "completed with filed defects" or "blocked"), the met acceptance lines, every task recorded "not done" with its reason, the #1171 tick list, the list of steps a #727 release 1.105 test could replace, and "nothing from #727 was built". Run the final leak gate: `grep -rl Q1172-SYNTHETIC-CANARY $E $T/drafts/` prints nothing, and `jq '[.. | objects | keys[]] | unique'` on the extract shows only `runId`, `phase`, `status`, `sent`, `unresolved`, `questions` and the snapshot group keys (`state`, `observedOpen`, `windowFull`, `retained`, `evicted`, `closureEvidence`, `items`, `id`, `createdAt`, `ageSeconds`, `inWindow`, `code`). Write the #1172 summary draft to `$T/drafts/1172.md` (summary counts, the two verdict lines, the decision and every link; the record permalink is added after the story's push, and the post then follows the same leak gate and `--body-file` rule). Close the `t1172-test` terminal. Leave `$T` in place until the #1172 comment is posted after the push, then remove it and state the removal in the record.
+ 
+ Acceptance criteria:
+ - `ls $E` shows exactly the record and the extract.
+-- The final leak gate passes and its two commands and results are quoted in the record.
++- The final leak gate passes and its two commands and results are quoted in the record with the canary token written as `<canary prefix>` (R1), so the record does not match the gate.
+ - The action ledger lists the four classes, each with a count or "none" and a reason.
+ - The done section names the status, the met acceptance lines with their record locations, every "not done" task with its reason, the #1171 tick list and the 1.105 step list.
+-- `git status --porcelain` and `git diff --name-only origin/integration...HEAD` list only paths under `.dev/tasks/`, the brainstorm folder `.dev/brainstorms/20261210-121419-observer-v03-real-traffic-validation/` and, if changed, `docs/user-guide/observer.md`, plus `.dev/issues/1172/` files written by the claim step and not by any task.
++- `git diff --name-only origin/integration...HEAD` lists only paths under `.dev/tasks/`, the brainstorm folder `.dev/brainstorms/20261210-121419-observer-v03-real-traffic-validation/` and, if changed, `docs/user-guide/observer.md`, plus `.dev/issues/1172/` files written by the claim step and not by any task.
+ - `$T/drafts/1172.md` exists and is ready to post after the push.

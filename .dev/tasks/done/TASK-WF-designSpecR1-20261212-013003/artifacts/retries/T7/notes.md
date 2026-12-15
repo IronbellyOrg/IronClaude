@@ -1,0 +1,6 @@
+01cb7ed9f0e8d190b4c8bcc597c65673806ed902
+A1 r1-1 F1.1 minor tests/pr_submit/test_merge_guard_scenarios.py:2025 ac=T7.AC4 n,n,n,n the lost-create scenario makes the one create and the one branch lookup itself and then counts them, so no driver code could fail the count; the lookup is not driven through a Guarded method
+A1 r1-1 F1.2 minor tests/pr_submit/test_merge_guard_scenarios.py:724 ac=scope n,n,n,n finish_clean is a test-local rule for when clean is sent; the real protection (a final decision that holds, no ready call) is asserted in the same scenarios through final_release and ready_calls
+A1 r1-1 F1.3 note tests/pr_submit/test_merge_guard_scenarios.py:2264 ac=scope n,n,n,n the final-decision-holds row sets the status the run already had and the no-response status itself, and the stream-named-as-blocker hold is forced with a reviews_unanswered override; each row meets the brief's wording
+A1 r1-1 F1.4 note ./artifacts/ci-fix-bound.md:8 ac=T7.AC2 n,n,n,n the citation of fsm.py:1024 named should_halt_rounds, where the line calls loop_guard.should_halt; corrected in the artifact after the review, the unverified conclusion is unchanged
+A1 r1-1 F1.5 note tests/pr_submit/test_merge_guard_scenarios.py:2404 ac=scope n,n,n,n the persisted-deadline assertion compares an event with itself; the watermark and deadline arithmetic above it is a real check

@@ -1,0 +1,26 @@
+## Accuracy check for #1118
+
+**Verdict:** out_of_date
+
+Checked against `origin/integration` at 806810a3a (after `git fetch origin`), and the pull requests merged since the issue was opened (1, list truncated: no).
+
+The verdict is out_of_date only because of the status of PR 1117. All four review findings are still true in today's code.
+
+| # | Claim in the issue (quoted) | Status today (still true / changed / gone) | Evidence (path:line, PR #number or commit) |
+|---|---|---|---|
+| 1 | "Pull request 1117 ... is open" (issue body, and the owner comment: "which is open and not merged yet. The worker must start from that branch ... or wait for the merge") | changed: PR 1117 MERGED at 2026-12-03T07:18Z, two minutes after the issue was created. No need to start from `ironbelly/issue-980-followup`; work starts from origin/integration. | PR #1117, merge commit 806810a3a on origin/integration |
+| 2 | "Marker comparison matches by substring, so a Bash question like "Use A" hides a different marker "Use A or B?"" | still true | `src/superclaude/cli/sweep/asks.py:346` `if not q or not (q in ask.question or ask.question in q)` inside `is_copy`. `tests/sweep/test_asks.py:209` has only the same-question test (`use A or B?`); no "Use A" against "Use A or B?" test. |
+| 3 | "The C5 sleep check accepts any outstanding Bash call containing `sleep 240` (for example `echo sleep 240`)" | still true | `tests/paid/timing.py:205-223` `outstanding_bash` returns the first call with `needle in c` and no tool result; used at `tests/paid/test_terminal_asks_real.py:373` with needle `"sleep 240"`. |
+| 4 | "The C5 sleep check also looks at the sleep only once, before the worker starts, so the sleep can end before the relay arrives" | still true | `tests/paid/test_terminal_asks_real.py:371-381`: the `wait_for` busy check runs once (up to 180 s), then `marker_worker` starts the worker. The coordinator is not re-checked as busy when the relay arrives. |
+| 5 | "a first automation run that starts before automations create returns can fall just before the "since" time and escape the budget" | still true | `tests/paid/harness.py:454` sets `net_installed_at = time.time()` after the `create` reply; `tests/paid/harness.py:470` skips transcripts with `st_mtime < self.net_installed_at`. A session started before the reply returns and last written earlier is skipped. |
+| 6 | "C1 failed because the test coordinator never printed the `[ASK-RELAY]` line, although the message reached its mailbox in 216 seconds" | still true (cannot be re-run here; not re-verified live) | The code still requires the printed line: `tests/paid/test_terminal_asks_real.py:114-121` records the mailbox time separately and fails on the missing line. The coordinator brief at `tests/paid/harness.py:66-76` demands the exact first line, but nothing in the harness forces the model to print it. |
+| 7 | "Cases C2 to C6 (C5 is the real one) did not run." | still true as a code fact: the cases exist (`test_terminal_asks_real.py:236,262,286,347,400`) and no recorded result exists in the repo. | tests/paid/test_terminal_asks_real.py |
+| 8 | "A paid rerun needs a new budget from the owner (the 25 USD budget is spent)" | changed: owner comment 2026-12-03T07:17:38Z lifts the cap for this issue (unlimited budget, no spend cap). | https://github.com/IronbellyOrg/IronClaude/issues/1118#issuecomment-7370823371 |
+
+### Merged pull requests that touch this issue
+
+| PR | Title | Relevant files | Effect on the issue |
+|---|---|---|---|
+| #1117 | fix(asks): settle the marker copy of an answered Bash ask and repair the paid suite (issue 980 follow-up) | src/superclaude/cli/sweep/asks.py; tests/paid/harness.py; tests/paid/test_harness.py; tests/paid/test_terminal_asks_real.py; tests/paid/timing.py; tests/skills/test_api_error_recovery_run.py; tests/sweep/test_asks.py | It is the base of this follow-up and is now merged; it introduced the code the four findings point at. |
+
+<!-- sc:issue:accuracy-check -->

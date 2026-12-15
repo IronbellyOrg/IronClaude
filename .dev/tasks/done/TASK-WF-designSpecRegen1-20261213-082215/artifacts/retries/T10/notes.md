@@ -1,0 +1,3 @@
+3e80b5f5e61de580fe0bee5e7354efabe8048e0e
+A1 r1-1 F1.1 note src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:4 ac=scope n,n,n,n the module docstring says all but route take --root, which was already untrue for mark (inherited text, present in the start snapshot; the reviewer's false-claim yes is capped at note); the new medium-ids entry at lines 15-16 states its own no --root
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py:1151 ac=scope n,n,n,n an unparsable line that hides a stated Medium is counted twice (once as bad, once in the gap against the stated count), so unreadable and medium run one too high; it errs toward unreadable and only matters when medium is above 0

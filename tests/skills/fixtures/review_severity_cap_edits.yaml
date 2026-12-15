@@ -2,8 +2,9 @@
 #
 # Date: 2026-11-02. Branch: fix/review-severity-rule (src unchanged from f90877be; line numbers verified on disk today).
 # Inputs: .dev/review-severity-rule/cap-sites.md (every IN row), inventory.md sections 3.1 and 4 (corrected after PR #343 review),.dev/reflect/pre-removeTheAnyIssu-20261102042426/REPORT.md P2-B1..P2-B7.
-# Rule: a review loop runs at most 2 fix cycles (3 reviews), then escalates to the user with the open blocking findings.
-# Canonical at-cap clause: "After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings".
+# Rule: a review loop runs at most 3 fix cycles (4 reviews), then escalates to the user with the open blocking findings.
+# Canonical at-cap clause: "After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings".
+# 2026-12-14 (owner, issue 733): the cap rose from 2 to 3 fix cycles (4 reviews). A row whose old text would read as the new rule again records the move 2 -> 3 (old = the 2-cycle text, new = the 3-cycle text).
 # Open-Questions-and-proceed at-cap rules become "HALT and escalate to the user with the open blocking findings; minor
 # findings stay as notes."
 #
@@ -24,15 +25,15 @@ rows:
     line: 797
     group: agents
     old: "Maximum 3 fix cycles. After 3 cycles, if issues remain, HALT execution and ask the user for guidance."
-    new: "Maximum 2 fix cycles. After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "Maximum 3 fix cycles. After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-002
     file: src/superclaude/agents/rf-qa-qualitative.md
     line: 827
     group: agents
-    old: "[1 / 2 / 3 / N/A]"
-    new: "[1 / 2 / N/A]"
+    old: "[1 / 2 / N/A]"
+    new: "[1 / 2 / 3 / N/A]"
     kind: cap
     occurrences: 1
   - id: C-003
@@ -40,7 +41,7 @@ rows:
     line: 982
     group: agents
     old: "10. **Maximum 3 fix cycles** — After 3 rounds of fixes without resolution, HALT and escalate to the user."
-    new: "10. **Maximum 2 fix cycles** — After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "10. **Maximum 3 fix cycles** — After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-004
@@ -48,55 +49,55 @@ rows:
     line: 390
     group: agents
     old: "Maximum 3 fix cycles. After 3 cycles, if issues remain, HALT execution and ask the user for guidance."
-    new: "Maximum 2 fix cycles. After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "Maximum 3 fix cycles. After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-005
     file: src/superclaude/agents/rf-qa.md
     line: 393
     group: agents
-    old: "strengthens this 3-fix-cycle"
-    new: "strengthens this 2-fix-cycle"
+    old: "strengthens this 2-fix-cycle"
+    new: "strengthens this 3-fix-cycle"
     kind: cap
     occurrences: 1
   - id: C-006
     file: src/superclaude/agents/rf-qa.md
     line: 395
     group: agents
-    old: "the existing 3-fix-cycle above"
-    new: "the existing 2-fix-cycle above"
+    old: "the existing 2-fix-cycle above"
+    new: "the existing 3-fix-cycle above"
     kind: cap
     occurrences: 1
   - id: C-007
     file: src/superclaude/agents/rf-qa.md
     line: 395
     group: agents
-    old: "BEFORE the existing 3-cycle cap fires"
-    new: "BEFORE the existing 2-cycle cap fires"
+    old: "BEFORE the existing 2-cycle cap fires"
+    new: "BEFORE the existing 3-cycle cap fires"
     kind: cap
     occurrences: 1
   - id: C-008
     file: src/superclaude/agents/rf-qa.md
     line: 403
     group: agents
-    old: "continues to the 3-cycle cap"
-    new: "continues to the 2-cycle cap"
+    old: "continues to the 2-cycle cap"
+    new: "continues to the 3-cycle cap"
     kind: cap
     occurrences: 1
   - id: C-009
     file: src/superclaude/agents/rf-qa.md
     line: 406
     group: agents
-    old: "The existing 3-cycle hard cap"
-    new: "The existing 2-cycle hard cap"
+    old: "The existing 2-cycle hard cap"
+    new: "The existing 3-cycle hard cap"
     kind: cap
     occurrences: 1
   - id: C-010
     file: src/superclaude/agents/rf-qa.md
     line: 418
     group: agents
-    old: "[1 / 2 / 3 / N/A]"
-    new: "[1 / 2 / N/A]"
+    old: "[1 / 2 / N/A]"
+    new: "[1 / 2 / 3 / N/A]"
     kind: cap
     occurrences: 1
   - id: C-011
@@ -104,7 +105,7 @@ rows:
     line: 537
     group: agents
     old: "10. **Maximum 3 fix cycles** — After 3 rounds of fixes without resolution, HALT and escalate to the user."
-    new: "10. **Maximum 2 fix cycles** — After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "10. **Maximum 3 fix cycles** — After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   # ---------------------------------------------------------------- templates
@@ -113,23 +114,23 @@ rows:
     line: 184
     group: templates
     old: "Maximum 3 fix cycles. After 3 cycles, if issues remain, HALT execution and ask the user for guidance."
-    new: "Maximum 2 fix cycles. After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "Maximum 3 fix cycles. After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-019
     file: src/superclaude/templates/documents/agent_template_qa.md
     line: 210
     group: templates
-    old: "[1 / 2 / 3 / N/A]"
-    new: "[1 / 2 / N/A]"
+    old: "[1 / 2 / N/A]"
+    new: "[1 / 2 / 3 / N/A]"
     kind: cap
     occurrences: 1
   - id: C-020
     file: src/superclaude/templates/documents/agent_template_qa.md
     line: 320
     group: templates
-    old: "rf-qa.md rule 10 (max 3 fix cycles)"
-    new: "rf-qa.md rule 10 (max 2 fix cycles)"
+    old: "rf-qa.md rule 10 (max 2 fix cycles)"
+    new: "rf-qa.md rule 10 (max 3 fix cycles)"
     kind: cap
     occurrences: 1
   - id: C-021
@@ -137,111 +138,111 @@ rows:
     line: 335
     group: templates
     old: "N+3. **Maximum 3 fix cycles** — After 3 rounds of fixes without resolution, HALT and escalate to the user."
-    new: "N+3. **Maximum 2 fix cycles** — After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "N+3. **Maximum 3 fix cycles** — After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-022
     file: src/superclaude/templates/documents/skill_template.md
     line: 427
     group: templates
-    old: "in parallel, max 3 fix cycles, partitioning >6 files."
-    new: "in parallel, max 2 fix cycles, partitioning >6 files."
+    old: "in parallel, max 2 fix cycles, partitioning >6 files."
+    new: "in parallel, max 3 fix cycles, partitioning >6 files."
     kind: cap
     occurrences: 1
   - id: C-023
     file: src/superclaude/templates/modularization-template-review/qa-consolidated-findings_template.md
     line: 102
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-024
     file: src/superclaude/templates/modularization-template-review/qa-cross-source-contradictions_template.md
     line: 101
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-025
     file: src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md
     line: 96
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-026
     file: src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md
     line: 105
     group: templates
-    old: "Feeds the max-3-cycle escalation"
-    new: "Feeds the max-2-cycle escalation"
+    old: "Feeds the max-2-cycle escalation"
+    new: "Feeds the max-3-cycle escalation"
     kind: cap
     occurrences: 1
   - id: C-027
     file: src/superclaude/templates/modularization-template-review/qa-fix-summary_template.md
     line: 105
     group: templates
-    old: "unfixed at Fix cycle 3/3"
-    new: "unfixed at Fix cycle 2/2"
+    old: "unfixed at Fix cycle 2/2"
+    new: "unfixed at Fix cycle 3/3"
     kind: cap
     occurrences: 1
   - id: C-028
     file: src/superclaude/templates/modularization-template-review/qa-research-depth_report_template.md
     line: 105
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-029
     file: src/superclaude/templates/modularization-template-review/qa-research-evidence_report_template.md
     line: 100
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-030
     file: src/superclaude/templates/modularization-template-review/qa-research-gap_report_template.md
     line: 103
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-031
     file: src/superclaude/templates/modularization-template-review/qa-source-fidelity_template.md
     line: 95
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-032
     file: src/superclaude/templates/modularization-template-review/qa-task-validation-b2_report_template.md
     line: 101
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-033
     file: src/superclaude/templates/modularization-template-review/qa-task-validation-structure_report_template.md
     line: 104
     group: templates
-    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
-    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    old: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 2"
+    new: "{{RF_PLACEHOLDER:FIX_CYCLE}} / 3"
     kind: cap
     occurrences: 1
   - id: C-034
     file: src/superclaude/templates/workflow/01_mdtm_template_generic_task.md
     line: 649
     group: templates
-    old: "| research-gate | 3 |"
-    new: "| research-gate | 2 |"
+    old: "| research-gate | 2 |"
+    new: "| research-gate | 3 |"
     kind: cap
     occurrences: 1
   - id: C-035
@@ -249,15 +250,15 @@ rows:
     line: 650
     group: templates
     old: "synthesis-gate | 2 | Unresolved issues become Open Questions"
-    new: "synthesis-gate | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
+    new: "synthesis-gate | 3 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
     kind: at-cap
     occurrences: 1
   - id: C-036
     file: src/superclaude/templates/workflow/01_mdtm_template_generic_task.md
     line: 651
     group: templates
-    old: "| report-validation | 3 |"
-    new: "| report-validation | 2 |"
+    old: "| report-validation | 2 |"
+    new: "| report-validation | 3 |"
     kind: cap
     occurrences: 1
   - id: C-037
@@ -265,15 +266,15 @@ rows:
     line: 652
     group: templates
     old: "task-integrity | 2 | Unresolved issues become Open Questions"
-    new: "task-integrity | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
+    new: "task-integrity | 3 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
     kind: at-cap
     occurrences: 1
   - id: C-038
     file: src/superclaude/templates/workflow/01_mdtm_template_generic_task.md
     line: 653
     group: templates
-    old: "| Any qualitative gate | 3 |"
-    new: "| Any qualitative gate | 2 |"
+    old: "| Any qualitative gate | 2 |"
+    new: "| Any qualitative gate | 3 |"
     kind: cap
     occurrences: 1
   - id: C-039
@@ -281,7 +282,7 @@ rows:
     line: 787
     group: templates
     old: "Per I16 (2-3 per gate)"
-    new: "Per I16 (2 per gate)"
+    new: "Per I16 (3 per gate)"
     kind: cap
     occurrences: 1
   - id: C-040
@@ -305,8 +306,8 @@ rows:
     file: src/superclaude/templates/workflow/02_mdtm_template_complex_task.md
     line: 662
     group: templates
-    old: "| research-gate | 3 |"
-    new: "| research-gate | 2 |"
+    old: "| research-gate | 2 |"
+    new: "| research-gate | 3 |"
     kind: cap
     occurrences: 1
   - id: C-043
@@ -314,15 +315,15 @@ rows:
     line: 663
     group: templates
     old: "synthesis-gate | 2 | Unresolved issues become Open Questions"
-    new: "synthesis-gate | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
+    new: "synthesis-gate | 3 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
     kind: at-cap
     occurrences: 1
   - id: C-044
     file: src/superclaude/templates/workflow/02_mdtm_template_complex_task.md
     line: 664
     group: templates
-    old: "| report-validation | 3 |"
-    new: "| report-validation | 2 |"
+    old: "| report-validation | 2 |"
+    new: "| report-validation | 3 |"
     kind: cap
     occurrences: 1
   - id: C-045
@@ -330,23 +331,23 @@ rows:
     line: 665
     group: templates
     old: "task-integrity | 2 | Unresolved issues become Open Questions"
-    new: "task-integrity | 2 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
+    new: "task-integrity | 3 | HALT and escalate to the user with the open blocking findings; minor findings stay as notes"
     kind: at-cap
     occurrences: 1
   - id: C-046
     file: src/superclaude/templates/workflow/02_mdtm_template_complex_task.md
     line: 666
     group: templates
-    old: "| Any qualitative gate | 3 |"
-    new: "| Any qualitative gate | 2 |"
+    old: "| Any qualitative gate | 2 |"
+    new: "| Any qualitative gate | 3 |"
     kind: cap
     occurrences: 1
   - id: C-047
     file: src/superclaude/templates/workflow/02_mdtm_template_complex_task.md
     line: 667
     group: templates
-    old: "| source-fidelity | 3 |"
-    new: "| source-fidelity | 2 |"
+    old: "| source-fidelity | 2 |"
+    new: "| source-fidelity | 3 |"
     kind: cap
     occurrences: 1
   - id: C-048
@@ -354,7 +355,7 @@ rows:
     line: 753
     group: templates
     old: "(3 for most gates, 2 for synthesis-gate and task-integrity). If issues remain after 3 cycles, HALT and escalate to user."
-    new: "(2 for every gate). After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "(3 for every gate). After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-049
@@ -362,7 +363,7 @@ rows:
     line: 804
     group: templates
     old: "Per I16 (2-3 per gate)"
-    new: "Per I16 (2 per gate)"
+    new: "Per I16 (3 per gate)"
     kind: cap
     occurrences: 1
   - id: C-050
@@ -378,7 +379,7 @@ rows:
     line: 1090
     group: templates
     old: "(3 for most gates, 2 for synthesis-gate and task-integrity) (per I16). If issues remain after 3 cycles, HALT and escalate to user."
-    new: "(2 for every gate) (per I16). After 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings."
+    new: "(3 for every gate) (per I16). After 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings."
     kind: both
     occurrences: 1
   - id: C-052
@@ -395,7 +396,7 @@ rows:
     line: 1119
     group: templates
     old: "Same cycle control as M3 Step 8 (max 3 cycles, then HALT)."
-    new: "Same cycle control as M3 Step 8 (max 2 cycles; after 2 fix cycles (3 reviews), HALT and escalate to the user with the open blocking findings)."
+    new: "Same cycle control as M3 Step 8 (max 3 cycles; after 3 fix cycles (4 reviews), HALT and escalate to the user with the open blocking findings)."
     kind: both
     occurrences: 1
   # ---------------------------------------------------------------- prd-core

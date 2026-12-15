@@ -1,0 +1,16 @@
+## T11 checks
+### run 1
+
+======================= 3 passed, 24 deselected in 3.28s =======================
+### run 2
+
+======================= 3 passed, 24 deselected in 2.85s =======================
+### run 3
+
+======================= 3 passed, 24 deselected in 2.77s =======================
+### artifacts exist
+-rw-r--r-- 1 <user> <user> 1623 Dec 11 18:59 .dev/tasks/to-do/TASK-WF-designSpec-20261211-181213/artifacts/e3-ledger-cases.log
+-rw-r--r-- 1 <user> <user>  975 Dec 11 18:59 .dev/tasks/to-do/TASK-WF-designSpec-20261211-181213/artifacts/e3-one-shape.md
+-rw-r--r-- 1 <user> <user>  549 Dec 11 19:00 .dev/tasks/to-do/TASK-WF-designSpec-20261211-181213/artifacts/suite-counts.log
+### tie rule keeps the several Runs: sweep-result scope_runs
+asserted in test_bound_then_binding_lost[several]: [P, Q]

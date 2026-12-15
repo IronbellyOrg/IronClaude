@@ -1,0 +1,24 @@
+6c6
+< slug: TASK-WF-designSpecR1-20261211-190727
+---
+> slug: TASK-WF-designSpecR1-20261212-012405
+36c36
+< Pre-flight first. Write `./artifacts/preflight.md` (in this package) with the output of read-only commands: `git fetch origin`; `git log origin/integration --oneline -- scripts/set-draft-state.sh src/superclaude/skills/sc-pr-submit-protocol/SKILL.md src/superclaude/pr_submit/merge_guard.py`; `gh issue view 1153 --repo IronbellyOrg/IronClaude --json state,title`, and the same for 956 and 618. Record for each of the three issues landed or open, and for 1153 whether `--read` or the parsed read type changed on `origin/integration`. A not-landed 1153 is not a stop (see Constraints).
+---
+> Pre-flight first. Write `./artifacts/preflight.md` (in this package) with the output of read-only commands: `git fetch origin`; `git log origin/integration --oneline -- src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh src/superclaude/skills/sc-pr-submit-protocol/SKILL.md src/superclaude/pr_submit/merge_guard.py`; `gh issue view 1153 --repo IronbellyOrg/IronClaude --json state,title`, and the same for 956 and 618. Record for each of the three issues landed or open, and for 1153 whether `--read` or the parsed read type changed on `origin/integration`. A not-landed 1153 is not a stop (see Constraints).
+53c53
+< - `./artifacts/preflight.md` exists and states landed or open for 1153, 956 and 618, with the command output it came from.
+---
+> - `./artifacts/preflight.md` exists, states landed or open for 1153, 956 and 618 with the command output it came from, lists the `git log origin/integration --oneline` output for `src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh`, `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` and `src/superclaude/pr_submit/merge_guard.py`, and states whether `--read` or the parsed read type changed on `origin/integration`.
+74c74
+< Add tests, one per condition line of the three decision tables (20 for final release, 7 for checkpoint, 10 for post-ready), plus: each required fact set to `None` in turn giving its `_unknown` reason; each failing value in turn; the `ci_green_sha` corners (empty, different from the expected head, `ci_vacuous` true with no SHA); `ci_vacuous` `None` with a valid `ci_green_sha` releasing; each disclosure field set to `None` with everything else clean making a release; a clean run at the highest round count releasing; a second release with no non-sync push since the last ready holding `redraft_without_progress`; the security stream `pending` and `unobservable` holding; and a test that reads the module source and asserts that `GuardAction.RELEASE` is returned only from `final_release_decision` and the old `release_decision`.
+---
+> Add tests, one per condition line of the three decision tables (20 for final release, 7 for checkpoint, 10 for post-ready), plus: each required fact set to `None` in turn giving its `_unknown` reason; each failing value in turn; the `ci_green_sha` corners (empty, different from the expected head, `ci_vacuous` true with no SHA); `ci_vacuous` `None` with a valid `ci_green_sha` releasing; each disclosure field set to `None` with everything else clean making a release; a clean run at the highest round count releasing; a parameterized `post_ready_outcome` test group (overlapping true inputs for each adjacent pair of the five priorities, both `rounds_left` branches (fixable and capped), clean, pending, and each input set to `None`); a second release with no non-sync push since the last ready holding `redraft_without_progress`; the security stream `pending` and `unobservable` holding; and a test that reads the module source and asserts that `GuardAction.RELEASE` is returned only from `final_release_decision` and the old `release_decision`.
+83c83
+< - `post_ready_outcome` returns `pending` when any input is `None`, and `post_ready_decision` returns `NOOP clean` for a clean outcome and never returns `RELEASE`.
+---
+> - `post_ready_outcome` returns `pending` when any input is `None`; a parameterized test group (overlapping true inputs for each adjacent pair of the five priorities, both `rounds_left` branches, clean, pending) fails when any two adjacent priorities are swapped in the function; `post_ready_decision` returns `NOOP clean` for a clean outcome and never returns `RELEASE`.
+180c180
+< - The bound scenario shows at most `1 + push_count` ready calls on each of the three paths and ends with the fake PR a draft.
+---
+> - The bound scenario shows at most `1 + push_count` ready calls on each of the two paths (the auggie-fallback path and a CI-fix path), one test node id per path, and ends with the fake PR a draft.

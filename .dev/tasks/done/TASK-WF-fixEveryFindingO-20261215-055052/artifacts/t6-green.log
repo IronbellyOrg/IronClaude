@@ -1,0 +1,22 @@
+T6 green log: the same tests after the fix (tail of the run).
+Command: uv run pytest -p no:cacheprovider tests/release_prep tests/cli/test_install_retired_files.py -q 2>&1 | tail -12
+Also: uv run ruff check scripts tests/release_prep tests/cli/test_install_retired_files.py -> All checks passed!
+      uv run ruff format --check <the changed files> -> 8 files already formatted
+
+collected 206 items
+
+tests/release_prep/test_check.py ....................................... [ 18%]
+...............                                                          [ 26%]
+tests/release_prep/test_propose.py ..................................... [ 44%]
+.....................................                                    [ 62%]
+tests/release_prep/test_script_rules.py ................................ [ 77%]
+..........                                                               [ 82%]
+tests/cli/test_install_retired_files.py ................................ [ 98%]
+....                                                                     [100%]
+
+============================= 206 passed in 6.44s ==============================
+
+Real generator against this checkout (tags v5.0.0 v6.0.0 v6.1.0 present):
+  uv run python scripts/gen_retired_install_data.py --check --tag v5.0.0 --tag v6.0.0 --tag v6.1.0            -> up to date, exit=0
+  uv run python scripts/gen_retired_install_data.py --check --tag v5.0.0 --tag v6.0.0 --tag v6.1.0 --ref HEAD -> up to date, exit=0
+  uv run python scripts/gen_retired_install_data.py --tag v6.1.0 --ref HEAD (no --check)                      -> "--ref only works with --check", exit=2

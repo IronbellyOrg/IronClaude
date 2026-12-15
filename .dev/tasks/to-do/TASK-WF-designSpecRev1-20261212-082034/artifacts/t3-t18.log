@@ -1,0 +1,5 @@
+T18: PASS  expect: evidence, PR body and false-none cases each rejected
+    evidence: ['a not run result with neither #N nor `issue: pending coordinator`']
+    pr_body: ['LC-2: a not run row without #N']
+    false_none: ['Task 1: a none bullet, and the diff of `src/superclaude/cli/asks/relay.py` adds an id read']
+exit=0

@@ -1,0 +1,21 @@
+{
+  "base": "C",
+  "scores": {
+    "A": {"quant": 0.9974, "qual": 0.8667, "combined": 0.9320},
+    "B": {"quant": 0.9833, "qual": 0.8333, "combined": 0.9083},
+    "C": {"quant": 0.9967, "qual": 0.8667, "combined": 0.9317}
+  },
+  "ranking_by_score": ["A", "C", "B"],
+  "margin": 0.0004,
+  "margin_between": ["A", "C"],
+  "tiebreaker_applied": "level 2 (level 1 debate points A 17 vs C 18 of 74 = 0.230 vs 0.243, within 0.05; level 2 correctness MET A 3 vs C 5, C wins)",
+  "floor_status": {
+    "A": {"invariant_edge_case": 5, "eligible": true},
+    "B": {"invariant_edge_case": 4, "eligible": true},
+    "C": {"invariant_edge_case": 5, "eligible": true},
+    "suspended": false
+  },
+  "position_bias": {"disagreements": 5, "changed_vs_pass1": 3, "changed_vs_pass2": 2},
+  "sensitivity_note": "Scored SR uses concrete/(concrete+vague) = 1.0 for all; the alternative concrete/substantive proxy would rank A, B, C and select A.",
+  "debate_status": "BLOCKED_BY_INVARIANTS; HIGH invariants INV-001, INV-003, INV-010, INV-012, INV-032 carried into the merge"
+}

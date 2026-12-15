@@ -216,8 +216,11 @@ class BareReviewV1:
       ``"success"`` when absent.
     * ``target`` -- absolute path of the reviewed file (frontmatter +
       slug source).
-    * ``target_checksum`` -- 12-hex sha256 of the (possibly truncated)
-      target body.
+    * ``target_checksum`` -- copied into normalized-review frontmatter as
+      supplied. The CLI defaults to the full SHA-256 hex digest of the
+      ingested (possibly truncated) target body; explicit recipe arguments
+      override that default without truncation. The return contract's
+      separate ``target.checksum`` uses the first 12 characters of the digest.
     * ``target_truncated`` -- ``True`` when the Wave-0 truncation policy
       fired against the target.
     * ``model_id`` -- transport-supplied model identifier

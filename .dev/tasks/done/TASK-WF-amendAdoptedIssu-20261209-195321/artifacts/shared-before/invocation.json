@@ -1,0 +1,25 @@
+{
+  "python": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3",
+  "prefix": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv",
+  "package": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/__init__.py",
+  "plugin": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/src/superclaude/pytest_plugin.py",
+  "editable": {
+    "url": "file:///home/coder/workspaces/worktrees/IronClaude/issue-1162",
+    "dir_info": {
+      "editable": true
+    }
+  },
+  "pytest_args": [
+    "tests/swarm/test_reduce.py",
+    "tests/cli/reflect/test_ensemble_stub_integration.py",
+    "-k",
+    "shared",
+    "-v",
+    "--tb=short",
+    "--basetemp",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/tmp",
+    "--junitxml",
+    "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-amendAdoptedIssu-20261209-195321/artifacts/shared-before/junit.xml"
+  ],
+  "live_switches": "disabled"
+}

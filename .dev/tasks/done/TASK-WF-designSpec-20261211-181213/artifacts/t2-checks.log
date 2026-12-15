@@ -1,0 +1,15 @@
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 20 items
+
+tests/lifecycle/test_fake_orca.py ....................                   [100%]
+
+============================== 20 passed in 3.47s ==============================
+All checks passed!
+--- imports of fake_orca.py
+16:from __future__ import annotations
+18:import json
+19:import os
+20:import re
+21:import sys
+--- git diff --stat src tests/asks tests/sweep tests/paid
+(end)

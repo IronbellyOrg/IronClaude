@@ -1,0 +1,29 @@
+== grep pragmatic.md in D08
+5:> **Supersedes** `docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md`. Since v5.0.0 the freshness gate, the Read tracker and the envelopes have not changed. The Pragmatic hook now reads `prag
+== grep pragmatic-helper.md in D08
+5:> **Supersedes** `docs/testing/v5.0.0/user/D09-hooks-freshness-pragmatic.md`. Since v5.0.0 the freshness gate, the Rea
+82:**Expected result:** two lines, `SubagentStart` then `PRAGMATIC MODE ACTIVE`, then from the second command one number
+138:printf '%s\n' '---' 'name: Pragmatic' '---' '# Pragmatic stand-in' 'Answer in plain English.' > /tmp/d08/home/.claud
+162:**Expected result:** no `STOP` line and no error. `/tmp/d08/proj` holds three files and is not a git repository. The
+327:**Expected result:** `SubagentStart`, `PRAGMATIC MODE ACTIVE`. Then, with no style file, on stderr `Failed to load P
+== diff stat (docs)
+ docs/memory/reflect/deviation-patterns-issue-1273.md          |  8 --------
+ .../master-51f0c9a1/user/D08-hooks-freshness-pragmatic.md     | 11 ++++++-----
+ 2 files changed, 6 insertions(+), 13 deletions(-)
+== D09 unchanged
+0
+== cited lines
+const stylePath = path.join(os.homedir(), '.claude', 'output-styles', 'pragmatic-helper.md');
+  const instructions = source.replace(/^---[\s\S]*?---\s*/, '');
+      additionalContext: `PRAGMATIC MODE ACTIVE\n\n${instructions}`,
+  process.stdout.write(JSON.stringify(output));
+} catch (error) {
+  process.stderr.write(`Failed to load Pragmatic instructions from ${stylePath}: ${error.message}\n`);
+  process.exit(1);
+}
+def install_output_styles(
+    return not failed, message
+== real run of the doc's commands on a throwaway HOME (stand-in free; real install)
+SubagentStart
+PRAGMATIC MODE ACTIVE
+7607

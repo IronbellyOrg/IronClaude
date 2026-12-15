@@ -1,0 +1,16 @@
+........................................................................ [ 95%]
+.........                                                                [100%]
+
+============================= 185 passed in 2.32s ==============================
+vanished: 2
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[-claude-gw-muse-ember-1.0]
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[[1m]-claude-gw-muse-ember-1.0]
+vanished ids lacking claude-gw-muse-ember-1.0: 0
+new: 6
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[-claude-gw-gpt-6-sol]
+tests/skills/test_model_alias_policy.py::test_agent_may_name_a_gateway_model_in_no_tier[[1m]-claude-gw-gpt-6-sol]
+tests/skills/test_model_alias_policy.py::test_ordinary_agent_model_boundary[-claude-gw-muse-ember-1.0]
+tests/skills/test_model_alias_policy.py::test_ordinary_agent_model_boundary[[1m]-claude-gw-muse-ember-1.0]
+tests/skills/test_model_alias_policy.py::test_skill_command_frontmatter_stays_alias_only[claude-gw-muse-ember-1.0-src/superclaude/commands/example.md]
+tests/skills/test_model_alias_policy.py::test_skill_command_frontmatter_stays_alias_only[claude-gw-muse-ember-1.0-src/superclaude/skills/example/SKILL.md]
+new ids lacking muse-ember-1.0 or gpt-6-sol: 0

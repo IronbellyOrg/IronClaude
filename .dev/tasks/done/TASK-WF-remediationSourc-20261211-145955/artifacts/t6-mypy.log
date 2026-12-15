@@ -1,0 +1,1 @@
+Type check for the changed modules (plan Task 6 closing check): pyproject.toml line 210 configures [tool.mypy], but `uv run mypy` fails with "Failed to spawn: mypy: No such file or directory" (mypy is a dev extra that is not installed in this environment). The extras rule says not to install tools, so the type check was not run: typecheck=skip.

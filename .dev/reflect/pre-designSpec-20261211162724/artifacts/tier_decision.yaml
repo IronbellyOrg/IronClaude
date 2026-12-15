@@ -1,0 +1,24 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 9
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 2
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "Table-wide pre-filter coverage_degraded=parsed-sparse (65 inferred rows against 5 parsed) forbids a Tier 1 stop; rule 4 also fires (S_domains = 3: code, tests, docs); C = 0.69 is below 0.85 (rule 6); S_dev_density = 0.1714."
+confidence_calibrated: 0.69
+calibrator_diversity: full
+S_scope: 14
+S_domains: 3
+S_dev_density: 0.1714
+coverage_pct: 1.0
+coverage_pct_union: 0.8286
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
+executor_class_source: unknown
+executor_class_resolved: false

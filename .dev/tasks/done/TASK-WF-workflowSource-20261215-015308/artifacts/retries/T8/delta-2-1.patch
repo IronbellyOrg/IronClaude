@@ -1,0 +1,13 @@
+diff --git a/docs/designs/sc-release-testing.md b/docs/designs/sc-release-testing.md
+index 4d369a048..49ab3062d 100644
+--- a/docs/designs/sc-release-testing.md
++++ b/docs/designs/sc-release-testing.md
+@@ -394,7 +394,7 @@ Every part below passed this check or was cut (section 15). The 13 cross-cutting
+ | Part | The failure it prevents | Why nothing cheaper does |
+ |---|---|---|
+ | `commands/release-testing.md` and `SKILL.md` | The protocol is skipped or improvised | The repo rule: the command's blocking `## Activation` loads the skill; this is the pair pattern |
+-| `refs/promote.md`, `refs/run.md` | A 300-line SKILL.md that loads everything for every wave | Two refs loaded per wave keep SKILL.md short |
++| `refs/promote.md`, `refs/run.md` | A 300-line SKILL.md that loads everything for every wave | Two refs loaded per wave keep SKILL.md short (the draft had three) |
+ | `templates/catalogue.md` | The test list hidden in code | A table is data a script reads; adding a test is adding a row |
+ | `tests/skills/test_release_testing_coverage.py` | A shipped command, skill, agent, hook or CLI command with no regression check, silently, for ever | The existing enumerators stop at the command roster and the agent pins; nothing lists skills, hooks or the CLI roster (inventory S10); one test of five assertions runs in CI on every pull request |
+ | `docs/testing/release/` step files | An agent improvising what a row means; the steps of 5.0.0 lost | The step text must live where the agent reads it; reuse by reference keeps it small (D5.7) |

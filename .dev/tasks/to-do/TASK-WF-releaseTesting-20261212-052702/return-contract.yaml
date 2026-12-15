@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-releaseTesting-20261212-052702
+plan_path: ./TASK-WF-releaseTesting-20261212-052702.md
+source_path: ./source.md
+source_origin: .dev/issues/1267/releaseTesting.md (build brief) plus a Revision 1 section written during regeneration
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/release-testing-skill/.dev/reflect/pre-releaseTesting-20261212050717/REPORT-rereview-1.md
+unresolved:
+  - reflect Tier 2 panel and adversarial debate not run; first card not blind-calibrated; three independent reviews run (3 of 3), last one PASS with scoped coverage
+  - follow-ups left open on purpose (Medium and Note): coverage test misses the complexity check and the D12 Steps 7 and 8 exclusion; Task 9 should print the fix merge commit M2; Task 15 post lacks role arguments and Tasks 13 and 23 miss Depends on; a waiver comment mixing a safety id and a non-safety id; complexity of GnnC rows and parent Priority; a Task 29 fix needs a commit prefix
+supersedes: TASK-WF-releaseTesting-20261212-051957
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 6}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 7a3ebe5b746f3647a8911243c3d5fc877e7ce53c5451e12ee11c313aef7232b2

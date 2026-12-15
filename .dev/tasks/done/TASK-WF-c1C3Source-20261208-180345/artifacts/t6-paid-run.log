@@ -1,0 +1,57 @@
+START 2026-12-08T19:23:53Z
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1142/.venv/bin/python
+cachedir: .pytest_cache
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1142
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collecting ... collected 7 items
+
+tests/paid/test_terminal_asks_real.py::test_c0_pilot PASSED
+tests/paid/test_terminal_asks_real.py::test_c1_marker_ask_without_dispatch [ASK-RELAY] ask1:dd835fb9-dfd0-4578-9ad4-8db50fe1b1d6:rec:3b7ebdb9-67e1-497d-9b6d-37c6065548e3#0
+Kind: marker  Handle: transcript:dd835fb9-dfd0-4578-9ad4-8db50fe1b1d6  First seen: 2026-12-08T19:29:27Z
+
+Should the report use format A or format B? A: short. B: long.
+PASSED
+tests/paid/test_terminal_asks_real.py::test_c2_selection_ask [ASK-RELAY] ask1:4e428347-cc67-4cf4-9011-bdf5bdd56106:tu:toolu_01PnubTdkn46BbJymFHPQpzg
+Kind: selection  Handle: transcript:4e428347-cc67-4cf4-9011-bdf5bdd56106  First seen: 2026-12-08T19:35:04Z
+
+Which colour?
+1. Red - Red
+2. Green - Green
+3. Blue - Blue
+PASSED
+tests/paid/test_terminal_asks_real.py::test_c3_no_relay_for_suggestion_or_quote FAILED
+tests/paid/test_terminal_asks_real.py::test_c4_dispatch_worker_ask FAILED
+tests/paid/test_terminal_asks_real.py::test_c5_real_automation_with_coordinator_busy SKIPPED
+tests/paid/test_terminal_asks_real.py::test_c6_two_asks_crash_and_concurrency SKIPPED
+
+=================================== FAILURES ===================================
+___________________ test_c3_no_relay_for_suggestion_or_quote ___________________
+tests/paid/test_terminal_asks_real.py:444: in test_c3_no_relay_for_suggestion_or_quote
+    c3_pass_clean(summary)
+tests/paid/test_terminal_asks_real.py:423: in c3_pass_clean
+    assert not summary.get("relayed"), (
+E   AssertionError: a relay pass relayed ['ask1:7894ec57-4989-401a-8562-d75c52b6d254:rec:7f24a3ed-7c52-4a5d-a593-6832e6c274b4#0'] for a suggestion or a quote
+E   assert not ['ask1:7894ec57-4989-401a-8562-d75c52b6d254:rec:7f24a3ed-7c52-4a5d-a593-6832e6c274b4#0']
+E    +  where ['ask1:7894ec57-4989-401a-8562-d75c52b6d254:rec:7f24a3ed-7c52-4a5d-a593-6832e6c274b4#0'] = <built-in method get of dict object at 0x74191579bb40>('relayed')
+E    +    where <built-in method get of dict object at 0x74191579bb40> = {'scan': 'complete', 'relayed': ['ask1:7894ec57-4989-401a-8562-d75c52b6d254:rec:7f24a3ed-7c52-4a5d-a593-6832e6c274b4#0'], 'failed': [], 'skipped': [], ...}.get
+_________________________ test_c4_dispatch_worker_ask __________________________
+tests/paid/test_terminal_asks_real.py:482: in test_c4_dispatch_worker_ask
+    with case(suite, "C4") as notes:
+/home/coder/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+tests/paid/test_terminal_asks_real.py:88: in case
+    suite.check_budget(name)
+tests/paid/harness.py:797: in check_budget
+    self.budget.admit(EXPECTED_USD[case])
+tests/paid/budget.py:192: in admit
+    raise BudgetStop(
+E   tests.paid.budget.BudgetStop: admission refused: 21.31 spent + 1.50 expected + 0.00 reserve is over 22.0 USD
+==================================== PASSES ====================================
+============== 2 failed, 3 passed, 2 skipped in 932.80s (0:15:32) ==============
+rc=1
+END 2026-12-08T19:39:26Z

@@ -1,0 +1,32 @@
+  <deliveryId>, whatever its subject or type. Step 3: run the check again. Never call the AskUserQuestion tool or any
+  other tool that asks a person. Never stop.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +83 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_cc255b099989)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +113 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_1120fb6d7859)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +161 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json --ack delivery_d0136c0f347e)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +125 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+✶ Improvising… (14m 53s · ↓ 727 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

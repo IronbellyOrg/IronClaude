@@ -1,0 +1,71 @@
+contract_version: '1.0'
+status: success
+job_id: stored-context
+started: ''
+finished: ''
+elapsed_ms: 0
+caller:
+  skill: context-test
+  skill_version: '1.0'
+  invocation_label: accepted
+  kind: cli
+lens: bare-review
+lens_source: registry
+target:
+  path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/target.py
+  checksum: 0fe9aeb59559
+  truncated: true
+  truncation_line_cap: 2
+workers_requested: 3
+workers_succeeded: 3
+workers_failed: 0
+output_files:
+- index: 0
+  path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-00-lens-default-model-0.final.md
+  raw_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-00-lens-default-model-0.raw.md
+  meta_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-00-lens-default-model-0.meta.json
+  final_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-00-lens-default-model-0.final.md
+  model_id: lens-default-model-0
+  model_label: lens-default-model-0
+  bytes: 666
+  status: success
+  http_code: null
+  attempts: 1
+  elapsed_ms: 0
+- index: 1
+  path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-01-lens-default-model-0.final.md
+  raw_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-01-lens-default-model-0.raw.md
+  meta_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-01-lens-default-model-0.meta.json
+  final_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-01-lens-default-model-0.final.md
+  model_id: lens-default-model-0
+  model_label: lens-default-model-0
+  bytes: 666
+  status: success
+  http_code: null
+  attempts: 1
+  elapsed_ms: 0
+- index: 2
+  path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-02-lens-default-model-0.final.md
+  raw_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-02-lens-default-model-0.raw.md
+  meta_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-02-lens-default-model-0.meta.json
+  final_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-02-lens-default-model-0.final.md
+  model_id: lens-default-model-0
+  model_label: lens-default-model-0
+  bytes: 666
+  status: success
+  http_code: null
+  attempts: 1
+  elapsed_ms: 0
+amalgamation_mode: normalize+merge
+merged_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/merged.md
+caller_metadata:
+  suspect: false
+  tier: T1
+recommended_next_command: /sc:adversarial --compare <existing-review>,/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-00-lens-default-model-0.final.md,/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-01-lens-default-model-0.final.md,/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-02-lens-default-model-0.final.md
+  --suspect-source /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-00-lens-default-model-0.final.md,/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-01-lens-default-model-0.final.md,/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/bare-review-02-lens-default-model-0.final.md
+artifacts:
+  manifest_path: ''
+  state_path: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/.swarm-state.json
+  event_log_jsonl: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/execution-log.jsonl
+  event_log_md: /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-availability/test_resume_saved_reference_av7/out/execution-log.md
+  done_sentinel: ''

@@ -61,6 +61,12 @@ def test_render_returns_a_fresh_copy(orr):
         ("main", {"master"}, ["master", "main"]),
         ("integration", {"integration", "master"}, ["integration", "master"]),
         ("main", {"integration", "master"}, ["integration", "master", "main"]),
+        (
+            "integration",
+            {"integration", "staging", "master"},
+            ["integration", "staging", "master"],
+        ),
+        ("main", {"staging", "master"}, ["staging", "master", "main"]),
     ],
 )
 def test_branch_set(orr, default, existing, expected):
@@ -79,6 +85,19 @@ def test_plan_bodies_order(orr):
     assert names == [
         "protect-release-tags",
         "protect-integration",
+        "protect-master",
+        "protect-main",
+    ]
+
+
+def test_plan_bodies_puts_the_staging_branch_between_development_and_release(orr):
+    names = [
+        b["name"] for b in orr.plan_bodies(["master", "staging", "integration", "main"])
+    ]
+    assert names == [
+        "protect-release-tags",
+        "protect-integration",
+        "protect-staging",
         "protect-master",
         "protect-main",
     ]

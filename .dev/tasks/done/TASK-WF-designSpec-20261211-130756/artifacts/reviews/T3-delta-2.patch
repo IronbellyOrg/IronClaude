@@ -1,0 +1,14 @@
+diff --git a/tmp/ic1091-old/prev/peer-coordinator-real-prompt-check.md b/docs/designs/peer-coordinator-real-prompt-check.md
+index 3be5834aa..5b2a05433 100644
+--- a/tmp/ic1091-old/prev/peer-coordinator-real-prompt-check.md
++++ b/docs/designs/peer-coordinator-real-prompt-check.md
+@@ -97,7 +97,8 @@ Line drift of the prompt, anchor `PROMPT_TEMPLATE`: the earlier record (relayed,
+ 
+ #### Limits
+ 
+-- (R3): the installed file could not be read by a Bash command, because a Bash text naming a path that contains `.claude/` is blocked by the launch-level guard. The installed parts were therefore copied by hand from the Read output into a temporary file; the equal sha256 of that copy and the two repository extracts shows the copy has no transcription error. The installed file as a whole was not byte-compared: only its line count, four heading lines and lines 102 and 103 were compared, so a difference elsewhere in the installed file outside the two parts would not have been seen.
++- (R3): the installed file could not be read by a Bash command, because a Bash text naming a path that contains `.claude/` is blocked by the launch-level guard. The installed parts were therefore copied by hand from the Read output into a temporary file; the equal sha256 of that copy and the two repository extracts shows the copy has no transcription error. The installed file as a whole was not byte-compared: only its line count, four heading lines and lines 102 and 103 were compared, so a difference elsewhere in the installed file outside the two parts would not have been seen. For the same reason no whole-file `sha256sum` of the installed file was taken: the whole-file hashes recorded above are those of the worktree copy and the `origin/integration` text only, and the installed side has only the hash of its transcribed extract. That installed-side whole-file hash is the gap.
++- (Environment): the Orca version, the `coordinator-ensure` mtime and the commit hash of the Environment line were not produced by a command of this record; they were taken from the Task 2 record of the same session (`orca --version` and `stat` were run there), which is why this record states that no `orca` command was run for this check.
+ - (R3): the ref `origin/integration` is the last fetched one (no `git fetch` was run), and it moved while this work ran: it is commit b4417681b and 55 commits ahead of HEAD, while the requirements spec recorded a ref 46 commits ahead.
+ - (R3, R5): content identity proves the content of the two parts; it does not show the image build identity, nor that a running coordinator received the text. File times are context only and the installed file's time was not visible.
+ - (R4, R5): the rendered text is a template substitution done by hand, not a captured launched prompt; wrapper text added by Orca or the session launcher around `--prompt` is not shown.

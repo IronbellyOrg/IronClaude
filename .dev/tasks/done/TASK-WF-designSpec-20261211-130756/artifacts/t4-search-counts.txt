@@ -1,0 +1,14 @@
+# Task 4 retrospective search, run 2026-12-11 13:44 UTC with the Grep tool (not a shell command)
+pattern: cross-session-message|Cross-session idle notice
+root: .dev/ of this worktree; glob: !**/transcripts/**
+transcript files removed by the glob (counted only, never read or cited): 148 hits in 78 files
+hits after the glob: 60 hits in 40 files
+removed by path:
+  .dev/brainstorms/20261211-peer-coordinator-checks/            14 hits in 10 files
+  .dev/reflect/pre-designSpec-20261211122037/                   21 hits in 13 files
+  TASK-WF-designSpec-20261211-* under .dev/tasks/to-do/ (5 files, 10 hits), .dev/tasks/done/ (0), .dev/tasks/archive/ (7 files, 8 hits)   18 hits in 12 files
+  .dev/issues/1091/                                              0 hits
+remaining: 7 hits in 5 files
+  1 file that records another session's turns (a .tsv under .dev/experiments/): 3 hits, counted, never cited or read further
+  4 files of an earlier research task under .dev/tasks/to-do/TASK-RESEARCH-sub-orchestrator-mode-*: 4 hits, documentation summaries, counted, not cited
+result: no retrospective observation found

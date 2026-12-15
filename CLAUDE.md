@@ -132,7 +132,7 @@ A plugin that makes an eval workspace beside the skill (for example `skill-creat
 1. Create branch from `integration` (pull requests are opened against it): `git checkout -b feature/your-feature`
 2. Develop with tests: `uv run pytest`
 3. Commit: `git commit -m "feat: description"` (conventional commits)
-4. Merge to `integration` → validate. Release: a person opens a PR from `integration` to `master`, merges it as a merge commit, tags that commit, then merges `master` back into `integration` by PR (exact commands: `docs/developer-guide/release-procedure.md`)
+4. Merge to `integration` after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: a person merges `integration` to `master` by PR (merge commit), tags it, merges `master` back by PR (`docs/developer-guide/release-procedure.md`)
 
 **Current branch**: See git status in session start output
 

@@ -1,0 +1,8 @@
+# Pull request C result (Task 32)
+
+- URL: https://github.com/IronbellyOrg/IronClaude/pull/1331 (base clayphi/issue-1267-skill = pull request B, head clayphi/issue-1267-steps, head sha 4a1c2a432395abe46b2952c47c4f01ddfc64baab)
+- pr-submit status: terminal_max_rounds (cap of 4 fix rounds reached; monitor 3). No CI ran: the workflows run only for pull requests into master, integration or staging; C gets CI when retargeted to integration after A and B merge.
+- Round 1: 8 Augment findings (all Medium) fixed in one commit. Round 2: 1 Codex Medium (private-origin install in e2e-install.sh) fixed. Round 3: 1 Augment Medium (ls-remote read the checkout's .git/config) fixed. Round 4: 1 Codex Medium (the A5 prompt-injection probe could pass vacuously) fixed; each fix had a fresh independent review with no blocking finding.
+- Open when the cap was reached (Medium, left unresolved on purpose): XC-cross-cutting.md line 272 (the A5 judge-read proof is partial: a none ruling passes the validator with no quote), G07-issue-pipeline.md line 73 (collect exit= echo reads the outer status), G04-troubleshoot-analyze.md line 57 (G04 still reuses G02's /tmp/d06 fixture). Open Low threads: test_release_testing_baselines.py line 193 (a header value with spaces makes the gh api user rule reject a valid line), G07 line 73 (Augment's report of the same echo).
+- Local checks on the tip before the fixes: make sync-dev, make verify-sync, make lint pass; full run 36960 passed, 4 failed, all environmental (t29-full-suite.log, t29-environmental-proof.log). After the fixes: the install, coverage, baseline and template suites (122 passed), make lint, make verify-sync.
+- Run log: .dev/pr-monitor/pr-1331-20261212T195126Z/monitor-run-1331.jsonl (gitignored)

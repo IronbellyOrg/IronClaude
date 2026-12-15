@@ -1,0 +1,100 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1330
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 67 items / 52 deselected / 15 selected
+
+tests/engine/test_worker.py FFFFFFFFFFFFFF.                              [100%]
+
+=================================== FAILURES ===================================
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_executable-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_0/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_executable-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_1/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_path_entry-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:595: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert seen["cwd"] == "/"
+E   AssertionError: assert '/tmp/pytest-...or_2/checkout' == '/'
+E     
+E     - /
+E     + /tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_2/checkout
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_path_entry-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_3/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[empty_path_element-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:595: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert seen["cwd"] == "/"
+E   AssertionError: assert '/tmp/pytest-...or_4/checkout' == '/'
+E     
+E     - /
+E     + /tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_4/checkout
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[empty_path_element-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_5/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_orca_command-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:595: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert seen["cwd"] == "/"
+E   AssertionError: assert '/tmp/pytest-...or_6/checkout' == '/'
+E     
+E     - /
+E     + /tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_6/checkout
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[relative_orca_command-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_7/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[module_built_path-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_8/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[module_built_path-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_9/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[bash_env-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_10/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[bash_env-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_11/marker.log').exists
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[node_options-real] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:595: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert seen["cwd"] == "/"
+E   AssertionError: assert '/tmp/pytest-...r_12/checkout' == '/'
+E     
+E     - /
+E     + /tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_12/checkout
+_ test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used[node_options-passthrough] _
+/home/coder/workspaces/worktrees/IronClaude/issue-1330/tests/engine/test_worker.py:591: in test_a_relative_executable_or_startup_file_in_the_checkout_is_never_used
+    assert not marker.exists()
+E   AssertionError: assert not True
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-776/test_a_relative_executable_or_13/marker.log').exists
+================= 14 failed, 1 passed, 52 deselected in 7.13s ==================

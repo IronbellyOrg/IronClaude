@@ -22,12 +22,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from superclaude.cli.issue_watch import cycle, github
-from superclaude.cli.issue_watch.predicates import parse_utc
+from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN, parse_utc
 
 from .conftest import (
     APPROVER_ID,
     OWN_LOGIN,
     PROJECT_ID,
+    STUB_ECHO_ID,
     STUB_TOOLS,
     FakeClock,
     GhWorld,
@@ -176,8 +177,15 @@ class Watcher:
             }
         )
         if launch_reply is not None:
+            # The cycle makes a random id and sends it; the stub echoes it back, as
+            # a host that takes the id does. The captured reply keeps its fixed id
+            # in the fixture file; only this copy changes.
+            echoed = {
+                **launch_reply,
+                "result": {**launch_reply["result"], "operationId": STUB_ECHO_ID},
+            }
             rules["orca-ide"].append(
-                {"argv_prefix": ["agent", "launch"], "stdout": json.dumps(launch_reply)}
+                {"argv_prefix": ["agent", "launch"], "stdout": json.dumps(echoed)}
             )
         return write_scenario(self.tmp_path, rules)
 
@@ -239,8 +247,13 @@ def eligible_issue(world: GhWorld, created: datetime) -> None:
     )
 
 
-def launch_argv_literal(orca: str, worktree: Path) -> list[str]:
-    """The FR-013 argv, written out element by element (12 elements)."""
+def launch_argv_literal(orca: str, worktree: Path, op_id: str) -> list[str]:
+    """The FR-013 argv, written out element by element (14 elements).
+
+    The cycle's first launch is the 12-element list plus exactly
+    ``--retry-launch <id>`` before ``--json`` (issue 1062); the id is random, so the
+    caller passes the one the stub saw.
+    """
     return [
         orca,
         "agent",
@@ -253,11 +266,26 @@ def launch_argv_literal(orca: str, worktree: Path) -> list[str]:
         "terminal",
         "--prompt",
         "/sc:issue --claim 9 --pipeline none --stage research",
+        "--retry-launch",
+        op_id,
         "--json",
     ]
 
 
-def expected_eligible_sequence(watcher: Watcher) -> list[tuple[str, list[str]]]:
+def sent_id(calls: list[dict]) -> str:
+    """The id after ``--retry-launch`` in the one launch call; it matches the pattern."""
+    launches = [c for c in calls if c["argv"][:2] == ["agent", "launch"]]
+    assert len(launches) == 1, launches
+    argv = launches[0]["argv"]
+    assert argv.count("--retry-launch") == 1, argv
+    op_id = argv[argv.index("--retry-launch") + 1]
+    assert ORCA_ID_PATTERN.fullmatch(op_id), op_id
+    return op_id
+
+
+def expected_eligible_sequence(
+    watcher: Watcher, op_id: str
+) -> list[tuple[str, list[str]]]:
     """Every external call of the one-eligible-issue cycle, in order (FR-001)."""
     wt = str(watcher.config.worktree)
     git = ["-C", wt, "remote", "get-url", "origin"]
@@ -276,7 +304,7 @@ def expected_eligible_sequence(watcher: Watcher) -> list[tuple[str, list[str]]]:
         ("gh", github.argv_approval_events(ISSUE)[1:]),
         ("gh", github.argv_project_items(ISSUE)[1:]),
         ("git", git),
-        ("orca-ide", launch_argv_literal("ORCA", watcher.config.worktree)[1:]),
+        ("orca-ide", launch_argv_literal("ORCA", watcher.config.worktree, op_id)[1:]),
     ]
 
 
@@ -334,7 +362,7 @@ def test_fr001_idle_cycle_makes_exactly_two_gh_calls(tmp_path, stub_path):
 
 
 def test_fr010_fr013_eligible_issue_launches_once_through_orca_ide(tmp_path, stub_path):
-    """FR-010, FR-013, FR-003, AC-1: one launch, 12-element argv, pending at launch."""
+    """FR-010, FR-013, FR-003, AC-1: one launch, 14-element argv, pending at launch."""
     assert_local_filesystem(tmp_path)
     watcher = make_watcher(tmp_path, stub_path)
     created = watcher.init_state()
@@ -352,19 +380,21 @@ def test_fr010_fr013_eligible_issue_launches_once_through_orca_ide(tmp_path, stu
     assert done.stdout == "cycle: cycle_complete\nexit: 0\nlaunched: 9\n", done.stdout
     assert done.stderr == ""
     calls = watcher.calls()
+    op_id = sent_id(calls)
     # every external call, in order; the stub never sees the program path
-    assert [argv_of(c) for c in calls] == expected_eligible_sequence(watcher), [
+    assert [argv_of(c) for c in calls] == expected_eligible_sequence(watcher, op_id), [
         argv_of(c) for c in calls
     ]
-    # FR-013: the 12-element argv, with the program path, equals the literal list
+    # FR-013: the 14-element argv (12 plus ``--retry-launch <id>``), with the
+    # program path, equals the literal list
     launches = [c for c in calls if c["argv"][:2] == ["agent", "launch"]]
     assert len(launches) == 1, launches
     launch_call = launches[0]
     assert launch_call["tool"] == "orca-ide"
     assert [orca_ide, *launch_call["argv"]] == launch_argv_literal(
-        orca_ide, watcher.config.worktree
+        orca_ide, watcher.config.worktree, op_id
     )
-    assert len([orca_ide, *launch_call["argv"]]) == 12
+    assert len([orca_ide, *launch_call["argv"]]) == 14
     assert launch_call["argv"][launch_call["argv"].index("--prompt") + 1] == (
         "/sc:issue --claim 9 --pipeline none --stage research"
     )
@@ -384,13 +414,15 @@ def test_fr010_fr013_eligible_issue_launches_once_through_orca_ide(tmp_path, stu
     assert at_launch["launches"] == 1, at_launch
     assert at_launch["consumed_at"] is not None, at_launch
     assert at_launch["launch_cwd"] == str(watcher.config.worktree), at_launch
+    # the watcher-made id was already saved, and is the id the call carried
+    assert at_launch["operation_id"] == op_id, at_launch
     # no other stub call took a snapshot
     assert [c["call"] for c in calls if "dispatch_json" in c] == [launch_call["call"]]
     # the final store shows the launch
     final = watcher.store()["entries"][str(ISSUE)]
     assert final["state"] == "launched", final
     assert final["launches"] == 1, final
-    assert final["operation_id"] == "op-test-0001", final
+    assert final["operation_id"] == op_id, final
     # the audit trail: one launched decision, then the cycle line
     lines = watcher.audit_lines()
     decisions = [x for x in lines if x["kind"] == "decision"]

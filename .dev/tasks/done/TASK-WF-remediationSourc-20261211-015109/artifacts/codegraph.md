@@ -1,0 +1,1 @@
+codegraph: index_state=fresh access=mcp checked_at=2026-12-11T01:54:27Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/Coordinator projectPath=/home/coder/workspaces/worktrees/IronClaude/Coordinator (graph does not index bash: graph:empty for ccsession; Grep and Read floor)

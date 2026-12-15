@@ -1,0 +1,94 @@
+map-checks for docs/designs/issue-watcher-chain-map.md
+run at 2026-12-13T04:35:22Z
+tested revision: HEAD b0d081c78677d3124299537cabb94aab6a4e4138 (origin/integration b0d081c78677d3124299537cabb94aab6a4e4138); citation stamp 258b94143431ae099a97ab6131aa32bd3b0b9f8f; the map file is the only file added to the index
+
+== cited files changed between the citation stamp and HEAD (expected: none)
+27 cited paths compared; changed since the stamp: ['docs/designs/issue-watcher.md', 'src/superclaude/cli/issue_watch/cycle.py', 'src/superclaude/cli/issue_watch/predicates.py']
+
+== checks 1 to 9 (throwaway script, at the stamp)
+stamp 258b94143431ae099a97ab6131aa32bd3b0b9f8f
+file docs/designs/issue-watcher-chain-map.md: 441 lines, 54 rows, 212 path:line citations read at the stamp
+check 1 (table shape): PASS
+check 2 (banned strings): PASS
+check 3 (wording): PASS
+check 4 (Today cells): PASS
+check 5 (links and citations): PASS
+check 6 (named rows): PASS
+check 7 (priority table): PASS
+check 8 (headings and limits): PASS
+check 9 (open decisions): PASS
+checks 1-9 exit=0
+
+== check 10, scope
+-- git diff --name-only origin/integration...HEAD:
+-- git diff --cached --name-only:
+docs/designs/issue-watcher-chain-map.md
+-- git status --porcelain:
+A  docs/designs/issue-watcher-chain-map.md
+?? .dev/brainstorms/20261211-173532-watcher-coordinator-chain-map/
+?? .dev/issues/777/
+?? .dev/reflect/pre-designSpec-20261212225227/
+?? .dev/tasks/archive/TASK-WF-designSpec-20261212-224813/
+?? .dev/tasks/to-do/TASK-WF-designSpec-20261212-225625/
+-- pinned files, bytes of git diff origin/integration (expected 0):
+0
+
+== check 13, markdownlint 0.38.0 with .markdownlint.json (no --fix)
+markdownlint exit=0
+
+== check 11, existing tests
+-- uv run pytest tests/docs -q
+tests/docs/test_watcher_docs_wording.py .......                          [ 92%]
+tests/docs/test_watcher_runbook_unified.py ........                      [100%]
+
+======================== 102 passed, 1 skipped in 1.26s ========================
+-- uv run pytest tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py -q
+........................................................................ [ 96%]
+.........................................................                [100%]
+
+============================= 1636 passed in 4.07s =============================
+
+== check 12, lint and sync
+-- make lint
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+make lint exit=0
+-- make verify-sync
+=== Installer Registration ===
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.
+make: *** [Makefile:178: verify-sync] Error 1
+make verify-sync exit=2
+
+== check 14, proposal states on 2026-12-13
+rows=54 proposal issues=[716, 722, 733, 734, 757, 775, 776, 900, 928, 957, 984, 985, 999, 1078] built-register PRs=[982, 1012, 1059, 1107, 1125, 1130, 1156, 1167, 1181, 1199, 1203, 1204, 1216, 1219, 1231, 1236, 1240, 1241, 1242, 1307]
+PASS
+check 14 (proposal cells and built register) exit=0
+built issue #772: CLOSED
+built issue #721: CLOSED
+built issue #773: CLOSED
+built issue #771: CLOSED
+built issue #774: CLOSED
+built issue #753: CLOSED
+built issue #1209: CLOSED
+
+== line count
+441 docs/designs/issue-watcher-chain-map.md
+
+== check 12, make verify-sync: pre-existing failure, not repaired (read 2026-12-13)
+make verify-sync exit=2 on HEAD b0d081c78677d3124299537cabb94aab6a4e4138.
+It lists 188 "MISSING in .claude/<folder>/" lines: .claude/agents/ 45, .claude/commands/ 38, .claude/hooks/ 20, .claude/skills/ 30, .claude/templates/ 53, .claude/output-styles/ 2 (counted on the earlier run at 82f6bf78b; the cause is the same at b0d081c78).
+Cause: this worktree's gitignored .claude/ mirror was never filled by make sync-dev. The change adds one file under docs/designs/ and touches nothing under src/superclaude/ or .claude/, so it did not cause the drift. Not repaired (the task says not to touch unrelated files).
+
+== note on the cited files that changed after the stamp (read 2026-12-13)
+origin/integration moved twice after the stamp: to 82f6bf78b, then to b0d081c78 (PR 1336, "launch account approves through its admin or maintain role by default", Refs #753). The branch was fast-forwarded to b0d081c78 (no commit of mine existed, so this equals a rebase).
+Three of the 27 cited paths changed since the stamp: docs/designs/issue-watcher.md, src/superclaude/cli/issue_watch/cycle.py, src/superclaude/cli/issue_watch/predicates.py. Cited lines compared by content between the stamp and b0d081c78: cycle.py 36 and 131 and predicates.py 350 and 435 are the same; cycle.py 323, 1433, 1937, 2203 and 2208 sit one line off at the new HEAD (lines were added and removed in the diff). The map states its line numbers as read at the stamp and now says so in its "Facts after the stamp" bullet. The map does not state the launch-account default that changed.
+Issue 1209 was closed on 2026-12-13T04:33:03Z (state reason COMPLETED); the map was changed: CLS-04 no longer carries a filed proposal, the open register lost the 1209 row, and the built register row of 771 says 1209 was closed on 2026-12-13.

@@ -1,0 +1,26 @@
+persona: analyzer
+model_class: sonnet
+model: claude-sonnet-5-5
+model_observed: claude-gw-tier1b (the reviewer's own report; the sonnet alias resolves to claude-gw-tier1b[1m] in this environment)
+
+## Findings block
+
+```findings-v2
+{"id":"F1","severity":"MAJOR","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"make build-plugin writes to dist/ and never updates plugins/superclaude, which is a hand-maintained mirror. Task 5's cmp check, Task 11's byte-copy test and Task 13's pytest fail. The test compares the whole skill tree, and Task 13 edits PROVENANCE.md later.","refs":["REQ-1209003"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":95,"line_end":101,"quote":"Then run `make build-plugin` so the tracked copies ... become byte copies"},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":179,"line_end":179},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":19,"line_end":19},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/source.md","line_start":423,"line_end":423}]}
+{"id":"F2","severity":"MAJOR","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"After Task 2 adds worker-release to settle.sh, test_settle_script_source_scan and test_scripts_hold_none_of_the_forbidden_commands fail. They change only in Task 10, so Task 8 and 9 acceptance (whole-file pytest passes) cannot pass.","refs":["REQ-1209004"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":139,"line_end":139,"quote":"uv run pytest tests/skills/test_closeout_protocol.py -q"},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":154,"line_end":154},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":162,"line_end":162},{"role":"spec","path":"tests/skills/test_closeout_protocol.py","line_start":1433,"line_end":1451}]}
+{"id":"F3","severity":"MAJOR","blocking":true,"category":"missing-requirement","lens":"reflect-pre","claim":"Task 10 pins a never-a-worker sentence in both the skill and the command, but SKILL.md has none and neither Task 4 nor spec section 6 adds one. Only closeout.md:19 has it, so the skill half of the pin cannot pass.","refs":["REQ-1209003"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":162,"line_end":162,"quote":"the never-a-worker sentence of the skill and the command is pinned"},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":82,"line_end":82},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/source.md","line_start":254,"line_end":270}]}
+{"id":"F4","severity":"MAJOR","blocking":false,"category":"missing-requirement","lens":"reflect-pre","claim":"Plan gate 6 says dispatch_not_completed only for a dispatch= value other than completed. DD-5 says only completed passes and the gate table says other than completed or none. A TASK line with no dispatch= is not covered by the plan or tested in Task 8, so an irreversible release could proceed.","refs":["REQ-1209001"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":49,"line_end":49,"quote":"dispatch_not_completed` for a `dispatch=` value other than `completed`"},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/source.md","line_start":54,"line_end":54,"quote":"Only `completed` passes"},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/source.md","line_start":124,"line_end":124}]}
+{"id":"F5","severity":"MINOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"The OI-10 follow-up (Run past 100 rows makes cmd_task's unpaged lookup keep the terminal) is in source.md section 11 but is not carried in Task 14's body or acceptance.","refs":["REQ-1209005"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":220,"line_end":225},{"role":"spec","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/source.md","line_start":406,"line_end":406}]}
+{"id":"F6","severity":"MINOR","blocking":false,"category":"contradiction","lens":"reflect-pre","claim":"The constraint says to edit only under src/superclaude/, tests/ and docs/, but Task 14 writes ./artifacts/pr-notes.md in the task package.","refs":[],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":19,"line_end":19},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-designSpec-20261211-162040/TASK-WF-designSpec-20261211-162040.md","line_start":220,"line_end":220}]}
+```
+
+```yaml
+calibration:
+  per_finding:
+    F1: 0.95
+    F2: 0.93
+    F3: 0.88
+    F4: 0.7
+    F5: 0.6
+    F6: 0.65
+```

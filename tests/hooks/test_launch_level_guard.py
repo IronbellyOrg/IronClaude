@@ -264,7 +264,7 @@ def test_script_is_executable_with_version_line():
     assert os.access(HOOK, os.X_OK)
     lines = HOOK.read_text().splitlines()
     assert lines[0] == "#!/bin/bash"
-    assert "# launch-level-guard-version: 5" in lines[:10]
+    assert "# launch-level-guard-version: 6" in lines[:10]
 
 
 def test_script_text_never_names_the_joined_store_path():
@@ -4335,6 +4335,10 @@ CORPUS16 = [
     ("REG-prot-integration", "git push origin integration", PROTECTED),
     ("REG-prot-integration-ref", "git push origin x:refs/heads/integration", PROTECTED),
     ("REG-prot-integration-head", "git push origin HEAD:integration", PROTECTED),
+    # Issue 1268: the staging branch is protected too (an identity-floor list).
+    ("REG-prot-staging", "git push origin staging", PROTECTED),
+    ("REG-prot-staging-ref", "git push origin x:refs/heads/staging", PROTECTED),
+    ("REG-prot-staging-head", "git push origin HEAD:staging", PROTECTED),
     ("REG-feature-head", "git push origin HEAD:feature", PUSH_OK),
     ("REG-prot-twice", "git push origin x:refs/heads/refs/heads/main", PUSH_OFF),
     ("REG-prot-head", "git push origin x:HEAD", PUSHFORM),
@@ -4922,11 +4926,11 @@ def test_an_unbound_session_may_write_issues__documents_does_not_endorse(tmp_pat
         assert (result.returncode, result.stderr) == (0, b""), command
 
 
-def test_the_guard_and_its_mirror_carry_stamp_five_and_agree():
+def test_the_guard_and_its_mirror_carry_stamp_six_and_agree():
     mirror = ROOT / "plugins/superclaude/hooks/scripts/launch-level-guard.sh"
     assert mirror.read_text() == HOOK.read_text()
-    assert "# launch-level-guard-version: 5" in HOOK.read_text().splitlines()[:10]
-    for old in ("1", "2", "3", "4"):
+    assert "# launch-level-guard-version: 6" in HOOK.read_text().splitlines()[:10]
+    for old in ("1", "2", "3", "4", "5"):
         assert (
             f"# launch-level-guard-version: {old}"
             not in HOOK.read_text().splitlines()[:10]

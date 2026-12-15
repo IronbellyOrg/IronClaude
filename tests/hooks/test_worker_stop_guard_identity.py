@@ -72,7 +72,7 @@ def _page(workers, more=False, cursor=None):
     return page
 
 
-def _run(
+def _run_raw(
     tmp_path: Path,
     cfg=None,
     *,
@@ -83,6 +83,7 @@ def _run(
     mode_file: str | None = None,
     var: str | None = None,
 ):
+    """Run the hook once; return the completed process, log rows, orca calls, seconds."""
     home = tmp_path / "home"
     home.mkdir(parents=True, exist_ok=True)
     bindir = tmp_path / "bin"
@@ -118,8 +119,6 @@ def _run(
         [BASH, str(HOOK)], input=stdin, capture_output=True, env=env, timeout=20
     )
     seconds = time.monotonic() - start
-    assert done.returncode == 0
-    assert done.stdout == b""
     calls = (
         [json.loads(line) for line in log.read_text().splitlines()]
         if log.exists()
@@ -131,6 +130,14 @@ def _run(
         if rows_file.exists()
         else []
     )
+    return done, rows, calls, seconds
+
+
+def _run(tmp_path: Path, cfg=None, **kw):
+    """Run the hook once and require exit 0 with empty stdout (every allow case)."""
+    done, rows, calls, seconds = _run_raw(tmp_path, cfg, **kw)
+    assert done.returncode == 0
+    assert done.stdout == b""
     return rows, calls, seconds
 
 
@@ -158,6 +165,33 @@ def test_open_row_for_the_handle_is_a_worker(tmp_path):
     assert row["orca_exit"] == 0
     assert row["reason_code"] == "ok" and row["decision"] == "allow"
     assert calls == [ARGS_FIRST]
+
+
+def test_open_row_logs_would_block_true_in_log_mode(tmp_path):
+    row, _, _ = _one(tmp_path)
+    assert row["would_block"] is True
+    assert (row["mode"], row["decision"], row["blocks"]) == ("log", "allow", None)
+
+
+@pytest.mark.parametrize(
+    "case", ["closed", "failed", "no_row", "orca_failure", "orca_missing"]
+)
+def test_would_block_is_null_when_identity_is_not_yes(tmp_path, case):
+    kw = {
+        "closed": {"handle": DONE},
+        "failed": {"handle": FAILED},
+        "no_row": {"handle": NOBODY},
+        "orca_failure": {"cfg": {"mode": "exit", "code": 3}},
+        "orca_missing": {
+            "tools": [t for t in ALL_TOOLS if t != "orca"],
+            "orca": False,
+        },
+    }[case]
+    cfg = kw.pop("cfg", None)
+    row, _, _ = _one(tmp_path, cfg, **kw)
+    assert "would_block" in row
+    assert row["would_block"] is None
+    assert row["decision"] == "allow"
 
 
 @pytest.mark.parametrize("handle", [DONE, FAILED])
@@ -302,14 +336,76 @@ def test_a_malformed_payload_keeps_its_w1_reason_and_calls_nothing(tmp_path):
     assert calls == []
 
 
-# --- log-only, no transcript -------------------------------------------------
+# --- enforce prints one block, log never does, no transcript -------------------
 
 
-def test_enforce_mode_still_prints_nothing_and_allows(tmp_path):
-    row, _, _ = _one(tmp_path, var="enforce")
-    assert row["mode"] == "enforce"
+def _slot(tmp_path: Path, n: int, disp: str = "ctx_bbbbbbbbbbbb") -> Path:
+    state = tmp_path / "home" / ".claude" / "state" / "worker-stop"
+    return state / "blocks" / f"{disp}.{n}"
+
+
+def test_enforce_mode_with_an_open_row_prints_one_block_object(tmp_path):
+    done, rows, _, _ = _run_raw(tmp_path, var="enforce")
+    assert done.returncode == 0
+    lines = done.stdout.decode().splitlines()
+    assert len(lines) == 1
+    out = json.loads(lines[0])
+    assert set(out) == {"decision", "reason"}
+    assert out["decision"] == "block" and out["reason"]
+    (row,) = rows
+    assert (
+        row["mode"],
+        row["decision"],
+        row["blocks"],
+        row["would_block"],
+        row["reason_code"],
+    ) == ("enforce", "block", 1, True, "ok")
     assert row["signals"]["identity"] == "yes"
-    assert row["decision"] == "allow" and row["blocks"] is None
+    assert _slot(tmp_path, 1).is_dir()
+
+
+def test_block_reason_text_is_pinned(tmp_path):
+    done, _, _, _ = _run_raw(tmp_path, var="enforce")
+    reason = json.loads(done.stdout)["reason"]
+    assert "Your Orca task is still open and you have not reported." in reason
+    # the fixed "yes" for exactly two low-risk step kinds
+    assert "the answer is yes, carry on, for exactly these steps" in reason
+    assert (
+        "writing or updating your own report, notes or result files inside your "
+        "worktree" in reason
+    )
+    assert (
+        "read-only checks (reading files, git status, git log, running tests)" in reason
+    )
+    # everything else goes to ask, with the listed examples
+    assert "use ask and wait for the answer from the coordinator" in reason
+    for example in (
+        "commits",
+        "pushes",
+        "deletes",
+        "installs",
+        "writes outside your worktree",
+        "anything sent to an outside service",
+    ):
+        assert example in reason
+    assert reason.index("yes, carry on") < reason.index("use ask and wait")
+    # the way on and the two closing sentences
+    assert (
+        "Run the next Command: line, or send worker_done when you are finished."
+        in reason
+    )
+    assert "If worker_done was already sent, answer with one line and stop." in reason
+    assert "--resume option of the ask command and the message id" in reason
+    # never a word about a permission prompt or a merge, and no Orca verb text
+    lowered = reason.lower()
+    for forbidden in ("permission", "approve", "merge", "orca orchestration"):
+        assert forbidden not in lowered
+
+
+def test_log_mode_with_an_open_row_never_creates_the_blocks_folder(tmp_path):
+    row, _, _ = _one(tmp_path)
+    assert (row["mode"], row["would_block"], row["blocks"]) == ("log", True, None)
+    assert not _slot(tmp_path, 1).parent.exists()
 
 
 def test_a_transcript_with_a_preamble_changes_nothing(tmp_path):

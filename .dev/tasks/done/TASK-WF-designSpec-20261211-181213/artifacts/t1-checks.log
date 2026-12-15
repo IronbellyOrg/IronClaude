@@ -1,0 +1,8 @@
+tests/lifecycle/test_jobs.py ....                                        [100%]
+
+============================== 4 passed in 1.12s ===============================
+All checks passed!
+--- grep asks relay
+tests/lifecycle/test_jobs.py:23:        assert command.startswith("superclaude asks relay")
+--- git diff --stat src tests/asks tests/sweep tests/paid
+(end)

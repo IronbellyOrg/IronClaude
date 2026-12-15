@@ -1,0 +1,18 @@
+# sc:adversarial return contract (Mode B, --generate spec, --depth deep, --blind)
+# convergence_score is agreed points / diff points by the protocol's majority rule (2 of 3 or unanimous):
+# 36 of 36 (32 points of diff-analysis.md plus 4 residual points opened in Round 3).
+# Stricter reading, for the reader: 22 of the 32 original points were unanimous in the last round;
+# 30 of 32 were agreed after Round 2; Round 3 ran because the invariant probe left 2 HIGH items open.
+# Scoring: hybrid score C 0.9181, A 0.8999, B 0.8669; C and A were inside the 5 percent band, and the
+# level-1 tiebreaker (points won in the debate: A 14, C 5, B 4) selected A as base.
+return_contract:
+  merged_output_path: ".dev/brainstorms/20261213-regen-surgical-fix/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/brainstorms/20261213-regen-surgical-fix/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:architect"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

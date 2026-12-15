@@ -189,8 +189,9 @@ See `scoring-protocol.md` for the complete hybrid quantitative-qualitative scori
 ### Summary
 
 - Quantitative layer (50%): 5 deterministic metrics
-- Qualitative layer (50%): 25-criterion additive binary rubric with CEV protocol
-- Position-bias mitigation: Forward + reverse evaluation order
+- Qualitative layer (50%): 30-criterion additive binary rubric with CEV protocol; use the stable IDs in `scoring-protocol.md` A.2 across all six dimensions
+- Position-bias mitigation: Forward + reverse evaluation of the identical complete ID set, including INV-1 through INV-5, with explicit disagreement reconciliation
+- Before selection: validate `scoring-record.json` as specified in `scoring-protocol.md` A.6; show each variant's invariant subtotal and eligibility or explicit all-zero floor suspension
 - Tiebreaker: Debate performance → correctness count → input order
 
 ### Output

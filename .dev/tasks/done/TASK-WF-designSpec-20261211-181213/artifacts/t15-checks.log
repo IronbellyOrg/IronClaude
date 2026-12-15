@@ -1,0 +1,24 @@
+## T15 checks
+### git diff --stat of the two index files (want: only added lines, 1 and 2)
+ docs/developer-guide/README.md              | 1 +
+ docs/developer-guide/documentation-index.md | 2 ++
+ 2 files changed, 3 insertions(+)
+1	0	docs/developer-guide/README.md
+2	0	docs/developer-guide/documentation-index.md
+### the added lines
+### the link target exists
+docs/developer-guide/lifecycle-matrix.md
+### tests that read these index files (want none)
+tests/skills/fixtures/issue_create/issue-702.json
+tests/org_rulesets/test_page.py
+### lint
+All checks passed!
+uv run ruff check .
+All checks passed!
+### the one test that names an index file, run now
+
+======================== 10 passed, 1 skipped in 0.07s =========================
+### the added lines (git diff, plus lines only)
++- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, whic
++- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, whi
++- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - The free check of the ask-relay automation: what it covers, what 

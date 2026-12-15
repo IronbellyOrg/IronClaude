@@ -1,0 +1,102 @@
+{
+ "workers": [
+  {
+   "dispatchId": "ctx_7bed0ad9da64",
+   "taskId": "task_e84c04ceecf1",
+   "runId": "run_f26584d6197f",
+   "workerState": "ready",
+   "dispatchStatus": "dispatched",
+   "agentTerminalHandle": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+   "terminalState": "retained",
+   "resource": {
+    "id": "wtr_fc4b1bcf63e7",
+    "ownershipState": "external",
+    "releaseState": "not_requested",
+    "retainedReason": "external_terminal",
+    "terminalHandle": "term_4ecde252-128f-4936-9436-d173dd46d7a9",
+    "worktreeId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+    "endpointId": "667d96bc-2029-4690-b373-cbd25f263c3a",
+    "endpointIncarnation": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41@@4bfb0742:689fc0fe-5a45-4ad7-8bb0-195ad3951a1a",
+    "originDispatchId": "ctx_7bed0ad9da64",
+    "ownerDispatchId": "ctx_7bed0ad9da64",
+    "releaseRequestedAt": null,
+    "releaseCompletedAt": null,
+    "releaseError": null,
+    "recoveryAttemptCount": 0,
+    "lastRecoveryAt": null,
+    "archive": {
+     "source": null,
+     "status": null
+    }
+   },
+   "projection": {
+    "id": "ctx_7bed0ad9da64",
+    "dispatchId": "ctx_7bed0ad9da64",
+    "taskId": "task_e84c04ceecf1",
+    "runId": "run_f26584d6197f",
+    "role": "worker",
+    "parent": null,
+    "provider": {
+     "id": "claude",
+     "model": null
+    },
+    "host": {
+     "kind": "local",
+     "id": "local"
+    },
+    "workspace": {
+     "id": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-96fd41",
+     "kind": "folder_or_worktree"
+    },
+    "stage": {
+     "worker": "ready",
+     "dispatch": "dispatched",
+     "detail": "input_accepted",
+     "activity": "working"
+    },
+    "outcome": "in_progress",
+    "liveness": {
+     "verdict": "live",
+     "observedAt": 1796759197492,
+     "source": "agent_status"
+    },
+    "evidence": {
+     "durable": true,
+     "liveStatus": "fresh",
+     "lastObservedAt": 1796759197492
+    },
+    "resource": {
+     "state": "external"
+    },
+    "nextAction": {
+     "kind": "inspect",
+     "argv": [
+      "orchestration",
+      "worker-show",
+      "--dispatch",
+      "ctx_7bed0ad9da64"
+     ]
+    },
+    "attention": {
+     "categories": [
+      "input"
+     ],
+     "requiresAction": true
+    }
+   }
+  }
+ ],
+ "counts": {
+  "retained": 1
+ },
+ "page": {
+  "limit": 100,
+  "total": 1,
+  "hasMore": false,
+  "nextCursor": null
+ },
+ "scope": {
+  "run": "run_f26584d6197f",
+  "source": "flag"
+ }
+}

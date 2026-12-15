@@ -137,7 +137,7 @@ def scaffold_review2_report(path, v2_text):
             "k": "begin",
             "v": 1,
             "review": 2,
-            "cap": 3,
+            "cap": 4,
             "nonce": "0" * 16,
             "spec_sha": sha(v2_text.encode()).hexdigest(),
             "spec_bytes": len(v2_text.encode()),
@@ -215,7 +215,7 @@ def scaffold_review2_report(path, v2_text):
         *[json.dumps(r) for r in recs],
         sr.FENCE_CLOSE,
         "",
-        f"<!-- stoprule v1 review=2/3 spec={sha(v2_text.encode()).hexdigest()[:12]} "
+        f"<!-- stoprule v1 review=2/4 spec={sha(v2_text.encode()).hexdigest()[:12]} "
         f"rubric={sha(RUBRIC_TEXT.encode()).hexdigest()[:12]} confirmed=2 late=0 minor=0 unconfirmed=0 "
         "reason=confirmed pre_audit=na brief=FAIL grader_model=sonnet ratchet=off ledger=000000000000 -->",
         "verdict: FAIL",
@@ -339,7 +339,8 @@ def test_round_trip_ledger_verdict_capture_and_counts(built, tmp_path):
         "sha256": hashlib.sha256(fence.encode("utf-8")).hexdigest(),
     }
     v = ldg.verdict(led)
-    assert v["verdict"] == "FAIL" and v["decision"] == "ESCALATE" and v["round"] == 3
+    # review 3 of 4: one fix cycle is left, so the ledger asks for a revision
+    assert v["verdict"] == "FAIL" and v["decision"] == "REVISE" and v["round"] == 3
     assert ldg.capture(led, 3)["defects"]
     records = sr.load_ledger(text)
     vrec = next(r for r in records if r["k"] == "verdict")
@@ -499,11 +500,11 @@ def test_review_cap_agrees_between_stoprule_and_the_ledger(built):
         .parse_args(["begin", "--report", "r.md", "--spec", "s.md"])
         .cap
     )
-    assert cap == ldg.new_ledger("d")["cap_reviews"] == 3
-    assert "at most 2 fix cycles (3 reviews)" in sr.CAP_SENTENCE
+    assert cap == ldg.new_ledger("d")["cap_reviews"] == 4
+    assert "at most 3 fix cycles (4 reviews)" in sr.CAP_SENTENCE
     led = ldg.new_ledger("d")
-    assert ldg._decision(led, "FAIL", 3) == "ESCALATE"
-    assert ldg._decision(led, "FAIL", 2) == "REVISE"
+    assert ldg._decision(led, "FAIL", 4) == "ESCALATE"
+    assert ldg._decision(led, "FAIL", 3) == "REVISE"
     assert ldg.from_stoprule(built["text"])["cap_reviews"] == cap
 
 

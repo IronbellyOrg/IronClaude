@@ -1,0 +1,24 @@
+## T10 checks
+### run 1
+
+======================= 1 passed, 23 deselected in 1.07s =======================
+### run 2
+
+======================= 1 passed, 23 deselected in 1.02s =======================
+### run 3
+
+======================= 1 passed, 23 deselected in 1.05s =======================
+### flip: head shim first in a scratch row (a Row built outside pytest)
+shims seen with head first: ['head'] -> the R7 assertion {'old'} would FAIL
+### relay.run_sweep passes no env (want no env= in the call)
+6:    ``timeout_s`` is a failed scan, which ``check`` treats as fail-open."""
+7:    exe = shutil.which("superclaude") or "superclaude"
+9:        proc = subprocess.run(
+### whole tests/lifecycle
+
+============================= 48 passed in 23.76s ==============================
+### banned markers (want no output)
+### ruff
+All checks passed!
+8 files already formatted
+### files changed outside tests/lifecycle (want empty)

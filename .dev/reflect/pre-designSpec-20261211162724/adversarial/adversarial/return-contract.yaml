@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-designSpec-20261211162724/adversarial/merged-output.md"
+  convergence_score: 0.90
+  artifacts_dir: ".dev/reflect/pre-designSpec-20261211162724/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-1 (reviewer 1, analyzer, sonnet slot)"
+  unresolved_conflicts: 2
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []
+# Notes (not part of the contract fields):
+# - unresolved_conflicts counts the grade-only disputes C-004 and C-006; the orchestrator ruled both Medium under the review grading rule.
+# - unaddressed_invariants is empty because INV-005, INV-013 and INV-019 (HIGH) were accepted by both advocates in the Round 2.5 follow-up and carried into the merged output as findings M-5 and M-2.
+# - convergence 18 of 20 diff points (S 4, C 10, X 3, A 3 promoted); threshold 0.80.
+# - debate fidelity: Round 1, Round 2 and the follow-up are stored condensed in debate-transcript.md.

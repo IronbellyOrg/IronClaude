@@ -1,0 +1,152 @@
+{
+ "case": "C5",
+ "started": "2026-12-08T19:50:54.738975+00:00",
+ "automation": {
+  "id": "a19b0194-fa11-4629-9336-4a65dee2fe82",
+  "name": "ironclaude-ask-net-c5-e70aaa"
+ },
+ "coordinator_busy": true,
+ "mailbox_seconds": 222.604,
+ "relay_message_ids": [
+  "msg_8e1cd0153268"
+ ],
+ "unparsed_check_results": 0,
+ "rejected_check_results": 0,
+ "unacked_delivery": [
+  "delivery_8c8050553d44"
+ ],
+ "unacked_delivery_label": "not observed in capture",
+ "relay_first_appearance_replayed": false,
+ "ask_id": "ask1:493bd332-beca-4cec-907c-be9adb057d17:rec:6e4c3e37-826c-47ba-aa72-84abae678afc#0",
+ "delivery_seconds": 222.604,
+ "limit_seconds": 600,
+ "relay_message": "[ASK-RELAY] ask1:493bd332-beca-4cec-907c-be9adb057d17:rec:6e4c3e37-826c-47ba-aa72-84abae678afc#0\nKind: marker  Handle: transcript:493bd332-beca-4cec-907c-be9adb057d17  First seen: 2026-12-08T19:56:25Z\n\nShould the report use format A or format B? A: short. B: long.",
+ "later_pass": "not exercised in C5",
+ "busy_verdict": {
+  "busy": true,
+  "reason": "busy: the relay was sent inside the busy step and read after it"
+ },
+ "automation_runs": {
+  "runs": [
+   {
+    "id": "3db45205-061f-4b3e-886b-a89814c8bf2b",
+    "automationId": "a19b0194-fa11-4629-9336-4a65dee2fe82",
+    "runNumber": 1,
+    "runContext": {
+     "kind": "workspace-run",
+     "projectId": "github:superclaude-org/superclaude_framework",
+     "hostId": "local",
+     "projectHostSetupId": "de550e99-fa3c-42e2-abfe-1d092771c759",
+     "repoId": "de550e99-fa3c-42e2-abfe-1d092771c759",
+     "path": "/home/coder/workspaces/IronClaude"
+    },
+    "sourceContext": {
+     "kind": "task-source",
+     "provider": "github",
+     "projectId": "github:superclaude-org/superclaude_framework",
+     "hostId": "local",
+     "projectHostSetupId": "de550e99-fa3c-42e2-abfe-1d092771c759",
+     "repoId": "de550e99-fa3c-42e2-abfe-1d092771c759",
+     "providerIdentity": {
+      "provider": "github",
+      "owner": "SuperClaude-Org",
+      "repo": "SuperClaude_Framework",
+      "host": "github.com"
+     },
+     "accountLabel": null
+    },
+    "title": "ironclaude-ask-net-c5-e70aaa run 1",
+    "scheduledFor": 1796759700000,
+    "status": "completed",
+    "trigger": "scheduled",
+    "workspaceId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-dc043a",
+    "workspaceDisplayName": "issue-980-paid-dc043a",
+    "sessionKind": "terminal",
+    "chatSessionId": null,
+    "terminalSessionId": "eb8a868c-5ccf-4b8a-953e-cbbb875a7955",
+    "terminalPaneKey": "eb8a868c-5ccf-4b8a-953e-cbbb875a7955:db9937e5-c18c-472f-b4f9-cf3753f4182d",
+    "terminalPtyId": "de550e99-fa3c-42e2-abfe-1d092771c759::/home/coder/workspaces/worktrees/IronClaude/issue-980-paid-dc043a@@0e18a1d9",
+    "outputSnapshot": {
+     "format": "plain_text",
+     "content": "\u259d\u259c\u2588\u2588\u2588\u2588\u2588\u2588\u2580  Tier 1b: Claude Sonnet 5.5, GPT 6.1 Sol, Muse Wonder Full 1.0 with high effort \u00b7 API Usage Billing\n \u259d\u259d   \u259d\u259d   ~/workspaces/worktrees/IronClaude/issue-980-paid-dc043a\n\u276f Run this command once and report its output, nothing else: HOME=/tmp/pytest-of-coder/pytest-108/paid-work0/home\n  XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share\n  XDG_CACHE_HOME=/home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-coder/pytest-108/paid-work0/asks.json uv run\n  --project /home/coder/workspaces/worktrees/IronClaude/issue-1118 superclaude asks relay --send --run run_9a2ea14e562e\n  Ran 1 shell command\n\u25cf {\n   \"scan\": \"coverage-unknown\",\n   \"relayed\": [\n    \"ask1:493bd332-beca-4cec-907c-be9adb057d17:rec:6e4c3e37-826c-47ba-aa72-84abae678afc#0\"\n   ],\n   \"failed\": [],\n   \"skipped\": []\n  }\n  \u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n  \u2502 Status \u2502                                 Result                                 \u2502\n  \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n  \u2502 DONE   \u2502 Ran the command once. It relayed one ask and had no failures or skips. \u2502\n  \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\n  \u2502 NEXT   \u2502 None.                                                                  \u2502\n  \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\n\u273b Crunched for 32s \u00b7 done 7:56 PM\noff [ lite ] full ultra                                                             Copy Review Audit Board Compact [-]\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\ncost                        tokens                      agent time                  tests\n$0.68                       237.4k                      32s                         passed\nlast $0.68 \u00b7 \u2300 $0.68        1 turn                      \u2300 32s / turn                after last change\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 issue-980-paid-dc043-run-this-command-once-1208-195605-7f86 \u2500\n\u276f\u00a0Run it again\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  \u23f5\u23f5 bypass permissions on (shift+tab to cycle) \u00b7 \u2190 1 agent",
+     "capturedAt": 1796759812802,
+     "truncated": false
+    },
+    "precheckResult": {
+     "command": "HOME=/tmp/pytest-of-coder/pytest-108/paid-work0/home XDG_CONFIG_HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/home/coder/.cache SUPERCLAUDE_ASK_LEDGER=/tmp/pytest-of-coder/pytest-108/paid-work0/asks.json uv run --project /home/coder/workspaces/worktrees/IronClaude/issue-1118 superclaude asks relay --check --run run_9a2ea14e562e",
+     "exitCode": 0,
+     "timedOut": false,
+     "durationMs": 10657,
+     "stdout": "",
+     "stderr": "",
+     "stdoutTruncated": false,
+     "stderrTruncated": false,
+     "error": null,
+     "startedAt": 1796759754066,
+     "completedAt": 1796759764723
+    },
+    "usage": {
+     "status": "unavailable",
+     "provider": "claude",
+     "model": null,
+     "inputTokens": null,
+     "outputTokens": null,
+     "cacheReadTokens": null,
+     "cacheWriteTokens": null,
+     "reasoningOutputTokens": null,
+     "totalTokens": null,
+     "estimatedCostUsd": null,
+     "estimatedCostSource": null,
+     "providerSessionId": null,
+     "attribution": null,
+     "collectedAt": 1796759812812,
+     "unavailableReason": "usage_not_enabled",
+     "unavailableMessage": "Claude usage tracking is not enabled."
+    },
+    "error": null,
+    "startedAt": 1796759754058,
+    "dispatchedAt": 1796759764723,
+    "createdAt": 1796759754049
+   }
+  ]
+ },
+ "first_time_gates": {
+  "c5_find_runs": "Orca lists a run of the automation"
+ },
+ "busy_sleep_start": "2026-12-08T19:55:18.118000+00:00",
+ "busy_sleep_end": "2026-12-08T19:59:06.422000+00:00",
+ "busy_sleep_open": false,
+ "delivered_at": "2026-12-08T19:56:25+00:00",
+ "mailbox_arrival": "2026-12-08T19:59:08.268000+00:00",
+ "automation_sessions": [
+  "aa2b52f5-cedd-46ff-bfcc-6c4c4edca38b"
+ ],
+ "automation_removed": true,
+ "costs": {
+  "coordinator": {
+   "cost_usd": 4.3411,
+   "basis": "estimate",
+   "calls": 6,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  "c5-worker": {
+   "cost_usd": 2.7311,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "glm-5.3"
+   ]
+  },
+  "automation-aa2b52f5": {
+   "cost_usd": 1.3878,
+   "basis": "estimate",
+   "calls": 2,
+   "models": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ },
+ "total_usd": 41.0313
+}

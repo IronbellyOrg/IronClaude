@@ -1,0 +1,29 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-planOnlyTheRepai-20261208-160507
++slug: TASK-WF-planOnlyTheRepai-20261208-165943
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-08"
+@@ -48,7 +48,7 @@
+ 
+ Acceptance criteria:
+ - Both real CLI calls pass artifacts explicitly, with the same per-field availability semantics. No default changes in models.py or reduce.py, no reducer-side filesystem discovery, and no change to the independent reflect/ensemble.py caller or preflight.py early-failure envelope.
+-- Each available reference is the resolved absolute path to the actual saved file under the resolved root. confine_path is applied before accepting a candidate; an escaping symlink/path is rejected using the existing confinement exception, never advertised or silently converted into a valid reference. Relative roots are resolved consistently with current-working-directory semantics, without duplicating the output prefix.
++- Each available reference is the resolved absolute path to the actual saved file under the resolved root. confine_path is applied before accepting a candidate; an escaping symlink/path is rejected by letting state.OutputConfinementError propagate uncaught from the assembly (no per-field catch, no empty field, no success exit), never advertised or silently converted into a valid reference; only a plain missing file or directory yields an empty field (B1). Relative roots are resolved consistently with current-working-directory semantics, without duplicating the output prefix.
+ - All Task 1 fresh, completed-resume and repeated-resume reference assertions now pass through the real CLI reducer/emitter. Capture the same commands, exit codes, emitted YAMLs and inventories in ./artifacts/reference-after.log and ./artifacts/reference-after/ so an independent reader can compare old failure and fix-applied success at the same boundary.
+ - Existing fresh state is persisted before reference capture and terminal state remains after result emission. Accepted resume still retires its old marker then writes dispatching state before reduction; result, terminal state and optional marker ordering remain intact. done_sentinel remains empty even when done.json exists later.
+ - Bundle assembly creates no manifest/state/log/marker or worker file. Resume keeps logger=None on redispatch, retains existing saved log paths when files exist, and does not assume logs exist merely because their names or prior references are known. The new positive witness does not modify the historical blocked/FAIL/latched records.
+@@ -65,7 +65,7 @@
+ - At actual saved-contract emission in fresh and resume cases, independently unavailable manifest, state, JSONL log and Markdown log fields are empty, while every other available field retains its own correct absolute path. A directory at a candidate filename is not reported as a file. Restore no missing fixture file merely to make a reference nonempty.
+ - Each log-absence case proves resume does not create the missing log and retains any existing other log. If the state writer recreates .swarm-state.json after reduction, inspect the real emission boundary as well as final YAML: the reference reflects availability when captured, not a file recreated later. Original fixture artifacts are outside the historical diagnosis directories.
+ - Relative-root cases use monkeypatch.chdir or the existing CliRunner isolation, pass a relative --output, and assert exact equality to the files under that resolved root for fresh and resumed execution. No helper-only, synthetic serialization or adjacent passthrough test counts as CLI proof.
+-- Inject an escaping symlink for a reference candidate after mandatory input loading, with no escaping write. The real CLI wiring rejects it through state.OutputConfinementError and no saved nonempty reference points outside the root; retain the pre-existing confinement tests unchanged. A valid in-root file remains accepted. Do not alter confine_path semantics or accepted-resume validation rules.
++- Escaping case, resume only (B1): candidate is the JSONL execution log, in a partial-redispatch resume with inert workers and write_done_sentinel enabled. In the existing monkeypatch seam, after the accepted-resume marker retirement, the dispatching state write and real dispatch/normalization, and immediately before bundle assembly, replace that log with a symlink to a file in a separate temporary directory outside the root; never write through it. The run must fail: exit_code is nonzero and result.exception is state.OutputConfinementError (uncaught, not an empty field). No new contract is published: result contract absent or byte-identical to its pre-invocation bytes. State stays dispatching, not terminal, and done.json is absent. A paired case where that log is merely missing succeeds with an empty log field, so catch-and-empty, success, or a changed terminal state or marker each fail this check; retain the pre-existing confinement tests unchanged. A valid in-root file remains accepted. Do not alter confine_path semantics or accepted-resume validation rules.
+ - Keep caller/target/checksum/next-command context and manifest identity assertions in test_resume_context.py, preserve successful worker slots and original indexes on partial redispatch, and keep completed resume free of redispatch. Save commands, results, boundary observations and the per-field availability matrix in ./artifacts/reference-availability.log with retained output snapshots under ./artifacts/reference-availability/.
+ 
+ ## Phase 4: Protect optional output and completion behavior

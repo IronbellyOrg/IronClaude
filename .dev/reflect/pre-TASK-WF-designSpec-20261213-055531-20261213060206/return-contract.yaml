@@ -1,0 +1,99 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/audit.log
+confidence_calibrated: 0.79
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 0.8483
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: ["INF-007", "INF-008", "INF-012", "INF-015", "INF-016", "INF-038", "INF-044", "INF-045", "INF-062", "INF-077", "INF-089", "INF-102", "INF-110", "INF-111", "INF-120", "INF-124", "INF-125", "INF-129", "INF-130", "INF-133", "INF-134", "INF-135"]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: 2eab208a49674f13988ac7ea97c89df76e946f0cc3dcd6437eacb0250ef74a00
+  spec: a52b204ed33b994d4e265df41aa58601ae4166e2612fd92a69890405712f630c
+input_tree_sha256: de58f7c858160541f0964919d5143750940fdc73c8f87c3bca533d43574bdb65
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 63
+citations_revalidated: 63
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 3
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards: [/home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/reviewer-cards/reviewer-1-card.yaml, /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/reviewer-cards/reviewer-2-card.yaml]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 8, label_high: 0, medium: 9, note: 3}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_gate_passed: null
+telemetry:
+  degraded_components: []
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  reviewer_models: [claude-sonnet-5-5, claude-haiku-5-5]
+  reviewer_personas: [analyzer, qa]
+  reviewer_vendors: [gateway-anthropic, gateway-anthropic]
+  zero_drop_flag: true
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  t2_floor_unmet: false
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  judge_identity: unknown
+  judge_class_collision: unknown
+  debate_skipped_similar: false
+  cluster_agreement: 0.5657
+  calibration_coverage: "19/19"
+  anchor_replaced: false
+  manifest_path: /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/panel/manifest.json
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  panel_shortfall_2_of_3: false
+  findings_block_compliance_rate: 0.5
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  unaddressed_invariants: [INV-001, INV-002, INV-003]

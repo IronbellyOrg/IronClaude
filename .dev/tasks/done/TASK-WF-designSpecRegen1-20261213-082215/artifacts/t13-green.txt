@@ -1,0 +1,11 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py tests/commands/test_workflow_command.py -q  (the S2 wording pin test_workflow_wording_states_the_medium_pass belongs to tasks 14 and 16 and is still red)
+E   AssertionError: assert 'Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief, except th...eparate Medium pass after no blocking finding is open, and then runs one final review outside the cap of 2 fix cycles.' in '---\nname: Pragmatic\ndescription: Direct, plain-English communication with evidence-based implementation and quality...et.\n- When scaffolding is present, declare it AS scaffolding explicitly; NEVER let a stub read as finished or real.\n'
+=========================== short test summary info ============================
+FAILED tests/skills/test_workflow_remediation.py::test_workflow_wording_states_the_medium_pass
+======================== 1 failed, 280 passed in 6.11s =========================
+PASSED tests/skills/test_workflow_remediation.py::test_skill_wave_4r_names_regeneration_only_after_the_first_review_and_the_medium_route
+PASSED tests/skills/test_workflow_remediation.py::test_return_contract_documents_the_route_values_and_the_marker
+cmp SKILL.md: pair equal
+cmp refs/return-contract.md: pair equal
+--- old wording gone from the Wave 4R section of SKILL.md (none expected):
+no match

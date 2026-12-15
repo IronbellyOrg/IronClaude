@@ -125,6 +125,7 @@ User Input → Claude Code → Reads SuperClaude Context → Modified Behavior �
 name: new-specialist
 description: Brief description of expertise
 category: specialized|architecture|quality
+model: inherit
 ---
 
 # Agent Name
@@ -206,6 +207,8 @@ Core philosophy and approach
    /sc:pr-submit --monitor 3 --head feature/your-feature-name --title "..." --body "..."
    ```
 
+   A pull request into `integration` or `master` needs one approving review before it can merge. You cannot approve your own pull request, so ask a second person with write access; a push after the approval voids it, so push your fixes before you ask. A change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. See [Branch Protection](branch-protection.md).
+
 ### Pull Request Template
 
 > The template GitHub shows on new pull requests is [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md); the example below is an illustration only.
@@ -256,6 +259,8 @@ Brief description of context file changes
 4. Test with various Claude Code scenarios
 5. Document usage patterns and examples
 
+Every agent file must state a `model:` line (`inherit` is the usual choice); `tests/skills/test_model_alias_policy.py` fails an agent without one. The three Artifact tools stay out of reach of an agent in one of two ways: a `tools:` list that does not name them, or a `disallowedTools: Artifact, ArtifactComments, ArtifactData` line. The second form belongs to the 17 named agents only, and `tests/agents/test_agent_frontmatter_policy.py` fails when any other agent adds it, so a new agent uses a `tools:` list as in the template below.
+
 **Agent Template:**
 
 ```markdown
@@ -264,6 +269,7 @@ name: agent-name
 description: Domain expertise description
 category: specialized
 tools: Read, Write, Edit, Bash
+model: inherit
 ---
 
 # Agent Name
@@ -299,7 +305,7 @@ tools: Read, Write, Edit, Bash
 name: command-name
 description: Command purpose
 category: workflow|utility|analysis
-complexity: basic|standard|advanced
+complexity: basic|standard|advanced   # existing commands also use enhanced, low, moderate, high and meta; no test in tests/ checks the value
 mcp-servers: [context7]
 personas: [architect, engineer]
 ---

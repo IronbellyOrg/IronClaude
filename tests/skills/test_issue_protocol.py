@@ -2545,7 +2545,9 @@ STAGE_TEXT_PINS = {
             "",
             # issue 1147 added the plan gate step to the --submit block (step 5); the card-moving
             # text is unchanged. The previous digest was 099377a5b98978b9460e2dcfc59dc1b7a7bd0754c3ce40116441b67d9676a583.
-            "b38f52cd0fe57c7fd0c963c0f03367eeac851b5256d91ff23c43eeef25efd93a",
+            # The issue 1078 follow-up added the Ruling halt: paragraph to the common block; the card-moving
+            # text is unchanged. The previous digest was b38f52cd0fe57c7fd0c963c0f03367eeac851b5256d91ff23c43eeef25efd93a.
+            "084214b0367274d9c1d8bc40bbfae820aa9dd541e8cb8fd72449ac40789ec1c0",
         ),
     ],
 }

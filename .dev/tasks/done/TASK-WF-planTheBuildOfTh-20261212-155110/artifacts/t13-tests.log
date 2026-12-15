@@ -1,0 +1,33 @@
+== pytest whole file
+tests/skills/test_post_release_base_branch.py .................          [100%]
+
+============================== 17 passed in 0.78s ==============================
+== new tests only
+======================= 2 passed, 15 deselected in 0.06s =======================
+== planted-hit check (/tmp/impl1270/redcheck2.py)
+control (no plant): sweep passes
+red for plant: five workstreams
+red for plant: A-E
+red for plant: A/B/C/D/E
+red for plant: D_user_e2e_guides
+red for plant: user-test-guide
+red for plant: Workstream D
+red for plant: (E)
+red for plant: while D
+red for plant: release gate
+red for plant: "E":{
+red for plant: test guides
+red for plant: sysop guide
+red for plant: A/D
+red for plant: and/or E
+red for plant: update guide
+red for a restored guide template
+control: manifest test passes
+red for a guide key in a coverage row
+red for a D workstream key
+not-red count: 0
+== non-ASCII characters in the test file
+0
+== ruff
+All checks passed!
+1 file already formatted

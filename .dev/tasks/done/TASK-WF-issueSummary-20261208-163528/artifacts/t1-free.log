@@ -1,0 +1,21 @@
+## pytest
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md:45: 'Stop and ask'
+ok     src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:35: 'approve the plan'
+ok     src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md:171: 'Reply **yes**'
+...........                         [100%]
+
+======================= 1287 passed, 8 skipped in 10.82s =======================
+## collect-only (seven paid cases)
+## ruff
+All checks passed!
+## deleted-helper grep (no match is the pass)
+grep rc=1 (1 = no match)
+## collect-only of tests/paid/test_terminal_asks_real.py (the all-tests listing prints a tree, so the seven cases are counted here)
+        <Function test_c0_pilot>
+        <Function test_c1_marker_ask_without_dispatch>
+        <Function test_c2_selection_ask>
+        <Function test_c3_no_relay_for_suggestion_or_quote>
+        <Function test_c4_dispatch_worker_ask>
+        <Function test_c5_real_automation_with_coordinator_busy>
+        <Function test_c6_two_asks_crash_and_concurrency>
+========================== 7 tests collected in 0.74s ==========================

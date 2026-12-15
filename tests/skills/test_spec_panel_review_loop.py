@@ -94,7 +94,7 @@ VOCABULARY = (
     "origin=changed|unchanged",
     "verdict: PASS",
     "verdict: FAIL",
-    "review: N of 3",
+    "review: N of 4",
     "Reviser brief",
     "byte size before and after",
 )

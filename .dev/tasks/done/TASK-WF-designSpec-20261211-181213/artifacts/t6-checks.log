@@ -1,0 +1,25 @@
+## T6 checks
+### run 1
+
+======================= 3 passed, 10 deselected in 4.04s =======================
+### run 2
+
+======================= 3 passed, 10 deselected in 4.13s =======================
+### run 3
+
+======================= 3 passed, 10 deselected in 4.15s =======================
+### whole tests/lifecycle
+
+============================== 37 passed in 7.18s ==============================
+### banned markers and issue number (want no output)
+### --run in asks relay command lines outside the control case
+tests/lifecycle/test_launch_paths.py:201:    done = row.run(["superclaude", "sweep", "run", "--run", P])
+tests/lifecycle/test_launch_paths.py:250:    assert all("--run" not in r["argv"] for r in relays), row.explain()
+tests/lifecycle/test_launch_paths.py:253:    sweep_run = ["sweep", "run", "--run", P]
+tests/lifecycle/conftest.py:276:        return self.run(["superclaude", "asks", "relay", verb, "--run", run_id])
+### ruff
+All checks passed!
+8 files already formatted
+### src and sibling tests diff stat (want empty)
+### receipt order sample
+======================= 1 passed, 12 deselected in 1.96s =======================

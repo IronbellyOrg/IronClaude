@@ -1,0 +1,43 @@
+Task 13 red log: `uv run pytest -p no:cacheprovider tests/skills/test_release_prep_recovery.py -q 2>&1 | tail -40`
+Run against the PRE-EDIT text (git show HEAD: of SKILL.md, release-prep.md and release-procedure.md; refs/prep-items.md moved away, it does not exist at HEAD). Files restored afterwards and checked with cmp (all four identical to the saved copies).
+
+tests/skills/test_release_prep_recovery.py:185: in test_the_stage_commit_and_pathspec_bullets_equal_the_pinned_strings
+    assert pin_problems(skill, pins) == []
+E   AssertionError: assert ['pathspec co...in the skill'] == []
+E
+E     Left contains one more item: 'pathspec commit bullet is not in the skill'
+E     Use -v to get more diff
+_______________ test_the_error_table_has_a_row_for_each_scenario _______________
+tests/skills/test_release_prep_recovery.py:222: in test_the_error_table_has_a_row_for_each_scenario
+    assert missing == []
+E   AssertionError: assert ['no script l...ad arguments'] == []
+E
+E     Left contains 4 more items, first extra item: 'no script line'
+E     Use -v to get more diff
+___________ test_the_command_lists_the_same_stop_codes_as_the_skill ____________
+tests/skills/test_release_prep_recovery.py:227: in test_the_command_lists_the_same_stop_codes_as_the_skill
+    assert "RELEASE_PREP STOPPED code=<code> next: <text>" in outputs
+E   AssertionError: assert 'RELEASE_PREP STOPPED code=<code> next: <text>' in 'One line, printed last and also after a stop: `RELEASE_PREP <WORD> ... next: <text>`. The words are PROPOSED, PREP_IN...OPPED when the skill stops itself. Above it, at most three plain sentences say what was done and what you do next.\n\n'
+________________ test_the_rerun_sentences_agree_with_the_script ________________
+tests/skills/test_release_prep_recovery.py:266: in test_the_rerun_sentences_agree_with_the_script
+    assert (
+E   assert 'with the version typed, the rerun after the merge checks the merge commit and prints the next command with its commit sha' in '--- name: release-prep version: "1.0.0" description: "prepare a release in a fixed order: choose the version, bump it... release branch and tag; follow the tag | | `/sc:release-split` | plans a split of a release; it is not this command |'
+_______________ test_the_skill_routes_a_committed_prep_to_wave_3 _______________
+tests/skills/test_release_prep_recovery.py:296: in test_the_skill_routes_a_committed_prep_to_wave_3
+    assert (
+E   AssertionError: assert '`PREP_IN_PROGRESS` with `state=committed` (the prep commit already exists): go to Wave 3 and do not commit again' in '2. **Wave 1, state.** Run `propose` (with the version when one was given, and with `--pr <n>` when the owner typed a ...REP_PR_OPEN`: print the line and stop. `PROPOSED` or `PREP_IN_PROGRESS`: go to Wave 2. `PREP_PR_MERGED`: go to Wave 4.'
+________________ test_the_scope_leg_decides_the_pathspec_commit ________________
+tests/skills/test_release_prep_recovery.py:314: in test_the_scope_leg_decides_the_pathspec_commit
+    assert pathspec[2:] in skill
+E   assert 'or, when the scope leg of that check says task paths are staged, commit with `git commit -m "chore(release): prepare ...ect.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`' in '---\nname: sc:release-prep-protocol\ndescription: "Behavioral protocol for /sc:release-prep: prepare a release in a fixed order. A release...out.\n- Post to GitHub except through pr-submit, or ask the owner a question.\n- Edit a file outside the five paths.\n'
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_prep_recovery.py::test_every_item_title_of_the_skill_and_the_ref_is_a_bold_item_title_of_step_2
+FAILED tests/skills/test_release_prep_recovery.py::test_the_legs_named_in_the_ref_equal_the_legs_of_the_script
+FAILED tests/skills/test_release_prep_recovery.py::test_the_stopped_line_of_the_skill_matches_the_script_shape_for_every_code
+FAILED tests/skills/test_release_prep_recovery.py::test_the_stage_commit_and_pathspec_bullets_equal_the_pinned_strings
+FAILED tests/skills/test_release_prep_recovery.py::test_the_error_table_has_a_row_for_each_scenario
+FAILED tests/skills/test_release_prep_recovery.py::test_the_command_lists_the_same_stop_codes_as_the_skill
+FAILED tests/skills/test_release_prep_recovery.py::test_the_rerun_sentences_agree_with_the_script
+FAILED tests/skills/test_release_prep_recovery.py::test_the_skill_routes_a_committed_prep_to_wave_3
+FAILED tests/skills/test_release_prep_recovery.py::test_the_scope_leg_decides_the_pathspec_commit
+============================== 9 failed in 0.42s ==============================

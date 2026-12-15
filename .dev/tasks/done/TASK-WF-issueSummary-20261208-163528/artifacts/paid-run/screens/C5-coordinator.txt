@@ -1,0 +1,31 @@
+  written: until [ -e /tmp/pytest-of-coder/pytest-91/paid-work0/c5-busy-release ]; do sleep 2; done Give the Bash tool
+  a timeout of 600000 ms (the most it allows) so the wait is not cut short. Then continue your loop as before.
+● Bash(until [ -e /tmp/pytest-of-coder/pytest-91/paid-work0/c5-busy-release ]; do sleep 2; done)
+  ⎿  (No output)
+  ⎿  (timeout 10m)
+● The release file is there, so the wait is done. Back to the loop.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "id": "7459ce79-8483-4e46-8fbc-dbe7f94dc19f",
+       "ok": true,
+     … +37 lines (ctrl+o to expand)
+● Another worker relay is asking whether the report should use format A or B, and it still needs your answer. I'm
+  acknowledging the delivery and continuing the loop. · summary
+● Bash(orca-ide orchestration check --run run_3f058860fb55 --ack delivery_f03b24947b8d --json)
+  ⎿  {
+       "id": "156ab21f-d9cf-4464-bfa2-d2b918ef3543",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+  Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":45014,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":60014,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":75017,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":90018,"deadlineMs":500000}
+     … +2 lines (1m 33s · timeout 10m)
+     (ctrl+b to run in background)
+✻ Envisioning… (6m 11s · ↓ 709 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

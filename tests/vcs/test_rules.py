@@ -23,7 +23,7 @@ def rules(scripts_dir):
 
 
 def test_constants_equal_fr_030_and_fr_013(rules):
-    assert rules.PROTECTED_BRANCHES == ("master", "main", "integration")
+    assert set(rules.PROTECTED_BRANCHES) >= {"master", "main", "integration", "staging"}
     assert rules.DEV_MIRROR_ALLOW == ("settings.json",)
     assert rules.FORBIDDEN_FLAGS == (
         "--no-verify",

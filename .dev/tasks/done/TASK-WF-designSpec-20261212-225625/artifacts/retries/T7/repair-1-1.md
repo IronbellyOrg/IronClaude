@@ -1,0 +1,1 @@
+F1.1 repaired: line 84 of pr-body-notes.md no longer states review counts or "notes only". It says only what progress.md holds (a `complete verdict=compliant` line for each of Tasks 1 to 6) and that the file claims no review of Task 7 or of the whole list.

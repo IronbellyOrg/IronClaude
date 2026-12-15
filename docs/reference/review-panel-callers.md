@@ -1,6 +1,6 @@
 # Review panel: caller map and entry points
 
-Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree.
+Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree. The cited files were checked again at `master` commit 51f0c9a1 (untagged; version metadata 6.1.0). Since the first check only the `rf-qa` lines (the two agent files, below) and the `install_retired_data.py` line numbers (replaced by names) had moved.
 
 This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
@@ -60,8 +60,8 @@ The four-row table covers the panel-resolution routes only. Four more files call
 |---|---|---|
 | `src/superclaude/skills/sc-implement-protocol/SKILL.md` | `superclaude review safety-scan <notes file>` | Section "Done", paragraph "Follow-up print (record and print only)", command at line 204. |
 | `src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md` | `superclaude review safety-scan <notes file>` | Section "Completion: fresh FINAL, then archive", paragraph "Follow-up print (record and print only)", command at line 65. |
-| `src/superclaude/agents/rf-qa.md` | `superclaude review fixcheck --file <edited file> ...` | Paragraph "Pre-handback step for the fix agent (L2)", line 399. |
-| `src/superclaude/agents/rf-qa-qualitative.md` | `superclaude review fixcheck --file <edited file> ...` | Same paragraph, line 806. |
+| `src/superclaude/agents/rf-qa.md` | `superclaude review fixcheck --file <edited file> ...` | Paragraph "Pre-handback step for the fix agent (L2)", line 400. |
+| `src/superclaude/agents/rf-qa-qualitative.md` | `superclaude review fixcheck --file <edited file> ...` | Same paragraph, line 807. |
 
 The execution ledger `progress.md` that `/sc:implement` keeps is a different thing from the review ledger `review-ledger/1`.
 
@@ -96,10 +96,10 @@ These command and skill surfaces no longer ship, so do not look for them as revi
 - The roadmap, tasklist and sprint family was removed by PR 632 (commit `af5fb69eb`).
 - PR 633 (commit `ccd724c6b`) added retirement of the installed copies of such files.
 
-The on-disk evidence is `src/superclaude/cli/install_retired_data.py` (generated, source tags v5.0.0 and v6.0.0). It lists, among others:
+The on-disk evidence is `src/superclaude/cli/install_retired_data.py` (generated; its `SOURCE_TAGS` are v5.0.0, v6.0.0 and v6.1.0, and it is regenerated at each release, so its line numbers move). It lists, among others:
 
-- commands: `cli-portify` (line 16), `roadmap` (line 22), `tasklist` (line 25) and `validate-roadmap` (line 27) in `RETIRED_COMMANDS`;
-- skills: `sc-cli-portify-protocol` (line 52), `sc-roadmap-protocol` (line 63), `sc-tasklist-protocol` (line 72) and `roadmap` (line 49) in `RETIRED_SKILLS`.
+- commands: `cli-portify`, `roadmap`, `tasklist` and `validate-roadmap` in `RETIRED_COMMANDS`;
+- skills: `sc-cli-portify-protocol`, `sc-roadmap-protocol`, `sc-tasklist-protocol` and `roadmap` in `RETIRED_SKILLS`.
 
 Ordinary tasklist documents that `/sc:workflow` produces are not retired and stay valid; only the old command and skill surfaces are.
 

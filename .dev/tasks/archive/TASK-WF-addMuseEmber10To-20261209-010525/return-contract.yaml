@@ -1,0 +1,12 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-addMuseEmber10To-20261209-010525
+review_verdict: FAIL
+open_blockers: ["F-01"]
+fix_cycles: 0
+supersedes: TASK-WF-addMuseEmber10To-20261208-235543
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 10, "note": 13}
+unresolved:
+  - "SUPERSEDED by TASK-WF-addMuseEmber10To-20261209-032024: do not run /sc:implement on this package."
+superseded_by: TASK-WF-addMuseEmber10To-20261209-032024

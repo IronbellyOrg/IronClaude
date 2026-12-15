@@ -1,0 +1,17 @@
+--- bash -n (exit 0 expected)
+bash -n ok: readtime-cover.sh
+bash -n ok: credit-lint.sh
+bash -n ok: census-tools/final-gate.sh
+--- ast.parse
+ast ok: .dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/census-tools/mk_review.py
+--- shellcheck
+shellcheck not installed: not run
+--- diff stat (added lines only expected)
+3	0	.dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/census-tools/final-gate.sh
+3	0	.dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/census-tools/mk_review.py
+3	0	.dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/credit-lint.sh
+3	0	.dev/tasks/done/TASK-WF-revisionRequest2-20261201-080804/artifacts/readtime-cover.sh
+--- changed lines that are not added comment lines (none expected)
+count=1
+--- line-number citation search (outside issue 1081 files)
+0

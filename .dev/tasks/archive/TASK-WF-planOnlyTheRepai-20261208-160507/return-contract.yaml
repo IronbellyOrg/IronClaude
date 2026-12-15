@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-planOnlyTheRepai-20261208-160507
+plan_path: ./TASK-WF-planOnlyTheRepai-20261208-160507.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-planOnlyTheRepai-20261208-165943: do not run /sc:implement on this package."
+superseded_by: TASK-WF-planOnlyTheRepai-20261208-165943

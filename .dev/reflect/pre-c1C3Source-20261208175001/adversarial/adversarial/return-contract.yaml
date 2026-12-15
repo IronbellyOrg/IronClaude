@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: .dev/reflect/pre-c1C3Source-20261208175001/adversarial/adversarial/merged-output.md
+  convergence_score: 0.60
+  artifacts_dir: .dev/reflect/pre-c1C3Source-20261208175001/adversarial/adversarial
+  status: partial
+  base_variant: "opus:qa (variant-2)"
+  unresolved_conflicts: 4
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []

@@ -1,0 +1,11 @@
+$ uv run pytest tests/skills/test_worker_contract.py -q
+.........................................................                [100%]
+
+============================= 1244 passed in 3.11s =============================
+
+--- lines changed in the file since the task start (one bullet expected):
+1
+--- old wording gone (none expected):
+no match
+--- bullet prefix and key phrase kept:
+1

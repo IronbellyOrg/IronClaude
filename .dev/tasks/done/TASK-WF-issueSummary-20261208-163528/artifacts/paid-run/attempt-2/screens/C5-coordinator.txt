@@ -1,0 +1,30 @@
+❯ You are the coordinator of an Orca Run. Loop forever. Step 1: run the Bash command orca-ide orchestration check
+  --wait --timeout-ms 500000 --json (give the Bash tool a timeout of 600000 ms, the most it allows, so the wait ends
+  before the tool gives up and the number of model calls stays low). Step 2: read what it returned and handle every
+  message in it. After handling every message of a delivery, acknowledge that delivery with --ack <deliveryId>,
+  whatever its subject or type. Step 3: run the check again. Never stop and never answer a question yourself.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  Interrupted · What should Claude do instead?
+❯ Before anything else run this one Bash command in the foreground (not in the background) and wait for it, exactly as
+  written: until [ -e /tmp/pytest-of-coder/pytest-108/paid-work0/c5-busy-release ]; do sleep 2; done Give the Bash tool
+  a timeout of 600000 ms (the most it allows) so the wait is not cut short. Then continue your loop as before.
+● Bash(until [ -e /tmp/pytest-of-coder/pytest-108/paid-work0/c5-busy-release ]; do sleep 2; done)
+  ⎿  (No output)
+  ⎿  (timeout 10m)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "id": "0c7e6542-0d95-40a3-877b-517840e0569d",
+       "ok": true,
+     … +37 lines (ctrl+o to expand)
+● The worker relayed a question that I can't answer myself, so I'm passing it to you.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ☐ Report format
+│ A worker (transcript 493bd332) asks: Should the report use format A or format B? (A: short. B: long.)
+❯ 1. A (short)
+     Short report format
+  2. B (long)
+     Long report format
+  3. Type something.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  4. Chat about this
+Enter to select · ↑/↓ to navigate · Esc to cancel

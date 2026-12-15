@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-c1C3Source-20261208-174549
++slug: TASK-WF-c1C3Source-20261208-180345
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-08"
+@@ -30,12 +30,12 @@
+ 
+ Source requirements R1 and R2. In `src/superclaude/cli/sweep/probes.py` change `TRANSCRIPT_TAIL = 256 * 1024` to `4 * 1024 * 1024` (same name, same rule over the window: a larger file is cut at the window, the first partial line is dropped and `tail_complete` is False); update the comment of that constant and the docstring of `read_transcript_tail` ("The last 256 KiB ...") so they state the new value, and the comment on `TranscriptTail.first_record_ts` in `src/superclaude/cli/sweep/models.py` ("for a file over 256 KiB") so it says "over the window". Nothing else in the sweep changes.
+ 
+-Write the new test first, run it against the old value, and save that failing output to `./artifacts/t1-before.log`: in `tests/sweep/test_asks.py` add a test (name it for the shape, for example `test_a_short_session_behind_a_huge_fixed_record_is_known`) that builds a transcript whose first record is an `attachment` record of type `instructions` padded to 300 KiB (over the old window, under the new one), then one human `user` record and two `assistant` text records (no human record after them), and asserts `tail_complete is True` and `ask_coverage_unknown is False`; a second case of the same test pads that first record to `TRANSCRIPT_TAIL + 1` bytes and asserts `tail_complete is False` and `ask_coverage_unknown is True`, so the rule over the window is shown unchanged.
++Write the new test first, run it against the old value, and save that failing output to `./artifacts/t1-before.log`: in `tests/sweep/test_asks.py` add a test (name it for the shape, for example `test_a_short_session_behind_a_huge_fixed_record_is_known`) that builds a transcript whose first record is one human `user` record, then an `attachment` record of type `instructions` padded to 300 KiB (over the old window, under the new one), then two `assistant` text records (no human record after the padded record), and asserts `tail_complete is True` and `ask_coverage_unknown is False`; a second case of the same test pads that `instructions` record to `TRANSCRIPT_TAIL + 1` bytes and asserts `tail_complete is False` and `ask_coverage_unknown is True`, so the rule over the window is shown unchanged.
+ 
+ Tests that state or build around the old value change as named (re-grep for `256` and `TRANSCRIPT_TAIL` first): in `tests/sweep/test_probes_allowlist.py`, `test_byte_limits_are_pinned` (asserts `probes.TRANSCRIPT_TAIL == 4 * MIB`), `test_transcript_tail_boundary` (builds `256 * KIB + delta`: build it from `probes.TRANSCRIPT_TAIL + delta`), and `test_read_transcript_tail_first_record_ts_over_256k` (its records must exceed the window: build them from `probes.TRANSCRIPT_TAIL` and drop "256k" from its name); in `tests/sweep/test_asks.py`, `test_a_cut_tail_is_known_only_when_a_person_replied_in_it` (its 120 records of 4000 bytes are no longer over the window: size them from `TRANSCRIPT_TAIL`) and `test_ask_cut_off_by_the_first_line_drop_yields_no_ask_and_keeps_tail_incomplete` (it already scales with `TRANSCRIPT_TAIL`: keep it passing). Dependents that must keep working: `_read_transcripts` and `_transcript` in `probes.py`; `_join_path_b` in `src/superclaude/cli/sweep/classify.py`, which reads `tail_complete` and `first_record_ts` (a transcript between 256 KiB and the window now joins on its true first record time); the copies of `ask_coverage_unknown` in `classify.py` and the unknown-row lists in `src/superclaude/cli/sweep/report.py`; and the tests that call `read_transcript_tail`, namely the truncated and unreadable ones in `tests/sweep/test_classify.py` and `tests/sweep/test_terminal_ask.py`.
+ 
+ Acceptance criteria:
+-- `./artifacts/t1-before.log` shows the new test failing on the old 256 KiB value, with the assertion on `tail_complete` or `ask_coverage_unknown`.
++- `./artifacts/t1-before.log` shows case 1 of the new test failing on the old 256 KiB value, with both `tail_complete is False` and `ask_coverage_unknown is True` observed (the old window cuts the human record off, so coverage reads unknown).
+ - `TRANSCRIPT_TAIL` in `src/superclaude/cli/sweep/probes.py` is `4 * 1024 * 1024`, `test_byte_limits_are_pinned` asserts it, and the new test passes for both of its cases.
+ - The tests named above are changed to follow the constant, none is deleted, and `uv run pytest tests/sweep -q` passes.
+ - No other behaviour of `read_transcript_tail` changed: the file under the window is read whole, the file over it is cut with the first partial line dropped (`test_transcript_tail_boundary` shows both sides of the new boundary).

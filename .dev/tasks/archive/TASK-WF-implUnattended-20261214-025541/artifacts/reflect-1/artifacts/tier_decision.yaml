@@ -1,0 +1,39 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in section 5.3 order: rows 1 and 2 fail (S_scope 14 above 10, coverage_degraded set); row 3 is UC-2 only; row 4 fires (S_domains 3)
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 54 above parsed_count 0; table-wide pre-filter forbids a Tier-1 stop even without row 4
+surface_unreached: null
+composite_score: 6.5
+per_signal_breakdown:
+  scope_size: 2          # 14 tasks, about 24 files
+  task_count: 2
+  blast_radius: 1        # one shared 6250-line test file, 23 other commands pinned by it
+  spec_density: 1        # 54 requirement rows, 0.1111 unmapped under containment
+  ambiguity_signals: 0.5 # three disclosed plan decisions (F1 to F3) not confirmed
+escalation_reason: S_domains 3 (code, tests, docs and installed-primitive Markdown) and S_scope 14 exceed the Tier-1 STOP bounds; coverage_degraded parsed-sparse forbids a Tier-1 stop
+inputs:
+  S_scope: 14
+  S_domains: 3
+  S_dev_density: 0.1111
+  coverage_pct: null
+  coverage_pct_union: 0.8889
+  coverage_undefined: false
+  t1_calibrated_confidence: "see t1-calibration.yaml (recorded after Wave 1D; not decisive here)"
+t2_engine_requested: panel        # default engine
+t2_engine_effective: legacy
+panel_fallback_reason: "superclaude review panel resolve --template @wonsol --env anthropic-only --hard-exclude-class sonnet --strict-distinct failed: ExclusionExhausted: no model available for tier5a after exclusion; the host is a gateway cell (T3Model01 is set, aliases are gateway tiers), rule D4 runs the legacy rotation"
+alias_routing:
+  aliases_resolved: 3   # ANTHROPIC_DEFAULT_OPUS_MODEL=claude-gw-tier1a[1m], SONNET=claude-gw-tier1b[1m], HAIKU=claude-gw-tier2[1m]
+  t2_model_class_diversity: degraded   # executor class removed, 2 reviewers
+  t2_vendor_diversity: single
+executor:
+  executor_class: sonnet
+  executor_class_source: log-heuristic   # derived from the session model id (claude-gw-tier1b) equalling the SONNET alias; no flag, EXECUTOR_MODEL_CLASS unset
+  executor_class_resolved: true
+  executor_exclusion_degraded: false     # N=2 floor still met with haiku and opus
+reviewers:
+  - {reviewer: 1, persona: analyzer, model_class: haiku, model_alias: claude-gw-tier2[1m]}
+  - {reviewer: 2, persona: qa, model_class: opus, model_alias: claude-gw-tier1a[1m]}
+calibrator:
+  calibrator_model_class: sonnet
+  calibrator_diversity: full       # sonnet is not a reviewer class
+  executor_calibrator_collision: true   # sonnet is also the executor class: three-way partition degraded, weakens the anti-self-confirmation guarantee

@@ -555,6 +555,7 @@ def test_named_id_authority_uses_curated_tiers_and_launcher_spelling() -> None:
         "claude-gw-gpt-6-luna",
         "claude-gw-muse-wonder-1.0",
         "claude-gw-muse-wonder-full-1.0",
+        "claude-gw-muse-ember-1.1",  # in Tier 4 since issue 523
     } <= NAMED_IDS
     # NAMED_IDS is the curated tier models only. A model outside every tier is not
     # in it, yet an agent file may name it (test_agent_may_name_a_gateway_model_in_no_tier).

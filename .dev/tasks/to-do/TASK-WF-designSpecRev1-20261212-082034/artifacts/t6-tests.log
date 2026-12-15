@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1272
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 222 items
+
+tests/skills/test_codegraph_adoption.py ................................ [ 14%]
+...............................................                          [ 35%]
+tests/recommend/test_routing_refresh.py ................................ [ 50%]
+........................................................................ [ 82%]
+.......................................                                  [100%]
+
+============================= 222 passed in 2.42s ==============================
+exit=0

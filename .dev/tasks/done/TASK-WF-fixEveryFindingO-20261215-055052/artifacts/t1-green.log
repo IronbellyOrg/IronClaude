@@ -1,0 +1,12 @@
+Task 1 (R-08) green run: the FIXED scripts/release_prep.py
+Command: uv run pytest tests/release_prep -q 2>&1 | tail -8
+Also: uv run ruff check and uv run ruff format --check on scripts/release_prep.py and tests/release_prep passed.
+
+collected 94 items
+
+tests/release_prep/test_check.py ...........................             [ 28%]
+tests/release_prep/test_propose.py ..................................... [ 68%]
+........                                                                 [ 76%]
+tests/release_prep/test_script_rules.py ......................           [100%]
+
+============================== 94 passed in 1.79s ==============================

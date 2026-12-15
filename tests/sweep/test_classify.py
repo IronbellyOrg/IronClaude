@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import builtins
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -101,6 +102,7 @@ UTC = timezone.utc
 HOUR = timedelta(hours=1)
 MINUTE = timedelta(minutes=1)
 PANE = "tab1+leaf1"  # a tab-map file name (pane key with ":" written as "+")
+PANE_KEY = "tab1:leaf1"  # the same pane as worker-show gives it (``assigneePaneKey``)
 HANDLE = "term-1"  # the third line of the same tab-map file
 
 
@@ -1648,6 +1650,101 @@ def test_path_b_incomplete_tail_has_no_session_start(path_b):
     c = by_id(result)["transcript:S"]
     assert c.row.person_started is None  # never False or True
     assert N_TAIL in c.classification.notes
+
+
+def test_path_b_cut_tail_joins_when_the_file_head_gives_the_start_in_the_window(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed")
+    s = replace(
+        tail("S", **S_TAIL, first=at(10, 40), complete=False), start_ts=at(10, 5)
+    )
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_path == s.path
+    assert c.row.person_started is False
+    assert N_JOINED in c.classification.notes
+
+
+def test_path_b_cut_tail_with_a_head_start_after_the_window_does_not_join(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed")
+    s = replace(
+        tail("S", **S_TAIL, first=at(11, 40), complete=False), start_ts=at(11, 30)
+    )
+    result = b_result([d1], [s])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    assert by_id(result)["transcript:S"].row.person_started is None
+
+
+def test_path_b_joins_by_pane_key_when_orca_gave_the_tab_a_new_handle(path_b):
+    # The tab-map file is named by the pane key; its third line holds the newer handle.
+    d1 = pane_row("D1", at(10), at(11), "completed", join="term-old", pane_key=PANE_KEY)
+    s = tail("S", **S_TAIL, first=at(10, 5))
+    result = b_result([d1], [s], (entry("S", pane=PANE, handle="term-new"),))
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_path == s.path
+    assert N_JOINED in c.classification.notes
+
+
+def test_path_b_without_a_pane_key_a_changed_handle_joins_nothing(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed", join="term-old")
+    result = b_result(
+        [d1], [tail("S", **S_TAIL, first=at(10, 5))], (entry("S", handle="term-new"),)
+    )
+    assert by_id(result)["orca:D1"].row.transcript_path is None
+
+
+# ===========================================================================================
+# Ask coverage: a stale transcript the Orca join did not claim is excluded (issue 1285, F1)
+# ===========================================================================================
+
+
+def cut_tail(sid, last, **kw):
+    """A cut tail with no human reply: the probe reports its ask coverage as unknown."""
+    return replace(tail(sid, last, complete=False), ask_coverage_unknown=True, **kw)
+
+
+@pytest.mark.parametrize("entries", [(), (entry("S"),)], ids=["no-tab-map", "tab-map"])
+def test_a_stale_unjoined_cut_tail_is_excluded_from_ask_coverage(path_b, entries):
+    # Last activity 05:00 is before the window start (06:00 under b_result's 12:00 and 6 h).
+    row = by_id(b_result([], [cut_tail("S", at(5))], entries))["transcript:S"].row
+    assert row.ask_coverage_excluded is True
+    assert row.ask_coverage_unknown is False
+
+
+def test_a_fresh_unjoined_cut_tail_stays_unknown_and_is_not_excluded(path_b):
+    row = by_id(b_result([], [cut_tail("S", at(10))], ()))["transcript:S"].row
+    assert row.ask_coverage_unknown is True
+    assert row.ask_coverage_excluded is False
+
+
+def test_a_stale_cut_tail_that_joins_an_orca_worker_stays_unknown_and_not_excluded(
+    path_b,
+):
+    # The worker ran 02:00 to 03:00 and its tab-map file is named by the pane key.
+    d1 = pane_row("D1", at(2), at(3), "completed", pane_key=PANE_KEY)
+    s = cut_tail("S", at(3, 30), start_ts=at(2, 5))
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}  # joined: no transcript row is left over
+    row = by_id(result)["orca:D1"].row
+    assert row.transcript_path == s.path
+    assert row.ask_coverage_unknown is True
+    assert row.ask_coverage_excluded is False
+
+
+def test_a_stale_cut_tail_the_join_matched_by_tab_map_key_but_declined_is_not_excluded(
+    path_b,
+):
+    # Same shape as the test of a head start after the window, every time before 06:00: the
+    # transcript is matched to D1 by its tab-map key, left unjoined (``joins.left``).
+    d1 = pane_row("D1", at(2), at(3), "completed")
+    s = cut_tail("S", at(5, 30), start_ts=at(3, 30))
+    result = b_result([d1], [s])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    row = by_id(result)["transcript:S"].row
+    assert row.person_started is None
+    assert row.ask_coverage_unknown is True
+    assert row.ask_coverage_excluded is False
 
 
 def _proven_row(dispatch, start, end, report="d1", **kw):

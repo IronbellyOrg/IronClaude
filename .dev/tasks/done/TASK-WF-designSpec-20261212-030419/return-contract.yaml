@@ -1,0 +1,18 @@
+contract_version: "1.1"
+supersedes: TASK-WF-designSpec-20261212-022207
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 3}
+fix_cycles: 1
+reviewed_plan_sha256: 2c9bbc9ef625dc21a3696e723ad94e401089c9d44f70b23e242fe38180a071c9
+status: success
+slug: TASK-WF-designSpec-20261212-030419
+plan_path: ./TASK-WF-designSpec-20261212-030419.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261212-014401-coordinator-relay-owner-decision-gaps/design-spec.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # first review of the original plan (tier 2, verdict FAIL, 2 blocking); the placed plan was re-reviewed: review 2 of 3, scoped to changed lines plus prior blockers, verdict PASS, M1 and M2 resolved
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1078/.dev/reflect/pre-designspec-20261212022547/REPORT.md
+unresolved: []

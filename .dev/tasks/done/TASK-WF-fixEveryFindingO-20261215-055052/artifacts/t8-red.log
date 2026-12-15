@@ -1,0 +1,94 @@
+Task 8 (R-09) red log. Part A: the new tests/release_prep/test_parity.py against the UNFIXED scripts/release_prep.py (no role-name check yet). Parts B, C, D: one temporary one-line change in only ONE copy of the logic (the script), each reverted afterwards (the script was compared byte for byte with a backup: IDENTICAL_TO_BACKUP, sha256 59ba075c...).
+
+=== A. uv run pytest tests/release_prep/test_parity.py -q -p no:cacheprovider 2>&1 | tail -40  (unfixed script) ===
+    assert code == 1 and last.startswith("RELEASE_PREP REFUSED")
+E   assert (0 == 1)
+_____________________ test_a_bad_role_name_stops_check_too _____________________
+tests/release_prep/test_parity.py:382: in test_a_bad_role_name_stops_check_too
+    assert code == 1 and "token=no_role" in last
+E   AssertionError: assert (1 == 1 and 'token=no_role' in 'RELEASE_PREP CHECK_FAILED version=6.2.0 base=-x leg=version_files next: repair the version_files leg and run check again')
+_____________ test_the_two_role_rules_equal_those_of_branch_roles ______________
+tests/release_prep/test_parity.py:387: in test_the_two_role_rules_equal_those_of_branch_roles
+    assert rp._GIT_REJECTS.pattern == branch_roles._GIT_REJECTS.pattern
+E   AttributeError: module 'release_prep' has no attribute '_GIT_REJECTS'
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names[x*256]
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names[' a']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['-lead']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['--output=x']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['/lead']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['.hidden']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a..b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a//b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a/']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a.']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a/.b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['x.lock']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['x.lock/y']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a:b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a~b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a^b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a?b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a*b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a[b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a\\\\b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['a@{b']
+FAILED tests/release_prep/test_parity.py::test_the_script_and_branch_roles_accept_and_reject_the_same_names['\xfcn\xef']
+FAILED tests/release_prep/test_parity.py::test_a_bad_role_name_is_refused_and_the_next_text_names_the_role[development]
+FAILED tests/release_prep/test_parity.py::test_a_bad_role_name_is_refused_and_the_next_text_names_the_role[staging]
+FAILED tests/release_prep/test_parity.py::test_a_bad_role_name_is_refused_and_the_next_text_names_the_role[release]
+FAILED tests/release_prep/test_parity.py::test_a_bad_role_name_stops_check_too
+FAILED tests/release_prep/test_parity.py::test_the_two_role_rules_equal_those_of_branch_roles
+======================== 28 failed, 62 passed in 2.25s =========================
+(Note: the ' a' case, a name with a leading space, was later dropped from the table: both git config and the roles reader trim it, so it is not a name at all. Without it, one test fewer fails in the role group.)
+
+=== B. temporary change in the script only: _TAG = re.compile(r"v([0-9]+)\.([0-9]+)\.([0-9]+)(?:-rc[0-9]+)?")  (the tag filter; release.sh unchanged) ===
+E     - v6.1.0
+E     + v7.0.0
+____________________ test_the_tag_table_holds_real_answers _____________________
+tests/release_prep/test_parity.py:106: in test_the_tag_table_holds_real_answers
+    assert _script_newest(monkeypatch, TAG_LISTS[name]) == newest, name
+E   AssertionError: pre-release names are not release tags
+E   assert 'v7.0.0' == 'v6.1.0'
+E
+E     - v6.1.0
+E     + v7.0.0
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_parity.py::test_the_newest_tag_agrees_with_release_sh[pre-release names are not release tags]
+FAILED tests/release_prep/test_parity.py::test_the_tag_table_holds_real_answers
+========================= 2 failed, 87 passed in 1.64s =========================
+
+=== C. temporary change in the script only: the notes token set loses the date token (r"X\.Y\.Z|YYYY-MM-DD" became r"X\.Y\.Z") ===
+collected 89 items
+
+tests/release_prep/test_parity.py ................F..................... [ 42%]
+...................................................                      [100%]
+
+=================================== FAILURES ===================================
+_________ test_the_notes_tokens_agree_with_release_sh[the date token] __________
+tests/release_prep/test_parity.py:149: in test_the_notes_tokens_agree_with_release_sh
+    assert _script_refuses_notes(text) is script_refuses
+E   AssertionError: assert False is True
+E    +  where False = _script_refuses_notes('Date YYYY-MM-DD\n')
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_parity.py::test_the_notes_tokens_agree_with_release_sh[the date token]
+========================= 1 failed, 88 passed in 1.64s =========================
+
+=== D. temporary change in the script only: the SOURCE_TAGS read (r"SOURCE_TAGS\s*=\s*\(([^)]*)\)" became r"SOURCE_TAGS\s+=\s+\(([^)]*)\)") ===
+E
+E     Right contains one more item: 'v1.0.0'
+E     Use -v to get more diff
+___________ test_the_source_tags_patterns_equal_those_of_release_sh ____________
+tests/release_prep/test_parity.py:254: in test_the_source_tags_patterns_equal_those_of_release_sh
+    assert _shell_pattern(block[0]) == script_outer.group(1)
+E   AssertionError: assert 'SOURCE_TAGS\...\\(([^)]*)\\)' == 'SOURCE_TAGS\...\\(([^)]*)\\)'
+E
+E     - SOURCE_TAGS\s+=\s+\(([^)]*)\)
+E     ?              ^   ^
+E     + SOURCE_TAGS\s*=\s*\(([^)]*)\)
+E     ?              ^   ^
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_parity.py::test_the_source_tags_read_agrees_with_release_sh[no spaces around the equals sign]
+FAILED tests/release_prep/test_parity.py::test_the_source_tags_patterns_equal_those_of_release_sh
+========================= 2 failed, 87 passed in 1.77s =========================

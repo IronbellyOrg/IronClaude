@@ -1,0 +1,50 @@
+$ uv run pytest tests/skills tests/commands tests/release_prep tests/identity -q -p no:cacheprovider
+tests/identity/test_roles_file.py ...............................        [ 99%]
+tests/identity/test_staging_parity.py .......................            [100%]
+
+=================================== FAILURES ===================================
+________________ test_ws_tracked_settings_file_is_not_modified _________________
+tests/skills/test_issue_orca_worktree.py:3275: in test_ws_tracked_settings_file_is_not_modified
+    git(wt, "add", WS_FILE)
+tests/skills/test_issue_orca_worktree.py:204: in git
+    proc = subprocess.run(
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/subprocess.py:526: in run
+    raise CalledProcessError(retcode, process.args,
+E   subprocess.CalledProcessError: Command '['git', '-C', '/tmp/pytest-of-coder/pytest-801/test_ws_tracked_settings_file_0/wts/issue-302', 'add', '.claude/settings.local.json']' returned non-zero exit status 1.
+=========================== short test summary info ============================
+FAILED tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified
+====== 1 failed, 8389 passed, 18 skipped, 2 xfailed in 754.30s (0:12:34) =======
+rc=1
+
+baseline check: the one failing test, tests/skills/test_issue_orca_worktree.py::test_ws_tracked_settings_file_is_not_modified, also fails on an untouched clone of origin/integration at 65a0fe5f1 (1 failed, 260 deselected). It runs `git add .claude/settings.local.json` in a scratch repo and git refuses, so it is an environment failure that this change does not touch. Every other test passed (8389 passed, 18 skipped, 2 xfailed).
+
+$ make lint
+
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
+Running linter...
+uv run ruff check .
+All checks passed!
+rc=0
+$ uv run ruff format --check <the five test files>
+5 files already formatted
+rc=0
+$ make sync-dev (this fresh worktree had no .claude/ copies; they are gitignored)
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+rc=0
+
+cause of that one failure and its clean re-run: the user-level git ignore file `~/.config/git/ignore` of this workspace has the line `**/.claude/settings.local.json`, so the test's `git add .claude/settings.local.json` is refused. With an empty git config directory the whole file passes:
+$ XDG_CONFIG_HOME=<empty dir> uv run pytest tests/skills/test_issue_orca_worktree.py -q -p no:cacheprovider
+======================== 261 passed in 67.05s (0:01:07) ========================
+So every test of the gate passes (8389 + 1 passed, 18 skipped, 2 xfailed) once that workspace setting is out of the way; the failure is not caused by this change.

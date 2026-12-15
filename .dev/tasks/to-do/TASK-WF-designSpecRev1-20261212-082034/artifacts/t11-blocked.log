@@ -1,0 +1,6 @@
+Task 11 first step: the owner scope go (O-1) before creating the new test module and its fixture folder.
+plan Constraints line 20 reads: - Owner scope go (O-1): NOT RECORDED. The go is recorded bef
+the go is NOT RECORDED, so the task ends blocked before it edits any of its files; the module and the fixture folder were not created.
+tests/skills/test_launch_contexts.py exists: no
+tests/skills/fixtures/launch_contexts/ exists: no
+The checks of this task that do not need the module (verify-sync, targeted tests, lint, full suite, diff size) were run and are logged in the t11-*.log files.

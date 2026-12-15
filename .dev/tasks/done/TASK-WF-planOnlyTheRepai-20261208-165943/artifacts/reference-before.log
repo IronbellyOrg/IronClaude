@@ -1,0 +1,603 @@
+# Task 1: negative CLI reference evidence
+# Structure: commands, exit codes, output, saved contracts and sibling inventory (plan Task 1).
+# Local preflight: default system interpreter lacks pytest; initial resource probe used a nonexistent lens module and failed before tests. Recovered with the existing /opt/uv/tools/superclaude environment and verified commands.py imports from this checkout using PYTHONPATH=src.
+# Historical SHA256: REPORT.md 14a737a49fc120a0ce37d6f11c3160f8df09dcab6afbd2e19f62e91376e9aa0d; output-contract.yaml 12e6664251d198bb1a631a1c372dba59e0ca98bf73f7510965ff7bfd6c858e66; assessment.md 3db2d0e22d2b03d24c7ee7cb04d0adae7af86dae992c955868fafb90c0a65fc6.
+# Test output follows.
+
+Command: PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_e2e_user_guide.py::test_quickstart_lens_bare_review_emits_observability_artifacts -o pythonpath=src -o addopts= -q --basetemp /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh
+E                                                                                                                [100%]
+======================================================== ERRORS ========================================================
+___________________ ERROR at setup of test_quickstart_lens_bare_review_emits_observability_artifacts ___________________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+=============================================== short test summary info ================================================
+ERROR tests/swarm/test_e2e_user_guide.py::test_quickstart_lens_bare_review_emits_observability_artifacts - FileNotFou...
+1 error in 0.53s
+Exit code: 1
+
+Command: PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context -o pythonpath=src -o addopts= -q --basetemp /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume
+EEEEEE                                                                                                           [100%]
+======================================================== ERRORS ========================================================
+________________ ERROR at setup of test_fresh_and_completed_resume_keep_populated_context[fresh-False] _________________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+_________________ ERROR at setup of test_fresh_and_completed_resume_keep_populated_context[fresh-True] _________________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+______________ ERROR at setup of test_fresh_and_completed_resume_keep_populated_context[completed-False] _______________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+_______________ ERROR at setup of test_fresh_and_completed_resume_keep_populated_context[completed-True] _______________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+_______________ ERROR at setup of test_fresh_and_completed_resume_keep_populated_context[repeated-False] _______________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+_______________ ERROR at setup of test_fresh_and_completed_resume_keep_populated_context[repeated-True] ________________
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume'
+
+/usr/lib/python3.13/pathlib/_local.py:724: FileNotFoundError
+=============================================== short test summary info ================================================
+ERROR tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[fresh-False] - FileN...
+ERROR tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[fresh-True] - FileNo...
+ERROR tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[completed-False] - F...
+ERROR tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[completed-True] - Fi...
+ERROR tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[repeated-False] - Fi...
+ERROR tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[repeated-True] - Fil...
+6 errors in 0.52s
+Exit code: 1
+
+Previous attempts failed in pytest setup because basetemp parent was absent; not negative witnesses. Parent created, retrying unchanged tests.
+
+Command: PYTHONPATH=src uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_e2e_user_guide.py::test_quickstart_lens_bare_review_emits_observability_artifacts -o pythonpath=src -o addopts= -q --basetemp /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh
+F                                                                                                                [100%]
+======================================================= FAILURES =======================================================
+____________________________ test_quickstart_lens_bare_review_emits_observability_artifacts ____________________________
+
+runner = <click.testing.CliRunner object at 0x7abdd557d7f0>
+target = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh/test_quickstart_lens_bare_revi0/target.py')
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh/test_quickstart_lens_bare_revi0')
+
+    def test_quickstart_lens_bare_review_emits_observability_artifacts(
+        runner, target, tmp_path
+    ):
+        """User Guide §1 / README quickstart: a stub `--lens bare-review` run exits 0,
+        dispatches 3 workers, and writes the four observability artifacts. Post-WS-0 the
+        same run ALSO emits the normalized per-reviewer bodies + return-contract.yaml +
+        merged.md (covered by test_quickstart_emits_normalized_artifacts), so this test
+        asserts the observability artifacts are PRESENT (subset) rather than the exact set."""
+        out = tmp_path / "out"
+        result = _run(
+            runner,
+            "run",
+            "--lens",
+            "bare-review",
+            "--target",
+            str(target),
+            "--output",
+            str(out),
+            "--transport",
+            "stub",
+        )
+        assert result.exit_code == EXIT_OK, result.output
+        assert "dispatched job (mode=lens, workers=3, results=3)" in result.output
+    
+        names = _artifact_names(out)
+        assert {
+            SWARM_STATE_FILENAME,
+            EXECUTION_LOG_JSONL_FILENAME,
+            EXECUTION_LOG_MD_FILENAME,
+            MANIFEST_FILENAME,
+        } <= names, f"observability artifacts missing from set: {names}"
+    
+        # state reaches terminal
+        state = json.loads((out / SWARM_STATE_FILENAME).read_text())
+        assert state["state"] == TERMINAL_STATE_VALUE
+    
+        import yaml
+    
+        contract = yaml.safe_load((out / RESULT_CONTRACT_FILENAME).read_text())
+        for field, filename in {
+            "manifest_path": MANIFEST_FILENAME,
+            "state_path": SWARM_STATE_FILENAME,
+            "event_log_jsonl": EXECUTION_LOG_JSONL_FILENAME,
+            "event_log_md": EXECUTION_LOG_MD_FILENAME,
+        }.items():
+            expected = (out / filename).resolve()
+            assert expected.is_file()
+>           assert contract["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/fresh/test_quickstart_lens_bare_revi0/out/manifest.json
+
+tests/swarm/test_e2e_user_guide.py:127: AssertionError
+=============================================== short test summary info ================================================
+FAILED tests/swarm/test_e2e_user_guide.py::test_quickstart_lens_bare_review_emits_observability_artifacts - Assertion...
+1 failed in 0.65s
+Exit code: 1
+
+Command: PYTHONPATH=src uv run --offline --no-project --no-managed-python --python /opt/uv/tools/superclaude/bin/python /opt/uv/tools/superclaude/bin/pytest tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context -o pythonpath=src -o addopts= -q --basetemp /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume
+FFFFFF                                                                                                           [100%]
+======================================================= FAILURES =======================================================
+_________________________ test_fresh_and_completed_resume_keep_populated_context[fresh-False] __________________________
+
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x771ad7e808a0>, explicit = False, reference_stage = 'fresh'
+
+    @pytest.mark.parametrize("explicit", [False, True])
+    @pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
+    def test_fresh_and_completed_resume_keep_populated_context(
+        tmp_path, monkeypatch, explicit, reference_stage
+    ):
+        output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+        contracts = {"fresh": fresh}
+        (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+        resumed = _resume(output, monkeypatch)
+        contracts["completed"] = resumed
+        (tmp_path / "completed.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        repeated = _resume(output, monkeypatch)
+        contracts["repeated"] = repeated
+        (tmp_path / "repeated.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert fresh["lens"] == "bare-review"
+        assert fresh["lens_source"] == "registry"
+        assert fresh["caller"] == spec["caller"]
+        assert fresh["caller_metadata"] == dict(suspect=False, tier="T1")
+        expected_checksum = hashlib.sha256(
+            ("# accepted target with sufficient non-whitespace content\n" * 2).encode()
+        ).hexdigest()[:12]
+        assert fresh["target"] == dict(
+            path=spec["target"]["path"],
+            checksum=expected_checksum,
+            truncated=True,
+            truncation_line_cap=2,
+        )
+        if explicit:
+            assert (
+                fresh["recommended_next_command"]
+                == "inspect accepted-job accepted-files accepted-compare"
+            )
+        else:
+            assert "/sc:adversarial" in fresh["recommended_next_command"]
+            assert ".final.md" in fresh["recommended_next_command"]
+            assert "{suspect_files}" not in fresh["recommended_next_command"]
+    
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (output / filename).resolve()
+            assert expected.is_file()
+>           assert contracts[reference_stage]["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum0/out/manifest.json
+
+tests/swarm/test_resume_context.py:144: AssertionError
+__________________________ test_fresh_and_completed_resume_keep_populated_context[fresh-True] __________________________
+
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x771ad92beb10>, explicit = True, reference_stage = 'fresh'
+
+    @pytest.mark.parametrize("explicit", [False, True])
+    @pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
+    def test_fresh_and_completed_resume_keep_populated_context(
+        tmp_path, monkeypatch, explicit, reference_stage
+    ):
+        output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+        contracts = {"fresh": fresh}
+        (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+        resumed = _resume(output, monkeypatch)
+        contracts["completed"] = resumed
+        (tmp_path / "completed.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        repeated = _resume(output, monkeypatch)
+        contracts["repeated"] = repeated
+        (tmp_path / "repeated.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert fresh["lens"] == "bare-review"
+        assert fresh["lens_source"] == "registry"
+        assert fresh["caller"] == spec["caller"]
+        assert fresh["caller_metadata"] == dict(suspect=False, tier="T1")
+        expected_checksum = hashlib.sha256(
+            ("# accepted target with sufficient non-whitespace content\n" * 2).encode()
+        ).hexdigest()[:12]
+        assert fresh["target"] == dict(
+            path=spec["target"]["path"],
+            checksum=expected_checksum,
+            truncated=True,
+            truncation_line_cap=2,
+        )
+        if explicit:
+            assert (
+                fresh["recommended_next_command"]
+                == "inspect accepted-job accepted-files accepted-compare"
+            )
+        else:
+            assert "/sc:adversarial" in fresh["recommended_next_command"]
+            assert ".final.md" in fresh["recommended_next_command"]
+            assert "{suspect_files}" not in fresh["recommended_next_command"]
+    
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (output / filename).resolve()
+            assert expected.is_file()
+>           assert contracts[reference_stage]["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum1/out/manifest.json
+
+tests/swarm/test_resume_context.py:144: AssertionError
+_______________________ test_fresh_and_completed_resume_keep_populated_context[completed-False] ________________________
+
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x771ad7ce71d0>, explicit = False
+reference_stage = 'completed'
+
+    @pytest.mark.parametrize("explicit", [False, True])
+    @pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
+    def test_fresh_and_completed_resume_keep_populated_context(
+        tmp_path, monkeypatch, explicit, reference_stage
+    ):
+        output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+        contracts = {"fresh": fresh}
+        (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+        resumed = _resume(output, monkeypatch)
+        contracts["completed"] = resumed
+        (tmp_path / "completed.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        repeated = _resume(output, monkeypatch)
+        contracts["repeated"] = repeated
+        (tmp_path / "repeated.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert fresh["lens"] == "bare-review"
+        assert fresh["lens_source"] == "registry"
+        assert fresh["caller"] == spec["caller"]
+        assert fresh["caller_metadata"] == dict(suspect=False, tier="T1")
+        expected_checksum = hashlib.sha256(
+            ("# accepted target with sufficient non-whitespace content\n" * 2).encode()
+        ).hexdigest()[:12]
+        assert fresh["target"] == dict(
+            path=spec["target"]["path"],
+            checksum=expected_checksum,
+            truncated=True,
+            truncation_line_cap=2,
+        )
+        if explicit:
+            assert (
+                fresh["recommended_next_command"]
+                == "inspect accepted-job accepted-files accepted-compare"
+            )
+        else:
+            assert "/sc:adversarial" in fresh["recommended_next_command"]
+            assert ".final.md" in fresh["recommended_next_command"]
+            assert "{suspect_files}" not in fresh["recommended_next_command"]
+    
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (output / filename).resolve()
+            assert expected.is_file()
+>           assert contracts[reference_stage]["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum2/out/manifest.json
+
+tests/swarm/test_resume_context.py:144: AssertionError
+________________________ test_fresh_and_completed_resume_keep_populated_context[completed-True] ________________________
+
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x771ad7b7a470>, explicit = True, reference_stage = 'completed'
+
+    @pytest.mark.parametrize("explicit", [False, True])
+    @pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
+    def test_fresh_and_completed_resume_keep_populated_context(
+        tmp_path, monkeypatch, explicit, reference_stage
+    ):
+        output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+        contracts = {"fresh": fresh}
+        (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+        resumed = _resume(output, monkeypatch)
+        contracts["completed"] = resumed
+        (tmp_path / "completed.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        repeated = _resume(output, monkeypatch)
+        contracts["repeated"] = repeated
+        (tmp_path / "repeated.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert fresh["lens"] == "bare-review"
+        assert fresh["lens_source"] == "registry"
+        assert fresh["caller"] == spec["caller"]
+        assert fresh["caller_metadata"] == dict(suspect=False, tier="T1")
+        expected_checksum = hashlib.sha256(
+            ("# accepted target with sufficient non-whitespace content\n" * 2).encode()
+        ).hexdigest()[:12]
+        assert fresh["target"] == dict(
+            path=spec["target"]["path"],
+            checksum=expected_checksum,
+            truncated=True,
+            truncation_line_cap=2,
+        )
+        if explicit:
+            assert (
+                fresh["recommended_next_command"]
+                == "inspect accepted-job accepted-files accepted-compare"
+            )
+        else:
+            assert "/sc:adversarial" in fresh["recommended_next_command"]
+            assert ".final.md" in fresh["recommended_next_command"]
+            assert "{suspect_files}" not in fresh["recommended_next_command"]
+    
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (output / filename).resolve()
+            assert expected.is_file()
+>           assert contracts[reference_stage]["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum3/out/manifest.json
+
+tests/swarm/test_resume_context.py:144: AssertionError
+________________________ test_fresh_and_completed_resume_keep_populated_context[repeated-False] ________________________
+
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x771ad7be48d0>, explicit = False, reference_stage = 'repeated'
+
+    @pytest.mark.parametrize("explicit", [False, True])
+    @pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
+    def test_fresh_and_completed_resume_keep_populated_context(
+        tmp_path, monkeypatch, explicit, reference_stage
+    ):
+        output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+        contracts = {"fresh": fresh}
+        (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+        resumed = _resume(output, monkeypatch)
+        contracts["completed"] = resumed
+        (tmp_path / "completed.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        repeated = _resume(output, monkeypatch)
+        contracts["repeated"] = repeated
+        (tmp_path / "repeated.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert fresh["lens"] == "bare-review"
+        assert fresh["lens_source"] == "registry"
+        assert fresh["caller"] == spec["caller"]
+        assert fresh["caller_metadata"] == dict(suspect=False, tier="T1")
+        expected_checksum = hashlib.sha256(
+            ("# accepted target with sufficient non-whitespace content\n" * 2).encode()
+        ).hexdigest()[:12]
+        assert fresh["target"] == dict(
+            path=spec["target"]["path"],
+            checksum=expected_checksum,
+            truncated=True,
+            truncation_line_cap=2,
+        )
+        if explicit:
+            assert (
+                fresh["recommended_next_command"]
+                == "inspect accepted-job accepted-files accepted-compare"
+            )
+        else:
+            assert "/sc:adversarial" in fresh["recommended_next_command"]
+            assert ".final.md" in fresh["recommended_next_command"]
+            assert "{suspect_files}" not in fresh["recommended_next_command"]
+    
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (output / filename).resolve()
+            assert expected.is_file()
+>           assert contracts[reference_stage]["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum4/out/manifest.json
+
+tests/swarm/test_resume_context.py:144: AssertionError
+________________________ test_fresh_and_completed_resume_keep_populated_context[repeated-True] _________________________
+
+tmp_path = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum5')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x771ad7ca5350>, explicit = True, reference_stage = 'repeated'
+
+    @pytest.mark.parametrize("explicit", [False, True])
+    @pytest.mark.parametrize("reference_stage", ["fresh", "completed", "repeated"])
+    def test_fresh_and_completed_resume_keep_populated_context(
+        tmp_path, monkeypatch, explicit, reference_stage
+    ):
+        output, spec, fresh = _fresh(tmp_path, monkeypatch, explicit)
+        contracts = {"fresh": fresh}
+        (tmp_path / "fresh.yaml").write_bytes((output / "return-contract.yaml").read_bytes())
+        resumed = _resume(output, monkeypatch)
+        contracts["completed"] = resumed
+        (tmp_path / "completed.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        repeated = _resume(output, monkeypatch)
+        contracts["repeated"] = repeated
+        (tmp_path / "repeated.yaml").write_bytes(
+            (output / "return-contract.yaml").read_bytes()
+        )
+        assert {key: repeated[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert {key: resumed[key] for key in CONTEXT_FIELDS} == {
+            key: fresh[key] for key in CONTEXT_FIELDS
+        }
+        assert fresh["lens"] == "bare-review"
+        assert fresh["lens_source"] == "registry"
+        assert fresh["caller"] == spec["caller"]
+        assert fresh["caller_metadata"] == dict(suspect=False, tier="T1")
+        expected_checksum = hashlib.sha256(
+            ("# accepted target with sufficient non-whitespace content\n" * 2).encode()
+        ).hexdigest()[:12]
+        assert fresh["target"] == dict(
+            path=spec["target"]["path"],
+            checksum=expected_checksum,
+            truncated=True,
+            truncation_line_cap=2,
+        )
+        if explicit:
+            assert (
+                fresh["recommended_next_command"]
+                == "inspect accepted-job accepted-files accepted-compare"
+            )
+        else:
+            assert "/sc:adversarial" in fresh["recommended_next_command"]
+            assert ".final.md" in fresh["recommended_next_command"]
+            assert "{suspect_files}" not in fresh["recommended_next_command"]
+    
+        for field, filename in {
+            "manifest_path": "manifest.json",
+            "state_path": ".swarm-state.json",
+            "event_log_jsonl": "execution-log.jsonl",
+            "event_log_md": "execution-log.md",
+        }.items():
+            expected = (output / filename).resolve()
+            assert expected.is_file()
+>           assert contracts[reference_stage]["artifacts"][field] == str(expected)
+E           AssertionError: assert '' == '/home/coder/...manifest.json'
+E             
+E             - /home/coder/workspaces/worktrees/IronClaude/issue-1162/.dev/tasks/to-do/TASK-WF-planOnlyTheRepai-20261208-165943/artifacts/reference-before/resume/test_fresh_and_completed_resum5/out/manifest.json
+
+tests/swarm/test_resume_context.py:144: AssertionError
+=============================================== short test summary info ================================================
+FAILED tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[fresh-False] - Asse...
+FAILED tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[fresh-True] - Asser...
+FAILED tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[completed-False] - ...
+FAILED tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[completed-True] - A...
+FAILED tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[repeated-False] - A...
+FAILED tests/swarm/test_resume_context.py::test_fresh_and_completed_resume_keep_populated_context[repeated-True] - As...
+6 failed in 1.13s
+Exit code: 1

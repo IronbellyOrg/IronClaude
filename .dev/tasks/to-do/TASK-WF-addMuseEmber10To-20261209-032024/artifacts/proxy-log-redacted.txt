@@ -1,0 +1,3 @@
+2026-12-09T03:59:31 REQUEST alias=claude-gw-muse-ember-1.0 -> real=muse-ember-1.0
+2026-12-09T03:59:33 RESPONSE backend served model=muse-ember-1.0
+2026-12-09T03:59:33 TIER tier4: T4Model04 -> muse-ember-1.0; answered status=200 count=0

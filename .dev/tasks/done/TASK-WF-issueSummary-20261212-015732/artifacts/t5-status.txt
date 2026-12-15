@@ -1,0 +1,29 @@
+git diff --name-only (tracked changes, at the end of Task 5):
+plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+src/superclaude/core/HOW-WE-WORK.md
+src/superclaude/core/WORKER-CONTRACT.md
+tests/core/test_how_we_work_routing_table.py
+tests/skills/test_worker_contract.py
+git status --short, lines that are not the staged .dev/tasks adds:
+ M plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+ M src/superclaude/core/HOW-WE-WORK.md
+ M src/superclaude/core/WORKER-CONTRACT.md
+ M tests/core/test_how_we_work_routing_table.py
+ M tests/skills/test_worker_contract.py
+?? .dev/issues/1302/
+?? .dev/reflect/pre-issueSummary-20261212013137/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/codegraph.md
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/retries/
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t1-baseline.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t1-red.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t2-red.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t3-green.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t4-green.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t5-focused.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t5-format.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t5-lint.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t5-regression.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t5-status.txt
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/artifacts/t5-sync.log
+?? .dev/tasks/to-do/TASK-WF-issueSummary-20261212-015732/progress.md
+?? docs/memory/reflect/deviation-patterns-issue-1302.md

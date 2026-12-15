@@ -1,0 +1,52 @@
+contract_version: "1.9.0"
+status: partial                      # evidence validator dropped 2 mis-cited lines (corrected in REPORT.md); the plan itself failed review
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261208160851/REPORT.md
+audit_log_path: null                 # per-step audit rows were not written as audit.log in this run
+confidence_calibrated: 0.52          # blind re-grade of the Tier 1 card
+escalation_rule_matched: 5
+coverage_pct: null
+coverage_pct_union: 0.75
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-007]
+input_tree_sha256: 2475bedaecb8a16049a395f2856b979d130cb2a29c76a68cb8961458c3233a49
+input_tree_file_count: 13
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1118/.dev/reflect/pre-issueSummary-20261208160851/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 41
+citations_revalidated: 41
+citations_dropped: 2
+citations_dropped_extrapolated: 2
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - .dev/reflect/pre-issueSummary-20261208160851/reviewer-cards/reviewer-1-card.md
+  - .dev/reflect/pre-issueSummary-20261208160851/reviewer-cards/reviewer-2-card.md
+  - .dev/reflect/pre-issueSummary-20261208160851/reviewer-cards/reviewer-3-card.md
+adversarial_artifacts_dir: .dev/reflect/pre-issueSummary-20261208160851/adversarial/
+adversarial_convergence_score: 1.00
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_plan_path: null
+finding_counts: {blocking: 3, label_high: 1, medium: 4, note: 4}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: true           # INV-001 (paid run over an hour, teardown on kill) is unsettled
+degraded_components: [graph:stale, executor-class-unresolved, calibrator-diversity, single-vendor]
+fallback_path: null
+executor_class_source: unknown
+executor_class_resolved: false

@@ -1,0 +1,2 @@
+35ffb7ab055d2a45010f05e2561be6be472a3da1
+A1 r1-1 F1.1 note docs/designs/peer-coordinator-checks.md:57 ac=T8.AC1 y,y,n,n The blocking finding of the first review (narrow-scan counts were line counts, not match counts) was fixed in the fix pass and marked resolved by the re-review; no retry pin of the first reviewed tree was taken before the fix, so the review package of the first review is reviews/T8-diff.patch and the retry record is retries/T8/review-1.md.

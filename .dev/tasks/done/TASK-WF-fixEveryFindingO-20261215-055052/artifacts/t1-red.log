@@ -1,0 +1,44 @@
+Task 1 (R-08) red run: new tests against the UNFIXED scripts/release_prep.py
+Command: uv run pytest tests/release_prep -q 2>&1 | tail -40
+(The new tests are in tests/release_prep/test_propose.py; the fake world gained `fail` in conftest.py.)
+
+tests/release_prep/test_script_rules.py ......................           [100%]
+
+=================================== FAILURES ===================================
+________________________ test_refusal_token[git_failed] ________________________
+tests/release_prep/test_propose.py:104: in test_refusal_token
+    assert code == 1
+E   assert 0 == 1
+______ test_a_failed_git_read_is_a_stop_not_a_clean_result[ancestry-back] ______
+tests/release_prep/test_propose.py:127: in test_a_failed_git_read_is_a_stop_not_a_clean_result
+    assert " token=git_failed " in last
+E   AssertionError: assert ' token=git_failed ' in 'RELEASE_PREP REFUSED version=6.2.0 base=dev-branch token=not_merged_back next: the previous release is not merged back: merge origin/rel-branch into origin/dev-branch first'
+______ test_a_failed_git_read_is_a_stop_not_a_clean_result[ancestry-tip] _______
+tests/release_prep/test_propose.py:127: in test_a_failed_git_read_is_a_stop_not_a_clean_result
+    assert " token=git_failed " in last
+E   AssertionError: assert ' token=git_failed ' in 'RELEASE_PREP REFUSED version=6.2.0 base=dev-branch token=not_from_development next: HEAD does not contain origin/dev-branch; make the prep branch from the development tip'
+__________ test_a_failed_git_read_is_a_stop_not_a_clean_result[fetch] __________
+tests/release_prep/test_propose.py:125: in test_a_failed_git_read_is_a_stop_not_a_clean_result
+    assert code == 1
+E   assert 0 == 1
+________ test_a_failed_git_read_is_a_stop_not_a_clean_result[rev-parse] ________
+tests/release_prep/test_propose.py:125: in test_a_failed_git_read_is_a_stop_not_a_clean_result
+    assert code == 1
+E   assert 0 == 1
+_________ test_a_failed_git_read_is_a_stop_not_a_clean_result[status] __________
+tests/release_prep/test_propose.py:125: in test_a_failed_git_read_is_a_stop_not_a_clean_result
+    assert code == 1
+E   assert 0 == 1
+_____________________ test_a_failed_fetch_also_stops_check _____________________
+tests/release_prep/test_propose.py:136: in test_a_failed_fetch_also_stops_check
+    assert code == 1 and " token=git_failed " in last and "git fetch" in last
+E   AssertionError: assert (1 == 1 and ' token=git_failed ' in 'RELEASE_PREP CHECK_FAILED version=6.2.0 base=dev-branch leg=version_files next: repair the version_files leg and run check again')
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_propose.py::test_refusal_token[git_failed]
+FAILED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[ancestry-back]
+FAILED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[ancestry-tip]
+FAILED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[fetch]
+FAILED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[rev-parse]
+FAILED tests/release_prep/test_propose.py::test_a_failed_git_read_is_a_stop_not_a_clean_result[status]
+FAILED tests/release_prep/test_propose.py::test_a_failed_fetch_also_stops_check
+========================= 7 failed, 87 passed in 1.64s =========================

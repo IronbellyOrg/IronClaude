@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1302
+configfile: pyproject.toml
+plugins: benchmark-5.3.1, anyio-4.16.0, cov-7.1.0, superclaude-6.1.0
+collected 122 items / 87 deselected / 35 selected
+
+tests/core/test_how_we_work_routing_table.py F...F...................... [ 77%]
+........                                                                 [100%]
+
+=================================== FAILURES ===================================
+______________ test_orca_coordination_states_the_peer_first_rule _______________
+tests/core/test_how_we_work_routing_table.py:1041: in test_orca_coordination_states_the_peer_first_rule
+    _check_peer_group(text)
+tests/core/test_how_we_work_routing_table.py:1034: in _check_peer_group
+    assert phrase in group, f"peer rule: missing {name}"
+E   AssertionError: peer rule: missing peer-first
+E   assert 'MUST try to identify the open coordinator session of that project from the session information it can read, and, when it identifies one, MUST ask that coordinator before it asks a human' in "- **A coordinator asks the peer project's coordinator, read-only, before it asks a human.** WC-18 in `~/.claude/WORKE...n another project. The rule fixes no discovery command, wait duration, wake-up behavior or permission-mode behavior.\n"
+______ test_peer_rule_rejects_the_unsupported_discovery_and_wait_wording _______
+tests/core/test_how_we_work_routing_table.py:1071: in test_peer_rule_rejects_the_unsupported_discovery_and_wait_wording
+    assert old not in group, f"peer rule states unsupported wording {old!r}"
+E   AssertionError: peer rule states unsupported wording 'Orca or ListAgents'
+E   assert 'Orca or ListAgents' not in '- **A coord... behavior.\n'
+E     
+E     'Orca or ListAgents' is contained here:
+E       sessions (Orca or ListAgents), find the open coordinator session of that project, and MUST ask that coordinator before it asks a human.
+E     ?           ++++++++++++++++++
+E         - The question MUST be read-only: it says it is read-only, asks for facts with file:line evidence, and asks the peer to change nothing, open no issue, post nothing, launch nothing and merge nothing.
+E     ?                                                                                                                                                                               ...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/core/test_how_we_work_routing_table.py::test_orca_coordination_states_the_peer_first_rule
+FAILED tests/core/test_how_we_work_routing_table.py::test_peer_rule_rejects_the_unsupported_discovery_and_wait_wording
+================= 2 failed, 33 passed, 87 deselected in 0.27s ==================
+rc=1

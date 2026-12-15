@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1105
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 193 items
+
+tests/issue_watch/test_cli.py .......................................... [ 21%]
+......................FF................................................ [ 59%]
+........................................................................ [ 96%]
+.......                                                                  [100%]
+
+=================================== FAILURES ===================================
+________________ test_status_json_has_exactly_the_design_fields ________________
+tests/issue_watch/test_cli.py:1197: in test_status_json_has_exactly_the_design_fields
+    assert set(report) == {
+E   AssertionError: assert {'approver_ro...healthy', ...} == {'approver_ro...healthy', ...}
+E     
+E     Extra items in the left set:
+E     'skip_counts'
+E     'last_discovery'
+E     Use -v to get more diff
+_________ test_status_text_lists_stale_entries_and_the_retry_commands __________
+tests/issue_watch/test_cli.py:1272: in test_status_text_lists_stale_entries_and_the_retry_commands
+    assert result.output == (
+E   AssertionError: assert 'healthy: yes...op-8 --json\n' == 'healthy: yes...op-8 --json\n'
+E     
+E     Skipping 170 identical leading characters in diff, use -v to show
+E        missing]
+E     + last discovery: unknown [evidence: missing]
+E     + skips in audit tail: unknown [evidence: missing]
+E       counts: abandoned=1, claimed=1, unknown=2
+E       stale: 2...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/issue_watch/test_cli.py::test_status_json_has_exactly_the_design_fields
+FAILED tests/issue_watch/test_cli.py::test_status_text_lists_stale_entries_and_the_retry_commands
+======================== 2 failed, 191 passed in 1.76s =========================
+rc=1
