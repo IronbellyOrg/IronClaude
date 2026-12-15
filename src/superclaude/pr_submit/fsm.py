@@ -1018,18 +1018,26 @@ class RunConfig:
     # `--frozen-head` (issue 1276): the requested ordinal is capped at 1 wherever it is
     # read (see `_effective_ordinal`) and the proposal is the frozen report.
     frozen_head: bool = False
+    # Issue 1388: the freeze a resumed run reads back. This core reads no log, so the
+    # caller fills it from `RunLog.rebuild_state()["frozen_head"]`; the run is frozen when
+    # this or `frozen_head` (typed this run) is true.
+    recorded_frozen_head: bool = False
+
+
+def _is_frozen(config: RunConfig) -> bool:
+    return config.frozen_head or config.recorded_frozen_head
 
 
 def _effective_ordinal(config: RunConfig) -> int:
     """The ordinal the gates compare: the requested one, capped when the head is frozen."""
-    if config.frozen_head:
+    if _is_frozen(config):
         return min(config.monitor_ordinal, FROZEN_HEAD_MAX_MONITOR)
     return config.monitor_ordinal
 
 
 def _proposal(config: RunConfig) -> str:
     """What the L1 ceiling reports: the fix prompt, or the frozen report."""
-    return FROZEN_HEAD_REPORT if config.frozen_head else PROPOSE_PROMPT
+    return FROZEN_HEAD_REPORT if _is_frozen(config) else PROPOSE_PROMPT
 
 
 def _run_fallback(result: SkillResult, config: RunConfig) -> None:

@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 37 items
+
+tests/pr_submit/test_static_grep.py ..................................FF [ 97%]
+.                                                                        [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert 'merge the base into the PR head' in 'With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value. A run with `--worktree` never runs a git, make or uv command in any other folder.'
+     +  where 'With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value. A run with `--worktree` never runs a git, make or uv command in any other folder.' = _command_frozen_will_not()
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:1017: AssertionError: assert 'merge the base into the PR head' in 'With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value. A run with `--worktree` never runs a git, make or uv command in any other folder.'
+E   AssertionError: assert 'the local checkout may be rebased at level 0; the pull request head is not' in 'With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value. A run with `--worktree` never runs a git, make or uv command in any other folder.'
+     +  where 'With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value. A run with `--worktree` never runs a git, make or uv command in any other folder.' = _command_frozen_will_not()
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/pr_submit/test_static_grep.py:1021: AssertionError: assert 'the local checkout may be rebased at level 0; the pull request head is not' in 'With `--frozen-head`, never edit, commit, push, reply, resolve, re-trigger a reviewer or toggle draft state, at any `--monitor` value. A run with `--worktree` never runs a git, make or uv command in any other folder.'
+=========================== short test summary info ============================
+FAILED tests/pr_submit/test_static_grep.py::test_the_command_will_not_line_names_the_base_merge
+FAILED tests/pr_submit/test_static_grep.py::test_the_command_will_not_line_says_the_checkout_may_be_rebased_at_level_0
+========================= 2 failed, 35 passed in 0.69s =========================

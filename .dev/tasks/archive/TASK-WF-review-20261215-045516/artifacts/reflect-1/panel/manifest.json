@@ -1,0 +1,46 @@
+{
+  "attempts": [],
+  "failure_reason": "stopped after card collection: reviewer-card calibration, adversarial merge and evidence validator not run (cost); findings merged by hand",
+  "frozen": {
+    "brief_template_sha256": "2e59f3f778a279b3933c3154c268bb818c3b61abd7b55deb524bdded184a29f2",
+    "input_tree_sha256": "a3e31e182713c70925b44468aa06938c86fc6a733f31a8d3082759ee19a145b6",
+    "schema_ids": [
+      "review-panel/1",
+      "findings-v2"
+    ],
+    "snapshot_ref": ".dev/tasks/to-do/TASK-WF-review-20261215-045516/artifacts/reflect-1/artifacts/input-snapshot.yaml",
+    "snapshot_sha256": "837989c28ecd48b2e11643c009f0bc42c991dc4d8f7c5092bbd2a35dc3ab786c",
+    "template_sha256": "6f55bb2e7ce0fcb7f83f8c07e8120b7d624b76d5ddd971cd4656a097f6c1fed8",
+    "tiers_sha256": "4d82a99ccb04a176c7baa288f6ea7e09a1aa2241277d2d3efa89b7c8db58c8c0"
+  },
+  "history": [],
+  "input_tree_sha256": "a3e31e182713c70925b44468aa06938c86fc6a733f31a8d3082759ee19a145b6",
+  "invocation": 1,
+  "policy_sha256": "c852153c90b22a4463908b49f92ef7929c1ffa802544d391aacc3f4b186c4b06",
+  "reviewers_complete": 0,
+  "reviewers_requested": 3,
+  "reviewers_resolved": 2,
+  "run_id": "rt1384-pre1",
+  "schema": "review-panel-manifest/1",
+  "stages": {
+    "frozen": {
+      "deps": {},
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "5993a2a979010cc4aa8137b9dd5dbeba05a847f531abb9f340197549e0722a17"
+    },
+    "resolved": {
+      "deps": {
+        "input_tree_sha256": "a3e31e182713c70925b44468aa06938c86fc6a733f31a8d3082759ee19a145b6",
+        "policy_sha256": "c852153c90b22a4463908b49f92ef7929c1ffa802544d391aacc3f4b186c4b06",
+        "prev": "5993a2a979010cc4aa8137b9dd5dbeba05a847f531abb9f340197549e0722a17"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "0af33142f06d1606ccff0c6e0e0b3c1dcc678e66d4ca15a47f5b5df8eb766b40"
+    }
+  },
+  "state": "failed",
+  "t2_engine_effective": "panel",
+  "t2_engine_requested": "panel"
+}

@@ -1,0 +1,36 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: .dev/tasks/to-do/TASK-WF-review-20261215-045516/artifacts/reflect-1/REPORT.md
+audit_log_path: .dev/tasks/to-do/TASK-WF-review-20261215-045516/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.55
+escalation_rule_matched: 4
+onboarding_ran: false
+coverage_pct: 1.0
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: []
+unmapped_requirements_union: []
+evidence_validator_ran: false
+adversarial_unavailable: false
+merge_method: null
+finding_counts: {blocking: 5, label_high: 0, medium: 3, note: 2}
+needs_human_decision: false
+regression_present: false
+reviewer_cards: [artifacts/reflect-1/reviewer-cards/reviewer-1-card.md, artifacts/reflect-1/reviewer-cards/reviewer-2-card.md]
+telemetry:
+  t2_engine_requested: panel
+  t2_engine_effective: panel
+  panel_fallback_reason: null
+  identity_source: requested-pinned
+  identity_mismatch_suspected: true
+  executor_class_resolved: false
+  reviewers_requested: 3
+  reviewers_resolved: 2
+  reviewers_complete: 2
+  calibration_coverage: "0/0"
+  degraded_components: [reviewer-calibration, adversarial-merge, evidence-validator]
+unresolved:
+  - "Blind calibration of the two reviewer cards, clustering, the adversarial merge and the evidence-validator gate were not run (cost); the merged findings were read by the orchestrator."

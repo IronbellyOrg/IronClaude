@@ -1,0 +1,9 @@
+Deselected while pull request 1381 is open: tests/skills/test_release_testing_protocol.py::test_line_caps_are_asserted and tests/commands/test_release_testing_command.py::test_command_is_at_most_95_lines
+tests/skills/test_release_testing_file_tests.py ........................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+.........................................................                [ 98%]
+tests/skills/test_release_testing_coverage.py .......................... [ 99%]
+..                                                                       [100%]
+
+================ 2360 passed, 2 deselected in 327.58s (0:05:27) ================

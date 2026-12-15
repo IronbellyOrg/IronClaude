@@ -23,13 +23,13 @@
 #   usage text on stderr only                                 exit 2
 #   run prints one line per step (done <step> ..., already_final <step> ..., among them
 #   already_final open_pr pr=<n> when the pull request exists), then one of
-#   NEXT open_pr (two commands follow), WAITING needs_approval pr=<n>   exit 1
+#   NEXT open_pr (one /sc:pr-submit line follows, with --worktree), WAITING needs_approval pr=<n>   exit 1
 #   PROMOTED commit=<M> source=<X> pr=<n>                               exit 0
 #   or a REFUSE line. Cleanup problems are warning lines on stderr only.
 # Tokens  : no_staging not_on_development already_on_staging version_not_ready
 #           staging_differs release_not_contained (the six lines of check, in that order);
 #           checks_not_green pr_head_moved tree_differs (run);
-#           git_old gh_failed no_origin (generic, shared by every subcommand).
+#           git_old gh_failed no_origin upstream_origin (generic, shared by every subcommand).
 # Contract: no stdin read, no prompt. check changes no remote and no ref: it runs
 #           git fetch --no-tags origin (remote-tracking copies only), read-only git calls
 #           and one read of a gh api path under repos/<R>/.
@@ -44,20 +44,22 @@
 #           poll-ci-checks.sh; RELEASE_TESTING_POLL_BOUND (seconds, default 1800) and
 #           RELEASE_TESTING_POLL_INTERVAL (seconds, default 30) shorten the CI wait.
 #
-# Layout  : one cmd_<name> function per subcommand and small shared helpers, so later
-#           subcommands (run, merge) are added to dispatch() without touching check.
+# Layout  : one cmd_<name> function per subcommand and small helpers, so later subcommands
+#           are added to dispatch() without touching check. The helpers that more than one
+#           script uses (usage_error, refuse, origin_repo, need_set, parse_flags and the
+#           rest) are in common.sh next to this file and are sourced from there.
 
 set -u -o pipefail
 
-SUBCMD=""
-DEV=""
-STG=""
-REL=""
-COMMIT=""
-PARENT=""
-PR=""
-R=""
-X=""
+SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=common.sh
+. "$SELF_DIR/common.sh"
+USAGE_LINES=(
+    'usage: promote.sh check --commit <X> --development <role value> --staging <role value> --release <role value>'
+    '       promote.sh run --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>'
+    '       promote.sh merge --pr <n> --development <role value> --staging <role value> --release <role value>'
+)
+
 VERSION=""
 TREE_X=""
 BM=""               # the bookmark branch promote-<sha7>
@@ -73,84 +75,8 @@ PR_URL=""
 PR_BASE=""
 
 # ---------------------------------------------------------------------------
-# Shared helpers
+# Helpers of this script (the shared ones are in common.sh)
 # ---------------------------------------------------------------------------
-
-# usage_error <text>: usage text on stderr, exit 2.
-usage_error() {
-    printf 'promote.sh: %s\n' "$1" >&2
-    printf '%s\n' \
-        'usage: promote.sh check --commit <X> --development <role value> --staging <role value> --release <role value>' \
-        '       promote.sh run --parent <P> --commit <X> --development <role value> --staging <role value> --release <role value>' \
-        '       promote.sh merge --pr <n> --development <role value> --staging <role value> --release <role value>' >&2
-    exit 2
-}
-
-# refuse <token> <text>: the one REFUSE line on stdout, exit 1.
-refuse() {
-    printf 'REFUSE %s: %s\n' "$1" "$2"
-    exit 1
-}
-
-# parse_flags <allowed names, space separated> <args...>
-# Fills DEV, STG, REL, COMMIT, PARENT, PR. Every value is checked here so no later git
-# or gh call can see an option-shaped or odd-looking value.
-parse_flags() {
-    local allowed=" $1 " name value
-    shift
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --development | --staging | --release | --commit | --parent | --pr) ;;
-            *) usage_error "unknown argument: $1" ;;
-        esac
-        name=${1#--}
-        case "$allowed" in
-            *" $name "*) ;;
-            *) usage_error "$1 is not an option of $SUBCMD" ;;
-        esac
-        [ $# -ge 2 ] || usage_error "$1 needs a value"
-        value=$2
-        [ -n "$value" ] || usage_error "$1 needs a value"
-        case "$name" in
-            development | staging | release)
-                [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$value" != -* ]] && [[ "$value" != *..* ]] ||
-                    usage_error "the value of $1 is not a branch name"
-                ;;
-            commit)
-                [[ "$value" =~ ^[0-9a-fA-F]{7,40}$ ]] || usage_error "--commit needs a commit sha (7 to 40 hex digits)"
-                ;;
-            parent | pr)
-                [[ "$value" =~ ^[0-9]+$ ]] || usage_error "$1 needs an issue or pull request number"
-                ;;
-        esac
-        case "$name" in
-            development) DEV=$value ;;
-            staging) STG=$value ;;
-            release) REL=$value ;;
-            commit) COMMIT=$value ;;
-            parent) PARENT=$value ;;
-            pr) PR=$value ;;
-        esac
-        shift 2
-    done
-}
-
-# need_set <names...>: usage error when one of the named options was not given.
-need_set() {
-    local n v
-    for n in "$@"; do
-        case "$n" in
-            development) v=$DEV ;;
-            staging) v=$STG ;;
-            release) v=$REL ;;
-            commit) v=$COMMIT ;;
-            parent) v=$PARENT ;;
-            pr) v=$PR ;;
-            *) v="" ;;
-        esac
-        [ -n "$v" ] || usage_error "missing --$n"
-    done
-}
 
 # need_git_version: git 2.38 or newer ('git merge-tree --write-tree').
 need_git_version() {
@@ -166,19 +92,6 @@ need_git_version() {
     if [ "$maj" -lt 2 ] || { [ "$maj" -eq 2 ] && [ "$min" -lt 38 ]; }; then
         refuse git_old "git $maj.$min is too old: 'git merge-tree --write-tree' needs git 2.38 or newer"
     fi
-}
-
-# origin_repo: R = owner/repo, read from the URL of origin.
-origin_repo() {
-    local url
-    url=$(git remote get-url origin 2>/dev/null </dev/null) || refuse no_origin "this checkout has no remote named origin"
-    url=${url%.git}
-    url=${url#git@github.com:}
-    url=${url#https://github.com/}
-    url=${url#ssh://git@github.com/}
-    [[ "$url" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
-        refuse no_origin "cannot read a GitHub owner/repo from the URL of origin"
-    R=$url
 }
 
 # preflight: what every subcommand needs before its first read.
@@ -234,11 +147,12 @@ check_version_files() {
         refuse version_not_ready "tag v$VERSION exists, so no release prep is merged on $sha7; start the next release with '/sc:release-prep' (no version prints a proposal)."
     fi
 
-    # Case 1: '## [Unreleased]' still holds entries (a line that is not a heading or comment).
+    # Case 1: '## [Unreleased]' still holds a line. Every non-blank line counts, as in
+    # scripts/release_prep.py (_leg_unreleased_empty) and release.sh, so a bare heading stops here too.
     entries=$(file_at CHANGELOG.md | awk '
         /^## \[Unreleased\]/ { in_u = 1; next }
         /^## \[/ { in_u = 0 }
-        in_u && NF && $0 !~ /^#/ && $0 !~ /^<!--/ { n++ }
+        in_u && NF { n++ }
         END { print n + 0 }')
     if [ "$entries" -gt 0 ]; then
         refuse version_not_ready "on $sha7 pyproject.toml says $VERSION but '## [Unreleased]' still holds entries. If the prep PR for $VERSION is merged and development moved since, run '/sc:release-prep $VERSION' (it prints the prep merge sha) and rerun '/sc:release-testing --commit <that sha>'. If prep is not merged, run '/sc:release-prep $VERSION' and merge its PR first."
@@ -634,9 +548,8 @@ cmd_run() {
             # The review log goes next to the checkout, not into it: step_cleanup removes the
             # checkout, and row R1 reads the log of this pull request after the promotion.
             printf 'NEXT open_pr\n'
-            printf 'cd %s\n' "$WT"
-            printf '/sc:pr-submit --monitor 3 --frozen-head --head %s --base %s --output-dir %s-pr-monitor --title "Promote %s to %s" --body "Promotes %s from %s onto %s for release testing. Parent: #%s"\n' \
-                "$BM" "$STG" "$WT" "${X:0:7}" "$STG" "$X" "$DEV" "$STG" "$PARENT"
+            printf '/sc:pr-submit --monitor 3 --frozen-head --worktree %s --head %s --base %s --output-dir %s-pr-monitor --title "Promote %s to %s" --body "Promotes %s from %s onto %s for release testing. Parent: #%s"\n' \
+                "$WT" "$BM" "$STG" "$WT" "${X:0:7}" "$STG" "$X" "$DEV" "$STG" "$PARENT_ARG"
             printf 'when the pull request is open, run this same promote.sh run command again.\n'
             exit 1
         fi

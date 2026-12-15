@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-review-20261215-052458
+plan_path: ./TASK-WF-review-20261215-052458.md
+source_path: ./source.md
+source_origin: .dev/issues/1384/review.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/fix-release-testing/.dev/tasks/to-do/TASK-WF-review-20261215-052458/artifacts/reflect-4/REPORT.md
+unresolved:
+  - "Re-review scope was changed lines plus prior blockers. The full review (round 1, archived package TASK-WF-review-20261215-045516) ran two reviewers on a tier 2 panel; blind calibration of reviewer cards, clustering, the adversarial merge and the evidence validator did not run (cost). Findings were merged by hand."
+  - "Open non-blocking findings carried to the executor: N2 (refusal token reader must also read LIBRARIES), N3 (how the second branch is prepared), N4 (one sentence of Task 4 in the same table cell)."
+supersedes: TASK-WF-review-20261215-052244
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 262c8df15ef54f5999b51bbaac4df23ab5f5de62e979d9f519dbe63b7d96f3e3

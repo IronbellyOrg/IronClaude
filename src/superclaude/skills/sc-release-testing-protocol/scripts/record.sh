@@ -53,7 +53,8 @@
 #                   three other heads are found.
 #   Other tokens (not in the design's five): no_parent (no open candidate parent of the
 #     running login), candidate_open (two), no_row (the row has no issue under the parent),
-#     scan_failed (the scan cannot run), no_staging, git_old gh_failed no_origin (generic).
+#     scan_failed (the scan cannot run), no_staging, git_old gh_failed no_origin
+#     upstream_origin (generic).
 # Output  : one stdout line on success, exit 0:
 #   POSTED <id> #<n> <PASS|FAIL|SKIP> <40-hex commit>
 #   REFUSE <token>: <reason>                         exit 1
@@ -107,7 +108,7 @@
 #   BLOCKING <id> <current|stale> <basis> <step ref>: <text>
 #   MEDIUM <id> <step ref>: <text>
 #   QUESTION follow_up: ...                          only when a Medium finding exists
-#   ESCALATE <the sentence of the output style rule> only when escalating
+#   ESCALATE <the unit's own cap sentence: 2 fix cycles, 3 passes> only when escalating
 #   VERDICT <PASS|FAIL>, then one REASON <text> per cause
 #   RECORD, then the filled record of templates/record.md (the owner fields say pending)
 #   Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE; REFUSE <token>: <reason> exit 1; usage 2.
@@ -168,26 +169,25 @@
 #   validated fields, never copied from a comment. check does not recompute the verdict and
 #   writes nothing on GitHub. Any other exit code or output means refuse to the caller.
 #
-# Reuse   : file-tests.sh is sourced (it runs its dispatcher only when executed): this script
-#           takes from it usage_error's convention, refuse, origin_repo, need_set, clip,
-#           make_work, catalogue_rows, find_candidates (the open candidate parent of the
-#           running login, author-filtered), read_subs and found_number (the row marker
-#           lookup) and expand_rows (the row expansion that 'rows' files). usage_error and
-#           parse_flags are defined again below with this script's own flag list and usage
-#           text (a small duplicated block, as file-tests.sh did).
+# Reuse   : common.sh (next to this script) is sourced: this script takes from it usage_error,
+#           refuse, origin_repo, need_set, parse_flags, clip, make_work, catalogue_rows,
+#           find_candidates (the open candidate parent of the running login, author-filtered),
+#           read_subs and found_number (the row marker lookup) and expand_rows (the row
+#           expansion that 'rows' files, with the helpers it calls). It sources no other
+#           script. Its own usage lines are the USAGE_LINES array below.
 
 set -u -o pipefail
 
 SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-if [ ! -f "$SELF_DIR/file-tests.sh" ]; then
-    printf 'record.sh: file-tests.sh is missing next to this script\n' >&2
-    exit 2
-fi
-# shellcheck source=file-tests.sh
-. "$SELF_DIR/file-tests.sh"
+# shellcheck source=common.sh
+. "$SELF_DIR/common.sh"
+USAGE_LINES=(
+    'usage: record.sh result --row <id> --file <f> --commit <sha> --development <role value> --staging <role value> --release <role value>'
+    '       record.sh build [--parent <P>] [--commit <X>] --development <role value> --staging <role value> --release <role value>'
+    '       record.sh post --decision GO|NO-GO [--parent <P>] [--commit <X>] [--follow-up <url>] --development <role value> --staging <role value> --release <role value>'
+    '       record.sh check --staging <role value> --repo <R> --head <40-hex>'
+)
 
-ROW_ARG=""
-FILE_ARG=""
 COMMENT=""      # the private copy of the file: what is checked and what is posted
 RES_ID=""
 RES_SHA=""
@@ -206,10 +206,6 @@ ROWSX='[]'        # the rows of build with their issue numbers
 ROWSR='[]'        # the same rows with their valid results
 WAIVERS='[]'      # the valid waivers for the live head
 CARRY=0           # carry_decision: 1 when older evidence still holds
-DECISION=""       # --decision of post: GO or NO-GO
-FOLLOW_ARG=""     # --follow-up of post: the URL of the follow-up issue ('' = none)
-REPO_ARG=""       # --repo of check
-HEAD_ARG=""       # --head of check
 F=""              # the result object of compute_build (statuses, coverage, verdict)
 EXISTING=""       # post: the newest record comment, when unedited and for this head and decision
 NEWEST=""         # post and check: the newest record comment of the parent's author (newest_record)
@@ -244,85 +240,13 @@ ENV_NAMES='(PATH|HOME|USER|LOGNAME|SHELL|PWD|OLDPWD|LANG|LC_[A-Z_]+|TERM|HOSTNAM
 ENV_RE="${ENV_PREFIX}${ENV_NAMES}"
 # ANTHROPIC_API_KEY or GH_TOKEN followed by = or : (a YAML or JSON style line, a quoted key).
 SECRET_RE='(ANTHROPIC_API_KEY|GH_TOKEN)["'"'"']?[[:space:]]*[:=]'
-# The sentence of the review-loop cap of the output style rule, copied and not reworded.
-CAP_SENTENCE='A review loop (review, fix, re-review) runs at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings; never run a fourth review and never pass open blocking findings.'
+# The unit's own limit (2 fix cycles, 3 passes). It is not a copy of the repo review-loop rule of the
+# output style, which allows more cycles, so it must not be kept in step with that file.
+CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking findings; never run a fourth pass and never pass open blocking findings.'
 
 # ---------------------------------------------------------------------------
-# Helpers (usage_error and parse_flags replace the ones of file-tests.sh)
+# Helpers of this script (the shared ones are in common.sh)
 # ---------------------------------------------------------------------------
-
-usage_error() {
-    printf 'record.sh: %s\n' "$1" >&2
-    printf '%s\n' \
-        'usage: record.sh result --row <id> --file <f> --commit <sha> --development <role value> --staging <role value> --release <role value>' \
-        '       record.sh build [--parent <P>] [--commit <X>] --development <role value> --staging <role value> --release <role value>' \
-        '       record.sh post --decision GO|NO-GO [--parent <P>] [--commit <X>] [--follow-up <url>] --development <role value> --staging <role value> --release <role value>' \
-        '       record.sh check --staging <role value> --repo <R> --head <40-hex>' >&2
-    exit 2
-}
-
-# parse_flags <allowed names, space separated> <args...>: fills ROW_ARG FILE_ARG PARENT_ARG COMMIT
-# DEV STG REL DECISION REPO_ARG HEAD_ARG.
-parse_flags() {
-    local allowed=" $1 " name value
-    shift
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --development | --staging | --release | --commit | --row | --file | --parent | --decision | --repo | --head | --follow-up) ;;
-            *) usage_error "unknown argument: $1" ;;
-        esac
-        name=${1#--}
-        case "$allowed" in
-            *" $name "*) ;;
-            *) usage_error "$1 is not an option of $SUBCMD" ;;
-        esac
-        [ $# -ge 2 ] || usage_error "$1 needs a value"
-        value=$2
-        [ -n "$value" ] || usage_error "$1 needs a value"
-        case "$name" in
-            development | staging | release)
-                [[ "$value" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$value" != -* ]] && [[ "$value" != *..* ]] ||
-                    usage_error "the value of $1 is not a branch name"
-                ;;
-            commit)
-                [[ "$value" =~ ^[0-9a-fA-F]{7,40}$ ]] || usage_error "--commit needs a commit sha (7 to 40 hex digits)"
-                ;;
-            row)
-                [[ "$value" =~ ^[A-Z][0-9A-Za-z]*$ ]] || usage_error "--row needs a catalogue row id (for example G03 or A4)"
-                ;;
-            file)
-                [[ "$value" != -* ]] || usage_error "--file needs a file path"
-                [[ "$value" != *[[:cntrl:]]* ]] || usage_error "--file holds a control character"
-                ;;
-            parent)
-                [[ "$value" =~ ^[0-9]+$ ]] || usage_error "--parent needs an issue number"
-                ;;
-            decision)
-                [[ "$value" == GO || "$value" == NO-GO ]] || usage_error "--decision needs GO or NO-GO"
-                ;;
-            repo)
-                [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || usage_error "--repo needs owner/repo"
-                ;;
-            head)
-                [[ "$value" =~ ^[0-9a-f]{40}$ ]] || usage_error "--head needs a 40-digit lowercase hex commit sha"
-                ;;
-        esac
-        case "$name" in
-            decision) DECISION=$value ;;
-            follow-up) FOLLOW_ARG=$value ;;
-            repo) REPO_ARG=$value ;;
-            head) HEAD_ARG=$value ;;
-            development) DEV=$value ;;
-            staging) STG=$value ;;
-            release) REL=$value ;;
-            commit) COMMIT=$value ;;
-            row) ROW_ARG=$value ;;
-            file) FILE_ARG=$value ;;
-            parent) PARENT_ARG=$value ;;
-        esac
-        shift 2
-    done
-}
 
 # snapshot_file: COMMENT = a private copy of --file; every later step uses the copy.
 snapshot_file() {

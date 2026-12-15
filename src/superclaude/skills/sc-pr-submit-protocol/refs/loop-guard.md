@@ -105,6 +105,8 @@ merge-guard events (`draft_guard_requested`, `draft_guard_settled`):
 `reviewer_incomplete`, `sync_started`, `sync_concluded`, `draft_guard_requested`,
 `draft_guard_settled`.
 
+`run_started` may carry `frozen_head: true` (a frozen run, issue 1388); `rebuild_state` folds it one way into its `frozen_head` key.
+
 Each line carries `schema_version`, a unique+monotonic `event_id`, `event_type`, `timestamp`,
 `run_id`, `pr{repo,number,url,base,head}`, `state_before`, `state_after`,
 `round_index`/`round_counter`, and `payload`.

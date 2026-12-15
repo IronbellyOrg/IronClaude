@@ -3253,6 +3253,7 @@ _RT_PROMOTE_MD = _RT_DIR + "refs/promote.md"
 _RT_PROMOTE = _RT_DIR + "scripts/promote.sh"
 _RT_FILE_TESTS = _RT_DIR + "scripts/file-tests.sh"
 _RT_RECORD = _RT_DIR + "scripts/record.sh"
+_RT_COMMON = _RT_DIR + "scripts/common.sh"
 _RT_REASON = (
     "/sc:release-testing is on the never-as-worker list; its merge, close, branch push "
     "and checkout writes run only in the session of the person, never a worker"
@@ -4696,7 +4697,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_PROMOTE_MD,
         "git push+git worktree remove",
-        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.",
+        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `--worktree` value of the `NEXT open_pr` line names it), `git worktree remove <tmp-folder>`.",
     ): ("never-worker", _RT_REASON),
     (
         _RT_FILE_TESTS,
@@ -4729,17 +4730,17 @@ WRITE_VERB_CLASSIFICATION = {
         "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
     ): ("read-only", _RT_COMMENT),
     (
-        _RT_FILE_TESTS,
+        _RT_COMMON,
         "gh api",
         "# is the login that gh api user prints. A stranger's lookalike issue is never in CAND.",
     ): ("read-only", _RT_COMMENT),
     (
-        _RT_FILE_TESTS,
+        _RT_COMMON,
         "gh api",
         'ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"',
     ): ("read-only", _RT_READ),
     (
-        _RT_FILE_TESTS,
+        _RT_COMMON,
         "gh api",
         '[[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"',
     ): ("read-only", _RT_MESSAGE),
@@ -4754,7 +4755,7 @@ WRITE_VERB_CLASSIFICATION = {
         'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
     ): ("read-only", _RT_READ),
     (
-        _RT_FILE_TESTS,
+        _RT_COMMON,
         "gh api",
         'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
     ): ("read-only", _RT_READ),
@@ -4769,7 +4770,7 @@ WRITE_VERB_CLASSIFICATION = {
         'refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"',
     ): ("read-only", _RT_MESSAGE),
     (
-        _RT_FILE_TESTS,
+        _RT_COMMON,
         "gh api",
         'refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"',
     ): ("read-only", _RT_MESSAGE),

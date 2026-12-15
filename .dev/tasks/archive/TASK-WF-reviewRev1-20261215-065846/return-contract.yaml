@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-reviewRev1-20261215-065846
+supersedes: TASK-WF-review-20261215-055612
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 0, "medium": 3, "note": 2}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-reviewRev1-20261215-083201: do not run /sc:implement on this package."
+superseded_by: TASK-WF-reviewRev1-20261215-083201
