@@ -250,6 +250,34 @@ def test_same_tag_and_same_time_falls_back_to_the_path_in_text_order(tmp_path):
     assert _rel(repos, fields) == ".dev/releases/a/post-release-manifest.json"
 
 
+def test_generated_at_is_compared_as_a_point_in_time_not_as_text(tmp_path):
+    # PR 1389 review: as text, `...T08:00:00+02:00` (06:00 UTC) sorts above `...T07:00:00Z`.
+    repos = make_repos(tmp_path)
+    kw = dict(tag="v1.0.0", status="complete", schema_version=2)
+    _put(repos, ".dev/releases/a", generated_at="2026-12-15T08:00:00+02:00", **kw)
+    _put(repos, ".dev/releases/b", generated_at="2026-12-15T07:00:00Z", **kw)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert _rel(repos, fields) == ".dev/releases/b/post-release-manifest.json"
+
+
+def test_one_instant_written_in_two_zones_is_a_tie_and_path_order_decides(tmp_path):
+    repos = make_repos(tmp_path)
+    kw = dict(tag="v1.0.0", status="complete")
+    _put(repos, ".dev/releases/b", generated_at="2026-12-15T06:00:00Z", **kw)
+    _put(repos, ".dev/releases/a", generated_at="2026-12-15T08:00:00+02:00", **kw)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert _rel(repos, fields) == ".dev/releases/a/post-release-manifest.json"
+
+
+def test_a_time_that_cannot_be_read_loses_to_one_that_can(tmp_path):
+    repos = make_repos(tmp_path)
+    kw = dict(tag="v1.0.0", status="complete")
+    _put(repos, ".dev/releases/a", generated_at="yesterday afternoon", **kw)
+    _put(repos, ".dev/releases/b", generated_at="2020-01-01T00:00:00", **kw)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert _rel(repos, fields) == ".dev/releases/b/post-release-manifest.json"
+
+
 def test_prerelease_sorts_below_its_release_and_above_the_release_before(tmp_path):
     repos = make_repos(tmp_path)
     for rel, tag in (("p", "v6.1.9"), ("q", "v6.2.0-rc.1")):
@@ -545,6 +573,61 @@ def test_finish_refuses_a_manifest_whose_tag_differs_from_the_version(tmp_path):
     assert _read(repos, "out", _MANIFEST_NAME) == before
     assert json.loads(before)["status"] == "incomplete"
     assert _read(repos, "out", _REPORT_NAME).splitlines()[0] == "Status: incomplete"
+
+
+# --- symlinks in the output folder (PR 1389 review, Codex security finding) -------------------------
+
+
+@pytest.mark.parametrize("target_exists", [True, False], ids=["existing", "dangling"])
+@pytest.mark.parametrize("temp_name", [_MANIFEST_NAME, _REPORT_NAME])
+def test_a_planted_symlink_at_the_old_temp_name_is_never_written_through(
+    tmp_path, temp_name, target_exists
+):
+    repos = make_repos(tmp_path)
+    outside = tmp_path / "outside.txt"
+    if target_exists:
+        outside.write_text("keep\n", encoding="utf-8")
+    (repos.work / "out").mkdir()
+    (repos.work / "out" / (temp_name + ".tmp")).symlink_to(outside)
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "CREATED"
+    assert (
+        (outside.read_text(encoding="utf-8") == "keep\n")
+        if target_exists
+        else not outside.exists()
+    )
+    word, _ = _finish(repos, "v1.1.0", "out")
+    assert word == "DONE"
+    assert (
+        (outside.read_text(encoding="utf-8") == "keep\n")
+        if target_exists
+        else not outside.exists()
+    )
+    for name in (_MANIFEST_NAME, _REPORT_NAME):
+        assert not (repos.work / "out" / name).is_symlink()
+
+
+def test_stub_and_finish_refuse_an_output_folder_reached_through_a_symlink(tmp_path):
+    repos = make_repos(tmp_path)
+    (repos.work / "real").mkdir()
+    (repos.work / "link").symlink_to(repos.work / "real")
+    for dir_ in ("link", "link/inner"):
+        word, fields = _stub(repos, "v1.1.0", dir_)
+        assert word == "REFUSED" and fields["reason"] == "output-symlink"
+        word, fields = _finish(repos, "v1.1.0", dir_)
+        assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert list((repos.work / "real").iterdir()) == []
+
+
+def test_stub_refuses_a_manifest_or_report_that_is_itself_a_symlink(tmp_path):
+    repos = make_repos(tmp_path)
+    other = tmp_path / "other"
+    other.mkdir()
+    (repos.work / "out").mkdir()
+    (repos.work / "out" / _MANIFEST_NAME).symlink_to(other / "m.json")
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert list(other.iterdir()) == []
 
 
 def test_a_folder_with_spaces_round_trips_through_stub_finish_and_baseline(tmp_path):

@@ -54,6 +54,8 @@ def test_additive_ref_names_the_baseline_ordering_rules():
     assert "highest tag strictly below" in text
     assert "`v6.2.0-rc.1`" in text
     assert "`generated_at`" in text
+    # A tie is broken by the later point in time, not by comparing the text (PR 1389 review).
+    assert "as a point in time" in text
 
 
 def test_additive_reconcile_step_sets_schema_two_and_reopens_a_and_b_gaps():
@@ -247,6 +249,16 @@ def test_the_baseline_tag_is_checked_like_the_release_tag_before_the_diff_uses_i
     assert "never with `--tags`" in bullet and "ground-up" in bullet
     assert "`local_commit`" in bullet and "`origin_commit`" in bullet
     assert "never moves" in bullet or "never move" in bullet
+    # An unreachable origin means the local tag cannot be shown to be the published tag, so it is
+    # not the diff base either (PR 1389 review).
+    assert "cannot be shown to be the published tag" in bullet
+
+
+def test_the_symlink_refusal_is_named_wherever_stub_and_finish_refusals_are_listed():
+    skill = _skill()
+    assert skill.count("`output-symlink`") >= 2
+    (row,) = [ln for ln in skill.splitlines() if ln.startswith("| A `stub` is refused")]
+    assert "`output-symlink`" in row
 
 
 def test_a_quoted_value_on_the_result_line_is_one_value():

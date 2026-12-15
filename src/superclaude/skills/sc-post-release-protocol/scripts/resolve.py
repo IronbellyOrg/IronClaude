@@ -17,8 +17,10 @@ re-derives by hand what this script decided.
 
 Writes: `tag` and `baseline` write nothing. `lineage` writes only remote-tracking refs and, when
 the tag is not local yet, that one tag (fetched without force, so a tag is never moved or deleted).
-`stub` and `finish` write only the two output files (and their `.new` pair) in `--dir`; a finished
-manifest is never overwritten, and nothing is deleted.
+`stub` and `finish` write only the two output files (and their `.new` pair) in `--dir`, each through
+a new randomly named temporary file, and refuse (`output-symlink`) a `--dir` reached through a
+symlink or an output file that is one; a finished manifest is never overwritten, and nothing is
+deleted.
 
 Git is always called with an argument list, never through a shell, and with prompts off.
 """
@@ -29,6 +31,8 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 MAX_SIMILAR = 10
@@ -339,6 +343,27 @@ def _classify(path):
     return "ok", (key, tag.strip(), str(data.get("generated_at") or ""))
 
 
+_EARLIEST = datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _when(text):
+    """Sort key of a manifest's `generated_at`: an ISO 8601 time orders as a point in time.
+
+    A time with no zone counts as UTC. Text that is not a time orders below every real time, and
+    among such texts as text, so a manifest with a readable time always wins.
+    """
+    raw = text.strip()
+    if raw.endswith(("Z", "z")):  # Python 3.10 reads `+00:00`, not `Z`
+        raw = raw[:-1] + "+00:00"
+    try:
+        moment = datetime.fromisoformat(raw)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        return (1, moment.astimezone(timezone.utc), "")
+    except (ValueError, OverflowError):
+        return (0, _EARLIEST, text.strip())
+
+
 def _behind(branch):
     """Commits `refs/remotes/origin/<branch>` has that HEAD lacks, or 'unknown'."""
     if not branch:
@@ -412,8 +437,9 @@ def cmd_baseline(args):
         return
     top = max(info[0] for _, info in below)
     group = [(p, info) for p, info in below if info[0] == top]
-    # `below` is in path order and max keeps the first of equals: later generated_at, then path.
-    path, info = max(group, key=lambda item: item[1][2])
+    # `below` is in path order and max keeps the first of equals: later generated_at (as a point
+    # in time), then path.
+    path, info = max(group, key=lambda item: _when(item[1][2]))
     # The manifest says which release is the baseline; only git knows whether its tag is in this
     # checkout and is the published tag, so judge it as `tag` judges the release tag (read-only).
     check, tag_fields = tag_state(info[1])
@@ -475,10 +501,40 @@ def _read_manifest(path):
 
 
 def _write_text(path, text):
-    """Write through a temporary file and os.replace, so a stop half way leaves no half file."""
-    temp = path.with_name(path.name + ".tmp")
-    temp.write_text(text, encoding="utf-8")
-    os.replace(temp, path)
+    """Write through a new temporary file and os.replace, so a stop half way leaves no half file.
+
+    The temporary file gets a random name and is created exclusively, so a symlink committed at a
+    guessable name (`<name>.tmp`) is never followed; `os.replace` swaps a symlink at `path` itself
+    without following it.
+    """
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    os.chmod(name, 0o644)  # mkstemp makes the file private; these are shared documents
+    os.replace(name, path)
+
+
+def _symlinked(out):
+    """True when the output folder is reached through a symlink, or an output file is one.
+
+    Only the part of the path below the repository root is checked (a symlinked home or /tmp is
+    not the repository's doing); a folder outside the repository is checked as a whole.
+    """
+    root = _repo_root()
+    absolute = Path(os.path.abspath(out))
+    try:
+        parts = absolute.relative_to(root).parts
+    except ValueError:
+        parts = ()
+        if absolute.is_symlink():
+            return True
+    here = root
+    for part in parts:
+        here = here / part
+        if here.is_symlink():
+            return True
+    names = (MANIFEST_NAME, REPORT_NAME, MANIFEST_NAME + ".new", REPORT_NAME + ".new")
+    return any((absolute / name).is_symlink() for name in names)
 
 
 def _dump(data):
@@ -507,6 +563,9 @@ def cmd_stub(args):
     template = _read_manifest(manifest_template)
     if template is None:
         emit("stub", "REFUSED", reason="template-invalid")
+        return
+    if _symlinked(out):
+        emit("stub", "REFUSED", reason="output-symlink")
         return
     mode, final = "fresh", out / MANIFEST_NAME
     if final.exists():
@@ -549,6 +608,9 @@ def cmd_finish(args):
     if lineage not in LINEAGE_VALUES:
         usage("--lineage must be one of passed|failed|unverified")
     out = Path(opts["--dir"])
+    if _symlinked(out):
+        emit("finish", "REFUSED", reason="output-symlink")
+        return
     beside = (out / (MANIFEST_NAME + ".new")).exists()
     suffix = ".new" if beside else ""
     manifest_path, report_path = (
