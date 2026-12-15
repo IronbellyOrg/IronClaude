@@ -1,0 +1,411 @@
+summary:
+  parsed_count: 0
+  inferred_count: 28
+  coverage_pct: null
+  coverage_pct_union: 0.7857
+  unmapped_requirements: []
+  unmapped_requirements_union:
+  - INF-002
+  - INF-004
+  - INF-009
+  - INF-010
+  - INF-014
+  - INF-028
+  coverage_degraded: parsed-sparse
+  coverage_undefined: false
+  S_dev_density: 0.2143
+  task_count: 18
+  findings_without_id_token_task: []
+rows:
+- requirement_id: INF-001
+  source: inferred
+  ref: CR-01
+  kind: finding-row
+  quote: 'The staging runbook''s proof opens with plain `/sc:pr-submit --monitor 3`. Its only guard ("If `--monitor 3` proposes a fix ... stop the run") keys on a level 1 state: level 1 proposes, but level
+    3 applies, commits and pushes with no operator step.'
+  citation: source.md:193
+  matched_task_ids:
+  - 2
+  match_method: containment
+  best_ratio: 0.8636
+  best_task: 2
+  id_token_task_ids:
+  - 1
+  - 2
+  - 16
+  - 18
+- requirement_id: INF-002
+  source: inferred
+  ref: CR-02
+  kind: finding-row
+  quote: '`--resume` loses the flag (nothing records it) and the result block has no frozen field. A lost flag fails open to the default level 3, unlike `--worktree`, which fails closed.'
+  citation: source.md:194
+  matched_task_ids: []
+  match_method: none
+  best_ratio: 0.4706
+  best_task: 12
+  id_token_task_ids:
+  - 11
+  - 12
+  - 13
+  - 16
+  - 18
+- requirement_id: INF-003
+  source: inferred
+  ref: CR-03
+  kind: finding-row
+  quote: 'The fallback review''s level is stated three ways: wave map "(L3)", bullet "L2+", frozen bullet "may still run at the clamped level" (level 1); the reference model runs it at any armed level.
+    The first two disagreed before the unit; the unit added the third.'
+  citation: source.md:195
+  matched_task_ids:
+  - 9
+  match_method: containment
+  best_ratio: 0.6923
+  best_task: 9
+  id_token_task_ids:
+  - 8
+  - 9
+  - 18
+- requirement_id: INF-004
+  source: inferred
+  ref: CR-04
+  kind: finding-row
+  quote: The frozen rule is one Wave 0 bullet placed after the plan gate bullet it overrides, which still says "every ordinal"; the Wave 4 bullet still says "fix these? y/n" with no frozen exception; a
+    test pins the late order.
+  citation: source.md:196
+  matched_task_ids: []
+  match_method: none
+  best_ratio: 0.5789
+  best_task: 9
+  id_token_task_ids:
+  - 8
+  - 9
+  - 18
+- requirement_id: INF-005
+  source: inferred
+  ref: CR-05
+  kind: finding-row
+  quote: Parity item `ci-checks` checks only that the reference names are present (`want - got`), a weaker rule than the equality of the `Tests` workflow's names that proof item P2 asks for. Its PASS text
+    "the same names" is false for a typical correct proof (8 names against 6), and an empty reference list passes with nothing compared.
+  citation: source.md:197
+  matched_task_ids:
+  - 5
+  match_method: containment
+  best_ratio: 0.6786
+  best_task: 5
+  id_token_task_ids:
+  - 5
+  - 18
+- requirement_id: INF-006
+  source: inferred
+  ref: CR-06
+  kind: finding-row
+  quote: '`gh_read` ignores gh''s exit code, so a 200 status line with a cut body gives `(200, None)`. The organization-secret item discards the body and passes on the status; two items decide from the
+    body (`required_checks`, `classic_protection`).'
+  citation: source.md:198
+  matched_task_ids:
+  - 4
+  match_method: containment
+  best_ratio: 0.6818
+  best_task: 4
+  id_token_task_ids:
+  - 4
+  - 18
+- requirement_id: INF-007
+  source: inferred
+  ref: CR-07
+  kind: finding-row
+  quote: Design slice 2 (typed branch names out of installed text, test T1, hole 5) has no issue, while issue 1268's summary says "a rename is one edit".
+  citation: source.md:199
+  matched_task_ids:
+  - 14
+  match_method: containment
+  best_ratio: 0.8235
+  best_task: 14
+  id_token_task_ids:
+  - 14
+  - 18
+- requirement_id: INF-008
+  source: inferred
+  ref: CR-08
+  kind: finding-row
+  quote: 'No test makes the installed hooks stale or missing: the fixture always copies the current source.'
+  citation: source.md:200
+  matched_task_ids:
+  - 6
+  match_method: containment
+  best_ratio: 0.9091
+  best_task: 6
+  id_token_task_ids:
+  - 6
+  - 18
+- requirement_id: INF-009
+  source: inferred
+  ref: CR-09
+  kind: finding-row
+  quote: The branch-name regex is copied from the hook with only a comment as the link; the `apply_org_rulesets` loader exists three times (low stakes).
+  citation: source.md:201
+  matched_task_ids: []
+  match_method: none
+  best_ratio: 0.4286
+  best_task: 18
+  id_token_task_ids:
+  - 7
+  - 18
+- requirement_id: INF-010
+  source: inferred
+  ref: CR-10
+  kind: finding-row
+  quote: Issue 1276 ("Keep ... CI waiting") and release-testing design D19.2 ("waits for CI") describe level 1 without its arming condition. Level 1 never waited after `proposed`, before or after the unit,
+    so "Keep" is met.
+  citation: source.md:202
+  matched_task_ids: []
+  match_method: none
+  best_ratio: 0.5714
+  best_task: 16
+  id_token_task_ids:
+  - 8
+  - 9
+  - 16
+  - 18
+- requirement_id: INF-011
+  source: inferred
+  ref: CR-11
+  kind: finding-row
+  quote: At `--monitor 0` the create path rebases a behind branch locally, while the Will Not lines say "at any `--monitor` value". The pull request head is not changed, because `gh pr create --head` never
+    pushes.
+  citation: source.md:203
+  matched_task_ids:
+  - 9
+  match_method: containment
+  best_ratio: 0.7895
+  best_task: 9
+  id_token_task_ids:
+  - 8
+  - 9
+  - 10
+  - 18
+- requirement_id: INF-012
+  source: inferred
+  ref: CR-12
+  kind: finding-row
+  quote: The parity item `installed-hooks` reads the hooks of the machine that runs the script; runbook steps R5 and R6 do not name that machine.
+  citation: source.md:204
+  matched_task_ids:
+  - 3
+  match_method: containment
+  best_ratio: 0.9231
+  best_task: 3
+  id_token_task_ids:
+  - 1
+  - 3
+  - 18
+- requirement_id: INF-013
+  source: inferred
+  ref: CR-13
+  kind: finding-row
+  quote: The command's Will Not line lacks "merge the base into the PR head", which the skill's line has.
+  citation: source.md:205
+  matched_task_ids:
+  - 2
+  match_method: containment
+  best_ratio: 0.875
+  best_task: 2
+  id_token_task_ids:
+  - 8
+  - 10
+  - 18
+- requirement_id: INF-014
+  source: inferred
+  ref: CR-14
+  kind: finding-row
+  quote: The installed skill names "item PS-1b of the design", a design not installed anywhere else; about ten exact doc phrases are pinned by one test.
+  citation: source.md:206
+  matched_task_ids: []
+  match_method: none
+  best_ratio: 0.5882
+  best_task: 9
+  id_token_task_ids:
+  - 8
+  - 9
+  - 18
+- requirement_id: INF-015
+  source: inferred
+  ref: CR-15
+  kind: finding-row
+  quote: The identity design still carries its size words ("about 12", "about 160", "about 50", "Nothing here comes near that ceiling").
+  citation: source.md:207
+  matched_task_ids:
+  - 15
+  match_method: containment
+  best_ratio: 1.0
+  best_task: 15
+  id_token_task_ids:
+  - 15
+  - 18
+- requirement_id: INF-016
+  source: inferred
+  ref: CR-16
+  kind: finding-row
+  quote: The runbook never says to push the proof head before `/sc:pr-submit` opens the pull request with `gh pr create --head`, which does not push; an unpushed head fails closed.
+  citation: source.md:208
+  matched_task_ids:
+  - 2
+  match_method: containment
+  best_ratio: 0.7778
+  best_task: 2
+  id_token_task_ids:
+  - 1
+  - 2
+  - 18
+- requirement_id: INF-017
+  source: inferred
+  ref: OI-1
+  kind: finding-row
+  quote: 'Issue 1268''s five live items are not done: install on the agents'' machines, create `staging`, apply its ruleset, parity run to `PARITY_OK items=21`, the proof pull request.'
+  citation: source.md:209
+  matched_task_ids:
+  - 16
+  match_method: containment
+  best_ratio: 0.8421
+  best_task: 16
+  id_token_task_ids:
+  - 16
+  - 18
+- requirement_id: INF-018
+  source: inferred
+  ref: change-1 (CR-01)
+  kind: change-item
+  quote: in `docs/developer-guide/branch-protection.md:129` (and the design copy at identity design `:337`, and the proof command in issue 1268 item 9 when it is next edited), open the proof with `/sc:pr-submit
+    --monitor 3 --frozen-head --timeout 1800 ...` and remove the "proposes ... stop the run" sentence. Rewrite R3 (`:93`) so a repeat after a vendor fix closes the first proof pull request and opens a
+  citation: source.md:222
+  matched_task_ids:
+  - 2
+  match_method: containment
+  best_ratio: 0.75
+  best_task: 2
+  id_token_task_ids: []
+- requirement_id: INF-019
+  source: inferred
+  ref: change-2 (CR-06)
+  kind: change-item
+  quote: in `gh_read` (`scripts/staging_parity.py:73-76`), treat a non-zero exit or a body that does not parse as a failed read only when the reported status is 2xx or missing; 4xx and 5xx keep their status;
+    keep the `isinstance` test at `:542`; add a `(200, None)` regression case.
+  citation: source.md:223
+  matched_task_ids:
+  - 4
+  match_method: containment
+  best_ratio: 0.8
+  best_task: 4
+  id_token_task_ids: []
+- requirement_id: INF-020
+  source: inferred
+  ref: change-3 (CR-05)
+  kind: change-item
+  quote: 'make `ci-checks` compare the `Tests` job names of both heads for equality as sets, reword its PASS line to what is checked, and reject an empty reference (or pick the newest merged pull request
+    whose `Tests` ran: the owner''s call). Add cases for an extra `Tests` job and an empty reference.'
+  citation: source.md:224
+  matched_task_ids:
+  - 5
+  match_method: containment
+  best_ratio: 0.7241
+  best_task: 5
+  id_token_task_ids: []
+- requirement_id: INF-021
+  source: inferred
+  ref: change-4 (CR-08)
+  kind: change-item
+  quote: add missing-hook, old-stamp and missing-staging-floor cases to T5.
+  citation: source.md:225
+  matched_task_ids:
+  - 6
+  match_method: containment
+  best_ratio: 0.7778
+  best_task: 6
+  id_token_task_ids: []
+- requirement_id: INF-022
+  source: inferred
+  ref: change-5 (CR-04)
+  kind: change-item
+  quote: append one frozen clause to the Wave 4 bullet (`SKILL.md:334`). The larger option, a before-Wave-0 step or a `## Frozen head` section, needs the order pin (`test_static_grep.py:919-922`) and the
+    registry key (`tests/skills/test_worker_contract.py:3329`) changed.
+  citation: source.md:226
+  matched_task_ids:
+  - 9
+  match_method: containment
+  best_ratio: 0.6552
+  best_task: 9
+  id_token_task_ids: []
+- requirement_id: INF-023
+  source: inferred
+  ref: change-6 (CR-03)
+  kind: change-item
+  quote: give Wave 6b one level in both the wave map (`SKILL.md:315`) and its bullet (`:338`), matching the reference model, and state what a level 1 run reports after a decline.
+  citation: source.md:227
+  matched_task_ids:
+  - 9
+  match_method: containment
+  best_ratio: 0.85
+  best_task: 9
+  id_token_task_ids: []
+- requirement_id: INF-024
+  source: inferred
+  ref: change-7 (CR-02 (the owner's call))
+  kind: change-item
+  quote: either keep the documented limit, or record `--frozen-head` by reusing `run_started`, fold it one way in `rebuild_state`, let either source freeze the run, read it before Wave 0, add `frozen_head`
+    to the Output Contract, and then drop "Type it again with `--resume`" from `SKILL.md:242`, `commands/pr-submit.md:58` and `docs/user-guide/commands.md:635`.
+  citation: source.md:228
+  matched_task_ids:
+  - 13
+  match_method: containment
+  best_ratio: 0.7368
+  best_task: 13
+  id_token_task_ids: []
+- requirement_id: INF-025
+  source: inferred
+  ref: change-8 (CR-07)
+  kind: change-item
+  quote: file the slice 2 issue from identity design `:180-184` (hole 5, the merge-gate text, the installed-text names, test T1) before `staging` is created, and link it from `branch-protection.md:71-80`.
+  citation: source.md:229
+  matched_task_ids:
+  - 14
+  match_method: containment
+  best_ratio: 0.75
+  best_task: 14
+  id_token_task_ids: []
+- requirement_id: INF-026
+  source: inferred
+  ref: change-9 (CR-09)
+  kind: change-item
+  quote: add a three-line test that the Python branch-name pattern equals the hook's `L2_RE_BR`; optionally one shared loader in `tests/identity/conftest.py`.
+  citation: source.md:230
+  matched_task_ids:
+  - 7
+  match_method: containment
+  best_ratio: 0.7368
+  best_task: 7
+  id_token_task_ids: []
+- requirement_id: INF-027
+  source: inferred
+  ref: change-10 (Notes)
+  kind: change-item
+  quote: CR-10 correct design D19.2's CI sentence when that design is next edited, and add the `pr_conflicting` skip to the frozen bullet's CI sentence; CR-11 add "the local checkout may be rebased at level
+    0; the pull request head is not" to `SKILL.md:376` and `commands/pr-submit.md:127`; CR-12 name the agents' machine in R5 and R6, or pass `--hooks-dir`; CR-13 add "merge the base into the PR head" to
+  citation: source.md:231
+  matched_task_ids:
+  - 9
+  match_method: containment
+  best_ratio: 0.6341
+  best_task: 9
+  id_token_task_ids: []
+- requirement_id: INF-028
+  source: inferred
+  ref: change-11 (OI-1)
+  kind: change-item
+  quote: keep issue 1268 open, do not call staging ready, and run the runbook (with CR-01's fix) after the guards are installed on the agents' machines.
+  citation: source.md:232
+  matched_task_ids: []
+  match_method: none
+  best_ratio: 0.5882
+  best_task: 16
+  id_token_task_ids: []

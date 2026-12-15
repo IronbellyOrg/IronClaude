@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMAND = ROOT / "src/superclaude/commands/release-testing.md"
 SKILL = ROOT / "src/superclaude/skills/sc-release-testing-protocol/SKILL.md"
 
-COMMAND_CAP = 95
 OPTION_ROWS = ["--commit", "--team"]
 FORBIDDEN_OPTIONS = [
     "--repo",
@@ -128,10 +127,6 @@ def test_commit_rule_is_the_one_the_scripts_apply():
         assert '. "$SELF_DIR/common.sh"' in body, name
         assert "\n    parse_flags " in body, name
         assert "[0-9a-fA-F]{7,40}" not in body, name
-
-
-def test_command_is_at_most_95_lines():
-    assert len(_text().splitlines()) <= COMMAND_CAP
 
 
 def test_activation_names_the_skill():

@@ -278,6 +278,88 @@ def test_generator_check_mode_and_missing_tag(mini_repo, monkeypatch, capsys):
     assert "no-such-tag" in capsys.readouterr().err
 
 
+def test_generator_ref_reads_the_names_and_the_committed_data_from_that_commit(
+    mini_repo, monkeypatch, capsys
+):
+    generator = _load_generator()
+    monkeypatch.setattr(generator, "REPO", mini_repo)
+    target = mini_repo / generator.OUTPUT
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # "release two": the tree without the three retired items, and the data written for it
+    assert generator.main(["--tag", "v1"]) == 0
+    _git(mini_repo, "add", "-A")
+    _git(mini_repo, "commit", "-q", "-m", "release two")
+    assert generator.main(["--tag", "v1", "--check", "--ref", "HEAD"]) == 0
+
+    # The working tree now moves away from that commit: the retired command comes back (so
+    # it is shipped again) and the data file is edited by hand. Neither is in the commit.
+    (mini_repo / "src/superclaude/commands/gone.md").write_text("gone v1\n")
+    target.write_text(target.read_text().replace(sha(b"gone v1\n")[:8], "00000000"))
+    assert generator.main(["--tag", "v1", "--check"]) == 1  # the working tree differs
+    assert generator.main(["--tag", "v1", "--check", "--ref", "HEAD"]) == 0
+    names = generator.generate(mini_repo, ["v1"], ref="HEAD")["commands"]
+    assert names == {"gone": (sha(b"gone v1\n"),)}
+    assert generator.generate(mini_repo, ["v1"])["commands"] == {}  # the tree ships it
+
+    # A commit that holds a hand-edited data file is reported out of date, from the commit.
+    (mini_repo / "src/superclaude/commands/gone.md").unlink()
+    _git(mini_repo, "add", "-A")
+    _git(mini_repo, "commit", "-q", "-m", "hand edited data")
+    assert generator.main(["--tag", "v1", "--check", "--ref", "HEAD"]) == 1
+    assert "out of date" in capsys.readouterr().err
+    assert generator.main(["--tag", "v1", "--check", "--ref", "HEAD~1"]) == 0
+
+
+def test_generator_ref_with_a_ref_that_is_not_a_commit_is_a_usage_stop(
+    mini_repo, monkeypatch, capsys
+):
+    generator = _load_generator()
+    monkeypatch.setattr(generator, "REPO", mini_repo)
+    assert generator.main(["--tag", "v1", "--check", "--ref", "no-such-ref"]) == 2
+    assert "no-such-ref" in capsys.readouterr().err
+
+
+def test_generator_ref_without_check_writes_nothing_and_is_refused(
+    mini_repo, monkeypatch
+):
+    generator = _load_generator()
+    monkeypatch.setattr(generator, "REPO", mini_repo)
+    with pytest.raises(SystemExit) as stop:
+        generator.main(["--tag", "v1", "--ref", "HEAD"])
+    assert stop.value.code == 2
+    assert not (mini_repo / generator.OUTPUT).exists()
+
+
+def test_generator_check_with_a_failing_git_read_is_not_an_out_of_date_report(
+    mini_repo, monkeypatch, capsys
+):
+    generator = _load_generator()
+    monkeypatch.setattr(generator, "REPO", mini_repo)
+
+    def failing_read(*args):
+        raise subprocess.CalledProcessError(128, ["git", "cat-file"])
+
+    monkeypatch.setattr(generator, "_sha256_at", failing_read)
+    assert generator.main(["--tag", "v1", "--check"]) == 2
+    assert "out of date" not in capsys.readouterr().err
+
+
+def test_generator_write_run_keeps_its_old_behaviour_on_a_failing_git_read(
+    mini_repo, monkeypatch
+):
+    # Without --check the failure is not caught: the run ends as it always did (a traceback).
+    generator = _load_generator()
+    monkeypatch.setattr(generator, "REPO", mini_repo)
+
+    def failing_read(*args):
+        raise subprocess.CalledProcessError(128, ["git", "cat-file"])
+
+    monkeypatch.setattr(generator, "_sha256_at", failing_read)
+    with pytest.raises(subprocess.CalledProcessError):
+        generator.main(["--tag", "v1"])
+    assert not (mini_repo / generator.OUTPUT).exists()
+
+
 # ---- the removal rules, on synthetic data ----------------------------------------
 
 OLD_CMD = b"old command body\n"

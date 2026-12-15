@@ -1,4 +1,4 @@
-"""propose: the fourteen refusal tokens, the order of reads and the resume words."""
+"""propose: the fifteen refusal tokens, the order of reads and the resume words."""
 
 import pytest
 
@@ -19,6 +19,7 @@ REFUSAL_TOKENS = (
     "dirty",
     "not_from_development",
     "no_entries",
+    "git_failed",
 )
 
 
@@ -68,6 +69,10 @@ def _no_entries(w):
     w.working["CHANGELOG.md"] = "## [Unreleased]\n\n## [6.1.0] - x\n- old\n"
 
 
+def _git_failed(w):
+    w.fail["status"] = 128
+
+
 CASES = {
     "no_role": ("6.2.0", _no_role),
     "origin": ("6.2.0", _origin),
@@ -83,10 +88,11 @@ CASES = {
     "dirty": ("6.2.0", _dirty),
     "not_from_development": ("6.2.0", _not_from_dev),
     "no_entries": ("6.2.0", _no_entries),
+    "git_failed": ("6.2.0", _git_failed),
 }
 
 
-def test_the_table_covers_all_fourteen_tokens():
+def test_the_table_covers_all_fifteen_tokens():
     assert tuple(CASES) == REFUSAL_TOKENS
 
 
@@ -101,13 +107,55 @@ def test_refusal_token(token, world, call):
     assert " next: " in last and last.split(" next: ", 1)[1].strip()
 
 
+# Each failed git read: (the read that fails, its exit code, the words the next text must hold).
+FAILED_READS = {
+    "fetch": ("fetch", 128, "git fetch"),
+    "rev-parse": ("rev-parse", 128, "git rev-parse"),
+    "status": ("status", 128, "git status"),
+    "ancestry-back": ("merge-base-back", 128, "ancestry read"),
+    "ancestry-tip": ("merge-base-tip", 128, "ancestry read"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(FAILED_READS))
+def test_a_failed_git_read_is_a_stop_not_a_clean_result(name, world, call):
+    key, exit_code, words = FAILED_READS[name]
+    world.fail[key] = exit_code
+    code, last, _ = call("propose", "6.2.0")
+    assert code == 1
+    assert last.startswith("RELEASE_PREP REFUSED ")
+    assert " token=git_failed " in last
+    assert words in last.split(" next: ", 1)[1]
+    for other in (
+        "PROPOSED",
+        "PREP_IN_PROGRESS",
+        "not_merged_back",
+        "not_from_development",
+    ):
+        assert other not in last
+
+
+def test_a_failed_fetch_also_stops_check(world, call):
+    world.fail["fetch"] = 1
+    code, last, _ = call("check", "6.2.0")
+    assert code == 1 and " token=git_failed " in last and "git fetch" in last
+
+
+@pytest.mark.parametrize("key", ["merge-base-back", "merge-base-tip"])
+def test_an_ancestry_exit_of_one_still_means_not_an_ancestor(key, world, call):
+    world.fail[key] = 1
+    token = "not_merged_back" if key == "merge-base-back" else "not_from_development"
+    _, last, _ = call("propose", "6.2.0")
+    assert f" token={token} " in last
+
+
 def test_clean_tree_proposes_the_version(world, call):
     code, last, _ = call("propose", "6.2.0")
     assert code == 0
     assert last.startswith("RELEASE_PREP PROPOSED version=6.2.0 base=" + DEV)
 
 
-def test_release_tags_sort_by_number_and_ignore_other_names():
+def test_tag_sort_release_tags_sort_by_number_and_ignore_other_names():
     lines = "\n".join(
         f"x\trefs/tags/{name}"
         for name in (
@@ -127,7 +175,7 @@ def test_release_tags_sort_by_number_and_ignore_other_names():
         rp._run = rp_run
 
 
-def test_merged_pr_is_found_before_the_tree_is_tested(world, call):
+def test_order_of_reads_merged_pr_is_found_before_the_tree_is_tested(world, call):
     world.pr(5, "6.2.0", "MERGED")
     world.has_dev_tip = False  # after the merge the prep branch is behind development
     code, last, _ = call("propose", "6.2.0")
@@ -189,14 +237,108 @@ def test_an_untracked_file_outside_dev_is_dirty(world, call):
     assert call("propose", "6.2.0")[1].count("token=dirty") == 1
 
 
-def test_a_staged_task_file_is_a_tracked_change_and_dirty(world, call):
-    world.status = "A  .dev/tasks/x/y.md\n"
-    assert "token=dirty" in call("propose", "6.2.0")[1]
+@pytest.mark.parametrize(
+    "line",
+    [
+        "A  .dev/tasks/x/y.md",
+        "M  .dev/tasks/x/progress.md",
+        " M .dev/tasks/x/progress.md",
+        "?? .dev/tasks/x/",
+        "R  .dev/tasks/a/y.md -> .dev/tasks/b/y.md",
+    ],
+)
+def test_a_task_file_in_any_state_is_not_dirty(line, world, call):
+    # The repository rule is that task packages are always staged.
+    world.status = line + "\n"
+    code, last, _ = call("propose", "6.2.0")
+    assert code == 0 and "PROPOSED" in last and "token=dirty" not in last
+
+
+@pytest.mark.parametrize("line", ["A  .dev/tasksx/y.md", "A  .dev/other/y.md"])
+def test_only_the_tasks_folder_is_let_through_when_staged(line, world, call):
+    world.status = line + "\n"
+    assert call("propose", "6.2.0")[1].count("token=dirty") == 1
+
+
+def test_a_task_file_moved_to_a_path_outside_the_tasks_folder_is_dirty(world, call):
+    world.status = "R  .dev/tasks/a/y.md -> docs/y.md\n"
+    last = call("propose", "6.2.0")[1]
+    assert "token=dirty" in last and "docs/y.md" in last
 
 
 def test_prep_paths_and_a_notes_file_are_not_dirty(world, call):
     world.status = " M pyproject.toml\n M CHANGELOG.md\n?? docs/releases/v6.2.0.md\n"
     assert "PROPOSED" in call("propose", "6.2.0")[1]
+
+
+def test_a_staged_notes_file_of_another_version_is_dirty(world, call):
+    world.status = "A  docs/releases/v9.9.9.md\n"
+    code, last, _ = call("propose", "6.2.0")
+    assert code == 1
+    assert " token=dirty " in last and "docs/releases/v9.9.9.md" in last
+
+
+def test_no_notes_file_is_accepted_when_no_version_is_typed(world, call):
+    world.status = "?? docs/releases/v6.2.0.md\n"
+    last = call("propose")[1]
+    assert " token=dirty " in last and "docs/releases/v6.2.0.md" in last
+
+
+def _committed(w, version="6.2.0", notes=True):
+    """HEAD already holds the prep commit: the version, the section and the notes page."""
+    head = {
+        "pyproject.toml": f'version = "{version}"\n',
+        "CHANGELOG.md": f"## [Unreleased]\n\n## [{version}] - x\n- an entry\n",
+    }
+    w.working = dict(head)
+    if notes:
+        head[f"docs/releases/v{version}.md"] = "notes\n"
+    w.at_ref["HEAD"] = head
+
+
+def test_state_committed_after_the_first_prep_commit(world, call):
+    _committed(world)
+    code, last, _ = call("propose", "6.2.0")
+    assert code == 0
+    assert last.startswith(
+        f"RELEASE_PREP PREP_IN_PROGRESS version=6.2.0 base={DEV} state=committed next: "
+    )
+
+
+def test_state_committed_ignores_staged_task_files(world, call):
+    _committed(world)
+    world.status = "A  .dev/tasks/x/y.md\n?? .dev/issues/9/\n"
+    assert " state=committed " in call("propose", "6.2.0")[1]
+
+
+@pytest.mark.parametrize(
+    "status",
+    [" M CHANGELOG.md\n", "M  pyproject.toml\n", "?? docs/releases/v6.2.0.md\n"],
+)
+def test_no_state_field_while_prep_edits_are_uncommitted(status, world, call):
+    _committed(world)
+    world.status = status
+    code, last, _ = call("propose", "6.2.0")
+    assert code == 0 and "PREP_IN_PROGRESS" in last and "state=" not in last
+
+
+def test_no_state_field_before_the_commit(world, call):
+    world.working["pyproject.toml"] = 'version = "6.2.0"\n'  # first edit, not committed
+    last = call("propose", "6.2.0")[1]
+    assert "PREP_IN_PROGRESS" in last and "state=" not in last
+
+
+def test_no_state_field_when_head_lacks_the_notes_page(world, call):
+    _committed(world, notes=False)
+    last = call("propose", "6.2.0")[1]
+    assert "PREP_IN_PROGRESS" in last and "state=" not in last
+
+
+def test_no_state_field_when_head_holds_another_version(world, call):
+    _committed(world, version="6.3.0")
+    world.working["pyproject.toml"] = 'version = "6.2.0"\n'
+    last = call("propose", "6.2.0")[1]
+    assert "PREP_IN_PROGRESS" in last and "state=" not in last
 
 
 def test_release_pending_reads_the_development_branch_not_the_working_tree(world, call):
@@ -221,7 +363,7 @@ def test_a_failed_tag_listing_is_a_stop_not_an_empty_list(world, call):
     assert "token=tag_list_failed" in call("propose", "6.2.0")[1]
 
 
-def test_no_version_prints_facts_and_picks_none(world, call):
+def test_propose_readonly_no_version_prints_facts_and_picks_none(world, call):
     world.working["CHANGELOG.md"] = (
         "## [Unreleased]\n### New: a\n- x\n### Breaking: b\n- y\n## [6.1.0] - x\n### Breaking: old\n"
     )
@@ -262,8 +404,108 @@ def test_the_fetch_runs_once_after_the_checks_pass(world, call):
     assert _fetches(world) == [["git", "fetch", "origin", "--tags", "--quiet"]]
 
 
+def _wrong_base(world, number, state):
+    world.pr(number, "6.2.0", state)
+    world.prs[-1]["baseRefName"] = "some-feature"
+
+
+def test_an_open_prep_pr_into_another_base_never_gets_the_merge_line(world, call):
+    _wrong_base(world, 6, "OPEN")
+    code, last, _ = call("propose", "6.2.0")
+    assert code == 1 and " token=open_prep_pr " in last
+    assert "PREP_PR_OPEN" not in last and "merge PR 6 in GitHub" not in last
+    text = last.split(" next: ", 1)[1]
+    assert "some-feature" in text and DEV in text
+
+
+@pytest.mark.parametrize("state", ["OPEN", "MERGED"])
+def test_a_pr_named_by_pr_into_another_base_is_refused(state, world, call):
+    _wrong_base(world, 6, state)
+    code, last, _ = call("propose", "6.2.0", "--pr", "6")
+    assert code == 1 and " token=open_prep_pr " in last
+    assert "PREP_PR_" not in last
+    text = last.split(" next: ", 1)[1]
+    assert "some-feature" in text and DEV in text
+
+
+def test_a_pr_named_by_pr_into_the_development_base_still_passes(world, call):
+    world.pr(6, "6.2.0", "OPEN")
+    assert "PREP_PR_OPEN" in call("propose", "6.2.0", "--pr", "6")[1]
+
+
 def test_a_pr_merged_into_another_branch_is_not_landed_prep(world, call):
     world.pr(5, "6.2.0", "MERGED")
     world.prs[0]["baseRefName"] = "some-feature"
     _, last, _ = call("propose", "6.2.0")
     assert "PREP_PR_MERGED" not in last
+
+
+PENDING = "## [Unreleased]\n\n## [6.2.0] - x\n- a\n## [6.1.0]\n"
+
+
+def _pending_release(world):
+    """The development branch holds an untagged 6.2.0 heading: the prep PR has merged."""
+    world.at_ref[f"origin/{DEV}"]["CHANGELOG.md"] = PENDING
+
+
+@pytest.mark.parametrize("head", ["work-branch", DEV])
+def test_a_no_version_rerun_after_the_merge_names_the_version_and_the_pr(
+    head, world, call
+):
+    # from the development branch itself, the role_branch refusal must not come first
+    _pending_release(world)
+    world.pr(5, "6.2.0", "MERGED")
+    world.head = head
+    code, last, _ = call("propose")
+    assert code == 0
+    assert last.startswith(
+        "RELEASE_PREP PREP_PR_MERGED version=6.2.0 base=" + DEV + " pr=5"
+    )
+    assert "check 6.2.0 --pr 5" in last.split(" next: ", 1)[1]
+    names = [c[1] for c in world.calls]
+    assert (
+        "status" not in names and "rev-parse" not in names
+    )  # the tree was never tested
+
+
+def test_a_no_version_rerun_with_the_prep_pr_still_open_prints_pr_open(world, call):
+    _pending_release(world)
+    world.pr(6, "6.2.0", "OPEN")
+    code, last, _ = call("propose")
+    assert code == 0
+    assert last.startswith(
+        "RELEASE_PREP PREP_PR_OPEN version=6.2.0 base=" + DEV + " pr=6"
+    )
+
+
+def test_a_no_version_rerun_without_a_merged_pr_keeps_release_pending(world, call):
+    _pending_release(world)
+    code, last, _ = call("propose")
+    assert code == 1 and " token=release_pending " in last
+    text = last.split(" next: ", 1)[1]
+    assert "/sc:release-prep 6.2.0" in text and "--commit" in text
+    assert text.index("/sc:release-prep 6.2.0") < text.index("/sc:release-testing")
+
+
+def test_a_tagged_newest_heading_starts_no_pr_lookup_for_a_no_version_run(world, call):
+    code, last, _ = call(
+        "propose"
+    )  # the development changelog's newest heading is 6.1.0
+    assert code == 0 and "PROPOSED" in last
+    assert not [c for c in world.calls if c[:3] == ["gh", "pr", "view"]]
+
+
+ARCHIVE_ONLY = "a\trefs/tags/archive/pr-682-issue-pipeline-removal\nb\trefs/tags/v3.9\n"
+
+
+def test_a_list_of_only_archive_tags_holds_no_release_tag(world):
+    world.tag_text = ARCHIVE_ONLY
+    assert rp._tags() is None
+
+
+@pytest.mark.parametrize("argv", [("propose",), ("propose", "6.2.0")])
+def test_an_archive_only_tag_list_is_refused_not_proposed(argv, world, call):
+    world.tag_text = ARCHIVE_ONLY
+    code, last, out = call(*argv)
+    assert code == 1 and " token=tag_list_failed " in last
+    assert "candidates:" not in out and "0.0.0" not in out and "PROPOSED" not in last

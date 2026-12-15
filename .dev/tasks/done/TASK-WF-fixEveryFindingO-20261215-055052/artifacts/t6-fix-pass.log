@@ -1,0 +1,11 @@
+# fix pass after review finding F1.1 of Task 6 (generator write run kept its old failure behaviour)
+## red: new test against the generator without the 'if not args.check: raise' lines
+E   Failed: DID NOT RAISE CalledProcessError
+----------------------------- Captured stderr call -----------------------------
+git failed: 
+=========================== short test summary info ============================
+FAILED tests/cli/test_install_retired_files.py::test_generator_write_run_keeps_its_old_behaviour_on_a_failing_git_read
+======================= 1 failed, 36 deselected in 1.24s =======================
+## green: after restoring them
+
+============================= 207 passed in 6.47s ==============================

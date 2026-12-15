@@ -1,0 +1,52 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 21 items
+
+tests/docs/test_branch_protection_rulesets.py ....s........FFFFFFFF      [100%]
+
+=================================== FAILURES ===================================
+E   assert '/sc:pr-submit --monitor 3 --frozen-head --timeout 1800' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:244: assert '/sc:pr-submit --monitor 3 --frozen-head --timeout 1800' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+E   AssertionError: assert 'proposes a fix' not in '\n\nOpen an...s nothing.\n'
+      
+      'proposes a fix' is contained here:
+        onitor 3` proposes a fix for a comment line, stop the run and record why.
+      ?           ++++++++++++++
+        
+        The proof passes only when all of this is observed and recorded:
+        ...
+      
+      ...Full output truncated, use '-vv' to show
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:249: AssertionError: assert 'proposes a fix' not in '\n\nOpen an...s nothing.\n'
+E   assert 'does not lengthen the 300 second silence window' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+     +  where "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n" = _proof_section()
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:253: assert 'does not lengthen the 300 second silence window' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+E   assert 'level 3 draft path' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+     +  where "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n" = _proof_section()
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:259: assert 'level 3 draft path' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+E   assert 'push the head branch' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+     +  where "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n" = _proof_section()
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:263: assert 'push the head branch' in "\n\nOpen and watch it with `/sc:pr-submit --monitor 3 --head proof/staging-setup-<yyyymmdd> --base <the staging value...IronbellyOrg --id <item id>`), and check that `git ls-remote --heads origin 'proof/staging-setup-*'` prints nothing.\n"
+E   AssertionError: assert 'new proof pull request' in '| R3 | Enable anything else in the inventory: nothing. Every other setting is inherited, comes with the branch, or is...e app account) and run R6 again | the owner, only if needed | only the vendor settings, and those need the app owner |'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:268: AssertionError: assert 'new proof pull request' in '| R3 | Enable anything else in the inventory: nothing. Every other setting is inherited, comes with the branch, or is...e app account) and run R6 again | the owner, only if needed | only the vendor settings, and those need the app owner |'
+E   AssertionError: assert 'on the machine that runs the agents' in '| R5 | As that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every ite...cks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |'
+     +  where '| R5 | As that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every ite...cks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |' = _step_row('R5')
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:275: AssertionError: assert 'on the machine that runs the agents' in '| R5 | As that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every ite...cks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |'
+E   AssertionError: assert 'on the machine that runs the agents' in '| R6 | Run the proof pull request (next section). Then, as the same admin account, `uv run python scripts/staging_par...must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |'
+     +  where '| R6 | Run the proof pull request (next section). Then, as the same admin account, `uv run python scripts/staging_par...must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |' = _step_row('R6')
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:275: AssertionError: assert 'on the machine that runs the agents' in '| R6 | Run the proof pull request (next section). Then, as the same admin account, `uv run python scripts/staging_par...must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |'
+=========================== short test summary info ============================
+FAILED tests/docs/test_branch_protection_rulesets.py::test_proof_command_is_a_frozen_run_with_the_long_timeout
+FAILED tests/docs/test_branch_protection_rulesets.py::test_proof_no_longer_tells_the_runner_to_stop_a_proposed_fix
+FAILED tests/docs/test_branch_protection_rulesets.py::test_proof_says_the_timeout_leaves_the_silence_window_alone
+FAILED tests/docs/test_branch_protection_rulesets.py::test_proof_names_the_level_3_draft_path_it_does_not_exercise
+FAILED tests/docs/test_branch_protection_rulesets.py::test_proof_tells_the_runner_to_push_the_head_branch
+FAILED tests/docs/test_branch_protection_rulesets.py::test_step_r3_opens_a_new_proof_pull_request_from_a_fresh_head
+FAILED tests/docs/test_branch_protection_rulesets.py::test_parity_runs_name_the_machine_that_runs_the_agents[R5]
+FAILED tests/docs/test_branch_protection_rulesets.py::test_parity_runs_name_the_machine_that_runs_the_agents[R6]
+SKIPPED [1] tests/docs/test_branch_protection_rulesets.py:124: the plan package is not in this checkout
+=================== 8 failed, 12 passed, 1 skipped in 1.11s ====================

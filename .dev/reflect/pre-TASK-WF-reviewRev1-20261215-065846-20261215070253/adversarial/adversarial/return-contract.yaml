@@ -1,0 +1,27 @@
+# sc:adversarial Mode A return contract (final). Pipeline completed all 5 steps plus Round 2.5.
+# status is partial because the debate did not converge (0.714 < 0.80 at depth standard) and the
+# invariant-probe gate blocked on 2 HIGH unaddressed items; the judge decided every unresolved point
+# and both HIGH items on the real files (debate-transcript.md, "Judge verification of disputed claims").
+# Merged verdict: FAIL (blocking 2, label_high 0, medium 4, note 8, rejected 1).
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/adversarial/merged-verdict.md"
+  convergence_score: 0.71
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/adversarial/adversarial"
+  status: "partial"
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 4
+  fallback_mode: true   # no_convergence path: base force-selected by combined score (0.899 against 0.655)
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "Moving the Task 5 PASS-text assertion to a defect case plus one fake-driving rule makes Task 5's acceptance passable"
+      severity: "HIGH"
+      judge_disposition: "verified; carried into merged finding M1's repair"
+    - id: "INV-002"
+      category: "state_variables"
+      assumption: "Every task's acceptance can be checked when that task finishes (Task 12's third criterion needs Task 17's comparison and a pull request body no task writes)"
+      severity: "HIGH"
+      judge_disposition: "verified; merged finding P1, Blocking"
+  unresolved_points: ["C-001", "C-002", "C-009", "X-001"]

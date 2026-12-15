@@ -86,7 +86,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -1042,6 +1042,7 @@ NEVER_AS_WORKER = (
     "/sc:help",
     "/sc:issue",
     "/sc:pm",
+    "/sc:post-release",
     "/sc:release",
     "/sc:release-prep",
     "/sc:release-testing",
@@ -3214,6 +3215,14 @@ _RELEASE_PREP_REASON = (
     "/sc:release-prep is on the never-as-worker list; its stage and commit lines run only "
     "in a person's own session, after the check, and it never pushes or merges"
 )
+_POST_RELEASE_REASON = (
+    "/sc:post-release is on the never-as-worker list; its temporary checkout of the tag and its "
+    "other git writes run only in a person's own session, where a person confirms each outward step"
+)
+_POST_RELEASE_STAGE_REASON = (
+    "/sc:post-release is on the never-as-worker list; this guardrail only tells a person's own "
+    "session which host-repo paths it must not stage, and the run commits only when asked"
+)
 _RELEASE_WRITE_REASON = (
     "/sc:release is on the never-as-worker list; this merge, tag, push or temporary checkout "
     "runs only in the person's own session, after the owner's go"
@@ -3749,18 +3758,18 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git worktree add+git worktree remove",
-        "**Anchor the scan to the tagged commit.** Once the tag is resolved, read the release's code surface **at that tag** — e.g. `git show <tag>:<path>`, `git ls-tree <tag>`, or a `git worktree add` / `git archive` checkout of the tag — rather than the current working tree. Such a checkout is made in a temporary directory and removed with `git worktree remove` after the scan. Confirm the tag actually belongs to the release lineage. Resolve the default branch `<default-branch>` live with `git ls-remote --symref origin HEAD` (the `ref: refs/heads/<name>` line gives `<name>`); only when that call cannot reach the remote, fall back to `git symbolic-ref refs/remotes/origin/HEAD`, which can be stale. Record the value and which source gave it. Then run `git fetch origin '+refs/heads/<default-branch>:refs/remotes/origin/<default-branch>' --tags` (an explicit mapping, because `remote.origin.fetch` can leave that branch out and its tracking ref stale or absent) and `git merge-base --is-ancestor <tag> refs/remotes/origin/<default-branch>`; never compare against a bare local branch name, which can be far behind its remote. If the fetch fails or the value came from the fallback, report the ancestry check as **unverified**, never as passed. If the tag is **not** an ancestor of the mainline, or the tree's version metadata disagrees with the tag, treat that as a release-integrity finding and report it before proceeding; with the finding, first refresh every remote branch ref with `git fetch origin --prune '+refs/heads/*:refs/remotes/origin/*'` (the earlier fetch got only the default branch; this explicit mapping does not depend on `remote.origin.fetch`, which a single-branch clone narrows, and `--prune` drops the tracking refs of branches deleted on the remote; it has no `--tags` because with `--prune` that would also delete local tags the remote lacks; if this one fails, say the list may be incomplete), then list the remote branches that contain the tag (`git branch -r --contains <tag>`, without the `origin/HEAD ->` alias line, at most 10, say when the list is cut off; when none: \"no remote branch contains `<tag>`\") and say that the release branch may not yet have been merged back into the default branch and should be merged back by pull request. Never hard-code a branch name.",
+        "3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working tree, which can be ahead of or behind the release: `git show <tag>:<path>`, `git ls-tree <tag>`, or a checkout of the tag in a temporary directory (`git worktree add`, or `git archive`). Remove such a checkout with `git worktree remove` after the scan. It comes after the two steps above because only `lineage` fetches a tag that exists only on origin.",
     ): (
-        "deferred:P4",
-        "/sc:post-release is converted in P4 with every outward and git-writing step off under --unattended (decision D4)",
+        "never-worker",
+        _POST_RELEASE_REASON,
     ),
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git add",
         "- **Never stage machine-generated / sync-output dirs** — respect whatever the host repo marks as generated or vendored (check its `.gitignore` and docs) and don't `git add` those paths. Note the convention varies: some repos gitignore such dirs, others commit them — follow the host repo's actual practice, don't assume.",
     ): (
-        "deferred:P4",
-        "/sc:post-release is converted in P4 with every outward and git-writing step off under --unattended (decision D4)",
+        "never-worker",
+        _POST_RELEASE_STAGE_REASON,
     ),
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
@@ -4961,6 +4970,11 @@ WRITE_VERB_CLASSIFICATION = {
         _RELEASE_PREP_SKILL,
         "git commit",
         '- and commit with `git commit -m "chore(release): prepare X.Y.Z"`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`',
     ): ("never-worker", _RELEASE_PREP_REASON),
     # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
     # writer functions (the one pinned merge, the tag push, the temporary checkout).

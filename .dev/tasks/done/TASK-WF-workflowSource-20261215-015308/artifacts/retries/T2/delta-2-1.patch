@@ -1,0 +1,30 @@
+diff --git a/tests/skills/test_release_testing_protocol.py b/tests/skills/test_release_testing_protocol.py
+index 8c5bc7912..ecd3e88d8 100644
+--- a/tests/skills/test_release_testing_protocol.py
++++ b/tests/skills/test_release_testing_protocol.py
+@@ -342,25 +342,6 @@ def test_release_and_prep_tests_assert_no_size_ceiling() -> None:
+     assert offenders == [], "size or file-count ceiling at: " + ", ".join(offenders)
+ 
+ 
+-def test_size_ceiling_detector_flags_each_shape_and_only_those() -> None:
+-    line = "assert len(text.splitlines()) <= 80"
+-    count = "assert sorted(p.name for p in FOLDER.rglob('*')) == ['SKILL.md']"
+-    cap = "SKILL_CAP = 110"
+-    for source, shape in ((line, "line ceiling"), (count, "file-count"), (cap, "_CAP")):
+-        found = size_ceiling_offenders(source, "x")
+-        assert len(found) == 1 and shape in found[0], (source, found)
+-    behavior = "\n".join(
+-        (
+-            "assert len(headings) == 11",
+-            "assert len(text.splitlines()) == 3",
+-            "assert len(medium[0]) < 430",
+-            "assert sorted(names) == []",
+-            "PASS_LIMIT = 3",
+-        )
+-    )
+-    assert size_ceiling_offenders(behavior, "x") == []
+-
+-
+ def test_no_src_superclaude_path_in_any_file_of_the_skill() -> None:
+     for path in skill_files():
+         text = read(path)
