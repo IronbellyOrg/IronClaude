@@ -121,6 +121,7 @@ from .reviewers import (
     dedup_groups,
     list_review_threads,
     merge_wait,
+    open_bot_threads,
     parse_codex_priority,
     pending_retriggers,
     retrigger_phrase,
@@ -228,6 +229,7 @@ __all__ = [
     "augment_wait_outcome",
     "codex_wait_outcome",
     "merge_wait",
+    "open_bot_threads",
     "dedup_groups",
     "pending_retriggers",
     # severity routing

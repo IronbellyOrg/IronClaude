@@ -256,6 +256,27 @@ def codex_security_review(
     return "unobservable"
 
 
+def open_bot_threads(payload: dict, contract: Any) -> int | None:
+    """Unresolved Augment- or Codex-rooted review threads of a complete snapshot, else None.
+
+    The final release reads ``codex_security_review`` on a fresh poll, and that helper
+    ignores threads: a Medium-or-higher thread Codex's security review posted after the
+    code review would otherwise pass the guard. After the disposition replies every bot
+    thread the run handled is resolved or already holds the blocking count, so any
+    thread still open in this snapshot is new and unanswered. ``None`` (an incomplete
+    snapshot, or no thread list) is unknown and holds the release.
+    """
+    if (
+        not isinstance(payload, dict)
+        or not all(payload.get(key) is True for key in _COMPLETENESS)
+        or not isinstance(payload.get("threads"), list)
+    ):
+        return None
+    return sum(
+        row["is_resolved"] is not True for row in list_review_threads(payload, contract)
+    )
+
+
 def _codex_selection(
     payload: dict, contract: Any, watermark: Any, current_head_sha: str | None
 ) -> tuple[str, list[dict]]:

@@ -28,6 +28,7 @@ from superclaude.pr_submit.models import MonitorState
 from superclaude.pr_submit.recovery import detect_crash_window, resolve_crash_window
 from superclaude.pr_submit.reviewers import (
     codex_security_review,
+    open_bot_threads,
     pending_retriggers,
     retrigger_phrase,
 )
@@ -2128,6 +2129,50 @@ def test_answered_security_evidence_leaves_every_other_hold_in_force(fake_gh, tm
     d = run.final_release(security_review=moved)
     assert (d.action, d.reason) == (A.HOLD, "head_mismatch")
     assert run.ready_calls() == [] and fake_gh.is_draft() is True
+
+
+def test_a_security_thread_posted_after_the_code_review_holds_an_answered_release(
+    fake_gh, tmp_path
+):
+    """The Codex finding: the marker answers, but the same fresh poll holds a new open thread."""
+    run = codex_run(tmp_path, fake_gh)
+    head = run.live_read().head_sha
+    poll = {
+        "head_sha": head,
+        "comments": [codex_comment(real_summary(HEAD))],
+        "comments_ok": True,
+        "reviews_ok": True,
+        "threads_ok": True,
+        "threads": [
+            {
+                "id": "t9",
+                "isResolved": False,
+                "comments": {
+                    "nodes": [
+                        {
+                            "databaseId": 9,
+                            "author": {"login": CODEX_LOGIN},
+                            "body": "![P2 Badge](https://img.shields.io/badge/P2-yellow)",
+                        }
+                    ]
+                },
+            }
+        ],
+    }
+    security = codex_security_review(poll, CODEX_CONTRACT, current_head_sha=head)
+    assert security == "answered"  # the marker helper ignores threads
+    unanswered = open_bot_threads(poll, CODEX_CONTRACT)
+    assert unanswered == 1
+    d = run.final_release(security_review=security, threads_unanswered=unanswered)
+    assert (d.action, d.reason) == (A.HOLD, "threads_unanswered")
+    assert run.ready_calls() == [] and fake_gh.is_draft() is True
+    # An incomplete snapshot is unknown, so it holds too; a clean one releases.
+    d = run.final_release(security_review=security, threads_unanswered=None)
+    assert (d.action, d.reason) == (A.HOLD, "threads_unanswered_unknown")
+    poll["threads"][0]["isResolved"] = True
+    unanswered = open_bot_threads(poll, CODEX_CONTRACT)
+    d = run.final_release(security_review=security, threads_unanswered=unanswered)
+    assert (d.action, d.reason) == (A.RELEASE, "final")
 
 
 def test_a_review_of_another_head_does_not_answer_a_stream(fake_gh, tmp_path):

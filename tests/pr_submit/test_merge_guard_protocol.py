@@ -243,6 +243,10 @@ def test_the_security_review_row_names_its_four_values_and_holds_any_other():
         "`codex-security-review:v1` marker",
         "full `headSha` names the live head",
         "There is no bounded wait",
+        # the fresh poll is also read for open bot threads, which the marker helper ignores
+        "`codex_security_review` reads comments and ignores threads",
+        "`open_bot_threads(payload, contract)` over the fresh poll",
+        "holds `threads_unanswered_unknown`",
     ):
         assert phrase in final, phrase
 
