@@ -2167,7 +2167,11 @@ def test_a_security_thread_posted_after_the_code_review_holds_an_answered_releas
     def evidence_of(snapshot, logged=0):
         """The two final-release values, taken from one call as the skill takes them."""
         security, unanswered = fresh_poll_evidence(
-            snapshot, CODEX_CONTRACT, current_head_sha=head, logged_unanswered=logged
+            snapshot,
+            CODEX_CONTRACT,
+            current_head_sha=head,
+            logged_unanswered=logged,
+            dispositioned_thread_ids=run.log.rebuild_state()["resolved_thread_ids"],
         )
         return {"security_review": security, "threads_unanswered": unanswered}
 
@@ -2181,8 +2185,14 @@ def test_a_security_thread_posted_after_the_code_review_holds_an_answered_releas
     assert unknown["threads_unanswered"] is None
     d = run.final_release(**unknown)
     assert (d.action, d.reason) == (A.HOLD, "threads_unanswered_unknown")
-    # Once the thread is answered and resolved, the same marker releases.
+    # The PR opener resolves the late thread: GitHub says resolved, the run log has no record.
     poll["threads"][0]["isResolved"] = True
+    d = run.final_release(**evidence_of(poll))
+    assert (d.action, d.reason) == (A.HOLD, "threads_unanswered")
+    assert run.ready_calls() == [] and fake_gh.is_draft() is True
+    # Once the run itself answers and resolves it, the same marker releases.
+    run.append("reply_posted", comment_id=9)
+    run.append("thread_resolved", thread_id="t9")
     d = run.final_release(**evidence_of(poll))
     assert (d.action, d.reason) == (A.RELEASE, "final")
 

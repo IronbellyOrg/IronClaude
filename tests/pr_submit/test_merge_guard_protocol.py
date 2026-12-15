@@ -245,7 +245,10 @@ def test_the_security_review_row_names_its_four_values_and_holds_any_other():
         "There is no bounded wait",
         # the fresh poll is also read for open bot threads, which the marker helper ignores
         "`codex_security_review` reads comments and ignores threads",
-        "`fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>)`",
+        "`fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>, dispositioned_thread_ids=<the run log's resolved_thread_ids>)`",
+        # isResolved alone is not trusted: the PR opener can resolve a late thread
+        "`isResolved` alone is not trusted",
+        "this run recorded resolving it",
         "which returns `(security_review, threads_unanswered)`",
         "never read one value without the other",
         "holds `threads_unanswered_unknown`",
