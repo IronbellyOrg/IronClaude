@@ -234,6 +234,7 @@ cmd_state() {
     local tag_ref="refs/tags/v$VERSION" ls tag_obj="" tag_commit="" prs n="" pr_head=""
     local sha ref tagged_line tagged_version peeled=""
     ST_UNTAGGED=""
+    MP_RAW=""
     command -v jq >/dev/null 2>&1 || fail state why=jq_missing
     git fetch --no-tags origin >/dev/null 2>&1 || fail state why=fetch_failed
     ls=$(git ls-remote origin "$tag_ref" "$tag_ref^{}" 2>/dev/null) || fail state why=ls_remote_failed
@@ -302,17 +303,33 @@ cmd_state() {
     # A declined tag leaves the release merge on the release branch with no tag. When staging has
     # moved on, MERGED (tied to the staging tip) no longer fits, but the merge-back still does: the
     # state line names that merge, so the skill goes to wave 5 and `before` is skipped.
+    if find_untagged state; then
+        state_pass NO_PR "untagged_merge=${ST_UNTAGGED:0:8}" "pr=$ST_UNTAGGED_PR"
+        return 0
+    fi
+    state_pass NO_PR
+}
+
+# find_untagged <check-name>: sets ST_UNTAGGED, ST_UNTAGGED_PR and ST_UNTAGGED_HEAD and returns 0
+# when a release merge of this version sits on the release branch with no tag and its merge-back is
+# still outstanding (origin/<release> is not yet in origin/<development>); returns 1 otherwise.
+# Once the merge-back is done a same-version fix-forward is a new run, so nothing is named. The caller
+# has found no tag. A failed ancestry read counts as outstanding, the safe direction.
+find_untagged() {
+    ST_UNTAGGED=""
+    ST_UNTAGGED_PR=""
+    ST_UNTAGGED_HEAD=""
+    ! git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null || return 1
     MP_ANY_TIP=yes
-    if find_merged_pr state; then
+    if find_merged_pr "$1"; then
         MP_ANY_TIP=""
         ST_UNTAGGED=$MP_COMMIT
         ST_UNTAGGED_PR=$MP_NUM
         ST_UNTAGGED_HEAD=$MP_HEAD
-        state_pass NO_PR "untagged_merge=${MP_COMMIT:0:8}" "pr=$MP_NUM"
         return 0
     fi
     MP_ANY_TIP=""
-    state_pass NO_PR
+    return 1
 }
 
 # find_merged_pr <check-name>: the merged pull request of the state key (design section 7): the
@@ -620,12 +637,17 @@ cmd_open() {
     git fetch origin >/dev/null 2>&1 || fail open why=checkout_failed step=fetch
     git worktree prune >/dev/null 2>&1 || fail open why=checkout_failed step=prune
     cmd_state
-    if [ "$KIND" = back ] && [ "$ST_WORD" = NO_PR ] && [ -n "$ST_UNTAGGED" ]; then
+    # An open staging-to-release pull request makes `state` print PR_OPEN before it looks for an
+    # untagged merge, so look for it here too (no tag can exist on that path).
+    if [ "$KIND" = back ] && [ "$ST_WORD" = PR_OPEN ]; then
+        find_untagged open || true
+    fi
+    if [ "$KIND" = back ] && { [ "$ST_WORD" = NO_PR ] || [ "$ST_WORD" = PR_OPEN ]; } && [ -n "$ST_UNTAGGED" ]; then
         # After a declined tag the owner may find staging moved on, and `state` then prints NO_PR
         # because MERGED is tied to the live staging tip. The merge-back needs only the release
-        # merge that origin/<release> already holds, which `state` found by its version with no tag
-        # of this name (the same shape check applies). Only `open --kind back` reads it this way:
-        # the tag step still needs the staging tip, so no tag is made for it.
+        # merge that origin/<release> already holds, found by its version with no tag of this name
+        # while its merge-back is outstanding (the same shape check applies). Only `open --kind
+        # back` reads it this way: the tag step still needs the staging tip, so no tag is made for it.
         ST_WORD=MERGED
         ST_PR=$ST_UNTAGGED_PR
         ST_HEAD=$ST_UNTAGGED_HEAD
