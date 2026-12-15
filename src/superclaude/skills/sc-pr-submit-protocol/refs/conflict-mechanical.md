@@ -1,5 +1,7 @@
 # Conflict Mechanical (Wave 0, C-initial, Wave 8a) — detection and the merge cycle
 
+> With `--worktree <path>` (SKILL.md, section "Worktree binding") every command below runs in `$WT`, the linked worktree where the PR branch is checked out: `git -C "$WT" <args>`, `make -C "$WT" <target>`, and `uv --directory "$WT" <subcommand>` for `uv run`, `uv lock` and `uv lock --check`. The `<python>` call for `lock_trust_findings` is the exception and follows that section. `--worktree "$WT"` is appended to each start of `scripts/probe-merge.sh` and `scripts/finish-merge.sh`, and to each start of the evidence script. Without the option `$WT` is the current folder and nothing below changes.
+
 This ref sequences merge-conflict detection and the merge cycle (issue #305). The core (`superclaude.pr_submit.conflicts`, plus `fsm`, `ci`, `run_log` and `recovery`) decides; this ref sequences; the SKILL performs every side effect; each script does bounded I/O and prints exactly one stdout line (a JSON object on success, a `<SCRIPT>_FAIL <reason>` token with exit 2 on failure, details on stderr).
 
 > Every `gh` call below pins the RESOLVED repo (`--repo "$REPO"`, origin's `owner/repo` parsed from `git remote get-url origin`) or a `repos/<owner/repo>/` path. A bare `gh` is a defect. Nothing here ever contacts any repository but `origin`.

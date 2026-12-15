@@ -90,7 +90,8 @@ def test_the_x006_send_block_is_the_wake_send_template():
     argv = runbook_argv("x006-send")
 
     check(WATCH_SEND, argv)  # raises when the block is not the one allowed template
-    assert "--from" not in argv
+    # the block names the fixed sender: without --from Orca refuses a send from cron (X-006)
+    assert argv[argv.index("--from") + 1] == "coord-watch" and argv.count("--from") == 1
     payload = json.loads(argv[argv.index("--payload") + 1])
     assert payload["source"] == "coord-watch" and payload["version"] == 1
     assert argv[argv.index("--body") + 1].splitlines()[0].startswith("[SWEEP-CHANGE]")
@@ -123,6 +124,10 @@ def test_the_runbook_block_and_the_real_send_use_the_same_options(
 
     assert options(seen[0]) == options(runbook_argv("x006-send"))
     assert seen[0][:2] == runbook_argv("x006-send")[:2]
+    block = runbook_argv(
+        "x006-send"
+    )  # the sender name is the same word in the block and the send
+    assert seen[0][seen[0].index("--from") + 1] == block[block.index("--from") + 1]
 
 
 def test_the_check_fails_when_the_module_option_is_removed_from_the_command():

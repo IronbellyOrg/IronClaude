@@ -1,5 +1,7 @@
 # Conflict Intent (C-initial, Tier 2 only) — resolving text conflicts by stated intent
 
+> With `--worktree <path>` (SKILL.md, section "Worktree binding") every command below runs in `$WT`, the linked worktree where the PR branch is checked out: `git -C "$WT" <args>`, `make -C "$WT" <target>`, and `uv --directory "$WT" <subcommand>` for `uv run`, `uv lock` and `uv lock --check`. The `<python>` call for `lock_trust_findings` is the exception and follows that section. `--worktree "$WT"` is appended to the start of `scripts/collect-conflict-evidence.sh`. Without the option `$WT` is the current folder and nothing below changes.
+
 > **Tier 2 only. Off by default.** This ref applies only when the run was started with `--conflict-max-tier 2`, at `--monitor 3` (L3), inside the Tier 2 merge cycle at `C-initial`. With a cap below 2 (the default is `--conflict-max-tier 0`) or below L3 it is never loaded and no text conflict is ever resolved: Tier 2 is reported, not acted on.
 
 `refs/conflict-mechanical.md` owns the merge cycle (steps 0 to 13). This ref is its Tier 2 part: step 5 (resolve the `text:*` paths) and step 6 (the resolution record and its grounding check), plus the Tier 2 commit message and what follows the merge push. The core decides (`superclaude.pr_submit.conflicts`); this ref guides the judgment.

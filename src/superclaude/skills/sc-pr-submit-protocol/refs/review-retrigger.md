@@ -48,7 +48,7 @@ gh api --method POST repos/<owner/repo>/issues/<N>/comments -f body="auggie revi
   `rereview_request_count` or `round_counter`. `S5C_SILENCE_REREQUEST` is consider-once, not POST-now.
   Never treat an Augment decline comment as this POST (unreachable: decline is activity). The silence
   poke is Augment-only; Codex is never poked.
-- The actual POST is performed by `scripts/retrigger-review.sh --pr <N> [--body <phrase>]` (the script wraps this in the
+- The actual POST is performed by `scripts/retrigger-review.sh --pr <N> --repo "$REPO" [--body <phrase>]` (the script wraps this in the
   shared `set -euo pipefail` / `die()` / arg-guard / `command -v gh` shape with a SoT footer).
 
 ## 3. Watermark / attribution
