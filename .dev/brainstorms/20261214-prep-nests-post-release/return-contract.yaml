@@ -1,0 +1,17 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: .dev/brainstorms/20261214-prep-nests-post-release/seed-brief.md
+merged_output_path: .dev/brainstorms/20261214-prep-nests-post-release/merged-requirements.md
+convergence_score: 1.0
+adversarial_artifacts_dir: .dev/brainstorms/20261214-prep-nests-post-release/adversarial/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+# partial because the Round 2.5 invariant probe left three HIGH items (INV-004, INV-015, INV-016);
+# the merge carries a fix for each, but they were not debated, so the owner confirms them.
+# Owner correction 5:50 PM Central (no size limits) was applied: re-scored, base changed from variant 1 to variant 2.

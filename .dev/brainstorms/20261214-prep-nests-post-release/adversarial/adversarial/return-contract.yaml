@@ -1,0 +1,33 @@
+# /sc:adversarial return contract (issue 1374 design, Mode B, --depth standard)
+# Written 2026-12-14T18:40:00-06:00 (US Central) by the debate-orchestrator.
+# Convergence: 42 of 42 diff points agreed (threshold 0.75), all taxonomy levels covered,
+# but the Round 2.5 invariant gate is BLOCKED by 3 HIGH-severity UNADDRESSED items, and
+# --depth standard has no Round 3. The merged output carries a fix for each of the three
+# (refactor-plan Changes 7, 13 and 14, from the probe, not debated), so the owner must
+# confirm them; hence status partial.
+# Owner correction (14 Dec 2026, 5:50 PM Central): all size limits struck; re-scored.
+# It changed the selected base from V1 (opus:architect, input-order tiebreaker) to
+# V2 (sonnet:analyzer, debate-credit tiebreaker 19.0 vs 16.5); see base-selection.md.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/release-prep-docs-sync/.dev/brainstorms/20261214-prep-nests-post-release/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/release-prep-docs-sync/.dev/brainstorms/20261214-prep-nests-post-release/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants:
+    - id: "INV-004"
+      category: "guard_conditions"
+      assumption: "The five-path byte guard stops only on a mistake, so prep finishes in a normal run (a normal workstream A edit of CHANGELOG.md or C edit of pyproject.toml would trip it on every run unless the sync is told the five paths are read-only)"
+      severity: "HIGH"
+    - id: "INV-015"
+      category: "sufficiency_challenge"
+      assumption: "The shipped docs are current for the tagged code: nothing the docs describe changes between the prep anchor and the tag (release-testing fix pull requests land after the anchor and nothing re-runs the sync)"
+      severity: "HIGH"
+    - id: "INV-016"
+      category: "sufficiency_challenge"
+      assumption: "The tagged commit holds the prep merge commit and nothing else from integration (the release page lets later merges ride along, release-procedure.md:104)"
+      severity: "HIGH"
