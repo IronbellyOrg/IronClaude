@@ -257,6 +257,7 @@ def test_the_baseline_tag_is_checked_like_the_release_tag_before_the_diff_uses_i
 def test_the_symlink_refusal_is_named_wherever_stub_and_finish_refusals_are_listed():
     skill = _skill()
     assert skill.count("`output-symlink`") >= 2
+    assert "anywhere in its path" in skill
     (row,) = [ln for ln in skill.splitlines() if ln.startswith("| A `stub` is refused")]
     assert "`output-symlink`" in row
 

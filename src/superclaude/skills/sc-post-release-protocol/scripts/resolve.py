@@ -515,24 +515,14 @@ def _write_text(path, text):
 
 
 def _symlinked(out):
-    """True when the output folder is reached through a symlink, or an output file is one.
+    """True when any part of the output folder's path is a symlink, or an output file is one.
 
-    Only the part of the path below the repository root is checked (a symlinked home or /tmp is
-    not the repository's doing); a folder outside the repository is checked as a whole.
+    The whole path is checked, inside the repository or outside it: a path that is not its own real
+    path goes through a link. A person whose `/tmp` or home folder is a link passes the real path.
     """
-    root = _repo_root()
     absolute = Path(os.path.abspath(out))
-    try:
-        parts = absolute.relative_to(root).parts
-    except ValueError:
-        parts = ()
-        if absolute.is_symlink():
-            return True
-    here = root
-    for part in parts:
-        here = here / part
-        if here.is_symlink():
-            return True
+    if os.path.realpath(absolute) != str(absolute):
+        return True
     names = (MANIFEST_NAME, REPORT_NAME, MANIFEST_NAME + ".new", REPORT_NAME + ".new")
     return any((absolute / name).is_symlink() for name in names)
 

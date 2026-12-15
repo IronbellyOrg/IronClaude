@@ -630,6 +630,26 @@ def test_stub_refuses_a_manifest_or_report_that_is_itself_a_symlink(tmp_path):
     assert list(other.iterdir()) == []
 
 
+def test_an_output_folder_outside_the_repository_is_refused_through_a_linked_ancestor(
+    tmp_path,
+):
+    # PR 1389 review: only the last part of such a path used to be looked at.
+    repos = make_repos(tmp_path)
+    real = tmp_path / "elsewhere"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    for dir_ in (link / "release", link / "deeper" / "release"):
+        word, fields = _stub(repos, "v1.1.0", str(dir_))
+        assert word == "REFUSED" and fields["reason"] == "output-symlink"
+        word, fields = _finish(repos, "v1.1.0", str(dir_))
+        assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert list(real.iterdir()) == []
+    # The same folder reached by its real path is fine.
+    word, _ = _stub(repos, "v1.1.0", str(real / "release"))
+    assert word == "CREATED"
+
+
 def test_a_folder_with_spaces_round_trips_through_stub_finish_and_baseline(tmp_path):
     # PR 1389 review: printing a path with its spaces turned into `_` named a file that is not there.
     repos = make_repos(tmp_path)
