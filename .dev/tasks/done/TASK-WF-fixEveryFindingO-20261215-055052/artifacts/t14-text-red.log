@@ -1,0 +1,41 @@
+# t14 red: the four new tests of tests/skills/test_release_prep_recovery.py against the pre-edit SKILL.md (db78c8a88) with refs/prep-items.md moved away; tail -40 of the run
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 13 items / 9 deselected / 4 selected
+
+tests/skills/test_release_prep_recovery.py FFFF                          [100%]
+
+=================================== FAILURES ===================================
+__ test_the_skill_has_the_extended_metadata_comment_and_no_unused_placeholder __
+tests/skills/test_release_prep_recovery.py:328: in test_the_skill_has_the_extended_metadata_comment_and_no_unused_placeholder
+    assert comment, "the skill has no HTML comment"
+E   AssertionError: the skill has no HTML comment
+E   assert None
+___ test_wave_3_takes_the_head_branch_from_git_and_stops_on_an_empty_answer ____
+tests/skills/test_release_prep_recovery.py:337: in test_wave_3_takes_the_head_branch_from_git_and_stops_on_an_empty_answer
+    assert "`<branch>` from `git branch --show-current`" in wave3
+E   assert '`<branch>` from `git branch --show-current`' in '4. **Wave 3, pull request.** Run `/sc:pr-submit --monitor 3 --head <branch> --base <base> --title "chore(release): pr... owner merges the pull request in GitHub, then runs the command again. This skill never runs a later step of the page.'
+______ test_wave_4_says_check_pr_is_the_first_check_of_the_final_content _______
+tests/skills/test_release_prep_recovery.py:344: in test_wave_4_says_check_pr_is_the_first_check_of_the_final_content
+    assert "is the first check of the final pull request content" in wave4
+E   AssertionError: assert 'is the first check of the final pull request content' in '5. **Wave 4, after the merge.** Run `check X.Y.Z --pr <n>` with the number the owner typed, else the number `propose` printed. A pass ends with the line that names the next command and the merge commit sha.'
+___ test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit ____
+tests/skills/test_release_prep_recovery.py:348: in test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit
+    leg = flat(section(read(REF), "`source_tags`", "###"))
+tests/skills/test_release_prep_recovery.py:30: in read
+    return path.read_text(encoding="utf-8")
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py:1134: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+/home/coder/.local/share/uv/python/cpython-3.10-linux-x86_64-gnu/lib/python3.10/pathlib.py:1119: in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/fix-release-prep/src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md'
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_prep_recovery.py::test_the_skill_has_the_extended_metadata_comment_and_no_unused_placeholder
+FAILED tests/skills/test_release_prep_recovery.py::test_wave_3_takes_the_head_branch_from_git_and_stops_on_an_empty_answer
+FAILED tests/skills/test_release_prep_recovery.py::test_wave_4_says_check_pr_is_the_first_check_of_the_final_content
+FAILED tests/skills/test_release_prep_recovery.py::test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit
+======================= 4 failed, 9 deselected in 0.62s ========================

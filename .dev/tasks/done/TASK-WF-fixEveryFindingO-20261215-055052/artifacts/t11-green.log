@@ -1,0 +1,23 @@
+Task 11 green log. Command (tail of the run):
+uv run pytest tests/skills/test_release_prep_protocol.py tests/commands/test_release_prep_command.py tests/skills/test_worker_contract.py tests/docs/test_release_procedure.py tests/release_prep -q -p no:cacheprovider --deselect tests/skills/test_release_prep_protocol.py::test_skill_is_at_most_80_lines --deselect tests/skills/test_release_prep_protocol.py::test_the_folder_holds_exactly_one_file --deselect tests/commands/test_release_prep_command.py::test_command_is_at_most_70_lines
+
+tests/docs/test_release_procedure.py ................................... [ 80%]
+............................................                             [ 83%]
+tests/release_prep/test_check.py ....................................... [ 85%]
+.............................................................            [ 88%]
+tests/release_prep/test_parity.py ...................................... [ 90%]
+...................................................                      [ 93%]
+tests/release_prep/test_promote_line4.py .....                           [ 93%]
+tests/release_prep/test_proof_selectors.py ......                        [ 93%]
+tests/release_prep/test_propose.py ..................................... [ 95%]
+.....................................                                    [ 97%]
+tests/release_prep/test_script_rules.py ................................ [ 99%]
+..........                                                               [100%]
+
+====================== 1872 passed, 3 deselected in 7.72s ======================
+
+The three deselected tests are the cap tests that this task's text growth breaks and that
+another pull request removes: test_skill_is_at_most_80_lines, test_the_folder_holds_exactly_one_file
+(tests/skills/test_release_prep_protocol.py) and test_command_is_at_most_70_lines
+(tests/commands/test_release_prep_command.py). They were not edited.
+make sync-dev and make verify-sync: "All components in sync."

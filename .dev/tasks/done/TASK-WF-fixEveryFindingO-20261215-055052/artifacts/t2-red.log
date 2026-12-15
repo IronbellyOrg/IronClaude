@@ -1,0 +1,37 @@
+Task 2 red log: new tests run against the UNFIXED scripts/release_prep.py (command: uv run pytest tests/release_prep -q -p no:cacheprovider 2>&1 | tail -40)
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+collected 101 items
+
+tests/release_prep/test_check.py ..................F.F.........          [ 29%]
+tests/release_prep/test_propose.py ..................................... [ 66%]
+.......FFF..                                                             [ 78%]
+tests/release_prep/test_script_rules.py ......................           [100%]
+
+=================================== FAILURES ===================================
+_________________ test_a_squash_or_rebase_merged_pr_is_refused _________________
+tests/release_prep/test_check.py:194: in test_a_squash_or_rebase_merged_pr_is_refused
+    assert code == 1 and "REFUSED" in last and "PREP_MERGED" not in last
+E   assert (0 == 1)
+_____________________ test_a_failed_parent_read_is_a_stop ______________________
+tests/release_prep/test_check.py:211: in test_a_failed_parent_read_is_a_stop
+    assert code == 1 and " token=git_failed " in last and "PREP_MERGED" not in last
+E   assert (0 == 1)
+_______ test_an_open_prep_pr_into_another_base_never_gets_the_merge_line _______
+tests/release_prep/test_propose.py:321: in test_an_open_prep_pr_into_another_base_never_gets_the_merge_line
+    assert code == 1 and " token=open_prep_pr " in last
+E   assert (0 == 1)
+___________ test_a_pr_named_by_pr_into_another_base_is_refused[OPEN] ___________
+tests/release_prep/test_propose.py:331: in test_a_pr_named_by_pr_into_another_base_is_refused
+    assert code == 1 and " token=open_prep_pr " in last
+E   assert (0 == 1)
+__________ test_a_pr_named_by_pr_into_another_base_is_refused[MERGED] __________
+tests/release_prep/test_propose.py:331: in test_a_pr_named_by_pr_into_another_base_is_refused
+    assert code == 1 and " token=open_prep_pr " in last
+E   assert (0 == 1)
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_check.py::test_a_squash_or_rebase_merged_pr_is_refused
+FAILED tests/release_prep/test_check.py::test_a_failed_parent_read_is_a_stop
+FAILED tests/release_prep/test_propose.py::test_an_open_prep_pr_into_another_base_never_gets_the_merge_line
+FAILED tests/release_prep/test_propose.py::test_a_pr_named_by_pr_into_another_base_is_refused[OPEN]
+FAILED tests/release_prep/test_propose.py::test_a_pr_named_by_pr_into_another_base_is_refused[MERGED]
+========================= 5 failed, 96 passed in 0.44s =========================

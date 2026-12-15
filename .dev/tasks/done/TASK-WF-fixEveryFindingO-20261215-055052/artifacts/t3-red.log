@@ -1,0 +1,41 @@
+Task 3 red log: new tests run against the script before the Task 3 change. Command: PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider tests/release_prep -q 2>&1 | tail -40
+    assert code == 0 and "PROPOSED" in last and "token=dirty" not in last
+E   assert (1 == 0)
+______ test_a_task_file_moved_to_a_path_outside_the_tasks_folder_is_dirty ______
+tests/release_prep/test_propose.py:266: in test_a_task_file_moved_to_a_path_outside_the_tasks_folder_is_dirty
+    assert "token=dirty" in last and "docs/y.md" in last
+E   AssertionError: assert ('token=dirty' in 'RELEASE_PREP REFUSED version=6.2.0 base=dev-branch token=dirty next: .dev/tasks/a/y.md has other changes; commit or stash them, then rerun' and 'docs/y.md' in 'RELEASE_PREP REFUSED version=6.2.0 base=dev-branch token=dirty next: .dev/tasks/a/y.md has other changes; commit or stash them, then rerun')
+_____________ test_a_staged_notes_file_of_another_version_is_dirty _____________
+tests/release_prep/test_propose.py:277: in test_a_staged_notes_file_of_another_version_is_dirty
+    assert code == 1
+E   assert 0 == 1
+___________ test_no_notes_file_is_accepted_when_no_version_is_typed ____________
+tests/release_prep/test_propose.py:284: in test_no_notes_file_is_accepted_when_no_version_is_typed
+    assert " token=dirty " in last and "docs/releases/v6.2.0.md" in last
+E   AssertionError: assert (' token=dirty ' in 'RELEASE_PREP PROPOSED base=dev-branch next: pick one of the candidate versions above and run /sc:release-prep X.Y.Z')
+_______________ test_state_committed_after_the_first_prep_commit _______________
+tests/release_prep/test_propose.py:303: in test_state_committed_after_the_first_prep_commit
+    assert last.startswith(
+E   assert False
+E    +  where False = <built-in method startswith of str object at 0x753005677630>('RELEASE_PREP PREP_IN_PROGRESS version=6.2.0 base=dev-branch state=committed next: ')
+E    +    where <built-in method startswith of str object at 0x753005677630> = "RELEASE_PREP PREP_IN_PROGRESS version=6.2.0 base=dev-branch next: continue prep for 6.2.0: finish the page's items, run check 6.2.0 --base origin/dev-branch, then stage, commit and open the PR".startswith
+________________ test_state_committed_ignores_staged_task_files ________________
+tests/release_prep/test_propose.py:311: in test_state_committed_ignores_staged_task_files
+    assert " state=committed " in call("propose", "6.2.0")[1]
+E   AssertionError: assert ' state=committed ' in 'RELEASE_PREP REFUSED version=6.2.0 base=dev-branch token=dirty next: .dev/tasks/x/y.md has other changes; commit or stash them, then rerun'
+_______ test_a_committed_prep_prints_the_state_field_in_the_fixed_shape ________
+tests/release_prep/test_script_rules.py:118: in test_a_committed_prep_prints_the_state_field_in_the_fixed_shape
+    assert " state=committed " in last
+E   assert ' state=committed ' in "RELEASE_PREP PREP_IN_PROGRESS version=6.2.0 base=dev-branch next: continue prep for 6.2.0: finish the page's items, run check 6.2.0 --base origin/dev-branch, then stage, commit and open the PR"
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[A  .dev/tasks/x/y.md]
+FAILED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[M  .dev/tasks/x/progress.md]
+FAILED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[ M .dev/tasks/x/progress.md]
+FAILED tests/release_prep/test_propose.py::test_a_task_file_in_any_state_is_not_dirty[R  .dev/tasks/a/y.md -> .dev/tasks/b/y.md]
+FAILED tests/release_prep/test_propose.py::test_a_task_file_moved_to_a_path_outside_the_tasks_folder_is_dirty
+FAILED tests/release_prep/test_propose.py::test_a_staged_notes_file_of_another_version_is_dirty
+FAILED tests/release_prep/test_propose.py::test_no_notes_file_is_accepted_when_no_version_is_typed
+FAILED tests/release_prep/test_propose.py::test_state_committed_after_the_first_prep_commit
+FAILED tests/release_prep/test_propose.py::test_state_committed_ignores_staged_task_files
+FAILED tests/release_prep/test_script_rules.py::test_a_committed_prep_prints_the_state_field_in_the_fixed_shape
+======================== 10 failed, 110 passed in 0.65s ========================

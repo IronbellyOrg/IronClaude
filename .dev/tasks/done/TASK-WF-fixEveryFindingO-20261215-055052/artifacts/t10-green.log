@@ -1,0 +1,34 @@
+T10 green log: the five proof selectors AFTER the renames (uv run pytest tests/release_prep -q -p no:cacheprovider -k <selector> | tail -3), then the whole unit
+== -k propose_readonly
+tests/release_prep/test_propose.py .                                     [100%]
+
+====================== 2 passed, 314 deselected in 1.36s =======================
+exit=0
+== -k order_of_reads
+tests/release_prep/test_propose.py .                                     [100%]
+
+====================== 2 passed, 314 deselected in 1.35s =======================
+exit=0
+== -k tag_sort
+tests/release_prep/test_propose.py .                                     [100%]
+
+====================== 2 passed, 314 deselected in 1.31s =======================
+exit=0
+== -k merged
+tests/release_prep/test_script_rules.py ..                               [100%]
+
+====================== 12 passed, 304 deselected in 1.33s ======================
+exit=0
+== -k py310 or readonly or no_branch_name
+tests/release_prep/test_script_rules.py ...                              [100%]
+
+====================== 6 passed, 310 deselected in 1.38s =======================
+exit=0
+== whole unit
+.....................................                                    [ 86%]
+tests/release_prep/test_script_rules.py ................................ [ 96%]
+..........                                                               [100%]
+
+============================= 316 passed in 3.13s ==============================
+
+============================= 316 passed in 3.23s ==============================
