@@ -134,36 +134,87 @@ def _put_complete(repos, tag):
     return _put(repos, ".dev/releases/a", tag=tag, status="complete", schema_version=2)
 
 
-def test_baseline_says_when_the_baseline_tag_is_not_a_local_tag(tmp_path):
-    # A `git clone --no-tags` checkout has the manifest but not the tag the diff needs.
+def _prep_ok(repos):
+    repos.tag_seed("v1.0.0")
+    git(repos.work, "fetch", "-q", "origin", "--tags")
+
+
+def _prep_origin_only(repos):
+    repos.tag_seed("v1.0.0")  # a `git clone --no-tags` checkout never saw it
+
+
+def _prep_differs(repos):
+    repos.tag_seed("v1.0.0")
+    repos.tag_work("v1.0.0", repos.commit(repos.work, "moved.txt"))
+
+
+def _prep_local_only(repos):
+    repos.tag_work("v1.0.0", git(repos.work, "rev-parse", "HEAD"))
+
+
+def _prep_origin_gone(repos):
+    _prep_local_only(repos)
+    repos.break_origin()
+
+
+# The baseline tag is judged by the same helper as the release tag, so a local tag that was
+# moved, or that origin never published, is never taken as the diff base (PR 1389 review).
+@pytest.mark.parametrize(
+    "prep, word",
+    [
+        pytest.param(_prep_ok, "TAG_OK", id="published-and-local"),
+        pytest.param(_prep_origin_only, "TAG_ORIGIN_ONLY", id="origin-only"),
+        pytest.param(_prep_differs, "TAG_DIFFERS", id="local-moved"),
+        pytest.param(_prep_local_only, "TAG_LOCAL_ONLY", id="local-only"),
+        pytest.param(
+            _prep_origin_gone, "TAG_LOCAL_UNVERIFIED", id="origin-unreachable"
+        ),
+        pytest.param(None, "TAG_MISSING", id="nowhere"),
+    ],
+)
+def test_baseline_names_the_state_of_the_baseline_tag(tmp_path, prep, word):
     repos = make_repos(tmp_path)
     _put_complete(repos, "v1.0.0")
-    word, fields = _baseline(repos, "v1.1.0")
-    assert word == "FOUND" and fields["tag_local"] == "no"
-    repos.tag_work("v1.0.0", git(repos.work, "rev-parse", "HEAD"))
-    word, fields = _baseline(repos, "v1.1.0")
-    assert word == "FOUND" and fields["tag_local"] == "yes"
+    if prep:
+        prep(repos)
+    got, fields = _baseline(repos, "v1.1.0")
+    assert got == "FOUND" and fields["tag"] == "v1.0.0"
+    assert fields["tag_check"] == word
+
+
+def test_baseline_gives_both_commits_when_the_local_baseline_tag_differs(tmp_path):
+    repos = make_repos(tmp_path)
+    _put_complete(repos, "v1.0.0")
+    _prep_differs(repos)
+    _, fields = _baseline(repos, "v1.1.0")
+    published = git(repos.seed, "rev-parse", "HEAD")
+    assert fields["origin_commit"] == published
+    assert fields["local_commit"] not in (published, "-")
 
 
 def test_lineage_of_the_baseline_tag_makes_an_origin_only_tag_local(tmp_path):
     repos = make_repos(tmp_path)
-    repos.tag_seed("v1.0.0")
     _put_complete(repos, "v1.0.0")
+    _prep_origin_only(repos)
     _, fields = _baseline(repos, "v1.1.0")
-    assert fields["tag_local"] == "no"
+    assert fields["tag_check"] == "TAG_ORIGIN_ONLY"
     _, _, line, _ = run_resolve(repos.work, "lineage", "v1.0.0")
     assert line["tag_commit"] != "-"
     _, fields = _baseline(repos, "v1.1.0")
-    assert fields["tag_local"] == "yes"
+    assert fields["tag_check"] == "TAG_OK"
 
 
 def test_a_baseline_tag_that_exists_nowhere_cannot_be_fetched(tmp_path):
     repos = make_repos(tmp_path)
     _put_complete(repos, "v1.0.0")
-    word, fields = _baseline(repos, "v1.1.0")
-    assert word == "FOUND" and fields["tag_local"] == "no"
     _, word, _, _ = run_resolve(repos.work, "lineage", "v1.0.0")
     assert word == "TAG_MISSING"
+
+
+def test_baseline_with_no_manifest_prints_no_tag_check(tmp_path):
+    repos = make_repos(tmp_path)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "NONE" and "tag_check" not in fields
 
 
 def test_schema_one_manifest_with_no_status_is_accepted(tmp_path):

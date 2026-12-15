@@ -231,14 +231,22 @@ def test_the_tag_must_be_local_after_the_fetch_or_the_run_stops():
     assert "STOP" in line
 
 
-def test_the_baseline_tag_is_made_local_before_the_diff_needs_it():
-    skill = _skill()
-    assert "`tag_local=no`" in skill
+def test_the_baseline_tag_is_checked_like_the_release_tag_before_the_diff_uses_it():
     assert _call("lineage <prev_tag>") in _wave(1)
-    # Same fetch rule as the release tag: one tag, never `--tags`; a tag that cannot be fetched
-    # leaves the run ground-up and says so.
-    (bullet,) = [ln for ln in _wave(1).splitlines() if "`tag_local=no`" in ln]
+    (bullet,) = [ln for ln in _wave(1).splitlines() if "`tag_check=`" in ln]
+    # Every tag word the helper can print for it is acted on, and only the published tag is used.
+    for word in (
+        "`TAG_OK`",
+        "`TAG_ORIGIN_ONLY`",
+        "`TAG_DIFFERS`",
+        "`TAG_LOCAL_UNVERIFIED`",
+    ):
+        assert word in bullet, word
+    # Same fetch rule as the release tag: one tag, never `--tags`; a tag that is not the published
+    # one leaves the run ground-up, says so, and is never moved or deleted.
     assert "never with `--tags`" in bullet and "ground-up" in bullet
+    assert "`local_commit`" in bullet and "`origin_commit`" in bullet
+    assert "never moves" in bullet or "never move" in bullet
 
 
 def test_a_quoted_value_on_the_result_line_is_one_value():

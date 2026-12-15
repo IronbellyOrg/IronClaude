@@ -414,15 +414,22 @@ def cmd_baseline(args):
     group = [(p, info) for p, info in below if info[0] == top]
     # `below` is in path order and max keeps the first of equals: later generated_at, then path.
     path, info = max(group, key=lambda item: item[1][2])
-    # The manifest says which release is the baseline; only git knows whether its tag is in this checkout.
-    local = "yes" if _local_commit(f"refs/tags/{info[1]}") else "no"
+    # The manifest says which release is the baseline; only git knows whether its tag is in this
+    # checkout and is the published tag, so judge it as `tag` judges the release tag (read-only).
+    check, tag_fields = tag_state(info[1])
+    commits = (
+        {k: tag_fields[k] for k in ("local_commit", "origin_commit")}
+        if check == "TAG_DIFFERS"
+        else {}
+    )
     emit(
         "baseline",
         "FOUND",
         tag=info[1],
         path=shown(path),
         ties=len(group),
-        tag_local=local,
+        tag_check=check,
+        **commits,
         **report,
     )
 
