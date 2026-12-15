@@ -49,14 +49,18 @@ GIT_WRAPPER = """#!/bin/bash
 { printf '%s\\037' "$@"; printf '\\n'; } >> "$FAKE_GIT_LOG"
 if [ "${1:-}" = "remote" ] && [ "${2:-}" = "get-url" ]; then
     push=0
+    all=0
     name=""
     for a in "${@:3}"; do
-        case "$a" in --push) push=1 ;; --all) ;; *) name=$a ;; esac
+        case "$a" in --push) push=1 ;; --all) all=1 ;; *) name=$a ;; esac
     done
     if [ "$name" = origin ] && [ -n "${FAKE_ORIGIN_URL:-}" ]; then
         [ "$FAKE_ORIGIN_URL" = none ] && exit 2
         if [ "$push" = 1 ] && [ -n "${FAKE_ORIGIN_PUSH_URL:-}" ]; then
             printf '%s\\n' "$FAKE_ORIGIN_PUSH_URL"
+            if [ "$all" = 1 ] && [ -n "${FAKE_ORIGIN_PUSH_EXTRA:-}" ]; then
+                printf '%s\\n' "$FAKE_ORIGIN_PUSH_EXTRA"
+            fi
         else
             printf '%s\\n' "$FAKE_ORIGIN_URL"
         fi
@@ -657,6 +661,26 @@ def test_wrong_origin_url_stops(
     assert res.lines == [f"CHECK origin stop code=ORIGIN why={why}"]
 
 
+def test_a_second_push_url_of_origin_that_is_not_the_fork_stops(
+    scratch: Scratch,
+) -> None:
+    # Review finding (pull request 1377): `git push origin` sends to every push URL.
+    env = scratch.env(
+        FAKE_ORIGIN_URL=FORK_URL,
+        FAKE_ORIGIN_PUSH_URL=FORK_URL,
+        FAKE_ORIGIN_PUSH_EXTRA="https://github.com/someone-else/private-copy.git",
+    )
+    res = scratch.release("state", VERSION, env=env)
+    assert res.code == 1
+    assert res.lines == ["CHECK origin stop code=ORIGIN why=push_url_not_fork"]
+    env = scratch.env(
+        FAKE_ORIGIN_URL=FORK_URL,
+        FAKE_ORIGIN_PUSH_URL=FORK_URL,
+        FAKE_ORIGIN_PUSH_EXTRA=FORK_URL,
+    )
+    assert scratch.release("state", VERSION, env=env).lines[0] == "CHECK origin pass"
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -1076,6 +1100,31 @@ def test_state_a_tag_the_development_branch_already_holds_is_not_done_unless_it_
         f"CHECK state pass word=NO_PR stray_tag=v{VERSION} tag_commit={ordinary[:8]}"
     )
     assert_reads_only(scratch)
+
+
+def test_state_a_tag_on_an_older_release_merge_is_not_this_release(
+    scratch: Scratch,
+) -> None:
+    # Review finding (pull request 1377, Codex Security): a tag named for this version on an
+    # older, valid release merge must not report TAGGED or DONE.
+    scratch.set_prs()
+    scratch.seed_commit(
+        "candidate",
+        {"pyproject.toml": '[project]\nname = "x"\nversion = "1.2.2"\n'},
+        "an older release",
+    )
+    older = scratch.seed_merge("prod", "candidate")
+    scratch.seed_tag(f"v{VERSION}", older)
+    res = scratch.release("state", VERSION)
+    assert res.code == 1
+    assert res.lines[-1] == (
+        f"CHECK shape stop code=MERGE_SHAPE why=tag_version_differs tag=v{VERSION} "
+        f"merge={older[:8]} pyproject=1.2.2"
+    )
+    assert "word=" not in res.stdout
+    scratch.seed_merge("trunk", "prod")  # development holds it too: still not DONE
+    res = scratch.release("state", VERSION)
+    assert res.code == 1 and "word=DONE" not in res.stdout
 
 
 def test_state_a_tag_on_another_merge_that_development_holds_stops_on_the_shape(

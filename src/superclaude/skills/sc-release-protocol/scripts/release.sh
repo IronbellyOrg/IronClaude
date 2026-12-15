@@ -119,6 +119,10 @@ origin_ok() {
     push=$(git remote get-url --push origin 2>/dev/null) || stop origin why=no_origin
     is_fork_url "$fetch" || stop origin why=fetch_url_not_fork
     is_fork_url "$push" || stop origin why=push_url_not_fork
+    # A push to origin goes to every push URL it has, so each one must be the fork.
+    while IFS= read -r url; do
+        [ -z "$url" ] || is_fork_url "$url" || stop origin why=push_url_not_fork
+    done < <(git remote get-url --push --all origin 2>/dev/null)
     while IFS= read -r name; do
         [ -n "$name" ] || continue
         while IFS= read -r url; do
@@ -221,7 +225,7 @@ state_pass() { # state_pass <WORD> [key=value ...]: sets ST_WORD and prints the 
 # NO_PR, read from git and GitHub and never from a file. It makes reads only.
 cmd_state() {
     local tag_ref="refs/tags/v$VERSION" ls tag_obj="" tag_commit="" prs n="" pr_head=""
-    local sha ref
+    local sha ref tagged_line tagged_version
     command -v jq >/dev/null 2>&1 || fail state why=jq_missing
     git fetch --no-tags origin >/dev/null 2>&1 || fail state why=fetch_failed
     ls=$(git ls-remote origin "$tag_ref" "$tag_ref^{}" 2>/dev/null) || fail state why=ls_remote_failed
@@ -236,6 +240,13 @@ cmd_state() {
         git cat-file -e "$tag_commit^{commit}" 2>/dev/null || fail state why=tag_commit_unreadable "tag=v$VERSION"
         ST_MERGE=$tag_commit
         if [ "$(git rev-list --parents -n 1 "$tag_commit" | wc -w)" -eq 3 ]; then
+            # The tag must name this release: the merge it points at carries version X.Y.Z, so a
+            # tag of this name on an older release merge is never TAGGED or DONE.
+            tagged_line=$(git show "$tag_commit:pyproject.toml" 2>/dev/null | grep -m1 '^version = ') || tagged_line=""
+            tagged_version=${tagged_line#version = \"}
+            tagged_version=${tagged_version%\"}
+            [ "$tagged_version" = "$VERSION" ] ||
+                stop shape why=tag_version_differs "tag=v$VERSION" "merge=${tag_commit:0:8}" "pyproject=${tagged_version:-unreadable}"
             if git merge-base --is-ancestor "$tag_commit" "origin/$DEV" 2>/dev/null; then
                 # DONE sends the skill straight to the issue closeout, so the tagged commit must be
                 # the tested release merge: shape stops here when it is some other merge commit.
