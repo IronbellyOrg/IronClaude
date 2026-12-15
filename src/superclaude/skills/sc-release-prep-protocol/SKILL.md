@@ -24,6 +24,7 @@ The command has already validated the arguments: an optional version `X.Y.Z` and
    - Run `uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<base>`, where `<base>` is the `base=` value of the last line. On `CHECK_FAILED` repair that leg and run it again, at most 2 repairs, then STOP `E-CHECK` naming the leg.
    - Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`
    - and commit with `git commit -m "chore(release): prepare X.Y.Z"`
+   - or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`
 4. **Wave 3, pull request.** Run `/sc:pr-submit --monitor 3 --head <branch> --base <base> --title "chore(release): prepare X.Y.Z"` through the Skill tool, then run `propose` once more. Its `PREP_PR_OPEN` line is the result. Prep stops here: the owner merges the pull request in GitHub, then runs the command again. This skill never runs a later step of the page.
 5. **Wave 4, after the merge.** Run `check X.Y.Z --pr <n>` with the number the owner typed, else the number `propose` printed. A pass ends with the line that names the next command and the merge commit sha.
 
