@@ -1,7 +1,10 @@
+Status: incomplete
+
 <!--
 Template: post-release-report.md
 Fill every section from real evidence. Gaps and red results are correct outcomes — report them, don't hide them (see refs/golden-rule-evidence.md).
 Replace <bracketed> placeholders. Delete these comment blocks in the final file.
+The first line is the run status. The run writes this file as a stub when the RUN header is emitted, and `scripts/resolve.py finish` replaces the line with `Status: complete` at the end of Wave 5. The SC:POST-RELEASE:RESULT header stays the first HTML-comment block of the finished report.
 -->
 
 # Post-Release Report — `<version>`

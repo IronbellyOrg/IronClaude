@@ -606,6 +606,10 @@ PM Agent:
 /sc:post-release v1.4.1 --output docs/testing/v1.4.1/
 ```
 
+**Who runs it:** a person, in their own session. It is on the never-as-worker list, so a worker agent never runs it, and it has no `--unattended` mode.
+
+**What it writes:** the report (`post-release-report.md`) and the manifest (`post-release-manifest.json`) in the output directory, plus the doc and script changes it makes. Both files exist from the start of a run and say `incomplete` until the last step marks them `complete`, so a run that stops half way leaves a stub that the next run never uses as its baseline. To resume or redo a run, run the same command again: an unfinished stub is replaced, and a finished version gets a `.new` pair that replaces the old pair only at the end.
+
 **MCP servers:** none
 
 ---

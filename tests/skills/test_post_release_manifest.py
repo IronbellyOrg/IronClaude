@@ -1,0 +1,528 @@
+"""Manifest and report templates of /sc:post-release, and the baseline rules that read them.
+
+The template cases pin the run status, the lineage result and the schema version (issue 1386,
+findings M2, M3 and N6). The baseline, stub and finish cases run `scripts/resolve.py` against
+real git repositories; they are added with the script.
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests.skills.post_release_fixtures import (
+    DEFAULT_BRANCH,
+    SCRIPT,
+    TEMPLATES,
+    env,
+    git,
+    make_repos,
+    run_resolve,
+    snapshot,
+)
+
+_SKILL = (
+    Path(__file__).resolve().parents[2]
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-post-release-protocol"
+)
+_MANIFEST = _SKILL / "templates" / "post-release-manifest.json"
+_REPORT = _SKILL / "templates" / "post-release-report.md"
+
+
+def _template() -> dict:
+    return json.loads(_MANIFEST.read_text(encoding="utf-8"))
+
+
+def test_manifest_template_is_schema_two_and_starts_incomplete():
+    data = _template()
+    assert data["schema_version"] == 2
+    # A stub left by an aborted run must never read as a finished inventory.
+    assert data["status"] == "incomplete"
+    assert data["lineage"] == "unverified"
+
+
+def test_manifest_template_comment_names_the_allowed_values():
+    comment = _template()["_comment"]
+    for word in ("incomplete", "complete", "passed", "failed", "unverified"):
+        assert word in comment, word
+
+
+def test_manifest_template_workstreams_are_still_only_a_b_c():
+    assert set(_template()["workstreams"]) == {
+        "A_user_docs",
+        "B_tech_docs",
+        "C_install_deploy",
+    }
+    # No row of the coverage checklist carries a guide column (the guide workstreams are gone).
+    for row in _template()["coverage_checklist"]:
+        assert not [key for key in row if "guide" in key], row
+
+
+def test_report_template_first_line_is_the_run_status():
+    first = _REPORT.read_text(encoding="utf-8").splitlines()[0]
+    assert first == "Status: incomplete"
+
+
+def test_report_template_keeps_the_never_assume_an_owner_line():
+    assert "never assume an owner/name" in _REPORT.read_text(encoding="utf-8")
+
+
+# --- baseline: which earlier manifest the next run diffs against (findings M2, M3, M9) ------------
+
+
+def _put(repos, rel, **manifest):
+    """Write a manifest under the work clone; `manifest` becomes its JSON object."""
+    path = repos.work / rel / "post-release-manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+def _put_raw(repos, rel, text):
+    path = repos.work / rel / "post-release-manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def _baseline(repos, version, *extra):
+    sub, word, fields, code = run_resolve(repos.work, "baseline", version, *extra)
+    assert sub == "baseline" and code == 0
+    return word, fields
+
+
+def _rel(repos, fields):
+    return Path(fields["path"]).as_posix().removeprefix(repos.work.as_posix() + "/")
+
+
+def test_incomplete_manifest_is_refused_as_a_baseline(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.0.0", status="incomplete", schema_version=2)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "NONE"
+    assert fields["skipped_incomplete"] == "1"
+
+
+def test_complete_manifest_with_red_install_and_open_gaps_is_accepted(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(
+        repos,
+        ".dev/releases/a",
+        tag="v1.0.0",
+        status="complete",
+        schema_version=2,
+        lineage="failed",
+        workstreams={
+            "A_user_docs": {"gaps": ["no guide for flag x"]},
+            "C_install_deploy": {"e2e": {"ran": True, "result": "failed"}},
+        },
+    )
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["tag"] == "v1.0.0"
+    assert _rel(repos, fields) == ".dev/releases/a/post-release-manifest.json"
+
+
+def test_schema_one_manifest_with_no_status_is_accepted(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, "docs/testing/old", tag="v1.0.0", schema_version=1)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["tag"] == "v1.0.0"
+
+
+def test_manifest_without_status_and_not_schema_one_is_not_a_baseline(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.0.0", schema_version=2)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "NONE" and fields["skipped_incomplete"] == "1"
+
+
+def test_two_manifests_with_one_tag_pick_the_later_generated_at(tmp_path):
+    repos = make_repos(tmp_path)
+    kw = dict(tag="v1.0.0", status="complete", schema_version=2)
+    _put(repos, ".dev/releases/a", generated_at="2026-01-01T00:00:00Z", **kw)
+    _put(repos, ".dev/releases/b", generated_at="2026-02-01T00:00:00Z", **kw)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["ties"] == "2"
+    assert _rel(repos, fields) == ".dev/releases/b/post-release-manifest.json"
+
+
+def test_same_tag_and_same_time_falls_back_to_the_path_in_text_order(tmp_path):
+    repos = make_repos(tmp_path)
+    kw = dict(tag="v1.0.0", status="complete", generated_at="2026-01-01T00:00:00Z")
+    _put(repos, ".dev/releases/b", **kw)
+    _put(repos, ".dev/releases/a", **kw)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert _rel(repos, fields) == ".dev/releases/a/post-release-manifest.json"
+
+
+def test_prerelease_sorts_below_its_release_and_above_the_release_before(tmp_path):
+    repos = make_repos(tmp_path)
+    for rel, tag in (("p", "v6.1.9"), ("q", "v6.2.0-rc.1")):
+        _put(repos, f".dev/releases/{rel}", tag=tag, status="complete")
+    word, fields = _baseline(repos, "v6.2.0")
+    assert word == "FOUND" and fields["tag"] == "v6.2.0-rc.1"
+    # The rc is not a baseline for itself, and the release before it is.
+    word, fields = _baseline(repos, "v6.2.0-rc.1")
+    assert word == "FOUND" and fields["tag"] == "v6.1.9"
+
+
+def test_a_release_is_not_a_baseline_for_its_own_prerelease(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v6.2.0", status="complete")
+    word, _ = _baseline(repos, "v6.2.0-rc.1")
+    assert word == "NONE"
+
+
+def test_tags_are_ordered_as_numbers_not_as_text(tmp_path):
+    repos = make_repos(tmp_path)
+    for rel, tag in (("a", "v1.9.0"), ("b", "v1.10.0"), ("c", "1.2")):
+        _put(repos, f".dev/releases/{rel}", tag=tag, status="complete")
+    word, fields = _baseline(repos, "v1.11.0")
+    assert fields["tag"] == "v1.10.0"
+    # A missing part counts as zero: 1.2 equals 1.2.0, so it is not below v1.2.0.
+    word, fields = _baseline(repos, "v1.2.0")
+    assert word == "NONE"
+
+
+def test_manifest_only_in_a_custom_output_directory_is_found(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, "elsewhere/out", tag="v1.0.0", status="complete")
+    word, _ = _baseline(repos, "v1.1.0")
+    assert word == "NONE"
+    word, fields = _baseline(repos, "v1.1.0", "--output", "elsewhere/out")
+    assert word == "FOUND" and fields["tag"] == "v1.0.0"
+    word, fields = _baseline(repos, "v1.1.0", "--also", "elsewhere/out")
+    assert word == "FOUND"
+
+
+def test_no_tag_and_broken_json_are_skipped_and_counted(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", status="complete")
+    _put(repos, ".dev/releases/b", tag="", status="complete")
+    _put_raw(repos, ".dev/releases/c", "{ not json")
+    _put_raw(repos, ".dev/releases/d", "[1, 2]")
+    _put(repos, ".dev/releases/e", tag="nightly", status="complete")
+    _put(repos, ".dev/releases/f", tag="v1.0.0", status="complete")
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["tag"] == "v1.0.0"
+    assert fields["skipped_no_tag"] == "2"
+    assert fields["skipped_bad_json"] == "2"
+    assert fields["skipped_unordered"] == "1"
+    assert fields["skipped_incomplete"] == "0"
+
+
+def test_a_version_equal_to_a_manifest_tag_is_not_a_baseline_for_itself(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.1.0", status="complete")
+    _put(repos, ".dev/releases/b", tag="v1.2.0", status="complete")
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "NONE"
+    assert "reason" in fields
+
+
+def test_nothing_found_says_so_with_a_reason(tmp_path):
+    repos = make_repos(tmp_path)
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "NONE" and fields["reason"] == "no-manifest"
+
+
+def test_a_version_that_is_not_a_version_number_is_reported(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.0.0", status="complete")
+    word, fields = _baseline(repos, "next")
+    assert word == "NONE" and fields["reason"] == "bad-version"
+
+
+def test_behind_counts_origin_commits_the_checkout_lacks(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.0.0", status="complete")
+    _, fields = _baseline(repos, "v1.1.0", "--default-branch", DEFAULT_BRANCH)
+    assert fields["behind"] == "0"
+    repos.commit(repos.seed, "b.txt")
+    repos.push_seed()
+    git(repos.work, "fetch", "-q", "origin")
+    _, fields = _baseline(repos, "v1.1.0", "--default-branch", DEFAULT_BRANCH)
+    assert fields["behind"] == "1"
+    assert fields["tag"] == "v1.0.0"
+
+
+def test_baseline_writes_nothing(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.0.0", status="complete")
+
+    def files():
+        return sorted(
+            (p.relative_to(repos.work).as_posix(), p.read_bytes())
+            for p in repos.work.rglob("*")
+            if p.is_file() and ".git" not in p.relative_to(repos.work).parts
+        )
+
+    before = (files(), snapshot(repos.work))
+    _baseline(repos, "v1.1.0", "--default-branch", DEFAULT_BRANCH)
+    assert (files(), snapshot(repos.work)) == before
+
+
+def test_behind_is_unknown_without_a_default_branch_or_a_tracking_ref(tmp_path):
+    repos = make_repos(tmp_path)
+    _put(repos, ".dev/releases/a", tag="v1.0.0", status="complete")
+    _, fields = _baseline(repos, "v1.1.0")
+    assert fields["behind"] == "unknown"
+    _, fields = _baseline(repos, "v1.1.0", "--default-branch", "no-such-branch")
+    assert fields["behind"] == "unknown"
+
+
+@pytest.mark.parametrize("args", [(), ("--output",), ("a", "b")])
+def test_baseline_with_a_wrong_argument_list_is_a_usage_error(tmp_path, args):
+    repos = make_repos(tmp_path)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "baseline", *args],
+        cwd=repos.work,
+        env=env(),
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 2 and "baseline <version>" in result.stderr
+
+
+# --- stub and finish: the output exists from the start and is complete only at the end -----------
+# (findings M2, M3: a run that stops half way leaves an `incomplete` stub, never a baseline)
+
+_MANIFEST_NAME = "post-release-manifest.json"
+_REPORT_NAME = "post-release-report.md"
+
+
+def _stub(repos, version, rel, templates=None):
+    args = ("stub", version, "--dir", rel, "--templates", str(templates or TEMPLATES))
+    sub, word, fields, code = run_resolve(repos.work, *args)
+    assert sub == "stub" and code == 0
+    return word, fields
+
+
+def _finish(repos, version, rel, lineage="passed"):
+    args = ("finish", version, "--dir", rel, "--lineage", lineage)
+    sub, word, fields, code = run_resolve(repos.work, *args)
+    assert sub == "finish" and code == 0
+    return word, fields
+
+
+def _read(repos, rel, name):
+    return (repos.work / rel / name).read_text(encoding="utf-8")
+
+
+def _finished(repos, rel, version, **extra):
+    """A finished manifest and report for `version`, as an earlier complete run left them."""
+    _put(repos, rel, tag=version, version=version, status="complete", **extra)
+    (repos.work / rel / _REPORT_NAME).write_text(
+        "Status: complete\n\nold body\n", encoding="utf-8"
+    )
+
+
+def test_stub_writes_an_incomplete_pair_with_version_and_tag_filled_in(tmp_path):
+    repos = make_repos(tmp_path)
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "CREATED" and fields["mode"] == "fresh"
+    data = json.loads(_read(repos, "out", _MANIFEST_NAME))
+    assert data["schema_version"] == 2 and data["status"] == "incomplete"
+    assert data["lineage"] == "unverified"
+    assert data["version"] == data["tag"] == "v1.1.0"
+    report = _read(repos, "out", _REPORT_NAME)
+    assert report.splitlines()[0] == "Status: incomplete"
+    assert "`v1.1.0`" in report and "<version>" not in report.split("-->")[1]
+    # The template files are left alone.
+    assert json.loads(_MANIFEST.read_text(encoding="utf-8"))["version"].startswith("<")
+
+
+def test_a_stub_left_by_an_aborted_run_is_not_a_baseline(tmp_path):
+    repos = make_repos(tmp_path)
+    _stub(repos, "v1.1.0", ".dev/releases/v1.1.0")
+    word, fields = _baseline(repos, "v1.2.0")
+    assert word == "NONE" and fields["skipped_incomplete"] == "1"
+
+
+def test_finish_turns_the_stub_into_the_baseline_of_the_next_version(tmp_path):
+    repos = make_repos(tmp_path)
+    rel = ".dev/releases/v1.1.0"
+    _stub(repos, "v1.1.0", rel)
+    stub_lines = _read(repos, rel, _REPORT_NAME).splitlines()
+    word, fields = _finish(repos, "v1.1.0", rel, "failed")
+    assert word == "DONE" and fields["mode"] == "inplace"
+    data = json.loads(_read(repos, rel, _MANIFEST_NAME))
+    assert data["status"] == "complete" and data["lineage"] == "failed"
+    lines = _read(repos, rel, _REPORT_NAME).splitlines()
+    assert lines[0] == "Status: complete"
+    assert lines[1:] == stub_lines[1:]
+    word, fields = _baseline(repos, "v1.2.0")
+    assert word == "FOUND" and fields["tag"] == "v1.1.0"
+
+
+def test_a_rerun_of_a_finished_version_keeps_the_finished_manifest_until_finish(
+    tmp_path,
+):
+    repos = make_repos(tmp_path)
+    rel = ".dev/releases/v1.1.0"
+    _finished(repos, rel, "v1.1.0", marker="the finished one")
+    before = (_read(repos, rel, _MANIFEST_NAME), _read(repos, rel, _REPORT_NAME))
+    word, fields = _stub(repos, "v1.1.0", rel)
+    assert word == "CREATED" and fields["mode"] == "beside"
+    assert (
+        _read(repos, rel, _MANIFEST_NAME),
+        _read(repos, rel, _REPORT_NAME),
+    ) == before
+    assert (repos.work / rel / f"{_MANIFEST_NAME}.new").is_file()
+    assert (repos.work / rel / f"{_REPORT_NAME}.new").is_file()
+    # The finished manifest is still the baseline while the rerun is open.
+    word, _ = _baseline(repos, "v1.2.0")
+    assert word == "FOUND"
+    word, fields = _finish(repos, "v1.1.0", rel, "unverified")
+    assert word == "DONE" and fields["mode"] == "beside"
+    new = json.loads(_read(repos, rel, _MANIFEST_NAME))
+    assert new["status"] == "complete" and new["lineage"] == "unverified"
+    assert "marker" not in new
+    assert _read(repos, rel, _REPORT_NAME).splitlines()[0] == "Status: complete"
+    assert not (repos.work / rel / f"{_MANIFEST_NAME}.new").exists()
+    assert not (repos.work / rel / f"{_REPORT_NAME}.new").exists()
+
+
+def test_stub_leaves_an_earlier_incomplete_stub_replaceable(tmp_path):
+    repos = make_repos(tmp_path)
+    _stub(repos, "v1.1.0", "out")
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "CREATED" and fields["mode"] == "fresh"
+
+
+@pytest.mark.parametrize(
+    "existing",
+    [
+        "{ broken",
+        json.dumps({"version": "v1.0.0", "tag": "v1.0.0", "status": "complete"}),
+    ],
+)
+def test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for(tmp_path, existing):
+    repos = make_repos(tmp_path)
+    _put_raw(repos, "out", existing)
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "existing-manifest-not-replaceable"
+    assert _read(repos, "out", _MANIFEST_NAME) == existing
+    assert not (repos.work / "out" / _REPORT_NAME).exists()
+
+
+def test_stub_refuses_when_a_template_is_missing(tmp_path):
+    repos = make_repos(tmp_path)
+    word, fields = _stub(repos, "v1.1.0", "out", templates=repos.work / "no-templates")
+    assert word == "REFUSED" and fields["reason"] == "template-missing"
+    assert not (repos.work / "out").exists()
+
+
+def test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken(
+    tmp_path,
+):
+    repos = make_repos(tmp_path)
+    word, fields = _finish(repos, "v1.1.0", "none-here")
+    assert word == "REFUSED" and fields["reason"] == "manifest-missing"
+    _stub(repos, "v1.0.0", "other")
+    before = _read(repos, "other", _MANIFEST_NAME)
+    word, fields = _finish(repos, "v1.1.0", "other")
+    assert word == "REFUSED" and fields["reason"] == "manifest-other-version"
+    assert _read(repos, "other", _MANIFEST_NAME) == before
+    _put_raw(repos, "broken", "{ broken")
+    word, fields = _finish(repos, "v1.1.0", "broken")
+    assert word == "REFUSED" and fields["reason"] == "manifest-invalid"
+    assert _read(repos, "broken", _MANIFEST_NAME) == "{ broken"
+    # A stub that lost its report is not finished either.
+    _stub(repos, "v1.1.0", "lost")
+    (repos.work / "lost" / _REPORT_NAME).rename(repos.work / "lost" / "moved.md")
+    word, fields = _finish(repos, "v1.1.0", "lost")
+    assert word == "REFUSED" and fields["reason"] == "report-missing"
+    assert json.loads(_read(repos, "lost", _MANIFEST_NAME))["status"] == "incomplete"
+
+
+def test_finish_with_an_unknown_lineage_is_a_usage_error(tmp_path):
+    repos = make_repos(tmp_path)
+    _stub(repos, "v1.1.0", "out")
+    args = ("finish", "v1.1.0", "--dir", "out", "--lineage", "maybe")
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        cwd=repos.work,
+        env=env(),
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 2 and "passed|failed|unverified" in result.stderr
+    assert json.loads(_read(repos, "out", _MANIFEST_NAME))["status"] == "incomplete"
+
+
+_LINE = re.compile(r"^RESOLVE (tag|lineage|baseline|stub|finish) [A-Z_]+( \S+=\S*)*$")
+
+
+def _prep_tag(repos):
+    repos.tag_seed("v1.1.0")
+    git(repos.work, "fetch", "-q", "origin")
+
+
+def _prep_stub(repos):
+    _stub(repos, "v1.1.0", "o")
+
+
+def _prep_finished(repos):
+    _stub(repos, "v1.1.0", "o")
+    _finish(repos, "v1.1.0", "o")
+
+
+_STUB = ("stub", "v1.1.0", "--dir", "o", "--templates", str(TEMPLATES))
+# One case per subcommand and per kind of answer: the prepared state, the call and the word.
+_SHAPE_CASES = [
+    pytest.param(_prep_tag, ("tag", "v1.1.0"), "TAG_OK", id="tag-ok"),
+    pytest.param(None, ("tag", "bad..name"), "TAG_BAD_NAME", id="tag-bad-name"),
+    pytest.param(_prep_tag, ("lineage", "v1.1.0"), "PASSED", id="lineage-passed"),
+    pytest.param(None, ("lineage", "v9.9.9"), "TAG_MISSING", id="lineage-missing"),
+    pytest.param(None, ("baseline", "v1.1.0"), "NONE", id="baseline-none"),
+    pytest.param(
+        _prep_finished,
+        ("baseline", "v1.2.0", "--output", "o"),
+        "FOUND",
+        id="baseline-found",
+    ),
+    pytest.param(None, _STUB, "CREATED", id="stub-created"),
+    pytest.param(
+        None,
+        ("stub", "v1.1.0", "--dir", "o", "--templates", "nowhere"),
+        "REFUSED",
+        id="stub-refused",
+    ),
+    pytest.param(
+        _prep_stub,
+        ("finish", "v1.1.0", "--dir", "o", "--lineage", "passed"),
+        "DONE",
+        id="finish-done",
+    ),
+    pytest.param(
+        None,
+        ("finish", "v1.1.0", "--dir", "nothing", "--lineage", "passed"),
+        "REFUSED",
+        id="finish-refused",
+    ),
+]
+
+
+@pytest.mark.parametrize("prep, call, word", _SHAPE_CASES)
+def test_every_output_line_has_the_one_documented_shape(tmp_path, prep, call, word):
+    repos = make_repos(tmp_path)
+    if prep:
+        prep(repos)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), *call],
+        cwd=repos.work,
+        env=env(),
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("\n") == 1, result.stdout
+    assert _LINE.match(result.stdout.rstrip("\n")), result.stdout
+    _, subcommand, got = result.stdout.split()[:3]
+    assert (subcommand, got) == (call[0], word)

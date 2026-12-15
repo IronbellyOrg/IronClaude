@@ -1,0 +1,4 @@
+5201371ea5012957cd72c417a9c4770099ccbbd3
+A1 r1-1 F1.1 note tests/skills/test_post_release_resolve.py:344 ac=scope n,n,n,n the in-process resolver test now sets sys.dont_write_bytecode so no .pyc lands in the skill folder; an edit to an existing test the task does not list, no behaviour change
+A1 r1-1 F1.2 note src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:42 ac=scope n,n,n,n emit turns spaces into underscores, so a manifest path with spaces is not a real path in the line; Task 8 tells the run to read the path from the manifest folder names it passed, which have none
+A1 r1-1 F1.3 note src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py:320 ac=scope n,n,n,n generated_at is compared as text; correct for one ISO-8601 format and zone, which the template asks for; the path in text order breaks a remaining tie
