@@ -199,9 +199,9 @@ stays held.
    | `reviews_unanswered` | Per configured stream, 1 when a review was started (an initial trigger, a re-trigger or an observed automatic review) and the latest poll shows no completion attributed after the latest start for the same head; a stream marked absent counts 0 until activity newer than its absent record appears. |
    | `rereview_pending` | A re-trigger of a pushed cycle for a present reviewer with no later attributed review. |
    | `threads_blocking` | A verified finding routed to a fix whose thread is not resolved. |
-   | `threads_unanswered` | A bot finding root with no reply (0 after the disposition replies unless a reply failed). |
+   | `threads_unanswered` | A bot finding root with no reply (0 after the disposition replies unless a reply failed), or, if larger, the open count that `fresh_poll_evidence` returns for the fresh poll of the `security_review` row (its `open_bot_threads`): a bot thread counts unless it is resolved and this run recorded resolving it (the run log's `resolved_thread_ids`), because `isResolved` alone is not trusted: the PR opener can resolve a late thread, so such a thread is new, unreplied and unverified and holds the release. A bot thread resolved by someone else before the run holds too; the clear command releases it. `None` (an incomplete snapshot) is unknown and holds `threads_unanswered_unknown`. |
    | `pushes_unconfirmed` | A push that was initiated and neither completed nor recorded as aborted or not landed, using the crash-recovery pairing. |
-   | `security_review` | `absent` when Codex is not configured; otherwise the value the probe table (section 8) defines, `unobservable` until then. The value is one of `answered`, `pending`, `unobservable` or `absent`; any other value is unknown and holds `security_review_unknown`. |
+   | `security_review` | `absent` when Codex is not configured; otherwise the result of `codex_security_review(payload, contract, current_head_sha=<live head>)` over one fresh comment poll taken right before the evidence is built (run `scripts/poll-augment-review.sh` once more in the foreground, always `--repo "$REPO"`, because the poll that ended the Codex wait can predate Codex's security answer by several minutes): `answered` when a Codex-authored `codex-security-review:v1` marker with `status` `completed` and the full `headSha` names the live head, else `unobservable`, so a missing, incomplete or other-commit marker, or a security review still running at that moment, holds the release. There is no bounded wait, and the receipt comment is not read. `codex_security_review` reads comments and ignores threads, so take both values from one call, `fresh_poll_evidence(payload, contract, current_head_sha=<live head>, logged_unanswered=<the run-log count>, dispositioned_thread_ids=<the run log's resolved_thread_ids>)`, which returns `(security_review, threads_unanswered)` (the `threads_unanswered` row): a Medium-or-higher thread that Codex's security review posts after the code review holds the release, and never read one value without the other. The value is one of `answered`, `pending`, `unobservable` or `absent`; any other value is unknown and holds `security_review_unknown`. |
    | `ci_green_sha` | The head of the CI wait payload, only when it is non-empty, equal to the wait SHA and to the live head, and the payload holds a non-empty check list. |
    | `ci_vacuous` | True only when the required list and the all-checks list both parsed as empty on the final head. |
    | `final_head_reviewed`, `unverified_medium_plus_count` | Disclosure only: the head of each reviewer's last attributed review against the live head, and the count of unverified findings of Medium or higher. They never gate. |
@@ -392,7 +392,7 @@ documentation edit, not a code change.
 |---|---|---|---|---|
 | Augment | unknown | unknown | existing classifier | Automatic review "when a PR comes out of draft"; `auggie review` is a comment trigger. |
 | Codex code review | yes | no | existing classifier | The page states no draft behaviour; `@codex review` is a comment trigger. |
-| Codex security review | yes | no | `security_review`: `unobservable` until the evidence value is defined in code; the probe found its signature (below) | `@codex security review` is a comment trigger; the completion signal is unknown. |
+| Codex security review | yes | no | `security_review`: `answered` from the completed `codex-security-review:v1` marker for the head on a fresh poll, else `unobservable` (below) | `@codex security review` is a comment trigger. |
 | CI on this repository | yes | no | `ci_vacuous` / `ci_green_sha` | Three workflows run on `pull_request` with no draft condition and no `ready_for_review` type (files read). |
 
 What the probe observed (the cells above restate it):
@@ -411,8 +411,10 @@ What the probe observed (the cells above restate it):
   is a comment starting with `<!-- codex-review-receipt:v1 -->` and the heading "Codex Security
   Review" that names the reviewed commit, plus the `security_review` object (`commit_sha`, `status`) of
   the `codex-review-state:v1` marker. Because a code review sets that object too, only a receipt comment
-  newer than the trigger and naming the head tells a trigger's answer from an earlier one. The code still
-  treats `security_review` as `unobservable`; defining it is a code change, not a table edit.
+  newer than the trigger and naming the head tells a trigger's answer from an earlier one. The final
+  decision uses neither the receipt nor the trigger time: it reads the `codex-security-review:v1` marker
+  (`headSha`, `status`) of the head through `codex_security_review` on a fresh poll, and a change of the
+  vendor's marker format makes the guard hold until the code is updated.
 - CI: all workflows that match the changed paths ran on the draft head; the ready call, the return to
   draft and a second ready call started no run.
 - `isDraft` was correct in every read. `mergeStateStatus` said "blocked" both as a draft and as ready,
