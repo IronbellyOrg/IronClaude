@@ -1,6 +1,6 @@
 # Progress: issue 1386, fix every finding of the /sc:post-release conformance review
 
-Branch `clayphi/fix-post-release`, worktree `/home/coder/workspaces/worktrees/IronClaude/fix-post-release`. Requirement list: `.dev/issues/1386/review.md` (1 Blocking, 9 Medium, 7 Note). Ledger: `.dev/issues/1386/findings-ledger.md`.
+Branch `clayphi/fix-post-release`, worktree `/home/coder/workspaces/worktrees/IronClaude/fix-post-release`. Requirement list: `review.md` (1 Blocking, 9 Medium, 7 Note). Ledger: `findings-ledger.md`.
 
 ## Milestones (US Central)
 

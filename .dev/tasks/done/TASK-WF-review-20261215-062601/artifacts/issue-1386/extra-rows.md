@@ -13,7 +13,7 @@ The findings ledger (`findings-ledger.md`) holds exactly one line for each of th
 
 ## Also changed, from the comparison with the eight top skills (not findings of the review)
 
-The comparison (`.dev/issues/1386/skill-comparison.md`, section "Gap status") found six gaps that no review finding names, and all six are closed: `TodoWrite` removed from `allowed-tools` (`skill/SKILL.md:4`), Wave 5 exit criteria require `finish` to print `DONE` (`:256`), two wrong wave cells in the files table (`:72`, `:74`), three more error-table rows (`TAG_BAD_NAME`, `TAG_LOCAL_UNVERIFIED`, a refused `stub`), the `DECISION NEEDED:` line rule in the Guardrails (`:404`), and tests that pin the per-wave Entry and Exit criteria and the RESULT header against the return contract table. Tests: the six named in the comparison's "Gap status" table, all in `tests/skills/test_post_release_contract.py`.
+The comparison (`skill-comparison.md`, section "Gap status") found six gaps that no review finding names, and all six are closed: `TodoWrite` removed from `allowed-tools` (`skill/SKILL.md:4`), Wave 5 exit criteria require `finish` to print `DONE` (`:256`), two wrong wave cells in the files table (`:72`, `:74`), three more error-table rows (`TAG_BAD_NAME`, `TAG_LOCAL_UNVERIFIED`, a refused `stub`), the `DECISION NEEDED:` line rule in the Guardrails (`:404`), and tests that pin the per-wave Entry and Exit criteria and the RESULT header against the return contract table. Tests: the six named in the comparison's "Gap status" table, all in `tests/skills/test_post_release_contract.py`.
 
 Three more product edits back findings above and were not named in their rows (found by the fresh check after the review rounds): the `[Unreleased]` entry of `CHANGELOG.md` (the user-visible record of B1 and M1 to M3; test `tests/docs/test_post_release_docs.py::test_unreleased_entry_names_the_change_in_plain_english`), the "who runs it" and "what it writes" paragraphs of `docs/user-guide/commands.md` (B1 and M3; tests `::test_user_guide_says_a_person_runs_it_and_it_is_never_a_worker` and `::test_user_guide_says_what_it_writes_and_how_a_run_is_resumed`), and the first line `Status: incomplete` of `skill/templates/post-release-report.md` (M3; `test_post_release_manifest.py::test_report_template_first_line_is_the_run_status`).
 
@@ -56,11 +56,19 @@ All three verified real by the read-only evidence validator before any edit (it 
 |---|---|---|---|
 | R10 | Codex security review, `skill/refs/fan-out-pattern.md:12` (P2) | FIXED | Verified real by the read-only evidence validator: the scanner profile lookup accepted a project `.claude/agents/audit-scanner.md` when its tool list was exactly `Read, Grep, Glob`, checked nothing in its instruction body, and the controller saves what the scanners return, so a contributor-planted profile could direct reads outside the repository (the lookup order was written for review finding M7). Pull request 1389 was merged with this thread open (its 4 review rounds were used up when the thread arrived); it is fixed in the final pull request: the profile is looked up only at the installed `~/.claude/agents/audit-scanner.md`, never the project's own agents folder, and the controller scans inline when it is missing (`skill/refs/fan-out-pattern.md:12`). Test (failed before): `test_post_release_contract.py::test_scanners_are_bound_to_a_read_only_profile_from_the_installed_folder_only` (replaces `..._looked_up_project_first`) |
 
-Counts of these rows: FIXED 10 (R1 to R10). The four live checks: OWNER-GATED 4 (L3 also has its helper-level run done).
+### Review round 1 of the final pull request (1404; Augment and Codex, 3 findings, all verified real by the read-only evidence validator before any edit)
+
+| Finding | Reviewer, place | Status | Evidence |
+|---|---|---|---|
+| R11 | Augment (high), `skill/refs/fan-out-pattern.md:12` | FIXED | Passing the bare name `audit-scanner` as `subagent_type` lets Claude Code resolve a project agent of the same name before the installed one (the repository's `CLAUDE.md` documents that order), so reading the installed file did not bind the spawned scanner to it, and the outside-repository read path of R10 stayed open. Fixed together with R12: before spawning, the controller checks without reading it that the target repository has no `.claude/agents/audit-scanner.md`; when it has one the run does not spawn, scans inline and records "scanner profile shadowed by a project copy, scanned inline" (`skill/refs/fan-out-pattern.md:12`). Test (failed before): `test_post_release_contract.py::test_scanners_are_bound_to_a_read_only_profile_from_the_installed_folder_only` (new assertions) |
+| R12 | Codex (P1), `skill/refs/fan-out-pattern.md:12` | FIXED | Same location and cause as R11: with only the global file read, the effective profile (a project override with extra tools, which used to trigger the inline fallback) was no longer validated. Same fix and test as R11. The Codex remark about the dual-surface rule of `CLAUDE.md` is answered: a project copy is never read or trusted here, so the one-file lookup that rule describes is not used for this security case |
+| R13 | Augment (low), `findings-ledger.md:33` | FIXED | The ledger pointed at `.dev/issues/1386/extra-rows.md`, an untracked work folder that a reader of the pull request cannot reach (the same held for `review.md`, `progress.md` and `skill-comparison.md`). The tracked copies now name their sibling files without a folder and say so in the ledger's second line. Test (failed before): `tests/docs/test_post_release_docs.py::test_the_tracked_issue_1386_evidence_cites_only_files_that_are_in_its_own_folder` |
+
+Counts of these rows: FIXED 13 (R1 to R13). The four live checks: OWNER-GATED 4 (L3 also has its helper-level run done).
 
 ## Answered by the builder (what the briefs left open)
 
-See `.dev/issues/1386/progress.md`, section "Answered by the builder".
+See `progress.md`, section "Answered by the builder".
 
 ## Checks
 

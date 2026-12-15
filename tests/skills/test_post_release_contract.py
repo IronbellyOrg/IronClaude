@@ -457,13 +457,16 @@ def test_scanners_are_bound_to_a_read_only_profile_from_the_installed_folder_onl
     # Codex security review of PR 1389: a project copy is written by whoever can commit to the
     # target repository and its instruction body is not checked, so only the installed copy counts.
     assert "~/.claude/agents/<name>.md" in text
-    assert ".claude/agents/<name>.md" not in text.replace(
-        "~/.claude/agents/<name>.md", ""
-    )
-    assert "never the project's own" in text
+    assert "Never use a project copy" in text
     assert "read its definition before use" in text
     assert "do not substitute an unrestricted agent" in text
     assert "scanner profile unavailable, scanned inline" in text
+    # PR 1404 review (Augment, Codex P1): Claude Code resolves a project agent of the same name
+    # before the installed one, so naming the installed file does not bind the spawned scanner to
+    # it. A project copy that exists is never spawned: the run scans inline and says why.
+    assert "before the installed one" in text and "without reading it" in text
+    assert "do not spawn" in text
+    assert "scanner profile shadowed by a project copy, scanned inline" in text
 
 
 def test_scanners_do_not_write_a_file_the_controller_saves_each_inventory():
