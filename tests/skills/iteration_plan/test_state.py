@@ -251,6 +251,7 @@ def test_the_first_live_projection_leaves_the_selection_current_unless_it_differ
     run = run_with_every_wave_recorded(tmp_path)
     assert state.stale_waves(run) == []
     put(run, "live/plan-facts.tsv", "created by the first live read")
+    monkeypatch.setattr(selection, "blocker_delta", lambda r: [])
     monkeypatch.setattr(
         selection, "live_delta", lambda r: []
     )  # it agrees with the snapshot
@@ -260,6 +261,21 @@ def test_the_first_live_projection_leaves_the_selection_current_unless_it_differ
         selection, "live_delta", lambda r: [["WEB-1", "Iteration 99", "open", ""]]
     )  # a story moved to another iteration: the selection stands on old facts
     assert state.stale_waves(run)[0] == 5
+
+
+def test_a_changed_live_blocker_marks_waves_five_to_seven_stale_and_an_agreeing_read_does_not(
+    tmp_path, monkeypatch
+):
+    from lib import selection  # noqa: E402
+
+    run = run_with_every_wave_recorded(tmp_path)
+    monkeypatch.setattr(selection, "blocker_delta", lambda r: [])
+    assert state.stale_waves(run) == []
+    monkeypatch.setattr(
+        selection, "blocker_delta", lambda r: [["WEB-1", "WEB-2", "added"]]
+    )
+    stale = state.stale_waves(run)
+    assert stale[0] == 5 and {5, 6, 7} <= set(stale)
 
 
 def test_a_changed_input_marks_that_wave_and_every_later_wave_stale(tmp_path):

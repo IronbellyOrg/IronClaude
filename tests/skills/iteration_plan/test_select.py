@@ -378,6 +378,49 @@ def test_the_live_delta_is_what_the_projection_changes_in_the_selection_inputs(b
     assert selection.live_delta(box) == [["WEB-12", "", "open", ""]]
 
 
+def test_the_blocker_links_come_from_the_live_rows_that_could_read_them(box):
+    def snapshot(*pairs):
+        tables.write(
+            box.p("blocked-by.tsv"),
+            [{"key": k, "blocker": b, "blocker_state": s} for k, b, s in pairs],
+            "blocked-by.tsv",
+        )
+
+    def projection(*rows):
+        box.p("live").mkdir(exist_ok=True)
+        tables.write(box.p("live", "plan-facts.tsv"), list(rows), "plan-facts.tsv")
+
+    snapshot(
+        ("WEB-1", "WEB-2", "open"),
+        ("WEB-3", "WEB-4", "open"),
+        ("WEB-5", "WEB-6", "closed"),
+    )
+    assert selection.blocker_pairs(box) == [("WEB-1", "WEB-2"), ("WEB-3", "WEB-4")]
+    assert selection.blocker_delta(box) == []  # no projection file
+    # WEB-1 was read and is free now; WEB-2 gained a blocker in another repository; WEB-3's read failed; WEB-4 agrees
+    projection(
+        _fact("WEB-1"),
+        _fact("WEB-2", open_blockers="WEB-4,other-org/lib#7"),
+        _fact("WEB-3", blocker_read="unknown"),
+    )
+    assert selection.blocker_pairs(box) == [
+        ("WEB-3", "WEB-4"),
+        ("WEB-2", "WEB-4"),
+        ("WEB-2", "other-org/lib#7"),
+    ]
+    assert selection.blocker_delta(box) == [
+        ["WEB-2", "WEB-4", "added"],
+        ["WEB-2", "other-org/lib#7", "added"],
+        ["WEB-1", "WEB-2", "removed"],
+    ]
+    projection(
+        _fact("WEB-1", open_blockers="WEB-2"), _fact("WEB-3", open_blockers="WEB-4")
+    )
+    assert (
+        selection.blocker_delta(box) == []
+    )  # a read that agrees with the snapshot changes nothing
+
+
 def test_a_rebuild_without_a_live_projection_changes_nothing(box):
     board, state_of = {"WEB-1": "Iteration 4"}, {"WEB-1": "open"}
     rows = [{"key": "WEB-1", "title": "t", "state": "open"}]

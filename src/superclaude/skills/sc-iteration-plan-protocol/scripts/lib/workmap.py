@@ -709,17 +709,8 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             r["evidence"],
         )
     # the newest live read replaces the snapshot's blocked-by links of a story whose blocker list it could read
-    live_rows = {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
-    for r in _read(run, "blocked-by.tsv"):
-        if live_rows.get(r["key"], {}).get("blocker_read") == "ok":
-            continue
-        if r["blocker"] and r["blocker_state"] == "open":
-            add(r["key"], r["blocker"], "hard", evidence="live blocked-by link")
-    for k, r in live_rows.items():
-        if r["blocker_read"] == "ok":
-            for b in r["open_blockers"].split(","):
-                if KEY.fullmatch(b.strip()):
-                    add(k, b.strip(), "hard", evidence="live blocked-by link")
+    for k, b in selection.blocker_pairs(run):
+        add(k, b, "hard", evidence="live blocked-by link")
     for r in sel.rulings:
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip()):
             add(r["key"], r["value"].strip(), "hard", evidence=f"ruling {r['id']}")

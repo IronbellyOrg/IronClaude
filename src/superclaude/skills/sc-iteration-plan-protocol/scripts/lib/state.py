@@ -407,6 +407,7 @@ WAVE_INPUTS: dict[int, list[str]] = {
         "carryover.tsv",
         "ongoing.tsv",
         "@live-overlay",
+        "@live-blockers",
         "@rulings:5",
         "keys.tsv",
         "manifest.tsv",
@@ -427,6 +428,7 @@ WAVE_INPUTS: dict[int, list[str]] = {
         "issues.tsv",
         "blocked-by.tsv",
         "ongoing.tsv",
+        "@live-blockers",
         "@rulings:6",
     ],
     7: CONFIG
@@ -439,6 +441,8 @@ WAVE_INPUTS: dict[int, list[str]] = {
         "plan/questions.tsv",
         "plan/connected.tsv",
         "issues.tsv",
+        "blocked-by.tsv",
+        "@live-blockers",
         "@rulings:7",
     ],
     8: CONFIG,
@@ -470,6 +474,14 @@ def wave_input_hash(run: Run, wave: int) -> str:
             delta = selection.live_delta(run)
             if delta:
                 pairs.append(("live-overlay", json.dumps(delta).encode()))
+            continue
+        if pat == "@live-blockers":
+            # the blocker links the newest live read adds to or takes from the snapshot's, not the projection file
+            from . import selection
+
+            delta = selection.blocker_delta(run)
+            if delta:
+                pairs.append(("live-blockers", json.dumps(delta).encode()))
             continue
         if pat.startswith("@rulings:"):
             # only the rulings of the kinds that wave reads (vocabulary.json ruling_kinds_by_wave), so a `feature` ruling

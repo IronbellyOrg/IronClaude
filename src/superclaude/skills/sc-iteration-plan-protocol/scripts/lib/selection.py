@@ -370,6 +370,43 @@ def live_delta(run: state.Run) -> list:
     return sorted([k, *values(k)] for k in facts if values(k) != before[k])
 
 
+def _snapshot_blockers(run: state.Run) -> list:
+    return [
+        (r["key"], r["blocker"])
+        for r in _read(run, "blocked-by.tsv")
+        if r["blocker"] and r["blocker_state"] == "open"
+    ]
+
+
+def blocker_pairs(run: state.Run) -> list:
+    """(story, open blocker) pairs: the snapshot's `blocked-by.tsv` links, with the links of every story whose newest live row
+    could read its blocker list (`blocker_read` ok) replaced by that row's `open_blockers`. A story with no live row, or a row
+    whose read is `unknown`, keeps its snapshot links. Blockers are written as in `blocked-by.tsv`, so an outside repository's
+    issue (`owner/repo#N`) is kept as it is."""
+    live_rows = {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
+    pairs = [
+        p
+        for p in _snapshot_blockers(run)
+        if live_rows.get(p[0], {}).get("blocker_read") != "ok"
+    ]
+    for k, r in live_rows.items():
+        if r["blocker_read"] == "ok":
+            pairs += [
+                (k, b.strip()) for b in r["open_blockers"].split(",") if b.strip()
+            ]
+    return pairs
+
+
+def blocker_delta(run: state.Run) -> list:
+    """[key, blocker, "added" or "removed"] for each link the live rows add to or take from the snapshot's, sorted; empty
+    without a live projection. Waves 5 to 7 hash this, so a live read that agrees with the snapshot marks nothing stale and a
+    changed blocker does."""
+    before, after = set(_snapshot_blockers(run)), set(blocker_pairs(run))
+    return sorted([*p, "added"] for p in after - before) + sorted(
+        [*p, "removed"] for p in before - after
+    )
+
+
 def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
     manifest = {m["key"] for m in tables.read(run.p("manifest.tsv"))}
     keys_rows, board, state_of, issues = _snapshot_values(run)
@@ -407,11 +444,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         for r in _read(run, "plan", "link-dependencies.tsv")
         if r["kind"] == "hard"
     ]
-    hard += [
-        (r["key"], r["blocker"])
-        for r in _read(run, "blocked-by.tsv")
-        if r["blocker"] and r["blocker_state"] == "open"
-    ]
+    hard += blocker_pairs(run)
     hard += [
         (r["key"], r["value"].strip())
         for r in all_rulings

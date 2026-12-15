@@ -1162,11 +1162,15 @@ def test_the_real_loader_takes_blockers_from_the_newest_live_read_where_it_could
         box.p("live", "plan-facts.tsv"),
         [
             row("WEB-1", "", "ok"),
-            row("WEB-2", "WEB-4", "ok"),
+            row("WEB-2", "WEB-4,other-org/lib#7", "ok"),
             row("WEB-3", "", "unknown"),
         ],
     )
-    assert blockers() == [("WEB-2", "WEB-4"), ("WEB-3", "WEB-4")]
+    assert blockers() == [
+        ("WEB-2", "WEB-4"),
+        ("WEB-2", "other-org/lib#7"),
+        ("WEB-3", "WEB-4"),
+    ]  # a blocker in another repository is kept as it is
 
 
 # ---------------------------------------------------------------- check map (MAP-1 to MAP-26)
