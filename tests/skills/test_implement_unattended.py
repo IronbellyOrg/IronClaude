@@ -808,21 +808,16 @@ _EDITS = {
         ('- "Ruling relayed"', True),
         ("The coordinator keeps watching its Run", True),
         ("- The flag changes what a command does, so the coordinator reads", True),
-        ("Flags the brief must pass, for the 10 commands", True),
         ("- 2026-12-03 (O1): when a worker's plan passed review on disk", True),
+        # issue 1269: `/sc:release` joins the never-as-worker list.
+        ("- **Never-as-worker list**: `/sc:agent`, `/sc:closeout`", True),
     ),
+    # The issue 733 lines of this file are in the base now; only the issue 1269 line is open.
     "tests/skills/test_worker_contract.py": (
-        ("# P2_COMMANDS or POST_P2_COMMANDS; a name outside these sets", False),
-        ("allowed = set(commands) | set(P2_COMMANDS) | set(POST_P2_COMMANDS)", False),
-        ('assert set(post).isdisjoint(set(p1) | set(p2)), "POST_P2', False),
-        ("both = set(p1) | set(p2) | set(post)", False),
-        ('f"UNATTENDED_EXPECT differs from P1 + P2 + post-P2', False),
-        ("assert len(expect) == 24", False),
-        ("for name in (*p1, *p2, *post):", False),
-        ("assert len(UNATTENDED_COMMANDS) == 24", False),
-        ('assert "so it has 14 rows" in text', False),
-        ('text.replace("so it has 14 rows", "so it has 13 rows"),', False),
-        ('"a failed or missing review still goes to the owner",', False),
+        (
+            '"`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`',
+            False,
+        ),
     ),
 }
 _EDITS["plugins/superclaude/commands/implement.md"] = _EDITS[

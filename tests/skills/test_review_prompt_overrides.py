@@ -116,7 +116,7 @@ def test_shipped_briefs_pass_the_lint_and_carry_the_roles(path):
         briefs["Re-review brief"],
         briefs["Revise brief"],
     )
-    assert "review 1 of 3" in first and "return incomplete" in first
+    assert "review 1 of 4" in first and "return incomplete" in first
     assert "Review the revised candidate" in review
     assert "the spec as it was before the revision" in review
     assert "using prior report" in review

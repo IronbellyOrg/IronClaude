@@ -1,0 +1,2 @@
+start sha: d9005f1ccd49de10a06ee2aff69fe95f8ebfb2f2
+review 1-1: all seven AC met; findings F1.1 to F1.6 (skill text: resume routing by state word, the parent-author read, the stop-table wording, the typed evidence post) and information F1.7, F1.8. Fix pass 1: a Resume table by state word, wave 2 and 5 limited to their states, author in the read, a typed comment line, stop-table rows reworded, latestReviews added. 196 passed, 1 skipped.

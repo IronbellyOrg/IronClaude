@@ -55,7 +55,9 @@ BASELINE_SLICE_SHA = "770f439517cab45a605f0e098561946f04485d406393567fa8bbeaba9d
 # contradiction by the review severity rule (a decision basis stays
 # Blocking), Rule 9 carries "Unknown is not no", and Rule 10 carries the
 # three choices at the cap. The 10-line window hash above is unchanged.
-BASELINE_BLOCK_SHA = "e505e83ee712743081088af011e43a714d2ec6cb0e8984a7e068be9cc8c806e7"  # pragma: allowlist secret
+# Re-pinned 2026-12-15 (issue 733, cap raised from 2 to 3 fix cycles, 4
+# reviews, owner decision 2026-12-14): only Rule 10's cap numbers changed.
+BASELINE_BLOCK_SHA = "537f869526d6957fe89d5745bd166860846c08ca23ce90ebb0e9950744e03173"  # pragma: allowlist secret
 
 # Rule #6 verbatim text (the explicit severity floor).
 RULE_6_TEXT = (

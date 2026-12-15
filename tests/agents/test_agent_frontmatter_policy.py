@@ -274,12 +274,14 @@ _BODY_SHA256 = {
     "python-expert": "a1569f6415eb03d608f8ead3405dbc07d7b7fa56506120e21598ffebea4c2114",
     "quality-engineer": "1a8fc15ad749d87f5dfff01dbd687a8654f61c334ece0e9ca62cc528cee030c7",
     "refactoring-expert": "7c25ff7fe24759da847ae3a210a7b6f5981e57cbff0fdf9d4673d1e9eeff86ab",
-    "reflect-reviewer": "a814d40d3ca464c986cfde43be5ef1d339efba677875aeb5fa24a78e5d1d76b9",
+    # The three review agents below were refreshed for issue 733 (review cap 3 to 4
+    # reviews): owner decision 2026-12-14, "Cap change (3 to 4 reviews): I approve".
+    "reflect-reviewer": "ec22961450b1f90cf6730a03fa481a15fba33f63078c81babca498a7f9585644",
     "repo-index": "d87d317bca699811b7e71ba7c7565178d651322795f5570a9ddb85778843a9e5",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
     "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",
-    "rf-qa-qualitative": "635639a1601dcc23381c883cf76ad1000a8f86baf2196e4a92fbefa29387b83b",
-    "rf-qa": "2c3efa8f18638592b8bc172a182a4bc276d800dea828d8012208838769423d64",
+    "rf-qa-qualitative": "bcc82fb66ca0ab590cd4fc5270aeaaed7645641c23f9b717f80e0fe8ec27147e",
+    "rf-qa": "822ef6683e5ac2c46693fcc1330b2f4ef544e55e7501b41ebfceeac20c7a9166",
     "root-cause-analyst": "102d1e2d5893572fa9c776f248864fd783900fcc0809690416454f9b74841aa5",
     "security-engineer": "65ed915eb893bff8e2ef553e3151d239a561afac762958aeb2a05cf290e6f35a",
     "self-review": "d6c683372c918b6699703ee27001087b2d675c144a6fc6d5de1c0a771cfccc5f",

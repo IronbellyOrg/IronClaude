@@ -1,0 +1,1 @@
+review 1-1: all four AC met; F1.1 (stale header comment), F1.2 (test comment overclaimed DONE), F1.4 (dead kw) fixed in place; F1.3 (the merge tests use the stub; real record.sh refuses head_moved) recorded in artifacts/build-notes.md. Verdict compliant.

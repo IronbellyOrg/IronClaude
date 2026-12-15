@@ -473,7 +473,7 @@ class GateEnv:
     def write_report(
         self,
         verdict="PASS",
-        review="2/3",
+        review="2/4",
         confirmed=0,
         spec=None,
         body="",
@@ -541,7 +541,7 @@ def test_gate_accepts_a_passing_report(capsys, genv):
 
 
 def _fail(n, confirmed=2):
-    return {"verdict": "FAIL", "review": f"{n}/3", "confirmed": confirmed}
+    return {"verdict": "FAIL", "review": f"{n}/4", "confirmed": confirmed}
 
 
 # (id, report: kwargs | None | "missing" | "dir", stub: exit code | "absent",
@@ -553,12 +553,14 @@ _REFUSALS = [
     ("no-sentinel", {"sentinel": False}, 0, True, "failed", "not-stoprule", False),
     ("no-verdict-line", {"last": "the end"}, 0, True, "failed", "not-stoprule", False),
     ("unknown-verdict", {"last": "verdict: MAYBE"}, 0, True, "failed", "not-stoprule", False),
-    ("over-cap-4", {"review": "4/3"}, 0, True, "failed", "over-cap", False),
-    ("over-cap-0", {"review": "0/3"}, 0, True, "failed", "over-cap", False),
+    ("over-cap-5", {"review": "5/4"}, 0, True, "failed", "over-cap", False),
+    ("over-cap-0", {"review": "0/4"}, 0, True, "failed", "over-cap", False),
     ("over-cap-other-cap", {"review": "2/5"}, 0, True, "failed", "over-cap", False),
+    ("over-cap-old-cap", {"review": "2/3"}, 0, True, "failed", "over-cap", False),
     ("fail-review-1", _fail(1), 0, True, "blocked", "fail-review-1", False),
     ("fail-review-2", _fail(2), 0, True, "blocked", "fail-review-2", False),
     ("fail-review-3", _fail(3), 0, True, "blocked", "fail-review-3", False),
+    ("fail-review-4", _fail(4), 0, True, "blocked", "fail-review-4", False),
     ("plan-changed", {"spec": "0" * 12}, 0, True, "failed", "plan-changed", False),
     ("plan-unreadable", {}, 0, False, "failed", "plan-unreadable", False),
     ("verifier-missing", {}, "absent", True, "failed", "verifier-missing", False),
@@ -591,25 +593,35 @@ def test_gate_refusal_table_is_complete():
     assert {c[5] for c in _REFUSALS} >= {
         "no-report", "unreadable", "not-stoprule", "over-cap", "plan-changed",
         "tampered", "verifier-missing", "fail-review-1", "fail-review-2",
-        "fail-review-3", "plan-unreadable",
+        "fail-review-3", "fail-review-4", "plan-unreadable",
     }  # fmt: skip
 
 
-def test_gate_fail_review_3_names_the_escalation_section(capsys, genv):
-    report = genv.write_report(body=f"finding {MARKER}\n", **_fail(3))
+def test_gate_accepts_review_4_of_4_with_a_pass(capsys, genv):
+    report = genv.write_report(review="4/4")
     code, out = run_gate(capsys, genv.argv(report, genv.stub(0)))
-    assert code == 2 and out["reason"] == "fail-review-3"
+    assert code == 0 and out["ok"] is True and out["review"] == 4
+
+
+def test_gate_fail_review_4_names_the_escalation_section(capsys, genv):
+    report = genv.write_report(body=f"finding {MARKER}\n", **_fail(4))
+    code, out = run_gate(capsys, genv.argv(report, genv.stub(0)))
+    assert code == 2 and out["reason"] == "fail-review-4"
     assert "## Escalation to the user" in out["hint"] and str(report) in out["hint"]
-    assert (out["review"], out["confirmed"]) == (3, 2)
-    code, out = run_gate(capsys, genv.argv(genv.write_report(**_fail(1)), genv.stub(0)))
-    assert out["reason"] == "fail-review-1" and "Escalation" not in out["hint"]
+    assert "fifth review" in out["hint"]
+    assert (out["review"], out["confirmed"]) == (4, 2)
+    for n in (1, 2, 3):  # below the cap the hint says to revise and review again
+        code, out = run_gate(
+            capsys, genv.argv(genv.write_report(**_fail(n)), genv.stub(0))
+        )
+        assert out["reason"] == f"fail-review-{n}" and "Escalation" not in out["hint"]
 
 
 def test_gate_check_order(capsys, genv):
     """Each case breaks two checks: the earlier one in the order must win."""
     cases = [
-        ({"review": "4/3", "verdict": "FAIL"}, "over-cap"),
-        ({"verdict": "FAIL", "review": "2/3", "spec": "0" * 12}, "fail-review-2"),
+        ({"review": "5/4", "verdict": "FAIL"}, "over-cap"),
+        ({"verdict": "FAIL", "review": "2/4", "spec": "0" * 12}, "fail-review-2"),
         ({"spec": "0" * 12}, "plan-changed"),  # also verifier-missing below
         ({"sentinel": False, "last": "verdict: FAIL"}, "not-stoprule"),
     ]
@@ -623,8 +635,8 @@ def test_gate_check_order(capsys, genv):
 
 
 def test_gate_reads_the_last_sentinel(capsys, genv):
-    early = sentinel_line("1/3", genv.spec12, 0)
-    report = genv.write_report(review="4/3", body=early + "\n")
+    early = sentinel_line("1/4", genv.spec12, 0)
+    report = genv.write_report(review="5/4", body=early + "\n")
     _, out = run_gate(capsys, genv.argv(report, genv.stub(0)))
     assert out["reason"] == "over-cap"
 
@@ -678,7 +690,7 @@ def test_gate_sentinel_pattern_matches_what_stoprule_writes(capsys, genv):
     assert ur.SENTINEL_RE.pattern == sr.SENTINEL_RE.pattern
     plan_text = genv.plan.read_text(encoding="utf-8")
     begin = {
-        "k": "begin", "review": 2, "cap": 3, "spec_sha": sr.sha256_text(plan_text),
+        "k": "begin", "review": 2, "cap": 4, "spec_sha": sr.sha256_text(plan_text),
         "rubric_sha": sr.sha256_text("rubric"),
     }  # fmt: skip
     vrec = {
@@ -689,7 +701,7 @@ def test_gate_sentinel_pattern_matches_what_stoprule_writes(capsys, genv):
     head = f"# Review\n\n{sr.FENCE_OPEN}\n{sr.dump(begin)}\n{sr.dump(vrec)}\n{sr.FENCE_CLOSE}\n\n"
     text = head + sr.render_tail(sr.load_ledger(head), head)  # the verifier's own tail
     fields = ur.last_sentinel(text)
-    assert fields["review"] == "2/3" and fields["confirmed"] == "0"
+    assert fields["review"] == "2/4" and fields["confirmed"] == "0"
     assert fields["spec"] == sr.sha256_text(plan_text)[:12] == genv.spec12
     genv.report.write_text(text, encoding="utf-8")
     code, out = run_gate(capsys, genv.argv(genv.report, genv.stub(0)))
@@ -1500,7 +1512,7 @@ def test_write_refuses_a_stop_it_cannot_map(capsys, wenv, stop, ledger_lines):
         ("--unresolved-json", '["fine", ""]'),
         ("--exclude-json", '"src/a.py"'),
         ("--plan-review-json", '{"verdict": "MAYBE"}'),
-        ("--plan-review-json", '{"review": 4}'),
+        ("--plan-review-json", '{"review": 5}'),
         ("--plan-review-json", "not json"),
     ],
 )
@@ -1711,6 +1723,7 @@ def test_a_real_plan_review_is_recorded_as_given(capsys, wenv):
         ("E-ARCHIVE-BLOCKED", None, "issues", "blocked"),
         ("E-ARCHIVE-BLOCKED", None, "skipped", "failed"),
         ("E-PLAN-NOT-REVIEWED", "fail-review-3", "n/a", "blocked"),
+        ("E-PLAN-NOT-REVIEWED", "fail-review-4", "n/a", "blocked"),
         ("E-PLAN-NOT-REVIEWED", "tampered", "n/a", "failed"),
         ("E-RESUME-NEEDED", "ref-failed", "n/a", "failed"),
         ("E-NO-AC", None, "n/a", "failed"),
@@ -1802,7 +1815,7 @@ _ROWS = [
         (f"blocked-plan-not-reviewed-fail-review-{n}", False, None,
          dict(stop="E-PLAN-NOT-REVIEWED", reason=f"fail-review-{n}"),
          _blocked("E-PLAN-NOT-REVIEWED", reason=f"fail-review-{n}"))
-        for n in (1, 2, 3)
+        for n in (1, 2, 3, 4)
     ],
     ("blocked-index-locked", False, [l_start(1)], dict(stop="index-locked", total=1),
      ("blocked", "index-locked", None, None, 0)),
@@ -2114,7 +2127,7 @@ def test_stop_none_is_refused_when_the_run_is_not_backed_as_finished(
         ("E-RESUME-NEEDED", [], "E-RESUME-NEEDED needs --reason"),
         ("E-RESUME-NEEDED", ["--reason", "tired"], "E-RESUME-NEEDED needs --reason"),
         ("E-PLAN-NOT-REVIEWED", [], "gate --reason"),
-        ("E-PLAN-NOT-REVIEWED", ["--reason", "fail-review-4"], "gate --reason"),
+        ("E-PLAN-NOT-REVIEWED", ["--reason", "fail-review-5"], "gate --reason"),
         ("E-NO-AC", ["--halt-reason", "budget"], "--halt-reason goes only"),
         ("none", ["--halt-reason", "budget"], "--halt-reason goes only"),
     ],
@@ -2674,6 +2687,7 @@ _SAME = [
     ("tampered", "E-PLAN-NOT-REVIEWED", ["--reason", "tampered"], False, "failed"),
     ("fail-1", "E-PLAN-NOT-REVIEWED", ["--reason", "fail-review-1"], True, "blocked"),
     ("fail-3", "E-PLAN-NOT-REVIEWED", ["--reason", "fail-review-3"], True, "blocked"),
+    ("fail-4", "E-PLAN-NOT-REVIEWED", ["--reason", "fail-review-4"], True, "blocked"),
     ("managed-invalid", "E-MANAGED-INVALID", [], False, "failed"),
     ("source-missing", "E-SOURCE-MISSING", [], False, "failed"),
 ]

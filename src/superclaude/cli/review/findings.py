@@ -35,7 +35,7 @@ consequence, not by its label, so a MAJOR finding may be non-blocking.
 Rule 1 (anchor). Applies to the core and to findings-v2: a finding needs an anchor or citations, and a
 missing anchor is accepted only when every citation passes check_citation_shape; "validates" means the
 shape check at parse time, while the file-level check stays advisory.
-Rule 2 (prior lines). Core only: findings-v1 accepts prior lines, because the 3-review cap depends on round
+Rule 2 (prior lines). Core only: findings-v1 accepts prior lines, because the 4-review cap depends on round
 memory; findings-v2 refuses them because it serves one-pass callers such as reflect.
 Rule 3 (empty block). Core: a bare empty block means "no findings". Findings-v2 only: an empty block is
 complete only when coverage rows were assigned and every one is observed. Departure from RP-4 section C3
