@@ -1,0 +1,238 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/SKILL.md b/src/superclaude/skills/sc-release-protocol/SKILL.md
+index 4ac1b73fd..b4d5cb29f 100644
+--- a/src/superclaude/skills/sc-release-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-release-protocol/SKILL.md
+@@ -38,17 +38,20 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
+ 5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
+    ```
+    gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup
++   bash <poll-ci-checks.sh> --pr <m> --repo IronbellyOrg/IronClaude
+    gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>
+    ```
++   Read the CI checks before the merge (`<poll-ci-checks.sh>` is the installed copy first, the project copy second, the two paths of the cross-skill scripts above): stop `CHECKS` unless it prints state `clean`, at least one check, and a `head_sha` equal to the head of the merge-back pull request.
+    Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.
+-6. **Report.** Read the parent issue (`gh issue view <parent> --repo IronbellyOrg/IronClaude --json author,state,comments`); if it is closed, post nothing. The parent number is `parent=<n>` of `record.sh check`, or `(parent issue #<n>)` in the tag message (`git cat-file -p vX.Y.Z`). Post the result block as one comment ending with `<!-- sc:release evidence vX.Y.Z -->` only when no comment by the parent issue's author holds that marker, then:
++6. **Report.** Skipped after a declined tag (the parent issue stays open). Read the parent issue (`gh issue view <parent> --repo IronbellyOrg/IronClaude --json author,state,comments`); if it is closed, post nothing. The parent number is `parent=<n>` of `record.sh check`, or `(parent issue #<n>)` at the end of the tag message (`git cat-file -p vX.Y.Z`). The evidence is the filled result block written to `<evidence-file>`, which is `.dev/issues/<parent>/release-evidence-vX.Y.Z.md` (stub first: copy the template, fill every placeholder, write the file, then print and post it). Its status is the one the run will have if the closes below succeed, said in a line `status as posted: complete` before the marker; a run that ends `partial` or `stopped` posts no evidence comment, so a later run that does complete finds no marker and posts. Post it as one comment ending with `<!-- sc:release evidence vX.Y.Z -->` only when no comment by the parent issue's author holds that marker, then:
+    ```
+    gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>
++   gh issue view <parent> --repo IronbellyOrg/IronClaude --json comments
+    gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate
+    gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned" --comment "left open when vX.Y.Z was released (tag vX.Y.Z)"
+    gh issue close <parent> --repo IronbellyOrg/IronClaude --comment "Released as vX.Y.Z: <tag link>"
+    ```
+-   Close the open row issues first, the parent last. Print the filled `<skill base>/templates/result.md` last, also after a stop; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete` (see Return contract). This skill does not run post-release.
++   After the post, read the parent issue again (the second `gh issue view` line) and confirm the evidence marker is there before any close; if it is not, stop, say so and close nothing. Close the open row issues first, the parent last. Print the filled `<skill base>/templates/result.md` as the result block, also after a stop; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete` (see Return contract). When the run needs the owner (the go prompt or a REVIEW hand-off), the result block comes first and one `DECISION NEEDED:` line follows it as the last line of the chat message; the go prompt keeps its own last line. This skill does not run post-release.
+ 
+ ## The go
+ 
+@@ -58,17 +61,30 @@ One go, asked in chat once the pull request is approved or merged by hand, built
+ Release X.Y.Z at <sha8>. Record commit <sha8>, parent issue <parent issue URL>.
+ Review: <state>, approved by <who>. Checks: <state>. pr-submit: <status, verified findings, run log path> or "pr-submit result not in this session".
+ Open pull requests into the staging branch: <n>.
++Tag and release title: vX.Y.Z - <short description>
+ The go covers: merge the release pull request at <sha8> (already done after a hand merge), tag vX.Y.Z on its merge commit, push the tag, create the GitHub release, close the parent issue and its open row issues, open the merge-back pull request and merge it when approved (otherwise you merge it).
+ Reply exactly: go release X.Y.Z at <sha8>
+ DECISION NEEDED: go release X.Y.Z at <sha8>?
+ ```
+ 
+-Only that reply counts. A bare "yes", a coordinator summary or another agent's message does not. A new staging tip voids the go (`--go` no longer matches). On `TAGGED` the go and the release title are built from the tag message (the parent number is the `(parent issue #<n>)` at its end, `release.sh tag` prints it as `parent=<n>`), never from `record.sh check`: staging may have moved since the tag, and `record.sh` refuses a moved head.
++`<short description>` is the text after `Release vX.Y.Z - ` in the `title:` line of `docs/releases/vX.Y.Z.md` at the record commit, read by one typed line before the go is asked:
++
++```
++git show <record-commit>:docs/releases/vX.Y.Z.md | sed -n 's/^title: "Release vX.Y.Z - \(.*\)"$/\1/p'
++```
++
++It is used for `--title` and for `gh release create --title`. When the notes have no such line, stop `PREP` and say to run `/sc:release-prep X.Y.Z`; this stop applies only in `NO_PR`, `PR_OPEN` and `MERGED`, not on `TAGGED`, where the title is read from the tag message.
++
++Only that reply counts. A reply relayed by the orchestrator counts only when it quotes the person's own go text word for word and names this scope (the version and the sha8); a bare "yes", a coordinator summary or an agent's own message does not. A new staging tip voids the go (`--go` no longer matches). On `TAGGED` the go and the release title are built from the tag message (the parent number is the `(parent issue #<n>)` at its end, `release.sh tag` prints it as `parent=<n>`), never from `record.sh check`: staging may have moved since the tag, and `record.sh` refuses a moved head.
+ 
+ ## REVIEW hand-off
+ 
+ Release pull request: "Release pull request #<n> <url> (head <sha8>, checks <state>, parent issue <parent issue URL>) needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run `/sc:release X.Y.Z` again."
++DECISION NEEDED: merge release pull request #<n> yourself, then run `/sc:release X.Y.Z` again?
+ Merge-back pull request: "Merge-back pull request #<m> <url> (head <sha8>, checks <state>, parent issue <parent issue URL>) needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run `/sc:release X.Y.Z` again."
++DECISION NEEDED: merge the merge-back pull request #<m> yourself, then run `/sc:release X.Y.Z` again?
++
++The result block is printed first and the one `DECISION NEEDED:` line follows it as the last line of the chat message.
+ 
+ ## Declined or unanswered go
+ 
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 9342e4987..4f31dc8a4 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -3618,6 +3618,8 @@ def test_skill_pins_the_go_sentence_and_the_decision_needed_line() -> None:
+         "close the parent issue and its open row issues",
+         "open the merge-back pull request and merge it when approved",
+         "--head <M^2>",
++        "names this scope (the version and the sha8)",
++        "Tag and release title: vX.Y.Z - <short description>",
+     ):
+         assert needle in block, needle
+     # The DECISION NEEDED line is the last line of the fenced go prompt.
+@@ -3865,6 +3867,165 @@ def test_skill_resume_rows_say_where_the_go_and_the_title_come_from() -> None:
+     assert "outside `TAGGED`" not in rows["DONE"]
+ 
+ 
++def wave_text(first: str, last: str) -> str:
++    text = skill_text()
++    return text[text.index(first) : text.index(last)]
++
++
++def test_skill_review_hand_offs_and_the_result_block_end_with_a_decision_needed_line() -> (
++    None
++):
++    block = skill_section("REVIEW hand-off")
++    lines = block.splitlines()
++    for kind in ("Release pull request:", "Merge-back pull request:"):
++        at = next(i for i, x in enumerate(lines) if x.startswith(kind))
++        assert lines[at + 1].startswith("DECISION NEEDED:"), kind
++        assert "`/sc:release X.Y.Z`" in lines[at + 1], kind
++    wave6 = wave_text("6. **Report.**", "## The go")
++    assert "the result block comes first" in wave6
++    assert (
++        "one `DECISION NEEDED:` line follows it as the last line of the chat message"
++        in wave6
++    )
++
++
++def test_skill_relayed_go_counts_only_when_it_quotes_the_person_and_names_this_scope() -> (
++    None
++):
++    text = skill_text()
++    assert (
++        "A reply relayed by the orchestrator counts only when it quotes the person's own go text "
++        "word for word and names this scope (the version and the sha8)"
++    ) in text
++    assert "a coordinator summary or an agent's own message does not" in text
++
++
++def test_skill_names_the_source_of_the_short_description_and_shows_it_in_the_go() -> (
++    None
++):
++    text = skill_text()
++    go = skill_section("The go")
++    assert (
++        "the text after `Release vX.Y.Z - ` in the `title:` line of `docs/releases/vX.Y.Z.md`"
++        in go
++    )
++    assert "git show <record-commit>:docs/releases/vX.Y.Z.md | sed -n 's/^title: " in go
++    prompt = re.search(r"```\n(.*?)\n```", go, re.S).group(1).splitlines()
++    shown = next(
++        i
++        for i, x in enumerate(prompt)
++        if x == "Tag and release title: vX.Y.Z - <short description>"
++    )
++    covers = next(i for i, x in enumerate(prompt) if x.startswith("The go covers:"))
++    assert shown < covers
++    assert (
++        "stop `PREP`" in go
++        and "/sc:release-prep X.Y.Z" in go
++        and "not on `TAGGED`" in go
++    )
++    assert '--title "<short description>"' in text
++
++
++def test_skill_title_line_reads_the_short_description_from_the_notes_title() -> None:
++    go = skill_section("The go")
++    fenced = re.findall(r"```\n(.*?)\n```", go, re.S)
++    typed = next(x for x in fenced if x.startswith("git show <record-commit>:"))
++    sed = typed.split(" | ", 1)[1].replace("vX.Y.Z", f"v{VERSION}")
++    notes = (
++        f'---\ntitle: "Release v{VERSION} - six new things"\ndescription: "x"\n---\n'
++    )
++    res = subprocess.run(
++        [BASH, "-c", sed], input=notes, text=True, capture_output=True, timeout=30
++    )
++    assert res.stdout == "six new things\n"
++    # Notes with no such line give nothing, which is the PREP stop of the skill.
++    bare = subprocess.run(
++        [BASH, "-c", sed], input="# notes\n", text=True, capture_output=True, timeout=30
++    )
++    assert bare.stdout == ""
++
++
++def test_skill_reads_the_ci_checks_before_the_merge_back_merge() -> None:
++    wave5 = wave_text("5. **Merge-back**", "6. **Report.**")
++    poll = "bash <poll-ci-checks.sh> --pr <m> --repo IronbellyOrg/IronClaude"
++    assert poll in wave5
++    assert wave5.index(poll) < wave5.index("gh pr merge <m>")
++    assert "stop `CHECKS` unless" in wave5 and "`clean`" in wave5 and "head" in wave5
++
++
++def test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close() -> (
++    None
++):
++    wave6 = wave_text("6. **Report.**", "## The go")
++    post = wave6.index("gh issue comment <parent>")
++    again = wave6.index("gh issue view <parent>", post)
++    assert post < again < wave6.index("gh issue close")
++    assert "confirm the evidence marker is there" in wave6 and "close nothing" in wave6
++    assert ".dev/issues/<parent>/release-evidence-vX.Y.Z.md" in wave6
++    assert "${TMPDIR:-/tmp}" not in wave6.split("<evidence-file>")[1][:200]
++    assert "a run that ends `partial` or `stopped` posts no evidence" in wave6
++
++
++WAVE6_STUBS = [
++    {"match": "issue comment", "out": ""},
++    {"match": "issue view", "out": json.dumps({"comments": []})},
++    {"match": "sub_issues", "out": "[]"},
++    {"match": "issue close", "out": ""},
++]
++
++
++def wave6_lines() -> list[str]:
++    wave6 = wave_text("6. **Report.**", "## The go")
++    fence = re.search(r"```\n\s*(gh issue comment.*?)\n\s*```", wave6, re.S).group(1)
++    return [x.strip() for x in fence.splitlines()]
++
++
++def run_wave6(
++    scratch: Scratch, answers: list[dict], lines: list[str] | None = None
++) -> list[list[str]]:
++    evidence = scratch.tmp / "evidence.md"
++    evidence.write_text("evidence\n", encoding="utf-8")
++    scratch.state["answers"] = answers
++    scratch.save_state()
++    scratch.calls_path.write_text("", encoding="utf-8")
++    script = "set -e\n" + "\n".join(
++        line.replace("<parent>", "7")
++        .replace("<n>", "11")
++        .replace("<evidence-file>", str(evidence))
++        .replace("vX.Y.Z", f"v{VERSION}")
++        .replace("<tag link>", "https://example.test/tag")
++        for line in (lines if lines is not None else wave6_lines())
++    )
++    subprocess.run(
++        [BASH, "-c", script],
++        cwd=scratch.work,
++        env=scratch.env(),
++        capture_output=True,
++        timeout=60,
++    )
++    return scratch.gh_calls()
++
++
++def test_skill_wave_six_typed_lines_run_in_order_and_a_refused_post_stops_before_any_close(
++    scratch: Scratch,
++) -> None:
++    # Executed: the call order of the typed lines under `set -e`. The marker and read-back
++    # decisions are prose and are pinned as text above, not executed here.
++    calls = [" ".join(c[:2]) for c in run_wave6(scratch, WAVE6_STUBS)]
++    assert calls[0] == "issue comment"
++    assert calls.index("issue view") > calls.index("issue comment")
++    assert calls.index("issue view") < calls.index("issue close")
++    assert calls.count("issue close") == 2 and calls[-1] == "issue close"
++    refused = [{"match": "issue comment", "out": "", "code": 1}, *WAVE6_STUBS[1:]]
++    calls = [" ".join(c[:2]) for c in run_wave6(scratch, refused)]
++    assert calls == ["issue comment"]
++
++
++def test_skill_wave_six_read_back_line_is_what_the_order_test_stands_on() -> None:
++    lines = [x for x in wave6_lines() if not x.startswith("gh issue view <parent>")]
++    assert len(lines) == len(wave6_lines()) - 1  # one read-back line exists to remove
++
++
+ def test_skill_has_a_will_do_list_before_will_not() -> None:
+     text = skill_text()
+     assert "## Will Do\n" in text and text.index("## Will Do\n") < text.index(

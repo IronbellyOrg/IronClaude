@@ -1,0 +1,340 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/scripts/release.sh b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+index b1335d5ec..76f3cd125 100755
+--- a/src/superclaude/skills/sc-release-protocol/scripts/release.sh
++++ b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+@@ -343,11 +343,17 @@ newest_remote_tag() {
+     awk '{print $2}' <<<"$ls" | sed -n 's|^refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | sort -V | tail -n 1
+ }
+ 
+-# A template token in a release notes file, as the notes leg of release_prep.py finds it: the
+-# literal X.Y.Z or YYYY-MM-DD, or a bracketed phrase that starts with a capital letter and is
+-# not a link (`[text](url)`, `[text][ref]`, `[text]:`). Prints the first line number found.
++# A template token in a release notes file, as `_NOTES_TOKEN` of release_prep.py finds it: the
++# literal X.Y.Z or YYYY-MM-DD, or a bracketed phrase that is not a link or a reference label
++# (`[text](url)`, `[text][ref]`, `[text]:`) and either starts with a capital letter or is a
++# lowercase one of two or more characters that does not follow a word character or a closing
++# bracket (so table[key], a checkbox [x] and the label of [text][ref] pass). Prints the first line
++# number found.
++# shortcut: a word character is read as ASCII (letters, digits, underscore); the Python reads
++# Unicode, so a non-ASCII letter before a lowercase bracket differs; upgrade if a notes page ever
++# needs one.
+ notes_token_line() {
+-    local text=$1 line rest no=0 LC_ALL=C # ASCII capitals only, as [A-Z] in release_prep.py
++    local text=$1 line rest nxt hit no=0 LC_ALL=C # ASCII capitals only, as [A-Z] in release_prep.py
+     while IFS= read -r line || [ -n "$line" ]; do
+         no=$((no + 1))
+         if [[ "$line" == *X.Y.Z* || "$line" == *YYYY-MM-DD* ]]; then
+@@ -356,7 +362,7 @@ notes_token_line() {
+         fi
+         rest=$line
+         while [[ "$rest" =~ \[[[:upper:]][^]]+\] ]]; do
+-            local hit=${BASH_REMATCH[0]}
++            hit=${BASH_REMATCH[0]}
+             rest=${rest#*"$hit"}
+             case "${rest:0:1}" in
+                 "(" | "[" | ":") ;;
+@@ -366,6 +372,20 @@ notes_token_line() {
+                     ;;
+             esac
+         done
++        rest=$line
++        while [[ "$rest" =~ (^|[^]_[:alnum:]])\[[a-z][^]]+\] ]]; do
++            hit=${BASH_REMATCH[0]}
++            rest=${rest#*"$hit"}
++            nxt=${rest:0:1}
++            rest="]$rest" # the closing bracket still stands before what follows
++            case "$nxt" in
++                "(" | "[" | ":") ;;
++                *)
++                    printf '%s' "$no"
++                    return 0
++                    ;;
++            esac
++        done
+     done <<<"$text"
+     return 1
+ }
+@@ -396,6 +416,7 @@ record_gate() {
+ # word `missing` when that heading is absent.
+ unreleased_held() {
+     awk '
++        { sub(/\r$/, "") } # a CRLF changelog: Python splitlines() drops the carriage return too
+         /^## \[/ { if (found) exit; if (index($0, "## [Unreleased]") == 1) found = 1; next }
+         found && NF { n++ }
+         END { if (!found) print "missing"; else print n + 0 }' <<<"$1"
+@@ -414,6 +435,31 @@ source_tag_names() {
+     printf '%s' "$names"
+ }
+ 
++# source_tags_problem <install_retired_data.py text> <newest tag>: returns 0 when the newest tag is
++# in SOURCE_TAGS and every listed name is a release tag (`v<N>.<N>.<N>`), as the source-tags leg of
++# scripts/release_prep.py requires. Returns 1 and prints the reason otherwise. The Python leg then
++# also runs the generator `--check`; this read-only step never runs code (design cut 14).
++source_tags_problem() {
++    local names name
++    local -a listed
++    names=$(source_tag_names "$1")
++    case "$names " in
++        *" $2 "*) ;;
++        *)
++            printf 'stale'
++            return 1
++            ;;
++    esac
++    read -r -a listed <<<"$names"
++    for name in "${listed[@]}"; do
++        [[ "$name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
++            printf 'not_a_release_tag'
++            return 1
++        }
++    done
++    return 0
++}
++
+ # prep_gate <caller> <yes|no>: the PREP checks, read at the record commit (RC_COMMIT): the newest
+ # remote release tag, the changelog [Unreleased] entries, SOURCE_TAGS and the notes file. The first
+ # argument names the check in a failed-read line (`before`, `merge` or `tag`); the second says
+@@ -422,7 +468,7 @@ source_tag_names() {
+ # the public release page are permanent, so a stale changelog, SOURCE_TAGS or notes file stops
+ # before the merge and before the tag.
+ prep_gate() {
+-    local caller=$1 tag_leg=$2 newest show held text names line tag_line
++    local caller=$1 tag_leg=$2 newest show held text problem line tag_line
+     if [ "$tag_leg" = yes ]; then
+         tag_line=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail "$caller" why=ls_remote_failed
+         [ -z "$tag_line" ] || prep_stop tag_exists "tag=v$VERSION"
+@@ -434,11 +480,8 @@ prep_gate() {
+     [ "$held" != missing ] || prep_stop unreleased_missing
+     [ "$held" = 0 ] || prep_stop unreleased_entries "lines=$held"
+     text=$(git show "$RC_COMMIT:src/superclaude/cli/install_retired_data.py" 2>/dev/null) || prep_stop source_tags_missing
+-    names=$(source_tag_names "$text")
+-    case "$names " in
+-        *" $newest "*) ;;
+-        *) prep_stop source_tags_stale "newest=$newest" ;;
+-    esac
++    problem=$(source_tags_problem "$text" "$newest") ||
++        prep_stop source_tags_stale "newest=$newest" "problem=$problem"
+     text=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null) || prep_stop notes_missing "file=docs/releases/v$VERSION.md"
+     if line=$(notes_token_line "$text"); then
+         prep_stop notes_template_left "file=docs/releases/v$VERSION.md" "line=$line"
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 91f0d39ea..83e533b56 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -1542,7 +1542,9 @@ def test_before_prep_notes_template_token_left(scratch: Scratch, token: str) ->
+     "text",
+     [
+         "See the [Installation guide](docs/x.md) for details.",
+-        "See [Guide][ref] and [lower case] here.",
++        # A lowercase bracket of two or more characters is a token now (as in release_prep.py);
++        # a subscript after a word character is not.
++        "See [Guide][ref] and table[key] here.",
+         "[Note]: https://example.com/note",
+     ],
+ )
+@@ -1628,6 +1630,205 @@ def test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error(
+     assert "not found" not in res.stderr and res.code != 127
+ 
+ 
++# -- the shell prep legs against the Python ones (review M3) -----------------------------
++# The prep legs of release.sh are a copy of three legs of scripts/release_prep.py. One corpus
++# of texts goes through both sides and the verdicts must agree. The Python is the shared truth
++# for /sc:release-prep. One documented difference stays: the Python source-tags leg also runs
++# the generator (`gen_retired_install_data.py --check`), which the shell never does (design cut
++# 14: a read-only step runs no candidate code), so the corpus compares only the part both sides
++# do: the name list, the newest tag being in it and every name being a release tag. A second
++# difference stays: a word character is ASCII in the shell and Unicode in the Python (a
++# `# shortcut:` comment in notes_token_line).
++
++RELEASE_PREP_PY = REPO_ROOT / "scripts" / "release_prep.py"
++
++UNRELEASED_CORPUS = {
++    "empty": "# Changelog\n\n## [Unreleased]\n\n## [1.2.3]\n- x\n",
++    "one entry": "# Changelog\n\n## [Unreleased]\n- a change\n\n## [1.2.3]\n- x\n",
++    "sub-heading only": "## [Unreleased]\n### Added\n\n## [1.2.3]\n",
++    "blank lines only": "## [Unreleased]\n\n\n   \n\t\n## [1.2.3]\n- x\n",
++    "heading missing": "# Changelog\n\n## [1.2.3]\n- x\n",
++    "second heading right after": "## [Unreleased]\n## [1.2.3]\n- x\n",
++    "text on the heading line": "## [Unreleased] - 2026-01-01\n\n## [1.2.3]\n- x\n",
++    "older heading first": "## [1.0.0]\n- old\n\n## [Unreleased]\n\n## [0.9.0]\n",
++    "last section with an entry": "## [1.2.3]\n- x\n\n## [Unreleased]\n- late entry\n",
++    "crlf empty": "# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [1.2.3]\r\n- x\r\n",
++    "crlf with an entry": "## [Unreleased]\r\n- a change\r\n\r\n## [1.2.3]\r\n",
++    "two unreleased headings": "## [Unreleased]\n\n## [Unreleased]\n- later\n",
++    "no text at all": "",
++    "indented heading is no heading": "  ## [Unreleased]\n- x\n",
++}
++
++SOURCE_TAGS_CORPUS = {
++    "one name": ('SOURCE_TAGS = ("v1.2.2",)\n', (1, 2, 2)),
++    "several names": ('SOURCE_TAGS = ("v1.0.0", "v1.1.0", "v1.2.2")\n', (1, 2, 2)),
++    "empty tuple": ("SOURCE_TAGS = ()\n", (1, 2, 2)),
++    "missing assignment": ("RETIRED = []\n", (1, 2, 2)),
++    "newest absent": ('SOURCE_TAGS = ("v1.2.1",)\n', (1, 2, 2)),
++    "a name that is no release tag": (
++        'SOURCE_TAGS = ("v1.2.2", "archive/v1")\n',
++        (1, 2, 2),
++    ),
++    "a short version name": ('SOURCE_TAGS = ("v3.9", "v1.2.2")\n', (1, 2, 2)),
++    "several lines": ('SOURCE_TAGS = (\n    "v1.1.0",\n    "v1.2.2",\n)\n', (1, 2, 2)),
++    "single quotes": ("SOURCE_TAGS = ('v1.2.2',)\n", (1, 2, 2)),
++    "prefix of a longer tag": ('SOURCE_TAGS = ("v1.2.22",)\n', (1, 2, 2)),
++    "ten against one": ('SOURCE_TAGS = ("v1.4.1", "v1.4.10")\n', (1, 4, 10)),
++    "no spaces": ('SOURCE_TAGS=("v1.2.2",)\n', (1, 2, 2)),
++    "retired list first": (
++        'RETIRED = ["v1.2.2"]\nSOURCE_TAGS = ("v1.0.0",)\n',
++        (1, 2, 2),
++    ),
++    "a name that is not a release tag next to the newest": (
++        'SOURCE_TAGS = ("v1.2.2", "v1.2.2-rc1")\n',
++        (1, 2, 2),
++    ),
++}
++
++NOTES_CORPUS = {
++    "clean": "# 1.2.3\n\nFixture notes.\n",
++    "version placeholder": "# X.Y.Z\n",
++    "date placeholder": "Released YYYY-MM-DD\n",
++    "bracketed capital phrase": "See [Add details here] now\n",
++    "bracketed lowercase phrase": "fill [your text] here\n",
++    "lowercase subscript": "use table[key] here\n",
++    "checkbox": "- [x] done\n",
++    "link": "see [Text](https://example.test) now\n",
++    "reference": "see [Text][ref] now\n",
++    "label": "[Text]: https://example.test\n",
++    "lowercase link": "see [text](https://example.test) now\n",
++    "lowercase after a word character": "use x[abc] here\n",
++    "two references then a bracket": "[text][ref] and then [other]\n",
++    "capital on the second line": "ok\n[Placeholder here]\nfine\n",
++    "single capital letter": "see [A] now\n",
++    "lowercase at line start": "[ab] first\n",
++    "crlf link": "see [Text](url)\r\nfine\r\n",
++    "lowercase in parentheses": "(see [docs])\n",
++    "two lowercase references in a row": "x [ab][cd] y\n",
++}
++
++
++def load_release_prep():
++    import importlib.util
++
++    spec = importlib.util.spec_from_file_location(
++        "release_prep_parity", RELEASE_PREP_PY
++    )
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++def shell_value(code: str, *args: str) -> tuple[int, str]:
++    """Source release.sh and run one snippet; return its exit status and stdout."""
++    res = subprocess.run(
++        [BASH, "-c", f'source "$1"; shift; {code}', "_", str(RELEASE_SH), *args],
++        env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
++        text=True,
++        capture_output=True,
++        timeout=30,
++    )
++    assert res.returncode in (0, 1), res.stderr
++    return res.returncode, res.stdout
++
++
++def python_unreleased(prep, text: str) -> str:
++    lines = prep._section(text, "Unreleased")
++    return "missing" if lines is None else str(len([x for x in lines if x.strip()]))
++
++
++def python_source_tags_ok(prep, text: str, newest: tuple[int, ...]) -> bool:
++    """The Python leg up to (not including) the generator run, which a stub answers with exit 0."""
++    seen: list[list[str]] = []
++
++    def stub(argv):
++        seen.append(argv)
++        return 0, ""
++
++    old = prep._run
++    prep._run = stub
++    try:
++        ok, _ = prep._leg_source_tags(
++            {"tags": [newest], "get": lambda path: text, "commit": None}
++        )
++    finally:
++        prep._run = old
++    return ok and bool(seen)
++
++
++def python_notes_line(prep, text: str) -> str:
++    for number, line in enumerate(text.splitlines(), 1):
++        if prep._NOTES_TOKEN.search(line):
++            return str(number)
++    return ""
++
++
++def parity_rows() -> list[tuple[str, str, str, str]]:
++    """(leg, case, python verdict, shell verdict) for every corpus row."""
++    prep = load_release_prep()
++    rows = []
++    for name, text in UNRELEASED_CORPUS.items():
++        code, out = shell_value('unreleased_held "$1"', text)
++        rows.append(("unreleased", name, python_unreleased(prep, text), out.strip()))
++    for name, (text, newest) in SOURCE_TAGS_CORPUS.items():
++        shell_newest = "v" + ".".join(map(str, newest))
++        code, _ = shell_value('source_tags_problem "$1" "$2"', text, shell_newest)
++        rows.append(
++            (
++                "source_tags",
++                name,
++                str(python_source_tags_ok(prep, text, newest)),
++                str(code == 0),
++            )
++        )
++    for name, text in NOTES_CORPUS.items():
++        code, out = shell_value('notes_token_line "$1"', text)
++        rows.append(("notes", name, python_notes_line(prep, text), out.strip()))
++    return rows
++
++
++def disagreements(rows: list[tuple[str, str, str, str]]) -> list[str]:
++    return [
++        f"{leg}: {name}: python={py!r} shell={sh!r}"
++        for leg, name, py, sh in rows
++        if py != sh
++    ]
++
++
++def test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> (
++    None
++):
++    rows = parity_rows()
++    assert len(rows) >= 36 and len({(r[0], r[1]) for r in rows}) == len(rows)
++    for leg in ("unreleased", "source_tags", "notes"):
++        assert sum(1 for r in rows if r[0] == leg) >= 12
++    assert (
++        disagreements(rows) == []
++    )  # `-k parity` selects this test and the self-check below
++
++
++def test_before_parity_check_fails_when_one_verdict_is_flipped() -> None:
++    # The self-check of the parity test: one verdict changed on one side shows up.
++    rows = parity_rows()
++    leg, name, py, sh = rows[0]
++    flipped = [(leg, name, py, sh + "x"), *rows[1:]]
++    assert disagreements(flipped) == [
++        f"{leg}: {name}: python={py!r} shell={sh + 'x'!r}"
++    ]
++    corpus_notes = [r for r in rows if r[0] == "notes" and r[2] != ""]
++    assert corpus_notes, "the corpus holds no notes text with a token"
++
++
++def test_before_no_line_of_release_sh_calls_release_prep() -> None:
++    text = RELEASE_SH.read_text(encoding="utf-8")
++    code = [
++        re.sub(r"\s#.*$", "", x)
++        for x in text.splitlines()
++        if not x.strip().startswith("#")
++    ]
++    assert not any("release_prep" in line for line in code)
++
++
+ # -- open ---------------------------------------------------------------------------
+ 
+ OPEN_WRITES = {

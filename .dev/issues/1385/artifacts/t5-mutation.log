@@ -1,0 +1,5 @@
+E   assert ["notes: brac...'1' shell=''"] == []
+E     
+E     Left contains one more item: "notes: bracketed lowercase phrase: python='1' shell=''"
+E     Use -v to get more diff
+====================== 1 failed, 230 deselected in 0.79s =======================
