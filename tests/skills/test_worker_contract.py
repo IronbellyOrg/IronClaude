@@ -86,7 +86,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -1042,6 +1042,7 @@ NEVER_AS_WORKER = (
     "/sc:help",
     "/sc:issue",
     "/sc:pm",
+    "/sc:release",
     "/sc:release-prep",
     "/sc:release-testing",
     "/sc:swarm-wizard",
@@ -3213,6 +3214,14 @@ _RELEASE_PREP_REASON = (
     "/sc:release-prep is on the never-as-worker list; its stage and commit lines run only "
     "in a person's own session, after the check, and it never pushes or merges"
 )
+_RELEASE_WRITE_REASON = (
+    "/sc:release is on the never-as-worker list; this merge, tag, push or temporary checkout "
+    "runs only in the person's own session, after the owner's go"
+)
+_RELEASE_READ_REASON = (
+    "/sc:release is on the never-as-worker list; this line only reads (a pull request list or "
+    "view, a GET gh api call) or describes a write"
+)
 _IMPLEMENT_COMMIT_STEP_REASON = (
     "the per-task commit step is off under --unattended (WC-9); "
     "/sc:implement is converted in P4"
@@ -4952,6 +4961,83 @@ WRITE_VERB_CLASSIFICATION = {
         "git commit",
         '- and commit with `git commit -m "chore(release): prepare X.Y.Z"`',
     ): ("never-worker", _RELEASE_PREP_REASON),
+    # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
+    # writer functions (the one pinned merge, the tag push, the temporary checkout).
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "2. **Open the pull request, ask for the go.** From `NO_PR` run `release.sh open X.Y.Z --kind release`: it prepares a checkout and prints `cd <folder>` and the `/sc:pr-submit --monitor 3 --frozen-head ...` line; run both, then change back to the project folder (a later `open` removes that checkout and stops while you are inside it) and run `open` again. A pull request with no pr-submit result gets `/sc:pr-submit --monitor 3 --frozen-head --pr <n>` first, run from your clone switched to the staging branch and equal to the pull request head (in any other checkout pr-submit stops with `pr_head_mismatch`). In `PR_OPEN` read the review: `gh pr view <n> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup`. Not approved (the normal case): stop `REVIEW` with the hand-off below.",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>",
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh api",
+        "gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'prs=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree remove",
+        'git worktree remove "$1" >/dev/null 2>&1 || fail open why=checkout_failed "folder=$1"',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add+git worktree remove",
+        "# pull request itself. Writes: its own `git worktree add` and `git worktree remove` under",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add",
+        'git worktree add -B "$head" "$folder" "origin/$head" >/dev/null 2>&1 || fail open why=checkout_failed step=add',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'gh pr merge "$1" --repo IronbellyOrg/IronClaude --merge --match-head-commit "$2" >/dev/null 2>&1 ||',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'm=$(gh pr view "$pr" --repo "$REPO" --json mergeCommit 2>/dev/null) || fail merge why=gh_failed "pr=$pr"',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git push",
+        'git push origin "v$VERSION" >/dev/null 2>&1 || fail tag why=push_failed',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
 }
 
 

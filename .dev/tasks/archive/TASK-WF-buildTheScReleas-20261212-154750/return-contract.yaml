@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-buildTheScReleas-20261212-154750
+plan_path: ./TASK-WF-buildTheScReleas-20261212-154750.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-buildTheSkillRel-20261212-165007: do not run /sc:implement on this package."
+superseded_by: TASK-WF-buildTheSkillRel-20261212-165007
