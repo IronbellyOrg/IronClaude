@@ -19,7 +19,7 @@ src/superclaude/hooks/scripts/launch-level-guard.sh:72
 src/superclaude/hooks/scripts/launch-level-guard.sh:77
 src/superclaude/hooks/scripts/launch-level-guard.sh:84
 src/superclaude/hooks/scripts/launch-level-guard.sh:696
-src/superclaude/rules/core/changelog_maintenance.md:138
+src/superclaude/rules/core/changelog_maintenance.md:140
 src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh:121
 src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh:669
 src/superclaude/skills/sc-issue-protocol/refs/prepare.md:48
