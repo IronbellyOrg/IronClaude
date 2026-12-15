@@ -374,6 +374,17 @@ def test_ci_checks_a_run_the_pull_request_did_not_start_is_not_a_pass(
     assert "no Tests jobs" in _ci_line(lines)
 
 
+def test_ci_checks_a_proof_run_that_lists_no_pull_request_is_not_a_pass(
+    run_parity, tests_run
+):
+    # PR 1393 review, round 4: an empty list is how GitHub shows a merged pull request, so only the
+    # reference side may accept it; an open proof pull request's own run lists its number.
+    overrides = tests_run(_PROOF, pull_requests=[])
+    _, statuses, lines = run_parity(*_FULL, overrides=overrides)
+    assert statuses["ci-checks"] == "FAIL"
+    assert "no Tests jobs" in _ci_line(lines)
+
+
 def test_ci_checks_a_run_listed_for_two_pull_requests_still_counts(
     run_parity, tests_run
 ):

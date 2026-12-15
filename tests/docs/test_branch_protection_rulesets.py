@@ -299,6 +299,8 @@ def test_evidence_p2_counts_only_the_run_the_pull_request_started():
     # pull requests it lists (empty for a merged pull request) are part of the read.
     assert '.head_branch=="<head branch>"' in p2
     assert ".pull_requests[].number" in p2
+    # Round 4: an empty list is how GitHub shows a merged pull request, so only the reference side may have it.
+    assert "empty only on the run of the merged" in p2
 
 
 def _rename_section():
