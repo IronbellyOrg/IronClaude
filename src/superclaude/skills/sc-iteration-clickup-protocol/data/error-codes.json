@@ -58,7 +58,7 @@
       "kind": "stop",
       "steps": ["S0", "every resume"],
       "meaning": "The intake test failed, naming the first condition, or the plan hash of the planning run changed since S0.",
-      "told": "The planning run is not ready or has changed since this run began; finish or approve the plan, then start a new ClickUp run."
+      "told": "The planning run is not ready or has changed since this run began; finish the plan and get it approved, then start a new ClickUp run."
     },
     {
       "code": "E-CLK-PLAN-SHAPE",
@@ -156,7 +156,7 @@
       "note_in_s9": true,
       "steps": ["S0", "S1", "S6 to S9"],
       "meaning": "HTTP 429 that the helper's rule does not absorb.",
-      "told": "ClickUp asked us to slow down; run resume after the time shown. The same approval still holds."
+      "told": "ClickUp asked us to slow down; run resume after the time shown."
     },
     {
       "code": "E-CLK-READ",
@@ -174,7 +174,7 @@
       "kind_in_plan_run": "finding",
       "steps": ["S2", "S6"],
       "meaning": "Two or more live tasks carry one item's recovery line.",
-      "told": "Two or more ClickUp tasks look like the same item; say which one to keep with an adopt answer."
+      "told": "Two or more ClickUp tasks look like the same item; settle them in ClickUp."
     },
     {
       "code": "E-CLK-WORKER-STALLED",
@@ -231,7 +231,7 @@
       "kind_in_derive": "finding",
       "steps": ["S2", "S6"],
       "meaning": "A task that looks like this skill's item is in no mapping and no receipt import.",
-      "told": "A ClickUp task looks like one of our items but is in no record; import its receipt or give an adopt answer."
+      "told": "A ClickUp task looks like one of our items but is in no record; import its receipt."
     },
     {
       "code": "E-CLK-WRITE-UNKNOWN",
@@ -263,7 +263,7 @@
       "kind": "finding",
       "steps": ["S9"],
       "meaning": "An item of this iteration exists twice in the search scope.",
-      "told": "An item exists twice in ClickUp; say which one to keep with an adopt answer. Nothing is deleted."
+      "told": "An item exists twice in ClickUp; close the extra task by hand with a comment. Nothing is deleted."
     }
   ]
 }

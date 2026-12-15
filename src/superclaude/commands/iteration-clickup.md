@@ -38,6 +38,17 @@ Exactly one start form per call:
 
 `--config` names the team file; on `--resume` and `--status` it must name the file the run started with when that was not the default. `--previous` names the previous iteration's published handoff folder, or `none`; without it the team's index finds it. Receipts made by hand are imported through the team file's `receipt_imports`, not by a flag.
 
+## Examples
+
+```text
+/sc:iteration-clickup --plan-run <absolute planning run dir> --iteration <iteration id>
+/sc:iteration-clickup --plan-run <absolute planning run dir> --iteration <iteration id> --previous none
+/sc:iteration-clickup --resume <run id> --refresh
+/sc:iteration-clickup --status <run id> --config <path>
+```
+
+The first line is the call the planning skill's wave 13 makes.
+
 ## Outputs
 
 One run folder under the team's `state_root`; on a `--plan-run` start, also one return contract file in the planning run folder. Every run file starts as a stub with all its headers. One result block is printed last, also after a stop, except after a usage stop and `E-CLK-NOT-A-PERSON-SESSION`.

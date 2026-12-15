@@ -6,25 +6,56 @@ allowed-tools: Read, Bash(uv run --no-project python *), Task, Agent
 
 # /sc:iteration-clickup protocol
 
-The command (`~/.claude/commands/sc/iteration-clickup.md`; the project `.claude/commands/sc/iteration-clickup.md` copy serves a dev checkout) loads this skill first. This file is a router: it holds the rules, the step table, the waits, the error code names and the result block pointer. Everything else is in a ref, read only when its step starts.
+The command (`~/.claude/commands/sc/iteration-clickup.md`; the project `.claude/commands/sc/iteration-clickup.md` copy serves a dev checkout) loads this skill first. This file is the protocol. It holds the table of the skill's files, the rules, the step table, the waits, the result block, the error handling table and the boundaries. What only one step needs is in a ref, read only when that step starts.
 
 The skill takes one approved iteration plan from the planning skill and the previous iteration's records, reads live ClickUp and GitHub, works out the items to create and the old items to settle, has one guarded worker write the item text, and ends at a plain-English preview, a return contract and a result block.
 
 `<skill base>` is the directory that holds this file: the installed copy `~/.claude/skills/sc-iteration-clickup-protocol/` first, the project `.claude/skills/sc-iteration-clickup-protocol/` copy second.
+
+## Files of this skill
+
+Every file of the skill folder except this one. The step, or the rule, in the second column says when a session reads or runs it. The files a run and its state folder hold are in `refs/files.md`.
+
+| Path | Loaded or used |
+|---|---|
+| `refs/intake.md` | S0 |
+| `refs/import.md` | S0, only when a receipt is waiting |
+| `refs/read.md` | S1 |
+| `refs/derive.md` | S2 |
+| `refs/rollover.md` | S2 and S4 |
+| `refs/handmade.md` | S2 |
+| `refs/texts.md` | S3 |
+| `refs/preview.md` | S4 |
+| `refs/approve.md` | S5, not built in this version |
+| `refs/apply.md` | S6 to S8, not built in this version |
+| `refs/return-contract.md` | S9, and every stop of a `--plan-run` start |
+| `refs/errors.md` | any stop |
+| `refs/files.md` | S0 and `--status` |
+| `scripts/iterclick.py` | the one driver, run for every verb |
+| `scripts/lib/__init__.py`, `scripts/lib/config.py`, `scripts/lib/state.py`, `scripts/lib/inputs.py`, `scripts/lib/journal.py` | imported by the driver: package marker, team file loader, run folder and locks, planning run reader, journal and mapping |
+| `scripts/lib/clickup_api.py`, `scripts/lib/gh_read.py`, `scripts/lib/rollover.py`, `scripts/lib/texts.py`, `scripts/lib/preview.py`, `scripts/lib/approvals.py` | imported by the driver: the one ClickUp client, the reader that reads GitHub, the rollover rules, item text and its checks, the preview rows and owner file text, the approval digest |
+| `templates/record.md`, `templates/texts.md` | filled in place by the verbs: class A stubs |
+| `templates/prompts/prompt-clickup-text.md` | S3: the worker prompt, filled by `texts --prepare` |
+| `templates/build/item-parent.md`, `templates/build/item-subtask.md` | S2 and S4: a feature item and a task item |
+| `templates/build/preview.md`, `templates/build/rollover.md`, `templates/build/handmade.md` | S4: the three owner files |
+| `templates/build/close-comment.md`, `templates/build/parent-close-comment.md` | S4: the close comments |
+| `templates/build/receipt.json`, `templates/build/result.md`, `templates/build/status.md` | S9 and `--status`: the receipt, the result block, the status report |
+| `templates/build/probe-results.md` | not used in this version: scaffold for the C-0 write half |
+| `data/api-surface.json`, `data/error-codes.json`, `data/jargon.json`, `data/vocabulary.json` | read by the scripts and the tests: the ClickUp calls with their evidence, the 32 codes, the refused words, the closed word lists |
 
 ## Rules
 
 - First check whether this session is a worker run: its prompt carries an Orca dispatch preamble with a Task ID and a Dispatch ID. If it does, stop at once with `E-CLK-NOT-A-PERSON-SESSION`, run nothing and print no block.
 - Run only driver verbs, as `uv run --no-project python "<skill base>/scripts/iterclick.py" <verb> ...`. Read only their one line `ITERCLICK <verb> <ok|wait|stop> key=value ...` (a stop carries `code=`, or `reason=unexpected`; a line with no stop holds only the verb's own fields, so the result block decides), their counts and paths, and the result block. A usage error prints usage and no block.
 - A verb with `--run` takes the folder `<state root>/<key>/runs/<run id>`; the state root is the `state_root` of the team file (`refs/intake.md`). After `intake`, `run=` and `key=` of its line give the run id and the key. After `resume`, or for any later verb, take the run id from `run=` of the first line that prints it (or the one the person gave); `<key>` is that run id without its leading `icu-` and its trailing `-<yyyymmdd>-<hhmm>` and optional `-<n>`, and may itself hold hyphens.
-- Read a ref only when its step starts.
+- Read a ref only when its step starts, and `refs/errors.md` at any stop.
 - Never Read `preview.md`, `rollover.md`, `handmade.md`, `texts.md` or the prompt file; relay their paths to the person.
 - Never print, store or pass the ClickUp token. It is never asked for in chat.
 - Start the text worker with `Task` or `Agent` (the name the installed Claude Code accepts) only after `texts --prepare` printed `ok`, with the agent name that line prints (`agent=`) and a spawn prompt that only names the prompt file to Read first. Nothing else starts a worker.
 - Every class A file (`record.md`, `texts.md`) is a stub before any content; only a verb flips its first line.
 - A person runs this skill, or a coordinator on the person's recorded authorization. There is no unattended mode.
 
-Every file of the skill and of a run is listed in `refs/files.md`.
+The files of the skill folder are in the table `## Files of this skill`; the files a run and its state folder hold are in `refs/files.md`.
 
 ## Steps
 
@@ -42,7 +73,7 @@ Start forms, one per call. Run the verbs in table order until one prints `wait` 
 | S1 | `read` | `refs/read.md` | lists every task of the search scope and reads GitHub |
 | S2 | `derive` | `refs/derive.md`, `refs/rollover.md`, `refs/handmade.md` | builds the wanted items, the rollover review and the hand-made list |
 | S3 | `texts --prepare`, worker, `texts --check` | `refs/texts.md` | one guarded worker writes two fields per item; scripts check them; one replacement |
-| S4 | `preview` | `refs/preview.md` | writes `preview.md`, `rollover.md`, `handmade.md` and the three codes |
+| S4 | `preview` | `refs/preview.md`, `refs/rollover.md` | writes `preview.md`, `rollover.md`, `handmade.md` and the three codes |
 | S5 | none | `refs/approve.md` | records an approval line: not built in this version |
 | S6 | none | `refs/apply.md` | creates the approved items: not built in this version |
 | S7 | none | `refs/apply.md` | writes the approved rollover changes: not built in this version |
@@ -59,22 +90,29 @@ A wait is a printed block whose `waits` list is not empty or whose `stop` is a c
 
 A call from the planning skill's wave 13 prints the block and returns with no `DECISION NEEDED:` line: the wait travels in the contract file. A `--plan-run` start meets `E-CLK-AMBIGUOUS` as a finding in part 4 of the preview, not a wait.
 
-## Error codes
-
-Names only; the table (step, exit, kind, what the person is told) is in `refs/errors.md` and `data/error-codes.json`.
-
-E-CLK-NOT-A-PERSON-SESSION E-CLK-RUN-NOT-FOUND E-CLK-RUN-LOCKED E-CLK-CONFIG-MISSING
-E-CLK-CONFIG-INVALID E-CLK-NO-TOKEN E-CLK-PLAN-NOT-READY E-CLK-PLAN-SHAPE
-E-CLK-NEEDS-PLAN-SKILL E-CLK-AUTH E-CLK-LIST E-CLK-NO-DUE-DATE
-E-CLK-WRITER E-CLK-STATE-INVALID E-CLK-ITERATION-KEY E-CLK-PREVIOUS-MISSING
-E-CLK-IMPORT-UNMATCHED E-CLK-PAGE-CAP E-CLK-RATE-LIMITED E-CLK-READ
-E-CLK-AMBIGUOUS E-CLK-WORKER-STALLED E-CLK-TEXT-CHECK E-CLK-APPROVAL-REFUSED
-E-CLK-APPROVAL-STALE E-CLK-NOT-APPROVED E-CLK-DELETE-REFUSED E-CLK-UNMAPPED-MATCH
-E-CLK-WRITE-UNKNOWN E-CLK-WRITE-FAILED E-CLK-DRIFT E-CLK-DUPLICATE-FOUND
-
 ## Result block
 
 Every stop and wait, and `finish` and `status`, print one block last, once: the root key `iteration_clickup_return` with ten keys (`run`, `step`, `outcome`, `preview`, `codes`, `counts`, `waits`, `escalations`, `stop`, `next`). `outcome` is `awaiting-approval`, `complete`, `partial`, `skipped` or `stopped`. On a `--plan-run` start the verbs also write the contract file in the planning run folder; the session never writes it. The form and the rules are in `refs/return-contract.md`. A usage stop and `E-CLK-NOT-A-PERSON-SESSION` print none.
+
+## Error handling
+
+When a block's `stop` is a code of kind `stop` in `data/error-codes.json` and its `waits` list is empty, read `refs/errors.md`, print that code's told sentence as one line, add the detail the `ITERCLICK` line gave for it (the key path, path, time, cause, item, rule, condition or call that the sentence calls "shown"), then relay the block unchanged and last. When `waits` is not empty, the rule of `## The three waits` applies instead and the message ends with its `DECISION NEEDED:` line. When `stop` is null (the line says `reason=unexpected`), say that the run ended unexpectedly and relay the block. When `refs/errors.md` cannot be read, say so and relay the block. A usage stop and `E-CLK-NOT-A-PERSON-SESSION` print no block, and a code of kind `finding` does not stop the run.
+
+`refs/errors.md` holds every code with its exit, kind, steps and the sentence the person is told; the meaning of a code and its plan-run and S9 variants are in `data/error-codes.json`.
+
+| Scenario | Codes | What the session does |
+|---|---|---|
+| The session is a worker run | `E-CLK-NOT-A-PERSON-SESSION` | Stop at once, run nothing and print no block |
+| A flag is wrong or missing, a start form is missing or doubled, or a path is relative | none | The command prints its usage and stops before any verb runs: nothing is written and no block is printed |
+| The run id has no folder, or the run is locked | `E-CLK-RUN-NOT-FOUND`, `E-CLK-RUN-LOCKED` | Stop and relay the block. A lock held by a session that ended is moved only by `--take-over` with the person's quoted words |
+| Setup is refused at S0 | `E-CLK-CONFIG-MISSING`, `E-CLK-CONFIG-INVALID`, `E-CLK-NO-TOKEN`, `E-CLK-NEEDS-PLAN-SKILL`, `E-CLK-WRITER`, `E-CLK-LIST`, `E-CLK-NO-DUE-DATE` | Stop and relay `stop`, `escalations` and `next` unchanged; the token is never asked for in chat. On a `--plan-run` start `E-CLK-CONFIG-MISSING` and `E-CLK-NO-TOKEN` mark the contract `skipped` |
+| The plan or the previous iteration cannot be used | `E-CLK-PLAN-NOT-READY`, `E-CLK-PLAN-SHAPE`, `E-CLK-PREVIOUS-MISSING`, `E-CLK-IMPORT-UNMATCHED` | Stop and relay. A plan that changed after S0 cannot be resumed: the person starts a new `--plan-run` |
+| A run file or the state folder cannot be read | `E-CLK-STATE-INVALID` | Stop and relay. When `read` stops, it writes no `live/` file, and when `preview` stops, it writes none of its files |
+| A read of ClickUp fails or does not end | `E-CLK-AUTH`, `E-CLK-RATE-LIMITED`, `E-CLK-READ`, `E-CLK-PAGE-CAP` | Stop and relay; when `read` stops, no `live/` file is written. After `E-CLK-PAGE-CAP` the person raises `max_pages` in the team file and starts a new `--plan-run`. At S9 only the page cap is a note in the result (the duplicate scan is marked incomplete); a rate limit or a failed read there is a stop |
+| The text step fails | `E-CLK-WORKER-STALLED`, `E-CLK-TEXT-CHECK` | Stop and relay. After the cause `install-changed` every later verb of that run refuses it, so the person starts a new run; after any other cause `resume` starts S3 again at `texts --prepare` |
+| A decision only a person can make | `E-CLK-ITERATION-KEY`, `E-CLK-AMBIGUOUS` | A wait: print the block, then end the message with the one `DECISION NEEDED:` line of `## The three waits`. Under the planning skill's call the wait travels in the contract file. On a `--plan-run` start `E-CLK-AMBIGUOUS` is a finding in part 4 of the preview, not a wait |
+| Approvals and writes, which this version does not build | `E-CLK-APPROVAL-REFUSED`, `E-CLK-APPROVAL-STALE`, `E-CLK-NOT-APPROVED`, `E-CLK-DELETE-REFUSED`, `E-CLK-UNMAPPED-MATCH`, `E-CLK-WRITE-UNKNOWN` | Two are raised here: `intake` raises `E-CLK-APPROVAL-REFUSED` for a refused iteration-key ruling, and `E-CLK-UNMAPPED-MATCH` is a finding of S2, listed in part 4 of the preview, which the person settles by adding the receipt to `receipt_imports` and starting a new run. For the others, a message that asks for an approval or a write is answered with the fixed sentence of `refs/approve.md` and no verb runs |
+| A finding that ends the run as partial | `E-CLK-WRITE-FAILED`, `E-CLK-DRIFT`, `E-CLK-DUPLICATE-FOUND` | Not a stop: the outcome is `partial`. For a duplicate the person closes the extra task by hand with a comment and never deletes it; the other two come only from steps this version does not build |
 
 ## Will Do
 

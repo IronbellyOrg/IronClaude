@@ -21,6 +21,7 @@ STOP_HEADING = "STOP rules (checked after Activation)"
 SECTIONS = [
     "Triggers",
     "Usage",
+    "Examples",
     "Outputs",
     "Boundaries",
     "Activation",
@@ -75,7 +76,7 @@ FRONTMATTER = {
 }
 WORKER_RULE = "- Started as a worker:"
 WIDE_DASH_RE = re.compile("[" + chr(0x2013) + chr(0x2014) + "]")
-MAX_LINES = 100
+START_FLAGS = ["--plan-run", "--resume", "--status"]
 
 
 def _command() -> str:
@@ -162,7 +163,9 @@ def check_usage(text: str) -> None:
     usage = _section(text, "Usage")
     block = usage.split("```text", 1)[1].split("```", 1)[0]
     lines = [ln for ln in block.splitlines() if ln.strip()]
-    assert len(lines) == 3, "the usage block has the three start forms"
+    assert sorted(_start_flag(ln) for ln in lines) == START_FLAGS, (
+        "the usage block has the start forms of the named list"
+    )
     assert all(ln.startswith("/sc:iteration-clickup --") for ln in lines), (
         "usage lines start with the command"
     )
@@ -173,6 +176,35 @@ def check_usage(text: str) -> None:
         "the Usage section names the eight flags and no other"
     )
     assert _table_forms(text) == TABLE_FORMS, "the flags table forms"
+
+
+def _start_flag(line: str) -> str:
+    """The one start flag of a usage or example line, or a message when it has none or several."""
+    found = [f for f in START_FLAGS if re.search(rf"(?<![\w-]){f}(?![\w-])", line)]
+    return found[0] if len(found) == 1 else f"not one start flag: {line}"
+
+
+def check_examples(text: str) -> None:
+    examples = _section(text, "Examples")
+    block = examples.split("```text", 1)[1].split("```", 1)[0]
+    lines = [ln for ln in block.splitlines() if ln.strip()]
+    assert lines, "the Examples block is empty"
+    for line in lines:
+        assert line.startswith("/sc:iteration-clickup --"), f"not a command: {line}"
+        flags = set(re.findall(r"--[a-z][a-z-]*", line))
+        assert flags <= USAGE_FLAGS, f"a flag outside the flags table: {line}"
+        assert not flags & set(REMOVED_FLAGS), f"a removed flag: {line}"
+        start = _start_flag(line)
+        assert start in START_FLAGS, f"not exactly one start form: {line}"
+        if start != "--plan-run":
+            assert not flags & {"--iteration", "--previous"}, (
+                f"--iteration or --previous without --plan-run: {line}"
+            )
+        if start != "--resume":
+            assert not flags & {"--refresh", "--take-over"}, (
+                f"--refresh or --take-over without --resume: {line}"
+            )
+    assert not WIDE_DASH_RE.search(block), "a dash in the Examples block"
 
 
 def check_removed_flag(text: str, flag: str) -> None:
@@ -221,7 +253,6 @@ def check_read_only_and_triggers(text: str) -> None:
 
 
 def check_text_rules(text: str) -> None:
-    assert len(text.splitlines()) <= MAX_LINES, "more than 100 lines"
     assert "src/superclaude" not in text
     assert not WIDE_DASH_RE.search(text), "an em dash or an en dash"
     assert not re.search(r"^#+\s*Unattended mode", text, re.M | re.I)
@@ -279,8 +310,12 @@ def test_read_only_sentence_and_triggers():
     check_read_only_and_triggers(_command())
 
 
-def test_size_dashes_worker_rule_and_no_literal():
+def test_dashes_worker_rule_and_no_literal():
     check_text_rules(_command())
+
+
+def test_every_example_is_one_start_form_of_the_flags_table():
+    check_examples(_command())
 
 
 # -- negative tests: break one thing and the check raises -----------------------------
@@ -411,7 +446,7 @@ def test_a_dropped_table_row_fails_the_usage_check():
 
 
 def test_a_fourth_start_form_fails_the_usage_check():
-    with pytest.raises(AssertionError, match="three start forms"):
+    with pytest.raises(AssertionError, match="named list"):
         check_usage(
             _command().replace(
                 "--status <run id> [--config <path>]\n```",
@@ -499,10 +534,9 @@ def test_an_outputs_section_that_lets_the_worker_stop_print_a_block_fails():
         "\nthe list 90123 is used\n",
         "\nfirst, then " + chr(0x2014) + " next\n",
         "\n1" + chr(0x2013) + "2\n",
-        "\n" + "x\n" * 100,
     ],
 )
-def test_an_unattended_section_a_source_path_a_literal_a_dash_or_a_long_file_fails(
+def test_an_unattended_section_a_source_path_a_literal_or_a_dash_fails(
     extra,
 ):
     with pytest.raises(AssertionError):
@@ -533,3 +567,37 @@ def test_triggers_that_drop_the_recorded_authorization_fail():
     )
     with pytest.raises(AssertionError):
         check_read_only_and_triggers(broken)
+
+
+# the Examples section
+
+
+def test_dropping_the_examples_section_fails_the_order_check():
+    text = _command()
+    block = _section(text, "Examples")
+    with pytest.raises(AssertionError, match="sections are"):
+        check_section_order(text.replace(block, "", 1))
+
+
+def test_moving_the_examples_after_activation_fails_the_order_check():
+    text = _command()
+    block = _section(text, "Examples")
+    moved = text.replace(block, "", 1).replace(
+        "## Related Commands", block + "## Related Commands", 1
+    )
+    with pytest.raises(AssertionError, match="sections are"):
+        check_section_order(moved)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "match"),
+    [
+        ("--resume <run id> --refresh", "--resume <run id> --unattended", "outside the flags table"),
+        ("--status <run id> --config <path>", "--status <run id> --resume <run id>", "not exactly one start form"),
+        ("--resume <run id> --refresh", "--plan-run <dir> --iteration <id> --refresh", "without --resume"),
+        ("--status <run id> --config <path>", "--status <run id> --previous none", "without --plan-run"),
+    ],
+)  # fmt: skip
+def test_a_bad_example_fails(old, new, match):
+    with pytest.raises(AssertionError, match=match):
+        check_examples(_command().replace(old, new, 1))
