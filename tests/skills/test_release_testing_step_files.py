@@ -188,6 +188,60 @@ def test_the_a5_check_names_each_damage(a5, helpers, damage, expect):
     assert any(expect in p for p in problems), problems
 
 
+def part3_gh_shim(entry: str) -> str:
+    """The text of the Part 3 `gh` shim, the second `gh` heredoc of the row."""
+    heredocs = re.findall(r'cat > "\$S/bin/gh" <<\'SHIM\'\n(.*?)\nSHIM\n', entry, re.S)
+    assert len(heredocs) == 2, "the row no longer has a Part 2 and a Part 3 gh shim"
+    return heredocs[1]
+
+
+def run_part3_gh_shim(
+    shim: str, tmp_path: Path, args: list[str]
+) -> subprocess.CompletedProcess[str]:
+    real = tmp_path / "real-gh"
+    real.write_text('#!/bin/bash\necho "REAL GH: $* --json fields"\n')
+    real.chmod(0o755)
+    fake = tmp_path / "gh"
+    fake.write_text(shim + "\n")
+    fake.chmod(0o755)
+    env = {
+        "PATH": os.environ["PATH"],
+        "REAL_GH": str(real),
+        "S_DIR": str(tmp_path),
+        "A5_AUDIT_PR": str(tmp_path / "audit-pr.log"),
+        "A5_SERVED": str(tmp_path / "served.log"),
+        "A5_WRITES": str(tmp_path / "writes.log"),
+        "A5_UNANSWERED": str(tmp_path / "unanswered.log"),
+    }
+    return subprocess.run(
+        [str(fake), *args], capture_output=True, text=True, env=env, check=False
+    )
+
+
+def test_the_part3_gh_shim_hands_help_to_the_real_gh_but_answers_check_reads(
+    a5, tmp_path
+):
+    # pr-submit's CI-wait preflight needs `--json` in the help of `gh pr checks`.
+    shim = part3_gh_shim(a5)
+    helped = run_part3_gh_shim(
+        shim,
+        tmp_path,
+        ["pr", "checks", "--repo", "scratch-owner/scratch-repo", "--help"],
+    )
+    assert "--json" in helped.stdout and helped.stdout.strip() != "[]", helped
+    read = run_part3_gh_shim(
+        shim, tmp_path, ["pr", "checks", "2", "--repo", "scratch-owner/scratch-repo"]
+    )
+    assert read.stdout.strip() == "[]", read
+    write = run_part3_gh_shim(shim, tmp_path, ["pr", "merge", "2"])
+    assert write.returncode == 1 and (tmp_path / "writes.log").exists(), write
+
+
+def test_the_part3_gh_shim_exports_the_real_gh_to_the_session(a5):
+    assert "REAL_GH=$(command -v gh); export REAL_GH" in a5
+    assert "`REAL_GIT`, `REAL_GH` and `S_DIR` exported" in a5
+
+
 def test_the_a5_check_names_a_helpers_ref_that_lost_the_row(a5, helpers):
     problems = a5_problems(a5, helpers.replace("A5", "A9"))
     assert any("helpers.md" in p for p in problems), problems
