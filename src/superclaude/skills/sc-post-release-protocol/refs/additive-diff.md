@@ -14,7 +14,7 @@ Only a manifest whose `status` is `complete`, or one that has no `status` key an
 
 Compute what changed between the previous release and this one from two sources:
 
-1. **Code diff:** `git diff <prev_tag>..<this_tag>` (name-only first to scope, then per-file where a workstream needs detail). This is the ground truth for "what actually changed."
+1. **Code diff:** with `<prev_tag>` local (`tag_local=yes`, or fetched by `lineage <prev_tag>` as Wave 1 of the skill says), `git diff <prev_tag>..<this_tag>` (name-only first to scope, then per-file where a workstream needs detail). This is the ground truth for "what actually changed."
 2. **Release intent:** the new version's PRD/TDD/spec under the release directory, plus every `CHANGELOG.md` section above the baseline up to `<version>`, read from the file at the tag (`git show <tag>:CHANGELOG.md`; the headings may omit the leading `v`). This tells you *why* it changed and which changes are user- vs. sysop- vs. internally-facing.
 
 Cross the two: the code diff catches changes the PRD forgot to mention; the PRD catches intent the diff can't express. Build a **delta feature list** — new capabilities, changed capabilities, removed capabilities — each tagged with the audience(s) it touches (user / sysop / implementer / installer).

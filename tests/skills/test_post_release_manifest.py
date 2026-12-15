@@ -127,6 +127,45 @@ def test_complete_manifest_with_red_install_and_open_gaps_is_accepted(tmp_path):
     assert _rel(repos, fields) == ".dev/releases/a/post-release-manifest.json"
 
 
+# --- baseline: is the baseline tag in this checkout? (PR 1389 review) ------------------------------
+
+
+def _put_complete(repos, tag):
+    return _put(repos, ".dev/releases/a", tag=tag, status="complete", schema_version=2)
+
+
+def test_baseline_says_when_the_baseline_tag_is_not_a_local_tag(tmp_path):
+    # A `git clone --no-tags` checkout has the manifest but not the tag the diff needs.
+    repos = make_repos(tmp_path)
+    _put_complete(repos, "v1.0.0")
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["tag_local"] == "no"
+    repos.tag_work("v1.0.0", git(repos.work, "rev-parse", "HEAD"))
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["tag_local"] == "yes"
+
+
+def test_lineage_of_the_baseline_tag_makes_an_origin_only_tag_local(tmp_path):
+    repos = make_repos(tmp_path)
+    repos.tag_seed("v1.0.0")
+    _put_complete(repos, "v1.0.0")
+    _, fields = _baseline(repos, "v1.1.0")
+    assert fields["tag_local"] == "no"
+    _, _, line, _ = run_resolve(repos.work, "lineage", "v1.0.0")
+    assert line["tag_commit"] != "-"
+    _, fields = _baseline(repos, "v1.1.0")
+    assert fields["tag_local"] == "yes"
+
+
+def test_a_baseline_tag_that_exists_nowhere_cannot_be_fetched(tmp_path):
+    repos = make_repos(tmp_path)
+    _put_complete(repos, "v1.0.0")
+    word, fields = _baseline(repos, "v1.1.0")
+    assert word == "FOUND" and fields["tag_local"] == "no"
+    _, word, _, _ = run_resolve(repos.work, "lineage", "v1.0.0")
+    assert word == "TAG_MISSING"
+
+
 def test_schema_one_manifest_with_no_status_is_accepted(tmp_path):
     repos = make_repos(tmp_path)
     _put(repos, "docs/testing/old", tag="v1.0.0", schema_version=1)
@@ -441,6 +480,48 @@ def test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken
     assert json.loads(_read(repos, "lost", _MANIFEST_NAME))["status"] == "incomplete"
 
 
+def test_finish_refuses_a_manifest_whose_tag_differs_from_the_version(tmp_path):
+    # PR 1389 review: `baseline` orders releases by the manifest tag, so a manifest finished for
+    # one version under another tag would be taken as that other release.
+    repos = make_repos(tmp_path)
+    _stub(repos, "v1.1.0", "out")
+    data = json.loads(_read(repos, "out", _MANIFEST_NAME))
+    data["tag"] = "v1.2.0"
+    _put_raw(repos, "out", json.dumps(data))
+    before = _read(repos, "out", _MANIFEST_NAME)
+    word, fields = _finish(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "manifest-other-tag"
+    assert _read(repos, "out", _MANIFEST_NAME) == before
+    assert json.loads(before)["status"] == "incomplete"
+    assert _read(repos, "out", _REPORT_NAME).splitlines()[0] == "Status: incomplete"
+
+
+def test_a_folder_with_spaces_round_trips_through_stub_finish_and_baseline(tmp_path):
+    # PR 1389 review: printing a path with its spaces turned into `_` named a file that is not there.
+    repos = make_repos(tmp_path)
+    rel = "docs/testing/with spaces"
+    word, fields = _stub(repos, "v1.1.0", rel)
+    assert word == "CREATED"
+    assert fields["manifest"] == f"{rel}/{_MANIFEST_NAME}"
+    assert (repos.work / fields["manifest"]).is_file()
+    assert (repos.work / fields["report"]).is_file()
+    word, fields = _finish(repos, "v1.1.0", rel)
+    assert word == "DONE"
+    assert (repos.work / fields["manifest"]).is_file()
+    assert (repos.work / fields["report"]).is_file()
+    word, fields = _baseline(repos, "v1.2.0")
+    assert word == "FOUND" and fields["path"] == f"{rel}/{_MANIFEST_NAME}"
+    assert (repos.work / fields["path"]).is_file()
+
+
+def test_a_free_text_value_still_shows_its_spaces_as_underscores(tmp_path):
+    # Only the three path keys are quoted; other text keeps the one-word rule.
+    repos = make_repos(tmp_path)
+    repos.break_origin()
+    _, word, fields, _ = run_resolve(repos.work, "lineage", "v9.9.9")
+    assert all(" " not in value for value in fields.values()), fields
+
+
 def test_finish_with_an_unknown_lineage_is_a_usage_error(tmp_path):
     repos = make_repos(tmp_path)
     _stub(repos, "v1.1.0", "out")
@@ -456,7 +537,10 @@ def test_finish_with_an_unknown_lineage_is_a_usage_error(tmp_path):
     assert json.loads(_read(repos, "out", _MANIFEST_NAME))["status"] == "incomplete"
 
 
-_LINE = re.compile(r"^RESOLVE (tag|lineage|baseline|stub|finish) [A-Z_]+( \S+=\S*)*$")
+# A value is plain text or a shell-quoted word (a folder name with spaces is printed quoted).
+_LINE = re.compile(
+    r"^RESOLVE (tag|lineage|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
+)
 
 
 def _prep_tag(repos):

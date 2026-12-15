@@ -26,6 +26,7 @@ Git is always called with an argument list, never through a shell, and with prom
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -42,10 +43,17 @@ def git(*args, cwd=None):
     return result.returncode, result.stdout, result.stderr
 
 
+PATH_KEYS = ("path", "manifest", "report")
+
+
 def emit(subcommand, word, **fields):
     parts = ["RESOLVE", subcommand, word]
     for key, value in fields.items():
-        text = str(value).strip().replace(" ", "_").replace("\n", "_") or "-"
+        if key in PATH_KEYS:
+            # A path keeps its spaces (shell-quoted when it needs it), so the run opens the real file.
+            text = shlex.quote(str(value))
+        else:
+            text = str(value).strip().replace(" ", "_").replace("\n", "_") or "-"
         parts.append(f"{key}={text}")
     print(" ".join(parts))
 
@@ -406,7 +414,17 @@ def cmd_baseline(args):
     group = [(p, info) for p, info in below if info[0] == top]
     # `below` is in path order and max keeps the first of equals: later generated_at, then path.
     path, info = max(group, key=lambda item: item[1][2])
-    emit("baseline", "FOUND", tag=info[1], path=shown(path), ties=len(group), **report)
+    # The manifest says which release is the baseline; only git knows whether its tag is in this checkout.
+    local = "yes" if _local_commit(f"refs/tags/{info[1]}") else "no"
+    emit(
+        "baseline",
+        "FOUND",
+        tag=info[1],
+        path=shown(path),
+        ties=len(group),
+        tag_local=local,
+        **report,
+    )
 
 
 # --- stub and finish ---------------------------------------------------------------------------
@@ -540,6 +558,10 @@ def cmd_finish(args):
         return
     if data.get("version") != version:
         emit("finish", "REFUSED", reason="manifest-other-version")
+        return
+    # `baseline` orders releases by the manifest tag alone, so the tag must be this release's.
+    if tag != version:
+        emit("finish", "REFUSED", reason="manifest-other-tag")
         return
     if not report_path.is_file():
         emit("finish", "REFUSED", reason="report-missing")

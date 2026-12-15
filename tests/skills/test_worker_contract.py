@@ -3757,7 +3757,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git worktree add+git worktree remove",
-        "1. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working tree, which can be ahead of or behind the release: `git show <tag>:<path>`, `git ls-tree <tag>`, or a checkout of the tag in a temporary directory (`git worktree add`, or `git archive`). Remove such a checkout with `git worktree remove` after the scan.",
+        "3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working tree, which can be ahead of or behind the release: `git show <tag>:<path>`, `git ls-tree <tag>`, or a checkout of the tag in a temporary directory (`git worktree add`, or `git archive`). Remove such a checkout with `git worktree remove` after the scan. It comes after the two steps above because only `lineage` fetches a tag that exists only on origin.",
     ): (
         "never-worker",
         _POST_RELEASE_REASON,

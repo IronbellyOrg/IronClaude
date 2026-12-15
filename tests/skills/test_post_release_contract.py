@@ -177,9 +177,11 @@ def test_a_missing_helper_stops_the_run_instead_of_deciding_by_hand():
 def test_wave_one_is_a_list_of_separate_steps_each_found_by_its_own_words():
     wave = _wave(1)
     steps = [
-        "1. **Anchor the scan to the tagged commit.**",
-        "2. **Check the lineage.**",
-        "3. **The tag must be local after the fetch.**",
+        # The lineage call fetches a tag that only origin has, so it comes before anything reads
+        # the tag (PR 1389 review).
+        "1. **Check the lineage.**",
+        "2. **The tag must be local after the fetch.**",
+        "3. **Anchor the scan to the tagged commit.**",
         "4. **Check the version metadata.**",
     ]
     positions = [wave.index(step) for step in steps]
@@ -224,9 +226,27 @@ def test_the_tag_must_be_local_after_the_fetch_or_the_run_stops():
     (line,) = [
         ln
         for ln in _wave(1).splitlines()
-        if ln.startswith("3. **The tag must be local after the fetch.**")
+        if ln.startswith("2. **The tag must be local after the fetch.**")
     ]
     assert "STOP" in line
+
+
+def test_the_baseline_tag_is_made_local_before_the_diff_needs_it():
+    skill = _skill()
+    assert "`tag_local=no`" in skill
+    assert _call("lineage <prev_tag>") in _wave(1)
+    # Same fetch rule as the release tag: one tag, never `--tags`; a tag that cannot be fetched
+    # leaves the run ground-up and says so.
+    (bullet,) = [ln for ln in _wave(1).splitlines() if "`tag_local=no`" in ln]
+    assert "never with `--tags`" in bullet and "ground-up" in bullet
+
+
+def test_a_quoted_value_on_the_result_line_is_one_value():
+    assert "quoted like a shell word" in _skill()
+
+
+def test_finish_names_the_tag_check_and_its_refusal_word():
+    assert "manifest-other-tag" in _skill()
 
 
 def test_waves_zero_and_one_name_no_branch():

@@ -6,6 +6,7 @@ skill or the resolver could guess. Git runs with no global or system configurati
 """
 
 import os
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -118,7 +119,7 @@ def run_resolve(cwd: Path, *args: str) -> tuple[str, str, dict, int]:
     assert len(lines) == 1, (
         f"expected one result line, got {result.stdout!r} / {result.stderr!r}"
     )
-    parts = lines[0].split()
+    parts = shlex.split(lines[0])  # a path with spaces is one quoted value
     assert parts[0] == "RESOLVE", lines[0]
     fields = dict(p.split("=", 1) for p in parts[3:] if "=" in p)
     return parts[1], parts[2], fields, result.returncode
