@@ -26,8 +26,8 @@ from tests.skills.release_testing_fakes import (
     GIT,
     JQ,
     REPO_SLUG,
-    Result,
     UPSTREAM_ORIGIN_URL,
+    Result,
     ScratchRepo,
     random_roles,
     version_files,
@@ -218,12 +218,17 @@ def test_unreleased_rule_matches_release_prep(repo: ScratchRepo, body: str) -> N
 def test_promote_and_release_count_unreleased_lines_by_the_same_predicate() -> None:
     """The awk of promote.sh and of release.sh both count every non-blank line."""
     release = (
-        REPO_ROOT
-        / "src/superclaude/skills/sc-release-protocol/scripts/release.sh"
+        REPO_ROOT / "src/superclaude/skills/sc-release-protocol/scripts/release.sh"
     ).read_text(encoding="utf-8")
     promote = PROMOTE.read_text(encoding="utf-8")
-    rel = [ln.strip() for ln in release.splitlines() if ln.strip().startswith("found && NF")]
-    pro = [ln.strip() for ln in promote.splitlines() if ln.strip().startswith("in_u && NF")]
+    rel = [
+        ln.strip()
+        for ln in release.splitlines()
+        if ln.strip().startswith("found && NF")
+    ]
+    pro = [
+        ln.strip() for ln in promote.splitlines() if ln.strip().startswith("in_u && NF")
+    ]
     assert rel == ["found && NF { n++ }"], rel
     assert pro == ["in_u && NF { n++ }"], pro
 

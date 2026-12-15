@@ -712,9 +712,7 @@ def printed_in_code(*words: str) -> bool:
     """True when a code line of a script starts a quoted string with these words."""
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"]{phrase}(?:[ '"\\]|$)""")
-    return any(
-        pattern.search(line) for name in CODE_FILES for line in code_lines(name)
-    )
+    return any(pattern.search(line) for name in CODE_FILES for line in code_lines(name))
 
 
 def line_words(text: str) -> list[tuple[str, ...]]:

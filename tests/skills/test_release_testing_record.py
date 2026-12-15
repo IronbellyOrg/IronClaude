@@ -710,9 +710,7 @@ def test_no_origin_is_refused(repo: ScratchRepo) -> None:
 def test_an_origin_that_is_the_upstream_project_is_refused_by_result(
     repo: ScratchRepo,
 ) -> None:
-    res = run_result(
-        repo, result_text(), env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL}
-    )
+    res = run_result(repo, result_text(), env={"FAKE_ORIGIN_URL": UPSTREAM_ORIGIN_URL})
     refused(res, "upstream_origin", repo)
     assert res.stderr == ""
     assert repo.gh.calls() == []  # nothing was asked of GitHub

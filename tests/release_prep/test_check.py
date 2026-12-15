@@ -198,8 +198,7 @@ def test_check_accepts_base_or_pr_but_not_both(world):
 
 
 PROMOTE_SH = (
-    ROOT
-    / "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh"
+    ROOT / "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh"
 )
 
 
@@ -220,7 +219,9 @@ def test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check(body):
     the script, not copied) and _leg_unreleased_empty give the same answer. The refusal
     itself is tested in tests/skills/test_release_testing_promote.py
     (test_unreleased_rule_matches_release_prep)."""
-    changelog = GOOD["CHANGELOG.md"].replace("[Unreleased]\n", f"[Unreleased]\n{body}", 1)
+    changelog = GOOD["CHANGELOG.md"].replace(
+        "[Unreleased]\n", f"[Unreleased]\n{body}", 1
+    )
     ok, _ = rp._leg_unreleased_empty({"get": lambda _path: changelog})
     assert (_promote_unreleased_count(changelog) == 0) == ok
     assert ok == (body == "")
