@@ -449,6 +449,92 @@ def test_the_contract_flags_every_key_and_names_the_keys_i1_does_not_write():
     assert "plan/map.json: schema" not in unwritten  # I-1 does write the schema word
 
 
+# ---------------------------------------------------------------- the ref states what the contract says
+RETURN_CONTRACT_REF = (
+    REPO
+    / "src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md"
+)
+READ_SECTION = "## What this skill reads of a planning run"
+
+
+def _read_section(text):
+    """The text of the section, or None when the ref has no such heading."""
+    start = text.find(READ_SECTION)
+    if start < 0:
+        return None
+    body = text[start + len(READ_SECTION) :]
+    after = re.search(r"(?m)^## ", body)
+    return body[: after.start()] if after else body
+
+
+def _read_blocks(section):
+    """File name -> the whole backticked tokens of its ``- read:`` and ``- not read:`` bullets."""
+    blocks = {}
+    for part in re.split(r"(?m)^### ", section)[1:]:
+        heading, _, rest = part.partition("\n")
+        lists = {}
+        for line in rest.splitlines():
+            found = re.match(r"- (read|not read): (.*)$", line)
+            if found:
+                lists[found.group(1)] = re.findall(r"`([^`]+)`", found.group(2))
+        blocks[heading.strip().strip("`")] = lists
+    return blocks
+
+
+def check_read_section(text, contract):
+    """Problems of the ref's section against ``READ_CONTRACT``, judged per file block: a file with no block, a key flagged
+    True that is not a token under ``read`` in its file's block, a key flagged False that is, a missing schema word."""
+    section = _read_section(text)
+    if section is None:
+        return [f"no section {READ_SECTION!r}"]
+    found = []
+    if contract["schema"] not in section:
+        found.append(f"the schema word {contract['schema']} is not named")
+    blocks = _read_blocks(section)
+    for name, keys in contract["files"].items():
+        block = blocks.get(name)
+        if block is None:
+            found.append(f"{name}: no block")
+            continue
+        for key, flagged in keys.items():
+            listed = key in block.get("read", [])
+            if flagged and not listed:
+                found.append(f"{name}: {key!r} is flagged True and is not under read")
+            if not flagged and listed:
+                found.append(f"{name}: {key!r} is flagged False and is under read")
+    return found
+
+
+READ_SECTION_BREAKS = {
+    "a file's block is gone": lambda t: re.sub(
+        r"(?ms)^### `facts.json`.*?(?=^### )", "", t
+    ),
+    "a True key is gone from read": lambda t: t.replace(", `iteration.end`", ""),
+    "a False key is listed under read": lambda t: t.replace(
+        "- read: `waves.<n>.status`, `qa.plan`",
+        "- read: `waves.<n>.status`, `qa.plan`, `waves.<n>.ended`",
+    ),
+    "the schema word is gone": lambda t: t.replace("iteration-plan-read/1", "x"),
+    "the section is gone": lambda t: t.replace(READ_SECTION, "## Something else"),
+}
+
+
+def test_the_return_contract_ref_states_what_the_contract_says_per_file():
+    text = RETURN_CONTRACT_REF.read_text(encoding="utf-8")
+    assert check_read_section(text, inputs.READ_CONTRACT) == []
+    # a key flagged False in one file and True in another is judged per file
+    assert "plan_hash" in _read_blocks(_read_section(text))["approvals.tsv"]["read"]
+    assert "plan_hash" in _read_blocks(_read_section(text))["state.json"]["not read"]
+
+
+@pytest.mark.parametrize("name", sorted(READ_SECTION_BREAKS))
+def test_the_read_section_check_fails_on(name):
+    text = RETURN_CONTRACT_REF.read_text(encoding="utf-8")
+    broken = READ_SECTION_BREAKS[name](text)
+    assert broken != text
+    assert check_read_section(broken, inputs.READ_CONTRACT) != []
+
+
 def test_the_module_opens_only_the_files_the_contract_names_and_changes_nothing(
     tmp_path, monkeypatch
 ):

@@ -582,7 +582,7 @@ def test_skill_md_has_its_headings_once_each_and_in_order() -> None:
     check_headings(SKILL_DIR)
 
 
-def test_router_name_and_allowed_tools_are_exact() -> None:
+def test_protocol_file_name_and_allowed_tools_are_exact() -> None:
     check_name_and_tools(SKILL_DIR)
 
 

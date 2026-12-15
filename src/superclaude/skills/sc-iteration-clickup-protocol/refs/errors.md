@@ -17,7 +17,7 @@ The 32 codes, each with the sentence the person is told. Print that sentence at 
 | `E-CLK-LIST` | 2 | stop | S0 | The target list cannot be read or is in another folder than the one the team file names; check the list id and folder id. |
 | `E-CLK-NO-DUE-DATE` | 2 | stop | S0 | The plan has no end date for this iteration, so no due date can be set; add the end date to the plan. |
 | `E-CLK-WRITER` | 4 | stop | S0 | The token's account and the writer in the team file must be the same person. |
-| `E-CLK-STATE-INVALID` | 4 | stop | S0 to S9 | The state folder or one iteration's records cannot be trusted at the path shown; nothing was written for that iteration. |
+| `E-CLK-STATE-INVALID` | 4 | stop | S0 to S9 | The state folder or one iteration's records cannot be trusted at the path shown. |
 | `E-CLK-ITERATION-KEY` | 5 | wait | S0 of a plan-run start | This iteration's key is already bound to another iteration; give the iteration-key answer shown and send the same command again. |
 | `E-CLK-PREVIOUS-MISSING` | 2 | stop | S0 | The previous iteration cannot be read; add its receipt to the receipt imports, correct the state root, or pass previous none. |
 | `E-CLK-IMPORT-UNMATCHED` | 4 | stop | S0, S2 | A receipt item matches nothing the plan wants, so a push could create a twin of it; fix the receipt or the plan. |

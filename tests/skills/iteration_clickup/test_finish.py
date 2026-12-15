@@ -14,7 +14,7 @@ import re
 import pytest
 
 from . import planrun
-from .fake_clickup import FakeClickUp, Response
+from .fake_clickup import TIMEOUT, FakeClickUp, Response, http
 from .finish_kit import DRIVER, DRIVER_PATH, Runner, build
 from .journal_kit import ev as journal_ev
 from .journal_kit import install_clock, intent
@@ -382,6 +382,56 @@ def test_a_listing_stopped_by_the_page_cap_is_a_note_in_the_result_and_never_a_s
     )
     assert "E-CLK-PAGE-CAP" not in done.out + result
     assert len(receipt_of(done_world)["created"]) == 5  # the receipt is still built
+
+
+# ---------------------------------------------------------------- S9 stops on a rate limit and on a failed read
+# Only the page cap is a note at S9. A rate limit the helper cannot absorb and a failed read are stops, as at every other
+# step; these tests run the verb against a fake transport (no live call) and pin what the driver really does.
+# far later than the runner's made-up now, so the helper does not wait and stops
+FAR_RESET = {"X-RateLimit-Reset": "1900000000"}
+
+
+def _stopped_at_s9(world, code, answer):
+    world.fake.forced = [answer]
+    done = world.finish()
+    assert done.line.startswith(f"ITERCLICK finish stop code={code} step=finish"), (
+        done.out
+    )
+    assert done.code == exit_of(code)
+    assert done.block["outcome"] == "stopped" and done.block["stop"] == code
+    assert "scan=incomplete" not in done.line  # not the page cap note
+    assert not (world.run_dir / "receipt.json").exists()
+    assert first_line(world) != "Status: complete"
+    assert [c["mode"] for c in world.driver_calls()] == ["cleanup"]
+    assert methods(world) == {"GET"}
+
+
+def test_a_rate_limit_the_helper_cannot_absorb_stops_finish_and_is_not_a_scan_note(
+    done_world,
+):
+    _stopped_at_s9(done_world, "E-CLK-RATE-LIMITED", http(429, **FAR_RESET))
+
+
+def test_a_failed_read_stops_finish_and_is_not_a_scan_note(done_world):
+    _stopped_at_s9(done_world, "E-CLK-READ", TIMEOUT)
+
+
+@pytest.mark.parametrize("code", ["E-CLK-RATE-LIMITED", "E-CLK-READ"])
+def test_the_data_gives_these_two_s9_codes_the_kind_stop_and_no_s9_note(code):
+    table = json.loads(
+        (state.SKILL_BASE / "data" / "error-codes.json").read_text("utf-8")
+    )
+    entry = next(c for c in table["codes"] if c["code"] == code)
+    assert entry["kind"] == "stop" and "note_in_s9" not in entry
+
+
+def test_the_data_keeps_the_s9_note_on_the_page_cap_only():
+    table = json.loads(
+        (state.SKILL_BASE / "data" / "error-codes.json").read_text("utf-8")
+    )
+    assert [c["code"] for c in table["codes"] if "note_in_s9" in c] == [
+        "E-CLK-PAGE-CAP"
+    ]
 
 
 # ---------------------------------------------------------------- the receipt

@@ -44,3 +44,84 @@ A verb that stops or waits, and `finish` and `status` when they end well, print 
 | `stopped` | none (an unexpected end) | `failed` | `unexpected` |
 
 `worker_status` is `succeeded`, `partial` or `failed`.
+
+## What this skill reads of a planning run
+
+The planning run folder is read, never written. The read contract is `iteration-plan-read/1`; its single source is the table `READ_CONTRACT` in `scripts/lib/inputs.py`, and every file and key below is taken from that table and from the readers that use it (`intake_test`, `plan_projection`, `plan_hash`). A run that fails the intake test is `E-CLK-PLAN-NOT-READY` (the detail names the first failed condition); a file whose shape the contract does not know is `E-CLK-PLAN-SHAPE`.
+
+Each file has one block of two bullets. "read" lists every key the code reads from that file; a key marked "(plan hash only)" is not looked up by name and only enters the plan hash, and every other key is looked up by name. "not read" lists the keys the design asked for that the planning skill does not write or that this skill does not use; the code never reads them. A key appears in exactly one of the two bullets of its file's block, and a file name that appears in several blocks (`plan/map.json` and `plan/*`) is judged per block.
+
+### `state.json`
+
+- read: `waves.<n>.status`, `qa.plan`
+- not read: `waves.<n>.ended`, `plan_hash`
+
+### `record.md`
+
+- read: `first line`, `wave <n> not built in this version`
+- not read: none
+
+### `facts.json`
+
+- read: `iteration.id`, `iteration.title`, `iteration.start`, `iteration.end`
+- not read: none
+
+### `approvals.tsv`
+
+- read: `plan_hash`, `line`
+- not read: none
+
+### `config.lock.json`
+
+- read: `people[].id`, `people[].name`, `people[].role`, `features[].id`, `features[].name`, `time_zone`, `clickup_skill`
+- not read: none
+
+The keys of this file that feed the waves up to the plan approval also enter the plan hash.
+
+### `keys.tsv`
+
+- read: `key`, `repo`, `number`
+- not read: none
+
+The whole file also enters the plan hash.
+
+### `plan/map.json`
+
+- read: `schema`, `features[].id`, `features[].stories`, `tasks[].id`, `tasks[].feature`, `tasks[].person`, `tasks[].themes[].stories`, `stories.<key>.title`, `stories.<key>.task`, `iteration` (plan hash only)
+- not read: `iteration id`, `iteration start`, `iteration end`
+
+The iteration's title and dates come from `facts.json`, not from this file. The whole file also enters the plan hash through `plan/*`.
+
+### `handoff/features/*.md`
+
+- read: `text between BUILT-START and BUILT-END` (plan hash only)
+- not read: `the feature's text for the S3 worker`
+
+These files are hashed as part of `handoff/*`: the text between `BUILT-START` and `BUILT-END` of each enters the plan hash. Only the feature text that the S3 worker would use is unread.
+
+### `rulings.tsv`
+
+- read: `whole file` (plan hash only)
+- not read: none
+
+Its `config-change` rows are left out of the hash.
+
+### `apply-plan.tsv`
+
+- read: `whole file` (plan hash only)
+- not read: none
+
+### `cards/*`
+
+- read: `whole file` (plan hash only)
+- not read: none
+
+### `plan/*`
+
+- read: `whole file` (plan hash only)
+- not read: none
+
+### `handoff/*`
+
+- read: `text between BUILT-START and BUILT-END` (plan hash only)
+- not read: none

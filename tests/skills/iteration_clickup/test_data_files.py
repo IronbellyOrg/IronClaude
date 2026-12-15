@@ -2,7 +2,7 @@
 
 Each file has one check function that returns a list of problems. The real file must give
 an empty list; a paired negative breaks one thing in a copy and the same function must
-report it. ``EXPECTED_CODES`` names all 32 codes literally with their exit and kind, so a
+report it. ``EXPECTED_CODES`` names every code literally with its exit and kind, so a
 code missing from the data file, or missing from this table, fails.
 """
 
@@ -61,12 +61,9 @@ SECOND_FIELDS = {
     "E-CLK-AMBIGUOUS": ("kind_in_plan_run", "finding"),
     "E-CLK-UNMAPPED-MATCH": ("kind_in_derive", "finding"),
     "E-CLK-PAGE-CAP": ("note_in_s9", True),
-    "E-CLK-RATE-LIMITED": ("note_in_s9", True),
-    "E-CLK-READ": ("note_in_s9", True),
     "E-CLK-CONFIG-MISSING": ("contract_status", "skipped"),
     "E-CLK-NO-TOKEN": ("contract_status", "skipped"),
 }
-KIND_COUNTS = {"wait": 2, "finding": 3, "stop-no-block": 1, "stop": 26}
 
 # the lists whose members the task names exactly
 EXACT_LISTS = {
@@ -120,7 +117,7 @@ def raw(name):
     return (DATA / name).read_text(encoding="utf-8")
 
 
-def check_error_codes(data):
+def check_error_codes(data, expected=EXPECTED_CODES):
     problems = []
     codes = data.get("codes")
     if not isinstance(codes, list):
@@ -128,13 +125,10 @@ def check_error_codes(data):
     names = [c.get("code") for c in codes]
     for name in {n for n in names if names.count(n) > 1}:
         problems.append(f"{name}: listed twice")
-    if len(codes) != 32:
-        problems.append(f"{len(codes)} codes, not 32")
-    for name in set(EXPECTED_CODES) - set(names):
+    for name in set(expected) - set(names):
         problems.append(f"{name}: missing from the data file")
-    for name in set(names) - set(EXPECTED_CODES):
+    for name in set(names) - set(expected):
         problems.append(f"{name}: not in the expected table")
-    counts = {}
     for item in codes:
         name = item.get("code")
         if not isinstance(name, str) or not name.startswith("E-CLK-"):
@@ -146,10 +140,9 @@ def check_error_codes(data):
         kind = item.get("kind")
         if kind not in KINDS:
             problems.append(f"{name}: kind {kind!r} is not one of {sorted(KINDS)}")
-        counts[kind] = counts.get(kind, 0) + 1
-        if name in EXPECTED_CODES and (code_exit, kind) != EXPECTED_CODES[name]:
+        if name in expected and (code_exit, kind) != expected[name]:
             problems.append(
-                f"{name}: exit and kind are {(code_exit, kind)}, expected {EXPECTED_CODES[name]}"
+                f"{name}: exit and kind are {(code_exit, kind)}, expected {expected[name]}"
             )
         steps = item.get("steps")
         if not (
@@ -165,9 +158,6 @@ def check_error_codes(data):
         wanted = SECOND_FIELDS.get(name)
         if extras != ({wanted[0]: wanted[1]} if wanted else {}):
             problems.append(f"{name}: second fields are {extras}, expected {wanted}")
-    for kind, number in KIND_COUNTS.items():
-        if counts.get(kind, 0) != number:
-            problems.append(f"{counts.get(kind, 0)} codes of kind {kind}, not {number}")
     return problems
 
 
@@ -313,7 +303,7 @@ def _find(codes, name):
 
 ERROR_CODE_BREAKS = {
     "duplicate code": lambda codes: codes.__setitem__(1, copy.deepcopy(codes[0])),
-    "33rd code": lambda codes: codes.append(
+    "code not in the expected table": lambda codes: codes.append(
         {**copy.deepcopy(codes[1]), "code": "E-CLK-EXTRA"}
     ),
     "code without the prefix": lambda codes: codes[1].update(code="E-XXX-RUN"),
@@ -321,12 +311,26 @@ ERROR_CODE_BREAKS = {
     "exit that is not an integer": lambda codes: _find(codes, "E-CLK-AUTH").update(
         exit="4"
     ),
-    "third wait": lambda codes: _find(codes, "E-CLK-AUTH").update(kind="wait"),
+    "kind changed to wait": lambda codes: _find(codes, "E-CLK-AUTH").update(
+        kind="wait"
+    ),
+    "kind of a code changed": lambda codes: _find(codes, "E-CLK-LIST").update(
+        kind="finding"
+    ),
     "unknown kind": lambda codes: _find(codes, "E-CLK-AUTH").update(kind="halt"),
     "wrong exit": lambda codes: _find(codes, "E-CLK-AUTH").update(exit=3),
     "missing code": lambda codes: codes.pop(),
-    "second field missing": lambda codes: _find(codes, "E-CLK-READ").pop("note_in_s9"),
+    "second field missing": lambda codes: _find(codes, "E-CLK-PAGE-CAP").pop(
+        "note_in_s9"
+    ),
     "second field on another code": lambda codes: _find(codes, "E-CLK-AUTH").update(
+        note_in_s9=True
+    ),
+    # the driver stops on a rate limit and on a failed read at S9; only the page cap is a note there
+    "S9 note on a rate limit": lambda codes: _find(codes, "E-CLK-RATE-LIMITED").update(
+        note_in_s9=True
+    ),
+    "S9 note on a failed read": lambda codes: _find(codes, "E-CLK-READ").update(
         note_in_s9=True
     ),
     "empty told": lambda codes: _find(codes, "E-CLK-AUTH").update(told=""),
@@ -338,10 +342,19 @@ def test_error_code_check_fails_on(name):
     assert _codes(ERROR_CODE_BREAKS[name]) != []
 
 
-def test_every_expected_code_is_named_once_with_its_exit_and_kind():
-    assert len(EXPECTED_CODES) == 32
-    kinds = [kind for _, kind in EXPECTED_CODES.values()]
-    assert {k: kinds.count(k) for k in KIND_COUNTS} == KIND_COUNTS
+def test_every_expected_kind_is_a_known_kind():
+    assert {kind for _, kind in EXPECTED_CODES.values()} <= KINDS
+
+
+def test_a_new_valid_code_in_the_data_and_the_expected_table_is_not_a_problem():
+    data = copy.deepcopy(load("error-codes.json"))
+    data["codes"].append(
+        {**copy.deepcopy(_find(data["codes"], "E-CLK-LIST")), "code": "E-CLK-NEW-ONE"}
+    )
+    expected = {**EXPECTED_CODES, "E-CLK-NEW-ONE": EXPECTED_CODES["E-CLK-LIST"]}
+    assert check_error_codes(data, expected) == []
+    # without the table entry the same data fails by name, never by a count
+    assert check_error_codes(data) == ["E-CLK-NEW-ONE: not in the expected table"]
 
 
 def _vocabulary(mutate):

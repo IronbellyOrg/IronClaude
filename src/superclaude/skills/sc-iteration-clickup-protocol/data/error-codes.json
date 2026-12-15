@@ -114,7 +114,7 @@
       "kind": "stop",
       "steps": ["S0 to S9"],
       "meaning": "The state root is unusable, or one iteration's journal or mapping is unreadable or contradicts itself; the stop applies to that iteration.",
-      "told": "The state folder or one iteration's records cannot be trusted at the path shown; nothing was written for that iteration."
+      "told": "The state folder or one iteration's records cannot be trusted at the path shown."
     },
     {
       "code": "E-CLK-ITERATION-KEY",
@@ -153,7 +153,6 @@
       "code": "E-CLK-RATE-LIMITED",
       "exit": 3,
       "kind": "stop",
-      "note_in_s9": true,
       "steps": ["S0", "S1", "S6 to S9"],
       "meaning": "HTTP 429 that the helper's rule does not absorb.",
       "told": "ClickUp asked us to slow down; run resume after the time shown."
@@ -162,9 +161,8 @@
       "code": "E-CLK-READ",
       "exit": 3,
       "kind": "stop",
-      "note_in_s9": true,
       "steps": ["S0", "S1", "S6 to S9"],
-      "meaning": "A read failed after its retries; in S9 the duplicate scan is marked incomplete instead.",
+      "meaning": "A ClickUp read failed; the run stops, at S9 as at every other step.",
       "told": "A ClickUp read failed after its retries, so nothing more was written; run resume when ClickUp answers again."
     },
     {
