@@ -1,6 +1,6 @@
 # SuperClaude Developer Guide: Commands, Skills, and Agents
 
-> **Version**: 1.0.0 | **Last Updated**: 2026-12-08
+> **Version**: 1.0.0 | **Last Updated**: 2026-12-15
 > **Audience**: Developers creating, extending, or maintaining SuperClaude framework components
 > **Source of Truth**: `src/superclaude/` -- all component source files live here
 
@@ -275,7 +275,7 @@ name: <command-name>           # Identifier, maps to /sc:<name>
 description: "<summary>"       # One-line user-facing description
 category: <category>           # One of: development, planning, analysis, quality,
                                #   testing, documentation, version-control, meta, special
-complexity: <level>            # Values in use on master: basic, standard, enhanced, advanced,
+complexity: <level>            # Values in use at tag v6.4.0: basic, standard, enhanced, advanced,
                                #   low, moderate, high, meta
 mcp-servers: [<servers>]       # MCP servers used: context7,
                                #   playwright, magic, morphllm (or empty [])
@@ -977,12 +977,12 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
 - A coordinator is a session someone opened by hand, never one that Orca started as a worker. It plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report (`~/.claude/WORKER-CONTRACT.md`, opening and section 4).
 - A worker is a top-level Claude session that runs one `/sc:` command and reports it with `worker_done`: one command per worker.
 - Commands contain no Orca calls (the contract's opening). Per the rollout plan (SA-2), no command, skill or agent runs an `orca` or `orca-ide` command, and none needs Orca to be installed or running.
-- A coordinator session is opened with `/sc:coordinator` (`commands/coordinator.md`, version 1.0.0, backed by the `sc-coordinator-protocol` skill). The command says its wave bodies arrive with later items: at the anchor commit only Wave 0 (load Orca's own guide, stop if it cannot be read) is built. The command is itself on the never-as-worker list below.
+- A coordinator session is opened with `/sc:coordinator` (`commands/coordinator.md`, version 1.0.0, backed by the `sc-coordinator-protocol` skill). The command says its wave bodies arrive with later items: at tag `v6.4.0` only Wave 0 (load Orca's own guide, stop if it cannot be read) is built. The command is itself on the never-as-worker list below.
 - The `/orchestration` skill (`~/.claude/skills/orchestration/SKILL.md`) is a discovery stub that loads Orca's version-matched guide from the Orca binary. The IronClaude coordinator rules are in section 4 of `~/.claude/WORKER-CONTRACT.md`. The "Orca coordination" section of `~/.claude/HOW-WE-WORK.md` gives the short routing view.
 
 #### Rollout state
 
-- All 23 converted commands have an `## Unattended mode` section (13 in `P1_COMMANDS`, 10 in `P2_COMMANDS`), and `UNATTENDED_EXPECT` in `tests/skills/test_worker_contract.py` holds exactly those 23 entries.
+- All 25 converted commands have an `## Unattended mode` section (13 in `P1_COMMANDS`, 10 in `P2_COMMANDS`, `implement` in `P4_COMMANDS` and `spec-panel-stoprule` in `POST_P2_COMMANDS`), and `UNATTENDED_EXPECT` in `tests/skills/test_worker_contract.py` holds an entry for each of them (25 command files carry the section at tag `v6.4.0`).
 - A coordinator puts `--unattended` and one report directory on the 13 phase 1 commands by default; the phase 2 commands join that default after a phase 2 live check passes. It decides by the two-copy test in `~/.claude/WORKER-CONTRACT.md` ("Before the first task-create for a command"), not by a list in this guide. A command gains `--unattended` and its section in the phase that converts its gates, so no command accepts the flag while it can still stop for a human.
 - Per the rollout plan (SA-1), without `--unattended` every command behaves exactly as it does today: the same prompts, approval gates, default values, output paths and outward defaults.
 
@@ -996,9 +996,9 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
 #### Supervising a Run: `/sc:sweep` (Phase 1)
 
 - **What it is.** `superclaude sweep run` (`src/superclaude/cli/sweep/`) collects, classifies and publishes one read-only report; the `/sc:sweep` command and the `sc-sweep-protocol` skill run it and print the counts and the report path. The coordinator runs it beside its liveness sweep (rule WC-16 in `WORKER-CONTRACT.md`, at most once every 5 minutes). The design is `docs/designs/orchestrator-mode.md`.
-- **Package layout.** `probes.py` is the only module that starts a process or reads Orca, git, transcript and contract data: it holds the fixed allowlist of Orca read commands (`ALLOWED_ORCA`, 12 templates over 7 verbs on `master`; 10 at tag `v6.1.0`) and git read commands, the size limits and the time budget. `classify.py` and `report.py` are pure functions over a `SweepInput` (an import test bans `subprocess`, `click`, `os` and `shutil` in them). `models.py` holds the data shapes and `commands.py` the click command, the argument checks, the publish step and the exit codes. Three more modules exist on `master` and are not in tag `v6.1.0`: `asks.py` (a pure function that finds the open asks in the parsed tail of a worker transcript), `scope.py` (which folders belong to the project of `--root`, standard library only) and `ledger.py` (the Run ledger behind `superclaude sweep ledger`, with its own Orca reader that runs a fixed argv with a 30 second timeout; see [Run ledger](../user-guide/run-ledger.md)).
+- **Package layout.** `probes.py` is the only module that starts a process or reads Orca, git, transcript and contract data: it holds the fixed allowlist of Orca read commands (`ALLOWED_ORCA`, 12 templates over 7 verbs at tag `v6.4.0`; 10 at tag `v6.1.0`) and git read commands, the size limits and the time budget. `classify.py` and `report.py` are pure functions over a `SweepInput` (an import test bans `subprocess`, `click`, `os` and `shutil` in them). `models.py` holds the data shapes and `commands.py` the click command, the argument checks, the publish step and the exit codes. Five more modules exist at tag `v6.4.0` and are not in tag `v6.1.0`: `module.py` (the sweep as an engine module, behind `superclaude engine tick`; see [Sweep Engine](sweep-engine.md)), `contract.py` (the fields other modules read from the sweep payload, such as `CONSUMED_FIELDS`), `asks.py` (a pure function that finds the open asks in the parsed tail of a worker transcript), `scope.py` (which folders belong to the project of `--root`, standard library only) and `ledger.py` (the Run ledger behind `superclaude sweep ledger`, with its own Orca reader that runs a fixed argv with a 30 second timeout; see [Run ledger](../user-guide/run-ledger.md)).
 - **Read-only rule.** The package has no Orca or git write verb. The one thing it writes besides the report is the Run ledger JSON file (`run-ledger.json`, written through a temp file, with a `run-ledger.lock` sidecar), and only `sweep ledger` writes it; its Orca reads are `orchestration run-list`, `worktree list`, `orchestration task-list` and the paged `orchestration worker-list` (`ledger.py`). A later phase that closes or removes things (`/sc:close`) gets its own package, seam and allowlist. `tests/sweep/test_readonly.py` checks, with snapshot diffs, that a run adds no file except the report.
-- **Extending the report.** `SECTIONS` in `report.py` is a tuple of 13 functions on `master` (12 at tag `v6.1.0`); a later phase appends a function and does not edit the existing ones. The `Next inspection` text comes from a fixed map keyed by rule name.
+- **Extending the report.** `SECTIONS` in `report.py` is a tuple of 13 functions at tag `v6.4.0` (12 at tag `v6.1.0`); a later phase appends a function and does not edit the existing ones. The `Next inspection` text comes from a fixed map keyed by rule name.
 - **Tests.** `tests/sweep/` (classification, probes and allowlist, report, command contract, read-only guard, registration), `tests/commands/test_sweep_command.py` (command and skill text, including the narrow chat-summary exception) and the contract pins in `tests/skills/test_worker_contract.py`. The sweep tests never start a process: `tests/sweep/conftest.py` blocks `subprocess.run`, `subprocess.Popen` and `os.system` except for the one `integration` test.
 - **Known limits.** See the `Known limits (sweep, Phase 1)` entry in `CHANGELOG.md`.
 
@@ -1150,7 +1150,7 @@ git commit -m "feat: add /sc:my-command with agent and skill"
 
 ### 8.5 Plugin Build Workflow (Future)
 
-The plugin system is planned for a later release; it is not part of 6.1.0 (the version in `pyproject.toml` at `master` commit `51f0c9a1`). When available:
+The plugin system is planned for a later release; it is not part of 6.4.0 (the version in `pyproject.toml` at tag `v6.4.0`). The repository does hold `plugins/superclaude/`, a hand-maintained partial mirror of the source (22 commands, 7 skills, 20 agents and 15 hook scripts at that tag; six commands are byte-checked against their source by tests, see `src/superclaude/commands/README.md`); it is not written by `make sync-dev`. When the plugin system is available:
 
 ```bash
 # Build plugin artifacts

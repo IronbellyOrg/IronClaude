@@ -6,9 +6,9 @@
 
 > This file serves two purposes: quick navigation for Claude Code and learning resource for humans.
 
-**Last Updated**: 2026-12-08, checked against `master` commit `51f0c9a1` (untagged; the version metadata still reads 6.1.0).
+**Last Updated**: 2026-12-15, checked against tag `v6.4.0` (commit `f06c16c61`).
 
-**Command count**: `master` shipped 38 commands at the checked commit, and a tree that also holds `/sc:release-prep` (issue 1321), `/sc:release-testing` (issue 1267) and `/sc:release` (issue 1269), none on `master` until its pull request merges, ships 41. The `v6.1.0` tag shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven commands added after the `v6.1.0` tag are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them.
+**Command count**: `v6.4.0` ships 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0.
 
 ---
 
@@ -42,7 +42,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:workflow`](#scworkflow---implementation-plan-generator) | Checked implementation plan (level 3, the default for planned work) | `workflow.md` | Only with `--handoff implement` |
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
-| [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new on `master` after the `v6.1.0` tag) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
+| [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
 
 ### 2. DISCOVERY
 
@@ -92,7 +92,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | Command | Purpose | File | Changes files? |
 |---------|---------|------|----------------|
 | [`/sc:spec-panel`](#scspec-panel---expert-specification-review) | Specification review (Wiegers, Fowler...) | `spec-panel.md` | Report only |
-| [`/sc:spec-panel-stoprule`](#scspec-panel-stoprule---experimental-spec-panel-variant) | Experimental variant of `/sc:spec-panel`: a script computes the review verdict (new on `master` after the `v6.1.0` tag) | `spec-panel-stoprule.md` | Report only |
+| [`/sc:spec-panel-stoprule`](#scspec-panel-stoprule---experimental-spec-panel-variant) | Experimental variant of `/sc:spec-panel`: a script computes the review verdict (new in 6.4.0) | `spec-panel-stoprule.md` | Report only |
 | [`/sc:business-panel`](#scbusiness-panel---business-analysis-panel) | Business analysis (Porter, Drucker...) | `business-panel.md` | Report only |
 
 ### 8. UTILITIES
@@ -251,7 +251,7 @@ It never rebuilds an existing index, never runs `init` while another init or ind
 
 ### `/sc:help` - Installed Commands and Process Levels
 
-**When to use:** List the SuperClaude commands and skills installed here, show the process-level table (three levels in the routing guide), and point to the routing guide. The command's own text still says "six process levels" in four places (`help.md` at `master`); the table it prints has three rows, and the three-level table is the correct one. It is read-only and does not recommend a workflow; for that, see [How We Work](how-we-work.md).
+**When to use:** List the SuperClaude commands and skills installed here, show the process-level table (three levels in the routing guide), and point to the routing guide. The command's own text still says "six process levels" in four places (`help.md` at tag `v6.4.0`); the table it prints has three rows, and the three-level table is the correct one. It is read-only and does not recommend a workflow; for that, see [How We Work](how-we-work.md).
 
 **Syntax:**
 
@@ -517,7 +517,7 @@ A bad version, an unknown flag or a repeated flag prints the usage only, with no
 
 ### `/sc:coordinator` - Project Coordinator Session (Skeleton)
 
-**Status:** Operator only, and a skeleton. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. Only Wave 0 is built. The command file says so: "Wave 0 is built. The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users, and it is not part of the plugin copy.
+**Status:** Operator only, and a skeleton. It is new in 6.4.0, so a machine installed from the `v6.1.0` tag does not have it. Only Wave 0 is built. The command file says so: "Wave 0 is built. The other wave bodies arrive with later items." Today it is useful to the person who runs the Orca coordinator, not to everyday users, and it is not part of the plugin copy.
 
 **When to use:** You run the long-lived coordinator session of one project: the session that plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report. A person types it, or a script starts it on the person's recorded authorization. It is never a worker, and an assignment, a wake file or a message from another session does not start it.
 
@@ -621,7 +621,7 @@ PM Agent:
 **Syntax:**
 
 ```
-/sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--output-dir <dir>] [--resume <run-log.jsonl>]
+/sc:pr-submit [--monitor {0,1,2,3}] [--max-rounds N≤6] [--poll-interval ≥30] [--timeout 600] [--silence-timeout 300] [--base <branch>] [--head <branch>] [--title ...] [--body ...] [--pr <N>] [--conflict-max-tier {0,1,2}] [--merge-guard {draft,off}] [--frozen-head] [--worktree <path>] [--output-dir <dir>] [--resume <run-log.jsonl>]
 ```
 
 **Merge conflicts:** `--monitor` defaults to `3`, but `--conflict-max-tier` defaults to `0` (detect and report only). These are independent ceilings: raising the conflict cap does not grant more monitor authority. Monitor 0 skips conflict handling; monitor 1 and above detect conflicts before the first review and report a per-file plan before editing. A branch that is merely behind the base is reported, not automatically rebased.
@@ -638,12 +638,15 @@ Tier 3 conflicts need human resolution: for example protected/migration paths, b
 
 **Frozen head:** `--frozen-head` is for a pull request whose head must not change, such as a promotion or release pull request. Type it with `--monitor 3`, as the repo rule requires: `/sc:pr-submit --monitor 3 --frozen-head --head <branch> --base <branch>`. Before any step it caps the effective monitor at 1 (0 stays 0), forces `--conflict-max-tier` to 0 and skips the plan gate. The run still waits for the Augment and Codex reviews, verifies findings and records them in the run log (`finding_verified` and `route_decision`), and waits for CI only when the review outcome arms the CI wait (a run that ends proposed with verified findings does not), but it never edits, commits, pushes, replies, resolves, re-triggers a reviewer or toggles draft state. Its report says the head is frozen instead of asking "fix these? y/n". A fix goes in a separate pull request, or the candidate is dropped and a new commit is promoted. This is a rule the model follows, not a mechanical push block, and nothing records the flag for a resumed run, so type `--frozen-head` again with `--resume`. When Augment declines a very large pull request, one fallback review comment may still be posted; the head does not change.
 
+**Worktree:** `--worktree <path>` is for a coordinator that runs the job for a branch checked out in another worktree of the same repository. Every git step, the validation commands, the plan gate and the script starts act on that folder; the run log and the output directory stay in the folder the command was started from. The branch and commit of that folder are compared with the pull request head, and a mismatch still halts with `pr_head_mismatch`. A path that is not a worktree of the same repository halts with `worktree_invalid` before anything is created or touched. Type the flag again with `--resume`.
+
 **Examples (run in Claude Code, not a shell):**
 
 ```text
 /sc:pr-submit --pr 42 --monitor 3                         # conflicts detected and reported only
 /sc:pr-submit --pr 42 --monitor 3 --conflict-max-tier 1   # opt in to root uv.lock regeneration
 /sc:pr-submit --pr 42 --monitor 3 --conflict-max-tier 2 --max-rounds 2
+/sc:pr-submit --monitor 3 --pr 42 --worktree <path>       # coordinator: the PR branch is checked out in another worktree
 ```
 
 **Safety and recovery:** use conflict resolution only on PRs from collaborators you trust with your credentials. Regeneration, tests and commit hooks execute project code. The lock trust gate is a narrow check, not a sandbox: Git/URL dependency sources are not covered, and Python 3.10 has no built-in TOML parser so that gate fails closed. The tracked tree must be clean and no foreign operation may be in progress. The skill does not stash changes, rebase a published head or force-push. At monitor 2, review and finish the uncommitted merge yourself, or abort it. Other halt messages say whether the owned merge was aborted or left for inspection; resume checks its recorded ownership and push state, never aborting a foreign merge or blindly publishing an uncovered local commit. Undo a published merge with a new revert commit, not rewritten history.
@@ -769,7 +772,7 @@ An unknown flag, a flag with no value, a repeated flag, a `--commit` that is not
 
 ### `/sc:sweep` - Read-only Run, Worktree and Session Report
 
-**When to use:** A coordinator (or you) wants one snapshot of what the sessions of a supervised Orca Run are doing: which wait on a person, which look idle or finished, which worktrees hold changed or unpushed work, and what could not be read. It only reads. The coordinator runs it inside its liveness sweep, at most once every 5 minutes (rule WC-16 in `~/.claude/WORKER-CONTRACT.md`); you can also type it. A dispatched worker never runs it.
+**When to use:** A coordinator (or you) wants one snapshot of what the sessions of a supervised Orca Run are doing: which wait on a person, which look idle or finished, which worktrees hold changed or unpushed work, and what could not be read. It only reads. The coordinator runs it in its liveness sweep when the report `latest.json` is not fresh and scoped to its Run, at most once every 5 minutes (rule WC-16 in `~/.claude/WORKER-CONTRACT.md`); you can also type it. The sweep module also declares a 300-second cadence (`cadence_s`, shown by `superclaude engine status`); nothing in the package schedules that tick (a cron line you install does, see `docs/developer-guide/sweep-engine-runbook.md`), so the five-minute rule stays the live rule. A dispatched worker never runs it.
 
 **Syntax:**
 
@@ -956,7 +959,7 @@ A failure at any step keeps the worktree and shows the cause.
 | `--strategy` | `systematic` | `systematic`, `agile` or `enterprise`; enterprise with no `--depth` means `deep` |
 | `--depth` | `standard` | `quick`, `standard` or `deep` |
 | `--handoff` | `none` | `none` and `design` print text; `implement` invokes `/sc:implement` |
-| `--remediate none\|surgical\|regenerate` | the route the routing rule picks, run after Wave 4 | After the advisory review of the plan, the command routes the review's blocking findings. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route (the forced route is printed, not stored in any contract field) |
+| `--remediate none\|surgical\|regenerate` | the route the routing rule picks, run after Wave 4 | After the advisory review of the plan, the command routes the review's findings. `none` prints the finding counts and the chosen route and changes nothing; `surgical` and `regenerate` force that route (the forced route is printed, not stored in any contract field). A forced route that the rules do not allow is printed as not forced: `regenerate` after a plan's first review is dropped, and `surgical` with no blocking finding gives the Medium pass or nothing |
 | `--revise <package-dir>` with `--review <REPORT.md>` | off | Given together: run the same route for a package that was reviewed outside `/sc:workflow`, using that review report. No source is needed; Waves 0 to 4 are skipped and the run goes straight to the repair step (Wave 4R) with the package, which must already exist under `.dev/tasks/to-do/` with a plan, `source.md` and a contract (else `E-BAD-FLAG`) |
 
 **How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 2 fix cycles; a regeneration counts as one). Once no blocking finding is open, Medium findings get one Medium-only pass and one final review, and Note findings are never repaired. The regenerate route builds one replacement package, and a plan is regenerated only after its first review; every later review is repaired surgically, whatever the counts. The routing rule and the repair steps are in the protocol (`~/.claude/skills/sc-workflow-protocol/SKILL.md`), and the repairs are done by the `workflow-reviser` agent.
@@ -1071,12 +1074,15 @@ A failure at any step keeps the worktree and shows the cause.
 - On a `/sc:workflow` plan, once every task passes it runs a final independent review and archives the plan folder to `.dev/tasks/done/`; on macOS (any system other than Linux) the archive is refused on purpose and the folder stays in `.dev/tasks/to-do/`. `--skip-final-review` skips the final review and, on such a plan, also blocks the archive
 - Never commits on its own, opens PRs, or releases
 - `--commit-tasks` is an opt-in between-task commit: only when you type it on the `/sc:implement` line, each finished task or batch is committed on the current branch, one commit per boundary
-- Review loops: it keeps its own severity model instead of the general 2-fix-cycle rule. Minor and note findings never change a task's verdict; only blocking findings fail it, and each attempt gets at most one in-place repair before the next attempt or a halt that asks you to decide
+- Review loops: it keeps its own severity model instead of the general 3-fix-cycle rule (4 reviews). Minor and note findings never change a task's verdict; only blocking findings fail it, and each attempt gets at most one in-place repair before the next attempt or a halt that asks you to decide
 
 **Syntax:**
 
 ```
 /sc:implement <path-or-prompt> [--resume] [--ledger <path>] [--skip-final-review] [--commit-tasks]
+/sc:implement --unattended --report-dir <dir> --plan-review <report> <path>
+/sc:implement --unattended --report-dir <dir> --plan-only <path>
+/sc:implement --unattended --report-dir <dir> --waive-plan-review <path>
 ```
 
 **Options:**
@@ -1088,8 +1094,15 @@ A failure at any step keeps the worktree and shows the cause.
 | `--ledger <path>` | `.dev/implement/<slug>/progress.md` | Override the ledger path. It must live under `.dev/implement/`; a plan made by `/sc:workflow` always uses the `progress.md` beside the plan, and any other value stops the run |
 | `--skip-final-review` | off | Skip the whole-list review at the end when there is more than one task. On a `/sc:workflow` plan it also blocks the archive, because the final review is mandatory there |
 | `--commit-tasks` | off | Commit each finished task or batch on the current branch, one commit per boundary. Honoured only when you type it yourself on the `/sc:implement` line; the rules are in the protocol skill's `refs/commit-step.md` |
+| `--unattended` | off | Worker mode for a coordinator: run with no person present and write one contract file. The four flags below are valid only with it; without it they are refused before any work |
+| `--report-dir <dir>` | none | The one directory that receives `return-contract.yaml`; required with `--unattended`. It must lie inside the checkout's `.dev/` (not inside `.dev/implement/` or `.dev/tasks/`) |
+| `--plan-review <report>` | none | The final report of the review panel on this plan; required with `--unattended` unless `--plan-only` or `--waive-plan-review` is given |
+| `--plan-only` | off | Run every start check and build nothing; the contract says whether a real run would start |
+| `--waive-plan-review` | off | Start without a review report; the coordinator passes it only after the owner approved the waiver for that issue; never together with `--plan-review`. A run that finishes under it ends `partial` at best |
 
 Removed flags stop with `E-LEGACY`, even when a path is also present; pass a spec path instead.
+
+**Worker mode (coordinator only):** `--unattended` lets a coordinator run `/sc:implement` as a dispatched worker. A person types the plain form above and never needs this. The run starts only when a passing review of the plan exists: `--plan-review` must name the final report of the plan's review panel, with verdict PASS and no blocking finding, for the plan text as it is now (the panel allows at most 4 reviews). Without one, and with neither `--plan-only` nor `--waive-plan-review`, the run stops with `E-PLAN-NOT-REVIEWED` and builds nothing. The run takes a file as its source; an inline prompt is refused with `E-NO-SOURCE`. It never commits, pushes or stages anything, and no question goes to a person: a point that would ask one ends the run `blocked` with the question in the contract. It ends `succeeded`, `partial`, `blocked` or `failed`, and writes `<report-dir>/return-contract.yaml` (once, last, by the protocol's helper script `unattended_report.py`) on every outcome that has a report directory. The shared rules are in `~/.claude/WORKER-CONTRACT.md`, and the step-by-step run is in `~/.claude/skills/sc-implement-protocol/refs/unattended.md`.
 
 **Examples:**
 
@@ -1396,7 +1409,7 @@ MARTIN FOWLER - Interface Design:
 
 ### `/sc:spec-panel-stoprule` - Experimental Spec-Panel Variant
 
-**Status:** Experimental, and on `master` after the `v6.1.0` tag (a machine installed from the `v6.1.0` tag does not have it). Use `/sc:spec-panel` unless you are taking part in the trial of this variant. Design notes: `docs/designs/spec-panel-stoprule.md`.
+**Status:** Experimental, and new in 6.4.0 (a machine installed from the `v6.1.0` tag does not have it). Use `/sc:spec-panel` unless you are taking part in the trial of this variant. Design notes: `docs/designs/spec-panel-stoprule.md`.
 
 **When to use:** You want the same expert-panel review as `/sc:spec-panel`, but with the review-loop verdict computed by a script instead of written by the reviewer. In critique mode the skill `sc-spec-panel-stoprule-protocol` keeps a sealed ledger of claims inside the report. A script (`stoprule.py`) computes the severity, the review cap, the Reviser brief and the final `verdict: PASS` or `verdict: FAIL` line from that ledger. A separate blind grading agent (`finding-grader`) decides only whether each claim is blocking under a frozen rubric, and a hand-typed `verdict:` line fails the final check.
 
@@ -1405,6 +1418,7 @@ MARTIN FOWLER - Interface Design:
 ```
 /sc:spec-panel-stoprule [specification_content|@file] [--mode discussion|critique|socratic] [--experts "name1,name2"] [--focus area1,area2,...] [--iterations N] [--format standard|structured|detailed] [--re-review <prior-findings-file> --baseline <saved-copy>]
 /sc:spec-panel-stoprule [specification_content|@file] [--target-release <release>] [--output <file>] [--improve]
+/sc:spec-panel-stoprule @<file> --mode critique --unattended --report-dir <dir> [--re-review <prior-report> --baseline <saved-copy>] [--focus area1,area2,...] [--experts "name1,name2"]
 ```
 
 The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 3 fix cycles, 4 reviews, then it escalates to you; the report header reads `review: N of 4`). If its skill is missing it stops with `E-SKILL-MISSING` and never falls back to the plain `/sc:spec-panel` loop under this name.
@@ -1570,7 +1584,7 @@ The skill also reads `--t2-engine legacy|shadow|panel`, which picks the Tier 2 e
 superclaude reflect run <tasklist> [--fix/--no-fix] [--max-fix-iterations N] [--base <ref>] [--promote/--no-promote] [--depth standard|deep] [--tmux] [--resume] [--dry-run] [--print-command] [--output <dir>] [--timeout <sec>] [--allow-single-vendor] [--transport openai_compat|stub] [--reviewers N] [--reachability/--no-reachability] [--isolate-reviewers/--no-isolate-reviewers] [--tier2-fallback/--no-tier2-fallback]
 ```
 
-That is 17 options besides `--help`, all listed by `superclaude reflect run --help` at `master`. The ones that pick the Tier 2 behaviour:
+That is 17 options besides `--help`, all listed by `superclaude reflect run --help` at tag `v6.4.0`. The ones that pick the Tier 2 behaviour:
 
 | Flag | Default | Purpose |
 |------|---------|---------|

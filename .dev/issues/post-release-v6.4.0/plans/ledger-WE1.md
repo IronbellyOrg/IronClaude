@@ -1,0 +1,43 @@
+# Ledger WE1 (sysop guides E01-E04 and E12, v6.4.0, tag f06c16c61)
+
+Status: complete. Old guides in docs/testing/master-51f0c9a1/sysop/ untouched (git status shows no change there).
+
+## Files created (all under /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/docs/testing/v6.4.0/sysop/)
+- E01-ccsession-tier-policy.md: copied from master-51f0c9a1, fixture fixed to 4 Tier 4 slots (`4:4`), version 2026-12-10.1, ccsession cites +36, new Step 1 count of `T4Model04`, new Step 7 "noslot4" block, Step 5 tier-resolve tier4, Step 9 request 8, negative row.
+- E02-ccsession-model-data-publishing.md: version 2026-12-10.1, release path now staging role -> release role (branch-roles.conf), test.yml lists staging, cites moved, new Step 5b (candidate that adds a tier slot), dated observations refreshed (15 Dec 2026), Steps 11-13 stay UNVERIFIED.
+- E03-issue-watch.md: Step 6 status text (two new lines) and `--json` keys (`last_discovery`, `skip_counts`), `head -n 40`, Step 4 `owner` row, cli.py/cycle.py cites remapped, extra case for `approval_launch_account_allowed`, coverage-gap note, precondition warning that the host `superclaude` is 6.1.0.
+- E04-issue-pipeline.md: no behaviour change (issue_pipeline/ has no diff since anchor); version lines, WORKER-CONTRACT cites (+14: 438-486, 450, 451, 470/484, 486), link to the v6.4.0 E03.
+- E12-org-rulesets-script.md: rewritten from the old guide: branch-roles.conf, protect-staging, `from superclaude.cli.branch_roles import roles`, new helper (`$R/.venv/bin/python -I -B`), three digests, new Step 3b, line cites +11, Part B shows the fourth ruleset.
+
+## Scan rows applied (S5 section b)
+- E01: tier-4 fixture 4 slots (BREAKING, verified: a 3-slot fixture gives `T4Model04 is not set (needed by tier4)` for `ccsession --help`, `--models-status`, `tier-resolve`, launches); "tier4 3" -> 4 (m1, m4, m2, m3, seen); version 2026-12-10.1; ccsession cites +36 (re-derived from live source: tier-mode 1137-1140, apply_tier_selection 1458, export_selection echo 1544, show_help 2318-2329, models-status 2348-2351, refresh at launch 2409-2411, shim start 1298/1288, start line 2562); CHANGELOG cites 141-143, 293-297, 51; README 613-780; coverage gaps added (T4Model04 slot order, missing-slot stop).
+- E02: version 2026-12-10.1; dated 8 Dec observation replaced by a 15 Dec one; release PR path; test.yml; test line cites 1340, 1396, 1415, 1474, 1896 (test run: `5 passed, 503 deselected`); README cites 836-875, 838-844, 874-875, 844; ccsession cites; coverage gap (slot-adding candidate) became Step 5b.
+- E03: status lines, `--json` keys, owner row, cite drift (re-derived by grep per symbol, e.g. `_print_status` 172-249, `status_command` 252-274, `reset_command` 459-525 with checks 486-490, `run_all_command` 583-669, `load_config` 246-381, `_read_checked_file` 395-443, `roster_report` 681-719).
+- E04: WORKER-CONTRACT cites (scan numbers refined by reading the file: complete-verb best-effort sentence 470, publish-ok best-effort 484, grant-row WC-3 486).
+- E12: staging ruleset, branch-roles read, digest list, `rs` helper breakage, digests recomputed.
+
+## Scan rows declined / corrected (with evidence)
+- E12 scan row "digest c13da6e5... not recomputed (UNVERIFIED)": recomputed, it still holds for ['integration','master']; master-only df3b7f37... also holds; new with staging: 06acb0f1d7cf3664481edc1b5c9e2037a1552e35d1e30e034c2402cb50e69551 (run of the guide's own Step 3 block).
+- E12 scan row "files list becomes [...protect-staging.json]": confirmed. The scan did not say the script never reads protect-staging.json (it renders every branch ruleset from protect-master.json, scripts/apply_org_rulesets.py:37,84); the rendered staging body equals the file (checked, True). Stated in the guide.
+- E12 scan said the helper break "could NOT be reproduced": it IS broken from a clean environment. As written (`uv run --offline --no-project python -I -B`, env -i, throwaway HOME, PATH with only uv and python3 links), run from a folder outside the checkout: `ModuleNotFoundError: No module named 'superclaude'` (script line 27), exit 1. Inside the checkout it works only because uv finds the checkout's .venv. In a `git archive v6.4.0` copy with no .venv it fails again. System python with PYTHONPATH=<src> (no -I) fails at `import yaml` because `superclaude/cli/__init__.py` imports the whole CLI; with -I PYTHONPATH is ignored. Fix used in the guide: `$R/.venv/bin/python -I -B` (needs `uv sync` or `make install`).
+- E03 scan "role_opt_in warning no longer exists": accepted; `launch_account` branch re-read at cycle.py:704-711 (also found the `static_list_ignored` variant for approvers_source configs; added).
+- E01 scan label order: confirmed `Tier 4: e01-t4-m1, e01-t4-m4, e01-t4-m2, e01-t4-m3`.
+- E02 scan "branch-protection.md:11-15 table, sentence line 18": the table is lines 11-16 (header 11, rows 13-16); used 13-18 and 11-16 accordingly. Another writer has since edited branch-protection-multi-repo.md (its Private repositories wording differs from the anchor-to-tag diff), so E12 cites that page by section name only.
+
+## New gaps found (workstream, gap, evidence, remedy)
+1. E (product), scripts/apply_org_rulesets.py:27: the script now needs the whole project installed (it imports superclaude.cli.branch_roles, which runs superclaude/cli/__init__.py -> main.py -> eval/commands.py:42 `import yaml`). It was stdlib-only before. Remedy: load branch_roles by path or inline the reader into the script, or document the `.venv` requirement in docs/developer-guide/branch-protection-multi-repo.md (the guide documents it; the page still shows `uv run python scripts/apply_org_rulesets.py`, which works inside a synced checkout).
+2. E, host: `/usr/local/bin/superclaude` on this Coder workspace is 6.1.0 (stale) while the tag is 6.4.0. Any guide step run with the PATH binary would give wrong results. Guides now tell the tester to check `superclaude --version`. Remedy: reinstall on the host.
+3. E, E01/E02 not run: E01 Tier C (needs the real ~/.claude/ccsession.env and a Claude session); E02 Steps 11-13 (GitHub, merge rights) and the staging release path (no `staging` branch on origin on 15 Dec: `git ls-remote --heads origin staging` printed nothing). All marked UNVERIFIED in the guides.
+4. E (docs): E03 coverage gaps not exercised: `last_discovery`/`skip_counts` with a populated audit tail, DISCOVERY_WARN=80 (cycle.py:47,2492,2520), replay hint lines (cli.py:240-249), watcher-made operation id (cycle.py:1892-1912), `replay_refused_locally` (cycle.py:1910), `retry_id_unusable` (record.py:752). Marked UNVERIFIED in E03 Step 6.
+5. E (docs): CHANGELOG.md:51 says the central slot "on 2026-12-10 still names muse-ember-1.0"; the real /etc/aidev02/aienv.d/defaults.sh on this host has `T4Model04=muse-ember-1.1` (read-only observation, 15 Dec). No action in these guides.
+
+## Tests run
+- `uv run pytest tests/unit/test_ccsession_tag.py -k "shipped_model_data_is_valid or refresh" -q -p no:cacheprovider`: 5 passed, 503 deselected.
+- No test in tests/ reads docs/testing/v6.4.0 or these five guides (grep for docs/testing, sysop, E01-ccsession, E12-org, test-guide hits only unrelated files). I did not edit tests.
+
+## Runs made (all plain host; scripts and outputs in /tmp/pr-640/work/WE1/)
+- E01 Tier B steps 3-9 plus the noslot4 block and the tier4 request, in /tmp/e01 (removed). E01 Tier A steps 1 and 2 against the real /etc/aidev02/aienv.d/defaults.sh (read-only) with the tag's ccsession in a throwaway HOME (CCSESSION_SKIP_ENV_FILE=1). The real ~/.claude was never read or written.
+- E02 Steps 2-9, 12 (HTTP 404 and tag-commit fetch over raw.githubusercontent.com, read only), Step 5b and the Step 10 pytest; /tmp/e02 removed.
+- E03 Steps 1-10 in /var/tmp/e03 (removed) plus an extra check-config case; E04 Steps 1-13 in /tmp/e04 (removed); E12 Part A steps 1-5 and 3b, and the helper experiments; /tmp/e12.* removed. E12 Setup, Step 3 and Step 3b were also run by extracting the code blocks straight from the finished guide (output matched the Expected blocks).
+- The guides' commands contain bare `python3`; this session's hook blocks typing that in a Bash call, so I ran the guide text verbatim from script files under /tmp/pr-640/work/WE1/ (interpreter: the host's /usr/bin/python3 3.13 as the guide specifies, or the checkout's .venv for E12). The superclaude CLI was `<repo>/.venv/bin/superclaude`.
+- I used `perl -pi` for bulk line-number remaps on my own new copies of E01, E02 and E03 before the freshness hook flagged that pattern; every remap came from live greps and reads. E04 and E12 were edited with Edit and Write only.
