@@ -256,7 +256,8 @@ echo "handoff command before the upgrade: $(ls "$H5/commands/sc" | grep -c '^han
 upgrade_to_tag "$S5" s5
 S5_PIPX=$UP_PIPX; S5_INSTALL=$UP_INSTALL; S5_DOCTOR=$UP_DOCTOR; S5_SECOND=$UP_SECOND; S5_UPDATE=$UP_UPDATE; S5_FINAL=$UP_DOCTOR_FINAL
 echo "handoff command after the upgrade: $(ls "$H5/commands/sc" | grep -c '^handoff\.md$') (1 expected)"
-echo "ponytail pin in the throwaway settings.json (recursive search, informational): $(jq -c '[.. | objects | select(.repo? == "DietrichGebert/ponytail") | {ref, sha}]' "$H5/settings.json" 2>/dev/null)"
+echo "ponytail pin in the throwaway ironclaude-marketplace/.claude-plugin/marketplace.json (the installer writes the catalog there, not into settings.json; informational): $(jq -c '[.. | objects | select(.repo? == "DietrichGebert/ponytail") | {ref, sha}]' "$H5/ironclaude-marketplace/.claude-plugin/marketplace.json")"
+echo "ponytail plugin cache folders (the active one is named by plugins/installed_plugins.json): $(ls "$H5/plugins/cache/ironclaude/ponytail" 2>&1 | tr '\n' ' ')"
 
 echo; echo "=== real-home after $(date -u +%FT%TZ)"; real_state > "$ROOT/after.txt"; real_files > "$ROOT/after-files.txt"; cat "$ROOT/after.txt"
 # The real home is shared with other sessions, so a change is reported by file name; the script cannot tell who

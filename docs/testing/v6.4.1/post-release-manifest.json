@@ -2729,7 +2729,8 @@
             "result": "green",
             "why": "same script, run again: every step as designed, REAL_HOME_UNCHANGED, RESULT: GREEN, script_exit=0"
           }
-        ]
+        ],
+        "post_review_script_fix": "c-e2e-run.sh:259-260 corrected after a verified Medium review finding (the pin is in ironclaude-marketplace/.claude-plugin/marketplace.json, not settings.json); the two lines were run against the kept throwaway home of the green run (printed ref v5.4.0, cache folders 5.3.3 5.4.0); the whole script was not re-run, so both committed transcripts still show the old line printing []"
       }
     }
   }
