@@ -2,7 +2,7 @@
 
 covers: cmd:research, agent:deep-research, agent:deep-research-agent
 
-The research command and its two agents need web access and, for a real run, a search tool (Tavily through the proxy or directly, or the built-in web search). So every entry is Tier C: typed into a live, interactive session of the installed candidate, started in an empty scratch folder (`mkdir -p /tmp/rt-g13 && cd /tmp/rt-g13 && claude`). No step here starts a headless Claude run. Nothing in this group has a pytest folder of its own beyond the agent frontmatter checks in `tests/agents/test_tavily_tool_parity.py` and `tests/agents/test_agent_frontmatter_policy.py` (covered by C1).
+The research command and its two agents need web access and, for a real run, a search tool (Tavily through the proxy or directly, or the built-in web search). So every entry is Tier C: typed into a live, interactive session of the installed candidate, started in an empty scratch folder that the first step makes with `mktemp -d` and prints, so a rerun or a second candidate never finds the `claudedocs` of an earlier run. No step here starts a headless Claude run. Nothing in this group has a pytest folder of its own beyond the agent frontmatter checks in `tests/agents/test_tavily_tool_parity.py` and `tests/agents/test_agent_frontmatter_policy.py` (covered by C1).
 
 ## Steps
 
@@ -21,11 +21,11 @@ There is no Tier B entry for this group: it has no script or hook.
 **Do:**
 
 ```bash
-mkdir -p /tmp/rt-g13 && cd /tmp/rt-g13
+D=$(mktemp -d /tmp/rt-g13.XXXXXXXX); echo "D=$D"; cd "$D"
 test -f ~/.claude/commands/sc/research.md; echo "installed exit=$?"
 ```
 
-Start `claude` in that folder. Type this first (no search, no cost; the refusal is the command's own rule for an unattended run with no report folder):
+Start `claude` in the folder printed as `D=...`. Type this first (no search, no cost; the refusal is the command's own rule for an unattended run with no report folder):
 
 ```text
 /sc:research --unattended "probe"
@@ -37,10 +37,11 @@ Then, only if the session has a search tool (a Tavily tool or the built-in web s
 /sc:research "what does the HTTP status code 418 mean" --depth quick
 ```
 
-Then check from a second shell:
+Then check from a second shell. A new shell command does not have the variable `D` of the first block, so set `D` again: replace the first line of the block below with `D=` and the folder that the first block printed (for example `D=/tmp/rt-g13.AbCd1234`). The `${D:?}` makes the command stop with a message when `D` is not set, so an empty `D` can never read as the root folder.
 
 ```bash
-ls /tmp/rt-g13/claudedocs 2>&1 | head
+D=<the folder printed by the first block>
+ls "${D:?set D to the folder printed above}/claudedocs" 2>&1 | head
 ```
 
 **Expected result:** `installed exit=0`; the first prompt is refused in chat before any work, because `--report-dir` is missing, and no search tool is called.

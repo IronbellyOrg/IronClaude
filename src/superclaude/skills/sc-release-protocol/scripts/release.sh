@@ -43,6 +43,13 @@ ST_MERGE=""
 MP_NUM=""  # the merged pull request of the state key: number, merge commit, head
 MP_COMMIT=""
 MP_HEAD=""
+MP_BY_MERGE=""  # set by a caller to find the merged pull request by its merge commit, not by the staging tip
+MP_ANY_TIP=""  # set by `state` for NO_PR only: any merged pull request of this version, whatever the staging tip is
+MP_RAW=""  # the merged list the last find_merged_pr read, so the by-version pass needs no second read
+ST_UNTAGGED=""  # the untagged release merge `state` found in NO_PR (its commit, pull request and head)
+ST_UNTAGGED_PR=""
+ST_UNTAGGED_HEAD=""
+TG_PARENT=""  # the parent issue number read from the end of the remote tag message
 
 usage() {
     printf 'Usage: release.sh <state|open|before|merge|tag> <X.Y.Z> [--go <sha8>] [--title "<text>"] [--kind release|back]\n'
@@ -225,14 +232,19 @@ state_pass() { # state_pass <WORD> [key=value ...]: sets ST_WORD and prints the 
 # NO_PR, read from git and GitHub and never from a file. It makes reads only.
 cmd_state() {
     local tag_ref="refs/tags/v$VERSION" ls tag_obj="" tag_commit="" prs n="" pr_head=""
-    local sha ref tagged_line tagged_version
+    local sha ref tagged_line tagged_version peeled=""
+    ST_UNTAGGED=""
+    MP_RAW=""
     command -v jq >/dev/null 2>&1 || fail state why=jq_missing
     git fetch --no-tags origin >/dev/null 2>&1 || fail state why=fetch_failed
     ls=$(git ls-remote origin "$tag_ref" "$tag_ref^{}" 2>/dev/null) || fail state why=ls_remote_failed
     while read -r sha ref; do
         case "$ref" in
             "$tag_ref") tag_obj=$sha ;;
-            "$tag_ref^{}") tag_commit=$sha ;;
+            "$tag_ref^{}")
+                tag_commit=$sha
+                peeled=yes
+                ;;
         esac
     done <<<"$ls"
     [ -n "$tag_commit" ] || tag_commit=$tag_obj
@@ -240,6 +252,10 @@ cmd_state() {
         git cat-file -e "$tag_commit^{commit}" 2>/dev/null || fail state why=tag_commit_unreadable "tag=v$VERSION"
         ST_MERGE=$tag_commit
         if [ "$(git rev-list --parents -n 1 "$tag_commit" | wc -w)" -eq 3 ]; then
+            # An annotated tag lists a peeled `^{}` line as well; a lightweight tag lists one line
+            # only. The tag is permanent, so a lightweight one on the release merge never reads as
+            # TAGGED or DONE.
+            [ -n "$peeled" ] || stop shape why=remote_tag_not_annotated "tag=v$VERSION" "merge=${tag_commit:0:8}"
             # The tag must name this release: the merge it points at carries version X.Y.Z, so a
             # tag of this name on an older release merge is never TAGGED or DONE.
             tagged_line=$(git show "$tag_commit:pyproject.toml" 2>/dev/null | grep -m1 '^version = ') || tagged_line=""
@@ -263,6 +279,7 @@ cmd_state() {
         fi
         return 0
     fi
+    # shortcut: the newest 50 open pull requests of the pair are read; the first decides PR_OPEN.
     prs=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \
         --json number,headRefOid 2>/dev/null) || fail state why=gh_failed
     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$prs" 2>/dev/null) || fail state why=gh_unreadable
@@ -271,7 +288,14 @@ cmd_state() {
         pr_head=$(jq -r '.[0].headRefOid // ""' <<<"$prs")
         ST_PR=$(jq -r '.[0].number' <<<"$prs")
         ST_HEAD=$pr_head
-        state_pass PR_OPEN "pr=$ST_PR" "open_prs=$n" "head=${pr_head:0:8}"
+        # An untagged release merge whose merge-back is still outstanding is named here too: the
+        # word stays PR_OPEN (merge and tag read it), but `before` skips and wave 5 comes first.
+        if find_untagged state; then
+            state_pass PR_OPEN "pr=$ST_PR" "open_prs=$n" "head=${pr_head:0:8}" \
+                "untagged_merge=${ST_UNTAGGED:0:8}" "untagged_pr=$ST_UNTAGGED_PR"
+        else
+            state_pass PR_OPEN "pr=$ST_PR" "open_prs=$n" "head=${pr_head:0:8}"
+        fi
         return 0
     fi
     if find_merged_pr state; then
@@ -283,7 +307,36 @@ cmd_state() {
         shape "$MP_COMMIT" "$(git rev-parse --verify -q "$MP_COMMIT^2" || printf '%s' "$MP_COMMIT")"
         return 0
     fi
+    # A declined tag leaves the release merge on the release branch with no tag. When staging has
+    # moved on, MERGED (tied to the staging tip) no longer fits, but the merge-back still does: the
+    # state line names that merge, so the skill goes to wave 5 and `before` is skipped.
+    if find_untagged state; then
+        state_pass NO_PR "untagged_merge=${ST_UNTAGGED:0:8}" "pr=$ST_UNTAGGED_PR"
+        return 0
+    fi
     state_pass NO_PR
+}
+
+# find_untagged <check-name>: sets ST_UNTAGGED, ST_UNTAGGED_PR and ST_UNTAGGED_HEAD and returns 0
+# when a release merge of this version sits on the release branch with no tag and its merge-back is
+# still outstanding (origin/<release> is not yet in origin/<development>); returns 1 otherwise.
+# Once the merge-back is done a same-version fix-forward is a new run, so nothing is named. The caller
+# has found no tag. A failed ancestry read counts as outstanding, the safe direction.
+find_untagged() {
+    ST_UNTAGGED=""
+    ST_UNTAGGED_PR=""
+    ST_UNTAGGED_HEAD=""
+    ! git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null || return 1
+    MP_ANY_TIP=yes
+    if find_merged_pr "$1"; then
+        MP_ANY_TIP=""
+        ST_UNTAGGED=$MP_COMMIT
+        ST_UNTAGGED_PR=$MP_NUM
+        ST_UNTAGGED_HEAD=$MP_HEAD
+        return 0
+    fi
+    MP_ANY_TIP=""
+    return 1
 }
 
 # find_merged_pr <check-name>: the merged pull request of the state key (design section 7): the
@@ -291,24 +344,43 @@ cmd_state() {
 # `version = "<version>"` in pyproject.toml and whose head EQUALS the current staging tip (a
 # fresh ls-remote) and, when --go is given, starts with it. Sets MP_NUM, MP_COMMIT and MP_HEAD
 # and returns 0, or returns 1 when none fits. A failed read is a `fail` named after the caller.
+# With MP_BY_MERGE set (the TAGGED path), the merge commit replaces the staging-tip test and the
+# staging branch is not read at all, so a moved or removed staging branch changes nothing.
 find_merged_pr() {
-    local who=$1 tip merged num mc head pyproject
+    local who=$1 tip="" merged num mc head pyproject
     MP_NUM=""
     MP_COMMIT=""
     MP_HEAD=""
-    tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null | awk 'NR == 1 {print $1}')
-    [ -n "$tip" ] || fail "$who" why=staging_missing
-    merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
-        --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
-    merged=$(jq -r --arg tip "$tip" --arg go "$GO" '
+    if [ -z "$MP_BY_MERGE" ] && [ -z "$MP_ANY_TIP" ]; then
+        tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null | awk 'NR == 1 {print $1}')
+        [ -n "$tip" ] || fail "$who" why=staging_missing
+    fi
+    # shortcut: gh lists merged pull requests newest first and the release pull request of a run is
+    # always near the front, so only the newest 50 are read; upgrade to paging if a staging-to-release
+    # pair ever merges more than 50 pull requests between a merge and its tag.
+    if [ -n "$MP_ANY_TIP" ] && [ -n "$MP_RAW" ]; then
+        merged=$MP_RAW # the by-version pass of `state` reads the list the staging-tip pass just read
+    else
+        merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
+            --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
+        MP_RAW=$merged
+    fi
+    merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg any "$MP_ANY_TIP" --arg go "$GO" '
         if type != "array" then error("not a list") else . end
-        | [ .[] | select((.mergeCommit.oid // "") != "" and .headRefOid == $tip
+        | [ .[] | select((.mergeCommit.oid // "") != ""
+                         and (if $by != "" then .mergeCommit.oid == $by
+                              elif $any != "" then true
+                              else .headRefOid == $tip end)
                          and ($go == "" or (.headRefOid | startswith($go)))) ]
         | sort_by(.mergedAt) | reverse | .[]
         | "\(.number) \(.mergeCommit.oid) \(.headRefOid)"' <<<"$merged" 2>/dev/null) || fail "$who" why=gh_unreadable
     while read -r num mc head; do
         [ -n "$num" ] || continue
-        git cat-file -e "$mc^{commit}" 2>/dev/null || fail "$who" why=merge_commit_unreadable "pr=$num"
+        if ! git cat-file -e "$mc^{commit}" 2>/dev/null; then
+            # By version (any staging tip) an unreadable merge belongs to some other pull request.
+            [ -z "$MP_ANY_TIP" ] || continue
+            fail "$who" why=merge_commit_unreadable "pr=$num"
+        fi
         pyproject=$(git show "$mc:pyproject.toml" 2>/dev/null) || pyproject=""
         if grep -qxF "version = \"$VERSION\"" <<<"$pyproject"; then
             MP_NUM=$num
@@ -329,11 +401,17 @@ newest_remote_tag() {
     awk '{print $2}' <<<"$ls" | sed -n 's|^refs/tags/\(v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' | sort -V | tail -n 1
 }
 
-# A template token in a release notes file, as the notes leg of release_prep.py finds it: the
-# literal X.Y.Z or YYYY-MM-DD, or a bracketed phrase that starts with a capital letter and is
-# not a link (`[text](url)`, `[text][ref]`, `[text]:`). Prints the first line number found.
+# A template token in a release notes file, as `_NOTES_TOKEN` of release_prep.py finds it: the
+# literal X.Y.Z or YYYY-MM-DD, or a bracketed phrase that is not a link or a reference label
+# (`[text](url)`, `[text][ref]`, `[text]:`) and either starts with a capital letter or is a
+# lowercase one of two or more characters that does not follow a word character or a closing
+# bracket (so table[key], a checkbox [x] and the label of [text][ref] pass). Prints the first line
+# number found.
+# shortcut: a word character is read as ASCII (letters, digits, underscore); the Python reads
+# Unicode, so a non-ASCII letter before a lowercase bracket differs; upgrade if a notes page ever
+# needs one.
 notes_token_line() {
-    local text=$1 line rest no=0 LC_ALL=C # ASCII capitals only, as [A-Z] in release_prep.py
+    local text=$1 line rest nxt hit no=0 LC_ALL=C # ASCII capitals only, as [A-Z] in release_prep.py
     while IFS= read -r line || [ -n "$line" ]; do
         no=$((no + 1))
         if [[ "$line" == *X.Y.Z* || "$line" == *YYYY-MM-DD* ]]; then
@@ -342,9 +420,23 @@ notes_token_line() {
         fi
         rest=$line
         while [[ "$rest" =~ \[[[:upper:]][^]]+\] ]]; do
-            local hit=${BASH_REMATCH[0]}
+            hit=${BASH_REMATCH[0]}
             rest=${rest#*"$hit"}
             case "${rest:0:1}" in
+                "(" | "[" | ":") ;;
+                *)
+                    printf '%s' "$no"
+                    return 0
+                    ;;
+            esac
+        done
+        rest=$line
+        while [[ "$rest" =~ (^|[^]_[:alnum:]])\[[a-z][^]]+\] ]]; do
+            hit=${BASH_REMATCH[0]}
+            rest=${rest#*"$hit"}
+            nxt=${rest:0:1}
+            rest="]$rest" # the closing bracket still stands before what follows
+            case "$nxt" in
                 "(" | "[" | ":") ;;
                 *)
                     printf '%s' "$no"
@@ -378,6 +470,83 @@ record_gate() {
     pass record "commit=${RC_COMMIT:0:8}" "version=$RC_VERSION" "parent=$RC_PARENT"
 }
 
+# unreleased_held <changelog text>: the number of non-blank lines under `## [Unreleased]`, or the
+# word `missing` when that heading is absent.
+unreleased_held() {
+    awk '
+        { sub(/\r$/, "") } # a CRLF changelog: Python splitlines() drops the carriage return too
+        /^## \[/ { if (found) exit; if (index($0, "## [Unreleased]") == 1) found = 1; next }
+        found && NF { n++ }
+        END { if (!found) print "missing"; else print n + 0 }' <<<"$1"
+}
+
+# source_tag_names <install_retired_data.py text>: the names in SOURCE_TAGS, each led by a space.
+source_tag_names() {
+    local text=$1 inner names=""
+    if [[ "$text" =~ SOURCE_TAGS[[:space:]]*=[[:space:]]*\(([^\)]*)\) ]]; then
+        inner=${BASH_REMATCH[1]}
+        while [[ "$inner" =~ \"([^\"]+)\" ]]; do
+            names+=" ${BASH_REMATCH[1]}"
+            inner=${inner#*"${BASH_REMATCH[0]}"}
+        done
+    fi
+    printf '%s' "$names"
+}
+
+# source_tags_problem <install_retired_data.py text> <newest tag>: returns 0 when the newest tag is
+# in SOURCE_TAGS and every listed name is a release tag (`v<N>.<N>.<N>`), as the source-tags leg of
+# scripts/release_prep.py requires. Returns 1 and prints the reason otherwise. The Python leg then
+# also runs the generator `--check`; this read-only step never runs code (design cut 14).
+source_tags_problem() {
+    local names name
+    local -a listed
+    names=$(source_tag_names "$1")
+    case "$names " in
+        *" $2 "*) ;;
+        *)
+            printf 'stale'
+            return 1
+            ;;
+    esac
+    read -r -a listed <<<"$names"
+    for name in "${listed[@]}"; do
+        [[ "$name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            printf 'not_a_release_tag'
+            return 1
+        }
+    done
+    return 0
+}
+
+# prep_gate <caller> <yes|no>: the PREP checks, read at the record commit (RC_COMMIT): the newest
+# remote release tag, the changelog [Unreleased] entries, SOURCE_TAGS and the notes file. The first
+# argument names the check in a failed-read line (`before`, `merge` or `tag`); the second says
+# whether the tag-absent leg runs. That leg holds only before the tag exists, so `before` runs it
+# and `merge` and `tag` (in MERGED, before the permanent push) do not. Design line 109: the tag and
+# the public release page are permanent, so a stale changelog, SOURCE_TAGS or notes file stops
+# before the merge and before the tag.
+prep_gate() {
+    local caller=$1 tag_leg=$2 newest show held text problem line tag_line
+    if [ "$tag_leg" = yes ]; then
+        tag_line=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail "$caller" why=ls_remote_failed
+        [ -z "$tag_line" ] || prep_stop tag_exists "tag=v$VERSION"
+    fi
+    newest=$(newest_remote_tag) || fail "$caller" why=ls_remote_failed
+    [ -n "$newest" ] || prep_stop tags_none
+    show=$(git show "$RC_COMMIT:CHANGELOG.md" 2>/dev/null) || prep_stop changelog_missing
+    held=$(unreleased_held "$show")
+    [ "$held" != missing ] || prep_stop unreleased_missing
+    [ "$held" = 0 ] || prep_stop unreleased_entries "lines=$held"
+    text=$(git show "$RC_COMMIT:src/superclaude/cli/install_retired_data.py" 2>/dev/null) || prep_stop source_tags_missing
+    problem=$(source_tags_problem "$text" "$newest") ||
+        prep_stop source_tags_stale "newest=$newest" "problem=$problem"
+    text=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null) || prep_stop notes_missing "file=docs/releases/v$VERSION.md"
+    if line=$(notes_token_line "$text"); then
+        prep_stop notes_template_left "file=docs/releases/v$VERSION.md" "line=$line"
+    fi
+    pass prep "newest_tag=$newest"
+}
+
 # ancestor_gate: a fresh release tip must be an ancestor of the record commit (NOT_ANCESTOR).
 ancestor_gate() {
     local rel_tip
@@ -395,7 +564,7 @@ ancestor_gate() {
 # before <version> [--go <sha8>]: the reads that must pass before any write. Only in NO_PR or
 # PR_OPEN; in MERGED, TAGGED or DONE it prints the skip line and exits 0.
 cmd_before() {
-    local head newest show text held inner names line tag_line count=""
+    local head count=""
     cmd_state
     case "$ST_WORD" in
         MERGED | TAGGED | DONE)
@@ -403,6 +572,13 @@ cmd_before() {
             return 0
             ;;
     esac
+    if [ -n "$ST_UNTAGGED" ]; then
+        # NO_PR or PR_OPEN after a declined tag: the release merge is already on the release branch,
+        # and the record check would stop head_moved against the new staging tip. The merge-back
+        # comes first (a new candidate cannot pass the ancestor check before it).
+        printf 'CHECK before skip state=%s untagged_merge=%s\n' "$ST_WORD" "${ST_UNTAGGED:0:8}"
+        return 0
+    fi
     # RECORD: bound to the pull request head when one exists, else to a fresh staging tip.
     head=$ST_HEAD
     if [ -z "$head" ]; then
@@ -412,36 +588,9 @@ cmd_before() {
     record_gate "$head"
     ancestor_gate
     # PREP: the tag, the changelog, SOURCE_TAGS and the notes file, all read at the record commit.
-    tag_line=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail before why=ls_remote_failed
-    [ -z "$tag_line" ] || prep_stop tag_exists "tag=v$VERSION"
-    newest=$(newest_remote_tag) || fail before why=ls_remote_failed
-    [ -n "$newest" ] || prep_stop tags_none
-    show=$(git show "$RC_COMMIT:CHANGELOG.md" 2>/dev/null) || prep_stop changelog_missing
-    held=$(awk '
-        /^## \[/ { if (found) exit; if (index($0, "## [Unreleased]") == 1) found = 1; next }
-        found && NF { n++ }
-        END { if (!found) print "missing"; else print n + 0 }' <<<"$show")
-    [ "$held" != missing ] || prep_stop unreleased_missing
-    [ "$held" = 0 ] || prep_stop unreleased_entries "lines=$held"
-    text=$(git show "$RC_COMMIT:src/superclaude/cli/install_retired_data.py" 2>/dev/null) || prep_stop source_tags_missing
-    names=""
-    if [[ "$text" =~ SOURCE_TAGS[[:space:]]*=[[:space:]]*\(([^\)]*)\) ]]; then
-        inner=${BASH_REMATCH[1]}
-        while [[ "$inner" =~ \"([^\"]+)\" ]]; do
-            names+=" ${BASH_REMATCH[1]}"
-            inner=${inner#*"${BASH_REMATCH[0]}"}
-        done
-    fi
-    case "$names " in
-        *" $newest "*) ;;
-        *) prep_stop source_tags_stale "newest=$newest" ;;
-    esac
-    text=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null) || prep_stop notes_missing "file=docs/releases/v$VERSION.md"
-    if line=$(notes_token_line "$text"); then
-        prep_stop notes_template_left "file=docs/releases/v$VERSION.md" "line=$line"
-    fi
-    pass prep "newest_tag=$newest"
+    prep_gate before yes
     # Information only, never a stop: the open pull requests into staging.
+    # shortcut: the count is capped at the 100 of the window and never decides anything.
     if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then
         count=$(jq -r 'if type == "array" then length else "unknown" end' <<<"$count" 2>/dev/null) || count=unknown
     else
@@ -485,7 +634,9 @@ cmd_open() {
         back)
             head=$REL
             base=$DEV
-            wanted="TAGGED"
+            # MERGED too: when the merge is right and the owner wants no tag, the merge-back is still
+            # done (design line 203), or the next release stops at NOT_ANCESTOR.
+            wanted="MERGED TAGGED"
             title="Merge release v$VERSION back into $DEV"
             body="Bring the tagged release v$VERSION from $REL back into $DEV as a merge commit. The head is frozen: pr-submit records findings and changes nothing."
             ;;
@@ -494,11 +645,35 @@ cmd_open() {
     git fetch origin >/dev/null 2>&1 || fail open why=checkout_failed step=fetch
     git worktree prune >/dev/null 2>&1 || fail open why=checkout_failed step=prune
     cmd_state
+    if [ "$KIND" = back ] && { [ "$ST_WORD" = NO_PR ] || [ "$ST_WORD" = PR_OPEN ]; } && [ -n "$ST_UNTAGGED" ]; then
+        # After a declined tag the owner may find staging moved on, and `state` then prints NO_PR
+        # because MERGED is tied to the live staging tip. The merge-back needs only the release
+        # merge that origin/<release> already holds, found by its version with no tag of this name
+        # while its merge-back is outstanding (the same shape check applies). Only `open --kind
+        # back` reads it this way: the tag step still needs the staging tip, so no tag is made for it.
+        ST_WORD=MERGED
+        ST_PR=$ST_UNTAGGED_PR
+        ST_HEAD=$ST_UNTAGGED_HEAD
+        ST_MERGE=$ST_UNTAGGED
+        pass open_merged_by_version "pr=$ST_PR" "merge=${ST_MERGE:0:8}" "head=${ST_HEAD:0:8}"
+        shape "$ST_MERGE" "$(git rev-parse --verify -q "$ST_MERGE^2" || printf '%s' "$ST_MERGE")"
+    fi
     case " $wanted " in
         *" $ST_WORD "*) ;;
         *) fail open why=wrong_state "state=$ST_WORD" "kind=$KIND" ;;
     esac
+    if [ "$KIND" = back ] && [ "$ST_WORD" = MERGED ]; then
+        # Without a tag, `state` keeps printing MERGED after the merge-back lands, so a rerun must
+        # not prepare an empty pull request for a head that development already holds.
+        if git merge-base --is-ancestor "origin/$REL" "origin/$DEV" 2>/dev/null; then
+            emit open skip why=merge_back_done
+            return 0
+        fi
+        body="Bring release v$VERSION from $REL back into $DEV as a merge commit; no tag was made. The head is frozen: pr-submit records findings and changes nothing."
+    fi
     folder=$(real_path "${TMPDIR:-/tmp}/ironclaude-release-$KIND-$VERSION") || fail open why=checkout_failed step=tmpdir
+    # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one,
+    # so 20 is far beyond need; upgrade if that ever changes.
     list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||
         fail open why=gh_failed
     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail open why=gh_unreadable
@@ -602,6 +777,8 @@ cmd_merge() {
         PR_OPEN) ;;
         *) stop select why=no_open_pr "state=$ST_WORD" ;;
     esac
+    # shortcut: the newest 50 open pull requests of the pair are read; any count but exactly one
+    # stops, so a longer list changes only the number printed (it stops at 50).
     list=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \
         --json number,headRefOid,isDraft,isCrossRepository,reviewDecision 2>/dev/null) || fail merge why=gh_failed
     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail merge why=gh_unreadable
@@ -617,6 +794,7 @@ cmd_merge() {
     record_gate "$head"
     [ "$RC_COMMIT" = "$head" ] || stop select why=head_not_record_commit "pr=$pr" "head=${head:0:8}" "commit=${RC_COMMIT:0:8}"
     ancestor_gate
+    prep_gate merge no
     if [ "$review" != APPROVED ]; then
         stop review why="${review:-none}" "pr=$pr" "head=${head:0:8}" \
             "msg=this pull request needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run /sc:release $VERSION again"
@@ -649,11 +827,64 @@ do_tag() {
     pass tag "name=v$VERSION" kind=annotated "merge=${m:0:8}" "peel=${remote_peel:0:8}" "parent=$parent"
 }
 
+# tag_message_parent: sets TG_PARENT from the end of the message of the remote tag object (the
+# text `(parent issue #<n>)` as the last text; the title is free text and may hold the same phrase,
+# so the last match wins). The object is fetched by name with no destination, so it lands in
+# FETCH_HEAD and no local tag ref is written. Returns 1 when the object cannot be read; a message
+# with no parent text is not an error (TG_PARENT stays empty).
+tag_message_parent() {
+    local msg re='\(parent issue #([0-9]+)\)[[:space:]]*$'
+    TG_PARENT=""
+    git fetch --no-tags origin "refs/tags/v$VERSION" >/dev/null 2>&1 || return 1
+    msg=$(git cat-file tag FETCH_HEAD 2>/dev/null) || return 1
+    msg=$(awk 'body { print } /^$/ && !body { body = 1 }' <<<"$msg")
+    msg=$(awk '/^-----BEGIN (PGP|SSH) SIGNATURE-----/ { exit } { print }' <<<"$msg")
+    if [[ "$msg" =~ $re ]]; then
+        TG_PARENT=${BASH_REMATCH[1]}
+    fi
+    return 0
+}
+
+# tagged_resume: the `tag` path in state TAGGED (the tag is on the remote, the merge-back is not).
+# The merge is the tag's own commit, so staging may have moved or been removed since: the pull
+# request is found by its merge commit, the record is read again only while staging still equals
+# the merged head (the guard against a tag made by hand), and the parent comes from the tag message.
+tagged_resume() {
+    local m=$ST_MERGE c walk tip parent=""
+    c=$(git rev-parse --verify -q "$m^2") || stop shape why=merge_unreadable "merge=${m:0:8}"
+    shape "$m" "$c"
+    [[ "$c" == "$GO"* ]] || stop record why=go_mismatch "commit=${c:0:8}"
+    # shortcut: the first-parent walk reads only the newest 200 commits of the release branch, as in
+    # MERGED; replace it by the tag's own commit alone if a release is ever older than that.
+    walk=$(git rev-list --first-parent --parents -n 200 "origin/$REL" 2>/dev/null |
+        awk -v go="$GO" 'NF >= 3 && index($3, go) == 1 { print $1; exit }')
+    [ -n "$walk" ] || stop shape why=merge_not_found_by_walk "go=$GO"
+    [ "$walk" = "$m" ] || stop shape why=remote_tag_elsewhere "peel=${m:0:8}" "merge=${walk:0:8}"
+    MP_BY_MERGE=$m
+    find_merged_pr tag || stop select why=no_merged_pr "state=$ST_WORD"
+    MP_BY_MERGE=""
+    [ "$MP_HEAD" = "$c" ] || stop shape why=second_parent_differs "merge=${m:0:8}" "commit=${MP_HEAD:0:8}"
+    tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null) || fail tag why=ls_remote_failed
+    tip=$(awk 'NR == 1 {print $1}' <<<"$tip")
+    if [ "$tip" = "$c" ]; then
+        record_gate "$c"
+        [ "$RC_COMMIT" = "$c" ] || stop record why=head_moved "commit=${RC_COMMIT:0:8}" "merged_head=${c:0:8}"
+        parent=$RC_PARENT
+    else
+        pass tagged_resume staging_moved=yes record=not_rechecked
+    fi
+    checks "$MP_NUM" "$MP_HEAD"
+    tag_message_parent || fail tag why=tag_message_unreadable
+    [ -n "$TG_PARENT" ] || TG_PARENT=$parent
+    [ -n "$TG_PARENT" ] || fail tag why=tag_message_unreadable
+    printf 'CHECK already_final pass tag=v%s merge=%s parent=%s\n' "$VERSION" "${m:0:8}" "$TG_PARENT"
+}
+
 # tag <version> --go <sha8> --title "<short description>": tags the merge commit of the release
 # pull request. It finds that commit two ways and they must agree, checks the shape, the record
 # for the commit that was actually merged and the CI checks, then runs do_tag.
 cmd_tag() {
-    local walk c ls tag_obj="" tag_commit="" local_peel have_local=no sha ref
+    local walk c ls local_peel have_local=no
     [ -n "$GO" ] && [ -n "$TITLE" ] || usage
     [[ "$TITLE" != *[[:cntrl:]]* ]] || usage
     cmd_state
@@ -664,7 +895,11 @@ cmd_tag() {
             printf 'CHECK already_final pass\n'
             return 0
             ;;
-        MERGED | TAGGED) ;;
+        TAGGED)
+            tagged_resume
+            return 0
+            ;;
+        MERGED) ;;
         *) stop select why=no_merged_pr "state=$ST_WORD" ;;
     esac
     if [ -z "$MP_COMMIT" ]; then
@@ -680,22 +915,14 @@ cmd_tag() {
     shape "$walk" "$c"
     record_gate "$c"
     [ "$RC_COMMIT" = "$c" ] || stop record why=head_moved "commit=${RC_COMMIT:0:8}" "merged_head=${c:0:8}"
+    # The tag is permanent: in MERGED the prep legs (all but the tag-absent leg) stop before the tag.
+    [ "$ST_WORD" != MERGED ] || prep_gate tag no
     checks "$MP_NUM" "$MP_HEAD"
-    # The remote tag is read last, after the record and CI checks (design.md step 5): a tag made by
-    # hand on a merge whose record or CI is bad must not print already_final.
+    # The remote tag is read last, after the record and CI checks. `state` found no tag in MERGED,
+    # so a tag listed now appeared while this run read: that is a failed read, never a go-ahead
+    # (the TAGGED path above is the one that ends already_final).
     ls=$(git ls-remote origin "refs/tags/v$VERSION" "refs/tags/v$VERSION^{}" 2>/dev/null) || fail tag why=ls_remote_failed
-    while read -r sha ref; do
-        case "$ref" in
-            "refs/tags/v$VERSION") tag_obj=$sha ;;
-            "refs/tags/v$VERSION^{}") tag_commit=$sha ;;
-        esac
-    done <<<"$ls"
-    [ -n "$tag_commit" ] || tag_commit=$tag_obj
-    if [ -n "$tag_commit" ]; then
-        [ "$tag_commit" = "$walk" ] || stop shape why=remote_tag_elsewhere "peel=${tag_commit:0:8}" "merge=${walk:0:8}"
-        printf 'CHECK already_final pass tag=v%s merge=%s\n' "$VERSION" "${walk:0:8}"
-        return 0
-    fi
+    [ -z "$ls" ] || fail tag why=tag_appeared
     if local_peel=$(git rev-parse --verify -q "refs/tags/v$VERSION^{commit}"); then
         [ "$local_peel" = "$walk" ] ||
             stop shape why=local_tag_elsewhere "peel=${local_peel:0:8}" "merge=${walk:0:8}" \

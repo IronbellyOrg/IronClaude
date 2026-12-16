@@ -123,8 +123,55 @@ def test_no_source_tree_path_and_no_write_verb():
     assert [verb for verb in WRITE_VERBS if verb in text] == []
 
 
-def test_result_block_ends_with_the_post_release_next_line():
-    assert "next: /sc:post-release vX.Y.Z" in _text()
+def test_result_block_next_is_the_post_release_line_only_for_complete():
+    text = _text()
+    assert (
+        "`next` is `/sc:post-release vX.Y.Z` only when the status is `complete`" in text
+    )
+    # The old intro clause promised the post-release line after every stop.
+    assert "ending with `next: /sc:post-release vX.Y.Z`" not in text
+    assert "also after a stop" in text
+
+
+def _outputs() -> str:
+    return _text().split("## Outputs", 1)[1].split("\n## ", 1)[0]
+
+
+def test_outputs_names_the_four_statuses_and_the_reason_in_next():
+    outputs = _outputs()
+    for status in ("`complete`", "`partial`", "`stopped`", "`checked`"):
+        assert status in outputs, status
+    assert "the reason after a stop or a failed read is printed in `next`" in outputs
+    assert "`stop:` is null after a failed read" in outputs
+    assert (
+        "the Return contract of `~/.claude/skills/sc-release-protocol/SKILL.md`"
+        in outputs
+    )
+    assert ".claude/skills/sc-release-protocol/SKILL.md" in outputs.replace(
+        "~/.claude/skills/sc-release-protocol/SKILL.md", ""
+    )
+
+
+def test_outputs_puts_the_decision_needed_line_after_the_result_block():
+    outputs = _outputs()
+    assert "the last line of the chat message starts with `DECISION NEEDED:`" in outputs
+    assert "the go prompt and both REVIEW hand-offs, after the result block" in outputs
+    skill = SKILL.read_text(encoding="utf-8")
+    assert (
+        "one `DECISION NEEDED:` line follows it as the last line of the chat message"
+        in skill
+    )
+
+
+def test_relayed_go_wording_matches_the_skill_word_for_word():
+    text = _text()
+    clause = (
+        "quotes the person's own go text word for word and names this scope "
+        "(the version and the sha8)"
+    )
+    assert clause in text
+    assert clause in SKILL.read_text(encoding="utf-8")
+    assert "go merge-back X.Y.Z at <sha8>" in text
 
 
 def test_boundaries_name_the_go_reply_the_skill_pins():

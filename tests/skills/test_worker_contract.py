@@ -4944,11 +4944,6 @@ WRITE_VERB_CLASSIFICATION = {
     (
         _RT_RECORD,
         "gh api",
-        "#                   gh api repos/<R>/git/ref/heads/<staging>).",
-    ): ("read-only", _RT_COMMENT),
-    (
-        _RT_RECORD,
-        "gh api",
         "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
     ): ("read-only", _RT_COMMENT),
     (
@@ -5029,6 +5024,11 @@ WRITE_VERB_CLASSIFICATION = {
         "src/superclaude/skills/sc-release-protocol/SKILL.md",
         "gh pr",
         "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.",
     ): ("read-only", _RELEASE_READ_REASON),
     (
         "src/superclaude/skills/sc-release-protocol/SKILL.md",

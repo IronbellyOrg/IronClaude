@@ -10,10 +10,11 @@ origin identity (``git remote get-url`` of ``origin``, with ``--push`` and ``--a
 and ``poll-ci-checks.sh``. Nothing touches the network, GitHub or the operator's
 ``~/.claude``.
 
-``RELEASE_TEST_RECORD_SH=<path>`` makes the harness install the WHOLE skill folder holding
-that script in place of the stub (sibling ``file-tests.sh`` and ``../templates/record.md``
-included), so the build can be checked against the real script once it is on the base
-branch. The suite does not depend on it.
+Tests whose names start with ``test_record_``, ``test_before_``, ``test_merge_`` or
+``test_tag_`` steer the fixture stub of ``record.sh``. Every other test gets the whole skill
+folder of the real ``record.sh`` of this checkout (sibling ``file-tests.sh`` and
+``../templates/record.md`` included), so the real script is exercised in a normal run.
+``RELEASE_TEST_RECORD_SH=<path>`` installs the folder holding that script instead.
 """
 
 from __future__ import annotations
@@ -40,6 +41,15 @@ BASH = shutil.which("bash") or "/bin/bash"
 SUBCOMMANDS = ("state", "open", "before", "merge", "tag")
 VERSION = "1.2.3"
 STUB_SHA = "a" * 40
+DEFAULT_RECORD_SH = (
+    REPO_ROOT
+    / "src"
+    / "superclaude"
+    / "skills"
+    / "sc-release-testing-protocol"
+    / "scripts"
+    / "record.sh"
+)
 INSTALLED_RECORD = Path(".claude/skills/sc-release-testing-protocol/scripts/record.sh")
 INSTALLED_POLL = Path(".claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh")
 
@@ -112,7 +122,16 @@ for answer in state.get("answers", []):
                 reply("", done.returncode)
             if answer.get("capture"):
                 reply(done.stdout.strip())
-        reply(answer.get("out", ""), answer.get("code", 0))
+        out = answer.get("out", "")
+        if "--limit" in argv and argv.index("--limit") + 1 < len(argv):
+            # Like gh, print at most N items of a JSON list; any other answer is unchanged.
+            try:
+                items = json.loads(out) if isinstance(out, str) else out
+            except ValueError:
+                items = None
+            if isinstance(items, list):
+                out = items[: int(argv[argv.index("--limit") + 1])]
+        reply(out, answer.get("code", 0))
 
 
 def project(obj):
@@ -206,8 +225,11 @@ class Scratch:
         self.save_state()
         if use_stub:
             record_sh = None
-        elif record_sh is None and os.environ.get("RELEASE_TEST_RECORD_SH"):
-            record_sh = Path(os.environ["RELEASE_TEST_RECORD_SH"])
+        elif record_sh is None:
+            # The variable overrides; without it the checkout's own record.sh is used.
+            record_sh = Path(
+                os.environ.get("RELEASE_TEST_RECORD_SH") or DEFAULT_RECORD_SH
+            )
         self.install_record(record_sh)
         self._exec(self.home / INSTALLED_POLL, STUB_POLL)
         self.write_pr_submit(
@@ -372,6 +394,15 @@ class Scratch:
             path.write_text(text, encoding="utf-8")
         self.git(self.seed, "add", "-A")
         self.git(self.seed, "commit", "-q", "--allow-empty", "-m", msg)
+        return self._seed_head(branch)
+
+    def seed_commits(self, branch: str, count: int, msg: str = "filler") -> str:
+        """``count`` empty commits on ``branch`` of origin, pushed once; returns the tip."""
+        self._seed_on(branch)
+        for number in range(count):
+            self.git(
+                self.seed, "commit", "-q", "--allow-empty", "-m", f"{msg} {number}"
+            )
         return self._seed_head(branch)
 
     def seed_merge(
@@ -828,10 +859,6 @@ def test_record_prefers_the_installed_copy_then_the_project_copy(
     assert scratch.call_record()["commit"] == "d" * 40
 
 
-@pytest.mark.skipif(
-    not os.environ.get("RELEASE_TEST_RECORD_SH"),
-    reason="needs the real record.sh: set RELEASE_TEST_RECORD_SH=<path to its scripts/record.sh>",
-)
 def test_real_record_script_reaches_record_ok_through_the_helper(
     scratch: Scratch,
 ) -> None:
@@ -881,6 +908,54 @@ def test_release_test_record_sh_installs_the_whole_fixture_folder(
 
 
 # -- the harness itself ---------------------------------------------------------
+
+
+def run_fake_gh(scratch: Scratch, *args: str) -> Result:
+    res = subprocess.run(
+        ["gh", *args],
+        cwd=scratch.work,
+        env=scratch.env(),
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    return Result(res.stdout, res.stderr, res.returncode)
+
+
+def test_harness_fake_gh_honors_limit_on_a_json_list(scratch: Scratch) -> None:
+    scratch.state["answers"] = [
+        {"match": "pr list", "out": json.dumps(list(range(60)))}
+    ]
+    scratch.save_state()
+    cut = run_fake_gh(scratch, "pr", "list", "--limit", "50")
+    assert json.loads(cut.stdout) == list(range(50))
+    whole = run_fake_gh(scratch, "pr", "list")
+    assert json.loads(whole.stdout) == list(range(60))
+    # An answer that is not a JSON list is printed as written, whatever the limit.
+    scratch.state["answers"] = [{"match": "pr list", "out": "plain text"}]
+    scratch.save_state()
+    assert run_fake_gh(scratch, "pr", "list", "--limit", "5").stdout == "plain text\n"
+
+
+def test_harness_the_real_record_script_is_the_default_for_unprefixed_tests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("RELEASE_TEST_RECORD_SH", raising=False)
+    assert DEFAULT_RECORD_SH.is_file()
+    plain = Scratch(tmp_path / "plain")
+    installed = plain.home / INSTALLED_RECORD
+    assert installed.read_bytes() == DEFAULT_RECORD_SH.read_bytes()
+    stub = Scratch(tmp_path / "stub", use_stub=True)
+    assert (stub.home / INSTALLED_RECORD).read_text(encoding="utf-8") == STUB_RECORD
+
+
+def test_harness_seed_commits_makes_the_count_in_one_push(scratch: Scratch) -> None:
+    before = int(scratch.git(scratch.seed, "rev-list", "--count", "origin/candidate"))
+    tip = scratch.seed_commits("candidate", 7)
+    scratch.git(scratch.seed, "fetch", "-q", "origin")
+    after = int(scratch.git(scratch.seed, "rev-list", "--count", "origin/candidate"))
+    assert after == before + 7
+    assert scratch.git(scratch.seed, "rev-parse", "origin/candidate").strip() == tip
 
 
 def test_harness_answers_the_origin_identity_against_the_fixture_clone(
@@ -1144,12 +1219,25 @@ def test_state_a_tag_on_another_merge_that_development_holds_stops_on_the_shape(
     )
 
 
-def test_state_reads_a_lightweight_tag(scratch: Scratch) -> None:
+def test_state_a_lightweight_remote_tag_on_the_release_merge_is_refused(
+    scratch: Scratch,
+) -> None:
+    # Review M10: the tag is permanent, so a lightweight one is never TAGGED and never DONE.
     c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
     m = scratch.seed_merge("prod", "candidate")
     scratch.seed_tag(f"v{VERSION}", m, annotated=False)
     scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
-    assert state_word(run_state(scratch)) == "TAGGED"
+    res = run_state(scratch)
+    assert res.code == 1
+    assert res.lines[-1] == (
+        f"CHECK shape stop code=MERGE_SHAPE why=remote_tag_not_annotated "
+        f"tag=v{VERSION} merge={m[:8]}"
+    )
+    assert "word=" not in res.stdout
+    scratch.seed_merge("trunk", "prod")  # development holds it: still no DONE word
+    res = run_state(scratch)
+    assert res.code == 1 and "remote_tag_not_annotated" in res.lines[-1]
+    assert "word=" not in res.stdout
     assert_reads_only(scratch)
 
 
@@ -1194,6 +1282,38 @@ def test_state_is_no_pr_when_staging_moved_after_the_merge(scratch: Scratch) -> 
     assert state_word(scratch.release("state", VERSION)) == "MERGED"
     scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
     assert state_word(scratch.release("state", VERSION)) == "NO_PR"
+
+
+def test_state_no_pr_names_the_untagged_merge_when_staging_moved(
+    scratch: Scratch,
+) -> None:
+    # PR 1406 review (Codex P2, Augment medium): the skill must be able to see, from `state` alone,
+    # that a declined tag left the release merge on the release branch.
+    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    m = scratch.seed_merge("prod", "candidate")
+    scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    res = scratch.release("state", VERSION)
+    assert f"CHECK state pass word=NO_PR untagged_merge={m[:8]} pr=5" in res.lines
+
+
+def test_state_no_pr_without_a_merged_release_pull_request_has_no_key(
+    scratch: Scratch,
+) -> None:
+    scratch.set_prs()
+    assert scratch.release("state", VERSION).lines[-1] == "CHECK state pass word=NO_PR"
+
+
+def test_before_skips_when_state_names_an_untagged_merge(scratch: Scratch) -> None:
+    # The wave 1 `before` would stop RECORD head_moved after staging moved; the script skips it.
+    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    m = scratch.seed_merge("prod", "candidate")
+    scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    res = scratch.release("before", VERSION)
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == f"CHECK before skip state=NO_PR untagged_merge={m[:8]}"
+    assert scratch.record_log.read_text() == ""  # record.sh never called
 
 
 def test_state_go_must_start_the_merged_head(scratch: Scratch) -> None:
@@ -1454,7 +1574,9 @@ def test_before_prep_notes_template_token_left(scratch: Scratch, token: str) -> 
     "text",
     [
         "See the [Installation guide](docs/x.md) for details.",
-        "See [Guide][ref] and [lower case] here.",
+        # A lowercase bracket of two or more characters is a token now (as in release_prep.py);
+        # a subscript after a word character is not.
+        "See [Guide][ref] and table[key] here.",
         "[Note]: https://example.com/note",
     ],
 )
@@ -1538,6 +1660,272 @@ def test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error(
     res = scratch.release(sub, VERSION, *extra)
     assert len(check_lines(res)) >= 2, res.stdout
     assert "not found" not in res.stderr and res.code != 127
+
+
+# -- the shell prep legs against the Python ones (review M3) -----------------------------
+# The prep legs of release.sh are a copy of three legs of scripts/release_prep.py. One corpus
+# of texts goes through both sides and the verdicts must agree. The Python is the shared truth
+# for /sc:release-prep. One documented difference stays: the Python source-tags leg also runs
+# the generator (`gen_retired_install_data.py --check`), which the shell never does (design cut
+# 14: a read-only step runs no candidate code), so the corpus compares only the part both sides
+# do: the name list, the newest tag being in it and every name being a release tag. A second
+# difference stays: a word character is ASCII in the shell and Unicode in the Python (a
+# `# shortcut:` comment in notes_token_line).
+
+RELEASE_PREP_PY = REPO_ROOT / "scripts" / "release_prep.py"
+
+UNRELEASED_CORPUS = {
+    "empty": "# Changelog\n\n## [Unreleased]\n\n## [1.2.3]\n- x\n",
+    "one entry": "# Changelog\n\n## [Unreleased]\n- a change\n\n## [1.2.3]\n- x\n",
+    "sub-heading only": "## [Unreleased]\n### Added\n\n## [1.2.3]\n",
+    "blank lines only": "## [Unreleased]\n\n\n   \n\t\n## [1.2.3]\n- x\n",
+    "heading missing": "# Changelog\n\n## [1.2.3]\n- x\n",
+    "second heading right after": "## [Unreleased]\n## [1.2.3]\n- x\n",
+    "text on the heading line": "## [Unreleased] - 2026-01-01\n\n## [1.2.3]\n- x\n",
+    "older heading first": "## [1.0.0]\n- old\n\n## [Unreleased]\n\n## [0.9.0]\n",
+    "last section with an entry": "## [1.2.3]\n- x\n\n## [Unreleased]\n- late entry\n",
+    "crlf empty": "# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [1.2.3]\r\n- x\r\n",
+    "crlf with an entry": "## [Unreleased]\r\n- a change\r\n\r\n## [1.2.3]\r\n",
+    "two unreleased headings": "## [Unreleased]\n\n## [Unreleased]\n- later\n",
+    "no text at all": "",
+    "indented heading is no heading": "  ## [Unreleased]\n- x\n",
+}
+
+SOURCE_TAGS_CORPUS = {
+    "one name": ('SOURCE_TAGS = ("v1.2.2",)\n', (1, 2, 2)),
+    "several names": ('SOURCE_TAGS = ("v1.0.0", "v1.1.0", "v1.2.2")\n', (1, 2, 2)),
+    "empty tuple": ("SOURCE_TAGS = ()\n", (1, 2, 2)),
+    "missing assignment": ("RETIRED = []\n", (1, 2, 2)),
+    "newest absent": ('SOURCE_TAGS = ("v1.2.1",)\n', (1, 2, 2)),
+    "a name that is no release tag": (
+        'SOURCE_TAGS = ("v1.2.2", "archive/v1")\n',
+        (1, 2, 2),
+    ),
+    "a short version name": ('SOURCE_TAGS = ("v3.9", "v1.2.2")\n', (1, 2, 2)),
+    "several lines": ('SOURCE_TAGS = (\n    "v1.1.0",\n    "v1.2.2",\n)\n', (1, 2, 2)),
+    "single quotes": ("SOURCE_TAGS = ('v1.2.2',)\n", (1, 2, 2)),
+    "prefix of a longer tag": ('SOURCE_TAGS = ("v1.2.22",)\n', (1, 2, 2)),
+    "ten against one": ('SOURCE_TAGS = ("v1.4.1", "v1.4.10")\n', (1, 4, 10)),
+    "no spaces": ('SOURCE_TAGS=("v1.2.2",)\n', (1, 2, 2)),
+    "retired list first": (
+        'RETIRED = ["v1.2.2"]\nSOURCE_TAGS = ("v1.0.0",)\n',
+        (1, 2, 2),
+    ),
+    "a name that is not a release tag next to the newest": (
+        'SOURCE_TAGS = ("v1.2.2", "v1.2.2-rc1")\n',
+        (1, 2, 2),
+    ),
+}
+
+NOTES_CORPUS = {
+    "clean": "# 1.2.3\n\nFixture notes.\n",
+    "version placeholder": "# X.Y.Z\n",
+    "date placeholder": "Released YYYY-MM-DD\n",
+    "bracketed capital phrase": "See [Add details here] now\n",
+    "bracketed lowercase phrase": "fill [your text] here\n",
+    "lowercase subscript": "use table[key] here\n",
+    "checkbox": "- [x] done\n",
+    "link": "see [Text](https://example.test) now\n",
+    "reference": "see [Text][ref] now\n",
+    "label": "[Text]: https://example.test\n",
+    "lowercase link": "see [text](https://example.test) now\n",
+    "lowercase after a word character": "use x[abc] here\n",
+    "two references then a bracket": "[text][ref] and then [other]\n",
+    "capital on the second line": "ok\n[Placeholder here]\nfine\n",
+    "single capital letter": "see [A] now\n",
+    "lowercase at line start": "[ab] first\n",
+    "crlf link": "see [Text](url)\r\nfine\r\n",
+    "lowercase in parentheses": "(see [docs])\n",
+    "two lowercase references in a row": "x [ab][cd] y\n",
+}
+
+
+def load_release_prep():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "release_prep_parity", RELEASE_PREP_PY
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def shell_value(code: str, *args: str) -> tuple[int, str]:
+    """Source release.sh and run one snippet; return its exit status and stdout."""
+    res = subprocess.run(
+        [BASH, "-c", f'source "$1"; shift; {code}', "_", str(RELEASE_SH), *args],
+        env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert res.returncode in (0, 1), res.stderr
+    return res.returncode, res.stdout
+
+
+def python_unreleased(prep, text: str) -> str:
+    lines = prep._section(text, "Unreleased")
+    return "missing" if lines is None else str(len([x for x in lines if x.strip()]))
+
+
+def python_source_tags_ok(prep, text: str, newest: tuple[int, ...]) -> bool:
+    """The Python leg up to (not including) the generator run, which a stub answers with exit 0."""
+    seen: list[list[str]] = []
+
+    def stub(argv):
+        seen.append(argv)
+        return 0, ""
+
+    old = prep._run
+    prep._run = stub
+    try:
+        ok, _ = prep._leg_source_tags(
+            {"tags": [newest], "get": lambda path: text, "commit": None}
+        )
+    finally:
+        prep._run = old
+    return ok and bool(seen)
+
+
+def python_notes_line(prep, text: str) -> str:
+    for number, line in enumerate(text.splitlines(), 1):
+        if prep._NOTES_TOKEN.search(line):
+            return str(number)
+    return ""
+
+
+def parity_rows() -> list[tuple[str, str, str, str]]:
+    """(leg, case, python verdict, shell verdict) for every corpus row."""
+    prep = load_release_prep()
+    rows = []
+    for name, text in UNRELEASED_CORPUS.items():
+        code, out = shell_value('unreleased_held "$1"', text)
+        rows.append(("unreleased", name, python_unreleased(prep, text), out.strip()))
+    for name, (text, newest) in SOURCE_TAGS_CORPUS.items():
+        shell_newest = "v" + ".".join(map(str, newest))
+        code, _ = shell_value('source_tags_problem "$1" "$2"', text, shell_newest)
+        rows.append(
+            (
+                "source_tags",
+                name,
+                str(python_source_tags_ok(prep, text, newest)),
+                str(code == 0),
+            )
+        )
+    for name, text in NOTES_CORPUS.items():
+        code, out = shell_value('notes_token_line "$1"', text)
+        rows.append(("notes", name, python_notes_line(prep, text), out.strip()))
+    return rows
+
+
+def disagreements(rows: list[tuple[str, str, str, str]]) -> list[str]:
+    return [
+        f"{leg}: {name}: python={py!r} shell={sh!r}"
+        for leg, name, py, sh in rows
+        if py != sh
+    ]
+
+
+def test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> (
+    None
+):
+    rows = parity_rows()
+    assert len(rows) >= 36 and len({(r[0], r[1]) for r in rows}) == len(rows)
+    for leg in ("unreleased", "source_tags", "notes"):
+        assert sum(1 for r in rows if r[0] == leg) >= 12
+    assert (
+        disagreements(rows) == []
+    )  # `-k parity` selects this test and the self-check below
+
+
+def test_before_parity_check_fails_when_one_verdict_is_flipped() -> None:
+    # The self-check of the parity test: one verdict changed on one side shows up.
+    rows = parity_rows()
+    leg, name, py, sh = rows[0]
+    flipped = [(leg, name, py, sh + "x"), *rows[1:]]
+    assert disagreements(flipped) == [
+        f"{leg}: {name}: python={py!r} shell={sh + 'x'!r}"
+    ]
+    corpus_notes = [r for r in rows if r[0] == "notes" and r[2] != ""]
+    assert corpus_notes, "the corpus holds no notes text with a token"
+
+
+LEDGER = REPO_ROOT / ".dev" / "issues" / "1385" / "findings-ledger.md"
+
+
+def ledger_rows() -> dict[str, tuple[str, str]]:
+    """finding id -> (status, evidence) from the findings ledger of issue 1385."""
+    rows = {}
+    for line in LEDGER.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 5 and re.fullmatch(r"[BMN][0-9]+", cells[0]):
+            # An evidence cell may hold an escaped pipe: join the cells between status and PR.
+            rows[cells[0]] = (cells[2], "|".join(cells[3:-1]))
+    return rows
+
+
+def test_before_the_ledger_is_closed_out_and_every_fixed_line_names_real_tests() -> (
+    None
+):
+    rows = ledger_rows()
+    review = {
+        f"{g}{n}"
+        for g, top in (("B", 4), ("M", 12), ("N", 7))
+        for n in range(1, top + 1)
+    }
+    assert set(rows) == review and len(rows) == 23
+    assert not [k for k, (status, _) in rows.items() if "IN-PROGRESS" in status]
+    suite = "\n".join(
+        p.read_text(encoding="utf-8") for p in (REPO_ROOT / "tests").rglob("test_*.py")
+    )
+    fixed = [k for k, (status, _) in rows.items() if status.split(" ")[0] == "FIXED"]
+    assert len(fixed) == 16
+    for key in fixed:
+        evidence = rows[key][1]
+        names = re.findall(r"`(test_\w+)", evidence)
+        assert names, key
+        for name in names:
+            assert f"def {name}(" in suite, (key, name)
+        assert re.search(r"failed|[Mm]utation run", evidence), key
+    assert rows["M12"][0] == "FIXED-BY-1397" and "2bb70aefa" in rows["M12"][1]
+
+
+def test_before_the_ledger_evidence_of_owner_gated_and_no_change_lines_is_real() -> (
+    None
+):
+    rows = ledger_rows()
+    assert len(rows) == 23 and len(set(rows)) == 23
+    gated = {k for k, (status, _) in rows.items() if status.startswith("OWNER-GATED")}
+    unchanged = {k for k, (status, _) in rows.items() if status.startswith("NO-CHANGE")}
+    assert gated == {"B1", "M11", "N3"} and unchanged == {"N1", "N4", "N7"}
+    for key in gated:  # a surviving artifact that exists and names who must act
+        evidence = rows[key][1]
+        artifact = re.search(r"`(\.dev/issues/1385/artifacts/[\w.-]+)`", evidence)
+        assert artifact, key
+        path = REPO_ROOT / artifact.group(1)
+        assert path.is_file() and path.read_text(encoding="utf-8").strip(), key
+        assert "Who must act" in path.read_text(encoding="utf-8"), key
+        assert re.search(r"[Pp]erson|owner", evidence), key
+    for key in unchanged - {"N7"}:  # at least one quoted line of a real file
+        cited = re.findall(r"`([\w./-]+/[\w.-]+):(\d+)", rows[key][1])
+        assert cited, key
+        for name, number in cited:
+            lines = (REPO_ROOT / name).read_text(encoding="utf-8").splitlines()
+            assert 1 <= int(number) <= len(lines), (key, name, number)
+    # N7 is a disclosure with nothing to change; the scope check keeps it from repeating.
+    n7 = rows["N7"][1]
+    assert "1377" in n7 and "scope check" in n7 and "pr-body.md" in n7
+
+
+def test_before_no_line_of_release_sh_calls_release_prep() -> None:
+    text = RELEASE_SH.read_text(encoding="utf-8")
+    code = [
+        re.sub(r"\s#.*$", "", x)
+        for x in text.splitlines()
+        if not x.strip().startswith("#")
+    ]
+    assert not any("release_prep" in line for line in code)
 
 
 # -- open ---------------------------------------------------------------------------
@@ -1702,6 +2090,212 @@ def test_open_back_with_no_pull_request_uses_the_release_head_and_the_developmen
     assert scratch.git(folder, "symbolic-ref", "--short", "HEAD").strip() == "prod"
 
 
+def test_open_back_after_an_untagged_merge_prints_the_hand_off(
+    scratch: Scratch,
+) -> None:
+    # Review B2: the merge is right and the owner wants no tag; the merge-back is still done.
+    tag_ready(scratch)
+    res = run_open(scratch, "back")
+    folder = folder_of(scratch, "back")
+    assert res.code == 1, res.stdout
+    assert "CHECK state pass word=MERGED" in res.stdout
+    i = res.lines.index("NEXT open_pr")
+    assert res.lines[i + 1] == f"cd {folder}"
+    cmd = res.lines[i + 2]
+    assert cmd.startswith(
+        "/sc:pr-submit --monitor 3 --frozen-head --head prod --base trunk "
+    )
+    assert "no tag was made" in cmd
+    assert f'--title "Merge release v{VERSION} back into trunk"' in cmd
+    assert scratch.git(folder, "symbolic-ref", "--short", "HEAD").strip() == "prod"
+
+
+def test_open_back_in_tagged_keeps_the_tagged_body(scratch: Scratch) -> None:
+    tagged_state(scratch)
+    cmd = run_open(scratch, "back").lines[-1]
+    assert "Bring the tagged release" in cmd and "no tag was made" not in cmd
+
+
+def test_open_back_in_merged_skips_when_the_merge_back_is_already_done(
+    scratch: Scratch,
+) -> None:
+    tag_ready(scratch)
+    scratch.seed_merge("trunk", "prod")  # development holds the release branch
+    res = run_open(scratch, "back")
+    assert res.code == 0, res.stdout
+    assert "CHECK state pass word=MERGED" in res.stdout
+    assert res.lines[-1] == "CHECK open skip why=merge_back_done"
+    assert "NEXT open_pr" not in res.stdout
+    assert not folder_of(scratch, "back").exists()
+    assert not any(call[:2] == ["worktree", "add"] for call in scratch.git_calls())
+
+
+def test_open_back_after_an_untagged_merge_still_runs_when_staging_moved(
+    scratch: Scratch,
+) -> None:
+    # PR 1406 review (Augment, medium): after a declined tag the owner may find staging moved, so
+    # `state` prints NO_PR; the merge-back must still be prepared from the untagged release merge.
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    assert state_word(scratch.release("state", VERSION)) == "NO_PR"
+    res = run_open(scratch, "back")
+    assert res.code == 1, res.stdout
+    assert "why=wrong_state" not in res.stdout
+    assert f"CHECK open_merged_by_version pass pr=5 merge={m[:8]}" in res.stdout
+    i = res.lines.index("NEXT open_pr")
+    assert "--head prod --base trunk " in res.lines[i + 2]
+    assert "no tag was made" in res.lines[i + 2]
+    # The tag step must not follow it: with the staging tip moved nothing reads as MERGED.
+    assert state_word(scratch.release("state", VERSION)) == "NO_PR"
+
+
+def test_open_back_after_an_untagged_merge_with_staging_moved_and_back_done_is_wrong_state(
+    scratch: Scratch,
+) -> None:
+    # PR 1406 review round 3 (Codex P2): once the merge-back is done the old merge is no longer an
+    # outstanding recovery; a same-version fix-forward is a new run (procedure page, untagged row).
+    tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    scratch.seed_merge("trunk", "prod")
+    res = run_open(scratch, "back")
+    assert res.code == 1, res.stdout
+    assert "why=wrong_state state=NO_PR kind=back" in res.stdout
+    assert "untagged_merge" not in res.stdout
+
+
+def test_state_no_pr_has_no_untagged_key_once_the_merge_back_is_done(
+    scratch: Scratch,
+) -> None:
+    tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    scratch.seed_merge("trunk", "prod")
+    assert scratch.release("state", VERSION).lines[-1] == "CHECK state pass word=NO_PR"
+
+
+def test_state_no_pr_keeps_the_untagged_key_while_the_release_tip_is_not_merged_back(
+    scratch: Scratch,
+) -> None:
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    scratch.seed_merge("trunk", "prod")
+    scratch.seed_commit(
+        "prod", {"extra.txt": "extra\n"}, "a commit past the release merge"
+    )
+    res = scratch.release("state", VERSION)
+    assert f"CHECK state pass word=NO_PR untagged_merge={m[:8]} pr=5" in res.lines
+
+
+def test_before_runs_its_gates_for_a_fix_forward_after_the_merge_back(
+    scratch: Scratch,
+) -> None:
+    tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "the fix-forward")
+    scratch.seed_merge("trunk", "prod")
+    res = scratch.release("before", VERSION)
+    assert "untagged_merge" not in res.stdout
+    assert scratch.record_log.read_text() != ""  # the record check ran
+
+
+def _open_release_pr(scratch: Scratch, c: str, m: str) -> None:
+    """An open staging-to-release pull request beside the merged one; the merge-back's own open
+    list (base trunk, head prod) stays empty, as it does on GitHub."""
+    row = {
+        "number": 6,
+        "headRefOid": scratch.git(scratch.seed, "rev-parse", "candidate").strip(),
+    }
+    scratch.set_prs(open_prs=[row], merged_prs=[scratch.merged_pr(5, c, m)])
+    scratch.state["answers"].insert(
+        0, {"match": "--base trunk --head prod", "out": "[]"}
+    )
+    scratch.save_state()
+
+
+def test_open_back_with_an_open_release_pull_request_and_an_untagged_merge_outstanding(
+    scratch: Scratch,
+) -> None:
+    # PR 1406 review round 3 (Augment medium): an open staging-to-release pull request makes `state`
+    # print PR_OPEN, which must not hide an untagged merge whose merge-back is still outstanding.
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    _open_release_pr(scratch, c, m)
+    state = scratch.release("state", VERSION)
+    assert state_word(state) == "PR_OPEN"
+    # PR 1406 review round 4 (Codex P2): the PR_OPEN line names it too, so `before` can skip.
+    line = next(x for x in state.lines if x.startswith("CHECK state pass word=PR_OPEN"))
+    assert f"untagged_merge={m[:8]} untagged_pr=5" in line
+    res = run_open(scratch, "back")
+    assert res.code == 1, res.stdout
+    assert f"CHECK open_merged_by_version pass pr=5 merge={m[:8]}" in res.stdout
+    assert "NEXT open_pr" in res.lines
+
+
+def test_before_skips_in_pr_open_when_state_names_an_untagged_merge(
+    scratch: Scratch,
+) -> None:
+    # `before` would stop RECORD head_moved (the record check runs before the ancestor check).
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    _open_release_pr(scratch, c, m)
+    res = scratch.release("before", VERSION)
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == f"CHECK before skip state=PR_OPEN untagged_merge={m[:8]}"
+    assert scratch.record_log.read_text() == ""  # record.sh never called
+
+
+def test_open_back_with_an_open_release_pull_request_and_the_merge_back_done(
+    scratch: Scratch,
+) -> None:
+    c, m = tag_ready(scratch)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "the fix-forward")
+    scratch.seed_merge("trunk", "prod")
+    _open_release_pr(scratch, c, m)
+    state = scratch.release("state", VERSION)
+    assert "untagged_merge" not in state.stdout and state_word(state) == "PR_OPEN"
+    res = run_open(scratch, "back")
+    assert "why=wrong_state state=PR_OPEN kind=back" in res.stdout
+    assert "open_merged_by_version" not in res.stdout
+
+
+def test_skill_keeps_the_title_and_notes_files_in_one_private_folder() -> None:
+    # PR 1406 review round 4 (Codex security P2): no predictable name under /tmp.
+    text = skill_text()
+    go = skill_section("The go")
+    assert 'mktemp -d "${TMPDIR:-/tmp}/sc-release-vX.Y.Z.XXXXXX"' in go
+    assert "`<title-file>` is `<work-dir>/title.txt`" in go
+    assert "`<notes-file>` is `<work-dir>/notes.md`" in go
+    assert "release-title-vX.Y.Z.txt" not in text
+    assert "lives under `${TMPDIR:-/tmp}`" not in text
+
+
+def test_skill_names_the_by_version_merge_back_route_for_a_moved_staging() -> None:
+    text = skill_text()
+    assert "open_merged_by_version" in text
+    assert "merge-back is still outstanding" in text
+
+
+def test_open_back_with_no_merged_release_pull_request_stays_wrong_state(
+    scratch: Scratch,
+) -> None:
+    scratch.set_prs()
+    res = run_open(scratch, "back")
+    assert res.code == 1
+    assert "why=wrong_state state=NO_PR kind=back" in res.stdout
+    assert "open_merged_by_version" not in res.stdout
+
+
+def test_open_back_with_a_stray_tag_and_moved_staging_stays_wrong_state(
+    scratch: Scratch,
+) -> None:
+    # A tag of this name exists (a rehearsal on an ordinary commit): the by-version route is for
+    # the untagged case only, so `state` word NO_PR with a tag present is never read as MERGED.
+    c, m = tag_ready(scratch)
+    scratch.seed_tag(f"v{VERSION}", c)
+    scratch.seed_commit("candidate", {"late.txt": "late\n"}, "a fix after the merge")
+    res = run_open(scratch, "back")
+    assert "why=wrong_state state=NO_PR kind=back" in res.stdout
+    assert "open_merged_by_version" not in res.stdout
+
+
 def test_open_with_an_open_pull_request_reports_it_and_removes_its_checkout(
     scratch: Scratch,
 ) -> None:
@@ -1737,12 +2331,15 @@ def test_open_back_with_an_open_pull_request_reports_it(scratch: Scratch) -> Non
         ("release", "TAGGED"),
         ("release", "MERGED"),
         ("back", "NO_PR"),
+        ("back", "PR_OPEN"),
     ],
 )
 def test_open_wrong_state(scratch: Scratch, kind: str, state: str) -> None:
     c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
     m = scratch.seed_merge("prod", "candidate")
     scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+    if state == "PR_OPEN":
+        scratch.set_prs(open_prs=[{"number": 5, "headRefOid": c}])
     if state in ("TAGGED", "DONE"):
         scratch.seed_tag(f"v{VERSION}", m)
     if state == "DONE":
@@ -1859,11 +2456,15 @@ def merge_ready(
     how: str = "merge",
     merge_code: int = 0,
     rows: list | None = None,
+    files: dict[str, str | None] | None = None,
+    tags: tuple[str, ...] = ("v1.2.2",),
     **kw: object,
 ) -> str:
     """An approved release pull request; the fake `gh pr merge` makes the merge on the remote."""
-    scratch.tag_base("v1.2.2")
-    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    scratch.tag_base(*tags)
+    c = scratch.seed_commit(
+        "candidate", {"feature.txt": "feature\n", **(files or {})}, "feature"
+    )
     seed = scratch.seed
     git = f'"$REAL_GIT" -C {seed}'
     if how == "squash":
@@ -1914,7 +2515,7 @@ def test_merge_runs_the_one_pinned_command_in_order(scratch: Scratch) -> None:
     res = run_merge(scratch, c)
     assert res.code == 0, res.stdout
     assert [x.split(" ")[1] for x in check_lines(res)] == [
-        "origin", "state", "record", "ancestor", "review", "checks", "merge", "shape",
+        "origin", "state", "record", "ancestor", "prep", "review", "checks", "merge", "shape",
     ]  # fmt: skip
     assert merge_calls(scratch) == [[*PIN, c]]
     assert res.lines[-1].startswith("CHECK shape pass merge=")
@@ -2085,10 +2686,17 @@ def test_merge_pinned_command_is_the_only_merge_form_in_the_script() -> None:
 TITLE = "Fixture release"
 
 
-def tag_ready(scratch: Scratch, how: str = "merge") -> tuple[str, str]:
+def tag_ready(
+    scratch: Scratch,
+    how: str = "merge",
+    files: dict[str, str | None] | None = None,
+    tags: tuple[str, ...] = ("v1.2.2",),
+) -> tuple[str, str]:
     """A release pull request merged on the remote by someone else; returns (head, merge)."""
-    scratch.tag_base("v1.2.2")
-    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    scratch.tag_base(*tags)
+    c = scratch.seed_commit(
+        "candidate", {"feature.txt": "feature\n", **(files or {})}, "feature"
+    )
     m = scratch.seed_merge("prod", "candidate", how)
     scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
     return c, m
@@ -2103,6 +2711,7 @@ def run_tag(
     record: str | None = None,
     poll: str | None = None,
     poll_exit: str = "",
+    extra_env: dict[str, str] | None = None,
 ) -> Result:
     for path in (scratch.git_log, scratch.calls_path, scratch.record_log):
         path.write_text("", encoding="utf-8")
@@ -2110,6 +2719,7 @@ def run_tag(
         FAKE_RECORD_OUT=record if record is not None else record_line(c),
         FAKE_POLL_OUT=poll if poll is not None else poll_line(c),
         FAKE_POLL_EXIT=poll_exit,
+        **(extra_env or {}),
     )
     args = ["tag", VERSION, "--go", go if go is not None else c[:8]]
     if title is not None:
@@ -2135,7 +2745,16 @@ def test_tag_creates_compares_pushes_and_proves_in_that_order(scratch: Scratch) 
     )
     names = [x.split(" ")[1] for x in check_lines(res)]
     # `state` (MERGED) runs the shape once, `tag` runs it again on the merge commit it found.
-    assert names == ["origin", "state", "shape", "shape", "record", "checks", "tag"]
+    assert names == [
+        "origin",
+        "state",
+        "shape",
+        "shape",
+        "record",
+        "prep",
+        "checks",
+        "tag",
+    ]
     assert "CHECK state pass word=MERGED" in res.stdout
     calls = scratch.git_calls()
     order = [
@@ -2161,6 +2780,157 @@ def test_tag_creates_compares_pushes_and_proves_in_that_order(scratch: Scratch) 
     assert not any(
         x in call for call in writes for x in ("--force", "--delete", "-f", "-d")
     )
+
+
+# The prep legs are permanent-act guards: `merge` and `tag` (in MERGED) read them too, but never the
+# tag-absent leg, and nothing on the TAGGED and DONE paths.
+PREP_CASES = {
+    "tags_none": ({}, ()),
+    "changelog_missing": ({"CHANGELOG.md": None}, ("v1.2.2",)),
+    "unreleased_missing": (
+        {"CHANGELOG.md": f"# Changelog\n\n## [{VERSION}]\n- fixture\n"},
+        ("v1.2.2",),
+    ),
+    "unreleased_entries": ({"CHANGELOG.md": CHANGELOG_WITH_ENTRIES}, ("v1.2.2",)),
+    "source_tags_missing": (
+        {"src/superclaude/cli/install_retired_data.py": None},
+        ("v1.2.2",),
+    ),
+    "source_tags_stale": ({}, ("v1.2.2", "v1.3.0")),
+    "notes_missing": ({f"docs/releases/v{VERSION}.md": None}, ("v1.2.2",)),
+    "notes_template_left": (
+        {f"docs/releases/v{VERSION}.md": f"# {VERSION}\n\nDate: YYYY-MM-DD\n"},
+        ("v1.2.2",),
+    ),
+}
+
+
+def assert_prep_stopped(res: Result, why: str) -> None:
+    assert res.code == 1, res.stdout
+    assert res.lines[-1].startswith(f"CHECK prep stop code=PREP why={why}"), res.stdout
+    assert not any(x.startswith("CHECK prep pass") for x in res.lines)
+
+
+@pytest.mark.parametrize("why", sorted(PREP_CASES))
+def test_merge_prep_stops_before_the_merge(scratch: Scratch, why: str) -> None:
+    files, tags = PREP_CASES[why]
+    c = merge_ready(scratch, files=files, tags=tags)
+    res = run_merge(scratch, c)
+    assert_prep_stopped(res, why)
+    assert merge_calls(scratch) == []
+    names = [x.split(" ")[1] for x in check_lines(res)]
+    assert names[-2:] == ["ancestor", "prep"]
+
+
+@pytest.mark.parametrize("why", sorted(PREP_CASES))
+def test_tag_prep_stops_in_merged_before_the_tag_and_the_push(
+    scratch: Scratch, why: str
+) -> None:
+    files, tags = PREP_CASES[why]
+    c, _ = tag_ready(scratch, files=files, tags=tags)
+    res = run_tag(scratch, c)
+    assert_prep_stopped(res, why)
+    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+    assert remote_peel(scratch) == ""
+
+
+def call_prep_gate(scratch: Scratch, commit: str, caller: str, tag_leg: str) -> Result:
+    """Source the script and call only ``prep_gate`` for a record commit."""
+    scratch.fetch_work()
+    res = subprocess.run(
+        [
+            BASH,
+            "-c",
+            'source "$1"; ROOT=$PWD; VERSION=1.2.3; RC_COMMIT=$2; prep_gate "$3" "$4"',
+            "_",
+            str(RELEASE_SH),
+            commit,
+            caller,
+            tag_leg,
+        ],
+        cwd=scratch.work,
+        env=scratch.env(),
+        text=True,
+        capture_output=True,
+        timeout=60,
+    )
+    return Result(res.stdout, res.stderr, res.returncode)
+
+
+def test_before_the_tag_absent_leg_runs_only_where_the_caller_asks_for_it(
+    scratch: Scratch,
+) -> None:
+    c = prep_case(
+        scratch,
+        {
+            "feature.txt": "feature\n",
+            "src/superclaude/cli/install_retired_data.py": SOURCE_TAGS_FILE.format(
+                '"v1.2.2", "v1.2.3"'
+            ),
+        },
+    )
+    scratch.seed_tag(f"v{VERSION}", c)
+    yes = call_prep_gate(scratch, c, "before", "yes")
+    assert yes.code == 1 and "CHECK prep stop code=PREP why=tag_exists" in yes.stdout
+    no = call_prep_gate(scratch, c, "merge", "no")
+    assert no.code == 0, no.stdout
+    assert no.lines == ["CHECK prep pass newest_tag=v1.2.3"]
+
+
+@pytest.mark.parametrize("caller", ["merge", "tag"])
+def test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller(
+    scratch: Scratch, caller: str
+) -> None:
+    broken = scratch.root / "git-without-tag-listing"
+    broken.write_text(
+        '#!/bin/bash\nfor a in "$@"; do [ "$a" = --tags ] && exit 2; done\n'
+        f'exec "{GIT}" "$@"\n',
+        encoding="utf-8",
+    )
+    broken.chmod(0o755)
+    if caller == "merge":
+        c = merge_ready(scratch)
+        for path in (scratch.git_log, scratch.calls_path, scratch.record_log):
+            path.write_text("", encoding="utf-8")
+        env = scratch.env(
+            FAKE_RECORD_OUT=record_line(c),
+            FAKE_POLL_OUT=poll_line(c),
+            REAL_GIT=str(broken),
+        )
+        res = scratch.release("merge", VERSION, "--go", c[:8], env=env)
+    else:
+        c, _ = tag_ready(scratch)
+        env = scratch.env(
+            FAKE_RECORD_OUT=record_line(c),
+            FAKE_POLL_OUT=poll_line(c),
+            REAL_GIT=str(broken),
+        )
+        res = scratch.release("tag", VERSION, "--go", c[:8], "--title", TITLE, env=env)
+    assert res.code == 1, res.stdout
+    assert res.lines[-1] == f"CHECK {caller} fail why=ls_remote_failed", res.stdout
+    assert not any(x.startswith("CHECK before") for x in res.lines)
+
+
+def test_tag_in_tagged_and_in_done_reads_no_prep(scratch: Scratch) -> None:
+    c, m = tag_ready(scratch)
+    assert run_tag(scratch, c).code == 0
+    tagged = run_tag(
+        scratch, c
+    )  # the tag is on the remote and not in development: TAGGED
+    assert tagged.code == 0, tagged.stdout
+    assert "CHECK state pass word=TAGGED" in tagged.stdout
+    assert not any(x.startswith("CHECK prep") for x in tagged.lines)
+    assert not any("--tags" in call for call in scratch.git_calls())
+    assert not any(
+        call[:1] == ["show"] and "CHANGELOG.md" in " ".join(call)
+        for call in scratch.git_calls()
+    )
+    scratch.seed_merge("trunk", "prod")
+    done = run_tag(scratch, c)  # the tag is in development: DONE
+    assert done.code == 0, done.stdout
+    assert "CHECK state pass word=DONE" in done.stdout
+    assert not any(x.startswith("CHECK prep") for x in done.lines)
+    assert not any("--tags" in call for call in scratch.git_calls())
 
 
 def test_tag_a_squash_stops_on_the_shape_with_no_tag_call(scratch: Scratch) -> None:
@@ -2232,7 +3002,10 @@ def test_tag_a_tag_already_on_the_remote_still_needs_the_record_and_checks(
     assert "already_final" not in res.stdout
     res = run_tag(scratch, c)
     assert res.code == 0
-    assert res.lines[-1] == f"CHECK already_final pass tag=v{VERSION} merge={m[:8]}"
+    # The hand-made tag message has no parent text and staging has not moved: the record's parent.
+    assert res.lines[-1] == (
+        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
+    )
 
 
 def test_tag_stops_with_pr_select_when_no_merged_pull_request_fits(
@@ -2356,7 +3129,9 @@ def test_tag_a_rerun_after_the_tag_is_pushed_is_already_final(scratch: Scratch) 
     assert run_tag(scratch, c).code == 0
     res = run_tag(scratch, c)  # TAGGED: the tag is on the remote, the merge-back is not
     assert res.code == 0
-    assert res.lines[-1] == f"CHECK already_final pass tag=v{VERSION} merge={m[:8]}"
+    assert res.lines[-1] == (
+        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
+    )
     assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
     scratch.seed_merge("trunk", "prod")  # DONE
     res = run_tag(scratch, c)
@@ -2364,11 +3139,224 @@ def test_tag_a_rerun_after_the_tag_is_pushed_is_already_final(scratch: Scratch) 
     assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
 
 
-def test_tag_a_remote_tag_that_peels_elsewhere_stops_on_the_shape(
+def move_staging(scratch: Scratch) -> str:
+    return scratch.seed_commit(
+        "candidate", {"later.txt": "later\n"}, "staging moved on"
+    )
+
+
+def publication_lines() -> list[str]:
+    """The three typed publication lines of wave 4 of SKILL.md (notes, view, create)."""
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    lines = re.findall(
+        r"^\s+(git show <merge-sha>:\S+ > \S+|gh release view \S+ .*|gh release create \S+ .*)$",
+        text,
+        re.M,
+    )
+    assert len(lines) == 3, lines
+    return lines
+
+
+def run_publication(scratch: Scratch, merge: str, title: str) -> list[list[str]]:
+    """Run the typed publication lines of wave 4 against the fake gh; return the gh calls."""
+    notes = scratch.tmp / "notes.md"
+    # The title is free text: SKILL.md puts it in a file and the lines read it as "$(cat <file>)".
+    title_file = scratch.tmp / "release-title.txt"
+    title_file.write_text(title + "\n", encoding="utf-8")
+    scratch.state["answers"] = [
+        {"match": "release view", "out": "", "code": 1},
+        {"match": "release create", "out": "https://example.test/release"},
+    ]
+    scratch.save_state()
+    scratch.calls_path.write_text("", encoding="utf-8")
+    for line in publication_lines():
+        line = (
+            line.replace("<merge-sha>", merge)
+            .replace("vX.Y.Z", f"v{VERSION}")
+            .replace("<title-file>", str(title_file))
+            .replace("<notes-file>", str(notes))
+        )
+        res = subprocess.run(
+            [BASH, "-c", line],
+            cwd=scratch.work,
+            env=scratch.env(),
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        # `gh release view` fails when the release does not exist yet: that is the normal path.
+        if not line.startswith("gh release view"):
+            assert res.returncode == 0, (line, res.stderr)
+    assert notes.read_text(encoding="utf-8") == f"# {VERSION}\n\nFixture notes.\n"
+    return scratch.gh_calls()
+
+
+def test_tag_a_tagged_run_resumes_when_staging_moved(scratch: Scratch) -> None:
+    # Review B3: after the tag is pushed, staging moved on; the rerun must still reach the end.
+    c, m = tag_ready(scratch)
+    assert run_tag(scratch, c).code == 0
+    scratch.git(
+        scratch.work, "tag", "-d", f"v{VERSION}"
+    )  # the first run made it locally
+    move_staging(scratch)
+    state = scratch.release("state", VERSION)
+    assert state.lines[-1] == f"CHECK state pass word=TAGGED tag_commit={m[:8]}"
+    res = run_tag(scratch, c)
+    assert res.code == 0, res.stdout
+    assert (
+        "CHECK tagged_resume pass staging_moved=yes record=not_rechecked" in res.lines
+    )
+    assert res.lines[-1] == (
+        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
+    )
+    assert scratch.record_log.read_text() == ""  # record.sh never called
+    assert not any(call[:2] == ["tag", "-a"] for call in scratch.git_calls())
+    assert "push" not in git_verbs(scratch)
+    assert scratch.git(scratch.work, "tag", "-l").strip() == ""
+    assert remote_peel(scratch) == m
+    # The resumed publication lines use the same merge commit and create no new tag.
+    calls = run_publication(scratch, m, TITLE)
+    assert [call[:2] for call in calls] == [["release", "view"], ["release", "create"]]
+    assert "--verify-tag" in calls[1] and f"v{VERSION}" in calls[1]
+    assert scratch.git(scratch.work, "tag", "-l").strip() == ""
+    assert remote_peel(scratch) == m
+
+
+def test_tag_publication_lines_keep_a_hostile_title_literal(scratch: Scratch) -> None:
+    # PR 1406 review (Codex security, P2): a title is free text from the notes or a tag message and
+    # must never be run by the shell when wave 4 passes it to `gh release create`.
+    c, m = tag_ready(scratch)
+    tagged = run_tag(scratch, c)
+    assert tagged.code == 0, tagged.stdout
+    marker = scratch.tmp / "pwned"
+    hostile = f'$(touch {marker}) `touch {marker}` "q" \\ done'
+    calls = run_publication(scratch, m, hostile)
+    assert not marker.exists()
+    create = calls[1]
+    assert create[create.index("--title") + 1] == f"v{VERSION} - {hostile}"
+
+
+def test_skill_reads_the_title_from_a_file_and_never_types_it_into_a_command() -> None:
+    text = skill_text()
+    assert '--title "$(cat <title-file>)"' in text
+    assert '--title "vX.Y.Z - $(cat <title-file>)"' in text
+    assert '--title "<short description>"' not in text
+    assert '- <short description>" --notes-file' not in text
+    go = skill_section("The go")
+    assert "> <title-file>" in go
+    assert "never typed into a command line" in go
+    tagged = [x for x in go.splitlines() if "git cat-file tag FETCH_HEAD" in x]
+    assert tagged and "> <title-file>" in tagged[0]
+
+
+def test_tag_a_tagged_resume_reads_the_parent_from_the_end_of_the_tag_message(
     scratch: Scratch,
 ) -> None:
     c, m = tag_ready(scratch)
-    # A tag on another two-parent merge that is not in the development branch.
+    title = "Fixture (parent issue #9)"  # free text that holds the same phrase
+    assert run_tag(scratch, c, title=title).code == 0
+    scratch.git(scratch.work, "tag", "-d", f"v{VERSION}")
+    # The stub record says parent=1 and the message says 7: the message wins.
+    res = run_tag(scratch, c, record=record_line(c, parent=1))
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == (
+        f"CHECK already_final pass tag=v{VERSION} merge={m[:8]} parent=7"
+    )
+    move_staging(scratch)
+    res = run_tag(scratch, c)
+    assert res.lines[-1].endswith("parent=7"), res.stdout
+    assert scratch.record_log.read_text() == ""
+
+
+def test_tag_a_tagged_resume_with_no_parent_text_needs_the_record(
+    scratch: Scratch,
+) -> None:
+    c, m = tag_ready(scratch)
+    scratch.seed_tag(
+        f"v{VERSION}", m
+    )  # a hand-made tag whose message has no parent text
+    res = run_tag(scratch, c, record=record_line(c, parent=4))
+    assert res.lines[-1].endswith("merge=" + m[:8] + " parent=4"), res.stdout
+    move_staging(scratch)
+    res = run_tag(scratch, c)
+    assert res.code == 1
+    assert res.lines[-1] == "CHECK tag fail why=tag_message_unreadable", res.stdout
+    assert "already_final" not in res.stdout
+
+
+def test_tag_a_tagged_resume_does_not_need_the_staging_branch(scratch: Scratch) -> None:
+    c, m = tag_ready(scratch)
+    assert run_tag(scratch, c).code == 0
+    scratch.git(scratch.seed, "push", "-q", "origin", ":refs/heads/candidate")
+    res = run_tag(scratch, c)
+    assert res.code == 0, res.stdout
+    assert "staging_missing" not in res.stdout
+    assert "CHECK tagged_resume pass staging_moved=yes" in res.stdout
+    assert res.lines[-1].startswith(f"CHECK already_final pass tag=v{VERSION}")
+
+
+def test_tag_a_tagged_resume_still_needs_the_go_and_green_checks(
+    scratch: Scratch,
+) -> None:
+    c, m = tag_ready(scratch)
+    assert run_tag(scratch, c).code == 0
+    move_staging(scratch)
+    res = run_tag(scratch, c, go="0" * 8)
+    assert res.lines[-1].startswith("CHECK record stop code=RECORD why=go_mismatch")
+    res = run_tag(scratch, c, poll=poll_line(c, "findings"))
+    assert res.lines[-1].startswith("CHECK checks stop code=CHECKS why=failed")
+    assert "already_final" not in res.stdout
+    assert scratch.record_log.read_text() == ""
+
+
+def test_tag_a_lightweight_remote_tag_is_refused_before_already_final(
+    scratch: Scratch,
+) -> None:
+    c, m = tag_ready(scratch)
+    scratch.seed_tag(f"v{VERSION}", m, annotated=False)
+    res = run_tag(scratch, c)
+    assert res.code == 1
+    assert res.lines[-1].startswith(
+        "CHECK shape stop code=MERGE_SHAPE why=remote_tag_not_annotated"
+    )
+    assert "already_final" not in res.stdout and "word=" not in res.stdout
+    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+
+
+def test_tag_a_tag_that_appears_between_the_reads_is_a_failed_read(
+    scratch: Scratch,
+) -> None:
+    # SOURCE_TAGS already lists the new tag, so the prep read that follows the appearance passes.
+    listed = SOURCE_TAGS_FILE.format(f'"v1.2.2", "v{VERSION}"')
+    c, m = tag_ready(
+        scratch, files={"src/superclaude/cli/install_retired_data.py": listed}
+    )
+    seed = scratch.seed
+    git = f'"$REAL_GIT" -C {seed}'
+    make = f"{git} tag -a v{VERSION} {m} -m made-meanwhile && {git} push -q origin v{VERSION}"
+    merged = json.dumps([scratch.merged_pr(5, c, m)])
+    scratch.state["answers"] = [
+        {"match": "--state open", "out": "[]"},
+        {
+            "match": "--state merged",
+            "exec": f"{make} >/dev/null 2>&1; printf '%s' '{merged}'",
+            "capture": True,
+        },
+    ]
+    scratch.save_state()
+    res = run_tag(scratch, c)
+    assert res.code == 1, res.stdout
+    assert "CHECK state pass word=MERGED" in res.stdout
+    assert res.lines[-1] == "CHECK tag fail why=tag_appeared"
+    assert not any(call[:2] == ["tag", "-a"] for call in scratch.git_calls())
+    assert "push" not in git_verbs(scratch)
+
+
+def test_tag_a_remote_tag_on_a_side_merge_stops_on_the_shape(
+    scratch: Scratch,
+) -> None:
+    c, m = tag_ready(scratch)
+    # A tag on another two-parent merge, on a side line that never reached the release branch.
     scratch.git(
         scratch.seed, "push", "-q", "origin", f"{scratch.base_sha}:refs/heads/side"
     )
@@ -2377,9 +3365,41 @@ def test_tag_a_remote_tag_that_peels_elsewhere_stops_on_the_shape(
     scratch.seed_tag(f"v{VERSION}", other)
     res = run_tag(scratch, c)
     assert res.code == 1
+    assert res.lines[-1].startswith("CHECK shape stop code=MERGE_SHAPE why=")
+    assert "already_final" not in res.stdout
+    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+    assert remote_peel(scratch) == other
+
+
+def test_tag_a_remote_tag_that_peels_to_another_merge_of_the_head_stops_on_the_shape(
+    scratch: Scratch,
+) -> None:
+    # The tagged commit is a second merge of the same head, reached through a side merge: the
+    # walk of the release branch finds the other merge, so the tag peels elsewhere.
+    c, m = tag_ready(scratch)
+    scratch.git(
+        scratch.seed, "push", "-q", "origin", f"{scratch.base_sha}:refs/heads/side"
+    )
+    scratch._seed_on("side")  # a second merge of the same head, with its own message
+    scratch.git(
+        scratch.seed,
+        "merge",
+        "-q",
+        "--no-ff",
+        "-m",
+        "a second merge of the head",
+        "origin/candidate",
+    )
+    other = scratch._seed_head("side")
+    scratch.seed_merge("prod", "side")
+    scratch.seed_tag(f"v{VERSION}", other)
+    scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, other)])
+    res = run_tag(scratch, c)
+    assert res.code == 1, res.stdout
     assert res.lines[-1].startswith(
         "CHECK shape stop code=MERGE_SHAPE why=remote_tag_elsewhere"
     )
+    assert "already_final" not in res.stdout
     assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
     assert remote_peel(scratch) == other
 
@@ -2390,6 +3410,192 @@ def test_tag_needs_a_go_and_a_clean_title(scratch: Scratch) -> None:
     assert run_tag(scratch, c, title="two\nlines").code == 2
     res = scratch.release("tag", VERSION, "--title", TITLE)
     assert res.code == 2 and res.lines[-1].startswith("Usage: release.sh")
+
+
+# -- list windows, the 200-commit walk, a missing jq and failed writes (review M5) ------------
+
+
+def merged_rows(count: int, match_at: int, scratch: Scratch, c: str, m: str) -> list:
+    """``count`` merged pull requests, newest first; only the one at ``match_at`` matches."""
+    filler = {
+        "headRefOid": "f" * 40,
+        "mergeCommit": {"oid": "e" * 40},
+        "mergedAt": "2026-12-01T10:00:00Z",
+    }
+    return [
+        scratch.merged_pr(5, c, m, day=2)
+        if i == match_at
+        else {"number": 100 + i, **filler}
+        for i in range(count)
+    ]
+
+
+@pytest.mark.parametrize("at,word", [(49, "MERGED"), (50, "NO_PR")])
+def test_state_the_merged_list_is_read_through_a_window_of_the_newest_fifty(
+    scratch: Scratch, at: int, word: str
+) -> None:
+    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
+    m = scratch.seed_merge("prod", "candidate")
+    scratch.set_prs(merged_prs=merged_rows(60, at, scratch, c, m))
+    res = run_state(scratch)
+    assert state_word(res) == word, res.stdout
+    limits = [
+        call[call.index("--limit") + 1]
+        for call in scratch.gh_calls()
+        if "merged" in call and "--limit" in call
+    ]
+    assert limits == ["50"]
+
+
+def test_merge_more_than_one_open_pull_request_is_not_exactly_one(
+    scratch: Scratch,
+) -> None:
+    rows = [pr_row("a" * 40, number=n) for n in (5, 6)]
+    c = merge_ready(scratch, rows=rows)
+    res = run_merge(scratch, c)
+    assert (
+        res.lines[-1]
+        == "CHECK select stop code=PR_SELECT why=not_exactly_one open_prs=2"
+    )
+    assert merge_calls(scratch) == []
+
+
+def test_merge_the_open_list_is_cut_at_fifty(scratch: Scratch) -> None:
+    # shortcut: the count of open pull requests stops at the 50 of the window, so a stop
+    # reports open_prs=50 for any longer list; the stop itself holds for every n other than 1.
+    rows = [pr_row("a" * 40, number=n) for n in range(5, 65)]
+    c = merge_ready(scratch, rows=rows)
+    res = run_merge(scratch, c)
+    assert (
+        res.lines[-1]
+        == "CHECK select stop code=PR_SELECT why=not_exactly_one open_prs=50"
+    )
+
+
+def test_state_the_open_list_of_open_is_read_through_a_window_of_twenty(
+    scratch: Scratch,
+) -> None:
+    # shortcut: `open` reports the first of the newest 20 open pull requests of the pair; a
+    # longer list is cut by gh itself, newest first, so the pull request it reports is near the
+    # front. Upgrade if one head and base ever hold more than 20 open pull requests.
+    scratch.set_prs(
+        open_prs=[{"number": 7 + i, "headRefOid": "d" * 40} for i in range(25)]
+    )
+    res = run_open(scratch)
+    assert res.code == 0 and res.lines[-1] == "CHECK open pass pr=7", res.stdout
+    windows = [
+        call[call.index("--limit") + 1]
+        for call in scratch.gh_calls()
+        if "number" in call and "--limit" in call and "--head" in call
+    ]
+    assert windows == ["20"]
+
+
+def test_before_the_staging_count_is_read_through_a_window_of_one_hundred(
+    scratch: Scratch,
+) -> None:
+    # shortcut: the count of open pull requests into staging is information only and stops at
+    # the 100 of the window; it never decides anything.
+    c = ready(scratch)
+    rows = [{"number": n, "headRefOid": "d" * 40} for n in range(1, 121)]
+    scratch.set_prs(open_prs=rows)
+    res = run_before(scratch, c)
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == "CHECK staging_prs pass count=100"
+    assert "open_prs=50" in res.stdout  # the state list has its own window of 50
+
+
+@pytest.mark.parametrize(
+    "later,found", [(198, True), (199, True), (200, False)], ids=["199", "200", "201"]
+)
+def test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits(
+    scratch: Scratch, later: int, found: bool
+) -> None:
+    # The merge commit sits at first-parent position later + 1 of the release branch.
+    c, m = tag_ready(scratch)
+    scratch.seed_commits("prod", later)
+    res = run_tag(scratch, c)
+    if found:
+        assert res.code == 0, res.stdout
+        assert res.lines[-1].startswith(f"CHECK tag pass name=v{VERSION}")
+        assert remote_peel(scratch) == m
+    else:
+        assert res.code == 1
+        assert res.lines[-1].startswith(
+            "CHECK shape stop code=MERGE_SHAPE why=merge_not_found_by_walk"
+        )
+        assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
+
+
+def test_state_a_missing_jq_is_a_failed_read(scratch: Scratch) -> None:
+    code = (
+        'source "$1"; command() { if [ "${1:-}" = -v ] && [ "${2:-}" = jq ]; then return 1; fi; '
+        'builtin command "$@"; }; cmd_state'
+    )
+    res = subprocess.run(
+        [BASH, "-c", code, "_", str(RELEASE_SH)],
+        cwd=scratch.work,
+        env=scratch.env(),
+        text=True,
+        capture_output=True,
+        timeout=60,
+    )
+    assert res.returncode == 1
+    assert res.stdout.strip() == "CHECK state fail why=jq_missing"
+
+
+def git_override(scratch: Scratch, body: str) -> dict[str, str]:
+    """A git that runs ``body`` first (it may exit) and then the real git; for REAL_GIT."""
+    path = scratch.root / "git-override"
+    path.write_text(f'#!/bin/bash\n{body}\nexec "{GIT}" "$@"\n', encoding="utf-8")
+    path.chmod(0o755)
+    return {"REAL_GIT": str(path)}
+
+
+def test_tag_a_refused_push_is_a_failed_write_with_no_remote_tag(
+    scratch: Scratch,
+) -> None:
+    c, _ = tag_ready(scratch)
+    hook = scratch.origin / "hooks" / "pre-receive"
+    hook.write_text(
+        '#!/bin/bash\nwhile read old new ref; do case "$ref" in refs/tags/*) exit 1;; esac; done\n',
+        encoding="utf-8",
+    )
+    hook.chmod(0o755)
+    res = run_tag(scratch, c)
+    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=push_failed", (
+        res.stdout
+    )
+    assert remote_peel(scratch) == ""
+    assert git_verbs(scratch).count("push") == 1  # never retried
+
+
+def test_tag_a_tag_that_cannot_be_created_is_a_failed_write(scratch: Scratch) -> None:
+    c, _ = tag_ready(scratch)
+    lock = scratch.work / ".git" / "refs" / "tags" / f"v{VERSION}.lock"
+    lock.write_text("", encoding="utf-8")
+    res = run_tag(scratch, c)
+    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=tag_create_failed"
+    assert "push" not in git_verbs(scratch) and remote_peel(scratch) == ""
+
+
+def test_tag_a_failed_compare_stops_before_the_push(scratch: Scratch) -> None:
+    c, _ = tag_ready(scratch)
+    body = f'if [ "$1" = rev-parse ] && [ "$2" = "v{VERSION}^{{commit}}" ]; then exit 1; fi'
+    res = run_tag(scratch, c, extra_env=git_override(scratch, body))
+    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=tag_compare_failed"
+    assert "push" not in git_verbs(scratch) and remote_peel(scratch) == ""
+
+
+def test_tag_a_pushed_tag_that_is_not_annotated_is_a_failed_proof(
+    scratch: Scratch,
+) -> None:
+    # The proof runs after the push, so the remote tag stays; the line says the proof failed.
+    c, m = tag_ready(scratch)
+    body = f'if [ "$1" = cat-file ] && [ "$2" = -t ] && [ "$3" = "v{VERSION}" ]; then echo commit; exit 0; fi'
+    res = run_tag(scratch, c, extra_env=git_override(scratch, body))
+    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=tag_not_annotated"
+    assert remote_peel(scratch) == m
 
 
 # -- the script pinned by text scans ---------------------------------------------------
@@ -2639,6 +3845,58 @@ def test_result_template_has_exactly_the_keys_with_next_last() -> None:
     assert "src/superclaude/" not in text
 
 
+def flat_result_values(text: str) -> dict[str, object]:
+    data = result_block(text)["release"]
+    flat: dict[str, object] = {}
+    for key, value in data.items():
+        if isinstance(value, dict):
+            flat.update({f"{key}.{sub}": inner for sub, inner in value.items()})
+        else:
+            flat[key] = value
+    return flat
+
+
+def test_result_template_sha_placeholders_say_40_for_the_merge_sha_and_8_for_the_rest() -> (
+    None
+):
+    values = flat_result_values(TEMPLATE.read_text(encoding="utf-8"))
+    assert "40 characters" in str(values["merge_commit.sha"])
+    assert "first 8" not in str(values["merge_commit.sha"])
+    for key in (
+        "record.commit", "staging_tip", "release_pr.head", "last_good_pin",
+        "merge_commit.first_parent", "merge_commit.second_parent", "tag.peel",
+    ):  # fmt: skip
+        assert "first 8 characters" in str(values[key]), key
+
+
+def test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_first() -> (
+    None
+):
+    first = TEMPLATE.read_text(encoding="utf-8").splitlines()[0]
+    assert first.startswith("<!-- stub:") and first.endswith("-->")
+    for needle in (
+        "write the filled block to the evidence file first (stub first)",
+        "null, never guessed",
+        "`git ls-remote origin refs/heads/<staging>`",
+        "last_good_pin and merge_commit.first_parent",
+        "`git rev-parse <merge>^1`",
+        "merge_commit.sha is the full 40-character `git rev-parse <merge>`",
+        "next is the literal /sc:post-release vX.Y.Z only for status complete",
+    ):
+        assert needle in first, needle
+
+
+def test_skill_names_one_source_for_every_result_key() -> None:
+    section = skill_section("Result keys")
+    lines = section.splitlines()
+    for path in RESULT_KEYS:
+        assert any(f"`{path}`" in line for line in lines), path
+    assert "null, never guessed" in section
+    assert "`git rev-parse <merge>`" in section and "40" in section
+    # The check can fail: a key with no source line is found missing.
+    assert not any("`a_new_key`" in line for line in lines)
+
+
 def test_result_template_key_set_fails_when_a_key_is_added_or_removed_by_hand() -> None:
     text = TEMPLATE.read_text(encoding="utf-8")
     assert (
@@ -2707,6 +3965,8 @@ def test_skill_pins_the_go_sentence_and_the_decision_needed_line() -> None:
         "close the parent issue and its open row issues",
         "open the merge-back pull request and merge it when approved",
         "--head <M^2>",
+        "names this scope (the version and the sha8)",
+        "Tag and release title: vX.Y.Z - <short description>",
     ):
         assert needle in block, needle
     # The DECISION NEEDED line is the last line of the fenced go prompt.
@@ -2718,7 +3978,7 @@ def test_skill_pins_the_go_sentence_and_the_decision_needed_line() -> None:
 
 def test_skill_stop_table_names_exactly_the_eight_codes() -> None:
     text = skill_text()
-    table = text[text.index("## Stop codes") : text.index("## Will Not")]
+    table = text[text.index("## Stop codes") : text.index("## Return contract")]
     assert set(re.findall(r"^\| `([A-Z_]+)` \|", table, re.M)) == EIGHT_CODES
     assert len(re.findall(r"^\| `[A-Z_]+` \|", table, re.M)) == 8
     prep = next(x for x in table.splitlines() if x.startswith("| `PREP`"))
@@ -2770,9 +4030,16 @@ def test_skill_routes_every_state_word_to_its_wave() -> None:
     assert "`REVIEW` stops here" in rows["PR_OPEN"]
     # The script behaviour the table rests on: open --kind back needs TAGGED, merge reads MERGED.
     script = RELEASE_SH.read_text(encoding="utf-8")
-    assert 'wanted="TAGGED"' in script and 'wanted="NO_PR PR_OPEN"' in script
-    # Wave 5 runs only in TAGGED; the review read is limited to PR_OPEN in wave 2.
-    assert "5. **Merge-back** (only in `TAGGED`; in `DONE` go to wave 6)" in text
+    assert 'wanted="MERGED TAGGED"' in script and 'wanted="NO_PR PR_OPEN"' in script
+    # Wave 5 runs in TAGGED, in MERGED after a declined tag, and after a declined tag whose
+    # merge-back is still outstanding (`state` prints NO_PR with `untagged_merge=`, or PR_OPEN);
+    # the review read is limited to PR_OPEN in wave 2.
+    assert (
+        "5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; after a declined tag "
+        "whose merge-back is still outstanding when staging has moved: `state` prints "
+        "`untagged_merge=` on its `NO_PR` or `PR_OPEN` line; in `DONE` go to wave 6)"
+        in text
+    )
     assert "In `PR_OPEN` read the review" in text
 
 
@@ -2835,5 +4102,316 @@ def test_release_notes_come_from_the_merge_commit() -> None:
 
 def test_skill_result_block_ends_with_the_post_release_next_line() -> None:
     text = skill_text()
-    assert "it ends with `next: /sc:post-release vX.Y.Z`" in text
+    assert (
+        "its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete`"
+        in text
+    )
+    assert "it ends with `next: /sc:post-release vX.Y.Z`" not in text
     assert "does not run post-release" in text
+
+
+def skill_section(name: str) -> str:
+    """The text of one `## name` section of SKILL.md, up to the next `## ` heading."""
+    text = skill_text()
+    start = text.index(f"## {name}\n")
+    nxt = text.find("\n## ", start + 1)
+    return text[start : nxt if nxt != -1 else len(text)]
+
+
+def test_skill_return_contract_defines_the_four_statuses_and_the_next_rule() -> None:
+    section = skill_section("Return contract")
+    for status in ("complete", "partial", "stopped", "checked"):
+        line = next(x for x in section.splitlines() if x.startswith(f"- `{status}`"))
+        assert "`stop:`" in line, status
+    complete = next(x for x in section.splitlines() if x.startswith("- `complete`"))
+    assert "`DONE`" in complete and "`next: /sc:post-release vX.Y.Z`" in complete
+    partial = next(x for x in section.splitlines() if x.startswith("- `partial`"))
+    assert "candidate_open" in partial and "staging has not moved" in partial
+    stopped = next(x for x in section.splitlines() if x.startswith("- `stopped`"))
+    assert "`why=`" in stopped and "reason in `next:`" in stopped
+    assert (
+        "`next` is the post-release line only when the status is `complete`" in section
+    )
+    # The wave 6 sentence and the section agree.
+    wave6 = skill_text()[
+        skill_text().index("6. **Report.**") : skill_text().index("## The go")
+    ]
+    assert "only when the status is `complete`" in wave6
+
+
+def script_fail_tokens() -> set[str]:
+    text = RELEASE_SH.read_text(encoding="utf-8")
+    return set(re.findall(r"\bfail\s+\S+\s+why=([a-z_]+)", text))
+
+
+def test_skill_failed_reads_table_has_a_row_for_every_fail_token_of_the_script() -> (
+    None
+):
+    tokens = script_fail_tokens()
+    assert {
+        "jq_missing",
+        "push_failed",
+        "tag_appeared",
+        "tag_message_unreadable",
+    } <= tokens
+    section = skill_section("Failed reads")
+    rows = [x for x in section.splitlines() if x.startswith("| ")]
+    named = {t for row in rows for t in re.findall(r"`([a-z_]+)`", row.split("|")[1])}
+    assert tokens - named == set(), tokens - named
+    # The skill's own typed reads and writes and the stops of the later tasks have rows too.
+    firsts = " ".join(row.split("|")[1] for row in rows)
+    for needle in (
+        "gh auth status", "merge-back pull request read", "merge-back merge",
+        "release view", "release create", "issue view", "issue comment", "issue close",
+        "sub_issues", "CI poll", "evidence read-back", "notes title",
+    ):  # fmt: skip
+        assert needle in firsts, needle
+    assert "never retried" in section and "`stop:` null" in section
+
+
+def test_skill_failed_reads_table_derives_its_tokens_from_the_script_and_can_fail() -> (
+    None
+):
+    section = skill_section("Failed reads")
+    with_new = script_fail_tokens() | {"a_brand_new_token"}
+    rows = [x for x in section.splitlines() if x.startswith("| ")]
+    named = {t for row in rows for t in re.findall(r"`([a-z_]+)`", row.split("|")[1])}
+    assert with_new - named == {"a_brand_new_token"}
+
+
+def test_skill_declined_or_unanswered_go_ends_the_run_and_never_waits() -> None:
+    section = skill_section("Declined or unanswered go")
+    assert "never waits inside the run" in section
+    assert "`stopped`" in section and "nothing was written" in section
+    assert "`partial`" in section and "declines the tag" in section
+    assert "`go merge-back X.Y.Z at <sha8>`" in section
+    assert "no consent covers the merge-back merge" in section
+
+
+def test_skill_wave_five_runs_after_a_declined_tag_and_wave_four_skips_the_tag() -> (
+    None
+):
+    text = skill_text()
+    wave4 = text[
+        text.index("4. **Tag and publish.**") : text.index("5. **Merge-back**")
+    ]
+    assert "declined tag skips the tag and the publish" in wave4
+    wave5 = text[text.index("5. **Merge-back**") : text.index("6. **Report.**")]
+    assert "in `MERGED` after a declined tag" in wave5
+    assert "`state` still prints `MERGED` after the merge-back" in wave5
+    assert "`merge_back_done`" in wave5 and "skip wave 6's closes" in wave5
+
+
+def test_skill_resume_rows_say_where_the_go_and_the_title_come_from() -> None:
+    text = skill_text()
+    table = text[text.index("## Resume") : text.index("## Waves")]
+    rows = {
+        m.group(1): m.group(0)
+        for m in re.finditer(r"^\| `([A-Z_]+)` \|.*$", table, re.M)
+    }
+    tagged = rows["TAGGED"]
+    assert "from the tag message" in tagged and "never from `record.sh check`" in tagged
+    assert "`CHECK tagged_resume`" in tagged and "no `PREP` stop" in tagged
+    assert "asks the go again" in rows["MERGED"] and "a decline" in rows["MERGED"]
+    assert "fails with `why=wrong_state` in `DONE`" in rows["DONE"]
+    assert "outside `TAGGED`" not in rows["DONE"]
+
+
+def wave_text(first: str, last: str) -> str:
+    text = skill_text()
+    return text[text.index(first) : text.index(last)]
+
+
+def test_skill_review_hand_offs_and_the_result_block_end_with_a_decision_needed_line() -> (
+    None
+):
+    block = skill_section("REVIEW hand-off")
+    lines = block.splitlines()
+    for kind in ("Release pull request:", "Merge-back pull request:"):
+        at = next(i for i, x in enumerate(lines) if x.startswith(kind))
+        assert lines[at + 1].startswith("DECISION NEEDED:"), kind
+        assert "`/sc:release X.Y.Z`" in lines[at + 1], kind
+    wave6 = wave_text("6. **Report.**", "## The go")
+    assert "the result block comes first" in wave6
+    assert (
+        "one `DECISION NEEDED:` line follows it as the last line of the chat message"
+        in wave6
+    )
+
+
+def test_skill_relayed_go_counts_only_when_it_quotes_the_person_and_names_this_scope() -> (
+    None
+):
+    text = skill_text()
+    assert (
+        "A reply relayed by the orchestrator counts only when it quotes the person's own go text "
+        "word for word and names this scope (the version and the sha8)"
+    ) in text
+    assert "a coordinator summary or an agent's own message does not" in text
+
+
+def test_skill_names_the_source_of_the_short_description_and_shows_it_in_the_go() -> (
+    None
+):
+    text = skill_text()
+    go = skill_section("The go")
+    assert (
+        "the text after `Release vX.Y.Z - ` in the `title:` line of `docs/releases/vX.Y.Z.md`"
+        in go
+    )
+    assert "git show <record-commit>:docs/releases/vX.Y.Z.md | sed -n 's/^title: " in go
+    prompt = re.search(r"```\n(.*?)\n```", go, re.S).group(1).splitlines()
+    shown = next(
+        i
+        for i, x in enumerate(prompt)
+        if x == "Tag and release title: vX.Y.Z - <short description>"
+    )
+    covers = next(i for i, x in enumerate(prompt) if x.startswith("The go covers:"))
+    assert shown < covers
+    assert (
+        "stop `PREP`" in go
+        and "/sc:release-prep X.Y.Z" in go
+        and "not on `TAGGED`" in go
+    )
+    assert '--title "$(cat <title-file>)"' in text
+
+
+def test_skill_title_line_reads_the_title_of_a_tag_message() -> None:
+    go = skill_section("The go")
+    fenced = re.findall(r"```\n(.*?)\n```", go, re.S)
+    typed = next(x for x in fenced if "git cat-file tag FETCH_HEAD" in x)
+    sed = (
+        typed.split(" | ", 1)[1]
+        .replace(" > <title-file>", "")
+        .replace("vX.Y.Z", f"v{VERSION}")
+    )
+    tag = (
+        f"object abc\ntype commit\ntag v{VERSION}\ntagger t <t> 1 +0000\n\n"
+        f"Release v{VERSION} - six (parent issue #9) (parent issue #7)\n"
+    )
+    res = subprocess.run(
+        [BASH, "-c", sed], input=tag, text=True, capture_output=True, timeout=30
+    )
+    assert res.stdout == "six (parent issue #9)\n"
+
+
+def test_skill_title_line_reads_the_short_description_from_the_notes_title() -> None:
+    go = skill_section("The go")
+    fenced = re.findall(r"```\n(.*?)\n```", go, re.S)
+    typed = next(x for x in fenced if x.startswith("git show <record-commit>:"))
+    assert typed.endswith(" > <title-file>")
+    sed = (
+        typed.split(" | ", 1)[1]
+        .replace(" > <title-file>", "")
+        .replace("vX.Y.Z", f"v{VERSION}")
+    )
+    notes = (
+        f'---\ntitle: "Release v{VERSION} - six new things"\ndescription: "x"\n---\n'
+    )
+    res = subprocess.run(
+        [BASH, "-c", sed], input=notes, text=True, capture_output=True, timeout=30
+    )
+    assert res.stdout == "six new things\n"
+    # Notes with no such line give nothing, which is the PREP stop of the skill.
+    bare = subprocess.run(
+        [BASH, "-c", sed], input="# notes\n", text=True, capture_output=True, timeout=30
+    )
+    assert bare.stdout == ""
+
+
+def test_skill_reads_the_ci_checks_before_the_merge_back_merge() -> None:
+    wave5 = wave_text("5. **Merge-back**", "6. **Report.**")
+    poll = "bash <poll-ci-checks.sh> --pr <m> --repo IronbellyOrg/IronClaude"
+    assert poll in wave5
+    assert wave5.index(poll) < wave5.index("gh pr merge <m>")
+    assert "stop `CHECKS` unless" in wave5 and "`clean`" in wave5 and "head" in wave5
+
+
+def test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close() -> (
+    None
+):
+    wave6 = wave_text("6. **Report.**", "## The go")
+    post = wave6.index("gh issue comment <parent>")
+    again = wave6.index("gh issue view <parent>", post)
+    assert post < again < wave6.index("gh issue close")
+    assert "confirm the evidence marker is there" in wave6 and "close nothing" in wave6
+    assert ".dev/issues/<parent>/release-evidence-vX.Y.Z.md" in wave6
+    assert "${TMPDIR:-/tmp}" not in wave6.split("<evidence-file>")[1][:200]
+    assert "a run that ends `partial` or `stopped` posts no evidence" in wave6
+
+
+WAVE6_STUBS = [
+    {"match": "issue comment", "out": ""},
+    {"match": "issue view", "out": json.dumps({"comments": []})},
+    {"match": "sub_issues", "out": "[]"},
+    {"match": "issue close", "out": ""},
+]
+
+
+def wave6_lines() -> list[str]:
+    wave6 = wave_text("6. **Report.**", "## The go")
+    fence = re.search(r"```\n\s*(gh issue comment.*?)\n\s*```", wave6, re.S).group(1)
+    return [x.strip() for x in fence.splitlines()]
+
+
+def run_wave6(
+    scratch: Scratch, answers: list[dict], lines: list[str] | None = None
+) -> list[list[str]]:
+    evidence = scratch.tmp / "evidence.md"
+    evidence.write_text("evidence\n", encoding="utf-8")
+    scratch.state["answers"] = answers
+    scratch.save_state()
+    scratch.calls_path.write_text("", encoding="utf-8")
+    script = "set -e\n" + "\n".join(
+        line.replace("<parent>", "7")
+        .replace("<n>", "11")
+        .replace("<evidence-file>", str(evidence))
+        .replace("vX.Y.Z", f"v{VERSION}")
+        .replace("<tag link>", "https://example.test/tag")
+        for line in (lines if lines is not None else wave6_lines())
+    )
+    subprocess.run(
+        [BASH, "-c", script],
+        cwd=scratch.work,
+        env=scratch.env(),
+        capture_output=True,
+        timeout=60,
+    )
+    return scratch.gh_calls()
+
+
+def test_skill_wave_six_typed_lines_run_in_order_and_a_refused_post_stops_before_any_close(
+    scratch: Scratch,
+) -> None:
+    # Executed: the call order of the typed lines under `set -e`. The marker and read-back
+    # decisions are prose and are pinned as text above, not executed here.
+    calls = [" ".join(c[:2]) for c in run_wave6(scratch, WAVE6_STUBS)]
+    assert calls[0] == "issue comment"
+    assert calls.index("issue view") > calls.index("issue comment")
+    assert calls.index("issue view") < calls.index("issue close")
+    assert calls.count("issue close") == 2 and calls[-1] == "issue close"
+    refused = [{"match": "issue comment", "out": "", "code": 1}, *WAVE6_STUBS[1:]]
+    calls = [" ".join(c[:2]) for c in run_wave6(scratch, refused)]
+    assert calls == ["issue comment"]
+
+
+def test_skill_wave_six_read_back_line_is_what_the_order_test_stands_on() -> None:
+    lines = [x for x in wave6_lines() if not x.startswith("gh issue view <parent>")]
+    assert len(lines) == len(wave6_lines()) - 1  # one read-back line exists to remove
+
+
+def test_skill_has_a_will_do_list_before_will_not() -> None:
+    text = skill_text()
+    assert "## Will Do\n" in text and text.index("## Will Do\n") < text.index(
+        "## Will Not\n"
+    )
+    assert "`complete`, `partial`, `stopped` or `checked`" in skill_section("Will Do")
+
+
+def test_skill_check_route_ends_at_wave_one_with_status_checked_and_writes_nothing() -> (
+    None
+):
+    text = skill_text()
+    wave1 = text[text.index("1. **State.**") : text.index("2. **Open the pull request")]
+    assert "With `--check` stop here" in wave1
+    assert "`status: checked`" in wave1 and "write nothing" in wave1
