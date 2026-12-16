@@ -11,6 +11,10 @@ All notable changes to IronClaude are documented in this file.
 - The worker agent can only `Read`, `Grep`, `Glob` and `Edit`, and a new `PreToolUse` guard (`iterplan-worker-guard.sh`) confines its `Edit` to the one stub file the driver wrote for it. The driver refuses to start a wave when the guard cannot run.
 - The command is added to the never-as-worker list of the worker contract and to the "Other commands" table of the routing guide. Tests: `tests/commands/test_iteration_plan_command.py`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/skills/iteration_plan/` (including an offline replay of an Iteration-4-shaped run and an opt-in live smoke test) and the guard tests in `tests/hooks/`.
 
+## [6.4.1] - 2026-12-16
+
+Patch release. Read the [6.4.1 release notes](docs/releases/v6.4.1.md).
+
 ### Fixed: /sc:release-prep conformance repairs (issue 1387)
 
 - `/sc:release-prep` now fails closed when a git read fails, checks nine legs (the new scope leg reads the index) and gives every stop a code; with no version typed after the merge it prints the version and pull request number to check and stops.
