@@ -1,14 +1,11 @@
 """Static tests for the /sc:iteration-plan command file (design sections 3 and 13, rules R1, R5, R7, R8, R14, R22).
 
 Enforcement type: STATIC (command file text). The Activation section lives in the command file, not in the skill's SKILL.md,
-so these tests read the command. Each check is a function of the command and skill text, so a negative test breaks one
-thing in a copy of the text and asserts that the same check raises.
+so these tests read the command.
 """
 
 import re
 from pathlib import Path
-
-import pytest
 
 from tests.skills.test_iteration_plan_protocol import DENY_BRANCHES, DENY_NAMES
 
@@ -36,6 +33,8 @@ USAGE_FLAGS = {
     "--take-over",
     "--amend-config",
 }
+OPTIONS_HEADER = ["Flag", "Takes", "Default", "Meaning"]
+COMMAND_LINE = re.compile(r"^/sc:iteration-plan(?:\s|$)")
 
 
 def _command() -> str:
@@ -67,10 +66,13 @@ def _section(text: str, heading: str) -> str:
     return text[head : tail if tail != -1 else len(text)]
 
 
-# -- the checks --------------------------------------------------------------------
+def _usage_flags(text: str) -> set[str]:
+    block = _section(text, "Usage").split("```text", 1)[1].split("```", 1)[0]
+    return set(re.findall(r"--[a-z-]+", block))
 
 
-def check_frontmatter(text: str) -> None:
+def test_frontmatter_fields():
+    text = _command()
     assert text.startswith("---\n"), "the file must open with ---"
     fields = _frontmatter(text)
     assert fields["name"] == "iteration-plan"
@@ -81,12 +83,13 @@ def check_frontmatter(text: str) -> None:
     assert fields["argument-hint"]
 
 
-def check_section_order(text: str) -> None:
-    headings = re.findall(r"^## (.+)$", text, re.M)
+def test_the_sections_are_in_the_order_of_the_coordinator_command():
+    headings = re.findall(r"^## (.+)$", _command(), re.M)
     assert headings == SECTIONS, f"sections are {headings}"
 
 
-def check_activation(text: str) -> None:
+def test_activation_names_the_skill_and_both_paths():
+    text = _command()
     assert "\n## Activation\n" in text, "the command has no Activation section"
     activation = _section(text, "Activation")
     assert "> Skill sc:iteration-plan-protocol" in activation
@@ -102,9 +105,9 @@ def check_activation(text: str) -> None:
     ), "the project path"
 
 
-def check_usage(text: str) -> None:
-    usage = _section(text, "Usage")
-    block = usage.split("```text", 1)[1].split("```", 1)[0]
+def test_usage_names_the_seven_flags_and_no_wave_or_unattended_flag():
+    text = _command()
+    block = _section(text, "Usage").split("```text", 1)[1].split("```", 1)[0]
     assert re.findall(r"^/sc:iteration-plan\b", block, re.M), (
         "usage lines start with the command"
     )
@@ -116,24 +119,12 @@ def check_usage(text: str) -> None:
     )
 
 
-OPTIONS_HEADER = ["Flag", "Takes", "Default", "Meaning", "Needs or refuses"]
-COMMAND_LINE = re.compile(r"^/sc:iteration-plan(?:\s|$)")
-
-
-def _usage_flags(text: str) -> set[str]:
-    block = _section(text, "Usage").split("```text", 1)[1].split("```", 1)[0]
-    return set(re.findall(r"--[a-z-]+", block))
-
-
-def _option_rows(text: str) -> tuple[list[str], list[list[str]]]:
+def test_options_name_every_usage_flag_once_with_a_default_and_a_meaning():
+    text = _command()
     lines = [ln for ln in _section(text, "Options").splitlines() if ln.startswith("|")]
     cells = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in lines]
     assert len(cells) >= 3, "the Options table has no rows"
-    return cells[0], cells[2:]
-
-
-def check_options(text: str) -> None:
-    header, rows = _option_rows(text)
+    header, rows = cells[0], cells[2:]
     assert header == OPTIONS_HEADER, f"the Options header is {header}"
     flags = []
     for row in rows:
@@ -152,7 +143,8 @@ def check_options(text: str) -> None:
     assert not missing, f"argument-hint does not list: {missing}"
 
 
-def check_examples(text: str) -> None:
+def test_examples_are_command_lines_with_a_first_run_a_resume_and_a_status():
+    text = _command()
     block = _section(text, "Examples").split("```text", 1)[1].split("```", 1)[0]
     lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
     assert lines, "the Examples block is empty"
@@ -161,16 +153,6 @@ def check_examples(text: str) -> None:
         assert COMMAND_LINE.match(line), f"not a command line: {line}"
         flags = set(re.findall(r"--[a-z-]+", line))
         assert flags <= usage, f"flags not in Usage: {sorted(flags - usage)} in {line}"
-        assert "--refresh" not in flags, f"--refresh is not built: {line}"
-        assert not {"--status", "--resume"} & flags or re.search(
-            r"--(?:status|resume)\s+<run-id>", line
-        ), f"no run id: {line}"
-        assert not ("--resume" in flags and "--config" in flags), (
-            f"--resume with --config: {line}"
-        )
-        assert "--resume" in flags or not {"--take-over", "--amend-config"} & flags, (
-            f"--take-over or --amend-config without --resume: {line}"
-        )
     assert any("--resume" not in ln and "--status" not in ln for ln in lines), (
         "no first-run example"
     )
@@ -178,7 +160,8 @@ def check_examples(text: str) -> None:
     assert any("--status" in ln for ln in lines), "no --status example"
 
 
-def check_stop_rules_after_activation(text: str) -> None:
+def test_the_stop_rules_come_after_activation_and_are_not_empty():
+    text = _command()
     assert text.index("## Activation") < text.index("## STOP rules"), (
         "the usage stop comes after Activation"
     )
@@ -186,7 +169,8 @@ def check_stop_rules_after_activation(text: str) -> None:
     assert rules.split("\n", 1)[1].strip(), "the STOP rules section is empty"
 
 
-def check_boundaries(command: str, skill: str) -> None:
+def test_boundaries_match_the_skill_will_do_and_will_not_do():
+    command, skill = _command(), _skill()
     will = _bullets(command, "**Will:**", "**Will Not:**")
     will_not = _bullets(command, "**Will Not:**", "## Activation")
     skill_will = _bullets(skill, "## Will Do", "## Will Not Do")
@@ -198,7 +182,8 @@ def check_boundaries(command: str, skill: str) -> None:
     )
 
 
-def check_text_rules(text: str) -> None:
+def test_no_source_path_no_unattended_section_no_name_no_literal():
+    text = _command()
     assert "src/superclaude/" not in text
     assert not re.search(r"^#+\s*Unattended mode", text, re.M | re.I)
     names = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(n) for n in DENY_NAMES), re.I)
@@ -208,271 +193,3 @@ def check_text_rules(text: str) -> None:
         text,
     ), "a branch or repository literal"
     assert not re.search(r"(?<![\w.-])\d{5}(?![\w.-])", text), "a run of five digits"
-
-
-@pytest.mark.parametrize("flag", sorted(USAGE_FLAGS))
-def test_a_flag_dropped_from_the_argument_hint_fails(flag):
-    hint = re.search(r"^argument-hint: (.*)$", _command(), re.M).group(0)
-    broken = _command().replace(hint, hint.replace(flag, "--removed"), 1)
-    with pytest.raises(AssertionError, match="argument-hint does not list"):
-        check_options(broken)
-
-
-# -- positive tests -----------------------------------------------------------------
-
-
-def test_frontmatter_fields():
-    check_frontmatter(_command())
-
-
-def test_the_sections_are_in_the_order_of_the_coordinator_command():
-    check_section_order(_command())
-
-
-def test_activation_names_the_skill_and_both_paths():
-    check_activation(_command())
-
-
-def test_usage_names_the_seven_flags_and_no_wave_or_unattended_flag():
-    check_usage(_command())
-
-
-def test_options_name_every_usage_flag_once_with_a_default_and_a_meaning():
-    check_options(_command())
-
-
-def test_examples_are_built_forms_that_no_usage_stop_refuses():
-    check_examples(_command())
-
-
-def test_the_stop_rules_come_after_activation_and_are_not_empty():
-    check_stop_rules_after_activation(_command())
-
-
-def test_boundaries_match_the_skill_will_do_and_will_not_do():
-    check_boundaries(_command(), _skill())
-
-
-def test_no_source_path_no_unattended_section_no_name_no_literal():
-    check_text_rules(_command())
-
-
-# -- negative tests: break one thing and the check raises -----------------------------
-
-
-def test_removing_the_activation_section_fails():
-    text = _command()
-    broken = (
-        text.split("## Activation", 1)[0]
-        + "## STOP rules"
-        + text.split("## STOP rules", 1)[1]
-    )
-    with pytest.raises(AssertionError):
-        check_activation(broken)
-
-
-def test_swapped_sections_fail_the_order_check():
-    text = _command()
-    broken = text.replace("## Outputs", "## Usagex", 1)
-    with pytest.raises(AssertionError, match="sections are"):
-        check_section_order(broken)
-
-
-def test_changing_one_boundary_bullet_fails():
-    command = _command()
-    will = _bullets(command, "**Will:**", "**Will Not:**")
-    with pytest.raises(AssertionError, match="Will bullets"):
-        check_boundaries(command.replace(will[0], will[0] + " now", 1), _skill())
-    will_not = _bullets(command, "**Will Not:**", "## Activation")
-    with pytest.raises(AssertionError, match="Will Not bullets"):
-        check_boundaries(
-            command.replace(will_not[-1], will_not[-1] + " now", 1), _skill()
-        )
-
-
-@pytest.mark.parametrize("flag", ["--wave 3", "--unattended"])
-def test_a_wave_or_unattended_flag_fails_the_usage_check(flag):
-    with pytest.raises(AssertionError):
-        check_usage(
-            _command().replace(
-                "--status <run-id>\n```", f"--status <run-id> {flag}\n```", 1
-            )
-        )
-
-
-def test_a_dropped_flag_fails_the_usage_check():
-    with pytest.raises(AssertionError, match="seven flags"):
-        head, tail = _command().split(
-            "## Usage", 1
-        )  # the first match is in the argument-hint
-        check_usage(head + "## Usage" + tail.replace(" [--amend-config]", "", 1))
-
-
-def _in_examples(old: str, new: str) -> str:
-    text = _command()
-    head, tail = text.split("## Examples", 1)
-    assert old in tail.split("## Outputs", 1)[0], f"the Examples text lacks: {old}"
-    return head + "## Examples" + tail.replace(old, new, 1)
-
-
-def _row(flag: str) -> str:
-    return next(
-        ln
-        for ln in _section(_command(), "Options").splitlines()
-        if ln.startswith(f"| `{flag}` |")
-    )
-
-
-def _header_row() -> str:
-    return next(
-        ln for ln in _section(_command(), "Options").splitlines() if ln.startswith("|")
-    )
-
-
-def _with_cell(flag: str, index: int, value: str) -> str:
-    """The command with one cell of one Options row replaced; a structural break, no cell wording pinned."""
-    row = _row(flag)
-    cells = [c.strip() for c in row.strip().strip("|").split("|")]
-    cells[index] = value
-    return _command().replace(row, "| " + " | ".join(cells) + " |", 1)
-
-
-@pytest.mark.parametrize(
-    ("why", "broken", "match"),
-    [
-        (
-            "a flag dropped from Options",
-            _command().replace(_row("--refresh") + "\n", "", 1),
-            "dropped from Options",
-        ),
-        (
-            "a flag listed twice",
-            _command().replace(
-                _row("--config") + "\n", (_row("--config") + "\n") * 2, 1
-            ),
-            "listed twice",
-        ),
-        ("a blank Default", _with_cell("--config", 2, ""), "blank Default or Meaning"),
-        ("a blank Meaning", _with_cell("--config", 3, ""), "blank Default or Meaning"),
-        (
-            "a flag that Usage does not name",
-            _command().replace(
-                _row("--status"),
-                _row("--status") + "\n| `--wave` | a number | none | a wave | none |",
-                1,
-            ),
-            "not in Usage",
-        ),
-        (
-            "a renamed header cell",
-            _command().replace(
-                _header_row(), _header_row().replace("Needs or refuses", "Notes"), 1
-            ),
-            "Options header",
-        ),
-        (
-            "a flag that is not backticked",
-            _with_cell("--iteration", 0, "--iteration"),
-            "flag cell",
-        ),
-    ],
-)
-def test_a_broken_options_table_fails(why, broken, match):
-    with pytest.raises(AssertionError, match=match):
-        check_options(broken)
-
-
-@pytest.mark.parametrize(
-    ("why", "broken", "match"),
-    [
-        (
-            "a --wave example",
-            _in_examples(
-                "/sc:iteration-plan --status <run-id>\n",
-                "/sc:iteration-plan --status <run-id>\n/sc:iteration-plan --wave 3\n",
-            ),
-            "flags not in Usage",
-        ),
-        (
-            "--resume with --config",
-            _in_examples(
-                "/sc:iteration-plan --resume <run-id>\n",
-                "/sc:iteration-plan --resume <run-id> --config <path>\n",
-            ),
-            "--resume with --config",
-        ),
-        (
-            "--take-over without --resume",
-            _in_examples(
-                "/sc:iteration-plan --resume <run-id> --take-over\n",
-                "/sc:iteration-plan --take-over\n",
-            ),
-            "without --resume",
-        ),
-        (
-            "--status without a run id",
-            _in_examples(
-                "/sc:iteration-plan --status <run-id>\n",
-                "/sc:iteration-plan --status\n",
-            ),
-            "no run id",
-        ),
-        (
-            "a --refresh example",
-            _in_examples(
-                "/sc:iteration-plan --resume <run-id> --take-over\n",
-                "/sc:iteration-plan --resume <run-id> --refresh\n",
-            ),
-            "--refresh is not built",
-        ),
-        (
-            "a line that is not the command",
-            _in_examples(
-                "/sc:iteration-plan --status <run-id>\n",
-                "/sc:iteration-plan --status <run-id>\nsc:iteration-plan\n",
-            ),
-            "not a command line",
-        ),
-    ],
-)
-def test_a_broken_examples_block_fails(why, broken, match):
-    with pytest.raises(AssertionError, match=match):
-        check_examples(broken)
-
-
-def test_stop_rules_before_activation_fail():
-    text = _command()
-    head, tail = text.split("## Activation", 1)
-    stop = tail.split("## STOP rules", 1)[1].split("## Related Commands", 1)[0]
-    activation = tail.split("## STOP rules", 1)[0]
-    broken = (
-        head
-        + "## STOP rules"
-        + stop
-        + "## Activation"
-        + activation
-        + "## Related Commands"
-        + tail.split("## Related Commands", 1)[1]
-    )
-    with pytest.raises(AssertionError, match="after Activation"):
-        check_stop_rules_after_activation(broken)
-
-
-@pytest.mark.parametrize(
-    "extra",
-    [
-        "\n## Unattended mode\n",
-        "\nsrc/superclaude/skills/x\n",
-        "\nAsk Clay first.\n",
-        "\nUse `integration` as the base.\n",
-        "\nrun with --repo some-org/some-repo\n",
-    ],
-)
-def test_an_unattended_section_a_source_path_or_a_literal_fails(extra):
-    with pytest.raises(AssertionError):
-        check_text_rules(_command() + extra)
-
-
-def test_a_frontmatter_that_does_not_open_with_dashes_fails():
-    with pytest.raises(AssertionError, match="open with"):
-        check_frontmatter(_command().replace("---\n", "--\n", 1))

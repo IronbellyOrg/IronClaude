@@ -255,7 +255,7 @@
     {
       "code": "E-ITER-WRITE-DRIFT",
       "wave": "11",
-      "when": "a value changed since planning, the issue is already approved or its approval cannot be read, or the read-back shows a value that is neither the planned one nor the old one, and nothing failed or is unsettled and the count rule holds (a drifted `iteration` row leaves its story out of the target Iteration, so the run ends as `E-ITER-WRITE-FAILED`, unless the rule does not count that story); `refs/apply.md` also lists the drift cases of a repeat run and of a watcher piece after this run approved its story; a `drift` row that an earlier call left, or that belongs to a kind this approval drops, also gives this code when nothing failed",
+      "when": "a value changed since planning, the issue is already approved or its approval cannot be read, or the read-back shows a value that is neither the planned one nor the old one, and nothing failed or is unsettled and the count rule holds (a drifted `iteration` row leaves its story out of the target Iteration, so the run ends as `E-ITER-WRITE-FAILED`, unless the rule does not count that story); a `drift` row that an earlier call left, or that belongs to a kind this approval drops, also gives this code when nothing failed",
       "effect": "not a stop; outcome partial",
       "exit": 1
     },

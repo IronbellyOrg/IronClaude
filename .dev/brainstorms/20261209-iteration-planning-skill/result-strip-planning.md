@@ -3,23 +3,23 @@
 Directed by Clay, 16 Dec 2026. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/skills-strip-to-exemplar.md
 Worktree: iteration-plan-build-i2. Branch: clayphi/iteration-plan-build-i2. Base commit: 0d18af13c.
 
-Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). No pull request was opened.
+Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built and checked, its push is recorded in section 10.5 after it happens. No pull request was opened.
 
 ## 1. Template from evidence
 
 All paths are under /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2 and were read at base commit 0d18af13c. `Guide` = docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md.
 
-Honest limit first: the exemplars are not uniformly thin. `sc-implement-protocol/SKILL.md` has a 17-row STOP table (lines 31-57) and `sc-closeout-protocol/SKILL.md` writes out script output shapes in its wave steps (lines 62-67). What none of them has is per-code wave, when, effect and exit cells, exit-code sentences per verb, or a ref that walks a script function by function. The template below is what they share.
+Honest limit first: the exemplars are not uniformly thin. `sc-implement-protocol/SKILL.md` has an 18-row STOP table (lines 31-57; fix round 1 corrected the count of 17), `sc-closeout-protocol/SKILL.md` writes out script output shapes in its wave steps (lines 62-67), and `sc-closeout-protocol/refs/settle.md:18,28,30,157` states the exit codes of its script steps and what each step prints (fix round 1 corrected the first version of this paragraph, which said the exemplars state no exit codes). What none of them has is per-code wave, when, effect and exit cells for a whole error table, or a ref that walks a script function by function. The template below is what they share.
 
 | File type | Exemplars put in it | Exemplars leave out | Evidence (file:line) |
 |---|---|---|---|
 | Command | Frontmatter, one-paragraph purpose, Triggers, Usage, Options (one short row per flag), STOP rules, Examples, Outputs, Boundaries (Will / Will Not), `## Activation`, Related. No protocol logic. | Per-flag essays, run-folder rules, anything the script decides | `Guide:53` (thin dispatch stub, ~80-150 lines), `Guide:785`, `commands/closeout.md:21,25,31-38,40,44,52,56-84,86-92,94` (every Options cell is one sentence), `commands/workflow.md:36-49`. Size: `Makefile:440` (error above 500) and `Makefile:443` (warning above 200), applied by `make lint-architecture` to commands only |
 | SKILL.md | Frontmatter (name, description, allowed-tools), purpose, files table, rules, the waves in order with the step the session performs and the verb or script it calls, return contract, error table, Will Do, Will Not Do | Algorithms and implementation detail (those are refs), flags and usage (those are the command), what a script decides | `Guide:686` (SKILL.md is WHAT and WHEN), `Guide:787`, `Guide:1225,1227` (do not put CLI concerns or implementation detail in SKILL.md), `sc-closeout-protocol/SKILL.md:13-23,27-44,46-54,56-68,70-72,74-97,99,111`, `sc-workflow-protocol/SKILL.md:43-111` (each wave: Ref, Entry, Exit), `sc-pr-submit-protocol/SKILL.md:38-41` and `:348` ("Keep the deterministic decisions in `superclaude.pr_submit`") |
 | Error table | `Scenario \| Behavior` with the code inside the cell (closeout, issue), or `Code \| Trigger \| effect` (implement). One short cell each. | Wave, exit number, effect and "when" sentences per code | `sc-closeout-protocol/SKILL.md:74-97`, `sc-issue-protocol/SKILL.md:186-220`, `sc-implement-protocol/SKILL.md:31-57` |
-| refs | How the session does one wave or one judgment: the status words and fixed sentences it must say, the steps of a judgment, the result block and what each key means; where a rule lives in a script the ref says "run the script, never by hand" | A description of each driver function, restated checks, exit codes per verb | `Guide:687`, `sc-closeout-protocol/refs/settle.md:1-3` (the one place for status words and fixed sentences), `refs/done-check.md:1-55`, `refs/result.md:5-58`, `sc-workflow-protocol/refs/remediation.md:25` ("Run the rule with the script, never by hand") |
+| refs | How the session does one wave or one judgment: the status words and fixed sentences it must say, the steps of a judgment, the result block and what each key means; where a rule lives in a script the ref says "run the script, never by hand" | A description of each driver function row by row and restated checks; the exemplar refs do state the exit code and the printed line of a script step where the session acts on it (`sc-closeout-protocol/refs/settle.md:18,28,30,157`) | `Guide:687`, `sc-closeout-protocol/refs/settle.md:1-3` (the one place for status words and fixed sentences), `refs/done-check.md:1-55`, `refs/result.md:5-58`, `sc-workflow-protocol/refs/remediation.md:25` ("Run the rule with the script, never by hand") |
 | data | One file the script reads; the prose names it and does not copy its cells | A prose copy of the data | `sc-closeout-protocol/SKILL.md:42` (`deny-names.txt`, "data read by `scripts/settle.sh`"), `sc-issue-protocol/data/estimate-table.json` (not mentioned in `SKILL.md`) |
 | scripts | All deterministic logic; the SKILL.md files table gives one line each | Nothing about them is repeated row by row in a ref | `sc-closeout-protocol/SKILL.md:23` ("Every status comes from a table in a script"), `:40-43`, `sc-pr-submit-protocol/SKILL.md:38-41` |
-| tests | Behaviour tests of the scripts (the bulk), plus a few structure tests: frontmatter and headings, every named path exists and every file is named, every code is in the error table and the reverse, the result template holds every key and the ref names each, no file names a person or the model | A test that pins a ref sentence or table cell to code cell by cell, a mutation probe of prose | `tests/skills/test_closeout_protocol.py:3871-3888,3896-3912,3915-3933,4003-4052,4062-4067`, `tests/skills/test_issue_protocol.py:140-147,150-160`. Both exemplar tests also assert `len(text.splitlines()) < 500` (`test_closeout_protocol.py:3888`, `test_issue_protocol.py:147`), from `Guide:787`. The brief says no size number as a limit, so this build adds none. Closeout also pins two defined sentences (`test_closeout_protocol.py:3945-3952`) |
+| tests | Behaviour tests of the scripts (the bulk), plus a few structure tests: frontmatter and headings, every named path exists and every file is named, every code is in the error table and the reverse, the result template holds every key and the ref names each, no file names a person or the model | A test that pins a ref sentence or table cell to code cell by cell, a mutation probe of prose, a paired negative test for every checker (closeout's test file has no `pytest.raises`, issue's has four) | `tests/skills/test_closeout_protocol.py:3871-3888,3896-3912,3915-3933,4003-4052,4062-4067`, `tests/skills/test_issue_protocol.py:140-147,150-160`. Both exemplar tests also assert `len(text.splitlines()) < 500` (`test_closeout_protocol.py:3888`, `test_issue_protocol.py:147`), from `Guide:787`. The brief says no size number as a limit, so this build adds none. Closeout also pins two defined sentences (`test_closeout_protocol.py:3945-3952`) |
 
 Rules quoted: project `CLAUDE.md` "Never Hardcode `src/superclaude/` Paths in Installed Primitives"; `Makefile` checks 1, 2, 6, 8, 9 (command and skill pairing, Activation, frontmatter fields, name ends in `-protocol`).
 
@@ -328,3 +328,265 @@ Failures: none, so there is no failure to compare with the base commit (the F7 m
 ## 9. Commit and push
 
 Pushed: commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff on branch clayphi/iteration-plan-build-i2 of origin (IronbellyOrg/IronClaude), a normal push without force; `git ls-remote origin clayphi/iteration-plan-build-i2` printed that hash. No pull request was opened. Nothing under `.claude/` is in the commit. The reflect reports of the plan review (`.dev/reflect/pre-resultStripPlann-20261216195900/`) were left untracked, because the plan names no such path. The commit that records this line is pushed after it (see the branch head).
+
+## 10. Fix round 1
+
+Order of Clay (via the coordinator), 16 Dec 2026: fix cycle 1 of at most 3, after the independent check of the strip failed with 2 Blocking findings. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-planning-fix-round2.md. The check: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-strip-planning.md (sections 3 and 7). Base of this round: commit 1a85f4922 (strip commit 22ae7e9dd). Status: the removals below are listed before any cut; nothing in this section has been done yet unless a later subsection says so.
+
+### 10.1 What is changed or added (not removals)
+
+Fix (Blocking):
+- B-1: delete the clause at `docs/designs/sc-iteration-plan.md:146` that says the wave table of `SKILL.md` is compared with `data/vocabulary.json`, and the words "the waits" in D13 at `:43` (the section was deleted from `SKILL.md`).
+- B-2: say once, as one clause, in the command Options cell of `--take-over`, the user guide row and `refs/cards.md:9`, that `--take-over` also abandons every worker still started and puts its stub back to what the driver wrote (`workers.py:599-616`, called from `iterplan.py:839-848`). `SKILL.md:29` gets the same clause so that it reads the same.
+
+Restore (one short sentence each; each read against the code first):
+- M-1: `check cards`, `check buckets` and `check links` exit 1 with `waiting` while a file is still inside its quiet time: `SKILL.md:44` (exit 1 added to the legend), `refs/themes.md`, `refs/links.md` (`refs/cards.md` keeps it). Code: `iterplan.py:1083-1098, 1196-1210, 1405-1420`.
+- M-2: `refs/return-contract.md:3` says a wait code also prints no block (`closeout.WAIT_CODES`, `closeout.py:65-72`; `iterplan.py:2503-2506`).
+- M-3: `SKILL.md:44` names wave 11 among the refs that name the waits; `refs/apply.md` says in one clause that `apply --approved` raises the review cap wait while a strict review row is unresolved (`apply.py:85`, `review.refuse_while_blocking`).
+- M-4: the carve-out that `--status` alone needs no run lock (`SKILL.md:168`, command `:77`; code: `status` is registered `needs_run=False`, `iterplan.py:2551`).
+- M-5: `--amend-config` refuses some changes: command `:38` and the user guide row (code: `intake.py:655-680`, `E-ITER-CONFIG-INVALID`).
+- M-6: choice made: drop the clause "`refs/apply.md` also lists the drift cases of a repeat run and of a watcher piece after this run approved its story;" from the `when` text of `E-ITER-WRITE-DRIFT` in `data/error-codes.json:258`. This is the one data edit the brief allows. It is chosen over a new sentence in `apply.md` because the brief asks for fewer sentences that a code change can falsify, and a ref must not carry the data's cases. The data tests (`tests/skills/iteration_plan/`, the protocol test) must still pass.
+- M-9: the template of section 1 of this file is corrected: closeout `refs/settle.md:18,28,30,157` does state exit codes per script step and what a step prints. Also corrected there: the implement STOP table has 18 rows, not 17 (N-7).
+
+Not done on purpose:
+- N-3 (the command's fifth Options column "Needs or refuses"): the brief says to remove it if no exemplar command has it. The command of `sc:issue` has five columns, but they are Flag, Mode, Default, Values and Meaning; no exemplar command has a column that repeats the STOP rules. So the column is removed (X7 below), not kept.
+- N-4 and N-5 (old, identical at base, not named by the brief): left.
+- N-6: the design page's false statements about what exists on disk are left, and listed in section 10.4 for Clay.
+
+### 10.2 Removal list (written before any cut; each line: what, and why)
+
+SKILL.md
+- X1 `SKILL.md:53` "A test compares this table with the folder in both directions." (N-1: no exemplar SKILL.md mentions a test).
+- X2 `SKILL.md:106` "; a test compares the two lists in both directions" (N-1).
+- X3 Build-state text (N-2): the Inputs row `--resume <run-id> --refresh` "not built in this version" (`:32`) and the Waves rows 8, 12 and R "not built in this version" (`:90`, `:94`, `:96`). The exemplar wave lists have no unbuilt rows, and the text goes stale when a wave is built.
+- X4 "no driver code raises it" and "No code raises it in this version" in the Behavior cells of `E-ITER-NOT-A-PERSON-SESSION`, `E-ITER-ROUTE-MISSING`, `E-ITER-HAND-EDIT`, `E-ITER-HAND-EDIT-UNVERIFIED` (N-2). The rows stay, because the codes are in the data and the codes-both-ways test needs them; the cells say what the data says for the code.
+- X5 The sentence "The driver and `data/` decide every rule: when a ref and the driver disagree, the driver is right." stays (it tells the session what to trust); nothing else of the purpose paragraph is removed.
+
+Command and user guide
+- X6 Command `:16` "This version builds waves 0 to 7, ... and ClickUp is not called." (N-2: build state, no exemplar command has it). The same build-state sentence of the user guide section (waves 8 and 12 and the refresh "are not built yet, so a run ends `partial`. ClickUp is not called.") goes too.
+- X7 The fifth Options column "Needs or refuses" of the command (`:32-40`, N-3): it repeats the STOP rules at `:87-93` and no exemplar command has it. The table keeps four columns (Flag, Takes, Default, Meaning); the `--refresh` row keeps the meaning "not built in this version", because the flag is in the usage line.
+
+Refs (M-8: stop conditions, files written and exit numbers that the session does not act on; kept: what the session does, when it calls which verb, what it tells the person)
+- X8 `refs/intake.md:3` "Nothing is written until every read that can stop the run has passed; each refusal is a stop with a code from the error table of `SKILL.md`." (what the script decides; the error table has the stops). `:13` "where the run root is the `run_root` of the team file (default `~/.local/state/superclaude/iteration-plan/runs`)" (copy of `config.DEFAULT_RUN_ROOT`; the verb prints `dir=`). `:15` "The wave has ended when `intake` has made the run folder and its receipt is `ok`." (the driver's end check).
+- X9 `refs/snapshot.md:5` the account of what `pull` reads and counts and when it writes (keep: run `pull` again on `E-ITER-SNAPSHOT-COUNT`); `:6` and `:7` the files `carryover` and `ongoing` write (keep what each tells the session); `:9` "Every call of this wave only reads GitHub. `pull --refresh` is not built in this version. The stops of this wave are in the error table of `SKILL.md`." (build state, a file-written claim and a pointer that the table already is).
+- X10 `refs/cards.md:5` "needs the wave 1 snapshot. It reads the comments of every open in-scope issue, writes the input files, ... With no open in-scope issue it writes nothing." (files written). `:7` "A failed check prints the number of problems and the first one; every problem is in the `errors` list of the call's receipt." `:17` "; the review rounds stall one step earlier (`refs/review.md`)". `:19` "The stops of this wave are in the error table of `SKILL.md`."
+- X11 `refs/themes.md:5` "refuses until wave 2 has ended. It writes the stub `plan/buckets.md` and the prompt and registers one worker." (shortened to what the verb makes). `:6` the "A failed check prints ..." sentence. `:7` "A theme larger than the slice size is `E-ITER-THEME-TOO-LARGE`: split it and rebuild. A cycle ... is `E-ITER-CYCLE`." (the error table says both).
+- X12 `refs/links.md:3` "(`link_slice_size` in `data/thresholds.json`)" (a number's home). `:5` "needs wave 3 ended. It finds the candidate pairs, writes the pair list, one report stub ..." (shortened) and "`pairs --new` is not built in this version." `:8` "judges the reports as `check links` does and", "`apply links --dry-run` writes no plan file. Nothing reaches GitHub."
+- X13 `refs/select.md:3` "It refuses unless wave 4 ended, and when an issue has no card.", "and writes `plan/selection.tsv`", "The rules are in `scripts/lib/selection.py`; the reasons are the closed lists ... of `data/vocabulary.json`. No time or capacity figure is a reason."
+- X14 `refs/assign.md:3` "It refuses unless wave 5 ended.", "by the rules in `scripts/lib/assignment.py` and the closed lists ...", "and writes `plan/assignment.tsv` and `plan/themes.tsv`, both only when every story has a candidate."
+- X15 `refs/map.md:5` "refuses unless wave 6 ended. It writes `plan/map.json`, `PLAN.md` ... Nothing is written when any of them fails." `:6` "It refuses when `plan/map.json` or `PLAN.md` is missing or the map is older than the run's files ..., then runs the `MAP-` checks of `scripts/lib/mapcheck.py` over the map and the two owner-facing texts. A failed check prints the number of problems and the first one, which starts with its check id; every problem is in the `errors` list of the call's receipt." `:12` "and a ruling the approver records carries the approver's quoted words".
+- X16 `refs/review.md:3` "The shared review engine `superclaude review` keeps the ledger; the driver only reads it." and "The ledger holds the cap of rounds." `:9` the list of what `prepare qa` writes (kept: from round 2 it also writes the fixmap that step 2 uses). `:11` "Here `check qa` stalls with `E-ITER-WORKER-STALLED` as soon as a report fails and two worker ids have held the stub, so after a restart the first failed report already stalls, with no replacement." `:13` "Exit 0 is PASS, exit 10 is REVISE and exit 11 is ESCALATE." (the verdict word stays, the exit numbers go). `:15` "A `safety`, `data-loss`, `missing-requirement` or unreadable row must be resolved; only `other` rows (Decision rows) can be accepted." (copy of the data's blocking categories; `:19` already says a strict row is fixed, never accepted).
+- X17 `refs/approve.md:5` "It refuses until the plan is built.", "(exit 1)", "the printed line carries the number of differences and the first one, and the full list is in the receipt and in `live/<stamp>.json`". `:6` "writes `apply-plan.tsv`, one row for each piece the release would set ... It writes nothing to GitHub." (shortened to what the session needs: a left-alone row is listed in the brief). `:8` "It refuses while the live read, the write plan or the plan review is stale, and waits while a strict review row is unresolved." `:15` "any other word or order is `E-ITER-APPROVAL-REFUSED`" and "The plan review must be PASS or accepted at its cap, or at its cap with every open Decision row named in `accept-findings`." (what the driver decides; the brief carries the exact line).
+- X18 `refs/apply.md:3` "Only `apply --approved <approval id>` writes to GitHub, only rows of `apply-plan.tsv`, and never over a value that is already set. The exceptions are ... `Approved` is written only by the guarded function, only from the writer's account and last for its story." (Will Not Do holds it). `:8` "it writes `apply-dry.md` and nothing to GitHub or to the journal." `:9` "A row of a kind that the approval line dropped with `without`, or that the config switched off, is not run." `:10` "and writes `ready-check.md` with ..." (shortened).
+- X19 `refs/return-contract.md:3` "It is refused with `E-ITER-RUN-LOCKED` while another session holds the run lock, unless the run is stopped." `:5` "it writes `result.md`, flips `record.md` to `Status: complete` and releases the run lock" and "An unbuilt wave ends when `record.md` holds its one line `wave <n> not built in this version`; its escalation starts `wave <n> is not built`." (build state). The `published` row's "nothing in this version creates one".
+
+Design page (B-1, and the one false sentence the strip made)
+- X20 `docs/designs/sc-iteration-plan.md:146` "and the wave table of `SKILL.md` is compared with `data/vocabulary.json`". `:43` the words "the waits," in D13.
+
+Data
+- X21 the clause of M-6 in `data/error-codes.json:258` (above).
+
+Tests (M-7: no exemplar has paired negative tests or one function per check; closeout has 0 `pytest.raises`, issue 4; the driver behaviour tests are not touched)
+- X22 `tests/skills/test_iteration_plan_protocol.py`: every paired negative test (the 47 `pytest.raises` tests from the `copy` fixture to the end of the file), the fixtures and edit helpers that only they use, the one-function-per-check structure (the `check_*` functions become plain test functions that read the real skill folder, as the exemplar tests do), `check_layout` with `BUILT_REFS` and `GONE_REFS` (they pin the 12 ref names and ban two others; the file-table-both-ways test already says every file is named and exists) and the test of the four deleted ref names. Kept: frontmatter and headings, the file table both ways, the error codes both ways (codes only), the nine result keys, no name, literal, source path, wide dash, Orca command or write verb, the three template checks, the agent and guard checks, and the eight names the ClickUp skill imports.
+- X23 `tests/commands/test_iteration_plan_command.py`: the same (12 `pytest.raises` tests and the checker functions only they need), and the test that compares the command's Will and Will Not bullets with the skill's text by equality, if no exemplar command test has it (read first). Kept: the exemplar-shaped structure checks of the command.
+
+Decisions taken while doing the removals (written here so that each is findable):
+- X23, the Boundaries equality test of the command test (`test_boundaries_match_the_skill_will_do_and_will_not_do`): kept, because the exemplar command test has the same test (`tests/commands/test_closeout_command.py:139`, `test_boundaries_match_the_skill_will_do_and_will_not_do`), so the condition "if no exemplar command test has it" did not hold. The one other thing cut from that file, beyond the 12 `pytest.raises` tests and the checker functions, is the part of the examples check that re-implemented the driver's usage-stop rules (which flag combinations are refused, that `--refresh` is not a built form); the examples check now asks only that every example is a command line, uses flags of the Usage block, and that a first-run, a resume and a status example exist.
+- X16, `refs/review.md`: the clause "a plan round refuses with `E-ITER-LIVE-STALE` while the live read or the write plan is missing or stale" (line 5) was also cut, as a what-stops-the-step sentence; the plan review (F3) asked for this to be named. The error table of `SKILL.md` still says "run `live` and `plan-writes` again" for that code.
+- X22, the protocol test: the paired negatives of the `copy` fixture also included one test with no `pytest.raises` (`test_a_variable_repo_argument_passes_the_no_literal_check`, plan review F7); it went with the fixture. `check_layout` also asserted that every ref starts with a heading and that the driver files exist; both are covered by the file-table-both-ways test and the driver tests and were not kept.
+
+### 10.3 Result of the changes
+
+Sections 3 and 4 above describe the strip as pushed in commit 22ae7e9dd; this section counts against the base of this round, 1a85f4922.
+
+#### What was done, item by item
+
+Fix and restore:
+- B-1 done: `docs/designs/sc-iteration-plan.md:146` no longer says the wave table is compared with `data/vocabulary.json`; D13 at `:43` no longer lists "the waits".
+- B-2 done: the clause "abandons every worker still started and puts its stub back to what the driver wrote" is in the command Options cell of `--take-over`, the user guide row, `refs/cards.md` (repair paragraph) and the `SKILL.md` Inputs row, with the same meaning in each.
+- M-1 done: the `SKILL.md` Rules bullet names exit 1 for a failed check or `waiting`; `refs/themes.md` and `refs/links.md` say a file still inside its quiet time exits 1 with `waiting` (`refs/cards.md` already did).
+- M-2 done: `refs/return-contract.md` says a wait code also prints no block, and that `status --stop` of a wait code prints its `DECISION NEEDED:` line.
+- M-3 done: `SKILL.md` names wave 11 among the refs that name the waits; `refs/apply.md` step 3 has the one clause about the review cap wait.
+- M-4 done: `SKILL.md` and the command Will Not bullet say `--status` alone needs no run lock.
+- M-5 done: the command cell and the user guide row say `--amend-config` refuses a change to a key the run cannot take in.
+- M-6 done, by the data edit (the choice the brief left open): the clause pointing at a list in `refs/apply.md` is gone from the `when` text of `E-ITER-WRITE-DRIFT`. Nothing else in `data/` changed, and the data tests pass.
+- M-9 done: section 1 of this file is corrected (exit codes and printed lines of exemplar script steps; 18 rows, not 17).
+
+Removals (the X numbers of section 10.2):
+- X1 and X2 done (the two sentences about tests in `SKILL.md`). X3 done (the `--refresh` Inputs row and the Waves rows 8, 12 and R). X4 done (the four "no driver code raises it" cells now say what the data says). X5: nothing removed, as listed.
+- X6 done (the command paragraph on what this version builds, and the user guide sentence on waves 8 and 12). X7 done (the fifth Options column of the command is gone; the table has four columns; the `--refresh` cell keeps "not built in this version"). The user guide table had four columns already.
+- X8 to X19 done as listed in 10.2, ref by ref. Differences from the list: `refs/intake.md` keeps "the run root is the `run_root` of the team file" without the default path; `refs/review.md` also lost the refusal clause of line 5 (see the decisions in 10.2); `refs/map.md` keeps "builds the work map, `PLAN.md` and one overview for each owner" as the description of the verb.
+- X20 done (the two design page edits). X21 done (the data edit above).
+- X22 done: the protocol test lost its 47 paired negative tests, the `copy` and `agent_copy` fixtures and their helpers, `check_layout`, `BUILT_REFS` and `GONE_REFS`; its 11 `check_*` functions became plain test functions that read the real skill folder. X23 done: the command test lost its 12 negative tests and its 9 checker functions (now plain tests); its Boundaries equality test is kept (decision in 10.2).
+
+#### Counts before and after (base 1a85f4922 against the working tree)
+
+| File | Lines | Bytes | Table rows |
+|---|---|---|---|
+| `SKILL.md` | 168 -> 164 | 15424 -> 15252 | 86 -> 82 |
+| `refs/intake.md` | 15 -> 13 | 1856 -> 1522 | 0 -> 0 |
+| `refs/snapshot.md` | 9 -> 7 | 805 -> 454 | 0 -> 0 |
+| `refs/cards.md` | 19 -> 17 | 2140 -> 1758 | 0 -> 0 |
+| `refs/themes.md` | 8 -> 8 | 1225 -> 894 | 0 -> 0 |
+| `refs/links.md` | 11 -> 11 | 1233 -> 1015 | 0 -> 0 |
+| `refs/select.md` | 7 -> 7 | 929 -> 672 | 0 -> 0 |
+| `refs/assign.md` | 9 -> 9 | 892 -> 635 | 0 -> 0 |
+| `refs/map.md` | 12 -> 12 | 1206 -> 625 | 0 -> 0 |
+| `refs/review.md` | 19 -> 19 | 3119 -> 2509 | 0 -> 0 |
+| `refs/approve.md` | 17 -> 17 | 2349 -> 1706 | 0 -> 0 |
+| `refs/apply.md` | 12 -> 12 | 1744 -> 1247 | 0 -> 0 |
+| `refs/return-contract.md` | 25 -> 25 | 2173 -> 1937 | 10 -> 10 |
+| `src/superclaude/commands/iteration-plan.md` | 101 -> 99 | 6049 -> 5807 | 12 -> 12 |
+| `docs/designs/sc-iteration-plan.md` | 1244 -> 1244 | 313415 -> 313330 | 405 -> 405 |
+| `data/error-codes.json` | 270 -> 270 | 19022 -> 18905 | 0 -> 0 |
+| `tests/skills/test_iteration_plan_protocol.py` | 846 -> 348 | 31785 -> 14284 | 0 -> 0 |
+| `tests/commands/test_iteration_plan_command.py` | 478 -> 195 | 16493 -> 7537 | 0 -> 0 |
+| `docs/user-guide/commands.md` (iteration-plan section) | 49 -> 49 | 3973 -> 3986 | 8 -> 8 |
+
+Skill prose total (SKILL.md and the 12 refs): 35095 bytes -> 30226 bytes
+test functions: protocol test 59 -> 10; command test 20 -> 9
+pytest.raises: protocol test 47 -> 0; command test 12 -> 0
+checker functions: protocol test 11 -> 0; command test 9 -> 0
+
+Prose got shorter in total even though M-1 to M-5 added sentences back: this round's removals of file-written, refusal and exit-number sentences outweigh the restored clauses. The user guide section is 13 bytes longer: the two restored clauses are longer than the build-state sentence removed there. No size number is used as a limit anywhere.
+
+#### Tests removed and why
+
+- `tests/skills/test_iteration_plan_protocol.py`: all 47 `pytest.raises` paired negative tests, the fixtures and edit helpers only they used, `check_layout`, `BUILT_REFS`, `GONE_REFS`, and the one-function-per-check structure. Why: the check says no exemplar has them (the closeout test file has no `pytest.raises` and the issue test file four), they add maintenance without testing the driver, and the file-table-both-ways test already says every file exists and is named. Kept: frontmatter, headings and command paths; the nine result keys; the file table both ways; the error codes both ways (codes only); no source path, wide dash, Orca command or write verb; no deny-listed name or literal; the three template checks; the agent and guard check; the eight names the ClickUp skill imports.
+- `tests/commands/test_iteration_plan_command.py`: the 12 `pytest.raises` negative tests, the parametrized broken-table and broken-example cases and their helpers, the nine `check_*` functions (now plain tests), and the usage-stop rules that the examples check re-implemented. Kept: frontmatter, section order, activation, usage flags, options with default and meaning, examples as command lines (a first run, a resume, a status), stop rules after activation, the Boundaries equality test, and no name or literal.
+- Not touched: every test under `tests/skills/iteration_plan/`, `tests/hooks/test_iterplan_worker_guard.py` and `tests/skills/test_iteration_plan_return_contract.py`.
+
+#### Test and lint output (logs in `.dev/tasks/to-do/TASK-WF-fixRound1Source-20261216-222839/artifacts/t12-*.log`)
+
+| Command | Result |
+|---|---|
+| `make sync-dev` | exit 0 |
+| `make verify-sync` | exit 0, "All components in sync." |
+| `make lint-architecture` | exit 0, PASS with 5 warnings, all command-size warnings of other commands; `iteration-plan` has none |
+| `uv run ruff check` and `uv run ruff format --check` on the two test files | exit 0 and exit 0 (2 files already formatted) |
+| the import of the eight names (`DENY_BRANCHES`, `DENY_NAMES`, `LITERAL_PATTERNS`, `_files`, `_frontmatter`, `_rel`, `_section`, `_table_rows`) from `tests/skills/test_iteration_plan_protocol.py` | exit 0 |
+| `uv run pytest tests/skills/iteration_plan tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/commands/test_iteration_plan_command.py tests/hooks/test_iterplan_worker_guard.py tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py tests/docs` | exit 0: 2794 passed, 3 skipped (first run of this round, before the reader rounds) |
+| `uv run pytest tests/unit/test_cli_install.py tests/cli/test_install_user_setup.py tests/cli/test_install_retired_files.py tests/agents tests/skills/test_primitive_dual_surface_lookup.py tests/core` | exit 0: 760 passed, 2 skipped |
+
+Failures: none, so there is no failure to compare with the base commit. The full set has 94 fewer passed tests than the last run of the first round (2888): the removed negative tests and their parametrized cases. The 3 + 2 skipped tests were not examined.
+
+#### Fresh readers, round 1 (the only round: no reader found a defect in an edited sentence that blocks)
+
+One reader graded an item Blocking: the design page reader, for `docs/designs/sc-iteration-plan.md:137` (the `witnesses/` folder, which does not exist). That line is outside the two lines this round edited (43 and 146), the brief orders the design page's false statements left and listed (N-6), and 10.4 lists it. No reader found a Blocking item in a file this round changed, so there was no reason for a second round.
+
+Seventeen fresh readers ran in parallel with no edit notes: one for `SKILL.md`, one for each of the 12 refs, one for the command, one for the user guide section, one for design page lines 35 to 50 and 135 to 155, and one comparer against section 1. Their reports are in `.dev/tasks/TASK-WF-fixRound1Source-20261216-222839/artifacts/t13-round-1/` (the package folder is under `to-do/` while it is open).
+
+| Reader | Blocking | Medium | Note | What held, and what changed |
+|---|---|---|---|---|
+| `SKILL.md`, `intake`, `snapshot`, `cards`, `themes`, `links`, `select`, `assign`, `map`, `approve`, `apply`, command | 0 | 0 | 0 | nothing found |
+| `return-contract.md` | 0 | 1 | 0 | Held. The sentence "`--final` ... closes the run in whatever state it is" left out that `status --final` is refused while another session holds the run (`closeout.py:463-475`). Added the clause "(it is refused while another session holds the run)". |
+| `review.md` | 0 | 1 | 0 | Held. "`ledger verdict` prints PASS, REVISE or ESCALATE" is not exact: it prints a JSON object with a `decision`, and exits 0, 10 or 11. Changed to "prints a `decision` of PASS, REVISE or ESCALATE (a REVISE or ESCALATE leaves a non-zero exit, which is the answer, not a failure)". |
+| user guide section | 0 | 1 | 0 | Held, left on purpose. The sentence at `commands.md:465` says the command is on `master` after the `v6.1.0` tag. The command file is only on this branch today, so the sentence is false until the branch is merged. It is a statement about where the file is released, not about the code, this round did not touch it, and it is not on the brief's list; left, and named here. |
+| design page lines | 1 | 5 | 1 | Not a defect of this round and not edited, per the brief (N-6): every item is a design statement about a part not built yet. Listed in 10.4. |
+| comparer | 0 | 29 | 14 | None blocks. Most Medium items are the sentences the brief told me to restore or keep (the `waiting` exit, the wait codes that print no block, the take-over abandon clause, the approval line grammar, the `--status` lock carve-out, the amend refusal). The rest are sentences that repeat what the driver decides in one ref or the command and were not on the removal list. Not cut, because the brief fixes what is removed and asks for a stop when a round has no Blocking item. |
+
+Each comparer finding (report `comparer.md`; all are copies of what the driver or data decides, none disagrees with it, so "held" means the comparer's description is accurate). "Brief" means the brief told me to keep or restore the sentence.
+
+| Id | Where | Sentence (start) | Held | Changed |
+|---|---|---|---|---|
+| C1 | `SKILL.md:43` | "exits 0 when it is done, 1 when a check failed or a file is still waiting" | yes | no: the `waiting` exit is brief item M-1 |
+| C2 | `SKILL.md:45` | "A job the wave's end check rejects gets one replacement" | yes | no: not on the removal list |
+| C3 | `SKILL.md:29` | "which also abandons every worker still started" | yes | no: brief item B-2 |
+| C4 | `SKILL.md:47` | "a rule that needs the approver carries the approver's own words" | yes | no: not on the removal list |
+| C5 | `SKILL.md:48` | "`status --final` closes the run" | yes | no: not on the removal list |
+| C6 | `SKILL.md:57-66` | the files table of `scripts/lib` modules | yes | no: the exemplars have a files table; the strip did not touch it |
+| C7 | `SKILL.md:104-143` | error table Behavior and Scenario cells | yes | no: the error table is as the first round left it; the brief changed four stub-code cells only |
+| C8 | `SKILL.md:125` | "A replacement worker also failed, the worker preflight refused" | yes, incomplete against the data | no: not on the removal list |
+| C9 | `SKILL.md:130-132` | handoff rows for waves 7 and 8 | yes | no: rows follow `data/error-codes.json`, which may not change |
+| C10 | `SKILL.md:158` | "write over a value that is already set" | yes | no: a Will Not rule of the exemplar shape |
+| C11 | `SKILL.md:163` | "the publish and ClickUp skills come only from the config fields" | yes | no: not on the removal list |
+| C12 | `SKILL.md:17` | "when a ref and the driver disagree, the driver is right" | yes | no: not on the removal list |
+| C13 | `SKILL.md:35` | "the worker guard refuses a path that starts with `~`" | yes | no: Note |
+| C14 | `SKILL.md:46` | "only a checker verb flips it to `Status: complete`" | yes | no: Note |
+| C15 | `SKILL.md:33-38` | the Term and Meaning table | yes | no: Note |
+| C16 | `SKILL.md:42,164` | "There is no `--unattended` mode" / "`--status` alone needs no run lock" | yes | no: the lock clause is brief item M-4 |
+| C17 | `SKILL.md:4` | `allowed-tools` lists `Skill` | yes | no: Note, not on the removal list |
+| C18 | `refs/intake.md:12` | "takes in each changed key as a `config-change` ruling" | yes | no: not on the removal list |
+| C19 | `refs/intake.md:13` | "The run folder is `<run root>/<run-id>`" | yes | no: not on the removal list |
+| C20 | `refs/snapshot.md:5-7` | "reads once more by itself" | yes | no: Note |
+| C21 | `refs/cards.md:17` | "The id must be new in the run" | yes | no: not on the removal list |
+| C22 | four refs and `SKILL.md:43` | "waits out its quiet time: the call exits 1 and prints `waiting`" | yes | no: brief item M-1 asks for it in each place |
+| C23 | `refs/links.md:5` | "With no candidate pair it records `no-pairs`" | yes | no: not on the removal list |
+| C24 | `refs/links.md:11` | "A link adjustment never decides a gate" | yes | no: not on the removal list |
+| C25 | `refs/select.md:7` | "A `person` ruling marks wave 6 stale" | yes | no: a ruling rule the session acts on; kept |
+| C26 | `refs/assign.md:5,9` | "a `person` ruling does not make anyone a candidate" | yes | no: a ruling rule the session acts on; kept |
+| C27 | `refs/map.md:3,5,12` | "builds the work map, `PLAN.md` and one overview" | yes | no: the verb's job, kept |
+| C28 | `refs/approve.md:5,6,8,9` | "A set value that the release may not write over is left alone" | yes | no: not on the removal list |
+| C29 | `refs/approve.md:15` | "optionally followed by, in this order, `without <kind>`" | yes | no: the approval line grammar is what the approver types; kept |
+| C30 | `refs/review.md:9,15,19` | "raise the same wait while such a strict row is unresolved" | yes | no: brief item M-3 sentence |
+| C31 | `refs/apply.md:7,9,12` | "the newest live read must be later than the approval" | yes | no: not on the removal list |
+| C32 | `refs/apply.md:12` | the seven state words | yes | no: Note |
+| C33 | `refs/return-contract.md:3,5,16-23` | "`--final` checks no wave and closes the run" | yes | no: brief items M-1 and M-2 live here; the reader's separate finding on this line was fixed (above) |
+| C34 | `refs/return-contract.md:16`, `refs/links.md:3` | "the 12 hex plan code" | yes | no: Note |
+| C35 | `refs/cards.md:11-17` | "The worker loop is the same in waves 2, 3, 4 and 9" | yes | no: Note; the heading is kept on purpose |
+| C36 | command `:33,35,36` | the take-over and amend Options cells | yes | no: brief items B-2 and M-5 |
+| C37 | command `:54,91` | "prints no block" | yes | no: brief item M-2 |
+| C38 | user guide `:469` | "The approver answers with one exact line" | yes | no: the user guide describes the approval line to the person |
+| C39 | user guide `:479,485-491` | flag validation rules in the Options cells | yes | no: the user guide row is brief item B-2 |
+| C40 | protocol test `:274-318` | the `@@NAME@@` and `{{NAME}}` marker checks | yes | no: not on the removal list; the test is the first round's structure test |
+| C41 | protocol test `:254-268` | the numeric-limit and literal-pattern regexes | yes | no: Note |
+| C42 | protocol test `:324-348` | the worker agent guard test | yes | no: Note |
+| C43 | command test `:27-35,140-143` | the pinned `USAGE_FLAGS` set | yes | no: Note |
+
+Each design page reader finding (seven items) is in 10.4, with the statement, the line and the true fact; none is edited, by the brief.
+
+What the comparer said is missing against the template: waves 8 and 12 have no row in the `SKILL.md` Waves table and no sentence says they are not built (the removal of those rows and of the build-state sentence was the brief's item N-3); the error table still names waves 7 and 8 in a few rows because it follows the data file.
+
+After the two edits above I ran the checks again:
+
+| Command | Result |
+|---|---|
+| `make sync-dev` | exit 0 |
+| `make verify-sync` | exit 0 |
+| `make lint-architecture` | exit 0 |
+| `uv run ruff check` and `uv run ruff format --check` on the two test files | exit 0 and exit 0 |
+| the whole Task 12 set again (the main set of the table above, with `tests/hooks/test_iterplan_worker_guard.py`, `tests/core/test_how_we_work_routing_table.py`, `tests/recommend/test_routing_refresh.py` and `tests/docs`) | exit 0: 2794 passed, 3 skipped |
+| the install, agents, dual-surface and core set again | exit 0: 760 passed, 2 skipped |
+| the eight imports again | exit 0 |
+| dash scan of `SKILL.md`, the refs and the command | no em dash and no en dash |
+
+#### Not verified
+
+- The comparer's 29 Medium items were not each answered with a cut; they are named in its report, not repaired.
+- The 3 + 2 skipped tests were not examined, and the full test suite (all of `tests/`) was not run; the sets above are the brief's list plus the install, agent, dual-surface and core tests. Both sets were rerun in full after the last edit.
+- No live GitHub or ClickUp call was made, so nothing here shows the driver working against the real services.
+- The reflect plan review of the plan for this round ran as one reviewer with an inline check, not a panel.
+
+#### Deviations from the brief and the plan
+
+- The plan review ran at the single-reviewer level (one `reflect-reviewer` plus an inline check). Its report gave 0 blocking and 3 Medium findings. The Medium pass was skipped, because the helper `remediate.py medium-ids` could read no finding from a plain-text report (0 of 3), and the contract says so in one `unresolved` line. The three Medium findings were handled while building: Task 1 and Task 2 checked together, Task 10 read after Task 2, and the clause of `review.md` line 5 that the plan's Task 7 acceptance forbade was cut.
+- Reviews of Tasks 6 to 11 ran side by side. Task 7 needed one repair (a leftover list of files in `review.md`), and Task 10 needed one re-review (its third acceptance criterion had no named decision to read until section 10.2 got it).
+- The first-round managed package (`TASK-WF-resultStripPlann-20261216-195929`) was left open, as in the first round: its Task 12 has no `complete` line. It is not part of this order.
+- `fix-round-1-source.md` (the source of this round's plan) is committed next to the result file; the plan review folder `.dev/reflect/pre-fixRound1Source-20261216222839/` is not staged, as in the first round.
+- The comparer's Medium items were not repaired (see the readers table). The user guide Medium item about the `master` branch was not changed.
+
+### 10.4 Design page statements that are false and were left (for Clay)
+
+For Clay. The independent check (its section 7, item N-6, and its section 4 fresh read of the design page) found these statements in `docs/designs/sc-iteration-plan.md` that say something exists on disk or is true of the code and is not. The check found each of them identical at the base commit 0d18af13c, so the strip did not cause them; they are left on purpose by this round (the brief says to list them, not to edit them). The statements and line numbers are the check's wording, copied; I did not re-verify each one, and this round's two edits (lines 43 and 146) moved no line.
+- `:7` the line "Design only: nothing is built".
+- `:133` the eight-module `lib/` listing.
+- `:137` and `:581` `data/witnesses/`.
+- `:872` `test_handoffs.py`.
+- `:535-565` the 26 templates.
+- `:111` and `:169` the `--refresh` and ClickUp-call rows.
+- `:437-438` the `qa` targets.
+- `:485`, `:571`, `:1192`, `:1196` the open items marked "UNVERIFIED".
+- `:821` `chains.md`.
+- `:460` `worker --stub`.
+- `:485` `check cards` catching foreign edits.
+- `:885` and `:1067` stale line numbers of other files.
+Changed by this round, not left: the clause of `:146` about the wave table (B-1) and the words "the waits," of D13 at `:43` (the strip had deleted the waits section of `SKILL.md`; fix round 1 deleted the wave-table-versus-data claim and the waits entry in D13).
+
+The fresh reader of design page lines 35 to 50 and 135 to 155 (round 1 of the readers, report `artifacts/t13-round-1/reader-design.md` in the package) found more statements of the same kind, checked against the code. It graded the first Blocking and the others Medium or Note; under the brief none is edited here. All describe a part this version does not build:
+- `:137` lists a `witnesses/` folder under `data/`; the folder does not exist (the same item as above, now checked: `data/` holds only the six JSON files).
+- `:41` D12 says built files carry a hashed fence, text after the fence survives a rebuild and an edit inside the fence stops the rebuild; no code writes a fence in this version (wave 8 is not built).
+- `:41` says the session calls the publish skill with the `Skill` tool when the person answers the publication wait; no verb, ref or session step does that in this version (wave 12 is not built). The `publish_skill` and `publish_monitor` fields are only validated.
+- `:39` D9 says `blocked-by` and `blocked-by-remove` default to off and are switches in config; the config refuses `true` for both in this version (`scripts/lib/config.py:481-485`), so they are not switchable yet.
+- `:50` says this skill calls the ClickUp skill named by `clickup_skill` at wave 13; wave 13 only closes the run and prints the block.
+- `:38` says there are five prompt kinds including the re-check; no re-check prompt file exists (`templates/prompts/` holds four).
+- `:135` says `templates/` is the only folder the protocol test globs; the test globs the whole skill folder, `refs/` and `scripts/` as well.

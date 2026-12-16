@@ -26,10 +26,9 @@ A driver call is always `uv run --no-project python "<skill base>/scripts/iterpl
 |---|---|---|
 | `/sc:iteration-plan [--config <path>] [--iteration "<title>"]` | `intake [--config <path>] [--iteration "<title>"]`, which makes the run folder | `refs/intake.md` |
 | `--resume <run-id>` | find the run folder, then `status --run <run dir>`; the status report it writes says where the run resumes | `refs/intake.md` |
-| `--resume <run-id> --take-over` | `worker --take-over --run <run dir>` | `refs/cards.md` |
+| `--resume <run-id> --take-over` | `worker --take-over --run <run dir>`, which also abandons every worker still started and puts its stub back to what the driver wrote | `refs/cards.md` |
 | `--resume <run-id> --amend-config` | `intake --run <run dir> --amend` | `refs/intake.md` |
 | `--status <run-id>` | `status --run <run dir>` | `refs/return-contract.md` |
-| `--resume <run-id> --refresh` | not built in this version | none |
 
 | Term | Meaning |
 |---|---|
@@ -41,7 +40,7 @@ A driver call is always `uv run --no-project python "<skill base>/scripts/iterpl
 ## Rules
 
 - A person runs this skill, or a coordinator on the person's recorded authorization. The command stops a session started as a worker. There is no `--unattended` mode.
-- Run every step as `uv run --no-project python "<skill base>/scripts/iterplan.py" <verb> --run <run dir> --session <id>`. A verb prints one line `ITERPLAN <verb> <status> key=value ...` and exits 0 when it is done and 5 when it needs a person (a wait: it adds one line that starts exactly `DECISION NEEDED:`, and the message ends with that line unchanged; the refs of waves 0, 4, 9 and 10 name the waits); the exit code of an error code is in `data/error-codes.json`.
+- Run every step as `uv run --no-project python "<skill base>/scripts/iterplan.py" <verb> --run <run dir> --session <id>`. A verb prints one line `ITERPLAN <verb> <status> key=value ...` and exits 0 when it is done, 1 when a check failed or a file is still waiting out its quiet time (`waiting`: call the verb again later), and 5 when it needs a person (a wait: it adds one line that starts exactly `DECISION NEEDED:`, and the message ends with that line unchanged; the refs of waves 0, 4, 9, 10 and 11 name the waits); the exit code of an error code is in `data/error-codes.json`.
 - Scripts decide; workers only judge. `Task` starts the `iterplan-worker` agent and nothing else. Each worker fills the stub file the driver wrote with `Edit`; the next stage reads only that file, never the worker's reply.
 - Start a worker with `subagent_type: iterplan-worker`, no `model` parameter, and the one-line prompt `Read <run dir>/prompts/<worker id>.md`. Start all the workers of a wave together. Never fill a stub yourself. A job the wave's end check rejects gets one replacement worker (`refs/cards.md`); a second failure of the same stub ends the call with `E-ITER-WORKER-STALLED`.
 - Every run file that a worker fills in place starts as a stub (first line `Status: incomplete`); only a checker verb flips it to `Status: complete`.
@@ -50,7 +49,7 @@ A driver call is always `uv run --no-project python "<skill base>/scripts/iterpl
 
 ## Files of this skill
 
-A test compares this table with the folder in both directions. Paths are relative to `<skill base>`.
+Paths are relative to `<skill base>`.
 
 | Path (skill-relative) | Loaded or used |
 |---|---|
@@ -87,13 +86,10 @@ Run the waves in order. Read each ref only when the session reaches that wave. A
 | 5 | Selection | `refs/select.md` |
 | 6 | Assignment | `refs/assign.md` |
 | 7 | Work map and self-check | `refs/map.md` |
-| 8 | Handoffs | not built in this version |
 | 9 | Independent review of the plan | `refs/review.md` |
 | 10 | Live check and approval | `refs/approve.md` |
 | 11 | Apply to the board | `refs/apply.md` |
-| 12 | Publish brief and messages | not built in this version |
 | 13 | Close and return | `refs/return-contract.md` |
-| R | Refresh | not built in this version |
 
 `live` and `plan-writes` of wave 10 run before the wave 9 plan review, because the reviewed plan includes the write plan (`refs/approve.md`).
 
@@ -103,11 +99,11 @@ The `status` verb prints one block last, once, under the root key `iteration_pla
 
 ## Error handling
 
-The same codes, with their wave, cause, effect and exit, are in `data/error-codes.json`; a test compares the two lists in both directions.
+The same codes, with their wave, cause, effect and exit, are in `data/error-codes.json`.
 
 | Code | Scenario | Behavior |
 |---|---|---|
-| `E-ITER-NOT-A-PERSON-SESSION` | The command is started as a worker | The command stops and prints no block (no driver code raises it) |
+| `E-ITER-NOT-A-PERSON-SESSION` | The command is started as a worker | The command stops and prints no block |
 | `E-ITER-RUN-NOT-FOUND` | The run folder or a file a verb needs is missing, or a worker call is refused for its arguments | Stop |
 | `E-ITER-USAGE` | A bad verb, flag or value (a key or table refusal prints it too) | Stop; no result block |
 | `E-ITER-CONFIG-MISSING` | The team file does not exist | Stop |
@@ -131,9 +127,9 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 | `E-ITER-THEME-TOO-LARGE` | A theme holds more issues than the slice size | Not a stop; split it and rebuild |
 | `E-ITER-REVIEW-CAP` | A review is at its cap, or a strict review row is unresolved | Wait for the approver |
 | `E-ITER-NO-OWNER` | A story has no candidate owner | Not a stop; fix the input and rerun |
-| `E-ITER-ROUTE-MISSING` | A handoff needs a route and has none | No code raises it in this version |
-| `E-ITER-HAND-EDIT` | A hand edit inside a fenced handoff body | No code raises it in this version |
-| `E-ITER-HAND-EDIT-UNVERIFIED` | A published copy could not be read to verify hand edits | No code raises it in this version |
+| `E-ITER-ROUTE-MISSING` | A handoff needs a route and has none | Not a stop; fix the input and rerun |
+| `E-ITER-HAND-EDIT` | A hand edit inside a fenced handoff body | Stop |
+| `E-ITER-HAND-EDIT-UNVERIFIED` | A published copy could not be read to verify hand edits | Stop |
 | `E-ITER-LIVE-DRIFT` | `live` finds a value that differs from the earlier read | Not a stop; rebuild from the wave the drift touches |
 | `E-ITER-LIVE-STALE` | There is no live read, or the map or the rulings changed after it, or the write plan is missing or no longer what `plan-writes` made | Stop; run `live` and `plan-writes` again |
 | `E-ITER-REVIEW-STALE` | The plan review has not run, has not passed, or went stale | Stop |
@@ -165,4 +161,4 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
 - Start a worker for a wave whose preflight refused.
 - Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
-- Run as a worker, or work on another session's run without `--take-over`.
+- Run as a worker, or work on another session's run without `--take-over` (`--status` alone needs no run lock).

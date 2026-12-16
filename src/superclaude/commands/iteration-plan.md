@@ -13,8 +13,6 @@ argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> 
 
 `/sc:iteration-plan` plans one iteration of a team. It reads the team file and live GitHub, has workers write one judgment card per open issue of an in-scope repository, groups the issues into themes and features, selects and assigns the stories, builds a work map, has a fresh reviewer check the plan, and ends with an approval brief for the person. It is for a person, or for a coordinator session on the person's recorded authorization. It is never a worker.
 
-This version builds waves 0 to 7, the live check and the plan review, the approval brief, the board write (`apply --approved`, then `ready-check`) and the close. Waves 8 and 12 and the refresh are not built, and ClickUp is not called.
-
 ## Triggers
 
 Explicit only: a person types `/sc:iteration-plan`, or a coordinator session starts it on the person's recorded authorization. A wake file, an assignment or a message from another session is not a trigger.
@@ -29,15 +27,15 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 
 ## Options
 
-| Flag | Takes | Default | Meaning | Needs or refuses |
-|---|---|---|---|---|
-| `--config` | a path | the install default team file | names the team file | start form only; refused with `--resume` |
-| `--iteration` | a title in quotes | the first iteration that starts after today | names the target iteration by its exact title | start form only |
-| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config` |
-| `--take-over` | nothing | off | moves the run lock of an unfinished run to this session | needs `--resume` |
-| `--amend-config` | nothing | off | takes in an edited team file | needs `--resume` |
-| `--refresh` | nothing | off | not built in this version | needs `--resume` |
-| `--status` | a run id | none | writes a status report of the run and prints its result block | needs a run id |
+| Flag | Takes | Default | Meaning |
+|---|---|---|---|
+| `--config` | a path | the install default team file | names the team file |
+| `--iteration` | a title in quotes | the first iteration that starts after today | names the target iteration by its exact title |
+| `--resume` | a run id | none | continues that run at its first unfinished or stale wave |
+| `--take-over` | nothing | off | moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote |
+| `--amend-config` | nothing | off | takes in an edited team file; a change to a key the run cannot take in is refused |
+| `--refresh` | nothing | off | not built in this version |
+| `--status` | a run id | none | writes a status report of the run and prints its result block |
 
 ## Examples
 
@@ -74,7 +72,7 @@ A run folder with a record, the plan files, the review ledgers and `approval-bri
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
 - Start a worker for a wave whose preflight refused.
 - Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
-- Run as a worker, or work on another session's run without `--take-over`.
+- Run as a worker, or work on another session's run without `--take-over` (`--status` alone needs no run lock).
 
 ## Activation
 

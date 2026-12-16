@@ -466,7 +466,7 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 
 **When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
 
-**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per open issue of an in-scope repository, group the issues into themes and features and report the links between issues, and a fresh reviewer checks those links against live GitHub. The session then selects and assigns the stories, builds a work map, re-reads GitHub, plans the board writes, has the reviewer check the plan and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`, which may be followed by `without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,...]`, in that order. After the approval the driver writes the approved rows in order and reads each back, and `ready-check` asks whether the watcher would start each approved story. Waves 8 (handoff files) and 12 (publication) and the refresh are not built yet, so a run ends `partial`. ClickUp is not called.
+**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per open issue of an in-scope repository, group the issues into themes and features and report the links between issues, and a fresh reviewer checks those links against live GitHub. The session then selects and assigns the stories, builds a work map, re-reads GitHub, plans the board writes, has the reviewer check the plan and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`, which may be followed by `without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,...]`, in that order. After the approval the driver writes the approved rows in order and reads each back, and `ready-check` asks whether the watcher would start each approved story.
 
 **Syntax:**
 
@@ -485,8 +485,8 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 | `--config` | a path | the install default team file | Names the team file, in the start form only. |
 | `--iteration` | a title in quotes | the first iteration that starts after today | Names the target iteration by its exact title, in the start form only. |
 | `--resume` | a run id | none | Continues that run at its first unfinished or stale wave, never with `--config`. |
-| `--take-over` | nothing | off | Moves the run lock of an unfinished run to this session, with `--resume`. |
-| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume`. |
+| `--take-over` | nothing | off | Moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote, with `--resume`. |
+| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume`; a change to a key the run cannot take in is refused. |
 | `--refresh` | nothing | off | Is not built in this version, and goes with `--resume`. |
 | `--status` | a run id | none | Writes a status report of the run and prints its result block. |
 

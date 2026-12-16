@@ -1,6 +1,6 @@
 # Wave 5: Selection
 
-One verb, no worker: `select --run <run dir>`. It refuses unless wave 4 ended, and when an issue has no card. It puts every open in-scope issue in or out of the plan with one closed reason and writes `plan/selection.tsv`. The rules are in `scripts/lib/selection.py`; the reasons are the closed lists `select_reasons_in` and `select_reasons_out` of `data/vocabulary.json`. No time or capacity figure is a reason.
+One verb, no worker: `select --run <run dir>`. It puts every open in-scope issue in or out of the plan with one closed reason from `data/vocabulary.json`.
 
 ## Rulings that change it
 
