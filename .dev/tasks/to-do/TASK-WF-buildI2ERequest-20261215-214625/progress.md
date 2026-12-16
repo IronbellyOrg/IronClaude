@@ -27,3 +27,4 @@ T12: complete verdict=compliant ac=T12.AC1,T12.AC2,T12.AC3 evidence=T12.AC1@.dev
 T13: start sha=f2863c3a28e8e59ef3aa326c4098e3441ef60000
 T13: complete verdict=compliant ac=T13.AC1,T13.AC2,T13.AC3 evidence=T13.AC1@.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2e.md:3,T13.AC2@.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2e.md:117,T13.AC3@.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/t12-diff-names.log:1,notes@./artifacts/retries/T13/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass 
 T14: start sha=24a20b5d2225c1bdadc6938baf1914eb9ddefa3d
+T14: complete verdict=compliant ac=T14.AC1,T14.AC2,T14.AC3 evidence=T14.AC1@.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/progress.md:1,T14.AC2@.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/t12-diff-names.log:1,T14.AC3@.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2e.md:5 extras=lint:pass,typecheck:skip,test:pass 
