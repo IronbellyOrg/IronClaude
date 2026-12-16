@@ -1,0 +1,121 @@
+input_tree_sha256: 226b9f36c1c814ae350c2b7f5cbc3e295fbadef77424a231ebbcba48ac07f01a
+file_count: 58
+note: depth-1 link following; named files only, folder references (plan/, scripts/, iteration-4/ folders) not expanded; paths absolute because inputs span two repositories
+file_list:
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/ITERATION-4.html
+    sha256: f50260d472744263088aa01b8dd165da14e2a6df694d5f222a0447610459e29a
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/PROCESS.md
+    sha256: 88e27d392a2e360a56676facccadbc4af862ef8288c42ee735e8ad176d34179a
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/apply-log.md
+    sha256: 9cdc4b9461b7274f19fd5354ba5141840e93040ce285e073ff0a27549c7d0fd1
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/william-handoff-rebuild.md
+    sha256: ea16ec919ff63b0df2536e80d79f13f45e02813abd141ed3fce58b913cf2c2ec
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/handoff-fix-pr-body.md
+    sha256: 23cf28b8ef39e842e75fb89537719d669fb3300b24e0a8e15a0249f44c24b546
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/handoff-pr-body.md
+    sha256: 551530f0e1e012b0d7b77e8b01866d53797175f562af61185dd0908bdfb310f3
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/key-map.tsv
+    sha256: 713576b186ee16aaa576a11cf192c5c8161a7c515a7669f5deb4bc72c30979ae
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/open-issues-raw.json
+    sha256: 06b8a4a41253c4f17460ca002f9d80422ab9baa6cf9e7c9389e0d631377ad2eb
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/overlap/OVERLAP-REPORT.md
+    sha256: 7a98e97605f1fe87a829d6d4f7e7fd7aeb9b9160dfcd747342cdcf2bb8c73f4c
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/overlap/pairs.tsv
+    sha256: 18b6fa8387563f18e50fe70cfbd091e7c99d687a4c0c72ff2a38436d18d5a148
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/DEPENDENCIES.md
+    sha256: 49f0f268ff3b624f97ed5df2f19156c84dfc101ef2c7939a1371650081ed08b3
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/SPLIT-ALL.tsv
+    sha256: 071f405a8d96f7f06ca5c28899ec70760337c38b7f5be23841113ea0a1696572
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/assignee-exceptions.tsv
+    sha256: f8799625b3ba7177f2ef2ad3dde8b45cf0f14cb8a167b969e07b8612d655c737
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/excluded.tsv
+    sha256: 0d4f69b482a38e53ae69bfd923a3183d62b6fd6fe815d6438c4d98c509d76eb7
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/in-set-additions.tsv
+    sha256: 2c0c2e6a2a5f7504d51af0a715cdad248285f5c0bcc108526dc271045ff1bd65
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/min50/EXPANDED-S.tsv
+    sha256: 54c514394ee47fd753982df1bf5d14da2227f466aa5b777459dfc0bd1a904244
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/person-overrides.tsv
+    sha256: 3fa4c80dff8024d48e9ce0795a255c16b753bc23d05ac753a9b1f5754654ed77
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/theme-owner.tsv
+    sha256: 8f809184afbf9bd3206dea6097f7daa143c2e00afc96bcfde70fef90823ff02d
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/william-not.tsv
+    sha256: 9371cb7a211997cdae9d9dca3876e2615fcaa457e87188e49a4ca1012ce250ae
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/WORK-MAP.md
+    sha256: dadbb10c21bde7fd03f360740735b7804ee968c7e6b85eb6659d3fbd6aa6bba5
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/epics.tsv
+    sha256: 376ef64fbba60a3f60f911d104ece00eaae3c1e26cfbe5e1e4b1951aff60ee1c
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/iteration-4/README.md
+    sha256: 60e4fbc452b0f54a3abdb90f246c3bb8a224308439be649f8fa5aff540323289
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/iteration-4/stories.json
+    sha256: 8893fb390b8aade7fa1dd91a4aa2936a4d2e520b859b50c0e5b70e78497b4cf6
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/start-waits.tsv
+    sha256: 3526ecbb38b5b72119618d0c15e90afd694d2b169da39c5d24e9650198012701
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/story-overrides.tsv
+    sha256: 781da669c62acbf969159b12c0577f7f37b60cfb144d74b8f27aa6b640f3bf12
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/work-map/work-map.json
+    sha256: 4f99adc8ee52a9f2a14148e2dceee9fc3165693fc16777c49085f14aa5222b92
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/xlink-adjustments.tsv
+    sha256: f36fa6e58b8a7fd4193cee7ad2d849009cf2ea2d77533d2c3565760875afde09
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/plan/xlink-same-owner.tsv
+    sha256: c37ef9a71deed2c49845a93ed6e074c6f8b660c740c1e145d3760bded31dc3e2
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/qa/QA-REFRESH-6dec.md
+    sha256: d3ff4996f65bf82cc378ecb46857e87f3402238aadeaf81e1292350e137bce51
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/apply-xlink.sh
+    sha256: 90c4922722cc8753f550cc5ab2680305be6df302df493e006d8bf4caeff26a57
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/by-owner-table.py
+    sha256: 32a9c8ac9b5c7afc6a2f7b8698dc812ed0369f3ff6f8bbd89d8e852c9099f525
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/check-handoff-regressions.py
+    sha256: ef54c003388bd4babaad95a8d612e193a07ab573dfda3263dfe97f167f694cf3
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/check-workmap.py
+    sha256: f1725e55eccb1c8a462c13080dc3f1c2d1b93ac12bf951e0d72c195b7ed6a43e
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/epic-files4.py
+    sha256: b1f0bdae3d88af489e69ef47e05358d0444b521d331c390536c3d8d26abd00af
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/mapinputs.sh
+    sha256: 7a93ee17752b7700077f4499dea9a83655b21a216d7f5832481b6254b25d780c
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/overview.sh
+    sha256: 2db1db0f6901339cc0fe1503af533ac249b41f683f2bcf6a1f659fc8fbdf6653
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/split4.sh
+    sha256: 8c6aa53da8c9e5c200e7fdb0ec9771eb27cc298187d3c8f3521fb4405d3bfbbc
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/work-map.sh
+    sha256: 1372f2a900ab389e93f58c23aec2e9a407ea3e87d73ae5dade96d3a6184d314b
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/templates/ITERATION-README-TEMPLATE-4.md
+    sha256: df59f4a20652b4d919fbd0259f182b77974c5a0b473226ccc8576a2f1d5348c4
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/templates/QA-CHECKS-WORKMAP.txt
+    sha256: deccbd6e54b1de48b5f37b93f51f3f66295fd99b8b490f992f1d3c6c14727adb
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/william-removal/PLAN.md
+    sha256: 8d0035c8513912efa540b07f3b6155c667459fc1a4b8cc461328925f66cf8baa
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/william-removal/reassign-rows.tsv
+    sha256: 296a845bbba7af7501b1f6f152844204d2986cdc3ed18409f34a1d3b6396c424
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-04.md
+    sha256: 62918fea5655ecf2a62d4538417f48bd5f94e2365bd7734dfe24e1fa92b81004
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-05.md
+    sha256: 7c31cad8d5249c4cbe6fbe73c3cc59bdd5c6372d7f306b32b75f7ee0f7ccfe08
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-08.md
+    sha256: b35427cc10380bacf87f5d9b33dd4227c68f420d7657a2b5b5aafbd88aa4d593
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-15.md
+    sha256: e0319817ec8e7165884e6230183749cdc6b9f1ee07438af24dcccbcfa7c41dcb
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-16.md
+    sha256: a1d9dcfa82abe440cb0c7ea55ab934116e6c80eff27676ad1f5aebd99478815d
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-19.md
+    sha256: ac20a78d33f2388f7c2adb134a11522a43fe73ad246453a4d2e9b2b1de467cbf
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-20.md
+    sha256: 88bd5753eccbc4086dc9516fa0f830230f74e387bd74f4f7e4fa2c25194de97d
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-21.md
+    sha256: d59990188ab1231e1641dcb3e3ca080d01b1b2bcf37fd20627acbd0c2d30156b
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-22.md
+    sha256: da5e602e77a8773dda9d0c3acef2debaa2acfb815617aa487ff67117fee55ec6
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/xlink/XLINK-23.md
+    sha256: 9ac32132506d3ef9ebb64412017099957ee25e07b2d3e8e559c38691452ba220
+  - path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/iterations/iteration-4/README.md
+    sha256: 60e4fbc452b0f54a3abdb90f246c3bb8a224308439be649f8fa5aff540323289
+  - path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/iterations/iteration-4/stories.json
+    sha256: 8893fb390b8aade7fa1dd91a4aa2936a4d2e520b859b50c0e5b70e78497b4cf6
+  - path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/TASK-WF-planTheWorkInThe-20261215-224255.md
+    sha256: 4ad50387499a306b1a95a3e9b8a34a793a0b4e3e5e81a490628d3c8b09b2c695
+  - path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/source.md
+    sha256: 1b9a1ce25caeaf5b89eb8ab1b9c1692864c10bd2a7f7007237d26aaba105ef96
+  - path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.pre-commit-config.yaml
+    sha256: 591a65e1436e93aba923f5bf11c842a41ec49857f316de93d96cbdf12d90fba5
+  - path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/Makefile
+    sha256: 5abb2fbe5ce839fe230b2f7560f59f379f894dcab2efea1403e8141f36528633
+missing_named_files:

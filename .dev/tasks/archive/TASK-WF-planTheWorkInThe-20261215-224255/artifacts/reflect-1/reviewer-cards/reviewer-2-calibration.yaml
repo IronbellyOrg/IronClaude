@@ -1,0 +1,49 @@
+# Wave 3C blind calibration of reviewer-2-card.yaml, persisted by the orchestrator as returned by confidence-calibrator (model class opus; reviewer classes sonnet, haiku -> calibrator_diversity full)
+calibrator_model_class: opus
+calibration:
+  card: reviewer-2-card.yaml
+  dimensions:
+    citation_grounding: 0.92
+    coverage_completeness: 0.78
+    deviation_classification_clarity: 0.80
+    risk_surface_coverage: 0.75
+    recommendation_actionability: 0.80
+  C: 0.81
+  reasons:
+    - "Citation grounding: every finding and every checked-and-holds item cites a file and line, and all 20 citations I re-read hold. Only small side details have no source, such as the titles given to issues 376 and 1261, which the reassignment file does not contain."
+    - "Coverage completeness: the card says it reviewed its 67 assigned rows plus the 9 unmatched rows, and it found one requirement the matrix missed. But it gives no row-by-row result, so several unmatched rows (writing rules, build-stamp class, artifacts-path rule) are not explicitly closed. It does state its limits honestly."
+    - "Deviation-classification clarity: each finding has exactly one class (Drift) and a one-line reason. However, F2 is a gap in the coverage matrix, not a plan drifting from the source, so Drift fits it poorly. The summary also mixes in a second set of category names (authorized expansion, necessary deviation)."
+    - "Risk surface coverage: F1 names the actions it affects (deciding iteration membership, accepting the handoff for publication) and explains how the plan could pass its own checks without the live values. Secondary risks are not explored beyond the six checked-and-holds items."
+    - "Recommendation actionability: the F1 fix names what to read (all 23 reassignment rows, the five board iteration values), where it goes (a read-only step before the membership change) and a pass test (values agree, or stop). It does not name the command for the board read or the output file. The F2 fix only points at the matrix."
+  citations_checked:
+    - "source.md:11-13 held"
+    - "source.md:9 held"
+    - "source.md:33,37 held"
+    - "source.md:40-41 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:57-62 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:68-73 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:180 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:20,104-108 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:45-50,159 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:116-120,165-169 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:165-185 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:21,203-209 held"
+    - "william-removal/reassign-rows.tsv:17-18 held"
+    - "scripts/check-workmap.py:215-232 held"
+    - "scripts/split4.sh:26-30 held"
+    - "scripts/mapinputs.sh:23-26 held"
+    - "scripts/check-handoff-regressions.py:11-50 held"
+    - "artifacts/reflect-1/reviewer-briefs/reviewer-2.md:481-547 held"
+    - "artifacts/reflect-1/reviewer-briefs/reviewer-2.md:499-506 held"
+    - "artifacts/reflect-1/reviewer-briefs/reviewer-2.md:501 held"
+per_finding_block: |
+  calibration:
+    per_finding:
+      F1: 0.75
+      F2: 0.65
+calibrator_notes: |
+  **F1 (live check incomplete):** The gap is real. The live-read step (Task 3) never reads the board's Iteration field, and it never refreshes issues 376 and 1261. The plan's own line 203 partly admits this. Calling it blocking is defensible but on the high side.
+
+  **F2 (supervision row missing):** It is factually correct, since row INF-020 covers source line 9 but leaves out supervision. It matters little, because that sentence describes the builder's role and does not ask for any action.
+
+  I only read the files the card cites, plus the coverage rows in the review brief. I did not read anything else in the review folder or the archived package. I did not check whether issue 376 sits in `open-issues-raw.json`, which would show how much the F1 owner gap actually matters.

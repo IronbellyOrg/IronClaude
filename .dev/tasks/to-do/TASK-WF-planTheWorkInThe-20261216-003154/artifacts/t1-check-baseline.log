@@ -1,0 +1,53 @@
+PASS 1 story set = key-map minus excluded = split file (208 stories, 129 in Iteration 4)
+FAIL 2 every story is open now and not in a milestone
+      IronbellyOrg/IronClaude#1078 is CLOSED
+      IronbellyOrg/IronClaude#777 is CLOSED
+      IronbellyOrg/IronClaude#1091 is CLOSED
+      IronbellyOrg/IronClaude#725 is CLOSED
+      IronbellyOrg/IronClaude#753 is CLOSED
+      IronbellyOrg/IronClaude#1105 is CLOSED
+      IronbellyOrg/IronClaude#774 is CLOSED
+      IronbellyOrg/IronClaude#1062 is CLOSED
+      IronbellyOrg/IronClaude#1081 is CLOSED
+      IronbellyOrg/IronClaude#770 is CLOSED
+      IronbellyOrg/IronClaude#1047 is CLOSED
+      IronbellyOrg/IronClaude#1209 is CLOSED
+      IronbellyOrg/IronClaude#1088 is CLOSED
+      IronbellyOrg/IronClaude#881 is CLOSED
+      IronbellyOrg/IronClaude#769 is CLOSED
+      IronbellyOrg/IronClaude#1102 is CLOSED
+      IronbellyOrg/IronClaude#1053 is CLOSED
+      IronbellyOrg/IronClaude#1142 is CLOSED
+      IronbellyOrg/IronClaude#757 is CLOSED
+      IronbellyOrg/IronClaude#1210 is CLOSED
+      IronbellyOrg/IronClaude#1118 is CLOSED
+      IronbellyOrg/IronClaude#839 is CLOSED
+      IronbellyOrg/IronClaude#1172 is CLOSED
+      IronbellyOrg/IronClaude#706 is CLOSED
+      IronbellyOrg/IronClaude#1143 is CLOSED
+      ... and 9 more
+PASS 3 markdown equals json (id, link, starts, lane, gate)
+PASS 4 lanes: every prerequisite runs first, in the same lane
+PASS 5 start conditions follow lane position and prerequisites
+FAIL 6 no text makes someone other than the owner the actor
+      #1053 (Ryan) recommended: ...stays with William, William starts it after #1088 merges and doe
+PASS 7 every referenced issue survives in its story (1414 mentions)
+PASS 8 gates and status notes are all shown (32 gates)
+PASS 9 no em or en dashes
+PASS 10 no story is Leandro's; William holds only work in repositories he can push to (38 William stories)
+PASS 11 GitHub assignees keep their issues (still assigned to IB-Lea on GitHub, to swap at the board update: )
+PASS 15 owner statements in the texts are true
+PASS 16 ccsession work is Clay's
+PASS 19 Ironeye work is Ryan's
+PASS 20 IronOps and InfraDocs work is Ryan's
+PASS 17 no recommendation contradicts its gate or its placement
+PASS 18 no cut-off notes; every json story has repository, number and url
+PASS 12 apply-xlink.sh changes nothing when run again
+PASS 13 page script parses and reads fields and files that exist
+PASS 14 overview counts equal the stories
+
+2 CHECK(S) FAILED: 2 every story is open now and not in a milestone, 6 no text makes someone other than the owner the actor
+
+real	0m18.442s
+user	0m3.913s
+sys	0m7.964s

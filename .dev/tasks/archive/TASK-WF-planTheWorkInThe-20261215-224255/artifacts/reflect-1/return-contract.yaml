@@ -1,0 +1,186 @@
+# sc-reflect-protocol return contract, review 2 of 3 of package TASK-WF-planTheWorkInThe-20261215-224255 (UC-1, pre-execution)
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/audit.log
+confidence_calibrated: 0.805   # mean of the two blind-calibrated Tier 2 cards (0.80, 0.81)
+escalation_rule_matched: 4
+onboarding_ran: false
+
+# UC-1
+coverage_pct: null
+coverage_pct_union: 0.7983
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-003, INF-004, INF-017, INF-018, INF-021, INF-025, INF-027, INF-041, INF-053, INF-054, INF-058, INF-059, INF-061, INF-067, INF-070, INF-081, INF-096, INF-104, INF-109, INF-110, INF-114, INF-115, INF-116]
+best_practice_grade: null   # not graded in this run
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+# UC-2 fields (not applicable to a pre-execution run)
+tasklist_completion_pct: null
+deviation_count_by_class:   # classes of the merged plan findings; 6 more are "missing" (a source requirement the plan does not cover), outside the four classes
+  authorized: 0
+  necessary: 0
+  drift: 8
+  regression: 4
+deviation_register_path: null
+grounding_gaps_path: null
+hunk_to_declaration_map_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+runtime_surface_requirements: []
+runtime_surface_sweep_ran: false
+runtime_surface_ledger_path: null
+runtime_surface_unreached: 0
+runtime_surface_degraded: false
+unreached_surfaces: []
+reuse_sweep_ran: false
+reuse_audit_path: null
+reuse_miss_blocking: 0
+reuse_miss_advisory: 0
+reuse_verdict_count_by_type: {reuse_by_import: 0, mirror_shape: 0, extract_shared: 0, distinct: 0}
+reuse_grounding_gap_count: 0
+neighbour_search_sampled: false
+neighbour_search_degraded: false
+max_overlap_score: null
+
+# Input integrity
+input_sha256:
+  tasklist: 4ad50387499a306b1a95a3e9b8a34a793a0b4e3e5e81a490628d3c8b09b2c695
+  spec: 1b9a1ce25caeaf5b89eb8ab1b9c1692864c10bd2a7f7007237d26aaba105ef96
+input_tree_sha256: 226b9f36c1c814ae350c2b7f5cbc3e295fbadef77424a231ebbcba48ac07f01a
+input_tree_file_count: 58
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+# Hallucination guard
+citations_total: 179
+citations_revalidated: 179
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+# Tier 2
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single   # alias-name heuristic; the qa reviewer self-reported an OpenAI model through the gateway, so the real mix is unverified
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+# Tier 3
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 1, medium: 7, note: 10}
+
+# Asymmetric-cost flags
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+# Budget pre-flight
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+# Promotion (UC-2 only)
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  verdict: FAIL
+  blocking_findings: ["M1: Task 15's allowed-change list and Task 12's classification cannot hold on a correct rebuild (renumbered feature and story ids, added Clay feature files, reworded goal line)"]
+  wave_durations_ms: {wave_0: 120000, wave_1: 900000, wave_2: 60000, wave_3: 2700000, wave_4: 3500000, wave_5: 900000, wave_6: 0, wave_7: 0}   # approximate, from audit.log timestamps
+  token_usage: null
+  reviewer_models: ["claude-sonnet-5-5 (launch sonnet = claude-gw-tier1b[1m])", "claude-haiku-5-5 (launch haiku = claude-gw-tier2[1m])"]
+  reviewer_personas: [analyzer, qa]
+  reviewer_vendors: ["unverified (gateway; self-report claude-gw-tier1b[1m])", "unverified (gateway; self-report OpenAI)"]
+  reviewer_briefs_materialized: 2
+  degraded_components: [auggie]   # the planning folder is not in the auggie index; Grep/Read floor used; codegraph fresh for the IronFlow python scripts
+  fallback_path: null
+  executor_class_source: unknown
+  executor_class_resolved: false
+  executor_exclusion_degraded: false
+  calibrator_model_class: opus
+  t1_calibrator_model_class: sonnet
+  citations_dropped_extrapolated: 0
+  zero_drop_flag: true
+  memory_hits: 0
+  memory_misses: 2
+  memory_retention_actions: 0
+  memory_persist_failed: true   # skipped by the caller's instruction (the tracked docs/memory path is outside this task)
+  runs_jsonl_written: false     # .dev/reflect/runs.jsonl is outside the output folder; skipped
+  verify_blocked: false
+  verify_blocked_reason: null
+  verify_timeout_hit: false
+  verify_flaky_suspected: false
+  handoff_memory_written: false
+  handoff_payload_size_bytes: 0
+  handoff_persist_failed: false
+  type_hierarchy_invoked: false
+  summarize_changes_invoked: false
+  references_extended_info_used: false
+  telemetry:
+    t2_engine_requested: panel
+    t2_engine_effective: panel
+    panel_fallback_reason: null
+    t2_floor_unmet: false
+    identity_source: requested-pinned
+    identity_mismatch_suspected: true
+    judge_identity: unknown
+    judge_class_collision: unknown
+    debate_skipped_similar: false
+    cluster_agreement: 0.46875
+    calibration_coverage: "16/16"
+    anchor_replaced: false
+    manifest_path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/panel/manifest.json
+    reviewers_requested: 3
+    reviewers_resolved: 2
+    reviewers_complete: 2
+    panel_shortfall_2_of_3: false
+    findings_block_compliance_rate: 1.0
+    verify_citations_flagged: "41/41 not-in-snapshot (snapshot lists absolute paths; all re-read by the evidence validator)"

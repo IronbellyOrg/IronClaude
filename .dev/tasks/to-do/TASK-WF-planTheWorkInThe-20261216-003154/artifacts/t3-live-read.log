@@ -1,0 +1,56 @@
+$ gh issue view 313 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 465 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 603 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 618 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 672 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOEWTcfQ","login":"swill-ib","name":"","databaseId":291822717}],"state":"CLOSED"}
+$ gh issue view 825 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOEWTcfQ","login":"swill-ib","name":"","databaseId":291822717}],"state":"CLOSED"}
+$ gh issue view 869 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 920 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 927 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 939 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 955 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 956 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}
+$ gh issue view 958 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}
+$ gh issue view 961 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}
+$ gh issue view 971 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 973 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 993 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 994 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 995 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 1082 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 1141 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 1153 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}
+$ gh issue view 1157 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 1162 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}
+$ gh issue view 1163 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOEWTcfQ","login":"swill-ib","name":"","databaseId":291822717}],"state":"CLOSED"}
+$ gh issue view 1215 --repo IronbellyOrg/IronClaude --json state,assignees
+{"assignees":[{"id":"U_kgDOC4-zJA","login":"clayphi","name":"","databaseId":193966884}],"state":"OPEN"}
+$ gh issue view 569 --repo IronbellyOrg/Coder --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}
+$ gh issue view 505 --repo IronbellyOrg/Coder --json state,assignees
+{"assignees":[{"id":"MDQ6VXNlcjczNjEyMjI=","login":"ironbelly","name":"Ironbelly","databaseId":7361222}],"state":"OPEN"}

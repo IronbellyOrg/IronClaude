@@ -1,0 +1,7 @@
+== before the fix (run of 16 Dec 01:17, uv run --no-project python scripts copy artifacts/t10-ownscan.py from R)
+NEW mismatches: 4
+XLINK-15.md:43 pair [955, 957] owners Clay/Clay says DIFFERENT: ...- **Links to add or confirm:** #957 settle-together (same pre-PR check point, different owners in Iteration 4);
+XLINK-15.md:212 pair [955, 956] owners Clay/Ryan says SAME: ...g, #955 may add a pre-publication check in the same command if its owner picks that home. Both have the same owner in Iteration 4.
+XLINK-21.md:646 pair [984, 1215] owners Clay/Clay says DIFFERENT: ...roposed:** add-overlap #984 #1215 link-only: both edit approval_record.py and cli.py (the owners differ, but the shared part is one record file, so no same-owner move)
+XLINK-22.md:325 pair [973, 1093] owners Clay/Clay says DIFFERENT: ...e plan built from it does not turn a deterministic-first diagnosis back into a prose fix. The two owners agree the field names before either builds.
+NEW mismatches: 0

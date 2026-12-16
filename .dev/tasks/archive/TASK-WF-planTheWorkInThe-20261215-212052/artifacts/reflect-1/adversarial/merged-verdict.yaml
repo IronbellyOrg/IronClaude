@@ -1,0 +1,10 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: reviewer-1-card
+source_cards: [reviewer-cards/reviewer-1-card.yaml, reviewer-cards/reviewer-2-card.yaml]
+merged_review_card: adversarial/merged-review-card.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+status: success
+unresolved_conflicts: 0
+merged_findings: 16

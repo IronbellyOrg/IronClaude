@@ -1,0 +1,12 @@
+lane of #991 in the published copy: E2-L13 ; in the rebuilt folder: E2-L22
+== old row (published epics/E2-clayphi.md)
+59:| E2-L13 | #991 (Clay) then #993 (William) then #994 (William) then #995 (William) | now | crosses owners: the second owner starts when the first story is closed |
+== new row (rebuilt epics/E2-clayphi.md)
+69:| E2-L22 | #991 (Clay) | now | every other lane at the same time |
+== the stories of that lane, old then new (lane_seq of #991 in stories.json)
+old: 991 then 993 then 994 then 995
+new: 991
+(lane_seq holds issue keys; 993, 994 and 995 are the three moved stories)
+== check: every story of the old lane that is not one of the five is still in the new lane, in the same order
+old without the three: 991
+new: 991

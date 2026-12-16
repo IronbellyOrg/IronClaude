@@ -1,0 +1,235 @@
+$ do any tests, Makefile targets or CI workflows read .dev/iterations/iteration-4 or the task packages?
+(files naming iteration-4 outside .dev: above; none means none)
+tests/recommend/test_routing_refresh.py:143:    found = sorted(_REPO.glob(f".dev/tasks/*/{_PACKAGE}/SPEC-sc-recommend-refresh.md"))
+tests/cli/test_contract_keep.py:464:    # Comment lines and negations (lines 83 to 85 of the file mention .dev/tasks) are not ignore rules.
+tests/cli/test_contract_keep.py:476:    assert not [r for r in rules if r.rstrip("/") in {".dev/tasks", ".dev/tasks/**"}]
+tests/cli/test_contract_keep.py:477:    assert not [r for r in rules if r.startswith(".dev/tasks")]
+tests/cli/reflect/test_fix_loop.py:190:        == "/sc:implement /abs/path/to/.dev/tasks/to-do/TASK-WF-fixAuth-20261001-063000/TASK-WF-fixAuth-20261001-063000.m
+tests/cli/reflect/test_contract_status_cli.py:6:``.dev/tasks/to-do/TASK-RF-detection-contract-20260701-164700/phase-outputs/plans/OQ-2-reflect-surface-decision.
+tests/pr_submit/test_gate_helper_differentials.py:5:``.dev/tasks/.../phase-outputs/discovery/fx5-gate-helper-registry.md``) this module
+tests/pr_submit/test_setup_questions_resolution.py:4:``.dev/tasks/to-do/TASK-RF-qa-reflect-harden-20260703-044500/research/01-fx3-questions-resolution.md``):
+tests/paid/test_terminal_asks_real.py:16:``.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/artifacts/brainstorm/merged-requirements.md``
+tests/core/test_how_we_work_routing_table.py:98:# on the backtick avoids path fragments such as `.dev/tasks/to-do`.
+tests/core/test_project_claude_md_absolute_rules.py:24:_DEV_TASKS_RULE = "## ABSOLUTE RULE: `.dev/tasks/` Is Always Staged"
+tests/core/test_project_claude_md_absolute_rules.py:49:    (_DEV_TASKS_RULE, "git add .dev/tasks"),
+tests/test_precommit_evidence_exclusions.py:12:ARCHIVE = ".dev/tasks/archive/TASK-WF-planTheFixForIss-20261123-180531"
+tests/test_precommit_evidence_exclusions.py:13:DONE = ".dev/tasks/done/TASK-WF-planTheFixForIss-20261123-185337"
+tests/test_precommit_evidence_exclusions.py:88:        ".dev/tasks/done/TASK-WF-other-20261123-185337/artifacts/result.txt",
+tests/commands/test_workflow_command.py:111:        assert ".dev/tasks/to-do/" in _ref(name), name
+tests/commands/test_workflow_command.py:112:    assert ".dev/tasks/to-do/" in _CMD.read_text(encoding="utf-8")
+tests/commands/test_workflow_command.py:151:        "`.dev/tasks/to-do/<id>` **or** `.dev/tasks/done/<id>`",
+tests/review/test_review_card_convert.py:14:PLAN = ".dev/tasks/to-do/TASK-X/TASK-X.md"
+tests/review/test_review_card_convert.py:15:SPEC = ".dev/tasks/to-do/TASK-X/source.md"
+tests/review/test_review_card_convert.py:558:            {"path": ".dev/tasks/to-do/T-1/T-1.md", "sha256": "x"},
+tests/review/test_review_card_convert.py:559:            {"path": ".dev/tasks/to-do/T-1/source.md", "sha256": "y"},
+tests/review/test_review_card_convert.py:569:        ".dev/tasks/to-do/T-1/T-1.md",
+tests/review/test_review_card_convert.py:573:        ".dev/tasks/to-do/T-1/source.md",
+tests/review/test_reflect_cluster_pairs.py:21:    / ".dev/tasks/to-do/TASK-WF-implementStages0-20261111-202912/artifacts/cluster-pairs-50.csv"
+tests/review/test_reflect_cluster_pairs.py:26:            {"path": ".dev/tasks/to-do/T-1/T-1.md", "sha256": "x"},
+tests/review/test_reflect_cluster_pairs.py:27:            {"path": ".dev/tasks/to-do/T-1/source.md", "sha256": "y"},
+tests/review/test_reflect_stage0a_replay.py:21:            {"path": ".dev/tasks/to-do/T-1/T-1.md", "sha256": "x"},
+tests/review/test_reflect_stage0a_replay.py:22:            {"path": ".dev/tasks/to-do/T-1/source.md", "sha256": "y"},
+tests/estimate/test_classify_paths.py:137:        REG.bucket(".dev/tasks/to-do/x.md")[0] == cp.IGNORED
+tests/estimate/test_classify_paths.py:386:            ".dev/tasks/to-do/x.md",
+tests/estimate/test_classify_paths.py:403:        and got[".dev/tasks/to-do/x.md"][0] == cp.IGNORED
+tests/complexity_facts/test_complexity_facts.py:65:        ".dev/tasks/x.md",
+tests/complexity_facts/test_complexity_facts.py:151:            {"path": ".dev/tasks/x.md", "additions": 15, "deletions": 5},
+tests/issue_pipeline/test_stage_steps.py:33:IMPL = "/sc:implement .dev/tasks/to-do/TASK-WF-x-20261202-000000/TASK-WF-x-20261202-000000.md"
+tests/sweep/test_report.py:288:    """Every section populated, with rows and paths under ``.dev/tasks/`` and HTML payloads."""
+tests/sweep/test_report.py:290:    contract_path = Path("/wt/.dev/tasks/to-do/pkg-a/return-contract.yaml")
+tests/sweep/test_report.py:298:            orca=obs("A1", worktree_path="/wt/.dev/tasks/odd"),
+tests/sweep/test_report.py:388:            changed_paths=(".dev/tasks/to-do/pkg-a/progress.md",),
+tests/sweep/test_report.py:397:            removable_reason="unsaved path under .dev/tasks/",
+tests/sweep/test_report.py:400:            "/wt/.dev/tasks/odd",
+tests/sweep/test_report.py:2201:    mentions = [ln for ln in text.splitlines() if ".dev/tasks/" in ln.lower()]
+tests/sweep/test_readonly.py:603:    # (3) task packages under .dev/tasks/ are not.
+tests/sweep/test_readonly.py:604:    assert git("check-ignore", ".dev/tasks/to-do/x.md", check=False).returncode == 1
+tests/sweep/test_asks.py:5:uuid (``.dev/tasks/.../artifacts/brainstorm/enrichment/transcript-evidence.md``).
+tests/sweep/test_classify.py:2075:            dict(dev_tasks_unsaved=True), ".dev/tasks/", id="unsaved-dev-tasks"
+tests/sweep/test_classify.py:2341:        "## main...origin/main\0?? .dev/tasks/to-do/pkg-1/progress.md\0",
+tests/sweep/test_cli_contract.py:671:    [".dev", ".dev/tasks", ".dev/other", ".dev/tasks/to-do/pkg-a", "."],
+tests/sweep/test_cli_contract.py:720:    # The input folders are ``.dev/tasks``, ``~/.claude/projects`` and ``orca-tabs``; an
+tests/sweep/test_probes_allowlist.py:3129:    path = ".dev/tasks/to-do/pkg/progress.md"
+tests/sweep/test_probes_allowlist.py:3140:    path = ".dev/tasks/to-do/pkg/progress.md"
+tests/sweep/conftest.py:241:        """``.dev/tasks/<location>/<name>/`` with a ``progress.md`` ledger.
+tests/worktree_cleanup/test_archive.py:115:        ".dev/tasks/a b.md",
+tests/worktree_cleanup/test_archive.py:393:    assert saved == [".dev/tasks/later.md"]
+tests/worktree_cleanup/test_archive.py:395:        {".dev/local/run.log", ".dev/tasks/a b.md", ".dev/tasks/later.md"}
+tests/worktree_cleanup/test_archive.py:549:        ".dev/tasks/report.md",
+tests/worktree_cleanup/test_archive.py:566:    assert ".dev/tasks/link.md" in state.untracked_dev
+tests/worktree_cleanup/test_archive.py:570:        state, untracked_dev=[*state.untracked_dev, ".dev/tasks/pipe"]
+tests/worktree_cleanup/test_archive.py:573:    assert result.reason == "saved copy failed: .dev/tasks/pipe is not a regular file"
+tests/worktree_cleanup/test_archive.py:756:    odd = ".dev/tasks/" + "\udcff" + ".md"  # a name that is not valid UTF-8
+tests/worktree_cleanup/test_archive.py:932:        ".dev/tasks/to-file", ".dev/tasks/to-outside", ".dev/tasks/to-dir",
+tests/worktree_cleanup/test_archive.py:933:        ".dev/tasks/dangling", ".dev/local/ignored-link", ".dev/local/ignored-dir-link",
+tests/worktree_cleanup/test_archive.py:939:    assert f"{result.folder}/files/.dev/tasks/to-dir" in remote
+tests/worktree_cleanup/test_archive.py:942:    assert result.digests[".dev/tasks/to-dir"] == wc.digest_of(str(tasks / "to-dir"))
+tests/worktree_cleanup/test_archive.py:956:    assert saved.splitlines() == [".dev/tasks/later.md"]  # the link was not saved twice
+tests/worktree_cleanup/test_archive.py:968:    assert (Path(case.clone) / second.folder / "files/.dev/tasks/thing").is_symlink()
+tests/worktree_cleanup/test_archive.py:1065:    ok = [".dev/tasks/dangling", ".dev/tasks/up", ".dev/nested", ".dev/nested/"]
+tests/worktree_cleanup/test_archive.py:1068:    assert wc.check_save_paths(str(case.path), [".dev/tasks/pipe"]) == (
+tests/worktree_cleanup/test_archive.py:1069:        ".dev/tasks/pipe is not a regular file"
+tests/worktree_cleanup/test_archive.py:1094:        assert wc.check_save_paths(str(case.path), [".dev/tasks/s.sock"]) == (
+tests/worktree_cleanup/test_archive.py:1095:            ".dev/tasks/s.sock is not a regular file"
+tests/worktree_cleanup/test_facts.py:353:    assert f.state.untracked_dev == [".dev/tasks/a.md"]
+tests/worktree_cleanup/conftest.py:209:        for rel in (".dev/tasks/a.md", ".dev/local/run.log"):
+tests/worktree_cleanup/test_pipeline.py:282:    listed = ".dev/tasks/a b.md"  # a name with a space
+tests/worktree_cleanup/test_pipeline.py:283:    for rel in (listed, ".dev/tasks/unlisted.md", ".dev/local/unlisted-ignored.log"):
+tests/worktree_cleanup/test_pipeline.py:305:            stdin=b".dev/tasks/unlisted.md\0",
+tests/worktree_cleanup/test_git_facts.py:224:    listed = [".dev/a b.txt", ".dev/local/run [1].log", ".dev/tasks/*.md"]
+tests/worktree_cleanup/test_git_facts.py:231:        ".dev/tasks/other.md",
+tests/skills/test_plan_gate.py:5:repository's ``.dev/tasks``.
+tests/skills/test_plan_gate.py:70:    pkg = root / ".dev/tasks" / state / pid
+tests/skills/test_plan_gate.py:323:    (root / ".dev/tasks/archive").mkdir()
+tests/skills/test_plan_gate.py:324:    os.rename(root / ".dev/tasks/to-do" / PID, root / ".dev/tasks/archive" / PID)
+tests/skills/test_workflow_archive.py:55:        self.todo_root = root / ".dev/tasks/to-do"
+tests/skills/test_workflow_archive.py:57:        self.done = root / ".dev/tasks/done" / ID
+tests/skills/test_workflow_archive.py:1109:        f"FINAL: pass evidence=.dev/tasks/to-do/{ID}/progress.md:1,src/a.py:99999 state={pk.state()}"
+tests/skills/test_implement_commit_rules.py:650:        run_dir = work / ".dev/tasks/to-do" / slug
+tests/skills/test_worker_contract.py:588:            "stages explicit paths plus `.dev/tasks` at every commit and again at the end of the run",
+tests/skills/test_worker_contract.py:3665:        'Untracked files in the touched set are part of the review package: if the path exists in `$start`, diff vs `g
+tests/skills/test_worker_contract.py:3668:        "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)"
+tests/skills/test_worker_contract.py:3673:        "One markdown file per run. Append-only. UTF-8, `\\n` endings, no wrapping of record lines. Do not `git add` a
+tests/skills/test_worker_contract.py:3676:        "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)"
+tests/skills/test_worker_contract.py:3681:        '- `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its `progress.md` ledger and `artifacts
+tests/skills/test_worker_contract.py:3684:        "/sc:implement is converted in P4; under --unattended its .dev/tasks staging defers to the coordinator (WC-9)"
+tests/skills/test_worker_contract.py:3705:        "| 5 | Print the full list of S, then `git` + `add_argv` (a `--literal-pathspecs` add with `--pathspec-from-fi
+tests/skills/test_worker_contract.py:4158:        "**Git status.** Reflect does NOT `git add` moved files. Operator stages and commits. The `task` adapter moves
+tests/skills/test_worker_contract.py:4235:        "Reflect does NOT `git add` moved files. Operator stages and commits both the original promotion and any subse
+tests/skills/test_worker_contract.py:4267:        '`.dev/tasks/` is always staged (`git add .dev/tasks`): the package and its `artifacts/` included. Never gitig
+tests/skills/test_worker_contract.py:4270:        "/sc:workflow is converted in P1; under --unattended the deferral of its .dev/tasks staging to the coordinator
+tests/skills/test_worker_contract.py:4328:        "| staging `.dev/tasks` | `git add -- .dev/tasks` |",
+tests/skills/test_worker_contract.py:4333:        "8. Commit of paths: write the pathspec file, print the path list, run the `add` shape, then run `git add -- .
+tests/skills/test_worker_contract.py:4338:        "15. Commit with no path: run `git add -- .dev/tasks` now, also after a refusal, so that package files are not
+tests/skills/test_worker_contract.py:4459:        "4. Commit with `git commit` and a conventional-commit message. Stage `.dev/tasks` and the files you changed; 
+tests/skills/test_worker_contract.py:4972:        '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` st
+tests/skills/test_worker_contract.py:5642:_CLOSED_PATH = r"^\.dev/tasks/to-do/TASK-WF-[A-Za-z0-9-]+/TASK-WF-[A-Za-z0-9-]+\.md$"
+tests/skills/test_task_workspace_smoke.py:69:    pkg = root / ".dev/tasks/to-do" / ID
+tests/skills/test_task_workspace_smoke.py:123:    done = root / ".dev/tasks/done" / ID
+tests/skills/test_task_workspace_smoke.py:144:    assert (pkg / PLAN).is_file() and not (root / ".dev/tasks/done" / ID).exists()
+tests/skills/test_issue_orca_worktree.py:1369:        "the commands you run may stage `.dev/tasks/`." in full
+tests/skills/test_task_workspace_lifecycle.py:164:        "`<checkout>/.dev/tasks/to-do/<slug>/<slug>.md` or `<checkout>/.dev/tasks/done/<slug>/<slug>.md`",
+tests/skills/test_issue_protocol.py:1515:    for pkg in sorted((root / ".dev/tasks/to-do").glob("*/")):
+tests/skills/test_issue_protocol.py:1530:        found.append(f".dev/tasks/to-do/{pkg.name}/{pkg.name}.md")
+tests/skills/test_issue_protocol.py:1544:    pkg = root / ".dev/tasks" / folder / name
+tests/skills/test_issue_protocol.py:1625:        ".dev/tasks/to-do/TASK-WF-good-3/TASK-WF-good-3.md",
+tests/skills/test_issue_protocol.py:3029:    "waive command-owned safety stops; the commands it runs may stage `.dev/tasks/` "
+tests/skills/test_issue_estimate_claim_wiring.py:769:    " commands it runs may stage `.dev/tasks/` and nothing else is staged; `full`"
+tests/skills/test_spec_panel_stoprule.py:26:RUBRIC_SHA12 = "dbc4926c7421"  # .dev/tasks/to-do/TASK-WF-spec-20261108-181616/artifacts/t1-rubric-sha256.txt
+tests/skills/test_implement_unattended_report.py:262:    (root / ".dev/tasks/to-do/TASK-WF-x-20260101-000000").mkdir(parents=True)
+tests/skills/test_implement_unattended_report.py:285:        package=repo / ".dev/tasks/to-do/TASK-WF-x-20260101-000000",
+tests/skills/test_implement_unattended_report.py:879:        self.pkg = repo / ".dev/tasks/to-do/TASK-WF-x-20260101-000000"
+tests/skills/test_workflow_remediation.py:529:    pkg = root / ".dev/tasks" / state / pid
+tests/skills/test_workflow_remediation.py:712:    link = root / ".dev/tasks/to-do" / _rid(1)
+tests/skills/test_workflow_remediation.py:726:        lambda r: r / ".dev/tasks/to-do" / (_rid(1) + "x"),
+tests/skills/test_workflow_remediation.py:993:    pkg = root / ".dev/tasks/to-do" / pid
+tests/skills/test_workflow_remediation.py:1029:    tasks = repo / ".dev/tasks"
+tests/skills/test_workflow_remediation.py:1074:        "## Revision 2" in (repo / ".dev/tasks/to-do" / new / "source.md").read_text()
+tests/skills/test_workflow_remediation.py:1081:    text = (repo / ".dev/tasks/archive" / OLD / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1092:    out = (repo / ".dev/tasks/archive" / OLD / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1110:    out = (repo / ".dev/tasks/archive" / OLD / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1115:    back = repo / ".dev/tasks/to-do" / OLD / "return-contract.yaml"
+tests/skills/test_workflow_remediation.py:1123:    out = (repo / ".dev/tasks/archive" / OLD / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1132:    out = (repo / ".dev/tasks/archive" / OLD / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1143:    out = (repo / ".dev/tasks/archive" / OLD / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1146:    back = repo / ".dev/tasks/to-do" / OLD / "return-contract.yaml"
+tests/skills/test_workflow_remediation.py:1170:    arch = repo / ".dev/tasks/archive" / OLD
+tests/skills/test_workflow_remediation.py:1190:    assert not (repo / ".dev/tasks/to-do" / new).exists()
+tests/skills/test_workflow_remediation.py:1192:    back = repo / ".dev/tasks/to-do" / OLD
+tests/skills/test_workflow_remediation.py:1199:    assert not (repo / ".dev/tasks/archive" / OLD).exists()
+tests/skills/test_workflow_remediation.py:1205:    arch = repo / ".dev/tasks/archive" / OLD
+tests/skills/test_workflow_remediation.py:1211:    back = repo / ".dev/tasks/to-do" / OLD
+tests/skills/test_workflow_remediation.py:1222:    back = repo / ".dev/tasks/to-do" / OLD
+tests/skills/test_workflow_remediation.py:1229:    tasks = repo / ".dev/tasks"
+tests/skills/test_workflow_remediation.py:1255:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:1272:    tasks = repo / ".dev/tasks"
+tests/skills/test_workflow_remediation.py:1290:    dest = repo / ".dev/tasks/archive" / OLD
+tests/skills/test_workflow_remediation.py:1314:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:1318:    todo = sorted(p.name for p in (repo / ".dev/tasks/to-do").iterdir())
+tests/skills/test_workflow_remediation.py:1320:    assert not list((repo / ".dev/tasks/archive").iterdir())
+tests/skills/test_workflow_remediation.py:1322:        repo / ".dev/tasks/to-do" / OLD / "return-contract.yaml"
+tests/skills/test_workflow_remediation.py:1392:    pkg = repo / ".dev/tasks" / state / OLDER
+tests/skills/test_workflow_remediation.py:1454:    return (repo / ".dev/tasks/to-do" / new / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1474:    assert os.listdir(repo / ".dev/tasks/to-do" / new) == []  # the leaf is still empty
+tests/skills/test_workflow_remediation.py:1563:    text = (repo / ".dev/tasks/to-do" / new / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:1601:    assert pkg.is_dir() and not (repo / ".dev/tasks/archive").exists()
+tests/skills/test_workflow_remediation.py:1627:    assert (repo / ".dev/tasks/archive" / OLD).is_dir()
+tests/skills/test_workflow_remediation.py:1637:    assert pkg.is_dir() and not (repo / ".dev/tasks/archive" / OLD).exists()
+tests/skills/test_workflow_remediation.py:1727:        "<checkout>/.dev/tasks/to-do/<slug>/<slug>.md` or `<checkout>/.dev/tasks/done/<slug>/<slug>.md`"
+tests/skills/test_workflow_remediation.py:1741:    (repo / ".dev/tasks/archive").symlink_to(outside)
+tests/skills/test_workflow_remediation.py:1751:    todo = repo / ".dev/tasks/to-do"
+tests/skills/test_workflow_remediation.py:1759:    assert (repo / ".dev/tasks/archive" / OLD).is_dir() and not os.listdir(outside)
+tests/skills/test_workflow_remediation.py:1771:    assert not (repo / ".dev/tasks/archive" / OLD).exists()
+tests/skills/test_workflow_remediation.py:1811:    assert (repo / ".dev/tasks/archive" / OLD).is_dir()
+tests/skills/test_workflow_remediation.py:1835:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:1881:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:1892:            f"- Replaces package: {OLD} (archived under .dev/tasks/archive/{OLD}/)\n"
+tests/skills/test_workflow_remediation.py:1920:    return repo / ".dev/tasks/to-do" / new, review
+tests/skills/test_workflow_remediation.py:1966:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:1975:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:1984:    leaf = repo / ".dev/tasks/to-do" / new
+tests/skills/test_workflow_remediation.py:2000:    contract = (repo / ".dev/tasks/to-do" / new / "return-contract.yaml").read_text()
+tests/skills/test_workflow_remediation.py:2009:    before = _tree(repo / ".dev/tasks")
+tests/skills/test_workflow_remediation.py:2011:    assert (repo / ".dev/tasks/to-do" / new).is_dir()
+tests/skills/test_workflow_remediation.py:2013:    assert not (repo / ".dev/tasks/to-do" / new).exists()
+tests/skills/test_workflow_remediation.py:2014:    assert _tree(repo / ".dev/tasks") == before and (pkg / f"{OLD}.md").is_file()
+tests/skills/test_workflow_remediation.py:2019:    before = _tree(repo / ".dev/tasks")
+tests/skills/test_workflow_remediation.py:2023:    assert not (repo / ".dev/tasks/to-do" / OLD).exists()
+tests/skills/test_workflow_remediation.py:2026:    assert _tree(repo / ".dev/tasks") == before
+tests/skills/test_workflow_remediation.py:2027:    assert not (repo / ".dev/tasks/to-do" / new).exists()
+tests/skills/test_workflow_remediation.py:2034:    before = _tree(repo / ".dev/tasks")
+tests/skills/test_workflow_remediation.py:2040:    placed = _tree(repo / ".dev/tasks")
+tests/skills/test_workflow_remediation.py:2044:    assert _tree(repo / ".dev/tasks") == placed  # nothing changed
+tests/skills/test_workflow_remediation.py:2047:    assert _tree(repo / ".dev/tasks") == before
+tests/skills/test_workflow_remediation.py:2052:    before = _tree(repo / ".dev/tasks")
+tests/skills/test_workflow_remediation.py:2056:    assert _tree(repo / ".dev/tasks") == before
+tests/skills/test_workflow_remediation.py:2068:    before = _tree(repo / ".dev/tasks")
+tests/skills/test_workflow_remediation.py:2072:    assert _tree(repo / ".dev/tasks") == before
+tests/skills/test_workflow_remediation.py:2073:    assert not (repo / ".dev/tasks/archive").exists()
+tests/skills/test_workflow_remediation.py:2516:    archived = croot / ".dev/tasks/archive" / _rid(1)
+tests/skills/test_workflow_remediation.py:2519:        _mids(croot / ".dev/tasks/to-do" / "not-an-id", report), "E-REMEDIATE-SOURCE"
+tests/skills/test_workflow_remediation.py:2800:    a = repo / ".dev/tasks/archive" / ids[0]
+tests/skills/test_plan_gate_record_schema.py:131:    pkg = root / ".dev/tasks/to-do" / PID
+tests/skills/test_plan_gate_head.py:64:    pkg = root / ".dev/tasks/to-do" / PID
+tests/skills/test_plan_gate_head.py:106:    dest = root / ".dev/tasks/archive" / PID
+tests/skills/test_implement_unattended.py:183:        "stage nothing, the coordinator stages `.dev/tasks`",
+tests/skills/test_implement_unattended.py:298:        "staging anything (including `.dev/tasks`), a `Ruling:` line, any Orca call, "
+tests/skills/test_implement_unattended.py:300:        "Stage nothing; the coordinator stages `.dev/tasks`",
+tests/skills/test_implement_unattended.py:321:        "the `.dev/tasks/` bullet of `refs/managed-workspace.md`",
+tests/skills/test_implement_unattended.py:322:        "Only the clause in each that says `.dev/tasks/` is staged is not executed, "
+tests/skills/test_implement_unattended.py:548:    "`git add` to the user index for this snapshot (that is not the `.dev/tasks/` "
+tests/skills/test_implement_unattended.py:549:    "rule: `.dev/tasks/` is always staged, `git add .dev/tasks`). An empty `git diff` "
+tests/skills/test_implement_unattended.py:555:    "package's ledger (`<pkg>/progress.md`) sits under `.dev/tasks/`, which is always "
+tests/skills/test_implement_unattended.py:556:    "staged (`git add .dev/tasks`)."
+tests/skills/test_implement_unattended.py:559:    "- `.dev/tasks/` is always staged (`git add .dev/tasks`): the package, its "
+tests/skills/test_implement_unattended.py:563:    "the new path needs `git add .dev/tasks` again."
+tests/vcs/test_only_semantics.py:4:The design relies on this: after ``git add -- .dev/tasks`` and a commit ``--only`` the commit
+tests/vcs/test_only_semantics.py:31:    repo.write(".dev/tasks/to-do/other-pkg/note.md", "another package\n")
+tests/vcs/test_only_semantics.py:33:    repo.git("add", "--", ".dev/tasks")  # FR-062: staging is not committing
+tests/vcs/test_only_semantics.py:80:        ".dev/tasks/to-do/other-pkg/note.md",
+tests/vcs/test_only_semantics.py:88:    assert repo.git("diff", "--cached", "--name-only", "--", ".dev/tasks").split() == [
+tests/vcs/test_only_semantics.py:89:        ".dev/tasks/to-do/other-pkg/note.md"
+tests/vcs/test_hook_refusal.py:27:PKG = ".dev/tasks/to-do/plan1"
+tests/vcs/test_stage_plan.py:483:    repo.write(".dev/tasks/to-do/t1/t1.md", "task\n")
+tests/vcs/test_stage_plan.py:484:    repo.git("add", "--", ".dev/tasks")
+tests/vcs/test_stage_plan.py:486:    assert ".dev/tasks" not in json.dumps(frozen)
+tests/vcs/test_stage_plan.py:488:    assert plan(repo)["commit_paths"] == [".dev/tasks/to-do/t1/t1.md", "one.txt"]
+tests/vcs/test_stage_plan.py:677:            self.pkg = repo.work / ".dev/tasks/to-do" / slug
+tests/vcs/test_stage_plan.py:799:    pkg = f".dev/tasks/to-do/{s.slug}"
+tests/vcs/test_stage_plan.py:802:    repo.write(".dev/tasks/to-do/other/other.md", "another package\n")
+tests/vcs/test_stage_plan.py:1061:    repo.write(f".dev/tasks/to-do/{s.slug}/artifacts/codegraph.md", "later line\n")
+tests/vcs/test_stage_plan.py:1107:    sidecar = f".dev/tasks/to-do/{s.slug}/artifacts/commits.md"
+tests/vcs/test_crash_points.py:29:PKG = ".dev/tasks/to-do/plan1"
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:39:  3. NFR-CONV.8 persistent-`.dev/tasks/`-artifact — the canonical
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:41:     phase-outputs}`` is present in the working-tree's ``.dev/tasks/``
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:117:    ("NFR-CONV.8", "persistent-.dev/tasks/-artifact"),
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:256:# Invariant 3 — NFR-CONV.8 persistent-.dev/tasks/-artifact.
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:258:# phase-outputs} is present in the working-tree's `.dev/tasks/` layout.
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:264:    """NFR-CONV.8 — `.dev/tasks/<task-id>/` directory layout preservation."""
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:266:    INVARIANT_LABEL = "NFR-CONV.8 persistent-.dev/tasks/-artifact"
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:271:        each ``<task-id>/`` directory in ``.dev/tasks/{to-do,done}/``.
+tests/audit/test_invariant_preservation_NFR_6_through_10.py:297:            f"from live `.dev/tasks/` tree — INV-018 / NFR-CONV.8 violated. "
+tests/audit/test_hidden_input_guard.py:4:roadmap R-148): "Fixture-populated `.dev/tasks/done/` MUST produce
+tests/audit/test_hidden_input_guard.py:5:byte-identical structural output to empty `.dev/tasks/done/`. PR-05
+tests/docs/test_onboarding_deck.py:18:# quote, so paths such as `.dev/tasks/to-do/<id>/<id>.md` are not commands.
+(the single test that globs .dev/tasks reads SPEC-sc-recommend-refresh.md, which these packages do not contain)

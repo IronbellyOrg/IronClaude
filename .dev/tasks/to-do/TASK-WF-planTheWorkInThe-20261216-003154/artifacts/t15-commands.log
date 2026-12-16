@@ -1,0 +1,6 @@
+$ git remote get-url origin
+https://github.com/IronbellyOrg/IronClaude
+$ gh repo view IronbellyOrg/IronClaude --json nameWithOwner -q .nameWithOwner
+IronbellyOrg/IronClaude
+$ git fetch origin && git log HEAD..origin/integration (count)
+26

@@ -1,0 +1,52 @@
+--- T14 trace (run from R) ---
+$ diff snapshots/before-handoff-rebuild-15dec/PROCESS.md PROCESS.md | grep -c '^<' (removed lines) and '^>' (added lines)
+removed: 0; added: 9
+first 73577 bytes equal to the snapshot copy:
+yes
+the diff hunk header:
+85a86,94
+$ diff snapshots/before-handoff-rebuild-15dec/apply-log.md apply-log.md | grep -c '^<' (removed lines) and '^>' (added lines)
+removed: 0; added: 7
+first 49158 bytes equal to the snapshot copy:
+yes
+the diff hunk header:
+739a740,746
+$ grep -c -E "—|–" PROCESS.md apply-log.md william-removal/result-handoff-rebuild.md (em and en dash)
+PROCESS.md:0
+apply-log.md:0
+william-removal/result-handoff-rebuild.md:0
+$ grep -n PENDING william-removal/result-handoff-rebuild.md
+146:PENDING (filled by Task 15).
+150:PENDING (filled by Task 15).
+$ grep -n -i -E "TODO|TBD|placeholder|XXX" william-removal/result-handoff-rebuild.md
+$ headings of the result file
+5:## What changed per file
+29:## The five Iteration 5 stories (decision and reason)
+43:## Counts before and after
+45:### Before (baseline, read from the files before any edit, Task 1)
+59:### After
+81:### Every difference against the published copy (Task 12)
+100:## Check output
+102:### Baseline (Task 1, untouched files, `scripts/check-workmap.py`, saved as `artifacts/t1-check-baseline.log` of the task package)
+110:### After
+121:## Review rounds
+144:## Pull request
+148:## What I could not verify
+$ the two new entries (full text)
+
+### R3. Handoff rebuild after William left Iteration 4 (Tue 15 Dec 2026, evening, Central)
+- What this was: the owner (Clay) approved the William removal plan on 15 Dec and the GitHub moves and the ClickUp edits were done before this step. This step rebuilt the Iteration 4 handoff files so that they no longer name William, as step 5 of that plan (brief `briefs/william-handoff-rebuild.md`, result file `william-removal/result-handoff-rebuild.md`, copy of the files before the change `snapshots/before-handoff-rebuild-15dec/`). It wrote nothing to GitHub, the board or ClickUp (the board was read once, to confirm the five stories below).
+- Inputs changed: `plan/person-overrides.tsv` (26 rows appended: 18 stories to Clay, 6 to Ryan, and Coder stories 569 and 505 from Clay to Ryan), `plan/theme-owner.tsv` (themes 6 and 9 from William to Clay), `open-issues-raw.json` (live assignees written into 20 open entries), `plan/moved-later.tsv` (new, five rows), `plan/work-map/start-waits.tsv` (the row of #869 removed), `plan/assignee-exceptions.tsv` (six obsolete rows removed, the Ironeye row stays), `plan/work-map/epics.tsv` (the E4 row removed), `plan/work-map/gates.tsv` (the owner named in the gate of Coder#505), and ten xlink reports (51 mentions of William or swill-ib rewritten sentence by sentence; one comment author on #354 kept as history).
+- Scripts changed: `split4.sh`, `mapinputs.sh`, `check-workmap.py` (new check 21 over the handoff folder; checks 2, 6, 10, 11 and 15 changed), `check-handoff-regressions.py` (the number of epic files is read from the data), `epic-files4.py`, `by-owner-table.py`, `work-map.sh`, `templates/QA-CHECKS-WORKMAP.txt` and `templates/ITERATION-README-TEMPLATE-4.md` (line 3 holds the one deliberate sentence that names William, as history).
+- Decision on #869, #971, #993, #994 and #995: the owner moved them to Iteration 5 on the board on 15 Dec. No script reads the board's Iteration field to decide membership; membership comes from `plan/min50/EXPANDED-S.tsv` and `plan/in-set-additions.tsv`. So a new input `plan/moved-later.tsv` takes the five out of the Iteration 4 set and gives their note "Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request". They stay in the plan as Later stories owned by Clay (208 stories before and after); `plan/excluded.tsv` was not used because it removes a story from the plan.
+- Rebuild: `split4.sh`, `mapinputs.sh`, `apply-xlink.sh`, `work-map.sh`, `overview.sh`, `epic-files4.py`, `by-owner-table.py` in the order of 6 Dec. Iteration 4 is now 124 stories: Ryan 53, Clay 71 (before: 129, Ryan 45, Clay 60, William 24). The William plan counted Clay 78 and Ryan 51; the difference is the five stories that moved to Iteration 5 and Clay's two Coder stories that moved to Ryan. 21 stories changed owner, 5 left the handoff, 2 epic files remain (E4 is gone), 124 story files.
+- Checks: `scripts/check-workmap.py` prints ALL CHECKS PASS (21 checks), `scripts/check-handoff-regressions.py` passes on the rebuilt folder, and the search for william and swill-ib finds one line in the folder, line 3 of the README (the history sentence). Every differing file against the published copy is classified in the result file.
+- Independent review: round 1 (`qa/QA-HANDOFF-REBUILD-15dec.md`) FAIL with one blocking finding (the gate of Coder#505 still said "Owner is Clay"), fixed in `plan/work-map/gates.tsv` and rebuilt; round 2 (`qa/QA-HANDOFF-REBUILD-15dec-round2.md`) PASS. Minor findings are listed in the result file and were not repaired.
+----
+
+# Handoff rebuild after William left Iteration 4, Tue 15 Dec 2026, evening Central (planning folder only)
+- This step wrote nothing to GitHub, the project board or ClickUp. It changed files of this planning folder only (inputs, scripts, the rebuilt `plan/work-map/iteration-4/`, `ITERATION-4-BY-OWNER.md`, the two QA reports) and read GitHub read-only (issue states and assignees, the board once).
+- Rebuild: overrides for 24 William stories and 2 Coder stories, theme rows 6 and 9 to Clay, E4 epic removed, William removed from the scripts and the ten xlink reports. Real counts for Iteration 4: 124 stories, Ryan 53, Clay 71 (before: 129, Ryan 45, Clay 60, William 24); all rows of the plan 208, Ryan 83, Clay 125.
+- #869, #971, #993, #994 and #995 (moved to Iteration 5 on the board by the owner on 15 Dec) leave the Iteration 4 handoff through the new input `plan/moved-later.tsv`; they stay in the plan as Later stories owned by Clay. Reason: the board already says Iteration 5, and a handoff that told Clay's session to start them would contradict it.
+- Checks: `check-workmap.py` ALL CHECKS PASS, `check-handoff-regressions.py` passes, one line of the handoff folder names William (README line 3, history).
+- Review: round 1 FAIL (one blocking finding, the owner named in the gate of Coder#505, fixed), round 2 PASS.

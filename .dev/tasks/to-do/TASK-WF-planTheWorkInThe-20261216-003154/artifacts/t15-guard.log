@@ -1,0 +1,16 @@
+$ find .dev/iterations/iteration-4 -mindepth 1 -maxdepth 1 | sort  (every top-level path)
+.dev/iterations/iteration-4/README.md
+.dev/iterations/iteration-4/RYAN-BOARD-ACTIONS.md
+.dev/iterations/iteration-4/WORK-MAP.md
+.dev/iterations/iteration-4/epics
+.dev/iterations/iteration-4/features
+.dev/iterations/iteration-4/stories
+.dev/iterations/iteration-4/stories.json
+.dev/iterations/iteration-4/work-map.json
+$ top-level paths other than README.md WORK-MAP.md work-map.json stories.json RYAN-BOARD-ACTIONS.md epics features stories:
+(none above = guard 1 passes)
+$ any path deeper than the three folders holds only .md files?
+(none above = only md files)
+(no sub folders above)
+$ diff -rq snapshots/before-handoff-rebuild-15dec/plan/work-map/iteration-4 .dev/iterations/iteration-4
+exit 0 (0 = identical, guard 2 passes)

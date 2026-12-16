@@ -1,0 +1,23 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1/adversarial/merged-review-card.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"
+  base_variant: "reviewer-1-card (Variant 1, sonnet:analyzer)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+# Notes (not contract fields):
+# - Debate: depth standard, 2 rounds, 21 of 21 points agreed. The Round 2.5 probe raised 5 HIGH items
+#   (INV-001, INV-009, INV-015, INV-018, INV-019); both advocates accepted all 5 in a gate-response
+#   round and each is carried into the merged card, so none remains unaddressed. 9 MEDIUM items stay
+#   as warnings (invariant-probe.md).
+# - Base selection: combined scores 0.8567 (reviewer-1-card) and 0.8197 (reviewer-2-card); margin under
+#   5%, tiebreaker level 1 (debate points 8 to 4) chose reviewer-1-card. validate_scoring.py --report exit 0
+#   (validated-scoring.json).
+# - Post-merge validation: PASS (merge-log.md); findings-v2 block: 16 lines, all parse.
+# - Probe-only defects (INV-005, INV-007, INV-012, INV-002, INV-006, INV-008, INV-014) are listed in the
+#   merged card's own section and are not in its findings block; advocates split on the grade of INV-007.
+# - No judge identity: scoring was done by the orchestrator with two evaluator agents of the session's model.
