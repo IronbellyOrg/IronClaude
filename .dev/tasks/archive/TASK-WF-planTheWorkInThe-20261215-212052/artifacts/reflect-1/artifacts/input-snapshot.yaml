@@ -1,0 +1,7 @@
+input_tree_sha256: 7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0
+file_list:
+  - path: TASK-WF-planTheWorkInThe-20261215-212052.md
+    sha256: 809096f7fb735e4324695ea2a5828fc25c079b7dc526860fb765846785c28fb1
+  - path: source.md
+    sha256: ce479188f1dd381575bc535973794f293dac8ac84936e951908460bc9780854c
+file_count: 2

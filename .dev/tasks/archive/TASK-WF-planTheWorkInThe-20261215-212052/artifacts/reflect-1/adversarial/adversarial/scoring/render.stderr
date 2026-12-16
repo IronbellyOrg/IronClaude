@@ -1,0 +1,2 @@
+warning: `--no-sync` has no effect when used alongside `--no-project`
+Rendered only; --report validation is required before selection.

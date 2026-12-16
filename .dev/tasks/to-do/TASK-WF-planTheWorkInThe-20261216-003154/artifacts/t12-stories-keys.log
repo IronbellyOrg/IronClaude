@@ -1,0 +1,13 @@
+== keys of the snapshot stories.json (snapshots/before-handoff-rebuild-15dec/plan/work-map/iteration-4/stories.json) and the rebuilt stories.json (plan/work-map/iteration-4/stories.json)
+snapshot total: 129   rebuilt total: 124
+removed (in the snapshot, not in the rebuilt): 869 971 993 994 995  count 5
+added (in the rebuilt, not in the snapshot):   count 0
+new owners (same key, other owner): 21
+  313: William -> Clay;  465: William -> Clay;  603: William -> Clay;  618: William -> Clay;  825: William -> Clay;  920: William -> Clay;  939: William -> Clay;  955: Wi
+lliam -> Clay;  956: William -> Ryan;  958: William -> Ryan;  961: William -> Ryan;  973: William -> Clay;  1082: William -> Clay;  1141: William -> Clay;  1153: William
+-> Ryan;  1157: William -> Clay;  1162: William -> Ryan;  1163: William -> Ryan;  1215: William -> Clay;  10505: Clay -> Ryan;  10569: Clay -> Ryan
+owners in the rebuilt file: {"Clay":71,"Ryan":53}
+owners in the snapshot file: {"Clay":60,"Ryan":45,"William":24}
+every snapshot story that is not one of the five moved ones is still in the rebuilt file with an owner: 0 lost (expect 0)
+expect: 5 removed, 21 new owners, 124 in total
+RESULT: as expected (5, 21, 124)

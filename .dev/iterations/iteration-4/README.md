@@ -1,6 +1,6 @@
 # Iteration 4: the work files
 
-Generated Mon 07 Dec 2026 12:34 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories are in several repositories; the files all live here in IronClaude, and each story file names its repository and base branch. Open issues of Iteration 3 were carried into Iteration 4 on 4 Dec; on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay.
+Generated Tue 15 Dec 2026 19:58 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories are in several repositories; the files all live here in IronClaude, and each story file names its repository and base branch. Open issues of Iteration 3 were carried into Iteration 4 on 4 Dec; on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay, and on 15 Dec William left the iteration and all his stories went to Clay and Ryan.
 
 ## How each owner starts
 
@@ -8,9 +8,8 @@ Start after Clay merges the release from `integration` to the production branch,
 
 | Owner | Epic | File | Stories | Lanes that start now |
 |---|---|---|---|---|
-| Ryan | E1 | `epics/E1-ironbelly.md` | 45 | 37 |
-| Clay | E2 | `epics/E2-clayphi.md` | 60 | 40 |
-| William | E4 | `epics/E4-swill-ib.md` | 24 | 20 |
+| Ryan | E1 | `epics/E1-ironbelly.md` | 53 | 45 |
+| Clay | E2 | `epics/E2-clayphi.md` | 71 | 51 |
 
 ## What is in this folder
 

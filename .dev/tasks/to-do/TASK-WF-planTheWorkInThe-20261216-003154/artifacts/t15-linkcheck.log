@@ -1,0 +1,10 @@
+relative links checked: 221; broken: 0
+import re, sys
+from pathlib import Path
+root = Path(".dev/iterations/iteration-4"); bad = 0; n = 0
+for p in sorted(root.rglob("*.md")):
+    for t in re.findall(r"\]\(([^)\s]+)\)", p.read_text()):
+        if re.match(r"[a-z][a-z0-9+.-]*:", t) or t.startswith("#"): continue
+        n += 1; t = t.split("#")[0]
+        if t and not (p.parent / t).exists(): bad += 1; print("BROKEN", p, t)
+print(f"relative links checked: {n}; broken: {bad}")

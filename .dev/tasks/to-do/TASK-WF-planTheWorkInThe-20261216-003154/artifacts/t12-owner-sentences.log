@@ -1,0 +1,16 @@
+$ uv run --no-project python ./artifacts/t12-owner-sentences.py   (markdown files of plan/work-map/iteration-4, rebuilt against the old copy)
+sentences judged: old copy 65, rebuilt folder 68; judged wrong: old copy 2, rebuilt folder 1; new in the rebuilt folder: 0
+exit 0
+$ uv run --no-project python ./artifacts/t12-owner-sentences-diff.py   (stories.json of the old copy and of the rebuilt folder)
+claim sentences found and judged: old copy (15, 13), rebuilt copy (16, 14)
+judged wrong in the old copy: 1; in the rebuilt copy: 1; new in the rebuilt copy: 0
+exit 0
+$ own sanity test of the judge: a made-up wrong sentence is caught
+same owner (Clay) about #1 and #2 (Clay, Ryan) is wrong: True
+Owners differ about #1 and #3 (both Clay) is wrong: True
+Same owner about #1 and #3 (both Clay) is fine, wrong = False
+sentences judged wrong in the OLD copy (pre-existing):
+  OLD ('WORK-MAP.md', [727, 781, 423], ['Clay', 'Ryan']) :: #781 has the same owner (Later: not in a lane, so this owner settles it at the start)): #423: A stored, shared record of what all coordinators and agents in a project are doing and have decided, so each can see the others' activity. | still in rebuilt folder: True
+  OLD ('786.md', [786, 531], ['Clay', 'William']) :: - **One scope with Coder#531** (same owner, Clay): settle it at the start of whichever of the two starts first. | still in rebuilt folder: False
+sentences judged wrong in the REBUILT folder:
+  NOW ('WORK-MAP.md', [727, 781, 423], ['Clay', 'Ryan']) :: #781 has the same owner (Later: not in a lane, so this owner settles it at the start)): #423: A stored, shared record of what all coordinators and agents in a project are doing and have decided, so each can see the others' activity.

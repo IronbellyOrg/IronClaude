@@ -1,0 +1,2 @@
+3:# Leandro (IB-Lea) left the project on 4 Dec 2026 and William (swill-ib) on 15 Dec 2026 (owner): an assignee of either is ignored, and their themes and stories follow plan/theme-owner.tsv and plan/p
+21:jq -r '.[]|[.assignees[].login|select(. != "IB-Lea" and . != "swill-ib")] as $a|[.number,(if ($a|length)==0 then "-" else ($a|join("+")) end),.author.login]|@tsv' open-issues-raw.json > /tmp/s4-peo

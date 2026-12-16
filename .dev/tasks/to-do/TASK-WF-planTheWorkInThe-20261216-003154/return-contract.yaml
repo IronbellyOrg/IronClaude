@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planTheWorkInThe-20261216-003154
+plan_path: ./TASK-WF-planTheWorkInThe-20261216-003154.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/REPORT-final-review.md
+unresolved:
+  - "reflect_status records the final review of the plan after the Medium pass (scoped: changed hunks); the full reviews are in the archived packages TASK-WF-planTheWorkInThe-20261215-224255 (review 2 of 3: FAIL, 1 blocking, repaired) and TASK-WF-planTheWorkInThe-20261216-002452 (review 3 of 3: scoped PASS)."
+  - "Follow-up candidates, not repaired (Medium, listed in artifacts/REPORT-final-review.md): the Task 4 board read has no acceptance check; the whole-board JSON it saves would be staged and pushed with .dev/tasks (the executor saves only the five items)."
+  - "Seven Medium ids of review 2 were counted from a report with no findings block (unreadable 7): the six with ids M2 to M7 were repaired; the probe finding that Task 13's reviewer is not told about the five moved stories and the new override rows (D-P1 in the review 2 report) was not repaired; the executor gives the reviewer plan/moved-later.tsv and the 26 new override rows."
+  - "Ten Note findings of review 2 and three of review 3 are not repaired (see the archived reports)."
+supersedes: TASK-WF-planTheWorkInThe-20261216-002452
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 3}
+regenerations: 1
+medium_pass: used
+fix_cycles: 2
+reviewed_plan_sha256: d873710d1fe9e40dd67b31b5284b5b07c5ed66431171d5f006dc5d847d73ac6d

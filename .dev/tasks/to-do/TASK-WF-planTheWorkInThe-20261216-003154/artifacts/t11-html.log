@@ -1,0 +1,13 @@
+$ grep -n "ITERATION-4.html" scripts/*.sh scripts/*.py
+scripts/check-workmap.py:198:for p in ["plan/work-map/WORK-MAP.md", "plan/work-map/work-map.json", "OVERVIEW-BY-PERSON.md", "ITERATION-4.html"]:
+scripts/check-workmap.py:301:html = rd("ITERATION-4.html")
+(grep exit 0)
+$ writers: grep -n -E ">[ ]*ITERATION-4\.html|ITERATION-4\.html.*write|open\(.ITERATION-4" scripts/*
+(exit 0)
+$ ls -la ITERATION-4.html
+-rw-r--r-- 1 coder coder 8434 Dec  1 21:43 ITERATION-4.html
+$ grep -c -i -E "william|swill" ITERATION-4.html
+0
+$ grep -c "fetch(" ITERATION-4.html; fetch targets:
+fetch('key-map.tsv')
+fetch('plan/work-map/work-map.json')

@@ -1,0 +1,26 @@
+# reflect run: mode=pre spec=source.md tasklist=<id>.md output=/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1 contract 1.9.0
+{wave: 0, step: "0.1", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: null}
+{wave: 0, step: "0.2", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: null}
+{wave: 0, step: "0.3", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: sc-adversarial-protocol listed in available skills}
+{wave: 0, step: "0.4", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: artifacts/input-snapshot.yaml}
+{wave: 0, step: "0.5", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: 3 distinct aliases (tier1a, tier1b, tier2): full class diversity}
+{wave: 0, step: "0.6", timestamp: 2026-12-15T21:28:20Z, outcome: warn, evidence_ref: all aliases are claude-gw gateway models: t2_vendor_diversity single (warn-only)}
+{wave: 0, step: "0.7", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: no memory file read (memory miss)}
+{wave: 0, step: "0.8", timestamp: 2026-12-15T21:28:20Z, outcome: ok, evidence_ref: audit.log}
+{wave: 1, step: "1A", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: grounding by Read/Grep of IronFlow files (no codegraph index there): token graph:not_initialized}
+{wave: 1, step: "1B.0", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: t1-card.md}
+{wave: 1, step: "1B.2b", timestamp: 2026-12-15T21:29:42Z, outcome: warn, evidence_ref: coverage_degraded parsed-sparse}
+{wave: 1, step: "1C", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: t1-card.md}
+{wave: 1, step: "1D", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: t1-calibration.yaml}
+{wave: 2, step: "2", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: artifacts/tier_decision.yaml}
+{wave: 3, step: "3A", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: panel resolve @wonsol: sonnet (analyzer), haiku (qa); executor class unknown (executor_class_resolved false)}
+{wave: 3, step: "3B.0", timestamp: 2026-12-15T21:29:42Z, outcome: ok, evidence_ref: reviewer-briefs/}
+{wave: 3, step: "3B", timestamp: 2026-12-15T21:35:44Z, outcome: ok, evidence_ref: 2 reviewers (sonnet analyzer, haiku qa) returned cards; reviewer 2 self-report names a different model: identity_mismatch_suspected true}
+{wave: 3, step: "3C", timestamp: 2026-12-15T21:37:46Z, outcome: ok, evidence_ref: calibrators: opus (disjoint from sonnet and haiku): reviewer-1 0.71, reviewer-2 0.66}
+{wave: 3, step: "3D", timestamp: 2026-12-15T21:37:46Z, outcome: ok, evidence_ref: both cards FAIL, blocking set F1-F7 overlaps; reviewer-1 findings block invalid after one re-ask}
+{wave: 4, step: "4", timestamp: 2026-12-15T22:38:03Z, outcome: ok, evidence_ref: sc-adversarial-protocol via debate-orchestrator: status success, convergence 1.0, 16 merged findings, 9 blocking}
+{wave: 5, step: "5.0", timestamp: 2026-12-15T22:38:03Z, outcome: ok, evidence_ref: adversarial skill present; no fallback}
+{wave: 5, step: "5.x", timestamp: 2026-12-15T22:38:03Z, outcome: ok, evidence_ref: input tree re-hashed below}
+{wave: 5, step: "5.1", timestamp: 2026-12-15T22:41:35Z, outcome: ok, evidence_ref: evidence-validator: 16 of 16 findings kept, 41 of 41 citations held, zero-drop-flag true (soft spots listed in REPORT.md)}
+{wave: 5, step: "5.x", timestamp: 2026-12-15T22:41:35Z, outcome: ok, evidence_ref: input_tree_sha256 unchanged}
+{wave: 5, step: 5.9, timestamp: 2026-12-15T22:42:03Z, outcome: ok, evidence_ref: return-contract.yaml}

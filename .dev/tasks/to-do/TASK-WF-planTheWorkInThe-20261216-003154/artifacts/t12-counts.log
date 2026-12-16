@@ -1,0 +1,7 @@
+== before (snapshots/before-handoff-rebuild-15dec/plan/SPLIT-ALL.tsv)
+all: William 38, Ryan 75, Clay 95, total 208 | Iteration 4: William 24, Ryan 45, Clay 60, total 129 | Later: William 14, Ryan 30, Clay 35, total 79
+== after (plan/SPLIT-ALL.tsv)
+all: Ryan 83, Clay 125, total 208 | Iteration 4: Ryan 53, Clay 71, total 124 | Later: Ryan 30, Clay 54, total 84
+== check against the William plan (Iteration 4: Clay 60+18=78, Ryan 45+6=51): ours Clay 71 = 78 - 5 moved to Iteration 5 - 2 Coder stories to Ryan; Ryan 53 = 51 + 2 Coder stories
+== stories.json owner counts: snapshot {"Clay":60,"Ryan":45,"William":24}; rebuilt {"Clay":71,"Ryan":53}
+== work-map.json (208 stories, all rows): Ryan 83, Clay 125

@@ -1,0 +1,4 @@
+$ git diff --check origin/integration...HEAD | wc -l   (whole branch, run 16 Dec 2026 02:46 UTC after the third commit 5afeef023; the first run, before the clean-up, printed 157 lines in 17 files under .dev/tasks, all trailing whitespace in tool-written records, and is replaced by this one)
+0
+$ git diff --check origin/integration...HEAD -- .dev/iterations/iteration-4 | wc -l
+0
