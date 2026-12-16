@@ -89,6 +89,27 @@ def test_only_the_destination_projects_asks_are_kept(tmp_path):
     assert [a["ask_id"] for a in relay.own_project_asks(no_root)] == ["ask1:D:tu:t"]
 
 
+def test_a_main_checkout_root_keeps_the_asks_of_its_worktrees(tmp_path):
+    # The engine tick runs with `--root <main checkout>`: the workers sit in `<parent>/worktrees/<name>`,
+    # which is not beside the root (issue 1399, Codex finding on PR 1410).
+    main = tmp_path / "IronClaude"
+    (main / ".git").mkdir(parents=True)
+    worker = tmp_path / "worktrees" / "IronClaude" / "issue-7"
+    lookalike = tmp_path / "worktrees" / "IronClaude-tools" / "issue-5"
+    for folder in (worker, lookalike):
+        folder.mkdir(parents=True)
+    key = relay._project_key
+    asks = [
+        an_ask("ask1:A:rec:u#0", project_key=key(str(worker))),
+        an_ask("ask1:B:rec:u#0", project_key=key(str(lookalike))),
+        an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY),
+    ]
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(main)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:A:rec:u#0"]
+    assert key(str(worker)) in relay.own_project_keys(payload)
+
+
 def test_a_foreign_ask_is_never_recorded_or_sent(tmp_path, files):
     ledger_file, run_ledger_file = files
     payload = payload_of(tmp_path, [an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY)])

@@ -37,6 +37,7 @@ ASKS_MAY_IMPORT = {
     "superclaude.cli.sweep.contract",
     "superclaude.cli.sweep.ledger",
     "superclaude.cli.sweep.probes",
+    "superclaude.cli.sweep.scope",  # asks/relay.py own_project_keys: the sweep's worktree folder (issue 1399)
 }
 
 

@@ -27,6 +27,7 @@ from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
+from superclaude.cli.sweep.scope import project_scope
 
 from . import store
 from .policy import ASK_READ_ORCA, ASK_SEND, checked_runner
@@ -135,8 +136,9 @@ def _project_key(path: str) -> str:
 
 
 def own_project_keys(payload: dict) -> frozenset[str]:
-    """The Claude project folder keys this scan could have seen: the checkout's own and that of
-    every folder beside it under the checkout's parent folder. Empty when the payload has no root.
+    """The Claude project folder keys this scan could have seen: the checkout's own, that of every
+    folder beside it under the checkout's parent folder, and that of every folder in the sweep's
+    worktree folder (`<main.parent>/worktrees/<main.name>`). Empty when the payload has no root.
 
     ``own_project_asks`` keeps only the asks of these keys, and ``store.observe`` closes only the
     rows of these keys (issue 1324 item a), so both read one set.
@@ -147,10 +149,17 @@ def own_project_keys(payload: dict) -> frozenset[str]:
     # The folder encoding is lossy (`/` and `-` both become `-`), so a prefix test would let
     # `IronClaude-tools/issue-5` pass: compare against the real sibling folders instead.
     own = {_project_key(root)}
-    try:
-        own |= {_project_key(str(p)) for p in Path(root).parent.iterdir() if p.is_dir()}
-    except OSError:
-        pass
+    # With a main-checkout root (the engine tick's `--root`) the workers' worktrees are not beside the
+    # root: they sit in the sweep's own worktree folder, `<main.parent>/worktrees/<main.name>`.
+    folders = [Path(root).parent]
+    worktree_folder = project_scope(Path(root)).worktree_folder
+    if worktree_folder is not None:
+        folders.append(worktree_folder)
+    for folder in folders:
+        try:
+            own |= {_project_key(str(p)) for p in folder.iterdir() if p.is_dir()}
+        except OSError:
+            pass
     return frozenset(own)
 
 
