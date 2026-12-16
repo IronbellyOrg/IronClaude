@@ -43,7 +43,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new on `master` after the `v6.1.0` tag) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
-| [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new on `master` after the `v6.1.0` tag) | `iteration-clickup.md` | Writes only its run folder and one return contract file; nothing is written to ClickUp or GitHub in this version |
+| [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new on `master` after the `v6.1.0` tag) | `iteration-clickup.md` | Writes only its run folder, the iteration records under `state_root` and one return contract file; nothing is written to ClickUp or GitHub in this version |
 | [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief (new on `master` after the `v6.1.0` tag) | `iteration-plan.md` | Writes only its run folder; nothing is written to GitHub in this version |
 
 ### 2. DISCOVERY
@@ -499,7 +499,7 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 
 ```
 /sc:iteration-clickup --plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir>|--previous none] [--config <path>]
-/sc:iteration-clickup --resume <run id> [--config <path>] [--refresh] [--take-over]
+/sc:iteration-clickup --resume <run id> [--config <path>] [--refresh] [--take-over --source "<quoted words>" --by <person id> --channel chat|relay [--relayed-by <name>] --at <time>]
 /sc:iteration-clickup --status <run id> [--config <path>]
 ```
 

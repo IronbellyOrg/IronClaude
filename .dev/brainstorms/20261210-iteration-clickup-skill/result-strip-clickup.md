@@ -163,3 +163,49 @@ No test failed at the end state, so no failure has to be compared with the base.
 - The per-task reviewers and the readers had no shell, so none of them ran a test or `make`; the test, lint and `make` outputs in section 6 are mine.
 - Remaining design-page text that restates code (section 4 refs table is now short, but the page still describes the driver in prose in sections 6 to 10 and 15); R20 cut only the tables the brief named.
 - `.claude/` sync: `make verify-sync` passed after the nine mirror refs were removed; I did not check any other checkout's `.claude/` copy.
+
+## 9. Follow-up (after the independent check passed with no Blocking item)
+
+Status: DONE locally, committed and pushed in the commit that carries this section (the coordinator message gives the hash). The coordinator named these Medium and Note items of `verification-strip-clickup.md` section 7. The removal list below was written before any change; the results are in 9.2.
+
+### 9.1 The removals and changes, listed before they are made
+
+Removals (text that goes away):
+- F-R1. `tests/skills/test_iteration_clickup_protocol.py`, M-2: the 3 negative tests of the codes check (`test_a_code_dropped_from_the_data_fails`, `test_a_code_added_to_the_data_only_fails`, `test_a_code_outside_the_table_in_a_ref_fails`), and every negative test of a scanner: the literals, `orca` command, wide dash, `gh` write verb, source-tree path, evidence string, owner-file read, import, token-name, planning-names and git-ignore tests. Their paired passing tests on a copy (`test_a_variable_repo_argument_passes_the_no_literal_check`, `test_the_word_orca_in_prose_is_not_a_command`, `test_a_refusal_and_a_ref_to_read_pass_the_owner_file_check`, `test_an_import_of_the_standard_library_and_of_lib_passes`, `test_the_token_variable_named_in_the_client_passes`, `test_the_repository_ignore_file_hides_nothing_in_the_copy`) and the `repo_copy` fixture go with them, because they only exist to sit beside a negative. The `check_*` functions, their positive tests on the real skill, and every class A, P and B template negative stay.
+- F-R2. `docs/designs/sc-iteration-clickup.md`, M-6: in the paragraph "The protocol file" (section 4) the three statements that describe `SKILL.md` as it was before the strip: "every class A file is a stub before any content" in the Rules list, "the step table S0 to S9" and "a row says where a code's kind differs on a `--plan-run` start, at S2 or at S9". In the R13 row of section 17 the witness text "protocol test (every step row has its check)".
+
+Changes (text that is corrected or restored):
+- F-C1. `SKILL.md`, M-1 (a): the second bullet of "The three waits": for a clash that comes from an iteration named in `receipt_imports`, do not offer the ruling line, do not relay the block's `next`, and tell the person to correct that entry in the team file and start again.
+- F-C2. `SKILL.md`, M-1 (b): the approvals row of the Error handling table: `E-CLK-UNMAPPED-MATCH` arrives as a finding in the block's `escalations`, so the session also prints its `told` sentence, which says to add the receipt to the receipt imports and start a new run.
+- F-C3. `docs/user-guide/commands.md` line 46, M-5: "Writes only its run folder and one return contract file" gets "the iteration records under `state_root`" added.
+- F-C4. Command `iteration-clickup.md` forms table and Usage block, N-4: `--take-over` is written with the four flags the driver requires with it (`--source`, `--by`, `--channel`, `--at`; `--relayed-by` with `--channel relay`). `tests/commands/test_iteration_clickup_command.py` holds the exact form text and the set of flags, so its two constants change with it. The user guide Syntax block (`docs/user-guide/commands.md`) gets the same form so the two agree.
+
+Not touched, with the reason:
+- N-9, "on `master` after the `v6.1.0` tag": that wording comes from the earlier C-1 build commit `a094a4ff2`, the strip never touched it, and it becomes true when this branch merges. It is not mine to change here.
+- M-3, M-4, M-7 and the old items of M-6 (the 18 statements that were false at the base): the coordinator did not list them.
+
+### 9.2 What was done
+
+Route: `/sc:workflow` at quick depth, then `/sc:implement`, no gate overridden. The plan was reviewed once (Tier 1, one read-only `reflect-reviewer`): no Blocking finding, 2 Medium, 4 Note. Because no blocker was open, the protocol's route was `medium`: one Medium pass on a copy (a `workflow-reviser` agent, 2 ids, both applied), the original plan archived, and one final review (PASS, 1 Note). The Notes were not repaired, as the protocol says. Packages: `.dev/tasks/archive/TASK-WF-stripClickFollow-20261216-225026/` (first plan, superseded) and `.dev/tasks/done/TASK-WF-stripClickFollow-20261216-225504/` (executed and archived by the helper after a FINAL review that passed). All five tasks passed their first review with no finding.
+
+Items done:
+- M-1: `SKILL.md` line 73 again says, for a receipt-import clash, do not offer the ruling line and do not relay the block's `next`, the `DECISION NEEDED:` line offers no ruling line and carries no `next`, and the person corrects that entry and starts again. Line 97 says `E-CLK-UNMAPPED-MATCH` arrives as a finding in `escalations` and its `told` sentence is also printed. (The Medium pass added the clause about the `DECISION NEEDED:` line, which the plan review found missing: the three-waits intro said every wait carries `next` unchanged.)
+- M-2: 3 codes negative tests and the scanner negative tests removed from `tests/skills/test_iteration_clickup_protocol.py`, with their paired passing tests on a copy and the `repo_copy` fixture; the unused constant `TD` and the docstring sentence about negative tests went with them. 24 test functions are gone (55 before the strip, 31 after), 53 collected test items gone (protocol test file 87 -> 34). Kept: every `check_*` function, the 17 positive tests on the real skill, and the class A, P and B template negatives. The file went from 930 to 663 lines.
+- M-5: `docs/user-guide/commands.md` line 46 now says the skill writes "its run folder, the iteration records under `state_root` and one return contract file".
+- M-6: the three statements in the design page paragraph "The protocol file" and the R13 witness were corrected (the Rules list no longer claims a class A rule; the Steps table is described as the rows S0 to S4 and S9; one row says `E-CLK-AMBIGUOUS` is a finding, not a wait, on a `--plan-run` start; R13 names only `test_state_root.py`). Headings are unchanged.
+- N-4: `--take-over` is written with `--source`, `--by`, `--channel`, `--relayed-by` and `--at` in the command's Usage block and forms table and in the user guide Syntax block. `USAGE_FLAGS` and `TABLE_FORMS` of `tests/commands/test_iteration_clickup_command.py` changed with it, and the assert messages and the test name that said "eight flags" now say "the listed flags".
+- N-9: not touched (see 9.1).
+
+Line counts, before (the pushed strip commit `02be5847a`) -> after: `SKILL.md` 119 -> 119, command 98 -> 98, design page 1359 -> 1359, user guide 1530 -> 1530, protocol test 930 -> 663, command test 310 -> 315. Table rows are unchanged in every file.
+
+### 9.3 Test and lint output
+
+Final run after the last edit: `uv run pytest tests/skills/iteration_clickup tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/commands/test_iteration_clickup_command.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py -q`: 3719 passed, 2 skipped (it was 3772 passed, 2 skipped before this follow-up; the 53 fewer are the removed negative tests). No failure, so nothing to compare with the base. `make sync-dev` ran, `make verify-sync` printed "All components in sync.", `make lint-architecture` exited 0, `uv run ruff check src tests` passed, `ruff format --check` on the edited test locations passed. No `.claude/` path is staged.
+
+### 9.4 Deviations and not verified
+
+- The per-task reviewers, the plan reviewers and the FINAL reviewer were `reflect-reviewer` agents with no shell, so the test and lint outputs above are mine. The `{diff}` slot of the closed review template holds a pointer to a saved diff file under `/tmp/clk-impl/`, as in the first run.
+- The plan review was a Tier 1 pass only (no Tier 2 ensemble, no calibrator, no evidence-validator agent). The report and its findings block were written by me from the reviewer's reply, and the findings block was added so `remediate.py medium-ids` could read the two Medium ids.
+- The package contract of the executed plan lists `source_origin` as `/tmp/clk-impl/stripClickFollowUp.md`; that file is a copy of `source.md` and may be gone.
+- The FINAL reviewer noted (not repaired): the design page paragraph at line 238 still says a block with a null `stop` is reported as an unexpected end under Error handling, while `SKILL.md` has that sentence in "The three waits"; and the plan's "stage only the `src/` side" wording. Both were present before this run or are Notes.
+- Not changed, found while implementing: `SKILL.md` line 56 and `docs/designs/sc-iteration-clickup.md` line 156 still show `[--take-over]` without its four flags (SKILL.md line 56 says in prose what a take-over needs). No test checks either, and the coordinator did not list them.

@@ -36,12 +36,17 @@ USAGE_FLAGS = {
     "--resume",
     "--refresh",
     "--take-over",
+    "--source",
+    "--by",
+    "--channel",
+    "--relayed-by",
+    "--at",
     "--status",
 }
 # The first column of the flags table, exactly as design section 3 lists the forms.
 TABLE_FORMS = [
     "`--plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir> \\| --previous none] [--config <path>]`",
-    "`--resume <run id> [--config <path>] [--refresh] [--take-over]`",
+    '`--resume <run id> [--config <path>] [--refresh] [--take-over --source "<quoted words>" --by <person id> --channel chat\\|relay [--relayed-by <name>] --at <time>]`',
     "`--status <run id> [--config <path>]`",
 ]
 REMOVED_FLAGS = [
@@ -162,10 +167,10 @@ def check_usage(text: str) -> None:
         "usage lines start with the command"
     )
     assert set(re.findall(r"--[a-z][a-z-]*", block)) == USAGE_FLAGS, (
-        "the usage block names the eight flags and no other"
+        "the usage block names the listed flags and no other"
     )
     assert set(re.findall(r"--[a-z][a-z-]*", usage)) == USAGE_FLAGS, (
-        "the Usage section names the eight flags and no other"
+        "the Usage section names the listed flags and no other"
     )
     assert _table_forms(text) == TABLE_FORMS, "the flags table forms"
 
@@ -277,7 +282,7 @@ def test_activation_names_the_skill_and_both_paths():
     check_activation(_command())
 
 
-def test_usage_names_the_eight_flags_and_the_table_forms():
+def test_usage_names_the_listed_flags_and_the_table_forms():
     check_usage(_command())
 
 

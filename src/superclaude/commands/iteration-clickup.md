@@ -24,7 +24,7 @@ Explicit only: a person types `/sc:iteration-clickup`, a coordinator session sta
 
 ```text
 /sc:iteration-clickup --plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir>|--previous none] [--config <path>]
-/sc:iteration-clickup --resume <run id> [--config <path>] [--refresh] [--take-over]
+/sc:iteration-clickup --resume <run id> [--config <path>] [--refresh] [--take-over --source "<quoted words>" --by <person id> --channel chat|relay [--relayed-by <name>] --at <time>]
 /sc:iteration-clickup --status <run id> [--config <path>]
 ```
 
@@ -33,7 +33,7 @@ Exactly one start form per call:
 | Form | What it does |
 |---|---|
 | `--plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir> \| --previous none] [--config <path>]` | Starts a new run from an approved planning run and ends at the preview |
-| `--resume <run id> [--config <path>] [--refresh] [--take-over]` | Continues a run at its first unfinished or stale step |
+| `--resume <run id> [--config <path>] [--refresh] [--take-over --source "<quoted words>" --by <person id> --channel chat\|relay [--relayed-by <name>] --at <time>]` | Continues a run at its first unfinished or stale step |
 | `--status <run id> [--config <path>]` | Rereads live state and prints the result block |
 
 `--config` names the team file; on `--resume` and `--status` it must name the file the run started with when that was not the default. `--previous` names the previous iteration's published handoff folder, or `none`; without it the team's index finds it. Receipts made by hand are imported through the team file's `receipt_imports`, not by a flag.
