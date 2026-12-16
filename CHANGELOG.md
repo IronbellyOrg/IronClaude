@@ -4,6 +4,10 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+## [6.4.1] - 2026-12-16
+
+Patch release. Read the [6.4.1 release notes](docs/releases/v6.4.1.md).
+
 ### Fixed: /sc:release-prep conformance repairs (issue 1387)
 
 - `/sc:release-prep` now fails closed when a git read fails, checks nine legs (the new scope leg reads the index) and gives every stop a code; with no version typed after the merge it prints the version and pull request number to check and stops.
