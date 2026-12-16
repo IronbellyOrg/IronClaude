@@ -8,13 +8,25 @@ from superclaude.cli.asks import net
 from tests.lifecycle import jobs
 
 
-def test_reader_matches_the_shipped_constants():
-    # Reads the checkout's own tree, whatever tree the matrix is selected against.
+def test_reader_matches_the_shipped_tree_that_no_longer_creates_the_job():
+    # Reads the checkout's own tree, whatever tree the matrix is selected against. Issue 1399: net.py
+    # holds neither job constant now, so the reader returns the two manual relay commands.
+    assert not hasattr(net, "PRECHECK") and not hasattr(net, "PROMPT")
     job = jobs.job_from_net_source(jobs.DEFAULT_SRC)
-    assert job.precheck == net.PRECHECK
-    assert job.prompt_command in net.PROMPT
-    assert job.precheck.endswith("--check")
-    assert job.prompt_command.endswith("--send")
+    assert job.precheck == "superclaude asks relay --check"
+    assert job.prompt_command == "superclaude asks relay --send"
+
+
+def test_reader_still_reads_the_constants_of_an_older_tree(tmp_path):
+    pkg = tmp_path / "superclaude" / "cli" / "asks"
+    pkg.mkdir(parents=True)
+    (pkg / "net.py").write_text(
+        'PRECHECK = "superclaude asks relay --check"\n'
+        'PROMPT = ("Run: superclaude asks relay --send. Report its output.")\n',
+        encoding="utf-8",
+    )
+    job = jobs.job_from_net_source(tmp_path)
+    assert job.precheck.endswith("--check") and job.prompt_command.endswith("--send")
 
 
 def test_commands_start_with_the_relay_and_pass_no_run():

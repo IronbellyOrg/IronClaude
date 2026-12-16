@@ -1,0 +1,13 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "variant-1-original (reviewer card 1, analyzer)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-output.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+findings:
+  blocking: [R1-F1, "R2-F1 + R1-F6(a)", R1-F4(b)]
+  medium: [R1-F2, R1-F3, R1-F4(a), R1-F5, R1-F7, R1-F8, R1-F9, INV-006, INV-015, INV-004]
+  note: [R1-F6(b), R1-F10, R1-F11, INV-007, INV-002]

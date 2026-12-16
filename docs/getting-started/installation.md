@@ -445,12 +445,12 @@ The skill asks you before any live request to the TypeSafe API, and that request
 would use your own `TYPESAFE_API_KEY`. To opt out, set
 `"typesafe@ironclaude": false` under `enabledPlugins` in `~/.claude/settings.json`.
 
-**Ponytail.** `ponytail@ironclaude` is Ponytail v5.3.3 from
+**Ponytail.** `ponytail@ironclaude` is Ponytail v5.4.0 from
 `DietrichGebert/ponytail`, pinned to commit
-`7801d061243d7b753bad0e0b3c057cd250b11755`. It adds the `ponytail-*` skills and
+`4b36f09c2754e7663f93afe1ee8b79b684e59356`. It adds the `ponytail-*` skills and
 the `/ponytail` command, and runs in its always-on `lite` mode: the installer
 sets `PONYTAIL_DEFAULT_MODE` to `lite` under `env` in `~/.claude/settings.json`
-unless you already set it. The behaviour below is that of v5.3.3.
+unless you already set it. The behaviour below is that of v5.4.0.
 
 Ponytail's hooks run with your permissions, so IronClaude installs it only at
 the pinned commit, through its own marketplace named `ironclaude`. Every

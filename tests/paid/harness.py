@@ -58,6 +58,32 @@ RELAY_EVERY_S = 300
 # writes before the reply returns is still counted (issue 1118, finding 4); the margin covers the
 # clock skew between this process and the files' modification times
 NET_START_SKEW_S = 30
+# The create argv of the throwaway automation of case C5. The product retired this automation in issue
+# 1399 (the relay runs as the ``asks`` module of the engine tick) and no longer builds the argv, so the
+# harness keeps its own copy of the last shipped shape: the case still checks that the two relay
+# commands (``asks relay --check`` and ``--send``) work when an Orca automation runs them. The
+# placeholders are replaced by ``install_real_net``.
+LEGACY_NET_CREATE = [
+    "automations",
+    "create",
+    "--name",
+    "<name>",
+    "--trigger",
+    "*/5 * * * *",
+    "--provider",
+    "claude",
+    "--workspace",
+    "<workspace>",
+    "--reuse-session",
+    "--precheck",
+    "<precheck>",
+    "--precheck-timeout",
+    "120",
+    "--prompt",
+    "<prompt>",
+    "--enabled",
+    "--json",
+]
 CONTRACT = "WORKER-CONTRACT.md"
 DISPATCH_RE = re.compile(
     r"ctx_[0-9a-f]{12}"
@@ -561,14 +587,15 @@ class Suite:
     def install_real_net(self) -> str:
         """Create the real recurring automation in THIS suite's scratch worktree only.
 
-        It is the ``superclaude asks install-net`` job (``superclaude.cli.asks.net.create_args``)
-        with three test-only changes: a unique name (the owner's own job name is never touched),
-        the precheck and prompt run through this checkout and the suite's isolated HOME, and
-        ``--run`` names the throwaway Run. It is removed at teardown whatever happens.
+        It is the retired ask-net job (``LEGACY_NET_CREATE``) with three test-only changes: a
+        unique name (the owner's own job name is never touched), the precheck and prompt run
+        through this checkout and the suite's isolated HOME, and ``--run`` names the throwaway
+        Run. It is removed at teardown whatever happens.
         """
         from superclaude.cli.asks import net
 
-        argv = net.create_args(f"path:{self.worktree}")
+        argv = list(LEGACY_NET_CREATE)
+        argv[argv.index("--workspace") + 1] = f"path:{self.worktree}"
         name = f"{net.NET_NAME}-c5-{uuid.uuid4().hex[:6]}"
         argv[argv.index("--name") + 1] = name
         argv[argv.index("--precheck") + 1] = self.net_command("check")

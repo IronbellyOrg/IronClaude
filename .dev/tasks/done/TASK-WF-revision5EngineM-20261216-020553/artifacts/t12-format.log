@@ -1,0 +1,11 @@
+$ uv run ruff --version
+ruff 0.15.20
+$ uv run ruff check src tests
+All checks passed!
+$ uv run ruff format --check src tests
+1381 files already formatted
+$ git diff --stat HEAD (the six Markdown files; empty = untouched)
+(end)
+$ make lint
+uv run ruff check .
+All checks passed!

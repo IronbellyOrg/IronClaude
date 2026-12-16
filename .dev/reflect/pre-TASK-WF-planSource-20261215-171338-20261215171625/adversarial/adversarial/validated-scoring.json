@@ -1,0 +1,413 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.873333,
+      "variant_score": 0.8366665,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the source input (reviewer brief obligations) is met in variant-1",
+          "evidence": "Section 'What the reviewer checked' lists files read and plan citations compared (net.py, test_sentinel_pins.py, harness.py :561-628, callsites.py); eleven findings F1-F11 audit plan vs spec with spec/plan line citations; a 'findings-v2' block is present; findings carry severity and blocking flags.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-1",
+          "evidence": "F2: 'a failed create leaves no job' (remove-then-create); F6: 'A mode-000 directory is both' unreadable and unwritable; F4: no create-disabled option in orca automations create.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-1",
+          "evidence": "F5: 'Task 9 declares only Depends on: Task 7 ... but its acceptance expects --help to list record and clear, which Task 8 adds; Task 10 and Task 16 inherit the hole.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-1",
+          "evidence": "No evidence found - searched sections 'What the reviewer checked', 'Findings (prose)', 'Findings block': no overall verdict (pass/fail) or completion condition is stated; only per-finding blocking flags and 'No gate-rule violation found'.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-1",
+          "evidence": "Re-evaluated with both passes: variant-1 states 'Not Read, so [INFERRED] from the brief's hunks only: tests/cli/test_cli_registration.py :34 and the count 20; the catalogue.md line-15 paths cell; ledger.py:75; orca_worktree.py:718; ccsession :791 and :824' and the calibration notes confirm the list; for a review card, the explicit list of what was excluded from checking is its statement of out-of-scope items. Pass 1 treated it as a verification gap only; the criterion is met by the explicit exclusion list.",
+          "verdict": "MET",
+          "pass_1_evidence": "No evidence found - searched all sections; the 'Not Read, so [INFERRED]' list names unchecked items, which is a verification gap, not a statement of what is out of the review's scope.",
+          "pass_2_evidence": "'Not Read, so [INFERRED] from the brief's hunks only: tests/cli/test_cli_registration.py :34 and the count 20; the catalogue.md line-15 paths cell; ledger.py:75; orca_worktree.py:718; ccsession :791 and :824.'"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-1",
+          "evidence": "Cited plan lines verified against the plan: F1 lines 194/201 (exists for keyless row), F2 lines 196/203 (failed create leaves no job), F5 lines 150/155 (Task 9 Depends on Task 7 only), F8 lines 73/100, F9 line 260; spec line 347 and 349 quotes match source.md.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is met in variant-1",
+          "evidence": "F3 tests feasibility of the plan's policy-pin step: 'shape_ok treats any placeholder word as matching (callsites.py:190-197) ... the test at test_callsite_inventory.py:496-502 then fails'; F4 shows the enabled=False acceptance cannot be met without a disabled option.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+          "evidence": "Same severity vocabulary (MAJOR/MINOR, blocking true/false) in prose and findings-v2 block; prose '(blocking)', '(MAJOR, non-blocking)' match block fields for F1-F11.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-1",
+          "evidence": "Prose and block agree for every finding (F1,F2 blocking true; F3-F7 MAJOR non-blocking; F8-F11 MINOR); no opposing claims found in the card.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-1",
+          "evidence": "Each finding states a mechanism and cites lines, e.g. F3: 'harness argv is (\"automations\",\"remove\",<arg>,\"--json\") (harness.py:618)'; every block entry has citations with line_start/line_end.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-1",
+          "evidence": "Order: what was checked -> findings prose -> machine findings block -> reviewer self-report; checks precede findings that depend on them.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-1",
+          "evidence": "Single level of '##' sections ('What the reviewer checked', 'Findings (prose)', 'Findings block') with flat F1-F11 bullets; no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-1",
+          "evidence": "Verification record, human-readable findings and the findings-v2 JSON block are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-1",
+          "evidence": "Stable ids F1-F11 cross-reference the prose and the findings-v2 block; findings cite plan lines and REQ ids (refs field).",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-1",
+          "evidence": "Card has persona/model_class/model header, 'What the reviewer checked', and a ```findings-v2 block with id, severity, blocking, category, lens, claim, refs, citations per the reviewer brief.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-1",
+          "evidence": "Findings state definite behaviours: 'Task 12 chooses remove-then-create and accepts that a failed create leaves no job'; uncertainty is labelled explicitly ('[INFERRED]').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-1",
+          "evidence": "F10-style and other findings name files, lines and argv, e.g. 'bind_run takes a Budget argument (probes.py:482) ... discover_project_run() takes no runner (relay.py:244)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-1",
+          "evidence": "Sections 'What the reviewer checked' (what was read, what held, what was inferred), 'Findings (prose)', 'Findings block' each have one obvious purpose.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-1",
+          "evidence": "No evidence found - searched 'What the reviewer checked' and 'Findings (prose)': ASK_CONTROL, shape_ok, bind_run, G11, install_net, 'ask-net', 'Run rule' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-1",
+          "evidence": "Blocking flags on F1/F2 ('Correcting this changes a required behaviour and an acceptance check'); F8: 'scope the assertion to the no-terminal branch'; F10 names the missing method.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in variant-1",
+          "evidence": "No evidence found - searched 'Findings (prose)' and 'Findings block': severities (impact) are given for F1-F11, but no probability or likelihood is assessed for any risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant-1",
+          "evidence": "No evidence found - searched 'Findings (prose)': only F8 states a fix; F1-F7, F9-F11 state the problem without a mitigation.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-1",
+          "evidence": "F2: plan 'accepts that a failed create leaves no job'; quotes spec F4 recovery requirement: 'create or verify the new job before the old one is removed, or stop with the old job intact'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-1",
+          "evidence": "F1: 'If real Orca omits reuseSession when it is false, an old fresh-session job never reaches needs-migration'; F4: orca automations create may have no create-disabled option; F3: 'only if Orca offers' another removal shape.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-1",
+          "evidence": "'Citations that held' vs 'Not Read, so [INFERRED]' record separates verified from unverified claims; F10 flags the missing baseline method for the test-failure comparison.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in variant-1",
+          "evidence": "No evidence found - searched 'Findings (prose)' and 'Findings block': F7 'handle-less list' is a missing field, not an empty/single/maximum collection boundary.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-1",
+          "evidence": "F6: Task 1 maps unreadable state directory to unknown/exit 0 while Task 7 exits 3; 'Task 6 does not say what happens when the waiting-state write fails'; F8: Task 4 writes the first-seen record while Task 5 asserts 'the function' writes no file.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-1",
+          "evidence": "F4: no outcome when create has no disabled option; F7: Task 4 never pins unknown for a handle-less list; F6: write-failure of the alert step unstated.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in variant-1",
+          "evidence": "No evidence found - searched 'Findings (prose)' and 'Findings block': the only count mentions ('the count 20', 'five commands') are citation checks, not divergence analysis.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-1",
+          "evidence": "F3: removal template with an id placeholder combined with shape_ok placeholder matching admits the harness argv and fails test_callsite_inventory.py:496-502; F5: Task 9 acceptance interacts with Task 8 registration.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 2,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 19,
+      "denominator": 30,
+      "qual_score": 0.6333333333333333,
+      "quant_score": 0.922464,
+      "variant_score": 0.7778986666666666,
+      "invariant_met": 3,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "Covers all explicit requirements from the source input (reviewer brief obligations) is met in variant-2",
+          "evidence": "No evidence found - searched 'Sources', 'Notes', 'Failure details': it audits plan vs spec and emits a findings-v2 block, but 'No commands or tests were run' and the only repo file cited is net.py:83-99, so the 'verify repo claims' obligation is not evidenced.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "Addresses edge cases and failure scenarios is met in variant-2",
+          "evidence": "F1 failure details: failed replacement after removal; F3: 'one connected, matched terminal passing the identity check, no standing record, a corrupt waiting-state file'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "Includes dependencies and prerequisites is met in variant-2",
+          "evidence": "No evidence found - searched 'Deviations', 'Failure details', 'Notes': no task-dependency or prerequisite finding is raised.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "Defines success/completion criteria is met in variant-2",
+          "evidence": "'Reviewer verdict: FAIL, three blocking findings and one non-blocking coverage finding. Total deviations 4.' and 'Adherence summary: Spec units audited 48 ... fully adherent 44'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "Specifies what is explicitly out of scope is met in variant-2",
+          "evidence": "Notes: 'The no-Coder-edit prohibition is carried by the plan constraints; its unmapped matrix row is not missing work.' and 'The spec allows dropping the simulated scheduled-run test; the plan does so.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "No factual errors or hallucinated claims is met in variant-2",
+          "evidence": "F1: 'the installer treats an absent job as a new creation (net.py:83-99)' matches net.py install_net (existing None -> create_args); plan lines 194/201/196/203 and spec 347/349 quotes match source.md.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "Technical approaches are feasible with stated constraints is not met in variant-2",
+          "evidence": "Re-evaluated with both passes: the F1 failure details trace the recovery path (failed replacement, next install call, enabled-by-default builder at plan lines 180 and 186), which is risk analysis, but the card proposes no approach or fix whose feasibility under stated constraints could be judged (the card has no recommendations section); pass 2 is right that nothing feasible-or-not is stated.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F1 failure details traces the recovery path: failed replacement relies on next install call, which uses the enabled-by-default argument builder (plan lines 180, 186), so a disabled job could return enabled.",
+          "pass_2_evidence": "No evidence found - searched Deviations, Failure details, Notes, Findings block; the card proposes no approach or fix whose feasibility could be judged (it only says the plan 'does not preserve the deleted job')."
+        },
+        {
+          "id": "CORR-3",
+          "claim": "Terminology used consistently and accurately throughout is met in variant-2",
+          "evidence": "No evidence found - searched 'Deviations' table vs 'Findings block': table uses HIGH/MEDIUM and category 'Drift'; block uses CRITICAL/MAJOR and categories data-loss/contradiction/missing-requirement for the same F1-F4.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "No internal contradictions is met in variant-2",
+          "evidence": "No evidence found - searched 'Deviations' table vs 'Findings block': F1 and F3 are both 'HIGH' in the table but CRITICAL (F1) and MAJOR (F3) in the block; F4 table 'Medium' and 'Drift' vs block MAJOR missing-requirement.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "Claims supported by evidence or rationale within the document is met in variant-2",
+          "evidence": "Table 'Evidence' column cites 'Spec lines 12, 349; plan lines 196, 203'; 'Failure details' gives the mechanism for F1-F3.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "Logical section ordering is met in variant-2",
+          "evidence": "Order: verdict -> Sources -> Deviations table -> Failure details -> Adherence summary -> Notes -> Findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "Consistent hierarchy depth is met in variant-2",
+          "evidence": "'##' sections with one '### Failure details' under Deviations; no orphan subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "Clear separation of concerns between sections is met in variant-2",
+          "evidence": "Sources, Deviations table, Failure details, Adherence summary, Notes and the findings-v2 block are distinct sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "Navigation aids present is met in variant-2",
+          "evidence": "Ids F1-F4 link the table, 'Failure details' ('F1: ...', 'F3: ...') and the findings block; 'Sources' lists plan, spec and matrix paths.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "Follows conventions of the artifact type is met in variant-2",
+          "evidence": "Card header (persona/model_class/model), deviations table, and a ```findings-v2 block with id, severity, blocking, category, lens, claim, refs, citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "Unambiguous language is met in variant-2",
+          "evidence": "Findings state definite conditions ('the answer step can write the first record, then the alert step reads the corrupt file'); only the Notes hedge once ('can reasonably be read as applying to that task's branch').",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "Concrete rather than abstract is met in variant-2",
+          "evidence": "Names a concrete input combination for F3 and cites 'plan lines 106, 115, 123; spec line 85' and 'src/superclaude/cli/asks/net.py:83-99'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "Each section has a clear purpose statement or can be summarized in one sentence is met in variant-2",
+          "evidence": "'Sources' (inputs), 'Deviations' (findings table), 'Adherence summary' (counts), 'Notes' (what was read and not run) each have one clear purpose.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "Acronyms and domain terms defined on first use is met in variant-2",
+          "evidence": "No evidence found - searched all sections: 'Drift', 'Blocking (Safety)/(Decision)', 'identity_mismatch_suspected', 'coverage matrix', 'exists' and 'standing record' are used without definition.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "Actionable next steps or decision points clearly identified is met in variant-2",
+          "evidence": "'Reviewer verdict: FAIL, three blocking findings and one non-blocking coverage finding'; each deviation labelled 'Blocking (Safety)' or 'Blocking (Decision)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "Identifies at least 3 risks with probability and impact assessment is met in variant-2",
+          "evidence": "No evidence found - searched 'Deviations', 'Failure details': severity (impact) is given, but no probability or likelihood is assessed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "Provides mitigation strategy for each identified risk is met in variant-2",
+          "evidence": "No evidence found - searched 'Deviations', 'Failure details': findings state what diverged but no mitigation or fix is offered for F1-F4.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "Addresses failure modes and recovery procedures is met in variant-2",
+          "evidence": "F1: 'after a failed replacement the plan relies on the next ordinary install call to recreate the missing job ... recovery can turn on a job that was off, contrary to spec line 183.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "Considers external dependencies and their failure scenarios is met in variant-2",
+          "evidence": "F1 covers Orca automation removal followed by failed creation; Notes: 'A search under .dev found no automation-help capture; the reviewer did not claim a create-disabled option is unavailable.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-2",
+          "evidence": "Re-evaluated with both passes: F4 and F3 identify missing detection (a coverage matrix with no rows for the migration repairs; no planned acceptance test combining the conditions) but the card proposes no monitoring or validation mechanism of its own, and states 'No commands or tests were run, no live Orca state checked'; naming a gap is not including a mechanism.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "F4 audits the coverage matrix as a detection gap ('no individual rows for the missing-field migration rule ...'); F3: 'No planned acceptance test combines these conditions'; Adherence summary counts 48 units.",
+          "pass_2_evidence": "No evidence found - searched Notes, Adherence summary; the card does not label unverified items or describe how its own findings were validated ('No commands or tests were run'). F3 only notes 'No planned acceptance test combines these conditions'."
+        },
+        {
+          "id": "INV-1",
+          "claim": "Addresses boundary conditions for collections (empty, single-element, maximum size) is met in variant-2",
+          "evidence": "No evidence found - searched 'Deviations', 'Failure details': F3's single matched terminal is a state combination, not an empty/single/maximum boundary analysis.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "Handles state variable interactions across component boundaries is met in variant-2",
+          "evidence": "F3: 'The answer step writes the first record, then the alert step reads the corrupt file; returning unknown afterwards cannot undo the write.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "Identifies guard condition gaps is met in variant-2",
+          "evidence": "F2: absent session-reuse field treated as unchanged ('exists') against spec 'a missing reuseSession counts as not reused'; F1: nothing retains the deleted job's disabled setting.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is met in variant-2",
+          "evidence": "No evidence found - searched 'Adherence summary', 'Deviations': counts (48 units, 44 adherent) are tallies, not divergence analysis.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "Considers interaction effects when features or components combine is met in variant-2",
+          "evidence": "F1: removal-then-create combined with the enabled-by-default argument builder can recreate a disabled job as enabled; F3: answer step + alert step + corrupt state file.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1"
+}
