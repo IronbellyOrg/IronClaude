@@ -590,3 +590,7 @@ The fresh reader of design page lines 35 to 50 and 135 to 155 (round 1 of the re
 - `:50` says this skill calls the ClickUp skill named by `clickup_skill` at wave 13; wave 13 only closes the run and prints the block.
 - `:38` says there are five prompt kinds including the re-check; no re-check prompt file exists (`templates/prompts/` holds four).
 - `:135` says `templates/` is the only folder the protocol test globs; the test globs the whole skill folder, `refs/` and `scripts/` as well.
+
+### 10.5 Pushed
+
+Pushed: commit fae570f2b83821fdb5dc525ae144d08eeb1df0d6 on `origin clayphi/iteration-plan-build-i2` (normal push, no force; `git ls-remote origin clayphi/iteration-plan-build-i2` shows that hash). It holds fix round 1: the skill, command, user guide, design page, data and test changes, this file, `fix-round-1-source.md` and `.dev/tasks`. Nothing under `.claude/` was staged. No pull request was opened. A later commit on the same branch holds only the ledger and archive step of this round's package and this section.
