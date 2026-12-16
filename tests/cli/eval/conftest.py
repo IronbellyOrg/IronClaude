@@ -56,6 +56,13 @@ def _scratch_snapshot(root: Path = DEFAULT_SCRATCH_ROOT) -> set[str]:
     deleting one mid-walk cannot break the snapshot). Anything else, including a
     fixture-looking name below the top level, still counts. A missing root is an
     empty snapshot.
+
+    Known limit: the filter cannot tell another worker's fixture folder from one
+    the code under test made under the same name, so a leak named exactly
+    ``pytest-<12-hex>`` at the top level is invisible. That is safe only while no
+    code under ``src/superclaude/cli/eval`` builds a name starting ``pytest-``;
+    ``test_no_eval_source_mints_a_fixture_style_folder_name`` in
+    ``test_scratch_snapshot_race.py`` enforces it.
     """
 
     found: set[str] = set()

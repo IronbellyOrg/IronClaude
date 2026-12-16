@@ -12,15 +12,21 @@ write made by the code under test is still caught.
 
 from __future__ import annotations
 
+import ast
+import re
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
+import superclaude.cli.eval as eval_pkg
 from superclaude.cli.eval import SchemaError, validate_manifest
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+EVAL_SRC = Path(eval_pkg.__file__).resolve().parent
 Snapshot = Callable[..., set[str]]
+# A literal that starts a fixture-style folder name, alone or as a path segment.
+_FIXTURE_STYLE = re.compile(r"(?:^|/)pytest-")
 
 
 def test_concurrent_fixture_writer_is_not_a_leak(
@@ -100,3 +106,51 @@ def test_missing_root_is_an_empty_snapshot(
     scratch_snapshot: Snapshot, tmp_path: Path
 ) -> None:
     assert scratch_snapshot(tmp_path / "does-not-exist") == set()
+
+
+def _fixture_style_literals(source: str) -> list[str]:
+    """String literals (f-string pieces included) that start a ``pytest-`` name."""
+
+    return [
+        node.value
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and _FIXTURE_STYLE.search(node.value)
+    ]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'p = "pytest-eb4f25e5f0ac"',
+        'p = f"pytest-{n}"',
+        'p = f"/tmp/eval-runs/pytest-{n}"',
+    ],
+)
+def test_fixture_style_scan_flags_a_violating_literal(source: str) -> None:
+    assert _fixture_style_literals(source)
+
+
+def test_fixture_style_scan_ignores_clean_source() -> None:
+    assert _fixture_style_literals('p = "stray-run"\nq = f"{n}-x"') == []
+
+
+def test_no_eval_source_mints_a_fixture_style_folder_name() -> None:
+    """The snapshot hides top-level ``pytest-<12-hex>`` folders (see conftest).
+
+    That is safe only if the code under test never makes such a name, so fail
+    here if any eval source starts to.
+    """
+
+    files = sorted(EVAL_SRC.rglob("*.py"))
+    assert files, f"no eval sources found under {EVAL_SRC}"
+    offenders = {
+        str(path.relative_to(EVAL_SRC)): hits
+        for path in files
+        if (hits := _fixture_style_literals(path.read_text(encoding="utf-8")))
+    }
+    assert not offenders, (
+        "eval code builds a fixture-style folder name, which _scratch_snapshot "
+        f"cannot see as a leak (tests/cli/eval/conftest.py): {offenders}"
+    )
