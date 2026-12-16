@@ -1,5 +1,7 @@
 """Selection, wave 5 (REQ 5.4): the sixteen rules, the accounting and the refusals of `select`."""
 
+import os
+
 import iterplan  # noqa: E402
 import pytest
 from lib import selection, state, tables  # noqa: E402
@@ -419,6 +421,13 @@ def test_the_blocker_links_come_from_the_live_rows_that_could_read_them(box):
     assert (
         selection.blocker_delta(box) == []
     )  # a read that agrees with the snapshot changes nothing
+    # a pull since the last live read: the older projection is not read and the snapshot's links stand
+    projection(_fact("WEB-1"), _fact("WEB-3"))
+    assert selection.blocker_pairs(box) == []  # the newer projection frees both
+    newer = box.p("live", "plan-facts.tsv").stat().st_mtime_ns + 10**9
+    os.utime(box.p("blocked-by.tsv"), ns=(newer, newer))
+    assert selection.blocker_pairs(box) == [("WEB-1", "WEB-2"), ("WEB-3", "WEB-4")]
+    assert selection.blocker_delta(box) == []
 
 
 def test_a_rebuild_without_a_live_projection_changes_nothing(box):

@@ -271,9 +271,11 @@ def start_info(
     for waiter, other in (
         merge_waits(inp, owner_of, sorts) if mwaits is None else mwaits
     ):
-        if (
-            waiter == key and owner_of[other] != owner_of[key]
-        ):  # the later story waits, never both
+        if waiter != key:
+            continue  # the later story of a pair waits, never both
+        if owner_of[other] == owner_of[key]:
+            waits.append(other)
+        else:
             between.append(
                 {
                     "story": other,

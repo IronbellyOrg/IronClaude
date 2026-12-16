@@ -333,6 +333,19 @@ def test_a_same_owner_merge_scope_pair_is_not_ordered_against_a_path_through_ano
     assert [lane["stories"] for lane in data["lanes"]["lou"]] == [["WEB-1"], ["WEB-3"]]
 
 
+def test_a_same_owner_merge_scope_partner_is_a_wait_even_when_the_story_has_another_prerequisite():
+    spec = {"WEB-1": story("lou"), "WEB-2": story("lou"), "WEB-3": story("lou")}
+    inp = mkmap(
+        spec,
+        edges=[("WEB-2", "WEB-1", "hard"), ("WEB-3", "WEB-1", "hard")],
+        merge_scope=[("WEB-2", "WEB-3")],
+    )
+    data = workmap.build(inp)
+    assert data["problems"] == []
+    two, three = data["stories"]["WEB-2"]["start"], data["stories"]["WEB-3"]["start"]
+    assert two["after"] == ["WEB-1"] and three["after"] == ["WEB-1", "WEB-2"]
+
+
 def test_the_order_of_a_lane_counts_in_the_cross_owner_cycle_check():
     # WEB-4 needs WEB-1 and WEB-3, so they share a lane: WEB-1 (urgent) first, then WEB-3, which waits for the story before it.
     # WEB-1 needs Max's WEB-2 and WEB-2 needs WEB-3: nobody can start

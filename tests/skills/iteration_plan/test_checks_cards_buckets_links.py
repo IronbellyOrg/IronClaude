@@ -779,8 +779,22 @@ def test_each_bad_theme_file_fails_beside_the_valid_one(
     every_problem = " | ".join(
         state.latest(box.run, "check buckets", 3)["errors"]
     )  # the receipt keeps all of them; the line shows the first
-    assert code == 1 and fragment in every_problem, (name, every_problem)
+    # the quoted text has no backticks (render.fenced removes Markup), so the fragment is compared without them
+    assert code == 1 and fragment.replace("`", "") in every_problem, (
+        name,
+        every_problem,
+    )
     assert f.read_text().startswith("Status: incomplete") and not state.ENDS[3](box.run)
+
+
+def test_a_failed_bucket_check_shows_what_a_worker_wrote_as_quoted_data(box, capsys):
+    to_theme_wave(box, capsys)
+    fill_buckets(box, THEMES_OK + "- WEB-12 <b>first</b>\n", DEPS_OK)
+    code, line = box.drive(capsys, "check buckets")
+    errors = state.latest(box.run, "check buckets", 3)["errors"]
+    assert code == 1 and errors
+    assert all("<<" in e and e.endswith(">>") for e in errors), errors
+    assert "<<" in line and ">>" in line and "<b>" not in line
 
 
 def test_a_cycle_names_its_error_code_in_the_output(box, capsys):

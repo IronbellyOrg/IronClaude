@@ -382,8 +382,18 @@ def blocker_pairs(run: state.Run) -> list:
     """(story, open blocker) pairs: the snapshot's `blocked-by.tsv` links, with the links of every story whose newest live row
     could read its blocker list (`blocker_read` ok) replaced by that row's `open_blockers`. A story with no live row, or a row
     whose read is `unknown`, keeps its snapshot links. Blockers are written as in `blocked-by.tsv`, so an outside repository's
-    issue (`owner/repo#N`) is kept as it is."""
-    live_rows = {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
+    issue (`owner/repo#N`) is kept as it is. A projection written before the snapshot's `blocked-by.tsv` (a `pull` since the last
+    `live`) is not read: `live` rewrites the projection whenever a value changed, so an older file agrees with the newer snapshot
+    or is out of date, and the snapshot's links stand until the next `live`."""
+    projection, snapshot = run.p("live", "plan-facts.tsv"), run.p("blocked-by.tsv")
+    older = (
+        projection.is_file()
+        and snapshot.is_file()
+        and projection.stat().st_mtime_ns < snapshot.stat().st_mtime_ns
+    )
+    live_rows = (
+        {} if older else {r["key"]: r for r in _read(run, "live", "plan-facts.tsv")}
+    )
     pairs = [
         p
         for p in _snapshot_blockers(run)

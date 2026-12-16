@@ -1193,16 +1193,26 @@ def _prepare_merge(ctx: Ctx) -> Result:
     )
 
 
+def _fence_problem(problem: str) -> str:
+    """A checker problem with the text after its `E-ITER-` code (or all of it) shown as quoted data."""
+    head, sep, rest = (
+        problem.partition(": ") if problem.startswith("E-ITER-") else ("", "", problem)
+    )
+    return f"{head}{sep}{render.fenced(rest)}"
+
+
 def _check_buckets(ctx: Ctx) -> Result:
     """Judge buckets.md; only when it passes and the file is quiet does its first line flip to `Status: complete`."""
     cfg = ctx.config()
     problems, rel = themes.check_file(ctx.run, cfg)
     if problems:
         codes = [p.split(":", 1)[0] for p in problems if p.startswith("E-ITER-")]
-        kv = {"problems": len(problems), "first": problems[0]}
+        # a problem quotes text a worker wrote from GitHub text, so the text goes out as quoted data (`render.fenced`), after any code
+        shown = [_fence_problem(p) for p in problems]
+        kv = {"problems": len(problems), "first": shown[0]}
         if codes:
             kv["code"] = codes[0]
-        return Result("failed", 1, kv, errors=problems, inputs=[rel])
+        return Result("failed", 1, kv, errors=shown, inputs=[rel])
     done, label = cards.flip_when_quiet(ctx.run, rel, _started_epoch(ctx, rel))
     if not done:
         why = "a worker flipped the status itself" if label == "reset" else label
