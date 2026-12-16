@@ -16,20 +16,36 @@ from collections.abc import Callable
 from superclaude.cli.engine.allowlist import Policy, check
 from superclaude.cli.sweep.ledger import RUN_ID_RE
 
-from . import net
-
 # Read: the project Run lookup and the origin remote name, both of ``relay``. ``orchestration
 # run-current`` is not here: ``_resolve_run`` reaches it through ``probes.bind_run``, which the
 # sweep's ``ALLOWED_ORCA`` checks. The git read is checked by the static test only, not at run time.
 ASK_READ_ORCA = Policy((("orchestration", "run-list", "--json"),))
 ASK_READ_GIT = Policy((("remote", "get-url", "origin"),))  # the arguments after ``git``
-
-# Control plane: the two ``automations`` calls of ``net``. The create shape is built from
-# ``net.create_args`` so the two cannot drift; the workspace is one token that is not a flag.
-ASK_CONTROL = Policy(
-    (("automations", "list", "--json"), tuple(net.create_args("<workspace>"))),
-    {"<workspace>": r"[^-].*"},
+# The same read as the engine module makes it: a tick runs in ``/``, so the checkout is named with
+# ``-C`` and is an absolute path. It is the template of ``coord_watch.policy.WATCH_READ_GIT`` (a test
+# keeps the two equal); it is spelled here because ``coord_watch.policy`` imports this file.
+ASK_ROOT_GIT = Policy(
+    (("-C", "<root>", "remote", "get-url", "origin"),),
+    {"<root>": r"/[^\x00]*"},
 )
+
+# Control plane: the ``automations`` calls of ``net.retire_net`` and ``net.net_status``: the list and the
+# removal of one job by its id. Nothing creates the job any more (issue 1399). The removal carries no
+# ``--json``, so it is not the argv of the paid harness's own removal (which adds ``--json`` and uses
+# no policy).
+ASK_CONTROL = Policy(
+    (
+        ("automations", "list", "--json"),
+        ("automations", "remove", "<id>"),
+    ),
+    {"<id>": r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}"},
+)
+
+# The sender name of the relay. The ask module runs from the engine tick, a process with no terminal, and
+# Orca refuses such a send without ``--from`` (``no_active_sender_terminal``, X-006 of 2026-12-14); it
+# accepts any name. The name is fixed and is no terminal's handle. ``relay.orca_send`` spells the same
+# literal (the call-site tests read literals, not imported names), and a test keeps the two equal.
+ASK_FROM = "ask-relay"
 
 # Send: ``relay.orca_send``. Subject and body are free text (newlines allowed); the target is one Run.
 ASK_SEND = Policy(
@@ -45,6 +61,8 @@ ASK_SEND = Policy(
             "<subject>",
             "--body",
             "<body>",
+            "--from",
+            ASK_FROM,
             "--json",
         ),
     ),

@@ -1,0 +1,50 @@
+[
+  {
+    "variant": "variant-1",
+    "id": "COMP-5",
+    "pass_1": {
+      "id": "COMP-5",
+      "claim": "Specifies what is explicitly out of scope is met in variant-1",
+      "evidence": "No evidence found - searched all sections; the 'Not Read, so [INFERRED]' list names unchecked items, which is a verification gap, not a statement of what is out of the review's scope.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "COMP-5",
+      "claim": "Specifies what is explicitly out of scope is met in variant-1",
+      "evidence": "'Not Read, so [INFERRED] from the brief's hunks only: tests/cli/test_cli_registration.py :34 and the count 20; the catalogue.md line-15 paths cell; ledger.py:75; orca_worktree.py:718; ccsession :791 and :824.'",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CORR-2",
+    "pass_1": {
+      "id": "CORR-2",
+      "claim": "Technical approaches are feasible with stated constraints is met in variant-2",
+      "evidence": "F1 failure details traces the recovery path: failed replacement relies on next install call, which uses the enabled-by-default argument builder (plan lines 180, 186), so a disabled job could return enabled.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CORR-2",
+      "claim": "Technical approaches are feasible with stated constraints is not met in variant-2",
+      "evidence": "No evidence found - searched Deviations, Failure details, Notes, Findings block; the card proposes no approach or fix whose feasibility could be judged (it only says the plan 'does not preserve the deleted job').",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "RISK-5",
+    "pass_1": {
+      "id": "RISK-5",
+      "claim": "Includes monitoring or validation mechanism for risk detection is met in variant-2",
+      "evidence": "F4 audits the coverage matrix as a detection gap ('no individual rows for the missing-field migration rule ...'); F3: 'No planned acceptance test combines these conditions'; Adherence summary counts 48 units.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "RISK-5",
+      "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-2",
+      "evidence": "No evidence found - searched Notes, Adherence summary; the card does not label unverified items or describe how its own findings were validated ('No commands or tests were run'). F3 only notes 'No planned acceptance test combines these conditions'.",
+      "verdict": "NOT MET"
+    }
+  }
+]

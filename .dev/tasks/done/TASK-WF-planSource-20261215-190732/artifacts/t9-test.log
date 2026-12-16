@@ -1,0 +1,8 @@
+=================================== FAILURES ===================================
+______ test_a_module_that_ignores_its_deadline_is_ended_by_the_group_kill ______
+tests/engine/test_worker.py:339: in test_a_module_that_ignores_its_deadline_is_ended_by_the_group_kill
+    assert result.modules[0]["status"] == "running"
+E   AssertionError: assert None == 'running'
+=========================== short test summary info ============================
+FAILED tests/engine/test_worker.py::test_a_module_that_ignores_its_deadline_is_ended_by_the_group_kill
+=================== 1 failed, 448 passed in 63.51s (0:01:03) ===================

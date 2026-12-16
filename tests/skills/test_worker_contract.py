@@ -30,6 +30,60 @@ RULE_PHRASES = {
             "a session that received an Orca preamble carrying a Task ID and a Dispatch ID"
         ],
     ),
+    # Issue 1399: the standing coordinator session and the restart of the agents of needed worktrees.
+    "restart-standing-session": (
+        None,
+        [
+            "After a restart or resume the coordinator is the standing session that `superclaude coordinator-standing decide` reports as `keep`",
+            "A coordinator session never starts another coordinator session, another Run or an automatic second session",
+            "a session that finds itself among the `extras` of that answer, or that is not matched to the standing record, reports to the person and does nothing else",
+            "it never launches a session, never resumes one by id and never closes a tab",
+        ],
+    ),
+    "restart-ownership-report": (
+        None,
+        [
+            "After `run-current` and `run-use` the coordinator runs `superclaude coordinator-standing owned --repo <RepoName>`, records the result in its run note and reports the worktrees that are not under the Run to the person",
+            "it attaches nothing, restarts nothing and never gates `decide`",
+        ],
+    ),
+    "restart-agents-needed-only": (
+        None,
+        [
+            "only for those worktrees it restarts an agent, as a new agent inside its Run through `worker-start --worktree path:<exact path> --agent claude --spec <brief>`",
+            "An inactive worktree, or one it has no reason to interact with, gets no agent and is named in the run note",
+            "The coordinator never attaches an existing agent or terminal to a Run",
+        ],
+    ),
+    "restart-agents-handoff-document": (
+        None,
+        [
+            "never by building the folder name",
+            "with several the coordinator picks the most relevant",
+            "when it cannot pick one it reports to the person and starts nothing",
+            "It then runs `/sc:handoff <log> --output <absolute path>`",
+            "names the handoff document to Read by its absolute path as its first content line",
+        ],
+    ),
+    "restart-agents-still-running": (
+        None,
+        [
+            "first the coordinator generates the handoff document from that old agent's own session log, then it closes the old agent itself under the restart close clause (Issue pipeline duties), then it starts the new agent inside its Run with `worker-start`",
+            "regenerates the document once when the log grew",
+            "an unsettled handoff records the handle (a claim session) or has a missing or unknown claim handle",
+            "or the close is not confirmed by a second read of the terminal list, the coordinator closes nothing further, starts nothing for that worktree and reports to the person",
+            "never starts again for an uncertain start",
+            "It records the old agent's terminal handle and session id in its run note",
+        ],
+    ),
+    "restart-agents-recount": (
+        None,
+        [
+            "re-counts the live agents of the worktrees it restarted. A second live agent that the run note ties to the old agent's session id (an old tab that Orca reopened after the new agent started) is closed under the second case of the restart close clause",
+            "its session log is saved into a new handoff document first, then the tab is closed, and the one new agent is kept",
+            "Any other second agent is reported with its terminal handle and nothing is closed",
+        ],
+    ),
     "unattended-mode": (
         None,
         [
@@ -302,11 +356,14 @@ RULE_PHRASES = {
     "ask-safety-net": (
         "**Ask safety net (issue 980, decision 4).**",
         [
-            "**Ask safety net (issue 980, decision 4).** Polling of every open worker session for asks is a recurring Orca automation named `ironclaude-ask-net`, run every 5 minutes (`*/5 * * * *`",
+            "**Ask safety net (issue 980, decision 4).** Polling of every open worker session for asks is the `asks` module of the Sweep Engine tick (`superclaude engine tick`), with no Claude session and no model",
             "and never a Monitor or a wait held in one session's memory",
-            "so running it again after the job was deleted defines a new job for the next run",
-            "Orca runs the job on its own schedule, so no session re-arms it after an expiry",
+            "It is due every 5 minutes with the sweep (cadence 300 seconds",
+            "The tick is started by the host cron line, which no `superclaude` command installs, and no command creates the module",
+            "The old Orca automation named `ironclaude-ask-net` is no longer created by anything",
+            "The host tick runs on its own schedule, so no session re-arms it after an expiry",
             "exits 1 only when a complete scan found nothing",
+            "sent with `--from ask-relay`",
             "as a `status` message with the subject `Ask relay` (an `escalation` is refused by Orca from a sender that is no active Dispatch)",
             "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay: the coordinator shows it to the person at L5 word for word and never only logs it",
             "the line `last sweep older than the delivery limit`",
@@ -324,7 +381,13 @@ RULE_PHRASES = {
             "wake and wait timeout runs",
             "`superclaude asks net-status`",
             "`superclaude engine status`",
-            "when `superclaude asks net-status` reports the job missing, disabled or the last scan older than 10 minutes",
+            # issue 1399: a lapse is the exit code of net-status, and a missing old job is the normal state
+            "otherwise it exits 1, and the coordinator reports the lapse to the person and answers each case",
+            "A missing old job is the normal state and is never a lapse.",
+            "`superclaude asks retire-net` removes it",
+            "only after the engine build that holds the `asks` tick module is installed on the host and `superclaude engine status` shows `asks` with trigger `engine-tick` and a recent complete scan",
+            "A scan older than 10 minutes or no scan recorded: the coordinator checks `superclaude engine status` and the host tick, and `retire-net` is not the remedy",
+            "An unreadable Orca list: the coordinator reports it and nothing is removed",
         ],
     ),
     "change-watcher": (
@@ -2008,18 +2071,57 @@ def test_marker_check_fails_when_the_literal_is_dropped_from_a_contract_rule(
         _check_rule(_contract(), rule)
 
 
-def test_contract_names_the_safety_net_job_as_the_installer_defines_it():
-    """The job name, schedule and precheck the contract states are the installer's."""
-    from superclaude.cli.asks import net
+def test_contract_names_the_safety_net_module_as_the_code_defines_it():
+    """Issue 1399: the module, its due interval, its sender and the old job's name that the contract
+    states are the code's own values."""
+    from superclaude.cli.asks import net, policy
+    from superclaude.cli.asks.module import SPEC
 
     text = _contract()
-    assert f"`{net.NET_NAME}`" in text
-    assert f"`{net.TRIGGER}`" in text
-    assert f"`{net.PRECHECK}`" in text
-    assert "`superclaude asks install-net --workspace" in text
+    assert (SPEC.name, SPEC.trigger, SPEC.cadence_s, SPEC.needs) == (
+        "asks",
+        "engine-tick",
+        300.0,
+        ("sweep",),
+    )
+    assert "the `asks` module of the Sweep Engine tick" in text
+    assert "due every 5 minutes with the sweep (cadence 300 seconds" in text
+    assert policy.ASK_FROM == "ask-relay" and "`--from ask-relay`" in text
+    assert (
+        f"`{net.NET_NAME}`" in text
+    )  # named only as the old job that is no longer created
+    assert "`superclaude asks retire-net`" in text
     assert (
         net.STALE_AFTER_S == 10 * 60
     )  # the 10 minutes the contract states for a lapse
+
+
+@pytest.mark.parametrize(
+    "gone",
+    ["--reuse-session", "--migrate", "session_model", "install-net", "needs-migration"],
+)
+def test_contract_no_longer_names_the_removed_ask_net_installer_words(gone):
+    """Issue 1399: the installer and its session model note are gone from the contract."""
+    assert gone not in _contract()
+
+
+def test_contract_never_calls_a_missing_old_job_a_lapse(tmp_path, monkeypatch):
+    """Issue 1399: the normal state (no old job) is not a lapse. The rewritten `net-status-reads`
+    phrase pins that, and the old sentence that did call it a lapse is gone."""
+    text = _contract()
+    assert "reports the job missing, disabled" not in text
+    assert "A missing old job is the normal state and is never a lapse." in text
+    _check_rule(text, "net-status-reads")
+    _patched_copy(
+        tmp_path,
+        monkeypatch,
+        text.replace(
+            "A missing old job is the normal state and is never a lapse.",
+            "A missing old job is a lapse.",
+        ),
+    )
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), "net-status-reads")
 
 
 def test_contract_delivery_limit_equals_the_sweep_constant():
@@ -6935,6 +7037,266 @@ def test_closure_clause_text_is_unchanged():
     assert not _closure_clause_is_unchanged(
         clause.replace("the handoff is `handed-off`", ""), block
     )
+
+
+# --- issue 1399: the restart close clause (the coordinator closes a still-running old agent) ---
+
+_RESTART_START = "- **Restart close clause.**"
+_RESTART_NEEDLES = {
+    "owner-quote-1": "yes the coordinator close a still-running old agent itself",
+    "owner-quote-2": "after saving its session log into the handoff document",
+    "owner-quote-3": "and then start the new agent inside its Run",
+    "close-command": f"`{_CLOSE_COMMAND} --terminal <handle> --tab --json`",
+    "handoff-command": "`/sc:handoff`",
+    "start-command": "`worker-start --worktree path:<exact path> --agent claude --spec <brief>`",
+    "fixed-order": "The order is fixed: the handoff document first, then the close, then the start.",
+    "a-list-read": "the handle comes from the `orca terminal list --worktree path:<exact path> --json` read made in this wake",
+    "a-claude-terminal": "a connected `claude` terminal of that exact worktree, different from the coordinator's own handle",
+    "b-one-agent": "Exactly one old agent is live there",
+    "b-unsettled-handoff": "no handoff of that worktree that is not yet `settled` records that handle as its claim session",
+    "b-unknown-claim-handle": "whose claim handle is missing or recorded as unknown (`claim-handle-unknown`, H5)",
+    "b-way-forward": "who can record the handle, settle the handoff, or match the live agent to the handoff's own Dispatch through `worker-list`",
+    "c-log-lookup": "the ccsession tab record whose line 3 is that handle",
+    "c-document": "is a non-empty file at the absolute path recorded in the run note, before anything is closed",
+    "c-stop": "when the log cannot be found, the command fails or the document is empty, nothing is closed",
+    "d-run-note": "The run note records whether the terminal showed an idle empty prompt at that read",
+    "d-no-idle-check": "no idle check is required, because the owner's order closes a still-running agent",
+    "d-size-time": "the size and modified time of the session log at the moment the document was written",
+    "d-regenerate-once": "regenerates the document once from the longer log",
+    "d-close-anyway": "closes even if the log grew again after the regeneration",
+    "d-tail-caveat": "the run note says the document may miss its tail",
+    "e-confirm-gone": "reads the worktree's terminal list again, and goes on only when that handle is gone; otherwise it starts nothing and reports",
+    "f-same-wake": "In the same wake it starts the new agent",
+    "f-report-once": "the coordinator reports it once, names the handoff document that stays on disk",
+    "f-never-again": "never starts again for an uncertain start",
+    "d-session-id": "the old agent's handle and session id (line 1 of its tab record), so a later re-count can tell a reopened old tab from a stranger",
+    "late-case": "**Late-restored old tab (second case).**",
+    "late-owner-quote": 'quoted: "Close it too"',
+    "late-handled-like-running": "It is handled like a running old agent: its session log is saved into a handoff document, the tab is closed, and the one new agent is kept",
+    "late-identity": "the ccsession tab record whose line 3 is its handle has, as line 1, the session id that the run note recorded for the old agent of that worktree",
+    "late-not-the-new-agent": "different from the new agent's terminal (the Dispatch that `worker-list` shows for the start) and from the coordinator's own handle",
+    "late-conditions": "For that tab the coordinator applies (b) to (e): exactly one such tab (with several it closes nothing and reports to the person)",
+    "late-new-document": "a non-empty file made by `/sc:handoff` from that session's own log at a new absolute path beside the first document and never over it",
+    "late-document-first": "and the handoff document comes first",
+    "late-no-start": "It starts no agent and sends nothing into the new agent's terminal",
+    "late-partial": "A tab that meets any condition of this case only in part is reported once and left open",
+    "x-unknown-second-agent": "a second live agent that the run note does not tie to the old agent's session id (the re-count reports it and closes nothing)",
+    "x-claim-session": "the claim session of a handoff (H5 and the Closure clause keep governing it)",
+    "x-finished-worker": "the terminal of a finished worker after a closeout (the O9 order and the Terminal settlement keep governing it)",
+    "x-other-terminals": "any terminal that is not in the exact worktree's list",
+}
+
+
+def _restart_clause_is_complete(clause: str) -> bool:
+    return clause.startswith(_RESTART_START) and all(
+        needle in clause for needle in _RESTART_NEEDLES.values()
+    )
+
+
+def _restart_clause_order_is_right(clause: str) -> bool:
+    document = clause.find("(c) The handoff document was written by `/sc:handoff`")
+    close = clause.find("(e) It then runs")
+    start = clause.find("(f) In the same wake it starts the new agent")
+    return -1 < document < close < start
+
+
+def test_restart_close_clause_exists_once_between_closure_clause_and_run_rule():
+    clause = _bullet(_RESTART_START)  # asserts exactly one bullet
+    lines = _duties().splitlines()
+    first = [i for i, ln in enumerate(lines) if ln.startswith("- **Closure clause.**")]
+    mid = [i for i, ln in enumerate(lines) if ln.startswith(_RESTART_START)]
+    last = [i for i, ln in enumerate(lines) if ln.startswith("- **Run rule.**")]
+    assert len(first) == len(mid) == len(last) == 1
+    assert first[0] + 1 == mid[0] and mid[0] + 1 == last[0]
+    assert _restart_clause_is_complete(clause)
+    assert not _restart_clause_is_complete(
+        clause.replace(_RESTART_START, "- **Other.**")
+    )
+
+
+@pytest.mark.parametrize("name", sorted(_RESTART_NEEDLES))
+def test_restart_close_clause_needle_is_pinned(name):
+    clause = _bullet(_RESTART_START)
+    needle = _RESTART_NEEDLES[name]
+    assert needle in clause
+    assert not _restart_clause_is_complete(clause.replace(needle, ""))
+
+
+def test_restart_close_clause_orders_the_document_before_the_close_before_the_start():
+    clause = _bullet(_RESTART_START)
+    assert _restart_clause_order_is_right(clause)
+    assert not _restart_clause_order_is_right(
+        clause.replace("(e) It then runs", "(f) It then runs").replace(
+            "(f) In the same wake it starts the new agent",
+            "(e) In the same wake it starts the new agent",
+        )
+    )
+
+
+def _late_case_order_is_right(clause: str) -> bool:
+    case = clause.split("**Late-restored old tab (second case).**", 1)[-1]
+    document = case.find("the handoff document comes first")
+    close = case.find("the same close command")
+    confirm = case.find("the confirmation by a second read of the terminal list")
+    no_start = case.find("It starts no agent")
+    return -1 < document < close < confirm < no_start
+
+
+def test_the_late_restored_old_tab_is_closed_after_its_document_and_never_replaces_the_new_agent():
+    clause = _bullet(_RESTART_START)
+    assert clause.count("**Late-restored old tab (second case).**") == 1
+    assert _late_case_order_is_right(clause)
+    swapped = clause.replace("the same close command", "the XX").replace(
+        "the handoff document comes first", "the same close command"
+    )
+    assert not _late_case_order_is_right(swapped)
+    # the old rule that a reopened old tab is only reported is gone, and only an unrelated second agent is
+    assert (
+        "an old tab that Orca restores after the new agent started (the re-count"
+        not in clause
+    )
+    recount = next(
+        ln
+        for ln in _contract().splitlines()
+        if ln.startswith("- **Re-count after a restart")
+    )
+    assert (
+        "closing nothing: the restart close clause covers only the old agent found before the start"
+        not in recount
+    )
+
+
+def _closure_names_the_exception(clause: str) -> bool:
+    return all(
+        needle in clause
+        for needle in (
+            "The one other case is the restart close clause",
+            "it is the exception to the two sentences just above",
+            '"It never closes a terminal whose handle is unrecorded"',
+            '"it never takes a handle from a list filter"',
+            "needs no handoff record",
+        )
+    )
+
+
+def test_closure_clause_names_the_restart_clause_as_the_one_exception():
+    clause = _bullet("- **Closure clause.**")
+    assert _closure_names_the_exception(clause)
+    assert _closure_clause_is_unchanged(clause, _post_merge_block())
+    # a bullet that only names the restart close clause is not enough
+    bare = (
+        clause.split(" The one other case is", 1)[0] + " See the restart close clause."
+    )
+    assert not _closure_names_the_exception(bare)
+    assert not _closure_names_the_exception(
+        clause.replace(
+            "it is the exception to the two sentences just above", "it follows"
+        )
+    )
+
+
+def test_o9_and_terminal_settlement_keep_their_phrases_and_name_the_restart_clause():
+    text = _contract()
+    o9 = next(ln for ln in text.splitlines() if ln.startswith("- 2026-12-04 (O9):"))
+    for phrase in (
+        "it never uses the terminal close command",
+        "the exception named in the opening sentence of the Post-merge finish duty",
+        "The restart close clause is the one other use of the terminal close command",
+    ):
+        assert phrase in o9
+    block = _post_merge_block()
+    assert (
+        "The coordinator never ends a terminal by stop, abandon or terminal close"
+        in block
+    )
+    assert (
+        "The one other use of the terminal close command is the restart close clause"
+        in block
+    )
+    # the post-merge block never names the Orca command itself
+    assert _CLOSE_COMMAND not in block and _CLOSE_COMMAND not in o9
+
+
+def test_the_contract_names_no_source_tree_path_and_the_close_command_only_in_the_two_clauses():
+    text = _contract()
+    assert "src/superclaude/" not in text
+    holders = [ln.split(".**")[0] for ln in text.splitlines() if _CLOSE_COMMAND in ln]
+    assert holders == ["- **Closure clause", "- **Restart close clause"]
+
+
+_RESTART_RULES = (
+    "restart-standing-session",
+    "restart-ownership-report",
+    "restart-agents-needed-only",
+    "restart-agents-handoff-document",
+    "restart-agents-still-running",
+    "restart-agents-recount",
+)
+
+
+@pytest.mark.parametrize(
+    ("rule", "phrase"),
+    [(r, p) for r in _RESTART_RULES for p in RULE_PHRASES[r][1]],
+)
+def test_each_restart_phrase_removed_alone_fails_its_rule(
+    rule, phrase, tmp_path, monkeypatch
+):
+    text = _contract()
+    _check_rule(text, rule)
+    assert phrase in text
+    _patched_copy(tmp_path, monkeypatch, text.replace(phrase, ""))
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), rule)
+
+
+def _run_rule_section(text: str) -> str:
+    start = text.index("\n### Run rule\n")
+    return text[
+        start : text.index("\n### What the coordinator owes each worker", start)
+    ]
+
+
+def test_the_restart_rules_sit_in_the_run_rule_section_and_name_the_verb_vocabulary():
+    section = _run_rule_section(_contract())
+    for token in (
+        "coordinator-standing decide`",
+        "`keep`",
+        "`extras`",
+        "coordinator-standing owned --repo",
+        "`run-current`",
+        "`run-use`",
+        "`worker-start",
+        "`/sc:handoff",
+        "never attaches an existing agent or terminal to a Run",
+        "never starts another coordinator session, another Run or an automatic second session",
+        "inactive worktree",
+    ):
+        assert token in section, token
+    # the restart close clause points back to this section by name
+    assert "(the Run rule section above)" in _bullet(_RESTART_START)
+
+
+def _old_agent_order_is_right(rule: str) -> bool:
+    document = rule.find("first the coordinator generates the handoff document")
+    close = rule.find(
+        "then it closes the old agent itself under the restart close clause"
+    )
+    start = rule.find("then it starts the new agent inside its Run with `worker-start`")
+    return -1 < document < close < start
+
+
+def test_the_still_running_old_agent_order_is_document_then_close_then_start():
+    section = _run_rule_section(_contract())
+    rule = next(
+        ln
+        for ln in section.splitlines()
+        if ln.startswith("- **A still-running old agent")
+    )
+    assert _old_agent_order_is_right(rule)
+    swapped = rule.replace("then it closes the old agent", "then it STARTS").replace(
+        "then it starts the new agent", "then it closes the old agent"
+    )
+    assert not _old_agent_order_is_right(swapped)
 
 
 def _design_records_settlement(lines: list) -> bool:

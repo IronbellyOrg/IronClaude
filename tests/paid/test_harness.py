@@ -341,7 +341,8 @@ def test_the_throwaway_automation_is_created_unique_and_removed(tmp_path, monkey
 def test_the_create_argv_the_harness_sends_matches_the_enumerated_one(
     tmp_path, monkeypatch
 ):
-    """``harness_orca_argvs`` lists the starred create call from ``net.create_args``; the argv
+    """``harness_orca_argvs`` lists the starred create call built from the harness's own
+    ``LEGACY_NET_CREATE`` (the product retired the automation, issue 1399); the argv
     ``install_real_net`` really sends must equal it once the four test-only words are masked."""
     from tests.asks.test_sentinel_pins import create_argv_shape
 

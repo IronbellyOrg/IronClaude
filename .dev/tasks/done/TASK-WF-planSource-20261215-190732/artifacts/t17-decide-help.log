@@ -1,0 +1,27 @@
+Usage: superclaude coordinator-standing decide [OPTIONS]
+
+  Print one JSON object: keep, wait, ambiguous, unknown or create (schema
+  coordinator-standing/1).
+
+  Exit 0 for every answer, including unknown. The answer ``create`` is the
+  only one that lets the script launch a session, and only after `begin-
+  create` exits 0.
+
+Options:
+  --repo TEXT             Repo name, for example IronClaude.  [required]
+  --worktree-path TEXT    Path of the Coordinator worktree. Required unless
+                          --worktree-missing is given.
+  --worktree-id TEXT      Orca id of the Coordinator worktree (rows of the
+                          terminal list carry it as worktreeId).
+  --worktree-missing      The Coordinator worktree does not exist; no terminal
+                          list is read.
+  --terminals-json TEXT   Reply file of `orca terminal list --json` (needed
+                          unless --worktree-missing).
+  --worktrees-json TEXT   Reply file of `orca worktree list --json`; finds the
+                          worktree id when --worktree-id is absent.
+  --state-dir TEXT        Folder of the record, marker and state files
+                          (default ~/.aidev/coordinator-ensure).
+  --tab-records-dir TEXT  ccsession tab records (default
+                          $XDG_STATE_HOME/ccsession/orca-tabs).
+  --projects-dir TEXT     Saved conversations (default ~/.claude/projects).
+  --help                  Show this message and exit.

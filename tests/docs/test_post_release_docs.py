@@ -32,6 +32,21 @@ def _guide_section() -> str:
     return text[start : text.index("\n---\n", start)]
 
 
+def test_the_tracked_issue_1386_evidence_cites_only_files_that_are_in_its_own_folder():
+    # PR 1404 review (Augment): `.dev/issues/` is an untracked work folder, so a ledger that names
+    # `.dev/issues/1386/...` points a reader of the pull request at files they cannot reach.
+    folder = (
+        ROOT / ".dev/tasks/done/TASK-WF-review-20261215-062601/artifacts/issue-1386"
+    )
+    if (
+        not folder.is_dir()
+    ):  # the package is archived or moved later; nothing to check then
+        return
+    for path in folder.glob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        assert ".dev/issues/1386/" not in text, path.name
+
+
 def test_release_prep_heading_does_not_touch_the_list_above_it():
     lines = _changelog().splitlines()
     index = lines.index(

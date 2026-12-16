@@ -1,6 +1,6 @@
 # Coordination and observability
 
-covers: cmd:coordinator, cmd:sweep, cmd:pm, cmd:agent, cmd:iteration-plan, skill:sc-coordinator-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, skill:sc-iteration-plan-protocol, agent:pm-agent, agent:iterplan-worker, cli:sweep, cli:asks, cli:contract, cli:observe, cli:engine
+covers: cmd:coordinator, cmd:sweep, cmd:pm, cmd:agent, skill:sc-coordinator-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, agent:pm-agent, cli:sweep, cli:asks, cli:coordinator-standing, cli:contract, cli:observe, cli:engine
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here starts a worker, changes Orca or touches a real repository: the coordinator and sweep commands are only given an argument that makes them stop, and the memory and recovery entries work in a scratch folder.
 
@@ -46,9 +46,9 @@ env HOME="$T/home" PATH="$PATH" superclaude asks net-status; echo "net-status ex
 find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
 ```
 
-**Expected result:** no `FAIL` line and `help exit=0` (3 leaves on 12 Dec); `net-status` prints one JSON object with the keys `installed`, `enabled`, `last_scan_at` and `lapsed`, and `net-status exit=` is `0` or `1` (1 means no automation or a lapse); the last line is `0`.
+**Expected result:** no `FAIL` line and `help exit=0` (3 leaves on 12 Dec); `net-status` prints one JSON object with the keys `engine_module`, `legacy_job`, `enabled`, `last_scan_at` and `lapsed`, and also `problem` when the Orca list cannot be read, and `net-status exit=` is `0` or `1` (1 means an old job that is enabled or of unknown state is listed, a scan older than 10 minutes, no scan recorded, or an Orca list that could not be read; the last is the likely result under this step's empty `HOME`); the last line is `0`.
 
-`net-status` only reads. `install-net` (creates an Orca automation) and `relay --send` (sends messages to a Run) are never run here. A traceback, or a file under `$T/home`, is a FAIL.
+`net-status` only reads. `retire-net` (removes an old Orca automation) and `relay --send` (sends messages to a Run) are never run here. A traceback, or a file under `$T/home`, is a FAIL.
 
 **Result:** (the runner fills this in)
 
@@ -93,48 +93,24 @@ find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
 
 **Result:** (the runner fills this in)
 
-#### cmd: iteration-plan
+#### cli: coordinator-standing
 
 **Do:**
 
 ```bash
-test -f ~/.claude/commands/sc/iteration-plan.md; echo "file exit=$?"
-grep -c '^> Skill sc:iteration-plan-protocol$' ~/.claude/commands/sc/iteration-plan.md
+T=$(mktemp -d /tmp/rt-g08f.XXXXXXXX); echo "T=$T"; mkdir -p "$T/home"
+fail=0
+leaves=$(superclaude coordinator-standing --help | sed -n '/^Commands:/,$p' | sed 1d | awk 'NF{print $1}')
+echo "leaves=$(echo "$leaves" | wc -l)"
+for c in $leaves; do superclaude coordinator-standing "$c" --help >/dev/null 2>&1 || { echo "FAIL $c"; fail=1; }; done
+echo "help exit=$fail"
+env HOME="$T/home" PATH="$PATH" superclaude coordinator-standing decide --repo RtRepo --worktree-missing --state-dir "$T/state" --tab-records-dir "$T/tabs" --projects-dir "$T/projects"; echo "decide exit=$?"
+find "$T" -type f -not -path "$T/home/.cache/*" | wc -l
 ```
 
-This command is never typed in a release test: `/sc:iteration-plan` reads the issues and the project board of a real team from GitHub and writes a run folder. Its behaviour is covered by C1 (`tests/commands/test_iteration_plan_command.py`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py` and the offline replay in `tests/skills/iteration_plan/`).
+**Expected result:** no `FAIL` line and `help exit=0` (5 leaves on 15 Dec: `begin-create`, `clear`, `decide`, `owned`, `record`); `decide` prints one JSON object with `"schema": "coordinator-standing/1"`, `"answer": "create"` and `"reason": "no-prior-session"`, and `decide exit=0`; the last line is `0`.
 
-**Expected result:** `file exit=0`, then `1` (the command carries the blocking activation line for `sc:iteration-plan-protocol`).
-
-**Result:** (the runner fills this in)
-
-#### skill: sc-iteration-plan-protocol
-
-**Do:**
-
-```bash
-test -f ~/.claude/skills/sc-iteration-plan-protocol/SKILL.md; echo "exit=$?"
-test -f ~/.claude/skills/sc-iteration-plan-protocol/scripts/iterplan.py; echo "driver exit=$?"
-```
-
-The skill is tested through its command, and the command is never typed here (see the entry `cmd: iteration-plan`): the check is that the skill and its driver script exist, and its behaviour is covered by C1.
-
-**Expected result:** `exit=0` and `driver exit=0`. The command file of the entry `cmd: iteration-plan` names `sc:iteration-plan-protocol` on its activation line.
-
-**Result:** (the runner fills this in)
-
-#### agent: iterplan-worker
-
-**Do:**
-
-```bash
-grep -m1 -E '^tools:' ~/.claude/agents/iterplan-worker.md
-grep -c 'hooks/iterplan-worker-guard.sh' ~/.claude/agents/iterplan-worker.md
-```
-
-The agent is never spawned here: it only fills a stub file that the iteration planning driver wrote for it, so it has nothing to do outside a planning run. Its guard hook has its own entry in `G16` (`hook: iterplan-worker-guard.sh`).
-
-**Expected result:** `tools: Read, Grep, Glob, Edit` (no shell, no GitHub tool), then `1` (the agent declares its guard hook in its own frontmatter).
+`decide` only reads, and with an empty throwaway HOME and no saved evidence it can only answer `create`. `begin-create` (writes the creation marker), `record` and `clear` (take the lock of the Coder cron script) and `owned` (reads the running Orca) are never run here. A traceback, or any file under `$T` outside `$T/home/.cache`, is a FAIL.
 
 **Result:** (the runner fills this in)
 

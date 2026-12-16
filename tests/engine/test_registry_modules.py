@@ -45,27 +45,25 @@ def test_the_sweep_spec_values():
 
 def test_the_asks_spec_values():
     spec = ask_module.SPEC
-    assert (spec.trigger, spec.cadence_s, spec.timeout_s) == (
-        "orca-automation",
-        300,
-        120.0,
+    # issue 1399: the relay runs on the tick, after the sweep it reads; it is due every 5 minutes with it
+    assert (spec.trigger, spec.cadence_s, spec.timeout_s) == ("engine-tick", 300, 45.0)
+    assert spec.needs == ("sweep",)
+    # the lookup and send policies (the exact templates are pinned in test_allowlist_asks.py)
+    assert spec.allowlist.orca == (
+        *ask_module.ASK_READ_ORCA.templates,
+        *ask_module.ASK_SEND.templates,
     )
-    # the read policy since Task 15 (the exact templates are pinned in test_allowlist_asks.py)
-    assert spec.allowlist.orca == ask_module.ASK_READ_ORCA.templates
-    assert spec.allowlist.git == ask_module.ASK_READ_GIT.templates
+    assert spec.allowlist.git == (
+        *ask_module.ASK_READ_GIT.templates,
+        *ask_module.ASK_ROOT_GIT.templates,
+    )
 
 
-def test_the_asks_timeout_is_the_precheck_limit_of_the_automation():
-    from superclaude.cli.asks import net
-
-    assert ask_module.SPEC.timeout_s == net.PRECHECK_TIMEOUT_S
-
-
-def test_the_sweep_and_the_watcher_count_against_the_tick_budget_as_190_seconds():
+def test_the_three_tick_modules_count_against_the_tick_budget_as_235_seconds():
     tick = [s for s in registry.modules() if s.trigger == "engine-tick"]
-    assert [s.name for s in tick] == ["sweep", "coord_watch"]
+    assert [s.name for s in tick] == ["sweep", "asks", "coord_watch"]
     total = sum(s.timeout_s for s in tick) + registry.TICK_OVERHEAD_S
-    assert total == 190.0 <= registry.TICK_BUDGET_S
+    assert total == 235.0 <= registry.TICK_BUDGET_S  # 100 + 45 + 60 + 30
 
 
 def test_the_watcher_loads_its_module_object_by_the_name_of_its_spec():

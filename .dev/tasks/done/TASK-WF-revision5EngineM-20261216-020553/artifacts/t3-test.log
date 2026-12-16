@@ -1,0 +1,6 @@
+tests/engine/test_cli.py .............................                   [ 43%]
+tests/engine/test_registry.py .............                              [ 62%]
+tests/engine/test_registry_modules.py .......                            [ 73%]
+tests/engine/test_import_boundaries.py ..................                [100%]
+
+============================== 67 passed in 7.63s ==============================
