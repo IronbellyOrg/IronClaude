@@ -3,7 +3,7 @@
 Directed by Clay, 16 Dec 2026. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/skills-strip-to-exemplar.md
 Worktree: iteration-plan-build-i2. Branch: clayphi/iteration-plan-build-i2. Base commit: 0d18af13c.
 
-Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built and checked, its push is recorded in section 10.5 after it happens. No pull request was opened.
+Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built, checked and pushed (section 10.5). No pull request was opened.
 
 ## 1. Template from evidence
 
@@ -331,7 +331,7 @@ Pushed: commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff on branch clayphi/iterat
 
 ## 10. Fix round 1
 
-Order of Clay (via the coordinator), 16 Dec 2026: fix cycle 1 of at most 3, after the independent check of the strip failed with 2 Blocking findings. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-planning-fix-round2.md. The check: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-strip-planning.md (sections 3 and 7). Base of this round: commit 1a85f4922 (strip commit 22ae7e9dd). Status: the removals below are listed before any cut; nothing in this section has been done yet unless a later subsection says so.
+Order of Clay (via the coordinator), 16 Dec 2026: fix cycle 1 of at most 3, after the independent check of the strip failed with 2 Blocking findings. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-planning-fix-round2.md. The check: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-strip-planning.md (sections 3 and 7). Base of this round: commit 1a85f4922 (strip commit 22ae7e9dd). Status: the removals in 10.2 were listed before any cut; every one of them, the fixes and the restores are now done and checked (10.3), and the push is in 10.5.
 
 ### 10.1 What is changed or added (not removals)
 
@@ -435,7 +435,7 @@ Removals (the X numbers of section 10.2):
 | `refs/review.md` | 19 -> 19 | 3119 -> 2509 | 0 -> 0 |
 | `refs/approve.md` | 17 -> 17 | 2349 -> 1706 | 0 -> 0 |
 | `refs/apply.md` | 12 -> 12 | 1744 -> 1247 | 0 -> 0 |
-| `refs/return-contract.md` | 25 -> 25 | 2173 -> 1937 | 10 -> 10 |
+| `refs/return-contract.md` | 25 -> 25 | 2173 -> 1956 | 10 -> 10 |
 | `src/superclaude/commands/iteration-plan.md` | 101 -> 99 | 6049 -> 5807 | 12 -> 12 |
 | `docs/designs/sc-iteration-plan.md` | 1244 -> 1244 | 313415 -> 313330 | 405 -> 405 |
 | `data/error-codes.json` | 270 -> 270 | 19022 -> 18905 | 0 -> 0 |
@@ -443,7 +443,7 @@ Removals (the X numbers of section 10.2):
 | `tests/commands/test_iteration_plan_command.py` | 478 -> 195 | 16493 -> 7537 | 0 -> 0 |
 | `docs/user-guide/commands.md` (iteration-plan section) | 49 -> 49 | 3973 -> 3986 | 8 -> 8 |
 
-Skill prose total (SKILL.md and the 12 refs): 35095 bytes -> 30226 bytes
+Skill prose total (SKILL.md and the 12 refs): 35095 bytes -> 30245 bytes
 test functions: protocol test 59 -> 10; command test 20 -> 9
 pytest.raises: protocol test 47 -> 0; command test 12 -> 0
 checker functions: protocol test 11 -> 0; command test 9 -> 0
@@ -474,12 +474,12 @@ Failures: none, so there is no failure to compare with the base commit. The full
 
 One reader graded an item Blocking: the design page reader, for `docs/designs/sc-iteration-plan.md:137` (the `witnesses/` folder, which does not exist). That line is outside the two lines this round edited (43 and 146), the brief orders the design page's false statements left and listed (N-6), and 10.4 lists it. No reader found a Blocking item in a file this round changed, so there was no reason for a second round.
 
-Seventeen fresh readers ran in parallel with no edit notes: one for `SKILL.md`, one for each of the 12 refs, one for the command, one for the user guide section, one for design page lines 35 to 50 and 135 to 155, and one comparer against section 1. Their reports are in `.dev/tasks/TASK-WF-fixRound1Source-20261216-222839/artifacts/t13-round-1/` (the package folder is under `to-do/` while it is open).
+Seventeen fresh readers ran in parallel with no edit notes: one for `SKILL.md`, one for each of the 12 refs, one for the command, one for the user guide section, one for design page lines 35 to 50 and 135 to 155, and one comparer against section 1. Their reports are in `.dev/tasks/to-do/TASK-WF-fixRound1Source-20261216-222839/artifacts/t13-round-1/` (after the package is archived, the same folder is under `.dev/tasks/done/`).
 
 | Reader | Blocking | Medium | Note | What held, and what changed |
 |---|---|---|---|---|
 | `SKILL.md`, `intake`, `snapshot`, `cards`, `themes`, `links`, `select`, `assign`, `map`, `approve`, `apply`, command | 0 | 0 | 0 | nothing found |
-| `return-contract.md` | 0 | 1 | 0 | Held. The sentence "`--final` ... closes the run in whatever state it is" left out that `status --final` is refused while another session holds the run (`closeout.py:463-475`). Added the clause "(it is refused while another session holds the run)". |
+| `return-contract.md` | 0 | 1 | 0 | Held. The sentence "`--final` ... closes the run in whatever state it is" left out that `status --final` is refused while another session holds the run (`closeout.py:463-475`). Added the clause "(it is refused while another session holds a run that has not stopped)" (the final review of the package noted that the first wording left out the stopped case; `closeout.py:463-475`). |
 | `review.md` | 0 | 1 | 0 | Held. "`ledger verdict` prints PASS, REVISE or ESCALATE" is not exact: it prints a JSON object with a `decision`, and exits 0, 10 or 11. Changed to "prints a `decision` of PASS, REVISE or ESCALATE (a REVISE or ESCALATE leaves a non-zero exit, which is the answer, not a failure)". |
 | user guide section | 0 | 1 | 0 | Held, left on purpose. The sentence at `commands.md:465` says the command is on `master` after the `v6.1.0` tag. The command file is only on this branch today, so the sentence is false until the branch is merged. It is a statement about where the file is released, not about the code, this round did not touch it, and it is not on the brief's list; left, and named here. |
 | design page lines | 1 | 5 | 1 | Not a defect of this round and not edited, per the brief (N-6): every item is a design statement about a part not built yet. Listed in 10.4. |
@@ -563,6 +563,7 @@ After the two edits above I ran the checks again:
 - Reviews of Tasks 6 to 11 ran side by side. Task 7 needed one repair (a leftover list of files in `review.md`), and Task 10 needed one re-review (its third acceptance criterion had no named decision to read until section 10.2 got it).
 - The first-round managed package (`TASK-WF-resultStripPlann-20261216-195929`) was left open, as in the first round: its Task 12 has no `complete` line. It is not part of this order.
 - `fix-round-1-source.md` (the source of this round's plan) is committed next to the result file; the plan review folder `.dev/reflect/pre-fixRound1Source-20261216222839/` is not staged, as in the first round.
+- The first final review of the package (the archive gate) answered `issues`: Task 14's criterion "`git status` is clean for tracked paths" was not true, because the wording fixes made after the Task 14 review and the ledger line were not yet committed. It also noted the `--final` clause of `return-contract.md` (fixed, see the readers table) and a wrong path in this section (fixed). I committed and pushed those, and ran the gate again with a new final review.
 - The comparer's Medium items were not repaired (see the readers table). The user guide Medium item about the `master` branch was not changed.
 
 ### 10.4 Design page statements that are false and were left (for Clay)
@@ -593,4 +594,4 @@ The fresh reader of design page lines 35 to 50 and 135 to 155 (round 1 of the re
 
 ### 10.5 Pushed
 
-Pushed: commit fae570f2b83821fdb5dc525ae144d08eeb1df0d6 on `origin clayphi/iteration-plan-build-i2` (normal push, no force; `git ls-remote origin clayphi/iteration-plan-build-i2` shows that hash). It holds fix round 1: the skill, command, user guide, design page, data and test changes, this file, `fix-round-1-source.md` and `.dev/tasks`. Nothing under `.claude/` was staged. No pull request was opened. A later commit on the same branch holds only the ledger and archive step of this round's package and this section.
+Pushed: commit fae570f2b83821fdb5dc525ae144d08eeb1df0d6 on `origin clayphi/iteration-plan-build-i2` (normal push, no force; `git ls-remote origin clayphi/iteration-plan-build-i2` showed that hash right after the push). It holds fix round 1: the skill, command, user guide, design page, data and test changes, this file, `fix-round-1-source.md` and `.dev/tasks`. Nothing under `.claude/` was staged. No pull request was opened. A later commit on the same branch holds only the ledger and archive step of this round's package and this section.

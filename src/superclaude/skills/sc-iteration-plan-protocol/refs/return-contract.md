@@ -2,7 +2,7 @@
 
 `status --run <run dir> --final` closes the run and prints the result block last, once. Without `--final`, `status --run <run dir>` needs no run lock, writes a new status report and prints the same block. `status --stop <E-ITER code>` prints the block for a stop. Only the `status` verb prints the block; a verb that stops prints its `ITERPLAN` line and no block, and a wait adds its `DECISION NEEDED:` line. A usage stop, `E-ITER-NOT-A-PERSON-SESSION` and a wait code print no block (`status --stop` of a wait code prints its `DECISION NEEDED:` line instead).
 
-`--final` checks no wave and closes the run in whatever state it is (it is refused while another session holds the run), so a closed run cannot be resumed or taken over. Anything unfinished in a run that has not stopped is listed in `escalations` with its one next step and the outcome is `partial`.
+`--final` checks no wave and closes the run in whatever state it is (it is refused while another session holds a run that has not stopped), so a closed run cannot be resumed or taken over. Anything unfinished in a run that has not stopped is listed in `escalations` with its one next step and the outcome is `partial`.
 
 ## The block
 
