@@ -211,10 +211,16 @@ class RunLog:
           ``release_cause``, ``run_owned``, ``redraft_pending``, ``ready_calls``,
           ``progress_since_ready``, ``expected_head``).
 
-        A log without ``kind`` fields, conflict-cycle events or guard events
-        rebuilds every pre-existing key exactly as before, with the four #305 keys
-        at their defaults (``0``, ``[]``, ``None``, ``False``) and ``draft_guard``
-        ``None`` (NFR-12).
+        Issue 1388 (CR-02) adds one key:
+
+        - ``frozen_head``: ``True`` once any ``run_started`` event carries
+          ``frozen_head: true``; it never goes back to ``False`` (one-way, like the
+          max-rounds clamp). A resumed run reads it so a frozen run stays frozen.
+
+        A log without ``kind`` fields, conflict-cycle events, guard events or a
+        frozen ``run_started`` rebuilds every pre-existing key exactly as before, with
+        the four #305 keys at their defaults (``0``, ``[]``, ``None``, ``False``),
+        ``draft_guard`` ``None`` and ``frozen_head`` ``False`` (NFR-12).
         """
         state = {
             "pr_number": self.pr_number,
@@ -237,6 +243,8 @@ class RunLog:
             "push_rejected": False,
             # Issue #375: the folded merge-guard record (None until a guard event).
             "draft_guard": None,
+            # Issue 1388: the freeze recorded on `run_started` (one-way, False until set).
+            "frozen_head": False,
         }
         sets = {s: set() for s in IDEMPOTENCY_SETS}
         retriggered_cycles: set = set()
@@ -291,6 +299,9 @@ class RunLog:
                 state["effective_max_rounds"] = (
                     clamp if prev is None else min(prev, clamp)
                 )
+            elif et == EventType.RUN_STARTED.value and ev.get("frozen_head") is True:
+                # One-way fold: a later `run_started` without the field never un-freezes.
+                state["frozen_head"] = True
             elif et == EventType.SYNC_STARTED.value:
                 cycle_id = _cycle_key(ev)
                 if cycle_id is not None:

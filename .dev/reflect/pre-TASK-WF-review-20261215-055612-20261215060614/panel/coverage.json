@@ -1,0 +1,45 @@
+{
+  "reviewer-1": {
+    "assigned": [
+      "INF-001",
+      "INF-002",
+      "INF-003",
+      "INF-004",
+      "INF-005",
+      "INF-006",
+      "INF-007",
+      "INF-008",
+      "INF-009",
+      "INF-010",
+      "INF-011",
+      "INF-012",
+      "INF-013",
+      "INF-014",
+      "INF-015",
+      "INF-016",
+      "INF-017"
+    ],
+    "observed": []
+  },
+  "reviewer-2": {
+    "assigned": [
+      "INF-018",
+      "INF-019",
+      "INF-020",
+      "INF-021",
+      "INF-022",
+      "INF-023",
+      "INF-024",
+      "INF-025",
+      "INF-026",
+      "INF-027",
+      "INF-028",
+      "INF-002",
+      "INF-004",
+      "INF-009",
+      "INF-010",
+      "INF-014"
+    ],
+    "observed": []
+  }
+}

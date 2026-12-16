@@ -27,7 +27,7 @@ RUN = "run_0123456789ab"
 READ_OK = ["orchestration", "run-list", "--json"]
 SEND_OK = [
     *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
-    *("--subject", "s", "--body", "b", "--json"),
+    *("--subject", "s", "--body", "b", "--from", "ask-relay", "--json"),
 ]
 CONTROL_OK = ["automations", "list", "--json"]
 WATCH_OK = [

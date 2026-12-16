@@ -5,6 +5,9 @@
   "ironbelly/fix-flaky-parallel-thread-test": {
     "orca-orchestrator-spawn-session-surface": 1
   },
+  "ironbelly/issue-1399": {
+    "coordinator-ensure-cron-restart": 1
+  },
   "ironbelly/issue-597": {
     "conversational-research-routing": 1
   },

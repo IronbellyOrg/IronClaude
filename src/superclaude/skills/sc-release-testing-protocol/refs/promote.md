@@ -17,7 +17,7 @@ In this order. Say the advice of the refusal line in plain words.
 
 ## Reactions of `run` and `merge`
 
-Run `scripts/promote.sh run --parent <P> --commit <X> ROLES` and `scripts/promote.sh merge --pr <n> ROLES` in the background: the checks of a pull request can take a long time. After a tool timeout run the same command again: a rerun is safe (read first, write once).
+Run `scripts/promote.sh run --parent <P> --commit <X> ROLES` and `scripts/promote.sh merge --pr <n> ROLES` in the background: they wait for the checks of the pull request for up to 1800 seconds, then refuse `checks_not_green`. After a tool timeout run the same command again: a rerun is safe (read first, write once).
 
 | On the line | Do |
 |---|---|
@@ -32,14 +32,13 @@ The review of the frozen promotion pull request is row `R1` of `refs/run.md`: it
 Only when the owner says so in chat; there is no flag. If fixes were merged into staging, do the flow-back below first. Four commands, in order:
 
 1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.
-2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `cd` line of `NEXT open_pr` names it), `git worktree remove <tmp-folder>`.
+2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `--worktree` value of the `NEXT open_pr` line names it), `git worktree remove <tmp-folder>`.
 3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq '.[] | select(.state == "open") | .number'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.
 4. Close the parent: `gh issue close <P> --repo <R> --reason "not planned"`.
 
 The next `check` decides what can run. After `tree_differs` the promotion pull request is already merged and these commands do not undo it: stop and tell the owner; the way out is a revert pull request into staging, which a person decides. After a release merge that was decided not to be tagged, command 1 is a no-op and the flow-back is the merge-back `release` already made.
 
-## Flow-back and a fix's changelog line
+## Flow-back
 
 - Go: `release` merges staging into the release branch and its merge-back brings every staging fix into development.
 - No-go with merged fixes: `check` refuses `staging_differs` until a person has merged a pull request from staging into development. Development's rules need an approving review the skill's login cannot give, so the owner's bypass by hand is the working path.
-- A fix pull request adds its changelog line under the candidate's `[X.Y.Z]` section, never under `## [Unreleased]`: `release` stops on entries there, after the whole test cycle.

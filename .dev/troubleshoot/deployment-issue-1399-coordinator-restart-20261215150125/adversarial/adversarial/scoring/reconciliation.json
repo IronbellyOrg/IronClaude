@@ -1,0 +1,50 @@
+{
+  "variant-1": [
+    {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately throughout is not met in variant-1",
+      "evidence": "Re-evaluation with both passes' evidence: variant-1's proposed change says 'Add one read-only `superclaude` verb' and then says 'with `--record` the verb writes a pin file' and 'The script writes the marker when it creates'. Calling a verb read-only while it writes a pin is inaccurate terminology, so pass 1's reading holds; pass 2's point (pin, tab record and creation-spent marker are kept apart, and the verdict names are used the same way) is true but does not cure the inaccurate 'read-only' label. Final: the same rule is applied to variant-3, which uses the same label while its `keep` writes a record.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "variant-2": [
+    {
+      "id": "COMP-4",
+      "claim": "Defines success/completion criteria is not met in variant-2",
+      "evidence": "Re-evaluation: variant-2's Test plan lists cases ('one case per `session` answer', 'the 2026-12-13 shape', 'the `under_run` measurement on a fake `worker-list`') but nowhere states what counts as done for the issue (no owner restart check). Variant-1 is MET on COMP-4 because it states 'Owner check: restart and see 2471fb62 pinned and resumed'; a list of test cases without a completion statement is held to the same standard, so pass 2's reading holds.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CORR-2",
+      "claim": "Technical approaches are feasible with stated constraints is not met in variant-2",
+      "evidence": "Re-evaluation: variant-2 states 'create is allowed only while no standing id exists' and sets the id 'the first time exactly one connected coordinator is seen'. After a create the new session may not be connected at the next run, so the next run sees no id and can create again, which breaks the stated constraint 'limit 1, then re-use' (the same gap was conceded by variant-2's own advocate, Concessions item 1). Pass 2's reading holds; pass 1 did not weigh this.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "INV-4",
+      "claim": "Covers count divergence scenarios (off-by-one, inclusive/exclusive ranges) is not met in variant-2",
+      "evidence": "Re-evaluation: the criterion is applied as in pass 1 to variant-1 (NOT MET: no analysis of the divergence between connected-terminal count, saved-tab count and record count) and variant-3 (MET: it reconciles '17 creations in the 16:39 burst, 5 earlier' = 22 connected). Variant-2's `owned: under_run/not_under_run` reports a gap between worktrees and the Run but does not analyse a count divergence scenario (zero versus exactly one versus many connected is a rule, not an analysis of an off-by-one). Pass 2's reading holds.",
+      "verdict": "NOT MET"
+    }
+  ],
+  "variant-3": [
+    {
+      "id": "COMP-4",
+      "claim": "Defines success/completion criteria is not met in variant-3",
+      "evidence": "Re-evaluation: variant-3's Test plan says 'A fake-Orca test of each answer, and one that pins 2026-12-13' and 'On the owner's workspace the first record is 2471fb62' (a seed value), but states no completion check such as the owner's restart; held to the same standard as variant-2 (NOT MET) and variant-1 (MET only because of 'Owner check: restart and see 2471fb62 pinned and resumed'). Pass 2's reading holds.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CORR-1",
+      "claim": "No factual errors or hallucinated claims is met in variant-3",
+      "evidence": "Re-evaluation: pass 2 objects to Risks 'today a launch happens after 10 minutes' against a log showing the wait from 2026-12-13T20:25:29Z and the launch at 20:40:02Z. The statement restates the configured grace (`COORD_GRACE_SECS` 600, /usr/local/bin/coordinator-ensure:140-142); the 14.5 minutes observed come from the 5-minute cron grid, which variant-3 does not claim to describe. It is an imprecise approximation, not an error. All checked citations match (coordinator-ensure:65, :155, WORKER-CONTRACT.md:463, 17 + 5 = 22 in daemon.log:10618-10662 as recounted by two evaluators and the calibrator).",
+      "verdict": "MET"
+    },
+    {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately throughout is not met in variant-3",
+      "evidence": "Re-evaluation: variant-3 says 'a read-only `superclaude` verb' while its `keep` answer 'records it' and the script 'writes the marker', the same inaccuracy as variant-1 (final NOT MET there). It also uses 'record', 'marker' and 'tab records' for three stores. Pass 2's credit for keeping 'standing coordinator record' apart from 'ccsession tab records' is real but does not cure the 'read-only' label; the same rule as variant-1 is applied.",
+      "verdict": "NOT MET"
+    }
+  ]
+}

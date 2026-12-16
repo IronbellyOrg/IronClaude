@@ -1,0 +1,4 @@
+$ grep -n -r -i -E "william|swill-ib" plan/work-map/iteration-4/
+plan/work-map/iteration-4/README.md:3:Generated Tue 15 Dec 2026 19:34 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`;
+lines: 1; files: 1
+line 3 of README.md contains the history sentence once: 1

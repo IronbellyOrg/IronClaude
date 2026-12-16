@@ -438,7 +438,10 @@ def test_every_pytest_path_named_in_a_step_file_exists(rows):
 def test_the_catalogue_expands_to_the_expected_row_count(rows):
     groups, cross, expanded = row_counts(rows, REPO_ROOT)
     assert (groups, cross) == (18, 13)
-    assert expanded <= 49
+    # a parent holds at most as many sub-issues as file-tests.sh allows (GitHub's own limit)
+    script = (SKILL_DIR / "scripts" / "file-tests.sh").read_text()
+    limit = int(re.search(r"^ROW_CAP=(\d+)", script, re.M).group(1))
+    assert expanded <= limit
     assert expanded == 13 + 18 + sum(
         any(t == "C" for t, _ in scan_steps(step_text(REPO_ROOT, r) or ""))
         for r in rows

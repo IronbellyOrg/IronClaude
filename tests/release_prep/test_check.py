@@ -1,5 +1,9 @@
 """check: the nine legs, the merge-commit read and the PREP_MERGED line."""
 
+import re
+import shutil
+import subprocess
+
 import pytest
 
 from tests.release_prep.conftest import DEV, ROOT, SHA, rp
@@ -287,6 +291,36 @@ def test_check_accepts_base_or_pr_but_not_both(world):
     with pytest.raises(SystemExit) as stop:
         rp.main(["check", "6.2.0", "--base", "x", "--pr", "7"])
     assert stop.value.code == 2
+
+
+PROMOTE_SH = (
+    ROOT / "src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh"
+)
+
+
+def _promote_unreleased_count(changelog):
+    """Run the real Case 1 awk program of promote.sh on ``changelog``; return its count."""
+    text = PROMOTE_SH.read_text(encoding="utf-8")
+    program = re.search(r"CHANGELOG\.md \| awk '\n(.*?)'\)", text, re.S).group(1)
+    out = subprocess.run(
+        ["awk", program], input=changelog, capture_output=True, text=True, check=True
+    )
+    return int(out.stdout)
+
+
+@pytest.mark.skipif(shutil.which("awk") is None, reason="awk is needed")
+@pytest.mark.parametrize("body", ["", "### New\n", "<!-- x -->\n", "- x\n"])
+def test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check(body):
+    """The join test of line 4 of release-testing: the awk program of promote.sh (read from
+    the script, not copied) and _leg_unreleased_empty give the same answer. The refusal
+    itself is tested in tests/skills/test_release_testing_promote.py
+    (test_unreleased_rule_matches_release_prep)."""
+    changelog = GOOD["CHANGELOG.md"].replace(
+        "[Unreleased]\n", f"[Unreleased]\n{body}", 1
+    )
+    ok, _ = rp._leg_unreleased_empty({"get": lambda _path: changelog})
+    assert (_promote_unreleased_count(changelog) == 0) == ok
+    assert ok == (body == "")
 
 
 POST_CUT = GOOD[

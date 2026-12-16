@@ -1,0 +1,7 @@
+MOVED ./artifacts/t12-sync.log -> .dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-020553/artifacts/retries/T12/artifacts-2/t12-sync.log
+MOVED ./artifacts/t12-format.log -> .dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-020553/artifacts/retries/T12/artifacts-2/t12-format.log
+SWEEP refs/superclaude/implement/TASK-WF-revision5EngineM-20261216-020553/retry/T12/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED docs/testing/release/G08-coordination.md
+DONE
+exit=0

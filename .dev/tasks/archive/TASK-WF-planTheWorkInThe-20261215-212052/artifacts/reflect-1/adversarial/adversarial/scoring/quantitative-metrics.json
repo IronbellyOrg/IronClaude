@@ -1,0 +1,51 @@
+{
+  "variant-1": {
+    "RC": 0.6,
+    "RC_matched": [
+      "INF-001",
+      "INF-002",
+      "INF-003",
+      "INF-004",
+      "INF-005",
+      "INF-007",
+      "INF-009",
+      "INF-011",
+      "INF-012"
+    ],
+    "IC": 1.0,
+    "IC_claims": 20,
+    "IC_contradictions": 0,
+    "SR": 1.0,
+    "SR_concrete": 18,
+    "SR_vague": 0,
+    "SR_units": 18,
+    "DC": 1.0,
+    "DC_refs": 18,
+    "DC_resolved": 18,
+    "SC": 1.0,
+    "quant_score": 0.88
+  },
+  "variant-2": {
+    "RC": 0.4,
+    "RC_matched": [
+      "INF-001",
+      "INF-004",
+      "INF-005",
+      "INF-006",
+      "INF-007",
+      "INF-010"
+    ],
+    "IC": 0.9444444444444444,
+    "IC_claims": 18,
+    "IC_contradictions": 1,
+    "SR": 1.0,
+    "SR_concrete": 11,
+    "SR_vague": 0,
+    "SR_units": 16,
+    "DC": 1.0,
+    "DC_refs": 9,
+    "DC_resolved": 9,
+    "SC": 1.0,
+    "quant_score": 0.8061111111111111
+  }
+}

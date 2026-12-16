@@ -57,7 +57,16 @@ def test_the_stop_codes_of_the_error_table_equal_those_in_the_text():
     code = re.compile(r"E-[A-Z]+(?:-[A-Z]+)*")
     in_table = set(code.findall(section("Error handling")))
     elsewhere = set(code.findall(TEXT.replace(section("Error handling"), "")))
-    assert in_table == {"E-NO-SCRIPT", "E-NO-ORIGIN", "E-GH-AUTH", "E-CHECK"}
+    assert in_table == {
+        "E-NO-SCRIPT",
+        "E-NO-ORIGIN",
+        "E-GH-AUTH",
+        "E-CHECK",
+        "E-NO-LINE",
+        "E-COMMIT",
+        "E-SUBMIT",
+        "E-BAD-ARGS",
+    }
     assert elsewhere == in_table  # the text uses every code of the table and no other
 
 

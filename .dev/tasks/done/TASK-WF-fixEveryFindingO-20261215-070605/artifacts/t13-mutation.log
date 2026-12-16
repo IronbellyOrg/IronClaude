@@ -1,0 +1,6 @@
+## mutation: the B1 artifact path of the ledger points at a missing file
+E   AssertionError: B1
+E   assert (False)
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('/home/coder/workspaces/worktrees/IronClaude/fix-release/.dev/issues/1385/artifacts/no-such-runbook.md').is_file
+FAILED tests/skills/test_release_protocol.py::test_before_the_ledger_evidence_of_owner_gated_and_no_change_lines_is_real

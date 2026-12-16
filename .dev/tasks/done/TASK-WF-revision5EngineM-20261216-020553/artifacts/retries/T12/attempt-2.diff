@@ -1,0 +1,25 @@
+diff --git a/docs/testing/release/G08-coordination.md b/docs/testing/release/G08-coordination.md
+index 60285eb52..2972ce887 100644
+--- a/docs/testing/release/G08-coordination.md
++++ b/docs/testing/release/G08-coordination.md
+@@ -46,9 +46,9 @@ env HOME="$T/home" PATH="$PATH" superclaude asks net-status; echo "net-status ex
+ find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
+ ```
+ 
+-**Expected result:** no `FAIL` line and `help exit=0` (3 leaves on 12 Dec); `net-status` prints one JSON object with the keys `installed`, `enabled`, `last_scan_at` and `lapsed`, and `net-status exit=` is `0` or `1` (1 means no automation or a lapse); the last line is `0`.
++**Expected result:** no `FAIL` line and `help exit=0` (3 leaves on 12 Dec); `net-status` prints one JSON object with the keys `engine_module`, `legacy_job`, `enabled`, `last_scan_at` and `lapsed`, and also `problem` when the Orca list cannot be read, and `net-status exit=` is `0` or `1` (1 means an old job that is enabled or of unknown state is listed, a scan older than 10 minutes, no scan recorded, or an Orca list that could not be read; the last is the likely result under this step's empty `HOME`); the last line is `0`.
+ 
+-`net-status` only reads. `install-net` (creates an Orca automation) and `relay --send` (sends messages to a Run) are never run here. A traceback, or a file under `$T/home`, is a FAIL.
++`net-status` only reads. `retire-net` (removes an old Orca automation) and `relay --send` (sends messages to a Run) are never run here. A traceback, or a file under `$T/home`, is a FAIL.
+ 
+ **Result:** (the runner fills this in)
+ 
+@@ -87,7 +87,7 @@ ls -A "$T/root"
+ find "$T/home" -type f -not -path "$T/home/.cache/*" | wc -l
+ ```
+ 
+-**Expected result:** no `FAIL` line and `help exit=0` (2 leaves on 14 Dec: `status` and `tick`); `status` prints one line per module (`sweep`, `asks`) and `status exit=0`; the `--json` call prints the start of one JSON object; the listing of the scratch root shows only `.git`; the last line is `0`.
++**Expected result:** no `FAIL` line and `help exit=0` (2 leaves on 14 Dec: `status` and `tick`); `status` prints one line per module (`sweep`, `asks`, `coord_watch`) and `status exit=0`; the `--json` call prints the start of one JSON object; the listing of the scratch root shows only `.git`; the last line is `0`.
+ 
+ `status` writes nothing. `tick` is never run here: it runs every due module, and the sweep module reads the running Orca. A traceback, or any file under the scratch root other than `.git` or under `$T/home` outside `.cache`, is a FAIL.
+ 

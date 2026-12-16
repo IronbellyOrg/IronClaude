@@ -1,0 +1,38 @@
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index e97f9cdfd..83e533b56 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -1636,7 +1636,9 @@ def test_every_subcommand_ends_in_a_check_line_and_never_a_shell_error(
+ # for /sc:release-prep. One documented difference stays: the Python source-tags leg also runs
+ # the generator (`gen_retired_install_data.py --check`), which the shell never does (design cut
+ # 14: a read-only step runs no candidate code), so the corpus compares only the part both sides
+-# do: the name list, the newest tag being in it and every name being a release tag.
++# do: the name list, the newest tag being in it and every name being a release tag. A second
++# difference stays: a word character is ASCII in the shell and Unicode in the Python (a
++# `# shortcut:` comment in notes_token_line).
+ 
+ RELEASE_PREP_PY = REPO_ROOT / "scripts" / "release_prep.py"
+ 
+@@ -1793,15 +1795,19 @@ def disagreements(rows: list[tuple[str, str, str, str]]) -> list[str]:
+     ]
+ 
+ 
+-def test_before_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> None:
++def test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> (
++    None
++):
+     rows = parity_rows()
+     assert len(rows) >= 36 and len({(r[0], r[1]) for r in rows}) == len(rows)
+     for leg in ("unreleased", "source_tags", "notes"):
+         assert sum(1 for r in rows if r[0] == leg) >= 12
+-    assert disagreements(rows) == []
++    assert (
++        disagreements(rows) == []
++    )  # `-k parity` selects this test and the self-check below
+ 
+ 
+-def test_before_the_parity_check_fails_when_one_verdict_is_flipped() -> None:
++def test_before_parity_check_fails_when_one_verdict_is_flipped() -> None:
+     # The self-check of the parity test: one verdict changed on one side shows up.
+     rows = parity_rows()
+     leg, name, py, sh = rows[0]

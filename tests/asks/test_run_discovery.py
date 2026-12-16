@@ -1,6 +1,7 @@
 """Project Run discovery for ``superclaude asks relay`` (issue 1263).
 
-A fresh, unbound session (the ``ironclaude-ask-net`` automation) passes no ``--run``. These tests
+A fresh, unbound session (a manual ``asks relay`` run; the ``ironclaude-ask-net`` automation that used
+to be one is retired, issue 1399) passes no ``--run``. These tests
 drive the real command with fakes for Orca, git, the terminal binding and the sweep, so no process
 starts and no real Orca is touched.
 """

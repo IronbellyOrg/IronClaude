@@ -1,0 +1,5 @@
+good folder -> no failure (expected)
+extra mention -> 1 failure (expected 1)
+sentence on line 4 -> 2 failures (expected 2: the mention on line 4 and the missing sentence)
+sentence twice -> 1 failure (expected 1)
+no mention at all -> 1 failure (expected 1)

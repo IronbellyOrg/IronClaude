@@ -1,0 +1,25 @@
+issue-reference multiset ('#N' tokens) snapshot vs live; '<' = fewer now, '>' = more now:
+== XLINK-04
+== XLINK-05
+<      17 #867
+>      18 #867
+<      17 #878
+>      18 #878
+== XLINK-08
+== XLINK-15
+== XLINK-16
+== XLINK-19
+== XLINK-20
+== XLINK-21
+<     167 #1150
+>     168 #1150
+<      10 #958
+>      11 #958
+== XLINK-22
+== XLINK-23
+== epics.tsv (the deleted epic row of the person who left carried these five)
+<       1 #571
+<       1 #955
+<       1 #956
+<       1 #958
+<       1 #961

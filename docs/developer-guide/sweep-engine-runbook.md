@@ -14,6 +14,8 @@ This runbook holds the live steps of the Sweep Engine stage 2 work, each written
 
 ## Results table
 
+The rows below are dated records of one host (2026-12-14 and 2026-12-15). They were not re-run or re-read for tag `v6.4.0`: UNVERIFIED as the present state of that host. The commands and the code behind them match tag `v6.4.0`: `superclaude engine` is registered in `main.py`, and its `tick` and `status` commands, the three modules and the `--from coord-watch` send template are in the tag.
+
 One row per owner gate. After the owner's go and a real run, the agent that ran the entry writes the result into this table in its pull request. The owner never writes a file.
 
 | Gate | Entry | Result |
@@ -65,7 +67,7 @@ Stage one was installed on 2026-12-14 and stage two on 2026-12-15 (results table
 
 **Preconditions.**
 
-- The installed `superclaude` answers `superclaude engine --help`. On 2026-12-14 the installed `superclaude` on the host had no `engine` command, so it must first be replaced by a build that has it (see [Persistence of the cron line](#persistence-of-the-cron-line)).
+- The installed `superclaude` answers `superclaude engine --help`. On 2026-12-14 the installed `superclaude` on the host had no `engine` command, so it must first be replaced by a build that has it (see [Persistence of the cron line](#persistence-of-the-cron-line)). Every build from tag `v6.4.0` on has it.
 - `superclaude sweep ledger` has run, because a tick that has no Orca identity (cron has none) takes the Run ledger. Run it once by hand before the first tick. That fallback leaves out Runs idle for more than 7 days unless they hold a live worktree or were just added by the hook (`docs/user-guide/run-ledger.md`).
 - Find each absolute path first: `command -v superclaude`, the Orca command (the Orca shim path the existing managed crontab lines use), the checkout root, and a log file path. Cron has no `PATH`, so every path in the line is absolute.
 

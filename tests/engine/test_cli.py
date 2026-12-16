@@ -164,7 +164,7 @@ def test_a_tick_leaves_the_run_ledger_bytes_unchanged(where, fake):
     )  # last_scan_at is written by asks relay
 
 
-@pytest.mark.parametrize("name", ["asks", "nope"])
+@pytest.mark.parametrize("name", ["nope"])  # issue 1399: ``asks`` is a tick module now
 def test_an_unregistered_or_non_tick_module_exits_2_and_changes_nothing(where, name):
     result = tick(where, "--module", name)
 
@@ -172,6 +172,40 @@ def test_an_unregistered_or_non_tick_module_exits_2_and_changes_nothing(where, n
     assert name in result.stderr
     assert where.ledger.read_bytes() == LEDGER_BYTES
     assert not (where.xdg / "superclaude" / "engine").exists()  # no folder, so no lock
+
+
+def test_the_real_module_set_passes_validate_and_keeps_its_order():
+    specs = registry.modules()
+
+    registry.validate(
+        specs
+    )  # raises nothing: 100 + 45 + 60 + 30 is within the tick budget
+    assert [s.name for s in specs] == ["sweep", "asks", "coord_watch"]
+
+
+def test_tick_module_asks_is_no_longer_a_usage_error_and_runs_the_sweep_it_needs(
+    where, monkeypatch
+):
+    """Issue 1399: ``asks`` is an engine-tick module. ``worker.run_tick`` is stubbed, so no worker,
+    sweep or Orca call starts; the need closure shows that the sweep runs before the relay."""
+    seen: dict = {}
+
+    def stub(root, *, specs, refs, only=None, **kw):
+        seen["only"] = only
+        seen["wanted"] = worker._with_needs(list(specs), only)
+        return worker.TickResult("nothing_due")
+
+    monkeypatch.setattr(worker, "run_tick", stub)
+
+    result = tick(where, "--module", "asks")
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(result.stdout)["status"] == "nothing_due"
+    assert seen["only"] == "asks"
+    assert seen["wanted"] == {
+        "sweep",
+        "asks",
+    }  # the need runs with it; the watcher does not
 
 
 def test_module_restricts_a_tick_to_that_module(where, fake):
@@ -236,10 +270,11 @@ def test_status_lists_exactly_the_three_modules(where):
     )
     assert (asks["name"], asks["trigger"], asks["cadence_s"]) == (
         "asks",
-        "orca-automation",
+        "engine-tick",
         300,
     )
-    assert "health" not in asks and "state" not in asks  # no ask-net health in Stage 1
+    # issue 1399: the ask relay is a tick module, so it has a state record and health like the others
+    assert asks["state"] is None and asks["health"]["healthy"] is False
     assert len(body["modules"]) == 3
 
 
@@ -311,7 +346,7 @@ def test_the_text_form_names_each_module(where):
     out = run("status", "--root", str(where.root)).stdout
 
     assert "sweep: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
-    assert "asks: trigger=orca-automation cadence_s=300\n" in out
+    assert "asks: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
     assert "coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY" in out
 
 

@@ -1,10 +1,10 @@
-"""The ask safety net: one recurring Orca automation (issue 980, decision record section 4).
+"""The ask safety net after the Orca automation (issue 980, decision record section 4; issue 1399).
 
-Orca owns the schedule, so no coordinator session re-arms it and no session's memory holds it.
-What can lapse is the job itself (deleted, disabled, or Orca closed). ``install_net`` is
-idempotent: it creates the job only when none by that name exists, so running it again after a
-deletion defines a new job for the next run. The first creation needs the owner's go in chat
-(WORKER-CONTRACT.md, "The sweep"); the command itself does not ask.
+The relay no longer runs as an Orca automation that starts a Claude session. It runs as the ``asks``
+module of the Sweep Engine (``module.py``): no session, no model, one tick every 5 minutes. What is
+left here is the old job's name (``NET_NAME``), the delivery limit (``STALE_AFTER_S``), the removal of
+a job that still exists (``retire_net``, idempotent) and the status line (``net_status``). Nothing in
+this package creates the automation any more.
 """
 
 from __future__ import annotations
@@ -15,43 +15,12 @@ from collections.abc import Callable
 from datetime import datetime
 
 NET_NAME = "ironclaude-ask-net"
-TRIGGER = "*/5 * * * *"
-PRECHECK = "superclaude asks relay --check"
+# The limit the manual ``asks relay --check`` keeps for its own time budget (``commands.CHECK_BUDGET_S``);
+# no automation applies it any more.
 PRECHECK_TIMEOUT_S = 120
-MODEL_ARGS = "--model sonnet"
-PROMPT = (
-    "Run: superclaude asks relay --send. Report its output. Change nothing else: never "
-    "answer, type into, restart or close a worker."
-)
 STALE_AFTER_S = 600  # the delivery limit of WORKER-CONTRACT.md S14
 
 Runner = Callable[[list[str]], tuple[int, str]]
-
-
-def create_args(workspace: str) -> list[str]:
-    """The ``orca automations create`` argv; ``workspace`` is the coordinator's worktree selector."""
-    return [
-        "automations",
-        "create",
-        "--name",
-        NET_NAME,
-        "--trigger",
-        TRIGGER,
-        "--provider",
-        "claude",
-        "--workspace",
-        workspace,
-        "--fresh-session",
-        f"--extra-agent-args={MODEL_ARGS}",
-        "--precheck",
-        PRECHECK,
-        "--precheck-timeout",
-        str(PRECHECK_TIMEOUT_S),
-        "--prompt",
-        PROMPT,
-        "--enabled",
-        "--json",
-    ]
 
 
 def list_automations(runner: Runner) -> list[dict]:
@@ -74,47 +43,77 @@ def find_net(rows: list[dict]) -> dict | None:
     return next((r for r in rows if r.get("name") == NET_NAME), None)
 
 
-def install_net(runner: Runner, workspace: str, dry_run: bool = False) -> dict:
-    """Create the job when it is absent. Returns ``{"status": ...}``.
+def retire_net(runner: Runner, dry_run: bool = False) -> dict:
+    """Remove every automation named ``NET_NAME``. Idempotent. Returns ``{"status": ...}``.
 
-    ``exists`` (nothing changed), ``created``, ``would-create`` (dry run) or ``failed``. An
-    existing job that is disabled is reported (``enabled`` false), never switched on here.
+    ``absent`` (nothing to do: a second run ends here), ``would-remove`` (dry run; ``ids`` lists the jobs),
+    ``removed`` (``ids`` lists what was removed and a second list shows none left) or ``failed`` (the list
+    could not be read, a row has no usable id, or a job is still listed after its removal; ``reason`` says
+    which). A job is removed, not switched off: nothing creates it again, and the removal leaves no
+    disabled copy behind.
     """
     try:
-        existing = find_net(list_automations(runner))
+        rows = list_automations(runner)
     except RuntimeError as exc:
         return {"status": "failed", "reason": str(exc)}
-    if existing is not None:
-        return {"status": "exists", "enabled": existing.get("enabled")}
-    argv = create_args(workspace)
+    named = [r for r in rows if r.get("name") == NET_NAME]
+    if not named:
+        return {"status": "absent"}
+    ids = [r.get("id") for r in named]
+    if not all(isinstance(i, str) and i for i in ids):
+        return {"status": "failed", "reason": "a job row has no usable id"}
     if dry_run:
-        return {"status": "would-create", "argv": argv}
+        return {"status": "would-remove", "ids": ids}
+    for job_id in ids:
+        try:
+            runner(["automations", "remove", job_id])
+        except (OSError, subprocess.SubprocessError):
+            pass  # the second list below says whether the job is gone
     try:
-        code, out = runner(argv)
-        data = json.loads(out)
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return {"status": "failed", "reason": "orca automations create did not answer"}
-    if code != 0 or not isinstance(data, dict) or data.get("ok") is not True:
-        return {"status": "failed", "reason": "orca automations create was refused"}
-    return {"status": "created"}
+        left = [
+            r.get("id") for r in list_automations(runner) if r.get("name") == NET_NAME
+        ]
+    except RuntimeError as exc:
+        return {
+            "status": "failed",
+            "reason": f"{exc}; whether the job is gone is not known",
+            "ids": ids,
+        }
+    if left:
+        return {
+            "status": "failed",
+            "reason": "the job could not be removed; remove it by hand",
+            "ids": left,
+        }
+    return {"status": "removed", "ids": ids}
 
 
 def net_status(runner: Runner, last_scan: datetime | None, now: datetime) -> dict:
-    """Whether the job exists and is enabled, and whether the last complete scan is recent."""
+    """Whether an old job is still listed, and whether the last complete scan is recent.
+
+    ``legacy_job`` is ``present`` or ``absent`` (null when the list could not be read, with a
+    ``problem``). ``enabled`` looks at every listed job of the name: true when any is enabled, false
+    when every one is disabled, null when none is listed or a job's state is unknown. The scan time is
+    the one ``relay.send`` records in the Run ledger.
+    """
     out: dict = {
-        "installed": None,
+        "engine_module": "asks",
+        "legacy_job": None,
         "enabled": None,
         "last_scan_at": None,
         "lapsed": None,
     }
     try:
-        found = find_net(list_automations(runner))
+        jobs = [r for r in list_automations(runner) if r.get("name") == NET_NAME]
     except RuntimeError as exc:
         out["problem"] = str(exc)
-        found = None
     else:
-        out["installed"] = found is not None
-        out["enabled"] = None if found is None else found.get("enabled")
+        out["legacy_job"] = "present" if jobs else "absent"
+        states = [j.get("enabled") for j in jobs]
+        if any(s is True for s in states):
+            out["enabled"] = True
+        elif states and all(s is False for s in states):
+            out["enabled"] = False
     if last_scan is not None:
         out["last_scan_at"] = last_scan.isoformat()
         out["lapsed"] = (now - last_scan).total_seconds() > STALE_AFTER_S

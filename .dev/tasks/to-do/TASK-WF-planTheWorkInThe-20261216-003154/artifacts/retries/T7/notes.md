@@ -1,0 +1,3 @@
+8e6db00d4645fb823709473c851e81c1bc03f2bc
+A1 r1-1 F1.1 note /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/templates/QA-CHECKS-WORKMAP.txt:9 ac=scope n,n,n,n a doubled word "and and" in line 9 left by my edit; fixed after the review by a one-word edit (the grep for "and and" in the file now prints 0), no other change after the reviewed state
+A1 r1-1 F1.2 note /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/scripts/check-workmap.py:7 ac=T7.AC4 n,n,n,n the usage line moved from line 6 to line 7 because the header sentence grew by one line; the launch command is unchanged, so the anchor in the plan names the old line number

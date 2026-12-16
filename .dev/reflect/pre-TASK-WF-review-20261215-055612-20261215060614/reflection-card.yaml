@@ -1,0 +1,77 @@
+card_version: "1"
+mode: pre
+tier: 1
+claim_class: static_defect        # every claim below is about text of the plan and the spec, checkable by Read
+evidence_class: source_static
+confidence_self_reported: 0.86    # signal only; to be re-graded blind
+subject: "Plan .dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md (18 tasks, 6 phases) against its spec .dev/tasks/to-do/TASK-WF-review-20261215-055612/source.md (the conformance review of --frozen-head and the branch-names and staging set-up)"
+
+coverage:
+  method: "Step 1B.0 two-pass extraction. Pass 1 (regex R-|REQ-|SPEC-|T- IDs) found 0 labeled IDs: the review labels its findings CR-01..CR-16 and OI-1, which the fixed ID pattern does not match. Pass 2 produced 28 quote-pinned rows: 17 graded-finding rows (source.md:193-209) and 11 recommended-change items (source.md:222-232). Matching is containment >= 0.6 of content words against a single task."
+  artifact: ".dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/artifacts/coverage-matrix.yaml"
+  parsed_count: 0
+  inferred_count: 28
+  coverage_pct: null
+  coverage_pct_union: 0.7857          # 22 of 28 rows matched by containment
+  coverage_degraded: parsed-sparse
+  S_dev_density: 0.2143
+  unmapped_by_containment:
+    - {row: INF-002, finding: CR-02, best_task: 12, ratio: 0.4706}
+    - {row: INF-004, finding: CR-04, best_task: 9, ratio: 0.5789}
+    - {row: INF-009, finding: CR-09, best_task: 18, ratio: 0.4286}
+    - {row: INF-010, finding: CR-10, best_task: 16, ratio: 0.5714}
+    - {row: INF-014, finding: CR-14, best_task: 9, ratio: 0.5882}
+    - {row: INF-028, finding: "change-11 (OI-1)", best_task: 16, ratio: 0.5882}
+  literal_id_cross_check: "Every finding id CR-01..CR-16 and OI-1 appears by exact token in at least one task body (findings_without_id_token_task is empty). The six rows above miss the 0.6 containment threshold because their quotes are long; they are not absent from the plan."
+
+findings:
+  - id: R1
+    severity: medium
+    claim: "The plan maps each of the 17 findings to a task by exact id. CR-01 is in Tasks 1, 2, 16 and 18; CR-02 in Tasks 11, 12, 13, 16 and 18; CR-12 in Tasks 1, 3 and 18."
+    cite: ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md:30,51,71,201,213,228,274,306"
+  - id: R2
+    severity: medium
+    claim: "Tasks 14 and 15 are outward writes: Task 14 files a GitHub issue and Task 15 posts a comment on issue 1379. The Constraints say nothing was created for OI-1, but they do not state that these two writes are the only ones."
+    cite: ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md:249-275"
+  - id: R3
+    severity: low
+    claim: "Task 9 holds a conditional ('if --no-remediation-offer is not declared ...'). The flag is declared at src/superclaude/commands/auggie-review.md lines 8 and 54, so the branch is dead and could be removed."
+    cite: "src/superclaude/commands/auggie-review.md:8,54"
+  - id: R4
+    severity: medium
+    claim: "The ordering protects shared files: Tasks 2, 3, 5 and 14 all edit docs/developer-guide/branch-protection.md and are ordered by number, but Task 5 lists only Task 4 as its dependency, so the order relies on the executor running tasks in number order."
+    cite: ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md:99-103"
+  - id: R5
+    severity: medium
+    claim: "Regression risk is concentrated in four changes: gh_read has 23 callers in scripts/staging_parity.py (Task 4); rebuild_state has 50 callers (Task 11); fsm._effective_ordinal feeds run_skill and _run_fallback (Task 12); the pr-submit SKILL.md Wave 4 and Wave 6b edits are held by pins in tests/pr_submit/test_static_grep.py (Tasks 8 and 9). Each task names its dependents and runs the folder that holds them."
+    cite: ".dev/tasks/to-do/TASK-WF-review-20261215-055612/artifacts/codegraph-grounding.md:45-52"
+  - id: R6
+    severity: low
+    claim: "The plan makes no mirror task for plugins/superclaude: the pr-submit skill and command have no plugin copy (ls of plugins/superclaude/skills/sc-pr-submit-protocol fails), so make sync-dev and make verify-sync in Task 13 are enough."
+    cite: "Makefile:110,176"
+  - id: R7
+    severity: medium
+    claim: "Two review findings are only half repaired in the repository by design: CR-01's identity-design copy and issue 1268 body, and CR-10's release-testing design sentence live on branches other than integration. Task 16 hands the patch text to their owners and Task 18 marks those halves OWNER-GATED."
+    cite: ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md:276-289"
+
+best_practice:
+  grade: 4
+  basis: "Plan conventions of refs/quality-gates.md met: stand-alone tasks that name files, acceptance criteria on every task, no checkbox or numbered lines, no verification-only task, no size cap. Task 13 is large (five files, a test file pair and the mirror check); it is still one reviewable change set because all edits state the same fact."
+
+deviation_register: []              # UC-1: nothing executed yet, so no deviation classes apply
+
+risk_register:
+  - "R5 above: four blast-radius concentrations, each with named dependents and a folder-level test run."
+  - "CR-02 reverses a line of issue 1276 ('No new state or rebase guard is needed'); the plan records it as an answered point and hands the reversal note to the owner (Task 16)."
+  - "No live model run of a frozen pull request exists; the plan says the reference-model tests are not proof of one (Task 12 acceptance, Task 17)."
+
+recommendations:
+  - action: "State in Constraints that Tasks 14 and 15 are the only writes to GitHub."
+    target: ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md Constraints section"
+    success_criterion: "A reader of Constraints alone can name the two outward writes."
+  - action: "Add the dependency Task 3 to Task 5 so the shared-file order is stated, not implied."
+    target: "Task 5 Depends on line"
+    success_criterion: "Task 5 reads 'Depends on: Task 3, Task 4'."
+  - action: "Remove the dead conditional in Task 9."
+    target: "Task 9, the --no-remediation-offer bullet"
+    success_criterion: "The bullet names auggie-review.md lines 8 and 54 as the proof the flag exists."

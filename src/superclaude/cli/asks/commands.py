@@ -1,4 +1,4 @@
-"""``superclaude asks``: relay open worker asks and keep the safety net installed (issue 980)."""
+"""``superclaude asks``: relay open worker asks by hand and retire the old automation (issues 980, 1399)."""
 
 from __future__ import annotations
 
@@ -27,14 +27,14 @@ control_runner = checked_runner(ASK_CONTROL, lambda: orca_runner)
 # "no Run bound" (the other starts "Orca unavailable"). A test pins the real wording.
 NO_BINDING_PREFIX = "no Run bound"
 
-# The automation kills ``--check`` at ``net.PRECHECK_TIMEOUT_S``. Resolving a fresh session's Run
-# takes up to 10 s (``run-current``) + ``relay.ORIGIN_TIMEOUT_S`` + 30 s (``run-list``), so the sweep
-# gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep cut short is a failed
-# scan, and ``check`` fails open on it (exit 0, run the agent). After the sweep ``check`` can wait
+# The manual ``--check`` keeps the 120 s limit the automation's precheck had (``net.PRECHECK_TIMEOUT_S``).
+# Resolving a fresh session's Run takes up to 10 s (``run-current``) + ``relay.ORIGIN_TIMEOUT_S`` + 30 s
+# (``run-list``), so the sweep gets what is left of this budget, never less than ``MIN_SWEEP_S``. A sweep
+# cut short is a failed scan, and ``check`` fails open on it (exit 0). After the sweep ``check`` can wait
 # on two separate locks in turn (the ask ledger, then the run ledger), each up to
-# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both. The automation counts its limit from
-# process start, but ``relay_command`` starts its clock after the interpreter and the imports are up
-# (issue 1324 item e), so the budget also keeps ``STARTUP_ALLOWANCE_S`` for that start-up.
+# ``LOCK_TIMEOUT_SECONDS``; the budget keeps room for both. The limit counts from process start, but
+# ``relay_command`` starts its clock after the interpreter and the imports are up (issue 1324 item e),
+# so the budget also keeps ``STARTUP_ALLOWANCE_S`` for that start-up.
 # shortcut: fixed allowance, upgrade to a measured process age if start-up is seen to exceed it
 STARTUP_ALLOWANCE_S = 10
 CHECK_BUDGET_S = (
@@ -70,7 +70,7 @@ def _resolve_run(run_opt: str | None) -> tuple[str | None, str]:
 
 @click.group("asks")
 def asks_group() -> None:
-    """Relay open asks from worker terminals and keep the ask safety net installed."""
+    """Relay open asks from worker terminals (the engine tick does it; these commands are for a person)."""
 
 
 @asks_group.command("relay")
@@ -132,30 +132,37 @@ def relay_command(
     sys.exit(0 if summary["scan"] != "failed" and not summary["failed"] else 1)
 
 
-@asks_group.command("install-net")
+@asks_group.command("retire-net")
 @click.option(
-    "--workspace",
-    required=True,
-    help="The coordinator's worktree selector, e.g. path:/x.",
+    "--dry-run", is_flag=True, help="Print the job ids it would remove; remove nothing."
 )
-@click.option("--dry-run", is_flag=True, help="Print the Orca command; create nothing.")
-def install_net_command(workspace: str, dry_run: bool) -> None:
-    """Create the recurring Orca automation when it is absent. Needs the owner's go in chat first."""
-    result = net.install_net(control_runner, workspace, dry_run)
+def retire_net_command(dry_run: bool) -> None:
+    """Remove the old ironclaude-ask-net Orca automation, if it is still there. Safe to run again.
+
+    The relay now runs as the `asks` module of the Sweep Engine tick (no session, no model); nothing
+    creates the automation any more. A job that is still listed would start a paid session every 5
+    minutes beside the module, so this removes it by its id. Exit 1 only on `failed`.
+    """
+    result = net.retire_net(control_runner, dry_run)
     click.echo(json.dumps(result, indent=1))
-    sys.exit(0 if result["status"] != "failed" else 1)
+    sys.exit(1 if result["status"] == "failed" else 0)
 
 
 @asks_group.command("net-status")
 def net_status_command() -> None:
-    """Say whether the automation exists and when the last complete scan was; exit 1 on a lapse."""
+    """Say whether the old automation is still listed and when the last complete scan was.
+
+    Exit 0 only when the Orca list was read, no old job that is enabled or of unknown state is listed,
+    and a complete scan is recorded that is 10 minutes old or less. Exit 1 otherwise, an unreadable
+    list included (a leftover paid job cannot be called absent when it cannot be seen).
+    """
     result = net.net_status(
         control_runner, run_ledger.last_scan(run_ledger.ledger_path(None)), _now()
     )
     click.echo(json.dumps(result, indent=1))
+    # a leftover job that is switched off does no harm; one that is on runs beside the module
+    listed = result["legacy_job"]
     healthy = (
-        result["installed"] is True
-        and result["enabled"] is not False
-        and result["lapsed"] is False
-    )
+        listed == "absent" or (listed == "present" and result["enabled"] is False)
+    ) and result["lapsed"] is False
     sys.exit(0 if healthy else 1)

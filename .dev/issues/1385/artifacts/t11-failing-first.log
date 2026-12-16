@@ -1,0 +1,5 @@
+FAILED tests/commands/test_release_command.py::test_result_block_next_is_the_post_release_line_only_for_complete
+FAILED tests/commands/test_release_command.py::test_outputs_names_the_four_statuses_and_the_reason_in_next
+FAILED tests/commands/test_release_command.py::test_outputs_puts_the_decision_needed_line_after_the_result_block
+FAILED tests/commands/test_release_command.py::test_relayed_go_wording_matches_the_skill_word_for_word
+========================= 4 failed, 12 passed in 2.08s =========================

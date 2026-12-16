@@ -1,0 +1,25 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "variant-1 (reviewer 1, analyzer persona, sonnet class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output: adversarial/merged-output.md
+adversarial_artifacts_dir: adversarial/adversarial/
+finding_counts:
+  blocking: 3
+  label_high: 0
+  medium: 5
+  note: 2
+merged_findings:
+  - {id: F1, grade: blocking, severity: MAJOR, source: "variant-1 F1 corrected", subject: "Task 12 recreate keeps a disabled job disabled; one create template; enabled default"}
+  - {id: F2, grade: blocking, severity: MAJOR, source: "variant-1 F2 completed", subject: "Task 12 missing reuseSession key and missing enabled value vs whole-dict tests"}
+  - {id: F3, grade: blocking, severity: MAJOR, source: "variant-2 F1", subject: "Task 11 negative assertion vs repository-wide fresh-session search"}
+  - {id: F4, grade: medium, severity: MAJOR, source: "variant-1 F3 re-graded", subject: "Task 12 migration argv vs ASK_CONTROL and harness inventory test"}
+  - {id: F5, grade: medium, severity: MAJOR, source: "variant-1 F4 + variant-2 F2", subject: "Task 5 write-free promise vs Task 4 and Task 6 writes"}
+  - {id: F6, grade: medium, severity: MAJOR, source: "variant-1 F5", subject: "Task 8 options for record and clear"}
+  - {id: F7, grade: medium, severity: MAJOR, source: "variant-1 F6", subject: "Task 4 order of overlapping no-record rules"}
+  - {id: F8, grade: medium, severity: MAJOR, source: "variant-2 F3", subject: "coverage matrix accounting"}
+  - {id: F9, grade: note, severity: MINOR, source: "variant-1 F7", subject: "Task 9 owned --help check never verified"}
+  - {id: F10, grade: note, severity: MINOR, source: "variant-1 F8", subject: "title-test follow-up missing from Task 14"}

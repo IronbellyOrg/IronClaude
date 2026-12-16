@@ -1,0 +1,66 @@
+$ grep -n -i -E 'william|swill' scripts/epic-files4.py scripts/by-owner-table.py scripts/work-map.sh
+(grep exit 1; no lines above means nothing found)
+$ grep -n -i william templates/ITERATION-README-TEMPLATE-4.md | cut -c1-40
+3:Generated {{BUILT}} Central from the i
+$ grep -c -i william templates/ITERATION-README-TEMPLATE-4.md (lines holding the word)
+1
+$ grep -c -F 'on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay, and on 15 Dec William left the iteration and all his stories went to Clay and Ryan' templates/ITERATION-README-TEMPLATE-4.md
+1
+$ awk 'NR==3' template contains the sentence:
+1
+$ ast.parse both scripts
+exit 0
+$ bash -n scripts/work-map.sh
+exit 0
+$ the stories.json the table reads exists:
+-rw-r--r-- 1 coder coder 916898 Dec  7 18:34 snapshots/before-handoff-rebuild-15dec/plan/work-map/iteration-4/stories.json
+-rw-r--r-- 1 coder coder 609599 Dec  6 16:22 snapshots/before-refresh-6dec/iteration-4-files/stories.json
+$ line 11 of epic-files4.py (launch path) snapshot vs live
+import json, re, shutil, subprocess, datetime
+import json, re, shutil, subprocess, datetime
+$ diffs against the snapshot
+== scripts/epic-files4.py
+21c21
+< LOGIN = {"Ryan": "ironbelly", "Clay": "clayphi", "William": "swill-ib"}
+---
+> LOGIN = {"Ryan": "ironbelly", "Clay": "clayphi"}
+== scripts/by-owner-table.py
+6c6,7
+< (cards of batches 23 to 30); "moved to <owner> 6 Dec" = the owner ruling of 6 Dec; "planned" otherwise.
+---
+> (cards of batches 23 to 30); "moved to <owner> 6 Dec" = the owner ruling of 6 Dec; "moved to <owner> 15 Dec" = the owner ruling of 15 Dec 2026
+> (a story whose owner differs from the one in snapshots/before-handoff-rebuild-15dec; it wins over the 6 Dec label); "planned" otherwise.
+14a16
+> before15 = {s["key"]: s["owner"] for s in json.loads((RUN / "snapshots/before-handoff-rebuild-15dec/plan/work-map/iteration-4/stories.json").read_text())}
+21c23
+< epics = {"E1": "Ryan", "E2": "Clay", "E4": "William"}
+---
+> epics = {"E1": "Ryan", "E2": "Clay"}
+23c25
+<     "# Iteration 4 plan by owner (updated 6 Dec 2026)",
+---
+>     "# Iteration 4 plan by owner (updated 15 Dec 2026)",
+25c27
+<     "Iteration 4 runs 7 to 20 Dec. It includes every issue still open at the end of Iteration 3 and the new issues found on 6 Dec; Leandro's work is reassigned (he left the project) and all reflect work is Clay's. "
+---
+>     "Iteration 4 runs 7 to 20 Dec. It includes every issue still open at the end of Iteration 3 and the new issues found on 6 Dec; Leandro's work is reassigned (he left the project), all reflect work is Clay's, and on 15 Dec every story of the third owner moved to Clay or Ryan. "
+28c30
+<     "Origin: **Iteration 3** = carried over, still open; **new 6 Dec** = an issue first planned on 6 Dec; **moved to X 6 Dec** = moved by the owner on 6 Dec; **planned** = in the earlier Iteration 4 plan.",
+---
+>     "Origin: **Iteration 3** = carried over, still open; **new 6 Dec** = an issue first planned on 6 Dec; **moved to X 6 Dec** = moved by the owner on 6 Dec; **moved to X 15 Dec** = moved by the owner on 15 Dec; **planned** = in the earlier Iteration 4 plan.",
+46c48,50
+<         if s["key"] in before and before[s["key"]] != s["owner"]:
+---
+>         if s["key"] in before15 and before15[s["key"]] != s["owner"]:
+>             origin = f"moved to {s['owner']} 15 Dec"   # the 15 Dec label wins; the 6 Dec test runs only for a story it did not label
+>         elif s["key"] in before and before[s["key"]] != s["owner"]:
+== scripts/work-map.sh
+158c158
+< awk -F'\t' '{print $2}' $W/epics.tsv | while read -r e; do   # every epic of epics.tsv has a row, also one with no story left (William after 30 Nov)
+---
+> awk -F'\t' '{print $2}' $W/epics.tsv | while read -r e; do   # every epic of epics.tsv has a row, also one with no story left (an owner whose stories all moved elsewhere)
+== templates/ITERATION-README-TEMPLATE-4.md
+3c3
+< Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories
+---
+> Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories

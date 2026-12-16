@@ -2,7 +2,7 @@
 
 This page explains the one part of the test suite that costs real money: `tests/paid`. It is for maintainers who run it or change it. The ordinary suite (`make test`) never spends anything here, because every paid test is skipped unless two switches are both on.
 
-Every statement comes from the code at `master` commit `51f0c9a1` (past tag `v6.1.0`), from `tests/paid` in this checkout, or from a free run of those tests. Nothing on this page was verified by a paid run: a paid run starts real Claude sessions, and none was made for this page. The folder `tests/paid` is not in tag `v6.1.0` (checked with `git ls-tree`); it exists on `master` only.
+Every statement comes from the code at tag `v6.4.0` (commit `f06c16c61`), from `tests/paid` in this checkout, or from a free run of those tests. Nothing on this page was verified by a paid run: a paid run starts real Claude sessions, and none was made for this page. The folder `tests/paid` is not in tag `v6.1.0` (checked with `git ls-tree`); it is in tag `v6.4.0`.
 
 ## What is in the folder
 
@@ -37,7 +37,7 @@ From the repository root:
 uv run pytest tests/paid -q -p no:cacheprovider
 ```
 
-In this checkout (the `integration` branch, which has three more changed paid-test files than commit `51f0c9a1`) that run reported `158 passed, 8 skipped`; against the files of `51f0c9a1` itself it reports `157 passed, 8 skipped`. In both, the free tests pass and the canary plus the seven real cases are skipped. The count will change when tests are added.
+At tag `v6.4.0` that run reports `164 passed, 8 skipped` (the earlier figures were `158 passed, 8 skipped` on `integration` and `157 passed, 8 skipped` at commit `51f0c9a1`; the delta added 180 lines to `tests/paid/test_harness.py`). The free tests pass and the canary plus the seven real cases are skipped. The count will change when tests are added.
 
 ## The caps
 
@@ -75,5 +75,7 @@ IRONCLAUDE_PAID_RUN=1 uv run pytest tests/paid --paid-run -v -p no:cacheprovider
 ```
 
 That command starts real model sessions through Orca and spends real money, up to the caps above. It needs a working Orca and the `superclaude` CLI, and the base ref of the scratch worktree is `origin/integration` (`BASE_REF` in `harness.py`). Run it only on purpose.
+
+A first paid run (issue 1118, 2026-12-08) halted case C5 because `automations runs <id>` failed; the harness now passes the id as `--id` (`Suite.net_runs`, `tests/paid/harness.py`).
 
 UNVERIFIED: whether this exact command completes on a given machine (no paid run was made for this page), and the pass and fail evidence table of each case, which the test file points to in `.dev/tasks/to-do/TASK-WF-planTheFixForIss-20261202-181322/` (that folder is now at `.dev/tasks/done/TASK-WF-planTheFixForIss-20261202-181322` in this checkout; it was not read for this page). The docstring of `harness.py` itself lists three more things it treats as unverified until the pilot runs: that `orca-ide` works under the isolated `HOME`, that a fresh isolated `.claude.json` skips every first-run prompt, and that the gateway writes `cost-state` records.

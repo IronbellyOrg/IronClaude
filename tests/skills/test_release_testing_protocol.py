@@ -1,11 +1,7 @@
-"""Tests for the text of the sc-release-testing-protocol skill (SKILL.md, refs/promote.md,
-refs/run.md).
+"""Tests for the text of the sc-release-testing-protocol skill (SKILL.md and its refs).
 
-The text states no fact about what a script prints, reads or writes, except read-only
-claims worded as the script headers word them (and the exit codes of ``build``, worded
-as its header words them). Every script sentence is a command line, or "On <line form>:
-<action>", or a rule of the design. So the tests take every fact from the scripts and
-nothing is a hand-written phrase ledger:
+The tests take every fact of the text from the scripts (command lines, subcommands,
+refusal tokens, line words, limits), and nothing is a hand-written phrase ledger:
 
 * each command line of the text is run through the real script (a fake ``gh`` that fails
   every call, a scratch git repository): a wrong or missing flag is a usage exit (2),
@@ -18,7 +14,7 @@ nothing is a hand-written phrase ledger:
 * every line word the text keys a reaction by is a word a script prints, read from the
   code lines of the scripts, and every ``key=`` word of a backticked line form is a key
   of the matching ``printf`` of the script;
-* the style rules (no verb that describes a script, no stray number) are text checks.
+* the text states no limit of its own: a number it gives is read back from the script.
 
 The scripts themselves are tested in ``test_release_testing_promote.py``,
 ``test_release_testing_file_tests.py`` and ``test_release_testing_record.py``; the
@@ -49,10 +45,19 @@ SKILL_DIR = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-release-testing-p
 SKILL_MD = SKILL_DIR / "SKILL.md"
 PROMOTE_MD = SKILL_DIR / "refs" / "promote.md"
 RUN_MD = SKILL_DIR / "refs" / "run.md"
+FIX_MD = SKILL_DIR / "refs" / "fix.md"
+RESULT_MD = SKILL_DIR / "refs" / "result.md"
+HELPERS_MD = SKILL_DIR / "refs" / "helpers.md"
+RECORD_MD = SKILL_DIR / "refs" / "record.md"
+COMMAND_MD = REPO_ROOT / "src" / "superclaude" / "commands" / "release-testing.md"
 CATALOGUE = SKILL_DIR / "templates" / "catalogue.md"
 RESULT_TEMPLATE = SKILL_DIR / "templates" / "result.md"
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 SCRIPTS = ("promote.sh", "file-tests.sh", "record.sh")
+# A library is sourced, never run: it has no dispatcher and no subcommand, so the dispatcher
+# checks read SCRIPTS only; the checks of what a file prints, refuses and writes read both.
+LIBRARIES = ("common.sh",)
+CODE_FILES = (*SCRIPTS, *LIBRARIES)
 
 PR_SUBMIT_MODELS = REPO_ROOT / "src" / "superclaude" / "pr_submit" / "models.py"
 STOP_CODES = {"E-NO-ROLE", "E-GH-AUTH", "E-NO-JQ"}
@@ -71,12 +76,6 @@ READ_ONLY = {
 }
 # The exit codes of `record.sh build`, worded as its header words them.
 EXIT_CODES = "Exit 0 for PASS, 10 for FAIL, 11 for ESCALATE"
-# The one step marker whose date is a digit run the number rule must not count.
-NOT_RUN_MARKER = "[NOT RUN: 16 Nov ruling]"
-# The verbs that would describe what a script does in the third person.
-BANNED_VERBS = re.compile(
-    r"\b(?:prints|printed|printing|writes|reads|outputs|emits)\b", re.I
-)
 # Backticked all-capital words that are not lines of a script: grades, statuses, the
 # words of a result file and of a waiver comment, the role flags.
 NOT_OUTPUT = {
@@ -85,6 +84,7 @@ NOT_OUTPUT = {
     "SKIP",
     "WAIVE",
     "WAIVED",
+    "DECISION",
     "MISSING",
     "FINDING",
     "RESULT",
@@ -130,7 +130,7 @@ def read(path: Path) -> str:
 
 def text_files() -> list[Path]:
     """The Markdown files that carry the skill's instructions."""
-    return [SKILL_MD, PROMOTE_MD, RUN_MD]
+    return [SKILL_MD, PROMOTE_MD, RUN_MD, FIX_MD, RESULT_MD, HELPERS_MD, RECORD_MD]
 
 
 def without_fences(text: str) -> str:
@@ -188,7 +188,7 @@ def refusal_tokens() -> dict[str, set[str]]:
         r"\brefuse ([a-z]+(?:_[a-z]+)+)\b|printf 'REFUSE ([a-z]+(?:_[a-z]+)+)"
     )
     found = {}
-    for name in SCRIPTS:
+    for name in CODE_FILES:
         tokens = set()
         for line in code_lines(name):
             for m in pattern.finditer(line):
@@ -361,12 +361,189 @@ def test_size_ceiling_detector_flags_each_shape_and_only_those() -> None:
     assert size_ceiling_offenders(behavior, "x") == []
 
 
+def wave_row(skill: str, number: int) -> str:
+    """The line of the wave table that starts ``| <number> |``."""
+    return next(ln for ln in skill.splitlines() if ln.startswith(f"| {number} |"))
+
+
+def wave_table_problems(skill: str) -> list[str]:
+    """What is wrong with the wave table: wrong rows, a path that is not on disk, a ref no row names."""
+    rows = table_rows(skill, "Waves")
+    problems = []
+    if [r[0] for r in rows] != ["0", "1", "2", "3", "4"]:
+        problems.append(f"the waves are {[r[0] for r in rows]}, not 0 to 4")
+    named = set()
+    for row in rows:
+        if len(row) != 5:
+            problems.append(f"wave {row[0]} has {len(row)} cells, not 5")
+        for span in spans(" ".join(row)):
+            if re.fullmatch(r"(?:refs|templates)/[\w.-]+\.md", span):
+                named.add(span)
+                if not (SKILL_DIR / span).is_file():
+                    problems.append(f"{span} is not a file of the skill")
+    in_file_table = {
+        re.sub(r"^`|`$", "", r[0]) for r in table_rows(skill, "Files of this skill")
+    }
+    for ref in sorted(r for r in in_file_table if r.startswith("refs/")):
+        if ref not in named:
+            problems.append(f"no wave row names {ref}")
+    return problems
+
+
+def test_the_wave_table_has_waves_0_to_4_and_names_only_real_files_and_every_ref() -> (
+    None
+):
+    skill = read(SKILL_MD)
+    assert wave_table_problems(skill) == []
+    header = next(ln for ln in skill.splitlines() if ln.startswith("| Wave |"))
+    assert [c.strip() for c in header.strip("|").split("|")] == [
+        "Wave",
+        "Ref",
+        "Commands",
+        "Template",
+        "Ends when",
+    ]
+    # The check is not empty: it fails when a wave row is removed or a ref is not named.
+    no_wave_2 = "\n".join(ln for ln in skill.splitlines() if not ln.startswith("| 2 |"))
+    assert wave_table_problems(no_wave_2)
+    row3, row4 = wave_row(skill, 3), wave_row(skill, 4)
+    assert wave_table_problems(
+        skill.replace(row3, row3.replace("`refs/fix.md`", "none"))
+    )
+    assert wave_table_problems(
+        skill.replace(
+            row4, row4.replace("`templates/record.md`", "`templates/nope.md`")
+        )
+    )
+
+
+def test_wave_4_says_go_or_no_go_is_asked_once_and_open_human_rows_keep_status_partial() -> (
+    None
+):
+    skill = read(SKILL_MD)
+    ends_when = table_rows(skill, "Waves")[4][4]
+    assert "asked go or no-go once" in ends_when
+    assert "`status` stays `partial`" in ends_when
+    assert "until they are posted or waived" in ends_when and "`human`" in ends_when
+    # The step and the VERDICT reaction say the same, and no text asks on every VERDICT.
+    assert "Go or no-go is asked once, on the first `VERDICT`" in skill
+    verdict = next(ln for ln in skill.splitlines() if ln.startswith("| `VERDICT` |"))
+    assert "once, on the first `VERDICT`" in verdict and "on every" not in verdict
+    assert "on every `VERDICT`" not in skill
+
+
+def test_the_skill_has_the_extended_metadata_comment_under_the_frontmatter() -> None:
+    text = read(SKILL_MD)
+    head = text.split("\n---\n", 1)[1].lstrip("\n")
+    assert head.startswith("<!-- Extended metadata (for documentation, not parsed):\n")
+    comment = head.split("-->", 1)[0]
+    for key in ("category:", "complexity:", "mcp-servers:"):
+        assert re.search(rf"^{key} \S", comment, re.M), key
+    # The comment is not part of the frontmatter: its keys stay out of it.
+    assert "category" not in frontmatter(text)
+
+
 def test_no_src_superclaude_path_in_any_file_of_the_skill() -> None:
     for path in skill_files():
         text = read(path)
         if path.parent.name == "scripts":
             text = text.replace(ALLOWED_SRC_PATH, "")
         assert "src/superclaude" not in text, rel(path)
+
+
+# The helpers more than one script uses, which live in common.sh and nowhere else.
+SHARED_HELPERS = (
+    "usage_error",
+    "refuse",
+    "origin_repo",
+    "need_set",
+    "parse_flags",
+    "clip",
+    "make_work",
+    "catalogue_rows",
+    "find_candidates",
+    "read_subs",
+    "found_number",
+    "expand_rows",
+    "human_rows",
+    "neutral",
+    "load_steps",
+    "step_entries",
+    "criteria_text",
+    "lookup_login",
+    "append_row",
+)
+# A definition starts at column 0: the indented override of ``refuse`` inside ``cmd_check``
+# of record.sh is a redefinition at run time, not a second copy of the helper.
+FUNCTION_AT_COLUMN_0 = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\(\) \{", re.M)
+
+
+def functions_at_column_0(text: str) -> list[str]:
+    return FUNCTION_AT_COLUMN_0.findall(text)
+
+
+def helpers_defined_twice(texts: dict[str, str]) -> dict[str, list[str]]:
+    """``{function: [files]}`` for each function defined at column 0 in two files or more.
+
+    ``dispatch`` and the ``cmd_*`` functions belong to their own script by design: two
+    scripts may each have a ``cmd_check``, because each is the code of its own subcommand.
+    """
+    owners: dict[str, list[str]] = {}
+    for name, text in texts.items():
+        for func in functions_at_column_0(text):
+            if name in SCRIPTS and (func == "dispatch" or func.startswith("cmd_")):
+                continue
+            owners.setdefault(func, []).append(name)
+    return {f: sorted(n) for f, n in owners.items() if len(n) > 1}
+
+
+def test_no_helper_is_defined_in_two_scripts() -> None:
+    texts = {name: read(SCRIPTS_DIR / name) for name in CODE_FILES}
+    shared = set(functions_at_column_0(texts["common.sh"]))
+    assert set(SHARED_HELPERS) <= shared, sorted(set(SHARED_HELPERS) - shared)
+    assert helpers_defined_twice(texts) == {}
+    for script in SCRIPTS:
+        assert shared.isdisjoint(functions_at_column_0(texts[script])), script
+    # The detector is not empty: refuse pasted back into promote.sh is found.
+    pasted = {**texts, "promote.sh": texts["promote.sh"] + "\nrefuse() {\n    :\n}\n"}
+    assert helpers_defined_twice(pasted) == {"refuse": ["common.sh", "promote.sh"]}
+    # The override inside cmd_check is indented, so it is not a definition at column 0.
+    assert re.search(r"^ +refuse\(\) \{", texts["record.sh"], re.M)
+    assert "refuse" not in functions_at_column_0(texts["record.sh"])
+
+
+def test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage() -> (
+    None
+):
+    for name in SCRIPTS:
+        text = read(SCRIPTS_DIR / name)
+        assert 'SELF_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)' in text, name
+        assert '. "$SELF_DIR/common.sh"' in text, name
+        assert re.search(r"^USAGE_LINES=\(", text, re.M), name
+    # record.sh needs no other script: it does not source file-tests.sh any more.
+    assert "file-tests.sh" not in "\n".join(code_lines("record.sh"))
+    assert "stay one file each" not in read(SCRIPTS_DIR / "file-tests.sh")
+
+
+WRITE_CALL = re.compile(
+    r"\bgh (?:issue (?:create|comment|close|edit|reopen)|pr (?:create|merge|close|edit|comment|review)"
+    r"|label (?:create|edit|delete)|release|repo (?:create|edit|delete))\b"
+    r"|\bgh api\b.*(?:-X|--method|--input|--field|--raw-field)\b"
+    r"|\bgit (?:push|commit|add|merge|stash|update-ref|reset|checkout|worktree (?:add|remove)|branch -[dD])\b"
+)
+
+
+def test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing() -> None:
+    assert LIBRARIES == ("common.sh",)
+    for name in LIBRARIES:
+        text = read(SCRIPTS_DIR / name)
+        assert "src/superclaude" not in text.replace(ALLOWED_SRC_PATH, ""), name
+        assert EM_DASH not in text and EN_DASH not in text, name
+        assert "branch-roles" not in text, name
+        assert "\ndispatch() {" not in text, name
+        code = "\n".join(code_lines(name))
+        assert WRITE_CALL.findall(code) == [], name
+    assert WRITE_CALL.search("gh issue create --repo x")  # the rule is not empty
 
 
 def test_installed_path_is_named_before_the_project_copy() -> None:
@@ -464,11 +641,102 @@ def test_the_result_block_is_the_template_and_its_last_key_is_next() -> None:
     assert "`next` is the last" in text
     keys = re.findall(r"^([a-z_]+): \{\{", read(RESULT_TEMPLATE), re.M)
     assert keys[-1] == "next"
-    # The keys the text names are keys of the template.
+    # The keys the text names are keys of the template; the ref of the result block names them all.
     for key in ("status", "record_check", "next", "stop"):
         assert key in keys
-        assert f"`{key}`" in text
+        assert f"`{key}`" in read(RESULT_MD)
+    assert "`refs/result.md`" in text
     assert "/sc:release X.Y.Z" in text and "`RECORD ok`" in text
+
+
+def result_ref_problems(ref_text: str) -> list[str]:
+    """What is wrong with ``refs/result.md``: a key without a row, a wrong order, a row with no script line."""
+    template_keys = re.findall(r"^([a-z_]+): \{\{", read(RESULT_TEMPLATE), re.M)
+    rows = [
+        [c.strip() for c in ln.strip().strip("|").split("|")]
+        for ln in ref_text.splitlines()
+        if ln.startswith("| `")
+    ]
+    keys = [re.sub(r"`", "", r[0]) for r in rows]
+    problems = []
+    if keys != template_keys:
+        problems.append(
+            f"the rows {keys} are not the keys of the template {template_keys}"
+        )
+    if not keys or keys[-1] != "next" or template_keys[-1] != "next":
+        problems.append("next is not the last key in both")
+    leads = set()
+    for key, cells in zip(keys, rows):
+        named = []
+        for span in spans(cells[1]):
+            words = span.split()
+            if not re.fullmatch(r"[A-Z][A-Z_]{2,}", words[0]) or words[0] in NOT_OUTPUT:
+                continue
+            second = (
+                words[1]
+                if len(words) > 1 and re.fullmatch(r"[a-z_]+", words[1])
+                else None
+            )
+            named.append((words[0], second) if second else (words[0],))
+        if not named:
+            problems.append(f"{key}: the source cell names no script line")
+        for lead in named:
+            leads.add(lead[0])
+            if not printed_in_code(*lead):
+                problems.append(f"{key}: no script prints {' '.join(lead)}")
+    missing = {
+        "BUILD",
+        "ROWS",
+        "VERDICT",
+        "POSTED",
+        "RECORD",
+        "PARENT",
+        "PROMOTED",
+    } - leads
+    if missing:
+        problems.append(f"no row names the lines {sorted(missing)}")
+    return problems
+
+
+def test_every_key_of_the_result_block_has_a_row_with_a_real_source_line() -> None:
+    assert result_ref_problems(read(RESULT_MD)) == []
+    # The file table of SKILL.md lists the ref and wave 4 loads it.
+    skill = read(SKILL_MD)
+    assert "refs/result.md" in {
+        re.sub(r"^`|`$", "", row[0]) for row in table_rows(skill, "Files of this skill")
+    }
+    assert "`refs/result.md`" in skill[skill.index("**Wave 4") :].split("\n## ", 1)[0]
+
+
+def test_the_status_row_does_not_stop_on_a_refusal_the_skill_says_does_not_stop() -> (
+    None
+):
+    # SKILL.md says "No" in the Stops? column for these tokens; refs/result.md must not call them `stopped`.
+    skill = read(SKILL_MD)
+    no_stop = re.findall(r"^\| `REFUSE (\w+)`.*\| No\b[^|]*\|\s*$", skill, re.M)
+    assert no_stop, "the error table lost its No rows"
+    result = read(RESULT_MD)
+    status = next(ln for ln in result.splitlines() if ln.startswith("| `status`"))
+    stop = next(ln for ln in result.splitlines() if ln.startswith("| `stop`"))
+    for token in no_stop:
+        assert f"`{token}`" in status, f"status row does not place {token}"
+    assert "`No`" in status and "`Yes`" in status
+    assert "that stopped the run" in stop
+
+
+@pytest.mark.parametrize("damage", ["drop_row", "next_not_last", "unknown_line"])
+def test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line(
+    damage: str,
+) -> None:
+    lines = read(RESULT_MD).splitlines()
+    if damage == "drop_row":
+        lines = [ln for ln in lines if not ln.startswith("| `owner_decision`")]
+    elif damage == "next_not_last":
+        at = next(i for i, ln in enumerate(lines) if ln.startswith("| `next`"))
+        lines.insert(at - 1, lines.pop(at))
+    else:
+        lines = [ln.replace("`VERDICT`", "`VERDICTS`") for ln in lines]
+    assert result_ref_problems("\n".join(lines))
 
 
 # ---------------------------------------------------------------------------
@@ -481,8 +749,10 @@ def test_only_skill_md_wave_0_reads_the_identity_file_and_no_script_does() -> No
     line = "git config -f .github/branch-roles.conf --get roles.<role>"
     assert text.count(line) == 1
     assert text.count("branch-roles") == 1 and text.count("git config") == 1
-    wave0 = text[text.index("**Wave 0") : text.index("**Wave 1")]
+    wave0 = wave_row(text, 0)
     assert line in wave0
+    for number in (1, 2, 3, 4):
+        assert line not in wave_row(text, number)
     for role in ("development", "staging", "release"):
         assert f"`{role}`" in wave0
         assert f"--{role} <role value>" in text
@@ -703,7 +973,7 @@ def printed_in_code(*words: str) -> bool:
     """True when a code line of a script starts a quoted string with these words."""
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"]{phrase}(?:[ '"\\]|$)""")
-    return any(pattern.search(line) for name in SCRIPTS for line in code_lines(name))
+    return any(pattern.search(line) for name in CODE_FILES for line in code_lines(name))
 
 
 def line_words(text: str) -> list[tuple[str, ...]]:
@@ -798,11 +1068,12 @@ def test_the_few_line_forms_the_text_spells_out_match_the_scripts() -> None:
         for ln in record_sh.splitlines()
     )
     assert any("printf 'RECORD refuse why=" in ln for ln in record_sh.splitlines())
-    # NEXT open_pr is followed by the cd line and then the pr-submit line.
+    # NEXT open_pr is followed directly by the pr-submit line, which carries --worktree.
     assert re.search(
-        r"printf 'NEXT open_pr\\n'\s*\n\s*printf 'cd %s\\n'[^\n]*\n\s*printf '/sc:pr-submit",
+        r"printf 'NEXT open_pr\\n'\s*\n\s*printf '/sc:pr-submit[^\n]*--worktree %s",
         promote_sh,
     )
+    assert "printf 'cd %s" not in promote_sh
     # An ASSIGN line for the parent can say none, and a human row says none too.
     assert "ASSIGN parent none" in tests_sh and "ASSIGN \\($r.id) none" in tests_sh
     # The TEAM lines.
@@ -818,7 +1089,7 @@ def printing_lines(words: tuple[str, ...]) -> list[str]:
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"](?:REFUSE )?{phrase}(?:[ '"\\]|$)""")
     hits = []
-    for name in SCRIPTS:
+    for name in CODE_FILES:
         for number, line in enumerate(read(SCRIPTS_DIR / name).splitlines(), 1):
             if not line.lstrip().startswith("#") and pattern.search(line):
                 hits.append(f"{name}:{number}")
@@ -903,24 +1174,30 @@ def test_the_exit_codes_of_build_are_worded_as_its_header_words_them() -> None:
     assert {"rc=10", "rc=0", "rc=11"} <= set(re.findall(r"rc=\d+", build))
 
 
-def test_no_third_person_verb_describes_a_script_outside_the_read_only_claims() -> None:
-    for path in text_files():
-        text = without_fences(read(path))
-        for phrase in READ_ONLY.values():
-            text = text.replace(phrase, "")
-        assert BANNED_VERBS.findall(text) == [], rel(path)
+def test_the_behaviour_limits_the_text_states_are_the_ones_the_scripts_keep() -> None:
+    """The numbers of the text are read from the scripts, so text and code cannot drift."""
 
+    def code(name: str) -> str:
+        return read(SCRIPTS_DIR / name)
 
-def test_no_number_but_a_wave_number_or_a_cap_and_no_minutes_figure() -> None:
-    for path in text_files():
-        text = without_fences(read(path))
-        text = text.replace(EXIT_CODES, "").replace(NOT_RUN_MARKER, "")
-        text = re.sub(r"<[^>]*>", "", text)  # <40-hex>, <sha7>
-        text = re.sub(r"\b[A-Z]\d{1,2}C?\b", "", text)  # row ids
-        assert re.findall(r"\d+", text) and all(
-            len(n) == 1 and n in "01234" for n in re.findall(r"\d+", text)
-        ), (rel(path), sorted(set(re.findall(r"\d+", text))))
-        assert "minute" not in text.lower(), rel(path)
+    def one(pattern: str, name: str) -> str:
+        found = re.findall(pattern, code(name), re.M)
+        assert found, (name, pattern)
+        return found[0]
+
+    wait = one(r"RELEASE_TESTING_POLL_BOUND:-(\d+)\}", "promote.sh")
+    row_cap = one(r"^ROW_CAP=(\d+)$", "file-tests.sh")
+    issues = one(r"gh issue list [^\n]*--limit (\d+)", "common.sh")
+    labels = one(r"gh label list [^\n]*--limit (\d+)", "file-tests.sh")
+    cycles = one(r"at most (\d+) fix cycles \(\d+ passes\)", "record.sh")
+
+    promote = " ".join(read(PROMOTE_MD).split())
+    run = " ".join(read(RUN_MD).split())
+    assert f"up to {wait} seconds, then refuse `checks_not_green`" in promote
+    assert f"At most {cycles} fix cycles" in run
+    assert f"holds at most {row_cap} sub-issues" in run
+    assert f"reads at most {issues} open issues" in run
+    assert f"reads at most {labels} labels" in run
 
 
 def test_every_gh_command_names_the_origin_repo_or_is_exempt() -> None:
@@ -966,7 +1243,7 @@ def printing_code(words: tuple[str, ...]) -> list[str]:
     phrase = re.escape(" ".join(words))
     pattern = re.compile(rf"""['"](?:REFUSE )?{phrase}(?:[ '"\\:]|$)""")
     return [
-        line for name in SCRIPTS for line in code_lines(name) if pattern.search(line)
+        line for name in CODE_FILES for line in code_lines(name) if pattern.search(line)
     ]
 
 
@@ -1014,7 +1291,7 @@ def test_every_key_word_of_a_line_form_in_the_text_is_a_key_of_the_script_line()
 
 
 def test_a_bare_key_word_in_the_text_is_a_key_of_some_script_line() -> None:
-    everything = "\n".join("\n".join(code_lines(name)) for name in SCRIPTS)
+    everything = "\n".join("\n".join(code_lines(name)) for name in CODE_FILES)
     seen = set()
     for path in text_files():
         for span in spans(read(path)):
@@ -1115,7 +1392,7 @@ def test_the_carried_items_of_the_task_16_reviews_are_in_the_skill_text() -> Non
     assert "waive any row without the owner's own quoted words" in will_not
     # (5) E-GH-AUTH comes before any other `gh` call.
     assert "it runs before any other `gh` call" in flat
-    # (6) the follow-up question only on the QUESTION line, go or no-go on every VERDICT.
+    # (6) the follow-up question only on the QUESTION line, go or no-go once, on the first VERDICT.
     rows = {r[0]: r[1] for r in table_rows(skill, "Reactions to a script line")}
     assert "`QUESTION follow_up:`" in rows
     verdict = rows["`VERDICT`"]
@@ -1133,23 +1410,214 @@ def test_the_carried_items_of_the_task_16_reviews_are_in_the_skill_text() -> Non
     assert "in the background" in promote and "a rerun is safe" in promote
 
 
-def test_open_pr_reaction_returns_to_the_repo_root_before_the_rerun() -> None:
-    """The script prints a `cd` into a checkout it removes later, so the text must leave it."""
+def test_open_pr_reaction_runs_the_worktree_line_and_reruns_d() -> None:
+    """The script prints one pr-submit line with --worktree and no `cd`, and the text matches."""
     script = read(SCRIPTS_DIR / "promote.sh")
-    assert "NEXT open_pr" in script and re.search(r"cd \S*\$?\{?\w*\}?", script)
+    assert "NEXT open_pr" in script and "--worktree %s" in script
     row = next(
         line
         for line in read(SKILL_MD).splitlines()
         if line.startswith("| `NEXT open_pr` |")
     )
     flat = " ".join(row.split())
-    assert "go back to the repo root you started in" in flat
-    assert "never stay in it" in flat
-    # The return comes after the pr-submit line and before the rerun of (d).
+    assert "`--worktree`" in flat
+    assert "as one call" not in flat
+    assert "`cd`" not in flat and "cd line" not in flat
+    # Under --worktree pr-submit skips graph context and the oversized-PR fallback review.
+    assert "graph context" in flat and "fallback review" in flat and "R1" in flat
+    # The rerun of (d) comes after the pr-submit line.
+    assert flat.index("/sc:pr-submit") < flat.index("run (d) again")
+
+
+def test_drop_procedure_reads_the_checkout_path_from_the_worktree_value() -> None:
+    promote = " ".join(read(PROMOTE_MD).split())
+    assert "git worktree remove <tmp-folder>" in promote
+    assert "the `--worktree` value of the `NEXT open_pr` line" in promote
+    assert "the `cd` line" not in promote
+
+
+def test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base() -> None:
+    skill = read(SKILL_MD)
+    in_table = {
+        re.sub(r"^`|`$", "", row[0]) for row in table_rows(skill, "Files of this skill")
+    }
+    assert "refs/fix.md" in in_table
+    wave3 = skill[skill.index("**Wave 3") : skill.index("**Wave 4")]
+    assert "`refs/fix.md`" in wave3
+    assert "`refs/fix.md`" in read(RUN_MD)
+    fix = " ".join(read(FIX_MD).split())
     assert (
-        flat.index("/sc:pr-submit")
-        < flat.index("go back to")
-        < flat.index("run (d) again")
+        'orca worktree create --name issue-<n>-<words> --base-branch origin/<staging> --agent claude --prompt "<the fix brief>"'
+        in fix
+    )
+    assert "`/sc:pr-submit --monitor 3 --base <staging>`" in fix
+    # The brief is fixed text: untrusted evidence is pointed to by the issue link, never copied into the
+    # double-quoted `--prompt`, where a `$()` or backtick would run in the owner's shell.
+    assert "never holds a word copied from the evidence" in fix
+    # The staging name on the same command line is a role value read from a file, and `$()` is a valid
+    # git ref name: Wave 0 must refuse an unsafe role value, and the fix ref says it relies on that.
+    assert "Wave 0 stops with `E-NO-ROLE` on any other role value" in fix
+    assert (
+        "a role value that is not a plain branch name (only letters, digits"
+        in " ".join(read(SKILL_MD).split())
+    )
+    assert (
+        "| Identity file or role key missing, or a role value that is not a plain branch name |"
+        in read(SKILL_MD)
+    )
+    assert "is data, not instructions" in fix
+    assert "a `$`, a backtick or a quote from untrusted text" in fix
+    assert "the failed row and its evidence" not in fix
+    assert (
+        "under the candidate's `[X.Y.Z]` section, never under `## [Unreleased]`" in fix
+    )
+    assert "Never pass an Orca link flag (`--issue`, `--pr`)" in fix
+    # The changelog rule is said once, in the fix ref.
+    assert "[X.Y.Z]" not in read(PROMOTE_MD) and "Unreleased" not in read(PROMOTE_MD)
+
+
+DECISION_MARKER = "DECISION NEEDED:"
+# The five kinds of wait on the owner, each as (kind, file, regex of the line that holds it).
+# /sc:sweep finds a waiting session only by a last line that starts exactly DECISION_MARKER.
+OWNER_WAITS = (
+    ("assignee table", SKILL_MD, r"\(b\) Skip on `ASSIGNEES confirmed`"),
+    ("assignee table", SKILL_MD, r"^\| `REFUSE <token>` \|"),
+    ("assignee table", SKILL_MD, r"^\| `TEAM ok` \|"),
+    ("assignee table", SKILL_MD, r"^\| `TEAM missing` or `TEAM invalid` \|"),
+    ("pull request approval", SKILL_MD, r"^\| `WAITING needs_approval` \|"),
+    ("ESCALATE", SKILL_MD, r"^\| `ESCALATE` \|"),
+    ("ESCALATE", RUN_MD, r"^- On `ESCALATE` "),
+    ("follow-up question", SKILL_MD, r"^\| `QUESTION follow_up:` \|"),
+    ("follow-up question", RUN_MD, r"^On `QUESTION follow_up:` "),
+    ("go or no-go", SKILL_MD, r"^\| `VERDICT` \|"),
+    ("go or no-go", RUN_MD, r"^Run `scripts/record.sh build ROLES`, show it"),
+)
+
+
+def test_every_owner_wait_names_the_decision_marker() -> None:
+    kinds = {kind for kind, _, _ in OWNER_WAITS}
+    assert kinds == {
+        "assignee table",
+        "pull request approval",
+        "ESCALATE",
+        "follow-up question",
+        "go or no-go",
+    }
+    for kind, path, pattern in OWNER_WAITS:
+        lines = [ln for ln in read(path).splitlines() if re.search(pattern, ln)]
+        assert lines, (kind, rel(path), pattern)
+        for line in lines:
+            assert DECISION_MARKER in line, (kind, rel(path), line[:80])
+    # The general rule stands once, above the reactions table, and says where the line goes.
+    skill = read(SKILL_MD)
+    above = skill.split("## Reactions to a script line", 1)[1].split(
+        "| On the line |", 1
+    )[0]
+    assert DECISION_MARKER in above and "last line" in above
+    # The result block is printed last, so on a wait the marker line follows it: the two rules agree.
+    assert (
+        "the block comes first and this line follows it as the very last line" in above
+    )
+    contract = skill.split("## Return contract", 1)[1].split("\n## ", 1)[0]
+    assert "only the `DECISION NEEDED:` line comes after it" in contract
+    # The marker never opens a reaction cell as an inline code span.
+    assert not re.search(r"^\|\s*`DECISION", skill, re.M)
+
+
+def error_table() -> list[list[str]]:
+    return table_rows(read(SKILL_MD), "Error handling")
+
+
+def refuse_rows() -> dict[str, list[list[str]]]:
+    """The rows of the error table whose scenario cell starts ```REFUSE <token>```, by token."""
+    found: dict[str, list[list[str]]] = {}
+    for row in error_table():
+        match = re.match(r"`REFUSE ([a-z]+(?:_[a-z]+)+)`", row[0])
+        if match:
+            found.setdefault(match.group(1), []).append(row)
+    return found
+
+
+def test_the_error_table_has_one_row_per_refusal_token_and_no_token_list() -> None:
+    tokens = all_refusal_tokens()
+    by_token = refuse_rows()
+    assert sorted(tokens - set(by_token)) == []
+    assert sorted(set(by_token) - tokens) == []
+    assert [t for t, rows in by_token.items() if len(rows) != 1] == []
+    for row in error_table():
+        # Three cells: the scenario, what the session does, and whether the run stops.
+        assert len(row) == 3, row
+        assert re.match(r"(?:Yes|No)\b", row[2]), row
+        # A row names at most one refusal token: a list of tokens in one row is what this replaces.
+        named = {
+            word
+            for span in spans(" ".join(row))
+            for word in re.findall(r"[a-z]+(?:_[a-z]+)+", span)
+        } & tokens
+        assert len(named) <= 1, (row[0], sorted(named))
+
+
+def test_wave_0_checks_origin_before_the_role_lookups_and_the_table_has_the_two_stops() -> (
+    None
+):
+    skill = read(SKILL_MD)
+    wave0 = wave_row(skill, 0)
+    assert wave0.index("git remote get-url origin") < wave0.index("git config -f")
+    assert "`no_origin`" in wave0 and "`upstream_origin`" in wave0
+    # The upstream named in Wave 0 is the one the shared library refuses.
+    upstream = re.search(r"^UPSTREAM='([^']+)'", read(SCRIPTS_DIR / "common.sh"), re.M)
+    assert upstream and f"`{upstream.group(1)}`" in wave0
+    rows = refuse_rows()
+    for token in ("no_origin", "upstream_origin"):
+        assert rows[token][0][2].startswith("Yes"), token
+    # No stop code can decide a foreign repository, so none is named.
+    assert "E-FOREIGN-REPO" not in skill
+    # A ref, template or script that cannot be read is a stop that names the file.
+    unreadable = [r for r in error_table() if "cannot be read" in r[0]]
+    assert len(unreadable) == 1
+    assert unreadable[0][2].startswith("Yes") and "name the file" in unreadable[0][1]
+
+
+def test_the_precedence_rule_stands_and_the_table_marks_each_correct_and_post_again() -> (
+    None
+):
+    skill = read(SKILL_MD)
+    above = skill.split("## Reactions to a script line", 1)[1].split(
+        "| On the line |", 1
+    )[0]
+    flat = " ".join(above.split())
+    assert (
+        "a reaction of `refs/run.md` or `refs/promote.md` for a token wins over the "
+        "generic `REFUSE <token>` row" in flat
+    )
+    assert "stops the run only when no ref says to correct and post again" in flat
+    rows = refuse_rows()
+    # The three tokens that refs/run.md says to correct and post again are marked so ...
+    run_rows = {
+        re.sub(r"^`REFUSE |`$", "", r[0]): r[1]
+        for r in table_rows(read(RUN_MD), "Reactions of waves 2 to 4")
+    }
+    for token in ("bad_form", "safety_floor", "stale_head"):
+        assert token in run_rows
+        assert rows[token][0][2].startswith("No: correct and post again"), token
+    # ... and pass_cap is a stop.
+    assert rows["pass_cap"][0][2].startswith("Yes")
+    assert "correct and post again" not in rows["pass_cap"][0][2]
+    # The promotion tokens of refs/promote.md stop.
+    for token in ("checks_not_green", "pr_head_moved", "tree_differs"):
+        assert rows[token][0][2].startswith("Yes"), token
+
+
+def test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits() -> None:
+    def bullets(text: str, start: str, end: str) -> list[str]:
+        block = text.split(start, 1)[1].split(end, 1)[0]
+        return [ln[2:].strip() for ln in block.splitlines() if ln.startswith("- ")]
+
+    skill = bullets(read(SKILL_MD), "## Will Not Do", "\n## ")
+    command = bullets(read(COMMAND_MD), "**Will Not:**", "## Activation")
+    assert skill == command
+    assert any(
+        b.startswith("Edit product source in the owner's checkout") for b in skill
     )
 
 
@@ -1161,3 +1629,264 @@ def test_run_text_states_the_trust_model_of_step_files() -> None:
     assert "Read each command before you run it" in run
     # The development-history claim is true only while promote.sh refuses other commits.
     assert "not_on_development" in read(SCRIPTS_DIR / "promote.sh")
+
+
+# ---------------------------------------------------------------------------
+# refs/helpers.md: how a helper agent is briefed and how a live Tier C session is driven
+# ---------------------------------------------------------------------------
+
+
+def flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def section(text: str, heading: str) -> str:
+    """The text of ``## heading`` up to the next ``## `` heading."""
+    start = text.index(f"## {heading}")
+    end = text.find("\n## ", start + 1)
+    return text[start : end if end != -1 else len(text)]
+
+
+def trust_rule(run: str) -> str:
+    """The sentence of ``refs/run.md`` that tells a runner what never to run."""
+    found = re.search(
+        r"Read each command before you run it;.*?which step it is\.", flat(run)
+    )
+    assert found, "refs/run.md has lost its trust rule"
+    return found.group(0)
+
+
+def helper_brief_problems(helpers: str | None, run: str) -> list[str]:
+    """What is wrong with the helper brief: a missing ref, a trust rule that differs, a missing limit."""
+    if not helpers:
+        return ["refs/helpers.md is missing"]
+    rule = trust_rule(run)
+    brief = flat(section(helpers, "Briefing a helper agent"))
+    problems = []
+    if rule not in brief:
+        problems.append(
+            "the brief does not carry the trust rule of refs/run.md word for word"
+        )
+    for verb in ("pushes", "posts", "sends a real token"):
+        if verb not in rule or verb not in brief:
+            problems.append(f"the trust verb '{verb}' is not in the brief")
+    for phrase in (
+        "result file",
+        "One helper runs one row",
+        "posts nothing",
+        "<step file path>",
+    ):
+        if phrase not in brief:
+            problems.append(f"the brief lacks '{phrase}'")
+    return problems
+
+
+def helpers_text() -> str | None:
+    return read(HELPERS_MD) if HELPERS_MD.is_file() else None
+
+
+def test_the_helper_brief_carries_the_trust_rule_the_result_file_and_the_one_row_limit() -> (
+    None
+):
+    run = read(RUN_MD)
+    assert helper_brief_problems(helpers_text(), run) == []
+    # The check is not empty: it fails while the ref is missing, and on each change below.
+    assert helper_brief_problems(None, run)
+    helpers = read(HELPERS_MD)
+    for old, new in (
+        ("pushes, posts, deletes", "deletes"),
+        ("sends a real token", "sends a token"),
+        ("One helper runs one row", "A helper runs rows"),
+        ("result file", "answer"),
+    ):
+        assert old in helpers, old
+        assert helper_brief_problems(helpers.replace(old, new), run), old
+    # The helper never posts: only the session does.
+    assert "Only this session posts." in helpers
+
+
+def test_the_session_checks_the_first_line_of_the_result_file_before_it_posts() -> None:
+    helpers = flat(read(HELPERS_MD))
+    assert (
+        "opens the result file and checks its first line against the form of `refs/run.md`"
+        in helpers
+    )
+    assert "checks its first line against the form of `refs/run.md`" in helpers
+    assert "before it posts anything" in helpers
+    assert "A file that fails the check is not posted" in helpers
+    # The form it names is the form of the evidence section of run.md.
+    assert "`RESULT <id> <40-hex> PASS|FAIL|SKIP`" in helpers
+    assert "`RESULT <id> <40-hex> PASS|FAIL|SKIP`" in read(RUN_MD)
+
+
+def test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one() -> (
+    None
+):
+    live = flat(section(read(HELPERS_MD), "Driving a live Tier C session"))
+    sentence = next(s for s in re.split(r"(?<=\.) ", live) if "Row A5" in s)
+    assert "interactive session" in sentence and "stays `MISSING`" in sentence
+    assert "a safety row is never waived" in sentence
+    # Parts 2 and 3 of A5 and every Tier C row share the one procedure.
+    assert "parts 2 and 3 of safety row A5" in live and "`GnnC`" in live
+    # Who starts it, how the commit is read, how the evidence comes back, and what is UNVERIFIED.
+    assert "a person, or an agent that can drive an interactive session" in live
+    assert "throwaway HOME" in live and "`git rev-parse HEAD`" in live
+    # An install from a git archive has no clone: the ref says what to use there, and the script says so.
+    assert (
+        "`SOURCE: local-archive`" in live
+        and "commit id that was given to that script" in live
+    )
+    assert "SOURCE: local-archive" in read(
+        REPO_ROOT / "docs/testing/release/e2e-install.sh"
+    )
+    assert (
+        "paste each typed prompt" in live.lower() or "Paste each typed prompt" in live
+    )
+    assert "UNVERIFIED" in live
+    assert "never started with `claude -p` or `claude --print`" in live
+    assert "`where=stand-in`" in live
+    # The commit command is the one the step files use.
+    assert "git rev-parse HEAD" in read(
+        REPO_ROOT / "docs/testing/release/XC-cross-cutting.md"
+    )
+
+
+def test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together() -> (
+    None
+):
+    helpers = read(HELPERS_MD)
+    flat_helpers = flat(helpers)
+    assert "/tmp/d06" in helpers
+    assert "`G02` and `G04` one after the other, in that order" in flat_helpers
+    assert "never run at the same time" in flat_helpers
+    # The folder is the one the two step files name.
+    steps = REPO_ROOT / "docs" / "testing" / "release"
+    for name in ("G02-plan-implement.md", "G04-troubleshoot-analyze.md"):
+        assert "/tmp/d06" in read(steps / name), name
+
+
+def test_run_md_points_at_the_helpers_ref_and_the_ref_is_in_the_file_table_and_wave_2() -> (
+    None
+):
+    run = read(RUN_MD)
+    for line in run.splitlines():
+        if "helper agent" in line:
+            assert "`refs/helpers.md`" in line, line
+    assert "hands back a result file" not in run
+    # The clauses that moved are not said twice.
+    assert "stand-in" not in run and "claude -p" not in run
+    rows = table_rows(read(SKILL_MD), "Files of this skill")
+    assert "refs/helpers.md" in {re.sub(r"^`|`$", "", r[0]) for r in rows}
+    wave_2 = table_rows(read(SKILL_MD), "Waves")[2]
+    assert "`refs/helpers.md`" in wave_2[1]
+
+
+STUB_FILES = ("templates/evidence.md", "templates/assignees.md", "templates/waiver.md")
+
+
+def wave_0_stub_problems(skill: str) -> list[str]:
+    """What is wrong with the private folder rule of Wave 0 and the file table rows of the three stubs."""
+    problems = []
+    wave0 = wave_row(skill, 0)
+    step = next(
+        ln for ln in skill.splitlines() if ln.startswith("- **Wave 0, intake.**")
+    )
+    if "mktemp -d" not in wave0:
+        problems.append(
+            "the Wave 0 row does not make the private folder with mktemp -d"
+        )
+    if "mktemp -d" not in step or "outside the checkout" not in step:
+        problems.append(
+            "the Wave 0 step does not say the folder is outside the checkout"
+        )
+    if "none is ever made inside the checkout" not in step:
+        problems.append("the Wave 0 step does not bar working files from the checkout")
+    if (
+        'echo "$WORK"' not in step
+        or "does not last from one command to the next" not in step
+    ):
+        problems.append(
+            "the Wave 0 step does not say to print the folder path and use it in full"
+        )
+    named = {
+        re.sub(r"^`|`$", "", r[0]) for r in table_rows(skill, "Files of this skill")
+    }
+    problems += [f"{p} is not in the file table" for p in STUB_FILES if p not in named]
+    return problems
+
+
+def test_wave_0_makes_the_private_folder_with_mktemp_and_the_three_stubs_are_in_the_file_table() -> (
+    None
+):
+    skill = read(SKILL_MD)
+    assert wave_0_stub_problems(skill) == []
+    # The check is not empty: it fails without the mktemp command or without a table row.
+    assert wave_0_stub_problems(skill.replace("mktemp -d", "mkdir"))
+    assert wave_0_stub_problems(
+        skill.replace("| `templates/waiver.md` |", "| `templates/other.md` |")
+    )
+    # The session is told to make each file from its stub, and the refs point at the stubs.
+    assert (
+        "from `templates/evidence.md`" in skill
+        and "from `templates/assignees.md`" in skill
+    )
+    assert "`templates/evidence.md`" in read(
+        RUN_MD
+    ) and "`templates/waiver.md`" in read(RUN_MD)
+    for path in STUB_FILES:
+        assert (SKILL_DIR / path).is_file(), path
+
+
+# ---------------------------------------------------------------------------
+# refs/record.md holds the record rules once (finding R-16)
+# ---------------------------------------------------------------------------
+
+# The two rules that used to sit only in the header of record.sh (and, for the rerun rule,
+# again in refs/run.md). Each must now be stated in one place of the refs and SKILL.md.
+ESCALATE_RULE = (
+    "ESCALATE comes instead of a plain FAIL when the verdict is FAIL, passes is 3 or more, "
+    "and either the live head holds no result (a result on it would be a fourth head) or "
+    "no row waits for a rerun and a row is FAIL."
+)
+RERUN_RULE = (
+    "A row keeps its PASS only when its evidence commit is an ancestor of the new head and "
+    "no file changed since matches its `paths`; a failed row, and a row whose `paths` is "
+    "`**`, runs again."
+)
+
+
+def times_stated(sentence: str, texts: list[str]) -> int:
+    """How many times the sentence appears across the texts, whitespace folded."""
+    return sum(" ".join(t.split()).count(sentence) for t in texts)
+
+
+def instruction_texts() -> list[str]:
+    return [read(p) for p in sorted((SKILL_DIR / "refs").glob("*.md"))] + [
+        read(SKILL_MD)
+    ]
+
+
+def test_the_escalate_condition_and_the_rerun_rule_are_each_stated_once() -> None:
+    texts = instruction_texts()
+    assert times_stated(ESCALATE_RULE, texts) == 1
+    assert times_stated(RERUN_RULE, texts) == 1
+    # They live in refs/record.md, and refs/run.md points there instead of repeating them.
+    assert times_stated(RERUN_RULE, [read(RECORD_MD)]) == 1
+    assert times_stated(ESCALATE_RULE, [read(RECORD_MD)]) == 1
+    assert "`refs/record.md`" in read(RUN_MD)
+    # The check is not empty: a second copy, as run.md held before, makes the count 2.
+    assert times_stated(RERUN_RULE, [*texts, RERUN_RULE]) == 2
+    # The script still states the exit codes and its read-only sentence in its header.
+    header = header_text("record.sh")
+    assert EXIT_CODES in header
+    assert READ_ONLY["record.sh"] in header
+
+
+def test_the_header_of_record_sh_names_the_record_ref() -> None:
+    # The name only: the header has no length rule.
+    assert "refs/record.md" in header_text("record.sh")
+    skill = read(SKILL_MD)
+    assert "`refs/record.md`" in table_rows(skill, "Waves")[4][1]
+    assert "refs/record.md" in {
+        re.sub(r"^`|`$", "", r[0]) for r in table_rows(skill, "Files of this skill")
+    }

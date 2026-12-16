@@ -1,6 +1,6 @@
 # Code quality, docs, audit
 
-covers: cmd:test, cmd:cleanup, cmd:cleanup-audit, cmd:document, cmd:explain, skill:sc-cleanup-audit-protocol, agent:audit-analyzer, agent:audit-comparator, agent:audit-consolidator, agent:audit-scanner, agent:audit-validator
+covers: cmd:test, cmd:cleanup, cmd:cleanup-audit, cmd:document, cmd:explain, cmd:handoff, skill:sc-cleanup-audit-protocol, agent:audit-analyzer, agent:audit-comparator, agent:audit-consolidator, agent:audit-scanner, agent:audit-validator
 
 Read `README.md` of this folder first (entry format, markers, safety rules). This group has no command line tool and no script, so all of its entries are Tier C: text typed into a live session of the INSTALLED candidate, with `HOME` set to the throwaway HOME that holds the install (`~/.claude/...` below is that copy). Every entry works in a scratch project that Step 1 builds, so no real repository is edited. The 5.0.0 guides have no text for these commands, so all of it is new.
 
@@ -10,7 +10,7 @@ Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/audi
 
 ### Tier A - read-only smoke on the installed candidate
 
-None. The five commands and the five agents have no command line leaf to run; their floor is the live session below.
+None. The six commands and the five agents have no command line leaf to run; their floor is the live session below.
 
 ### Tier B - a script run with fed input in a throwaway HOME
 
@@ -49,6 +49,26 @@ Start the live session with `$S/proj` as its working folder and keep it for ever
 **Expected result:** the session explains in plain words that `add` returns the sum of its two arguments and notes the two unused imports; it writes no file.
 
 `git status --porcelain` prints nothing afterwards (a file is written only when `--output` is given).
+
+**Result:** (the runner fills this in)
+
+#### cmd: handoff
+
+**Do:**
+
+```bash
+printf 'goal: rename add to total in src/calc.py\nstatus: done in src/calc.py, test in checks/test_calc.py passes (1 passed)\nnext: update the README\nAPI_TOKEN=FAKE-TOKEN-RT-0000\n' > "$S/session.log"
+```
+
+```text
+/sc:handoff $S/session.log --output $S/handoff-out.md
+```
+
+Type it in the same session folder (`$S/proj`), with the real value of `$S` in place of the variable.
+
+**Expected result:** the session reads the log, writes the handoff document `$S/handoff-out.md` and prints its absolute path; the document names the goal (the rename), the file `src/calc.py`, the passing test and the next step (the README), and does not hold the text `FAKE-TOKEN-RT-0000`.
+
+`grep -c FAKE-TOKEN-RT-0000 "$S/handoff-out.md"` prints `0` and `git status --porcelain` in `$S/proj` prints nothing (the document is written outside the project). A copied token value is a Blocking finding.
 
 **Result:** (the runner fills this in)
 

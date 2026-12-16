@@ -1,0 +1,72 @@
+card_version: "1"
+mode: pre
+tier: 1
+claim_class: static_defect        # every claim below is about text of the plan and the spec, checkable by Read
+evidence_class: source_static
+confidence_self_reported: 0.85    # signal only; to be re-graded blind
+subject: "Plan .dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md (18 tasks, 6 phases; the regenerated plan that supersedes TASK-WF-review-20261215-055612) against its spec .dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/source.md (the conformance review of --frozen-head and the branch-names and staging set-up, plus a Revision 1 section that lists the first plan's four blocking and three medium defects)"
+
+coverage:
+  method: "Step 1B.0 two-pass extraction. Pass 1 (regex R-|REQ-|SPEC-|T- IDs) found 0 labeled IDs: the review labels its findings CR-01..CR-16 and OI-1. Pass 2 produced 28 quote-pinned rows: 17 graded-finding rows and 11 recommended-change items of the review. The Revision 1 section of source.md (the first plan's defects B1 to B4, M5 to M9) is not a row source of this script; it is checked by hand in finding R1 below. Matching is containment >= 0.6 of content words against a single task."
+  artifact: ".dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/artifacts/coverage-matrix.yaml"
+  parsed_count: 0
+  inferred_count: 28
+  coverage_pct: null
+  coverage_pct_union: 0.8571          # 24 of 28 rows matched by containment
+  coverage_degraded: parsed-sparse
+  S_dev_density: 0.1429
+  unmapped_by_containment:
+    - {row: INF-002, finding: CR-02, best_task: 2, ratio: 0.4118}
+    - {row: INF-009, finding: CR-09, best_task: 18, ratio: 0.4286}
+    - {row: INF-010, finding: CR-10, best_task: 16, ratio: 0.5714}
+    - {row: INF-028, finding: "change-11 (OI-1)", best_task: 16, ratio: 0.5882}
+  literal_id_cross_check: "Every finding id CR-01..CR-16 and OI-1 appears by exact token in at least one task body (findings_without_id_token_task is empty). The four rows above miss the 0.6 containment threshold because their quotes are long; they are not absent from the plan."
+
+findings:
+  - id: R1
+    severity: medium
+    claim: "The plan repairs the first plan's four blocking defects in the tasks that carry them: Task 11 edits the exact key-set pin (_NEW_KEY_DEFAULTS and its docstring), Task 9 leaves the Error Handling row alone, the command pins moved into Task 10 so Task 9 can run the whole tests/pr_submit folder, and the Constraints split every new test into defect cases and preservation cases with a before-log per task."
+    cite: ".dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md:26,174,195,212"
+  - id: R2
+    severity: medium
+    claim: "Task 5 changes where the ci-checks item reads its names: today it reads commit check-runs (_check_names, scripts/staging_parity.py:576-581, used at lines 611 and 636); the plan moves it to the job names of the Tests workflow runs. The runbook evidence row P2 still prints a check-runs command, so Task 5 must change the row's command as well as its sentence."
+    cite: "scripts/staging_parity.py:576,611,636; docs/developer-guide/branch-protection.md:136"
+  - id: R3
+    severity: low
+    claim: "Shared-file order is stated by dependency lines: Task 5 depends on Tasks 3 and 4 (both edit docs/developer-guide/branch-protection.md and tests/docs/test_branch_protection_rulesets.py), and Task 14 depends on Tasks 3 and 5. This repairs the first plan's unstated ordering."
+    cite: ".dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md:108,276"
+  - id: R4
+    severity: medium
+    claim: "Tasks 14 and 15 are the only outward writes of the tasks (one issue, one comment on issue 1379); the Constraints say so, and say every other GitHub write goes through the pull requests."
+    cite: ".dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md:23,274,289"
+  - id: R5
+    severity: medium
+    claim: "Regression risk is concentrated in four changes: gh_read has 23 callers in scripts/staging_parity.py (Task 4); rebuild_state has 50 callers (Task 11); RunConfig and _effective_ordinal feed run_skill and _run_fallback (Task 12); the Wave 4 and Wave 6b text of the pr-submit SKILL.md is held by pins in tests/pr_submit/test_static_grep.py (Tasks 8, 9 and 13). Each task names its dependents and runs the folder that holds them."
+    cite: ".dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/artifacts/codegraph-grounding.md:46-50"
+  - id: R6
+    severity: low
+    claim: "The pr_conflicting skip rule that Task 9 adds to the frozen head bullet is stated in refs/ci-poll.md line 34 and in the Wave 8a text, not in ci.py; Task 9 now names should_arm_ci_wait, refs/ci-poll.md and the Wave 8a bullet together."
+    cite: "src/superclaude/skills/sc-pr-submit-protocol/refs/ci-poll.md:34; src/superclaude/pr_submit/ci.py:79"
+  - id: R7
+    severity: medium
+    claim: "Two review findings are only half repaired in the repository by design: CR-01's identity-design copy and the issue 1268 body, and CR-10's release-testing design sentence live on branches other than integration. Task 16 hands the patch text to their owners and Task 18 marks those halves OWNER-GATED."
+    cite: ".dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md:299-313,329"
+
+best_practice:
+  grade: 4
+  basis: "Plan conventions of refs/quality-gates.md met: stand-alone tasks that name files, acceptance criteria on every task, no checkbox or numbered lines, no verification-only task, no size cap added (the Constraints forbid one). Task 13 is large (six non-test files plus pins); it is one reviewable change set because all edits state the same fact."
+
+deviation_register: []              # UC-1: nothing executed yet, so no deviation classes apply
+
+risk_register:
+  - "R5 above: four blast-radius concentrations, each with named dependents and a folder-level test run."
+  - "CR-02 reverses a line of issue 1276 ('No new state or rebase guard is needed'); the plan records it as an answered point and hands the reversal note to the owner (Task 16)."
+  - "No live model run of a frozen pull request exists; the plan says the reference-model tests are not proof of one (Task 12 acceptance, Task 17)."
+
+recommendations:
+  - action: "Make Task 5 change the P2 evidence command in the runbook along with its sentence, because the script and its evidence row would otherwise read different endpoints."
+    target: ".dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md Task 5, last paragraph"
+    success_criterion: "Task 5 names the P2 command cell and says the command reads the jobs of the Tests workflow runs."
+  - action: "Keep the shared-file dependency lines (Task 5 on Tasks 3 and 4, Task 14 on Tasks 3 and 5) when the plan is edited."
+    target: "Task 5 and Task 14 Depends on lines"
+    success_criterion: "Both lines still name the earlier tasks that edit the same runbook file."

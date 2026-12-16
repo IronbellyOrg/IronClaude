@@ -51,7 +51,7 @@ Print the usage block and stop, with no write, for: an unknown flag; a flag with
 
 ## Outputs
 
-One fixed result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It names the candidate, the parent issue, the promotion pull request, the passes, the rows, the verdict, the owner's decision, the line of the record check, the open `human` rows, any escalation, the stop code and `next`, which is `/sc:release X.Y.Z` only after a passing record check. The skill keeps its working files in a private temporary directory outside the checkout.
+One fixed result block, printed last and also after a stop (a stop of the skill, from its first wave on; a usage stop prints only the usage). It names the candidate, the parent issue, the promotion pull request, the passes, the rows, the verdict, the owner's decision, the line of the record check, the open `human` rows, any escalation, the stop code and `next`, which is `/sc:release X.Y.Z` only after a passing record check. The skill keeps its working files in a private temporary directory outside the checkout. Each time the session waits on the owner (the assignee question, a pull request approval, an escalation, the follow-up question, go or no-go) it ends its message with a last line that starts exactly `DECISION NEEDED:` and holds the question, placed after the result block.
 
 ## Boundaries
 
@@ -60,7 +60,7 @@ One fixed result block, printed last and also after a stop (a stop of the skill,
 - Read GitHub before every write; rerun safely after an interruption.
 - Ask the owner who each issue is assigned to, once, and go or no-go once.
 - Run the `agent` and `live` rows, grade each finding by its consequence, post each result with its commands and exit codes.
-- Print the result block last, also after a stop.
+- Print the result block last, also after a stop; on a wait, only the `DECISION NEEDED:` line follows it.
 
 **Will Not:**
 - Merge anything by hand, approve a pull request, bypass a rule, or push anywhere but `origin`.
@@ -68,6 +68,7 @@ One fixed result block, printed last and also after a stop (a stop of the skill,
 - Run a `human` row, waive a `safety` row, waive any row without the owner's own quoted words, or record a `PASS` over an open Blocking finding.
 - Type the verdict, edit a posted record, or post GO over a `FAIL` verdict.
 - Set the watcher's trigger label, `Approved` or Pipeline on a test issue.
+- Edit product source in the owner's checkout: a fix is authored by an agent in its own worktree.
 - Start a fourth pass on one candidate, or write to the Coder repo.
 - Show or post a secret.
 

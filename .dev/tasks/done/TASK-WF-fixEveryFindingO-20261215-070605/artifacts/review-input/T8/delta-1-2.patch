@@ -1,0 +1,47 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/SKILL.md b/src/superclaude/skills/sc-release-protocol/SKILL.md
+index 1a26ebd29..4ac1b73fd 100644
+--- a/src/superclaude/skills/sc-release-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-release-protocol/SKILL.md
+@@ -40,7 +40,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
+    gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup
+    gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>
+    ```
+-   Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from the state of the merge-back pull request, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.
++   Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.
+ 6. **Report.** Read the parent issue (`gh issue view <parent> --repo IronbellyOrg/IronClaude --json author,state,comments`); if it is closed, post nothing. The parent number is `parent=<n>` of `record.sh check`, or `(parent issue #<n>)` in the tag message (`git cat-file -p vX.Y.Z`). Post the result block as one comment ending with `<!-- sc:release evidence vX.Y.Z -->` only when no comment by the parent issue's author holds that marker, then:
+    ```
+    gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>
+@@ -105,7 +105,7 @@ The result block is printed last, also after a stop or a failed read. Its `statu
+ 
+ ## Failed reads
+ 
+-A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) or a failed typed `gh` or `git` line is not a stop code and adds none. Print the result block with `stop:` null and the reason in `next:`. The status is `stopped`, or `partial` when the tag is already pushed (the word read was `TAGGED` or `DONE`, or this run pushed it): the merge and the tag are permanent and a rerun finishes the rest. A refused merge or push is never retried.
++A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) or a failed typed `gh` or `git` line is not a stop code and adds none. Print the result block with `stop:` null and the reason in `next:`. The status is `stopped`, or `partial` when the tag is already pushed (the word read was `TAGGED` or `DONE`, or this run pushed it): the merge and the tag are permanent and a rerun finishes the rest. A refused merge or push is never retried. Two rows end in an existing stop code instead (the CI poll before the merge-back stops `CHECKS`, the missing notes title stops `PREP`): they end `stopped` with that code in `stop:`.
+ 
+ | Read or write | Tell the owner |
+ |---|---|
+@@ -115,7 +115,7 @@ A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) or a failed type
+ | `branch_checked_out_elsewhere`, `checkout_failed`, `inside_checkout`, `local_branch_ahead`, `frozen_head_missing` | the temporary checkout of `open` could not be made or removed; give the token and its `msg=`, nothing was written to the project |
+ | `merge_commit_unreadable`, `tag_commit_unreadable` | a commit that the merge or the tag names cannot be read; run `release.sh state X.Y.Z` and report its word |
+ | `merge_refused` | the pinned merge was refused; never retried: the owner merges it by hand in GitHub with the Merge commit button, then runs the command again |
+-| `tag_create_failed`, `tag_compare_failed` | the local tag was not made or does not name the merge; no push happened; report it, the script never deletes or moves a tag |
++| `tag_create_failed`, `tag_compare_failed` | the local tag was not made, or its commit could not be read; no push happened; report it, the script never deletes or moves a tag (a tag that names another commit is the `MERGE_SHAPE` stop) |
+ | `push_failed` | the tag push was refused; never retried; no tag is on the remote; report it and the owner pushes by hand after looking |
+ | `tag_not_annotated` | the pushed tag is not annotated; report it; the tag stays, repair is led by a person |
+ | `tag_appeared` | a tag appeared while this run read; run `/sc:release X.Y.Z` again, `state` then reads `TAGGED` |
+diff --git a/tests/skills/test_worker_contract.py b/tests/skills/test_worker_contract.py
+index 70b71a495..eb2cfb7e0 100644
+--- a/tests/skills/test_worker_contract.py
++++ b/tests/skills/test_worker_contract.py
+@@ -4988,6 +4988,11 @@ WRITE_VERB_CLASSIFICATION = {
+         "gh pr",
+         "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
+     ): ("read-only", _RELEASE_READ_REASON),
++    (
++        "src/superclaude/skills/sc-release-protocol/SKILL.md",
++        "gh pr",
++        "Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.",
++    ): ("read-only", _RELEASE_READ_REASON),
+     (
+         "src/superclaude/skills/sc-release-protocol/SKILL.md",
+         "gh pr",

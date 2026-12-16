@@ -1,0 +1,15 @@
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 23 items
+
+tests/docs/test_branch_protection_rulesets.py ....s.................F    [100%]
+
+=================================== FAILURES ===================================
+___ test_rename_section_says_where_typed_names_in_installed_text_are_tracked ___
+tests/docs/test_branch_protection_rulesets.py:293: in test_rename_section_says_where_typed_names_in_installed_text_are_tracked
+    assert "typed branch names" in section
+E   assert 'typed branch names' in "\n\nThe roles file `.github/branch-roles.conf` names the development, staging and release branches. Old and new names..., and each branch's tests pass on its own copy.\n6. A later cleanup pull request drops the old names from the lists.\n"
+=========================== short test summary info ============================
+FAILED tests/docs/test_branch_protection_rulesets.py::test_rename_section_says_where_typed_names_in_installed_text_are_tracked
+=================== 1 failed, 21 passed, 1 skipped in 1.38s ====================

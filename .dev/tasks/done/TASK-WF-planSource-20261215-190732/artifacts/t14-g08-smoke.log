@@ -1,0 +1,6 @@
+T=/tmp/rt-g08f.hiCZtbCu
+leaves=5
+help exit=0
+{"schema": "coordinator-standing/1", "repo": "RtRepo", "answer": "create", "session": null, "extras": [], "candidates": [], "reason": "no-prior-session", "alert": false}
+decide exit=0
+6

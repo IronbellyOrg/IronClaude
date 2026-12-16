@@ -1,0 +1,2 @@
+Baseline for T1.AC1: measured before any edit on f718c22af earlier in this session (the review of this plan): tests/skills/test_release_protocol.py plus tests/commands/test_release_command.py gave 204 passed, 1 skipped (the real-record test, skipif). Cross-check from the collected test counts: 193 tests in the test file at base + 3 new = 196 now; 12 command tests; 193 + 12 = 205 = 204 + 1.
+After Task 1: 208 passed, 0 skipped (t1-tests.log).

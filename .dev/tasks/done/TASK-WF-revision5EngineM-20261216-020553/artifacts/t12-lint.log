@@ -1,0 +1,5 @@
+$ make lint-architecture
+=== Summary ===
+  Errors:   0
+  Warnings: 5
+  ✅ PASS — architecture policy compliant (5 warning(s))
