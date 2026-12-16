@@ -90,7 +90,7 @@ Since 5.0.0 `FLAGS.md` and `MODES.md` are no longer shipped, and old copies left
 | `--remediate` | How the findings of the plan's advisory review are handled | `none` (print the counts and the chosen route, change nothing), `surgical`, `regenerate`; omitted means the route the routing rule picks. A forced route the rules do not allow is printed as not forced: `regenerate` after a plan's first review is dropped, and `surgical` with no blocking finding gives the Medium pass or nothing |
 | `--revise <package-dir>` with `--review <REPORT.md>` | Repair a package that was reviewed outside `/sc:workflow`; no source is needed | An existing package under `.dev/tasks/to-do/` and a review report; both flags are required together |
 
-`--output` is retired (`E-LEGACY`): plans are always written to a new `.dev/tasks/to-do/TASK-WF-…/` package. `--parallel`, `--validate` and `--depth shallow|normal` are `E-LEGACY` too. Blocking findings are repaired first, in at most 2 fix cycles; once none is open, Medium findings get one Medium-only pass and one final review. Note findings are never repaired. Details: [`/sc:workflow`](commands.md#scworkflow---implementation-plan-generator).
+`--output` is retired (`E-LEGACY`): plans are always written to a new `.dev/tasks/to-do/TASK-WF-…/` package. `--parallel`, `--validate` and `--depth shallow|normal` are `E-LEGACY` too. Blocking findings are repaired first, in at most 3 fix cycles (2 in 6.4.0 and earlier; it stops earlier when the same blocker returns twice); once none is open, Medium findings get one Medium-only pass and one final review. Note findings are never repaired. Details: [`/sc:workflow`](commands.md#scworkflow---implementation-plan-generator).
 
 ### Implement Command Flags (`/sc:implement`)
 

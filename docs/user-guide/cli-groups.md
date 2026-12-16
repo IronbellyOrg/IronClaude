@@ -1,6 +1,6 @@
 # The `superclaude` command groups
 
-This page lists every `superclaude` command group in 6.4.0 (20 groups; checked against the `v6.4.0` tag, commit `f06c16c61`; `superclaude --version` prints `SuperClaude, version 6.4.0`), what it is for, who it is for, and where it is documented. Since the `v6.1.0` tag it gained the groups `asks`, `contract`, `estimate` and `engine`, the command `sweep ledger` and the other items marked "new since 6.1.0" below. No 6.2.0 or 6.3.0 was tagged, so the step from `v6.1.0` goes straight to `v6.4.0`. Every description comes from the command's own `--help` text; run `superclaude <group> --help` for the full list of options. The slash commands (`/sc:...`) are in the [commands reference](commands.md).
+This page lists every `superclaude` command group in 6.4.1 (21 groups; checked against the `v6.4.1` tag, commit `34ce1fded`; `superclaude --version` prints `SuperClaude, version 6.4.1`), what it is for, who it is for, and where it is documented. Since the `v6.1.0` tag it gained the groups `asks`, `contract`, `estimate` and `engine` (all four in `v6.4.0`), the group `coordinator-standing` (new in 6.4.1, the only group 6.4.1 adds), the command `sweep ledger` and the other items marked "new since 6.1.0" below. No 6.2.0 or 6.3.0 was tagged, so the step from `v6.1.0` goes straight to `v6.4.0`, and `v6.4.1` follows it. Every description comes from the command's own `--help` text; run `superclaude <group> --help` for the full list of options. The slash commands (`/sc:...`) are in the [commands reference](commands.md).
 
 ## The groups
 
@@ -26,10 +26,11 @@ The Audience column has two values. **User** means you type it in an ordinary se
 | `issue-pipeline` | Operator only | Approval core for a coordinator-started plan-writing worker. | [below](#superclaude-issue-pipeline-and-superclaude-review) |
 | `review` | Operator only (called by review skills) | Deterministic helpers for document review loops. | [below](#superclaude-issue-pipeline-and-superclaude-review), [review panel](../reference/review-panel-live7.md) |
 | `estimate` (new since 6.1.0) | Operator only | Build and read the evidence behind the claim estimate. | [below](#superclaude-estimate) |
+| `coordinator-standing` (new in 6.4.1) | Operator only | Decide which coordinator session is the standing one after a restart (`decide`, `begin-create`, `record`, `clear`, `owned`). | [below](#superclaude-coordinator-standing), [interface page](../developer-guide/coordinator-standing-interface.md) |
 
 The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `sprint` were removed in 6.0.0. `superclaude <group>` now answers "No such command"; see the [6.0.0 release notes](../releases/v6.0.0.md#command-line-groups-and-their-flags) for the replacements.
 
-`sweep`, `observe`, `issue-watch`, `issue-pipeline` and `review` are new since 5.0.0. `asks`, `contract`, `estimate` and `engine` are new since 6.1.0.
+`sweep`, `observe`, `issue-watch`, `issue-pipeline` and `review` are new since 5.0.0. `asks`, `contract`, `estimate` and `engine` are new since 6.1.0, and `coordinator-standing` is new in 6.4.1.
 
 ## `superclaude sweep`
 
@@ -111,9 +112,23 @@ Both have their own subcommands; `superclaude <group> <subcommand> --help` shows
   `release-worker` is run as `release-worker SESSION_ID APPROVALS_DIR --issue N --plan-hash H [--store DIR]` and releases the worker only when a live approval row exists for that issue and plan hash. It prints `released` or `already-released`, or refuses with one of `no-approval`, `approval-invalid`, `approval-revoked` and `bad-approval-key`; a call without the approvals directory, `--issue` or `--plan-hash` is a usage error (exit 2).
 - `review` holds deterministic helpers for document review loops. Its subcommands are `cluster`, `fixcheck`, `ledger`, `manifest`, `merge`, `panel`, `safety-scan`, `telemetry` and `verify-citations`. The reviewer panel it resolves is described in [review-panel-live7.md](../reference/review-panel-live7.md). `review merge` caps a review loop at 4 reviews by default (`--cap`, default 4; `--round` takes 1 to 4, and a round past the cap is refused); until 6.4.0 the default cap was 3.
 
+## `superclaude coordinator-standing`
+
+New in 6.4.1. Operator only, interface version 1. After a workspace restart it answers one question for one project: which Claude session is the standing coordinator, and may a script create one? It reads files and writes only its own small state files (by default in `~/.aidev/coordinator-ensure`, option `--state-dir`). It never launches a session, never resumes a session by id and never closes a tab. The calling script and the exact output are in the [interface page](../developer-guide/coordinator-standing-interface.md).
+
+| Subcommand | What it does | Main options |
+|---|---|---|
+| `decide` | Prints one JSON object (schema `coordinator-standing/1`) whose `answer` is `keep`, `wait`, `ambiguous`, `unknown` or `create`. It exits `0` for every answer, `unknown` included. `create` is the only answer that lets the script launch a session, and only after `begin-create` exits `0`. | `--repo` (required), `--worktree-path`, `--worktree-id`, `--worktree-missing`, `--terminals-json`, `--worktrees-json`, `--state-dir`, `--tab-records-dir`, `--projects-dir` |
+| `begin-create` | Writes the creation marker. Exit `0` when this call wrote it, `4` when it already exists. A failed launch keeps the marker spent. | `--repo` (required), `--state-dir` |
+| `record` | Names the standing coordinator session; a person runs it, for example before a restart. It refuses (exit `2`) a session id with no saved conversation for the Coordinator folder unless `--force` is given. | `--repo`, `--session` (both required), `--force`, `--worktree-path`, `--state-dir`, `--projects-dir` |
+| `clear` | Removes the record (`--record`), the marker (`--marker`), or both when both are named; with neither it is a usage error. After you have looked at a spent marker, `clear --marker` allows one more automatic creation. | `--repo` (required), `--record`, `--marker`, `--state-dir` |
+| `owned` | Read-only report of which worktrees of the project have a worker under the Run (`under_run` and `not_under_run`). It never gates `decide`; a failed Orca read exits `3` with a message. | `--repo` (required) |
+
+Exit codes of the group, from the module text: `0` an answer was printed, `2` usage error or refused argument, `3` internal error or state folder not writable, `4` `begin-create` found the marker already spent, `5` a person-run command found the script's lock busy (`record` and `clear` take the same lock as the cron script). The behaviour against a live Orca and a real Coder script was not run for this page: UNVERIFIED.
+
 ## `superclaude asks`
 
-New since 6.1.0. Operator only. It relays the questions that worker terminals leave open (the engine tick runs the same relay on its own, with no paid session), and removes the old recurring Orca job if one is left. What the relay is and how it reaches the coordinator is in the [Ask relay](orchestrator-mode.md#ask-relay) section of the Orchestrator mode guide.
+New since 6.1.0. Operator only. It relays the questions that worker terminals leave open (the engine tick runs the same relay on its own, with no paid session), and removes the old recurring Orca job if one is left. The `v6.4.0` tag still had a subcommand `install-net` that created that job; 6.4.1 removed it and added `retire-net`, so a script that called `asks install-net` now gets "No such command". What the relay is and how it reaches the coordinator is in the [Ask relay](orchestrator-mode.md#ask-relay) section of the Orchestrator mode guide.
 
 | Subcommand | What it does | Options |
 |---|---|---|
