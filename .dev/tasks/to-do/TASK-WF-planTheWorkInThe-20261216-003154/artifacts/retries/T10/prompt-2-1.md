@@ -56,7 +56,7 @@ XLINK-22 19
 XLINK-23 9
 $ the other xlink files are byte-equal to the snapshot (cmp), none printed means equal
 $ owners today (plan/SPLIT-ALL.tsv: key in-iteration person) for every key an edited sentence names
-553: Y Clay 612: Y Clay 917: N Clay 924: N Clay 973: Y Clay 956: Y Ryan 961: Y Ryan 1150: Y Clay 322: N Clay 1091: Y Ryan 869: N Clay 1101: Y Clay 1082: Y Clay 733: Y Clay 1086: Y 
+553: Y Clay 612: Y Clay 917: N Clay 924: N Clay 973: Y Clay 956: Y Ryan 961: Y Ryan 1150: Y Clay 322: N Clay 1091: Y Ryan 869: N Clay 1101: Y Clay 1082: Y Clay 733: Y Clay 1086: Y
 Clay 1037: Y Clay 975: Y Clay 984: Y Clay 1215: Y Clay 900: Y Ryan 958: Y Ryan 465: Y Clay 1157: Y Clay 1158: N Clay 1152: N Clay 1115: N Clay 1047: Y Ryan 1153: Y Ryan 1053: Y Rya
 n 1088: Y Ryan 618: Y Clay 1093: Y Clay 1162: Y Ryan 1163: Y Ryan 672: N Clay 939: Y Clay 531: N Clay 487: N Clay
 $ 674 and 857 and 867 and 878 in plan/excluded.tsv
@@ -98,7 +98,7 @@ NEW mismatches: 0
 $ uv run --no-project python artifacts/t10-ownscan.py (run again now)
 NEW mismatches: 0
 $ the remaining william and swill-ib hits in the ten files
-XLINK-05:391:- **Evidence:** #354 comment (swill-ib, 2026-11-09): "`pm-agent` exists as an 
+XLINK-05:391:- **Evidence:** #354 comment (swill-ib, 2026-11-09): "`pm-agent` exists as an
 $ sed -n 43p xlink/XLINK-15.md | grep -o "same owner (Clay) in Iteration 4"
 same owner (Clay) in Iteration 4
 $ sed -n 212p xlink/XLINK-15.md | grep -o "Owners differ (#955 Clay, #956 Ryan) in Iteration 4."
@@ -108,7 +108,7 @@ same owner (Clay), and the shared part is one record file, so no move is needed
 $ sed -n 325p xlink/XLINK-22.md | grep -o "The owner (Clay) agrees the field names once before either builds."
 The owner (Clay) agrees the field names once before either builds.
 $ owners: 955 957 984 1215 973 1093 956
-955 Clay; 957 Clay; 984 Clay; 1215 Clay; 973 Clay; 1093 Clay; 956 Ryan; 
+955 Clay; 957 Clay; 984 Clay; 1215 Clay; 973 Clay; 1093 Clay; 956 Ryan;
 
 Delta diff from the previous reviewed tree (empty on the first review): Delta from the reviewed tree (the four sentences of F1.1 to F1.4, before then after; nothing else changed in the files of this task):
 xlink/XLINK-15.md:43   - "#957 settle-together (same pre-PR check point, different owners in Iteration 4)"

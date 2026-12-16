@@ -49,7 +49,7 @@ NOTE: the product files of this task live outside the git repository of the work
  SHARED = "src/superclaude/core/WORKER-CONTRACT.md"
 -LOGIN = {"Ryan": "ironbelly", "Clay": "clayphi", "William": "swill-ib"}
 +LOGIN = {"Ryan": "ironbelly", "Clay": "clayphi"}
- 
+
  # ---- inputs
  keymap = {}
 @@ -153,7 +153,8 @@
@@ -129,7 +129,7 @@ $ artifacts/t12-regress-rebuilt.log
 PASS: 124 generated story contracts, partial-scope gates, mandatory route/plan, feature links and 2 owner epic blocker preflight/production delivery
 $ artifacts/t12-william-search.log
 $ grep -n -r -i -E "william|swill-ib" plan/work-map/iteration-4/
-plan/work-map/iteration-4/README.md:3:Generated Tue 15 Dec 2026 19:34 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; 
+plan/work-map/iteration-4/README.md:3:Generated Tue 15 Dec 2026 19:34 Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`;
 lines: 1; files: 1
 line 3 of README.md contains the history sentence once: 1
 $ artifacts/t12-owner-sentences.log
@@ -156,7 +156,7 @@ removed (in the snapshot, not in the rebuilt): 869 971 993 994 995  count 5
 added (in the rebuilt, not in the snapshot):   count 0
 new owners (same key, other owner): 21
   313: William -> Clay;  465: William -> Clay;  603: William -> Clay;  618: William -> Clay;  825: William -> Clay;  920: William -> Clay;  939: William -> Clay;  955: Wi
-lliam -> Clay;  956: William -> Ryan;  958: William -> Ryan;  961: William -> Ryan;  973: William -> Clay;  1082: William -> Clay;  1141: William -> Clay;  1153: William 
+lliam -> Clay;  956: William -> Ryan;  958: William -> Ryan;  961: William -> Ryan;  973: William -> Clay;  1082: William -> Clay;  1141: William -> Clay;  1153: William
 -> Ryan;  1157: William -> Clay;  1162: William -> Ryan;  1163: William -> Ryan;  1215: William -> Clay;  10505: Clay -> Ryan;  10569: Clay -> Ryan
 owners in the rebuilt file: {"Clay":71,"Ryan":53}
 owners in the snapshot file: {"Clay":60,"Ryan":45,"William":24}

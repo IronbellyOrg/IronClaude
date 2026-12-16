@@ -101,7 +101,7 @@ tests/skills/test_worker_contract.py:4270:        "/sc:workflow is converted in 
 tests/skills/test_worker_contract.py:4328:        "| staging `.dev/tasks` | `git add -- .dev/tasks` |",
 tests/skills/test_worker_contract.py:4333:        "8. Commit of paths: write the pathspec file, print the path list, run the `add` shape, then run `git add -- .
 tests/skills/test_worker_contract.py:4338:        "15. Commit with no path: run `git add -- .dev/tasks` now, also after a refusal, so that package files are not
-tests/skills/test_worker_contract.py:4459:        "4. Commit with `git commit` and a conventional-commit message. Stage `.dev/tasks` and the files you changed; 
+tests/skills/test_worker_contract.py:4459:        "4. Commit with `git commit` and a conventional-commit message. Stage `.dev/tasks` and the files you changed;
 tests/skills/test_worker_contract.py:4972:        '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` st
 tests/skills/test_worker_contract.py:5642:_CLOSED_PATH = r"^\.dev/tasks/to-do/TASK-WF-[A-Za-z0-9-]+/TASK-WF-[A-Za-z0-9-]+\.md$"
 tests/skills/test_task_workspace_smoke.py:69:    pkg = root / ".dev/tasks/to-do" / ID

@@ -64,7 +64,7 @@ plan/work-map/iteration-4/work-map.json:2307:              "open_question": "Six
 plan/work-map/iteration-4/WORK-MAP.md:398:- **Gate or status note (overrides any recommendation above):** Owner is Ryan (moved from Clay on 15 Dec 2026). Findin
 plan/work-map/iteration-4/WORK-MAP.md:766:- Decision context (ordinary choices settled inside the work; explicit holds still apply): Six open decisions: D1 (app
 plan/work-map/iteration-4/epics/E1-ironbelly.md:544:  - **Gate or status note (overrides anything below):** Owner is Ryan (moved from Clay on 15 Dec 2026). Find
-plan/work-map/iteration-4/stories/coder-505.md:23:- **Gate or status note (overrides anything below):** Owner is Ryan (moved from Clay on 15 Dec 2026). Finding 
+plan/work-map/iteration-4/stories/coder-505.md:23:- **Gate or status note (overrides anything below):** Owner is Ryan (moved from Clay on 15 Dec 2026). Finding
 $ artifacts/t13-check-final.log
 PASS 1 story set = key-map minus excluded = split file (208 stories, 124 in Iteration 4)
 PASS 2 every story is open now and not in a milestone (32 stories are closed (they pass); not verifiable, the login cannot read them: IronbellyGroup/G
@@ -97,7 +97,7 @@ overview: overview: 352 lines
 epic-files4: epic files: 2; story files: 124; files with a dash: 0
 by-owner-table: rows: {'E1': 53, 'E2': 71}
 $ counts now (qa reviewers recounted the same):
-stories.json: {"Clay":71,"Ryan":53}; SPLIT-ALL Y: Ryan 53 Clay 71 
+stories.json: {"Clay":71,"Ryan":53}; SPLIT-ALL Y: Ryan 53 Clay 71
 $ william search over the folder
 plan/work-map/iteration-4/README.md:1
 $ the Review rounds section of the result file
@@ -113,14 +113,14 @@ Two independent rounds, each by a fresh reviewer (a general-purpose agent that h
 
 **Minor findings, recorded and not repaired** (the brief says minor findings are not repaired):
 
-1. `stories/734.md` line 16: "this story edits `WORKER-CONTRACT.md`, and no other story of this list does" is wordier than true: IronOrca#13, also a Clay story of the iteration, edits it too (section 
+1. `stories/734.md` line 16: "this story edits `WORKER-CONTRACT.md`, and no other story of this list does" is wordier than true: IronOrca#13, also a Clay story of the iteration, edits it too (section
 2. `stories/991.md` line 23: "so the owners of #993 to #995 can close or start at once" still says "owners" and "start at once" for three stories that are now Clay's and in Iteration 5.
 3. The epic goal lines (`plan/work-map/epics.tsv`) do not describe the stories that arrived (Ryan's six pull-request and swarm stories; Clay's tests, eval and plan-gate stories). Orientation text only
 4. Clay's "Between people" lines 107 and 111 still pair two of Clay's stories with #869 without the "(Iteration 5)" label.
 5. (round 2 only, older than this change) `stories/770.md` lines 35 and 51 say #770 and its partners "have the same owner (Clay)" or "belong to Clay"; #770 is Ryan's and was closed on 11 Dec.
 6. (round 2 only, older than this change) two lane-table cells (E1-L5, E1-L41) are cut in the middle of a sentence at a fixed width, as in the published copy.
 
-**Follow-up candidates** (real, not blocking, none caused by the removal): (a) 28 of the 124 stories are already closed on GitHub but still say "start now" (the claim stops safely on a closed issue); 
+**Follow-up candidates** (real, not blocking, none caused by the removal): (a) 28 of the 124 stories are already closed on GitHub but still say "start now" (the claim stops safely on a closed issue);
 
 **Rounds used:** 2 of 2 allowed. The Task 12 checks were redone after the fix of round 1 (above).
 

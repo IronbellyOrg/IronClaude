@@ -30,8 +30,8 @@ NOTE: the product files of this task live outside the git repository of the work
 == tool trace and check output ==
 --- T11 trace (run from R); the logs are in the package artifacts folder ---
 $ split4 (artifacts/t11-split4.log):
-all issues by person: Ryan=83 Clay=125 
-Iteration 4 set by person: Ryan=53 Clay=71 
+all issues by person: Ryan=83 Clay=125
+Iteration 4 set by person: Ryan=53 Clay=71
 $ mapinputs (artifacts/t11-mapinputs.log):
 prerequisites outside the set still open: 1
 story-overrides: 208 rows; in Iteration 4: 124
@@ -104,7 +104,7 @@ found 10569 (coder-569.md)
 found 10505 (coder-505.md)
 == ITERATION-4-BY-OWNER.md Origin for 313 and 825
 | E2 Clay | F2 Worker safety: launch guard, worktree boundary and unattended running | E2-F2-S7 | [#825](https://github.com/IronbellyOrg/IronClaude/issues/825) | [BUG] L1 launch-level guard does not protect integration (
-| E2 Clay | F5 Release process and 6.0.0 leftovers | E2-F5-S2 | [#313](https://github.com/IronbellyOrg/IronClaude/issues/313) | Tests must not depend on old logs and planning documents under .dev/ | M | moved to Clay 15 
+| E2 Clay | F5 Release process and 6.0.0 leftovers | E2-F5-S2 | [#313](https://github.com/IronbellyOrg/IronClaude/issues/313) | Tests must not depend on old logs and planning documents under .dev/ | M | moved to Clay 15
 == count of 15 Dec labels: 22; of 6 Dec labels: 8
 == stories whose owner differs, snapshot (published copy) vs rebuilt stories.json
 313	William	Clay

@@ -101,5 +101,3 @@ SUGGESTED FIX: None.
 Unchecked by me: the exact number of renumbered files (both advocates' replays differ and none ran the real scripts); whether Ryan's feature ids stay unchanged after Ryan gains 8 stories (the advocates say yes; I did not replay it); why check 12 fails on its first run (the files do not show the mechanism); the pull request side (Task 15) was not run.
 
 Summary: 11 findings. UNADDRESSED 6 (MEDIUM 4: INV-001, INV-002, INV-003, INV-004; LOW 2: INV-005, INV-006). ADDRESSED 5 (all LOW: INV-007 to INV-011). HIGH 0. No finding contradicts the consensus; INV-001 and INV-004 qualify the F1 fix, and INV-003 is a new guard for Task 13.
-
-

@@ -4,3 +4,30 @@ $ gh repo view IronbellyOrg/IronClaude --json nameWithOwner -q .nameWithOwner
 IronbellyOrg/IronClaude
 $ git fetch origin && git log HEAD..origin/integration (count)
 26
+# outward commands of Task 15 (UTC 2026-12-16T02:26:18Z)
+$ git remote get-url origin
+https://github.com/IronbellyOrg/IronClaude
+$ gh repo view IronbellyOrg/IronClaude --json nameWithOwner -q .nameWithOwner
+IronbellyOrg/IronClaude
+$ git fetch origin && git merge --ff-only origin/integration (branch was behind by 1+ merges; head dcbb09c23)
+$ git commit (two commits: 3891be2bc handoff, 5803d7419 task ledger)
+$ git push -u origin clayphi/william-handoff-rebuild
+remote: Create a pull request for 'clayphi/william-handoff-rebuild' on GitHub by visiting:
+remote:      https://github.com/IronbellyOrg/IronClaude/pull/new/clayphi/william-handoff-rebuild
+remote:
+To https://github.com/IronbellyOrg/IronClaude
+ * [new branch]          clayphi/william-handoff-rebuild -> clayphi/william-handoff-rebuild
+branch 'clayphi/william-handoff-rebuild' set up to track 'origin/clayphi/william-handoff-rebuild'.
+$ gh pr create --repo IronbellyOrg/IronClaude --base integration --head clayphi/william-handoff-rebuild --draft --title ... --body <t15-pr-body.md>
+https://github.com/IronbellyOrg/IronClaude/pull/1409
+$ initial review triggers on PR 1409: 'auggie review' and '@codex review' (PR comments; merge guard draft)
+# end of the pr-submit run (monitor 3), UTC 2026-12-16T02:37:41Z
+run log: /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/pr-monitor/pr-1409-20261216022728/monitor-run-1409.jsonl (git-ignored folder .dev/pr-monitor)
+$ gh pr view 1409 --repo IronbellyOrg/IronClaude --json state,isDraft,baseRefName,headRefName,mergedAt,url
+{"baseRefName":"integration","headRefName":"clayphi/william-handoff-rebuild","headRefOid":"5803d74197c30107053a1677e67239089e8d52fa","isDraft":true,"mergedAt":null,"state":"OPEN","url":"https://github.com/IronbellyOrg/IronClaude/pull/1409"}
+$ git diff --stat origin/integration...HEAD (paths by top folder)
+    160 .dev/iterations
+    251 .dev/tasks
+$ git diff --check -- .dev/iterations/iteration-4 (lines)
+0
+$ nothing merged; no issue, assignee, label, board or ClickUp write by this task

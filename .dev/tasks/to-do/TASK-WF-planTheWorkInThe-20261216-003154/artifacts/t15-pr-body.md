@@ -6,7 +6,7 @@ Republish the Iteration 4 handoff after William left the iteration on 15 Dec 202
 ## Changes
 - Owners: 21 stories changed owner (13 William to Clay, 6 William to Ryan, and Clay's two open Coder stories 569 and 505 to Ryan). Every story keeps an owner, only Clay or Ryan.
 - Counts: Iteration 4 is now 124 stories, Ryan 53 and Clay 71 (before: 129, Ryan 45, Clay 60, William 24). Two epic files remain (Ryan E1, Clay E2); the E4 epic and its nine feature files are gone. 124 story files.
-- Five stories leave the Iteration 4 handoff: issues 869, 971, 993, 994 and 995 were moved to Iteration 5 on the board on 15 Dec. They stay in the plan as Later stories owned by Clay, and their partner stories read "Later" for them. The lane that held issue 991 (E2-L13 with 993, 994 and 995) is now E2-L22 with 991 alone.
+- Five stories leave the Iteration 4 handoff: issues 869, 971, 993, 994 and 995 were moved to Iteration 5 on the board on 15 Dec. They stay in the plan as Later stories owned by Clay, and their partner stories read Later for them. The lane that held issue 991 (E2-L13 with 993, 994 and 995) is now E2-L22 with 991 alone.
 - Sentences: 51 mentions of William in the planning reports that feed the files were rewritten sentence by sentence to the new owner; the gate note of Coder 505 now names Ryan; the epic goal of Clay says that 603 and 465 came to Clay on 15 Dec.
 - Files: 142 changed, 16 removed (the E4 epic and its features, five story files) and 2 added (the feature files E2-F14 and E2-F15). Lane ids and story ids were renumbered where stories joined or left lanes and features.
 - The second commit is the task ledger: `.dev/tasks` holds the plan package of this work, its review and the two earlier plan versions it replaced.

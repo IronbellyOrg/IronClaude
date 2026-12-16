@@ -306,7 +306,7 @@ jq test over entries whose live state is OPEN, written to /home/coder/workspaces
 
 check that the log holds only gh issue view commands: non-view commands = 0
 
-author fields: in the snapshot the two author fields with swill-ib were at lines 10955 and 10989 (login lines with a trailing comma); lines shifted by the refreshed entries, they are now at lines 11011 and 11045 and are the same two author objects (compare the snapshot line numbers 10955 and 10989 with the new ones: both are '"login": "swill-ib",'). All lines of the whole-file grep now: 3306:        "login": "swill-ib" 11011:      "login": "swill-ib", 11045:      "login": "swill-ib", 
+author fields: in the snapshot the two author fields with swill-ib were at lines 10955 and 10989 (login lines with a trailing comma); lines shifted by the refreshed entries, they are now at lines 11011 and 11045 and are the same two author objects (compare the snapshot line numbers 10955 and 10989 with the new ones: both are '"login": "swill-ib",'). All lines of the whole-file grep now: 3306:        "login": "swill-ib" 11011:      "login": "swill-ib", 11045:      "login": "swill-ib",
 
 jq validity: ok; the file is still formatted exactly as jq prints it (the snapshot copy also was).
 

@@ -6,9 +6,9 @@ card_text: |
   persona: analyzer
   model_class: sonnet
   model: claude-sonnet-5-5
-  
+
   Verdict: FAIL. I found 7 blocking defects and 4 non-blocking ones. I read the plan, the spec, and the real planning files and scripts. Each blocking defect is a check the plan itself requires, or a number it quotes, that cannot hold as written. The Tier 1 card's F1, F2 and F3 are all true. I found four more blocking defects (F2, F3, F6 and F7 below).
-  
+
   - Check 2 cannot pass (F1). `check-workmap.py` lines 79-80 fail any story that is not OPEN. `plan-stories-live.tsv` has 28 CLOSED rows, including #825 (line 109) and #1163 (line 118). No task changes check 2.
   - The regression script expects three epics (F2). `check-handoff-regressions.py` line 38 asserts `len(epics) == 3`. The published folder has E1, E2 and E4, and Task 10 requires the rebuilt folder to have no E4. Task 11 requires exit 0, and no task edits that script.
   - Task 3's grep cannot print 0 (F3). Two `swill-ib` hits in `open-issues-raw.json` are author fields (lines 10955 and 10989). They must stay untouched.
@@ -16,11 +16,11 @@ card_text: |
   - Task 10 quotes the wrong count (F5). Task 2 has 18 Clay keys, and 13 remain after the five moves, not 17.
   - Two grep checks contradict their own edits (F6). After Task 6, `split4.sh` must still name `swill-ib` in the jq filter. After Task 8, `check-workmap.py` must still name William in the rewritten check 10.
   - The rollback snapshot is incomplete (F7). It omits `PROCESS.md`, `apply-log.md` and the `apply-xlink.sh` outputs, and Task 13 diffs against snapshot copies that will not exist.
-  
+
   I ran no commands and wrote no files.
-  
+
   ## Findings block
-  
+
   ```findings-v2
   {"id":"F1","severity":"CRITICAL","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"Task 11 requires check-workmap ALL PASS, but check 2 fails every non-OPEN story; 28 plan stories are CLOSED (incl. #825, #1163 the brief keeps). No task edits check 2, so ALL PASS is unreachable.","refs":["INF-007"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md","line_start":152,"line_end":152,"quote":"ends with ALL PASS"},{"role":"spec","path":".dev/research/release-planning-20261127/scripts/check-workmap.py","line_start":79,"line_end":80,"quote":"elif it[\"state\"] != \"OPEN\":"},{"role":"spec","path":".dev/research/release-planning-20261127/william-removal/evidence/plan-stories-live.tsv","line_start":109,"line_end":118}]}
   {"id":"F2","severity":"CRITICAL","blocking":true,"category":"unpassable-check","lens":"reflect-pre","claim":"check-handoff-regressions.py asserts exactly 3 epic files; published folder has E1,E2,E4 and Task 10 requires the rebuilt folder to have only E1,E2. Task 11 requires exit 0 and no task edits the script, so the gate fails after a correct rebuild.","refs":[],"citations":[{"role":"spec","path":".dev/research/release-planning-20261127/scripts/check-handoff-regressions.py","line_start":37,"line_end":38,"quote":"assert len(epics) == 3, \"expected one epic per active owner\""},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md","line_start":140,"line_end":140,"quote":"holds `E1-ironbelly.md` and `E2-clayphi.md` and no E4 file"},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md","line_start":153,"line_end":153}]}
@@ -34,9 +34,9 @@ card_text: |
   {"id":"F10","severity":"MAJOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Task 12 gives the reviewer snapshots/before-william-removal-15dec/ to check no story lost its owner, but that folder holds no handoff stories.json. The real baseline is the Task 1 snapshot, which the reviewer is not given.","refs":["INF-011"],"citations":[{"role":"plan","path":".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md","line_start":164,"line_end":164}]}
   {"id":"F11","severity":"MINOR","blocking":false,"category":"other","lens":"reflect-pre","claim":"Wrong labels on otherwise sound text: script prints 'ALL CHECKS PASS' not 'ALL PASS'; check-workmap has 16 William lines not 15; E1 goal has no William (only E2 and E4 do); /sc:pr-submit has --body but no --body-file.","refs":[],"citations":[{"role":"spec","path":".dev/research/release-planning-20261127/scripts/check-workmap.py","line_start":322,"line_end":322},{"role":"plan","path":".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md","line_start":77,"line_end":77}]}
   ```
-  
+
   reviewer_model_self_report: claude-gw-tier1b (Claude, running as the analyzer reviewer).
-  
+
   ```yaml
   calibration:
     per_finding: {F1: 0.85, F2: 0.85, F3: 0.85, F4: 0.65, F5: 0.75, F6: 0.70, F7: 0.70, F8: 0.65, F9: 0.55, F10: 0.65, F11: 0.65}

@@ -58,12 +58,12 @@ NOTE: the product files of this task live outside the git repository of the work
              bad.append(f"{repo}#{num} has milestone {it['milestone']['title']}")
 -    check("2 every story is open now and not in a milestone", bad, f"{len(opened_since)} issues opened since the pull, not planned: {', '.join(opened_since[:30])}")
 +    check("2 every story is open now and not in a milestone", bad, f"{len(closed)} stories are closed (they pass); not verifiable, the login cannot read them: {', '.join(unreadable) or 'none'}; {len(opened_since)} issues opened since the pull, not planned: {', '.join(opened_since[:30])}")
- 
+
  # 3 markdown equals json
  md = rd("plan/work-map/WORK-MAP.md")
 @@ -142,7 +143,7 @@
  check("5 start conditions follow lane position and prerequisites", bad)
- 
+
  # 6 a person's name in a text where that person is not the story owner and is made the actor
 -names = ["Ryan", "Clay", "Leandro", "William"]
 +names = ["Ryan", "Clay", "Leandro"]
@@ -73,7 +73,7 @@ NOTE: the product files of this task live outside the git repository of the work
 @@ -199,22 +200,15 @@
      for m in re.finditer("[—–]", t): bad.append(f"{p}: ...{t[max(0, m.start()-30):m.end()+20]!r}")
  check("9 no em or en dashes", bad)
- 
+
 -# 10 William and Leandro (owner ruling of 4 Dec: Leandro left the project and William takes most of his work, so William is no longer held to
 -# light work; the rules left are access: William pushes only to IronClaude, IronOrca and IronFlow (keys below 10000, 20000 to 29999, 80000 to 89999;
 -# read live on 4 Dec: write there, read or none elsewhere), and nothing on the not-for-William list)
@@ -89,7 +89,7 @@ NOTE: the product files of this task live outside the git repository of the work
 +# so no story may have either of them as its owner. This check names William by design.
 +bad = [f"#{s['issue']} is still planned for {s['_owner']}, who left the project" for s in stories if s["_owner"] in ("Leandro", "William")]
 +check("10 no story is Leandro's or William's", bad, f"{len(stories)} stories, owners: {', '.join(sorted({s['_owner'] for s in stories}))}")
- 
+
  # 11 GitHub assignees
 -nm = {"ironbelly": "Ryan", "clayphi": "Clay", "IB-Lea": "Leandro", "swill-ib": "William"}
 +nm = {"ironbelly": "Ryan", "clayphi": "Clay", "IB-Lea": "Leandro"}
@@ -115,7 +115,7 @@ NOTE: the product files of this task live outside the git repository of the work
 +            others = [a["login"] for a in it["assignees"] if a["login"] not in nm and a["login"] != "swill-ib"]
 +            if others and not who and not any(a["login"] == "IB-Lea" for a in it["assignees"]): bad.append(f"#{k} is assigned to someone outside the four: {others}")
 +check("11 GitHub assignees keep their issues", bad, f"still assigned to IB-Lea on GitHub, to swap at the board update: {' '.join(sorted(set(lea)))}; closed stories whose closing assignee is swill-ib (information only): {' '.join(swill_closed) or 'none'}" + ("; the swill-ib sub-check was skipped because --no-live does not read the live state" if swill_skipped else ""))
- 
+
  # 15 a statement about who owns what ("same owner (Clay)", "both are Clay's", "owners are both Clay's") must be true for the two stories
  # (review of 28 Nov, F8: the person changes of that day left such sentences untouched)
  bad = []
@@ -146,7 +146,7 @@ NOTE: the product files of this task live outside the git repository of the work
 @@ -318,6 +320,23 @@
      if got != exp: bad.append(f"{e['id']}: table {got} vs recomputed {exp}")
  check("14 overview counts equal the stories", bad)
- 
+
 +# 21 the handoff folder plan/work-map/iteration-4/: William left on 15 Dec 2026, so the words william and swill-ib (any case) may appear in
 +# no file of it except one sentence on line 3 of README.md, which must hold the history sentence below exactly once, word for word.
 +# This check names William by design and counts lines, not mentions.
@@ -198,7 +198,7 @@ $ grep -n -i william scripts/check-workmap.py   (saved as ./artifacts/t7-grep.lo
 204:# so no story may have either of them as its owner. This check names William by design.
 205:bad = [f"#{s['issue']} is still planned for {s['_owner']}, who left the project" for s in stories if s["_owner"] in ("Leandro", "William")]
 206:check("10 no story is Leandro's or William's", bad, f"{len(stories)} stories, owners: {', '.join(sorted({s['_owner'] for s in stories}))}")
-231:                elif live and live["state"] == "OPEN": bad.append(f"#{k} is open and still assigned to swill-ib on GitHub, and William left on 15 
+231:                elif live and live["state"] == "OPEN": bad.append(f"#{k} is open and still assigned to swill-ib on GitHub, and William left on 15
 323:# 21 the handoff folder plan/work-map/iteration-4/: William left on 15 Dec 2026, so the words william and swill-ib (any case) may appear in
 325:# This check names William by design and counts lines, not mentions.
 326:SENT = "on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay, and on 15 Dec William left the iteration and all his sto
@@ -230,14 +230,14 @@ sentence twice -> 1 failure (expected 1)
 no mention at all -> 1 failure (expected 1)
 $ grep -n -i "william" templates/QA-CHECKS-WORKMAP.txt | cut -c1-160
 6:Split: the Iteration 4 set is split between Ryan and Clay only: Leandro left on 4 Dec and William on 15 Dec 2026, and no story may be owned by either of them (all of William's stories went to Clay a
-10:New links and gates: plan/work-map/gates.tsv holds 29 gates and status notes (held reflect and eval wrapper issues, identity options, pinned plugin, permission decisions, removals); verify each is 
+10:New links and gates: plan/work-map/gates.tsv holds 29 gates and status notes (held reflect and eval wrapper issues, identity options, pinned plugin, permission decisions, removals); verify each is
 11:Retest of earlier findings (qa/QA-WORKMAP-xlink-round1.md, round2.md and round3.md; round 3 B1 was 28 references lost from the connected decisions, for example the 18-gap mapping of #761 and #10533
 13:Retest of review round 1 of 28 Nov (qa/QA-WORKMAP-round1-28nov.md, FAIL, 1 blocking): confirm B1 is fixed (#926 is Clay's, by the card theme and by the files it edits; recount the split; scripts/sp
 $ grep -o -i ".\{60\}william.\{60\}" templates/QA-CHECKS-WORKMAP.txt
 split between Ryan and Clay only: Leandro left on 4 Dec and William on 15 Dec 2026, and no story may be owned by either of them
 786, 793, 734, 10505 to Clay; 857 to Ryan; 820, 867, 878 to William; 40009 to William, 922 to Clay, and 20013, 10514, 918, 1055
 ssignee moved, ccsession work still Clay's, and no story is William's (he left on 15 Dec 2026; the rows of that date in the sam
-d, M12 two more pairs under Between people, M13 order text. William is GitHub user swill-ib (also in Iteration 3 with #540 and 
+d, M12 two more pairs under Between people, M13 order text. William is GitHub user swill-ib (also in Iteration 3 with #540 and
 r person (on 28 Nov they were Ryan 29, Clay 31, Leandro 18, William 4; today only Ryan and Clay own stories, see check 6), lane
 $ grep -c -i "light" templates/QA-CHECKS-WORKMAP.txt ; grep -o -i ".\{40\}lightest.\{40\}\|.\{40\}light stories.\{40\}\|.\{40\}genuinely light.\{40\}" templates/QA-CHECKS-WORKMAP.txt
 (no output above means none left)

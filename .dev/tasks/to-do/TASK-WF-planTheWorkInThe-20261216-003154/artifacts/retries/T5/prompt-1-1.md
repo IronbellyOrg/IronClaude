@@ -140,8 +140,8 @@ NOTE: the product files of this task live outside the git repository of the work
 tool trace of Task 5:
 $ bash -n scripts/split4.sh -> syntax-ok
 $ bash scripts/split4.sh (run once; output saved as /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/t5-split.log):
-all issues by person: Ryan=83 Clay=125 
-Iteration 4 set by person: Ryan=53 Clay=71 
+all issues by person: Ryan=83 Clay=125
+Iteration 4 set by person: Ryan=53 Clay=71
 
 $ grep -n -i -E 'william|swill|WILLIAM_SHARE' scripts/split4.sh (saved as /home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/t5-grep.log, exactly two lines):
 3:# Leandro (IB-Lea) left the project on 4 Dec 2026 and William (swill-ib) on 15 Dec 2026 (owner): an assignee of either is ignored, and their themes and stories follow plan/theme-owner.tsv and plan/p
@@ -192,9 +192,9 @@ all changes of (in-iteration, person) against the baseline copy of plan/SPLIT-AL
 10569: Y Clay -> Y Ryan
 
 in-iteration Y to N flips: 5, keys: 869 971 993 994 995  (the five keys of plan/moved-later.tsv)
-the 14 former Later William stories (322 487 489 531 560 561 562 672 678 924 1152 1158 1159 1169), person now: 322:Clay 487:Clay 489:Clay 531:Clay 560:Clay 561:Clay 562:Clay 672:Clay 678:Clay 924:Clay 1152:Clay 1158:Clay 1159:Clay 1169:Clay 
+the 14 former Later William stories (322 487 489 531 560 561 562 672 678 924 1152 1158 1159 1169), person now: 322:Clay 487:Clay 489:Clay 531:Clay 560:Clay 561:Clay 562:Clay 672:Clay 678:Clay 924:Clay 1152:Clay 1158:Clay 1159:Clay 1169:Clay
 
-Iteration 4 total: Y rows 124 (baseline 129 minus 5 moved = 124); Iteration 4 by person: Ryan=53 Clay=71 
+Iteration 4 total: Y rows 124 (baseline 129 minus 5 moved = 124); Iteration 4 by person: Ryan=53 Clay=71
 
 Start state bullet: the cited scripts/split4.sh:19 is the line 'set -euo pipefail' of the unedited file (it is line 15 now). The launch path is unchanged: the script is run as 'bash scripts/split4.sh' from the planning folder, takes no argument and has no flag; the only environment variable it read, WILLIAM_SHARE, was removed with the rule that used it.
 full-row differences against the baseline copy: 40 rows (the 40 above; their rule text changed too: the rule of an override row is now the 15 Dec reason)

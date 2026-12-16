@@ -34,7 +34,7 @@ NOTE: the product files of this task live outside the git repository of the work
  SHARED = "src/superclaude/core/WORKER-CONTRACT.md"
 -LOGIN = {"Ryan": "ironbelly", "Clay": "clayphi", "William": "swill-ib"}
 +LOGIN = {"Ryan": "ironbelly", "Clay": "clayphi"}
- 
+
  # ---- inputs
  keymap = {}
 
@@ -61,7 +61,7 @@ NOTE: the product files of this task live outside the git repository of the work
      f = RUN / f"cards/batch-{n}-cards.md"
      if f.exists():
          new_cards |= {int(m) for m in re.findall(r"^## Issue (\d+):", f.read_text(), re.M)}
- 
+
 -epics = {"E1": "Ryan", "E2": "Clay", "E4": "William"}
 +epics = {"E1": "Ryan", "E2": "Clay"}
  out = [
@@ -107,12 +107,12 @@ NOTE: the product files of this task live outside the git repository of the work
 +++ templates/ITERATION-README-TEMPLATE-4.md	2026-12-16 01:06:03.213908970 +0000
 @@ -1,6 +1,6 @@
  # Iteration 4: the work files
- 
+
 -Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories are in several repositories; the files all live here in IronClaude, and each story file names its repository and base branch. Open issues of Iteration 3 were carried into Iteration 4 on 4 Dec; on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay.
 +Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories are in several repositories; the files all live here in IronClaude, and each story file names its repository and base branch. Open issues of Iteration 3 were carried into Iteration 4 on 4 Dec; on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay, and on 15 Dec William left the iteration and all his stories went to Clay and Ryan.
- 
+
  ## How each owner starts
- 
+
 
 == tool trace and check output ==
 $ grep -n -i -E 'william|swill' scripts/epic-files4.py scripts/by-owner-table.py scripts/work-map.sh
@@ -178,9 +178,9 @@ $ diffs against the snapshot
 > awk -F'\t' '{print $2}' $W/epics.tsv | while read -r e; do   # every epic of epics.tsv has a row, also one with no story left (an owner whose stories all moved elsewhere)
 == templates/ITERATION-README-TEMPLATE-4.md
 3c3
-< Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories 
+< Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories
 ---
-> Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories 
+> Generated {{BUILT}} Central from the iteration plan. The planning run lives in the IronFlow repository at `.dev/research/release-planning-20261127/`; paths such as `plan/...` and `scripts/...` named in these files' header lines are in that folder, not in IronClaude. Iteration 4 runs Monday 7 to Sunday 20 December. Its stories
 
 Delta diff from the previous reviewed tree (empty on the first review): (empty)
 Earlier blocking findings of this start (empty on the first review): (empty)
