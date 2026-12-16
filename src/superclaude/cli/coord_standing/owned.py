@@ -173,12 +173,19 @@ def project_worktrees(rows: list[dict], repo: str) -> list[dict]:
 
 
 def worker_worktree_ids(workers: list[dict]) -> dict[str, int]:
-    """``resource.worktreeId`` of each worker row, with the number of workers on it."""
+    """``resource.worktreeId`` of each worker row, with the number of workers on it.
+
+    A released worker stays in the list and keeps its worktree id, but it no longer owns the worktree:
+    it is not counted, so a worktree that has only released workers is ``not_under_run``.
+    """
     counts: dict[str, int] = {}
     for worker in workers:
         resource = worker.get("resource")
         wid = resource.get("worktreeId") if isinstance(resource, dict) else None
-        if isinstance(wid, str):
+        released = worker.get("terminalState") == "released" or (
+            isinstance(resource, dict) and resource.get("ownershipState") == "released"
+        )
+        if isinstance(wid, str) and not released:
             counts[wid] = counts.get(wid, 0) + 1
     return counts
 

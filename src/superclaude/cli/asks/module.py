@@ -17,7 +17,8 @@ starts no sweep of its own. The four stages:
 
 Reason tokens (``engine status`` shows them): ``scan_failed`` and ``lock_timeout`` end ``failed``;
 ``run_mismatch`` (no coordinator Run and no single Run in the scan), ``send_failed`` (a send was not
-accepted) and ``coverage_unknown`` (the scan could not tell it saw every ask) end ``degraded``. The
+accepted), ``coverage_unknown`` (the scan could not tell it saw every ask) and ``send_deferred`` (the
+time budget ran out before an ask's send, so its delivery is still pending) end ``degraded``. The
 send carries ``--from ask-relay`` (``policy.ASK_FROM``): the tick has no terminal.
 
 ``AsksModule`` and ``run_check`` are the manual ``asks relay --check``: ``relay.check`` called whole. It
@@ -61,6 +62,9 @@ REASON_LOCK = "lock_timeout"
 REASON_RUN = "run_mismatch"
 REASON_SEND = "send_failed"
 REASON_COVERAGE = "coverage_unknown"
+REASON_DEFERRED = (
+    "send_deferred"  # an ask waited because the time budget ran out before its send
+)
 
 
 @dataclass(frozen=True)
@@ -128,6 +132,8 @@ class AsksRelayModule:
             reason = REASON_SEND
         elif summary["scan"] != "complete":
             reason = REASON_COVERAGE
+        elif summary["deferred"]:
+            reason = REASON_DEFERRED
         return ModuleOutput(
             ok=True,
             payload={
@@ -135,6 +141,7 @@ class AsksRelayModule:
                 "relayed": len(summary["relayed"]),
                 "failed": len(summary["failed"]),
                 "skipped": len(summary["skipped"]),
+                "deferred": len(summary["deferred"]),
             },
             reason=reason,
             exit_code=0,

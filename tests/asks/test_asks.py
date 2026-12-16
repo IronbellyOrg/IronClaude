@@ -555,7 +555,8 @@ def test_send_skips_an_ask_and_leaves_it_open_when_ready_says_no(tmp_path, files
         ready=lambda: False,
     )
 
-    assert out["skipped"] == ["ask1:S1:rec:u-1#0"] and out["relayed"] == []
+    assert out["deferred"] == ["ask1:S1:rec:u-1#0"] and out["relayed"] == []
+    assert out["skipped"] == []
     assert sent == []  # no send started
     row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
     assert row["delivery"] == "open"  # begin_relay was never called

@@ -74,6 +74,19 @@ def resolve_one():
     return RUN, "bound to this terminal"
 
 
+def test_released_workers_do_not_own_their_worktree():
+    # A released row keeps its worktree id (issue 1399, Codex finding on PR 1410).
+    released_by_state = {**worker("wt-1", "a"), "terminalState": "released"}
+    released_by_resource = {
+        "id": "b",
+        "resource": {"worktreeId": "wt-1", "ownershipState": "released"},
+    }
+    live = {**worker("wt-2", "c"), "terminalState": "retained"}
+    assert owned.worker_worktree_ids(
+        [released_by_state, released_by_resource, live]
+    ) == {"wt-2": 1}
+
+
 def tree():
     return [
         wt("IronClaude", main_checkout=True, path="/home/coder/workspaces/IronClaude"),

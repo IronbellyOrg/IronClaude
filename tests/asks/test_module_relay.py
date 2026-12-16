@@ -192,8 +192,10 @@ def test_too_little_time_skips_the_send_and_leaves_the_ask_open(env, tmp_path):
         ctx_of(env, scan, seconds_left=10.0)
     )  # under the 30 s a send needs
 
-    assert (out.ok, out.reason) == (True, None)
-    assert out.payload["skipped"] == 1 and out.payload["relayed"] == 0
+    # a deadline deferral is pending delivery, so the tick is degraded, never plain success
+    assert (out.ok, out.reason) == (True, ask_module.REASON_DEFERRED)
+    assert out.payload["deferred"] == 1 and out.payload["relayed"] == 0
+    assert out.payload["skipped"] == 0
     assert sends(env) == []
     assert ask_row(env)["delivery"] == "open"
 

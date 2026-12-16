@@ -434,10 +434,17 @@ def send(
 
     ``run_id`` names the Run to send to when the caller found it (the engine module); without it the
     one Run the scan read is used, and with none or several nothing is sent. ``ready`` is asked before
-    each send (the engine module's time check): when it says no, the ask is skipped and stays pending,
-    so a send is never started that the module's deadline would cut short.
+    each send (the engine module's time check): when it says no, the ask is deferred and stays pending,
+    so a send is never started that the module's deadline would cut short. ``skipped`` holds the asks
+    that another pass holds or that are already delivered; ``deferred`` holds the asks still waiting.
     """
-    summary: dict = {"scan": "failed", "relayed": [], "failed": [], "skipped": []}
+    summary: dict = {
+        "scan": "failed",
+        "relayed": [],
+        "failed": [],
+        "skipped": [],
+        "deferred": [],
+    }
     payload, complete, reason = _scan(sweep, ledger_file, now, run_id)
     if payload is None:
         summary["reason"] = reason
@@ -460,7 +467,7 @@ def send(
             )
             continue
         if ready is not None and not ready():
-            summary["skipped"].append(ask_id)  # no time for a send: it stays pending
+            summary["deferred"].append(ask_id)  # no time for a send: it stays pending
             continue
         if not store.begin_relay(ledger_file, ask_id, now):
             summary["skipped"].append(
