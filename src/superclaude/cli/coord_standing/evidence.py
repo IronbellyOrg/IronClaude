@@ -193,6 +193,9 @@ def _load_reply(path: str | os.PathLike, key: str) -> list[dict]:
         or not all(isinstance(r, dict) for r in rows)
     ):
         raise StandingStateError(f"{name} is not an ok reply with result.{key}")
+    if result.get("truncated") is True:
+        # An incomplete listing cannot prove that a coordinator is absent (it could allow a duplicate launch).
+        raise StandingStateError(f"{name} was cut short, so it cannot prove absence")
     return rows
 
 

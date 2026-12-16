@@ -231,6 +231,7 @@ def test_a_terminal_row_without_handle_is_reported_not_raised(tmp_path):
         {"ok": True},
         {"ok": True, "result": {"terminals": "x"}},
         {"ok": True, "result": {"terminals": [1]}},
+        {"ok": True, "result": {"terminals": [], "truncated": True}},
     ],
 )
 def test_an_unparseable_terminal_list_raises(tmp_path, payload):
@@ -249,6 +250,16 @@ def worktree_reply(tmp_path, *rows):
     return write_reply(
         tmp_path / "w.json", {"ok": True, "result": {"worktrees": list(rows)}}
     )
+
+
+def test_a_truncated_worktree_list_raises_instead_of_proving_absence(tmp_path):
+    # Issue 1399, Codex finding on PR 1410: a cut-short list can omit the coordinator worktree.
+    path = write_reply(
+        tmp_path / "w.json",
+        {"ok": True, "result": {"worktrees": [], "truncated": True}},
+    )
+    with pytest.raises(StandingStateError):
+        evidence.find_coordinator_worktree(path, "IronClaude")
 
 
 def test_the_coordinator_worktree_is_found_by_path_or_by_repo_name(tmp_path):
