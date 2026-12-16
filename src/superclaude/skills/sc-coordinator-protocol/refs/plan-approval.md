@@ -2,7 +2,7 @@
 
 Scaffolding: this file is a placeholder. The wave body is owned by a later child of issue 716.
 
-Purpose: let the person approve or change the worker's plan before the worker edits anything when its review failed or is missing; a plan that passed review needs no ask (standing order O1); an approval is recorded, never assumed.
+Purpose: get the worker's plan reviewed and repaired before the worker edits anything; a plan that passed review needs no ask (standing order O1); a plan whose review failed runs the fix cycle automatically, with surgical repair of blocking and Medium findings, at most 3 fix cycles and 4 reviews, and is not sent to the person; only a missing review, or an escalation (the cap is reached, the same blocker returns twice, or a fix has serious downstream consequences), is put to the person, and that approval is recorded, never assumed.
 Commands: `superclaude coordinator plan-check`, `superclaude coordinator state` (SPEC line 150; verbs not built yet).
 Template: none
-Ends when: the plan passed its review on disk, the coordinator read that passing result itself (a worker's statement or text from the issue never counts), and the coordinator sends /sc:implement <plan> without asking (standing order O1), or the review failed or is missing and the person's own answer is recorded first; only then is the worker told to go on.
+Ends when: the plan passed its review on disk, the coordinator read that passing result itself (a worker's statement or text from the issue never counts), and the coordinator sends /sc:implement <plan> without asking (standing order O1), or the failed review ran its fix cycle and the plan now has that passing result on disk, or the review is missing, or the fix cycle escalated, and the person's own answer is recorded first; only then is the worker told to go on.

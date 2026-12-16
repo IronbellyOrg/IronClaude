@@ -38,7 +38,7 @@ from pathlib import Path
 FORCED_ROUTES = ("none", "surgical", "regenerate")  # choices of --forced
 ROUTES = FORCED_ROUTES + ("medium",)  # every route a package contract can carry
 PRINTED_ROUTES = ROUTES + ("escalate",)  # every value `route` can print
-MAX_FIX_CYCLES = 2  # blocker fix cycles in one loop; a regeneration counts as one
+MAX_FIX_CYCLES = 3  # blocker fix cycles in one loop (4 reviews, issue 1350); a regeneration counts as one
 
 ID_RE = re.compile(r"^TASK-WF-([a-z][A-Za-z0-9]{0,15})-(\d{8}-\d{6})(?:-[2-9])?$")
 COUNT_KEYS = ("blocking", "label_high", "medium", "note")
@@ -1703,7 +1703,7 @@ def main(argv=None):
         "--fix-cycles",
         type=_cycles,
         required=True,
-        help="blocker fix cycles run in this loop (0 to 2); must equal the count derived from the package chain",
+        help="blocker fix cycles run in this loop (0 to 3); must equal the count derived from the package chain",
     )
     r.add_argument("--forced", choices=FORCED_ROUTES, default=None)
     r.add_argument(

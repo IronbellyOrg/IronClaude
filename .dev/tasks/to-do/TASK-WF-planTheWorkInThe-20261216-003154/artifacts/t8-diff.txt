@@ -1,0 +1,8 @@
+38c38
+< assert len(epics) == 3, "expected one epic per active owner"
+---
+> assert len(epics) == len({story["epic"] for story in records}), "expected one epic per active owner"
+50c50
+< print(f"PASS: {len(records)} generated story contracts, partial-scope gates, mandatory route/plan, feature links and three-epic blocker preflight/production delivery")
+---
+> print(f"PASS: {len(records)} generated story contracts, partial-scope gates, mandatory route/plan, feature links and {len(epics)} owner epic blocker preflight/production delivery")

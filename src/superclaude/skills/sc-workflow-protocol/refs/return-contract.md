@@ -22,7 +22,7 @@ medium_pass: used                             # written by `place --route medium
 supersedes: <old-id>                          # written by `place` or `mark`, on the new package
 superseded_by: <new-id> | none                # written by `archive` (and `mark`), on the archived package
 finding_counts: {blocking: <n>, label_high: <n>, medium: <n>, note: <n>}   # the counts the route was chosen from; written with `remediation_route`
-fix_cycles: <n>                               # fix cycles run (0 to 2); a regeneration counts as one, the Medium pass none; written by `mark`
+fix_cycles: <n>                               # fix cycles run (0 to 3); a regeneration counts as one, the Medium pass none; written by `mark`
 review_verdict: FAIL                          # written by `mark` only when blockers stay open after the last cycle; absent otherwise
 open_blockers: [<finding id>, ...]            # written by `mark` together with `review_verdict: FAIL`
 regenerations: <n>                            # regenerations run in a row: `mark` on the regenerate route writes the superseded package's counter plus one (a missing counter counts as 0), in a link call made right after each regeneration; `place` copies the counter forward unchanged; audit only; `route` does not read it

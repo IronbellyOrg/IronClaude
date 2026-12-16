@@ -61,6 +61,7 @@ instead of having to cross-reference three separate suites.
 from __future__ import annotations
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from typing import Iterator
 from unittest.mock import patch
@@ -82,26 +83,15 @@ from superclaude.cli.eval import (
 )
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-DEFAULT_SCRATCH_ROOT = Path("/tmp/eval-runs")
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-
-def _scratch_snapshot() -> set[str]:
-    """Snapshot the default scratch root for write-leak detection.
-
-    ``/tmp/eval-runs`` is the FR-SCH1 / NFR-SEC1 default scratch root;
-    no rejection path may touch it. The directory is not guaranteed to
-    exist on a clean dev machine, so an empty set is treated as a valid
-    baseline. Only the *delta* matters for the invariant.
-    """
-
-    if not DEFAULT_SCRATCH_ROOT.exists():
-        return set()
-    return {str(p) for p in DEFAULT_SCRATCH_ROOT.rglob("*")}
+# The write-leak snapshot of ``/tmp/eval-runs`` (the FR-SCH1 / NFR-SEC1 default
+# scratch root, which no rejection path may touch) is the ``scratch_snapshot``
+# fixture in conftest.py. It skips other workers' ``pytest-<hex>`` fixture folders.
 
 
 @pytest.fixture
@@ -410,6 +400,7 @@ def test_parameterize_unsafe_expansion_is_rejected_post_expansion() -> None:
 
 def test_no_fs_write_when_schema_rejected(
     sandbox_snapshot: tuple[Path, set[str]],
+    scratch_snapshot: Callable[..., set[str]],
 ) -> None:
     """NFR-SEC1 — schema rejection MUST NOT touch the filesystem.
 
@@ -421,13 +412,13 @@ def test_no_fs_write_when_schema_rejected(
     """
 
     sandbox, sandbox_baseline = sandbox_snapshot
-    scratch_baseline = _scratch_snapshot()
+    scratch_baseline = scratch_snapshot()
 
     with pytest.raises(SchemaError):
         validate_manifest(FIXTURES_DIR / "missing_name_suite.yaml")
 
     sandbox_after = {str(p) for p in sandbox.rglob("*")}
-    scratch_after = _scratch_snapshot()
+    scratch_after = scratch_snapshot()
 
     assert sandbox_after == sandbox_baseline, (
         "schema rejection leaked writes into per-test sandbox: "
@@ -441,6 +432,7 @@ def test_no_fs_write_when_schema_rejected(
 
 def test_no_fs_write_when_unsafe_id_rejected(
     sandbox_snapshot: tuple[Path, set[str]],
+    scratch_snapshot: Callable[..., set[str]],
 ) -> None:
     """NFR-SEC1 — unsafe-id rejection MUST NOT touch the filesystem.
 
@@ -452,13 +444,13 @@ def test_no_fs_write_when_unsafe_id_rejected(
     """
 
     sandbox, sandbox_baseline = sandbox_snapshot
-    scratch_baseline = _scratch_snapshot()
+    scratch_baseline = scratch_snapshot()
 
     with pytest.raises(InvalidEvalId):
         validate_eval_id("../home")
 
     sandbox_after = {str(p) for p in sandbox.rglob("*")}
-    scratch_after = _scratch_snapshot()
+    scratch_after = scratch_snapshot()
 
     assert sandbox_after == sandbox_baseline, (
         "validate_eval_id leaked writes into per-test sandbox: "
@@ -470,7 +462,9 @@ def test_no_fs_write_when_unsafe_id_rejected(
     )
 
 
-def test_no_fs_write_when_cli_describe_rejects(tmp_path: Path) -> None:
+def test_no_fs_write_when_cli_describe_rejects(
+    tmp_path: Path, scratch_snapshot: Callable[..., set[str]]
+) -> None:
     """NFR-SEC1 — CLI-surface rejection MUST NOT write to the scratch root.
 
     Cross-links: FR-SCH1 (T01.04), FR-SCH2 (T01.05), NFR-SEC1 (T01.08),
@@ -484,7 +478,7 @@ def test_no_fs_write_when_cli_describe_rejects(tmp_path: Path) -> None:
     """
 
     _copy_fixture("missing_name_suite.yaml", tmp_path, "broken.yaml")
-    scratch_baseline = _scratch_snapshot()
+    scratch_baseline = scratch_snapshot()
 
     runner = CliRunner()
     result = runner.invoke(
@@ -503,7 +497,7 @@ def test_no_fs_write_when_cli_describe_rejects(tmp_path: Path) -> None:
         f"CLI emitted stdout before validation rejected the manifest: {result.stdout!r}"
     )
 
-    scratch_after = _scratch_snapshot()
+    scratch_after = scratch_snapshot()
     assert scratch_after == scratch_baseline, (
         "CLI rejection leaked writes into /tmp/eval-runs: "
         f"{scratch_after - scratch_baseline}"
