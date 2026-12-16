@@ -30,4 +30,8 @@ $ git diff --stat origin/integration...HEAD (paths by top folder)
     251 .dev/tasks
 $ git diff --check -- .dev/iterations/iteration-4 (lines)
 0
+$ git commit (third commit 5afeef023, whitespace clean-up of the package records) and git push origin clayphi/william-handoff-rebuild (UTC 2026-12-16T02:41Z, 5803d7419..5afeef023)
+$ git diff --check origin/integration...HEAD (lines, after that push)
+0
+$ one more push is planned: the commit that records the Task 15 review files and the ledger line of Task 15; it is listed here before it is made (git push origin clayphi/william-handoff-rebuild, no other outward command follows). The archive helper refused the package before any move (see the result file), so the package stays in .dev/tasks/to-do.
 $ nothing merged; no issue, assignee, label, board or ClickUp write by this task
