@@ -5,7 +5,7 @@
 ### **Transform Claude Code with commands, agents, skills, and MCP integrations**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.4.0-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-6.4.1-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Python-3.10+-green?style=for-the-badge" alt="Python">
   <img src="https://img.shields.io/badge/Platform-Linux%20|%20macOS%20|%20Windows-orange?style=for-the-badge" alt="Platform">
 </p>
@@ -306,7 +306,7 @@ From a source checkout, `superclaude` lives in `.venv`. Prefix it with `uv run`
 ### **Step 1: Check Installation**
 
 ```bash
-# Verify the installed version (prints: SuperClaude, version 6.4.0)
+# Verify the installed version (prints: SuperClaude, version 6.4.1)
 superclaude --version
 
 # List what is installed (read-only)
@@ -359,20 +359,20 @@ registered, and only the verbose output shows that line.
 
 </div>
 
-**How much is installed.** The counts below come from a real install on a clean home folder, run on 15 December 2026 (the record is `docs/testing/v6.4.0/c-e2e-transcript.txt`). They differ between the `v6.1.0` tag and the `v6.4.0` tag: `superclaude --version` prints `SuperClaude, version 6.1.0` and `SuperClaude, version 6.4.0` respectively.
+**How much is installed.** The counts below come from real installs on a clean home folder: the `v6.1.0` and `v6.4.0` columns from the run of 15 December 2026 (the record is `docs/testing/v6.4.0/c-e2e-transcript.txt`) and the `v6.4.1` column from the run of 16 December 2026 (the record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). They differ between the tags: `superclaude --version` prints `SuperClaude, version 6.1.0`, `SuperClaude, version 6.4.0` and `SuperClaude, version 6.4.1` respectively.
 
-| Installed by `superclaude install` | tag `v6.1.0` | tag `v6.4.0` |
-|---|---|---|
-| Core files in `~/.claude/` | 12 | 15 |
-| Slash commands | 34 | 41 |
-| Agents | 48 | 45 |
-| Skills | 26 | 33 |
-| Hook scripts copied | 18 | 21 |
-| Template files | 53 | 53 |
-| Rules | 21 | 21 |
-| Output styles | 1 | 2 |
+| Installed by `superclaude install` | tag `v6.1.0` | tag `v6.4.0` | tag `v6.4.1` |
+|---|---|---|---|
+| Core files in `~/.claude/` | 12 | 15 | 15 |
+| Slash commands | 34 | 41 | 42 |
+| Agents | 48 | 45 | 45 |
+| Skills | 26 | 33 | 33 |
+| Hook scripts copied | 18 | 21 | 21 |
+| Template files | 53 | 53 | 53 |
+| Rules | 21 | 21 | 21 |
+| Output styles | 1 | 2 | 2 |
 
-6.4.0 adds the core files `ISSUE-TIERS.md`, `ISSUE-STANDARD.md` and `ISSUE-FULL.md`, the seven commands `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`, seven skills and the output style file `pragmatic-helper.md`. It drops nine agents (see [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships)) and adds six.
+6.4.1 adds one slash command, `/sc:handoff`, and nothing else to this list. 6.4.0 adds the core files `ISSUE-TIERS.md`, `ISSUE-STANDARD.md` and `ISSUE-FULL.md`, the seven commands `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`, seven skills and the output style file `pragmatic-helper.md`. It drops nine agents (see [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships)) and adds six.
 
 **Conversation retention.** Claude Code deletes a saved conversation whose file
 is older than `cleanupPeriodDays` days (30 by default) and exempts no named

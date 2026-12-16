@@ -71,6 +71,7 @@ This Developer Guide provides documentation for understanding SuperClaude's cont
 - [Sweep Engine Runbook](sweep-engine-runbook.md): the host steps, the X-006 send check, the cutover order and the dated results of the 2026-12-14 and 2026-12-15 runs
 - [Paid Real-Model Tests](paid-tests.md): the `tests/paid` suite, its two switches and its cost caps (added after tag `v6.1.0`; in tag `v6.4.0`)
 - [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md): how the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Coordinator Standing Session: Interface for the Coder Script](coordinator-standing-interface.md): what `superclaude coordinator-standing` answers after a restart, its call line, output, reason codes and exit codes (interface version 1; added in 6.4.1)
 - [Private Repository Protection: Decision Record](private-repo-protection-decision.md): the issue 839 decision on how private repositories get protection (revision 2: option C, accept no protection, chosen 2026-12-14; not yet posted or confirmed on the issue)
 - [Git Standards and Repository Protocols](git-standards-protocols.md): imported from another project and not IronClaude's process; do not follow it (see the [Documentation Index](documentation-index.md))
 

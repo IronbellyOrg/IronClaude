@@ -15,7 +15,7 @@ Test: /sc:brainstorm "test" should ask questions
 ### 2. Installation Verification
 
 ```bash
-superclaude --version    # Should print: SuperClaude, version 6.4.0
+superclaude --version    # Should print: SuperClaude, version 6.4.1
 ```
 
 If it prints an older version, or the command is missing, upgrade the package
@@ -97,7 +97,7 @@ superclaude install
 
 ## Verification Checklist
 
-- [ ] `superclaude --version` prints `SuperClaude, version 6.4.0` (the `v6.4.0` tag prints it)
+- [ ] `superclaude --version` prints `SuperClaude, version 6.4.1` (the `v6.4.1` tag prints it)
 - [ ] `/sc:brainstorm "test"` works in Claude Code
 - [ ] `superclaude install --list` shows components
 

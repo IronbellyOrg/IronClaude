@@ -68,11 +68,11 @@ This installs the package, then framework assets (core files, commands, agents, 
 Back up any skill folder or hook script you edited in `~/.claude/` first: the installer overwrites those without a copy. For a changed command, rule, output-style, core, agent or template file it saves a `.bak.<UTC time>` copy next to the file before it overwrites it, and `settings.json` is backed up on every run (releases up to 6.1.0 save copies of commands, rules and output styles only; from 6.4.0 core, agent and template files are saved too). Then run:
 
 ```bash
-pipx install --force git+https://github.com/IronbellyOrg/IronClaude@v6.4.0
+pipx install --force git+https://github.com/IronbellyOrg/IronClaude@v6.4.1
 superclaude install --force
 ```
 
-Restart Claude sessions afterwards. A plain `superclaude install` keeps framework files that already exist, so use `--force` to refresh them. Do not upgrade with `superclaude update`: it never installs codegraph or retires old MCP registrations. 6.0.0 removed six `superclaude` command groups, twelve slash commands and five skills, and 6.1.0 removed nine more skills and `/sc:tdd`, and 6.4.0 removes nine agents (no 6.2.0 or 6.3.0 was tagged). The install removes the installed copies of removed commands, skills and agents and keeps (and explains) any copy you changed. See [Upgrading](docs/getting-started/upgrading.md) for the full steps, and the [6.4.0 release notes](docs/releases/v6.4.0.md), [6.1.0 release notes](docs/releases/v6.1.0.md) and [6.0.0 release notes](docs/releases/v6.0.0.md) for what changed.
+Restart Claude sessions afterwards. A plain `superclaude install` keeps framework files that already exist, so use `--force` to refresh them. Do not upgrade with `superclaude update`: it never installs codegraph or retires old MCP registrations. 6.0.0 removed six `superclaude` command groups, twelve slash commands and five skills, and 6.1.0 removed nine more skills and `/sc:tdd`, and 6.4.0 removes nine agents (no 6.2.0 or 6.3.0 was tagged). The install removes the installed copies of removed commands, skills and agents and keeps (and explains) any copy you changed. See [Upgrading](docs/getting-started/upgrading.md) for the full steps, and the [6.4.1 release notes](docs/releases/v6.4.1.md), [6.4.0 release notes](docs/releases/v6.4.0.md), [6.1.0 release notes](docs/releases/v6.1.0.md) and [6.0.0 release notes](docs/releases/v6.0.0.md) for what changed.
 
 ### Install from source for development
 
@@ -135,7 +135,7 @@ Key workflow areas include:
 
 - reflect, swarm and eval runs
 - read-only supervision of Orca workers (`superclaude sweep`, `superclaude observe`)
-- coordinator support, new in 6.4.0: the groups `asks`, `contract`, `estimate` and `engine` (the sweep engine's periodic modules) are described in [docs/user-guide/cli-groups.md](docs/user-guide/cli-groups.md)
+- coordinator support, new in 6.4.0: the groups `asks`, `contract`, `estimate` and `engine` (the sweep engine's periodic modules), and, new in 6.4.1, `coordinator-standing` (which coordinator session is the standing one after a restart), are described in [docs/user-guide/cli-groups.md](docs/user-guide/cli-groups.md)
 - MCP installation and diagnostics
 
 ### 2. Pytest plugin
@@ -219,7 +219,7 @@ For deeper context, start with:
 - [docs/user-guide/cli-groups.md](docs/user-guide/cli-groups.md), every `superclaude` command group in this release and where it is documented
 - [docs/getting-started/installation.md](docs/getting-started/installation.md), [upgrading.md](docs/getting-started/upgrading.md) and [quick-start.md](docs/getting-started/quick-start.md): install, upgrade (including what the installer saves, removes and fills in) and first steps
 - [docs/user-guide/commands.md](docs/user-guide/commands.md) for the slash commands; [docs/user-guide/mcp-servers.md](docs/user-guide/mcp-servers.md) and [docs/user-guide/codegraph.md](docs/user-guide/codegraph.md) for MCP servers and the code graph
-- `CHANGELOG.md` and [docs/releases/](docs/releases/): what changed in each release (6.4.0 is the first release after 6.1.0); the `[Unreleased]` section of the changelog covers changes after the latest tag
+- `CHANGELOG.md` and [docs/releases/](docs/releases/): what changed in each release (6.4.0 is the first release after 6.1.0, and 6.4.1 follows it); the `[Unreleased]` section of the changelog covers changes after the latest tag
 - `CLAUDE.md` — repository-specific workflow and contribution rules
 - `KNOWLEDGE.md`, accumulated findings and troubleshooting context (entries about `superclaude roadmap` and `superclaude sprint` describe code removed in 6.0.0)
 - `PROJECT_INDEX.md`, a high-level repository index, generated on 2026-10-14 for version 4.3.5, so an older snapshot that is not kept current

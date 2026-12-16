@@ -45,7 +45,7 @@ The lists below give counts rather than every file name. The counts are for tag 
 │                                   # pm-agent.md, rf-qa.md, technical-writer.md,
 │                                   # issue-worker-t1.md (spawned by /sc:issue)
 ├── commands/
-│   └── sc/                         # 41 slash commands (/sc:<name>), e.g. implement.md,
+│   └── sc/                         # 42 slash commands (/sc:<name>), e.g. implement.md,
 │                                   # workflow.md, impact.md (/sc:impact), graph.md (/sc:graph),
 │                                   # release.md (/sc:release)
 ├── skills/                         # 33 skill folders (SKILL.md plus refs/, rules/,
