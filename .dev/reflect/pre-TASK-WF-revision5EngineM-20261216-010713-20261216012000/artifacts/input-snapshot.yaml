@@ -1,0 +1,83 @@
+input_tree_sha256: 6646b5f46142b7e5eed816daa0aaeae6622b5716d6eeb802185a20f0848c7890
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md
+    sha256: ac027469f2329eac4903e02e2d362bcd49cc7de2ca2672b23b2bf05791a8ba8b
+  - path: .dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/source.md
+    sha256: d81118ab353a24bfc64759e8bcf0da3085f48736a09d076bf4f4595dd65c9b37
+  - path: CLAUDE.md
+    sha256: 51836e46af6c1dbf08b12f4e866b92ddb7596f2ef0f8ac0e04cf7cc6638965c9
+  - path: docs/developer-guide/coordinator-standing-interface.md
+    sha256: ce8dc585b47fcbe4cfd1f1fc0d51d23afca672ba0ad60592bc2ae19c5371dff2
+  - path: docs/developer-guide/orchestration-cli-internals.md
+    sha256: 1b3e568202347d0429f776972d05e5c0436e0d29a297c2dfabef564e04de2b04
+  - path: docs/developer-guide/sweep-engine.md
+    sha256: cb9905ae73e8f8c9f90da93ae550ad25f43bc2bce8f914ceb7db7586ab3bfd1b
+  - path: docs/testing/release/G08-coordination.md
+    sha256: 9c9cdefa77a4c3ce3722274680c0aa8e11a00e35b9ba6a97b86eeeb3d48085b6
+  - path: docs/testing/release/G11-code-quality-audit.md
+    sha256: 5fabcefeb4c959d05c3deba973fa524476a653af3e42bd5a0fda4b7138e92f20
+  - path: docs/user-guide/cli-groups.md
+    sha256: e9724fc6f74d98607b94e2d2df1cbd3e938081d6df6f5230a727e612ede83775
+  - path: docs/user-guide/orchestrator-mode.md
+    sha256: d0e046f94bf6a97555b77cc1a07d49e6c5b69f5ddd8d0665463a9fa3843c2b60
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: 502a62d7f3f79451b610b27bf9827734da46e5c991bb36c789dc7c3b45c4fce2
+  - path: src/superclaude/cli/asks/commands.py
+    sha256: 7cb77f3b9b8fe7880dd98397d82ad3f068dfd6a1642cc01d690ba05a659f16d6
+  - path: src/superclaude/cli/asks/module.py
+    sha256: 3323313a9de68e44a70a9507b48a2b901f984b20285e54acf7fb046f5e1f7f05
+  - path: src/superclaude/cli/asks/net.py
+    sha256: e435d3db1d0b76001182094f20dce2bfdf563742845ab336826f33392497ca20
+  - path: src/superclaude/cli/asks/policy.py
+    sha256: bf53c17c66ffae31fd38465e705f4ab916f2b6322bdbd578f410de1e67a576eb
+  - path: src/superclaude/cli/asks/relay.py
+    sha256: 5a24002e6d8d0f8596ee7e2c0ef4076add99e3b66a60dc0e9c7ecf63d91d1ba8
+  - path: src/superclaude/cli/engine/registry.py
+    sha256: c5edcaabdff5e00aec4809083304e89f3d75ee6df37d98a801767e352a6a2ca4
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: 502a62d7f3f79451b610b27bf9827734da46e5c991bb36c789dc7c3b45c4fce2
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: bfa6520e9484e44b12e599a0c2a86875130e3cc8352457cda777b70ee353f84d
+  - path: src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+    sha256: c1ae774a7133f11ee6d96cf6b899c3b5b766efdddcff4977f2a1e756ce290159
+  - path: tests/asks/test_asks.py
+    sha256: 8ea6e5300639c11370bfaec4730e921d675e51a9ef7adde3942ab356d1e5fb7d
+  - path: tests/asks/test_run_discovery.py
+    sha256: 5716dcf0f4c82b4b4be36cd4937bfae52bfa7980efd9d3a6fd49bbaf38373d3c
+  - path: tests/asks/test_sentinel_pins.py
+    sha256: f370e87fa8804521d587cdb35431d1fae6cef2c5251d9d68a3fa36184c8f4078
+  - path: tests/cli/eval/test_claude_process_adapter.py
+    sha256: 7d21778e574704d01a571f5340055da4fe66c18208ac72c3455e6d2369b48fe0
+  - path: tests/cli/test_coordinator_standing_interface_doc.py
+    sha256: 0ef485fb79e51a0f32936e0fca61cb6a345dc75fde256983ef5bc187fc583b0f
+  - path: tests/engine/callsites.py
+    sha256: f44907fe9f6f65d6789fd0ae2559dce85c72a6d4563e6f385990ea9bb295ffef
+  - path: tests/engine/test_allowlist_asks.py
+    sha256: a2332c8de5e52588c0711c13005751441ffed0b33bc217c70f3a426d294c5787
+  - path: tests/engine/test_allowlist_isolation.py
+    sha256: c0cac780a201c8145278828256d76f13cca99e935f734a7decb39b4f0d4f1cda
+  - path: tests/engine/test_callsite_inventory.py
+    sha256: 6b0db44cd99d246d611b6eb507f38446a73f99924948cf9a302b2d5db36dc45f
+  - path: tests/engine/test_cli.py
+    sha256: bdd1c0f2ad9bc3be1ff694c6b1f1904ec4c784c1356b11e9c6782d27a6e6cc4f
+  - path: tests/engine/test_import_boundaries.py
+    sha256: 26d4a8ee11e317f76d8cd8e84fbe67c2847ff7fdbc1526d3152c573697fcf709
+  - path: tests/engine/test_registry_modules.py
+    sha256: 2cc014830604c1f5ee958bbee09490577b849c42640996c48ddf54108b7835d3
+  - path: tests/engine/test_zero_invocation.py
+    sha256: 7dd1fff8f0e0760f6f245e0579144102e30406a2e110cdb29adfc771214d6769
+  - path: tests/lifecycle/fake_orca.py
+    sha256: 5bd751accf037c243b4aa9026418a3d5e28465ecd649d82224d2a1d9e0f6afba
+  - path: tests/lifecycle/jobs.py
+    sha256: c33dd31afbf4893ab664b70a163d4f59bd1a36a02ec8d6d60522c85c567d221f
+  - path: tests/lifecycle/test_jobs.py
+    sha256: 9456ad85ba3c7c8fb478cb2526dcb02fe09d20f7eef9b80c3f733931642cbf07
+  - path: tests/paid/harness.py
+    sha256: b373ddf4ebd2b02a3f3ab81ae93a5dddbb7cb38d56910d497abca520a566e452
+  - path: tests/paid/test_harness.py
+    sha256: df9d1374fc17e88a079bd0cd8c7b294feb1edf6f726b1cd0dde5a084d3666e4c
+  - path: tests/paid/test_terminal_asks_real.py
+    sha256: b459c4791065bbfbb313afecbea429ea6bb48a34a3bd0f5e97921af287f0fdf1
+  - path: tests/skills/test_worker_contract.py
+    sha256: 4f859f28e2217fb9f6c232165aa7c3812dac67bea7967f310beba42135863e28
+file_count: 40

@@ -1,0 +1,490 @@
+{
+ "parsed_count": 5,
+ "inferred_count": 38,
+ "invalid": [],
+ "coverage_pct": 1.0,
+ "coverage_pct_union": 0.9535,
+ "unmapped_requirements": [],
+ "unmapped_requirements_union": [
+  "INF-004",
+  "INF-031"
+ ],
+ "S_scope": 16,
+ "S_dev_density_union": 0.0465,
+ "coverage_degraded": "parsed-sparse",
+ "rows": [
+  {
+   "id": "REQ-1399001",
+   "source": "parsed",
+   "line": 20,
+   "tasks": [
+    3,
+    4,
+    15
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1399002",
+   "source": "parsed",
+   "line": 21,
+   "tasks": [
+    4,
+    5,
+    6,
+    10,
+    13,
+    15
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1399003",
+   "source": "parsed",
+   "line": 22,
+   "tasks": [
+    8,
+    10,
+    15,
+    16
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1399004",
+   "source": "parsed",
+   "line": 23,
+   "tasks": [
+    1,
+    5,
+    7,
+    11,
+    12
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "REQ-1399005",
+   "source": "parsed",
+   "line": 24,
+   "tasks": [
+    16
+   ],
+   "method": "exact"
+  },
+  {
+   "id": "INF-001",
+   "source": "inferred",
+   "line": 7,
+   "quote": "the ask-net automation change with its migration",
+   "tasks": [
+    11
+   ],
+   "method": "containment",
+   "ratio": 0.75
+  },
+  {
+   "id": "INF-003",
+   "source": "inferred",
+   "line": 9,
+   "quote": "the `.claude/` copies are made by `make sync-dev` and are never staged",
+   "tasks": [
+    13
+   ],
+   "method": "containment",
+   "ratio": 0.857
+  },
+  {
+   "id": "INF-004",
+   "source": "inferred",
+   "line": 3,
+   "quote": "the plan must not contain a task that edits the Coder repository",
+   "tasks": [],
+   "method": "none",
+   "ratio": 0.5
+  },
+  {
+   "id": "INF-005",
+   "source": "inferred",
+   "line": 10,
+   "quote": "Use `uv run` for every Python command",
+   "tasks": [
+    12
+   ],
+   "method": "containment",
+   "ratio": 0.8
+  },
+  {
+   "id": "INF-006",
+   "source": "inferred",
+   "line": 39,
+   "quote": "`decide`, `begin-create`, `record`, `clear`, `owned`",
+   "tasks": [
+    9
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-007",
+   "source": "inferred",
+   "line": 40,
+   "quote": "passes `--reuse-session` instead of `--fresh-session`",
+   "tasks": [
+    11
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-008",
+   "source": "inferred",
+   "line": 41,
+   "quote": "with the contract check in `tests/skills/test_worker_contract.py` updated",
+   "tasks": [
+    15
+   ],
+   "method": "containment",
+   "ratio": 0.714
+  },
+  {
+   "id": "INF-009",
+   "source": "inferred",
+   "line": 49,
+   "quote": "The verb never resumes anything: it answers `wait` and relies on Orca restoring the tab",
+   "tasks": [
+    5
+   ],
+   "method": "containment",
+   "ratio": 0.6
+  },
+  {
+   "id": "INF-010",
+   "source": "inferred",
+   "line": 50,
+   "quote": "the verb must be installed on a workspace before the changed Coder script runs",
+   "tasks": [
+    16
+   ],
+   "method": "containment",
+   "ratio": 0.875
+  },
+  {
+   "id": "INF-011",
+   "source": "inferred",
+   "line": 82,
+   "quote": "Nothing is closed.",
+   "tasks": [
+    4
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-012",
+   "source": "inferred",
+   "line": 83,
+   "quote": "Never launch; log every run.",
+   "tasks": [
+    6
+   ],
+   "method": "containment",
+   "ratio": 0.75
+  },
+  {
+   "id": "INF-013",
+   "source": "inferred",
+   "line": 84,
+   "quote": "No launch. The answer lists `candidates`",
+   "tasks": [
+    16
+   ],
+   "method": "containment",
+   "ratio": 0.75
+  },
+  {
+   "id": "INF-014",
+   "source": "inferred",
+   "line": 86,
+   "quote": "Saved evidence only BLOCKS `create`; it never identifies the standing session.",
+   "tasks": [
+    4
+   ],
+   "method": "containment",
+   "ratio": 0.625
+  },
+  {
+   "id": "INF-015",
+   "source": "inferred",
+   "line": 92,
+   "quote": "`begin-create` writes the marker atomically and exits 0 only when it wrote it; when the marker exists it exits 4 and the script launches nothing",
+   "tasks": [
+    7
+   ],
+   "method": "containment",
+   "ratio": 0.75
+  },
+  {
+   "id": "INF-016",
+   "source": "inferred",
+   "line": 94,
+   "quote": "A failed launch keeps the marker spent",
+   "tasks": [
+    16
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-017",
+   "source": "inferred",
+   "line": 95,
+   "quote": "the verb writes the record (the standing session) and the next answer is `keep`",
+   "tasks": [
+    8
+   ],
+   "method": "containment",
+   "ratio": 0.875
+  },
+  {
+   "id": "INF-018",
+   "source": "inferred",
+   "line": 143,
+   "quote": "Person-run commands take the same lock file as the cron and boot runs",
+   "tasks": [
+    8
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-019",
+   "source": "inferred",
+   "line": 139,
+   "quote": "refuses a session with no saved conversation for the Coordinator folder unless `--force`",
+   "tasks": [
+    8
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-020",
+   "source": "inferred",
+   "line": 76,
+   "quote": "comparing the repo part case-insensitively and anchored at both ends",
+   "tasks": [
+    3
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-021",
+   "source": "inferred",
+   "line": 72,
+   "quote": "if no handle field exists, the match falls back to `unknown` (never `keep`)",
+   "tasks": [
+    2
+   ],
+   "method": "containment",
+   "ratio": 0.667
+  },
+  {
+   "id": "INF-022",
+   "source": "inferred",
+   "line": 70,
+   "quote": "An unmatched terminal never produces `keep`.",
+   "tasks": [
+    3
+   ],
+   "method": "containment",
+   "ratio": 0.8
+  },
+  {
+   "id": "INF-024",
+   "source": "inferred",
+   "line": 182,
+   "quote": "returns a new status `needs-migration` when it is false",
+   "tasks": [
+    12
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-025",
+   "source": "inferred",
+   "line": 183,
+   "quote": "it stays as it is, and the migration never switches a job on",
+   "tasks": [
+    12
+   ],
+   "method": "containment",
+   "ratio": 0.6
+  },
+  {
+   "id": "INF-026",
+   "source": "inferred",
+   "line": 196,
+   "quote": "prints which worktrees of the project are under the Run",
+   "tasks": [
+    10
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-027",
+   "source": "inferred",
+   "line": 196,
+   "quote": "It never gates `decide`: a failed ownership read changes nothing about the session answer.",
+   "tasks": [
+    10
+   ],
+   "method": "containment",
+   "ratio": 0.818
+  },
+  {
+   "id": "INF-028",
+   "source": "inferred",
+   "line": 197,
+   "quote": "the coordinator runs `owned`, records in its run note the worktrees it adopts, and reports the ones not under the Run to the person",
+   "tasks": [
+    15
+   ],
+   "method": "containment",
+   "ratio": 0.909
+  },
+  {
+   "id": "INF-030",
+   "source": "inferred",
+   "line": 209,
+   "quote": "a coordinator session never starts another coordinator session, another Run or an automatic second session",
+   "tasks": [
+    15
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-031",
+   "source": "inferred",
+   "line": 177,
+   "quote": "The IronClaude repo ships the same table as a contract test of the verb's output and exit codes",
+   "tasks": [],
+   "method": "none",
+   "ratio": 0.583
+  },
+  {
+   "id": "INF-032",
+   "source": "inferred",
+   "line": 287,
+   "quote": "the next `decide` answers `keep` with session 2471fb62",
+   "tasks": [
+    7
+   ],
+   "method": "containment",
+   "ratio": 0.833
+  },
+  {
+   "id": "INF-033",
+   "source": "inferred",
+   "line": 83,
+   "quote": "after the alert bound (default 24 hours, `COORD_WAIT_ALERT_SECS=86400`",
+   "tasks": [
+    6
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-034",
+   "source": "inferred",
+   "line": 339,
+   "quote": "state the order for overlapping answers",
+   "tasks": [
+    5
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-035",
+   "source": "inferred",
+   "line": 341,
+   "quote": "require the same terminal on two runs before recording",
+   "tasks": [
+    8
+   ],
+   "method": "containment",
+   "ratio": 0.667
+  },
+  {
+   "id": "INF-133",
+   "source": "inferred",
+   "line": 190,
+   "quote": "Only restart agents that the coordinator needs to interface with",
+   "tasks": [
+    15
+   ],
+   "method": "containment",
+   "ratio": 0.8
+  },
+  {
+   "id": "INF-134",
+   "source": "inferred",
+   "line": 302,
+   "quote": "If a new agent is respawned then a handoff needs to happen",
+   "tasks": [
+    13
+   ],
+   "method": "containment",
+   "ratio": 0.667
+  },
+  {
+   "id": "INF-135",
+   "source": "inferred",
+   "line": 200,
+   "quote": "the coordinator picks the one most relevant to the work it must continue",
+   "tasks": [
+    15
+   ],
+   "method": "containment",
+   "ratio": 0.8
+  },
+  {
+   "id": "INF-136",
+   "source": "inferred",
+   "line": 218,
+   "quote": "never copy a token, password, key or credential into the document",
+   "tasks": [
+    13
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-137",
+   "source": "inferred",
+   "line": 204,
+   "quote": "At each later wake the coordinator counts the live agents",
+   "tasks": [
+    15
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  },
+  {
+   "id": "INF-138",
+   "source": "inferred",
+   "line": 219,
+   "quote": "Not in v0: no skill, no `## Unattended mode` section",
+   "tasks": [
+    13
+   ],
+   "method": "containment",
+   "ratio": 1.0
+  }
+ ]
+}

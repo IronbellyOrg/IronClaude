@@ -1,0 +1,462 @@
+{
+  "by_flag": {
+    "missing-file": 3,
+    "out-of-range": 0,
+    "quote-not-found": 1
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "reviewer_id": "reviewer-2"
+    }
+  ],
+  "checked": 34,
+  "citations": [
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 145,
+      "line_start": 143,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 38,
+      "line_start": 38,
+      "path": "docs/developer-guide/coordinator-standing-interface.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 125,
+      "line_start": 125,
+      "path": "tests/cli/test_coordinator_standing_interface_doc.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": true,
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": "quote-not-found",
+      "line_end": 49,
+      "line_start": 43,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": "quote is not in the cited lines",
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 77,
+      "line_start": 77,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F2",
+      "flag": null,
+      "line_end": 47,
+      "line_start": 47,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 84,
+      "line_start": 81,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 96,
+      "line_start": 94,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 60,
+      "line_start": 51,
+      "path": "tests/asks/test_sentinel_pins.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 4,
+      "finding_id": "F3",
+      "flag": null,
+      "line_end": 350,
+      "line_start": 349,
+      "path": "tests/engine/test_callsite_inventory.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 128,
+      "line_start": 126,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 387,
+      "line_start": 372,
+      "path": "tests/skills/test_worker_contract.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F4",
+      "flag": null,
+      "line_end": 7167,
+      "line_start": 7153,
+      "path": "tests/skills/test_worker_contract.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 33,
+      "line_start": 33,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 90,
+      "line_start": 90,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F5",
+      "flag": null,
+      "line_end": 162,
+      "line_start": 158,
+      "path": "src/superclaude/cli/asks/commands.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 183,
+      "line_start": 177,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 51,
+      "line_start": 49,
+      "path": "docs/testing/release/G08-coordination.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F6",
+      "flag": null,
+      "line_end": 13,
+      "line_start": 13,
+      "path": "docs/testing/release/G11-code-quality-audit.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F7",
+      "flag": null,
+      "line_end": 171,
+      "line_start": 149,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F7",
+      "flag": null,
+      "line_end": 41,
+      "line_start": 39,
+      "path": "docs/developer-guide/orchestration-cli-internals.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F7",
+      "flag": null,
+      "line_end": 115,
+      "line_start": 115,
+      "path": "docs/user-guide/cli-groups.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F8",
+      "flag": null,
+      "line_end": 64,
+      "line_start": 64,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F8",
+      "flag": "missing-file",
+      "line_end": 579,
+      "line_start": 562,
+      "path": "src/superclaude/cli/engine/worker.py",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F8",
+      "flag": null,
+      "line_end": 201,
+      "line_start": 189,
+      "path": "tests/engine/test_cli.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F9",
+      "flag": null,
+      "line_end": 128,
+      "line_start": 126,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F9",
+      "flag": null,
+      "line_end": 2091,
+      "line_start": 2080,
+      "path": "tests/skills/test_worker_contract.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F10",
+      "flag": null,
+      "line_end": 60,
+      "line_start": 60,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F10",
+      "flag": null,
+      "line_end": 128,
+      "line_start": 121,
+      "path": "src/superclaude/cli/asks/module.py",
+      "reason": null,
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F11",
+      "flag": "missing-file",
+      "line_end": 7,
+      "line_start": 5,
+      "path": "CHANGELOG.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F11",
+      "flag": "missing-file",
+      "line_end": 65,
+      "line_start": 65,
+      "path": "CHANGELOG.md",
+      "reason": "not-in-snapshot",
+      "reviewer_id": "reviewer-1",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 1,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 184,
+      "line_start": 177,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "plan"
+    },
+    {
+      "advisory": false,
+      "citation": 2,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 39,
+      "line_start": 39,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    },
+    {
+      "advisory": false,
+      "citation": 3,
+      "finding_id": "F1",
+      "flag": null,
+      "line_end": 49,
+      "line_start": 49,
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/source.md",
+      "reason": null,
+      "reviewer_id": "reviewer-2",
+      "role": "spec"
+    }
+  ],
+  "flagged": 4,
+  "reread_set": [
+    {
+      "citation": 1,
+      "finding_id": "F2",
+      "flag": "quote-not-found",
+      "path": ".dev/tasks/to-do/TASK-WF-revision5EngineM-20261216-010713/TASK-WF-revision5EngineM-20261216-010713.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 2,
+      "finding_id": "F8",
+      "flag": "missing-file",
+      "path": "src/superclaude/cli/engine/worker.py",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 1,
+      "finding_id": "F11",
+      "flag": "missing-file",
+      "path": "CHANGELOG.md",
+      "reviewer_id": "reviewer-1"
+    },
+    {
+      "citation": 2,
+      "finding_id": "F11",
+      "flag": "missing-file",
+      "path": "CHANGELOG.md",
+      "reviewer_id": "reviewer-1"
+    }
+  ],
+  "schema": "review-precheck/1"
+}

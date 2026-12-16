@@ -7,7 +7,6 @@ here edits product code or an existing test.
 from __future__ import annotations
 
 import ast
-import hashlib
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,18 +20,28 @@ from superclaude.cli.sweep import probes
 
 HARNESS = Path(__file__).resolve().parents[1] / "paid" / "harness.py"
 
-# sha256 of net.PROMPT.encode() at the base commit cfb2db6333b4ae05d137c466311ef6362b8e99cf
-PROMPT_SHA256 = "87b2fe8bbdd630516f405e88956423c8c06d9b75f876ffdd3d187d6382aab049"
 
-
-def test_the_net_constants_are_unchanged():
-    assert net.TRIGGER == "*/5 * * * *"
-    assert net.PRECHECK == "superclaude asks relay --check"
+def test_the_net_constants_that_stay_are_unchanged():
+    assert (
+        net.NET_NAME == "ironclaude-ask-net"
+    )  # the job a person may still have to retire
+    assert net.PRECHECK_TIMEOUT_S == 120  # the time budget of the manual --check
     assert net.STALE_AFTER_S == 600
 
 
-def test_the_net_prompt_is_byte_identical_to_the_base():
-    assert hashlib.sha256(net.PROMPT.encode()).hexdigest() == PROMPT_SHA256
+def test_the_net_module_no_longer_holds_the_job_definition():
+    # issue 1399: the relay runs as the ``asks`` engine module; nothing builds the automation
+    for name in ("TRIGGER", "PRECHECK", "PROMPT", "create_args", "install_net"):
+        assert not hasattr(net, name), name
+
+
+def test_the_relay_runs_every_five_minutes_as_the_engine_module_the_old_job_did():
+    from superclaude.cli.asks import module as ask_module
+
+    spec = ask_module.SPEC
+    assert spec.trigger == "engine-tick" and spec.needs == ("sweep",)
+    assert spec.cadence_s == 300.0  # the old job's `*/5 * * * *`
+    assert spec.timeout_s < spec.cadence_s
 
 
 def test_run_current_stays_allowed_for_the_ask_command():
@@ -43,10 +52,12 @@ def test_run_current_stays_allowed_for_the_ask_command():
 
 
 def create_argv_shape() -> tuple[str, ...]:
-    """The argv ``Suite.install_real_net`` sends: ``net.create_args`` with the words it replaces
-    (workspace, name, precheck, prompt) as ``<arg>``; ``Orca.call`` puts ``--json`` last."""
-    argv = net.create_args("<arg>")
-    for flag in ("--name", "--precheck", "--prompt"):
+    """The argv ``Suite.install_real_net`` sends: the harness's ``LEGACY_NET_CREATE`` with the words
+    it replaces (workspace, name, precheck, prompt) as ``<arg>``; ``Orca.call`` puts ``--json`` last."""
+    from tests.paid import harness
+
+    argv = list(harness.LEGACY_NET_CREATE)
+    for flag in ("--workspace", "--name", "--precheck", "--prompt"):
         argv[argv.index(flag) + 1] = "<arg>"
     argv.remove("--json")
     return (*argv, "--json")
@@ -152,7 +163,8 @@ def test_the_enumeration_includes_the_automation_create_argv():
     assert create in argvs
     assert create[:2] == ("automations", "create") and create[-1] == "--json"
     assert create.count("<arg>") == 4  # workspace, name, precheck, prompt
-    assert "--enabled" in create and net.TRIGGER in create
+    assert "--enabled" in create and "*/5 * * * *" in create
+    assert "--reuse-session" in create and "--fresh-session" not in create
 
 
 @pytest.mark.parametrize(

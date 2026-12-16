@@ -1,0 +1,32 @@
+# Invariant Probe Results
+
+## Round 2.5 — Fault-Finder Analysis
+
+| ID | Category | Assumption | Status | Severity | Evidence |
+|----|----------|------------|--------|----------|----------|
+| INV-001 | interaction_effects | The fix for variant-1 F1 (stop `create_args` always passing `--enabled`, then update the pins) changes only the argv pins | UNADDRESSED | MEDIUM | `ASK_CONTROL` takes its only create template from `net.create_args("<workspace>")` (policy.py:29-32); tests/engine/test_allowlist_asks.py:106-108 asserts exactly one create template, so a second disabled create shape breaks `tests/engine/` (required at plan:193) |
+| INV-002 | interaction_effects | The other F1 option, "add a disable step after the recreate", keeps a disabled job disabled | UNADDRESSED | MEDIUM | Recreate goes through `create_args` ending in `--enabled` (net.py:52), trigger `*/5 * * * *` (net.py:18); the job can fire before the disable call; a failed disable leaves it on, against source.md:209; the disable verb is unverified (source.md:208) |
+| INV-003 | interaction_effects | Changing the default output of `create_args` only affects `install-net` | UNADDRESSED | MEDIUM | The paid harness builds its automation from `net.create_args(...)` (tests/paid/harness.py:571); tests/asks/test_sentinel_pins.py:155 pins `--enabled` on that shape; "update the pins" would silence the safeguard; a parameter whose default stays enabled avoids it |
+| INV-004 | interaction_effects | Fixing the Task 11 search rule (variant-2 F1) only needs Task 11's own negative test allowed | UNADDRESSED | LOW | grep finds `fresh-session` only at net.py:44 and test_asks.py:573 today; limiting to `src/` still covers src/superclaude/core/WORKER-CONTRACT.md which Task 13 (plan:202) edits; a fuzzy pattern would hit tests/asks/test_run_discovery.py:380 and tests/lifecycle/test_launch_paths.py:281 |
+| INV-005 | state_variables | The agreed F2 fix (a missing `reuseSession` key keeps `exists`, byte-equal dict) makes Task 12 correct | UNADDRESSED | MEDIUM | source.md:208 leaves the field name unverified; plan:186 only reads `orca automations --help` for verbs; if the real list reply has no `reuseSession`, every real job reports `exists`, the migration never fires and tests pass while the requirement is unmet |
+| INV-006 | collection_boundaries | A job's `enabled` value is always present when `--migrate` preserves it | UNADDRESSED | MEDIUM | `install_net` returns `existing.get("enabled")`, which can be None (net.py:88); tests/asks/test_asks.py:609 uses a row with no `enabled` key; plan:192 does not say what happens with a missing `enabled` or non-boolean `reuseSession` |
+| INV-007 | guard_conditions | "Recreate the job" is one safe operation and the removal verb exists | UNADDRESSED | MEDIUM | Recreate is remove then create, not atomic; a failed create after the remove deletes the safety net; `find_net` matches by name only (net.py:73-74); `automations remove` needs an id the harness takes from the create reply (harness.py:618) while FakeOrca rows have none (test_asks.py:552); the plan's fallback (plan:186) makes plan:192 unpassable |
+| INV-008 | guard_conditions | Variant-1 F3 is safely non-blocking because a strict id pattern lets both instructions hold | UNADDRESSED | MEDIUM | The pattern `[^-].*` (policy.py:31) admits the harness token `<arg>` because `shape_ok` uses `re.fullmatch` (tests/engine/callsites.py:197), breaking tests/engine/test_callsite_inventory.py:498-502; if Orca's remove takes `--id`, test_allowlist_asks.py:123 refuses `["automations","remove","--id","x","--json"]` and any id pattern accepting `x` fails it; Orca's id format is unchecked |
+| INV-009 | count_divergence | The merged verdict's "3 blocking" agrees with the machine-readable findings records | UNADDRESSED | MEDIUM | The original findings blocks carry `blocking:true` five times (variant-1 F1, F2, F3; variant-2 F1, F2); variant-1 F1's claim still says "pinned by 3 tests" though X-005 conceded two; variant-2's table says MEDIUM where its block says MAJOR; a merge that copies blocks unchanged would count 5 |
+| INV-010 | count_divergence | The convergence and finding counts are consistent | ADDRESSED | LOW | L1 = 3, L2 = 13, L3 = 8, total 24 matches diff-analysis.md; findings 8 + 3 = 11 raw, 10 unique after merging variant-1 F4 with variant-2 F2; 3 blocking + 5 MAJOR + 2 MINOR = 10 |
+| INV-011 | guard_conditions | The consensus applies one blocking rule to every finding | UNADDRESSED | MEDIUM | F3 and F4 were downgraded because a way out exists (round2-rebuttal-1), while variant-1 F1 and variant-2 F1 also have a way out and stay blocking; the labels are not principled, though the plan fails either way |
+| INV-012 | state_variables | The agreed remedy for the Task 5 "writes nothing" conflict is a single fix | UNADDRESSED | MEDIUM | Variant-1 recommends moving both the record write and the waiting-state writes out of the answer function; rebuttal 2 keeps the first-seen record write inside and moves only the waiting state; the two remedies change Task 4's checks (plan:77, :81) and Task 10's "every answer case" test (plan:165) differently |
+| INV-013 | collection_boundaries | The three blocking findings each rest on one card with low calibrated confidence, so they could be wrong | ADDRESSED | LOW | The fault-finder re-read net.py:52, tests/asks/test_asks.py:552, :563-566, :596 and plan:173, :180; all three hold; the plan lines cited match the file on disk |
+
+Sufficiency challenge (category sufficiency_challenge, folded into the rows above; no branch-trace.md artifact exists in this run): the claim "fixing the three blocking findings makes the plan passable" is falsified by INV-001 (only one create template is allowed by test_allowlist_asks.py:106-108), INV-008 (the removal argv conflicts with test_allowlist_asks.py:123 or test_callsite_inventory.py:498-502 if Orca's verb takes `--id` or ids have no fixed format) and INV-005 (tests pass but the requirement is unmet in production).
+
+## Summary
+
+- **Total findings**: 13
+- **ADDRESSED**: 2
+- **UNADDRESSED**: 11
+  - HIGH: 0
+  - MEDIUM: 10
+  - LOW: 1
+
+Gate result: no HIGH-severity UNADDRESSED invariant, so convergence is not blocked. WARNING: 10 MEDIUM-severity UNADDRESSED invariants (INV-001, INV-002, INV-003, INV-005, INV-006, INV-007, INV-008, INV-009, INV-011, INV-012) do not block convergence and are carried into the refactor plan as required statements of the merged verdict.

@@ -60,6 +60,8 @@ TEMPLATES = (
         "<text>",
         "--body",
         "<text>",
+        "--from",
+        "ask-relay",
         "--json",
     ),
 )
