@@ -1,0 +1,6 @@
+install-net: 0
+--workspace: 0
+--reuse-session: 0
+creates the recurring Orca automation: 0
+keep the ask safety net installed: 0
+keeps the recurring job: 0

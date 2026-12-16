@@ -1,0 +1,413 @@
+{
+  "floor_suspended": false,
+  "floor_warning": null,
+  "variants": [
+    {
+      "id": "variant-1-original",
+      "subtotals": {
+        "Completeness": 4,
+        "Correctness": 3,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 5
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.8221428571428572,
+      "variant_score": 0.8110714285714287,
+      "invariant_met": 5,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in variant-1-original",
+          "evidence": "Searched the verdict, 'What matches' and F1-F11: no finding or match statement addresses work group E (final checks, source.md:50); groups A-D are addressed.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in variant-1-original",
+          "evidence": "F5 (unreadable Orca list exits 0), F8 (tick check starts a real worker), F9 (red test from Task 1 to Task 8), F10 (ask skipped for time).",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in variant-1-original",
+          "evidence": "F3: 'Task 5 needs Task 7's LEGACY_NET_CREATE ... Task 6 needs Task 1 ... and Task 7 but depends only on Task 3'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in variant-1-original",
+          "evidence": "Verdict line 'two blocking findings, seven non-blocking, two minor' and a blocking boolean on every findings-v2 row.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-1-original",
+          "evidence": "'Nothing was run; whether Orca's automations remove <id> works without --json is [INFERRED]'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in variant-1-original",
+          "evidence": "Re-evaluated with both passes: F4 says Task 8 'misses' the ask-safety-net pin and WORKER-CONTRACT line 165, but plan:126/128 catch-alls cover them (both advocates, Round 1 and 2); F2 'the check cannot be run at Task 2' overstated.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Pass 1 (input order): every citation re-read holds (both advocates, Round 1 per-finding tables).",
+          "pass_2_evidence": "Pass 2 (reverse order): F4 claims the ask-safety-net pin and contract line 165 are missed though plan:126/128 cover them; F2 overstates 'cannot be run at Task 2'."
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-1-original",
+          "evidence": "F1 fix: 'The check should name the longer string' (cannot be combined with --reuse-session), feasible against tests/cli/test_coordinator_standing_interface_doc.py:125.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-1-original",
+          "evidence": "Uses 'Task N', 'AC', 'blocking', plan and source names consistently across prose and findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is not met in variant-1-original",
+          "evidence": "F1 graded blocking as an unpassable check while F6, an equally unpassable release check (G08:49), is graded blocking:false; conceded by its own advocate.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-1-original",
+          "evidence": "Every finding carries file:line citations with quotes, e.g. F1 coordinator-standing-interface.md:38, F4 test_worker_contract.py:372-387, 7153-7162.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-1-original",
+          "evidence": "Order: verdict, what was read, what matches, F1-F11 by task, then the machine findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-1-original",
+          "evidence": "One H1 title and one H2 'Findings block'; no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-1-original",
+          "evidence": "Prose findings and the findings-v2 JSON block are kept apart; 'What matches' is separate from defects.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-1-original",
+          "evidence": "F-ids cross-reference each prose finding to its findings-v2 row.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-1-original",
+          "evidence": "findings-v2 rows with id, severity, blocking, category, lens reflect-pre and citations: the reviewer-card convention.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-1-original",
+          "evidence": "No 'should consider', 'might' or 'as appropriate' in the findings; each states what breaks.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-1-original",
+          "evidence": "Concrete: 'deleting those entries without editing the tuple raises KeyError at collection' (F4).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-1-original",
+          "evidence": "Each F-paragraph is one defect summarisable in one sentence (its findings-v2 claim).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in variant-1-original",
+          "evidence": "'AC' (acceptance criteria) and 'spec' are used without definition (F2, F6, F8 claims).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-1-original",
+          "evidence": "F1 names the string the check should use; F6 names the G08 lines 49-51 to edit.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-1-original",
+          "evidence": "No finding gives a probability and impact assessment; searched verdict and F1-F11.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in variant-1-original",
+          "evidence": "F3, F9 and F11 give no mitigation; mitigation is not given for each risk.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in variant-1-original",
+          "evidence": "Failure modes: KeyError at collection (F4), a real sweep from an unstubbed tick (F8), an interim red test (F9).",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in variant-1-original",
+          "evidence": "F5: Orca list unreadable; header: Orca 'automations remove <id>' without --json is inferred.",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in variant-1-original",
+          "evidence": "'the second list call catches a failed removal' names the validation mechanism of retire_net.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in variant-1-original",
+          "evidence": "F5: the empty/unreadable Orca list case of net-status; F11/F3 none; F5 cites commands.py:158-162.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in variant-1-original",
+          "evidence": "F3 and F9: state of the working-tree draft across tasks masks the dependency gaps and the red window.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in variant-1-original",
+          "evidence": "F8: missing stub guard (worker.run_tick) before a tick test; F5 missing guard for unreadable list.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in variant-1-original",
+          "evidence": "'100 + 45 + 60 + 30 = 235 of 240' checked; F6 checks the leaf count of the cli: asks step.",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-1-original",
+          "evidence": "F4: removing two RULE_PHRASES entries interacts with the _RESTART_RULES tuple at collection.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    },
+    {
+      "id": "variant-2-original",
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 2,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 0,
+        "Invariant & Edge Case Coverage": 1
+      },
+      "total_met": 16,
+      "denominator": 30,
+      "qual_score": 0.5333333333333333,
+      "quant_score": 0.8916666666666667,
+      "variant_score": 0.7125,
+      "invariant_met": 1,
+      "final": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in variant-2-original",
+          "evidence": "Re-evaluated with both passes: 'Spec units audited: 5 work groups (source.md:46-50)' with a status per group.",
+          "verdict": "MET",
+          "pass_1_evidence": "Pass 1 (input order): 'Spec units audited: 5 work groups (source.md:46-50)'.",
+          "pass_2_evidence": "Pass 2 (reverse order): its coverage verdicts for groups A-C are wrong, so the requirements are listed, not covered."
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is not met in variant-2-original",
+          "evidence": "No edge case or failure scenario beyond the G08 keys; searched Deviations and Adherence summary (unreadable list, unstubbed tick missed, conceded).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is not met in variant-2-original",
+          "evidence": "No dependency or prerequisite analysis; searched Deviations and Adherence summary.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in variant-2-original",
+          "evidence": "'The task needs to cover the release test's expected fields and the new meaning of its exit status'; blocking flag on F1.",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-2-original",
+          "evidence": "'The new module-test file is assigned for creation, so its absence before execution is not a finding. No tests, shell or git commands and no live Orca calls were run.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in variant-2-original",
+          "evidence": "'Fully adherent: 4' and 'The source changes, the new module tests and the replacement tests are covered' are false per R1-F1, F2, F3, F4 (withdrawn by its own advocate).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-2-original",
+          "evidence": "The fix (cover the expected fields and exit meaning in Task 12) is feasible against G08:49 and net.py:97-103.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is not met in variant-2-original",
+          "evidence": "'Drift' is a post-execution taxonomy label used in a pre-execution review and, per both advocates, the wrong label (an inherited coverage gap).",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in variant-2-original",
+          "evidence": "No internal contradiction: one drift group and four adherent groups are counted consistently.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is not met in variant-2-original",
+          "evidence": "The adherence claim for groups A-C cites nothing; only F1 carries citations.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-2-original",
+          "evidence": "Order: verdict, Deviations, Adherence summary, findings block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-2-original",
+          "evidence": "H1 then three H2 sections; no orphaned subsections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-2-original",
+          "evidence": "Deviations, adherence accounting and the machine block are separate sections.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-2-original",
+          "evidence": "'F1' is cross-referenced from the Adherence summary to the Deviations section and the block.",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-2-original",
+          "evidence": "findings-v2 row with id, severity, blocking, category, lens reflect-pre and citations.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-2-original",
+          "evidence": "No hedging words in Deviations or Adherence summary.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-2-original",
+          "evidence": "Concrete keys and lines: G08-coordination.md:45-49, net.py:97-103, source.md:39.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-2-original",
+          "evidence": "Each section has one purpose (deviations; adherence count; machine block).",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in variant-2-original",
+          "evidence": "No undefined acronym; 'spec units' is defined as 'work groups (source.md:46-50)'.",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-2-original",
+          "evidence": "'The task needs to cover the release test's expected fields and the new meaning of its exit status.'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-2-original",
+          "evidence": "No probability and impact assessment; searched all sections.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is not met in variant-2-original",
+          "evidence": "Only one risk with a mitigation; fewer than the required risks.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is not met in variant-2-original",
+          "evidence": "Re-evaluated with both passes: One failure mode (release check cannot pass) and no recovery procedure beyond the fix.",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Pass 1 (input order): 'its documented check cannot pass for the specified implementation' is a failure mode.",
+          "pass_2_evidence": "Pass 2 (reverse order): a single failure mode with no recovery procedure."
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in variant-2-original",
+          "evidence": "No external-dependency failure scenario; 'no live Orca calls were run' is a scope note, not an analysis.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is not met in variant-2-original",
+          "evidence": "No monitoring or validation mechanism named; searched all sections.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in variant-2-original",
+          "evidence": "No empty, single-element or maximum-size case; searched all sections.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is not met in variant-2-original",
+          "evidence": "No state interaction across tasks or components; searched all sections.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is not met in variant-2-original",
+          "evidence": "No guard-condition gap named; searched all sections.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-2-original",
+          "evidence": "The one count given ('Fully adherent: 4') is wrong; no off-by-one or range case.",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-2-original",
+          "evidence": "'Task 10 carries the new fields into the developer guide; Task 12 does not carry them into the release test': an interaction between two tasks' outputs.",
+          "verdict": "MET"
+        }
+      ],
+      "eligible": true
+    }
+  ],
+  "selected_base": "variant-1-original"
+}

@@ -19,7 +19,7 @@ The Audience column has two values. **User** means you type it in an ordinary se
 | `recommend` | Operator only (called by the `sc-recommend` skill) | Deterministic helpers behind the `sc-recommend` skill (lookup cache, telemetry, eval). | [commands reference](commands.md) (`/sc:recommend`) |
 | `sweep` | Operator only | Read-only sweep of Orca Runs, worktrees and sessions; `sweep ledger` builds the Run ledger it reads. | [below](#superclaude-sweep), `/sc:sweep` in the [commands reference](commands.md), [Orchestrator mode guide](orchestrator-mode.md), [Run ledger](run-ledger.md) |
 | `observe` | Operator only | Read-only terminal dashboard for Orca workers and coordinator questions. | [below](#superclaude-observe), [Observer guide](observer.md) |
-| `asks` (master only) | Operator only | Relay open worker asks to the coordinator and keep the ask safety net installed. | [below](#superclaude-asks), [Orchestrator mode guide](orchestrator-mode.md#ask-relay) |
+| `asks` (master only) | Operator only | Relay open worker asks to the coordinator, and remove the old ask-net Orca job. | [below](#superclaude-asks), [Orchestrator mode guide](orchestrator-mode.md#ask-relay) |
 | `contract` (master only) | Operator only | Keep a worker's return contract before its worktree is removed. | [below](#superclaude-contract), [Orchestrator mode guide](orchestrator-mode.md#keeping-the-return-contract) |
 | `issue-watch` | Operator only | Poll GitHub for approved issues and start one Orca claim session each. | [below](#superclaude-issue-watch), [design](../designs/issue-watcher.md) |
 | `issue-pipeline` | Operator only | Approval core for a coordinator-started plan-writing worker. | [below](#superclaude-issue-pipeline-and-superclaude-review) |
@@ -112,15 +112,15 @@ Both have their own subcommands; `superclaude <group> <subcommand> --help` shows
 
 ## `superclaude asks`
 
-Master only. Operator only. It relays the questions that worker terminals leave open, and keeps the recurring job that does the relaying in place. What the relay is and how it reaches the coordinator is in the [Ask relay](orchestrator-mode.md#ask-relay) section of the Orchestrator mode guide.
+Master only. Operator only. It relays the questions that worker terminals leave open (the engine tick runs the same relay on its own, with no paid session), and removes the old recurring Orca job if one is left. What the relay is and how it reaches the coordinator is in the [Ask relay](orchestrator-mode.md#ask-relay) section of the Orchestrator mode guide.
 
 | Subcommand | What it does | Options |
 |---|---|---|
-| `relay` | Scans the sweep for open asks. `--check` is the precheck; `--send` relays each unrelayed ask once. Pass one of the two, or it is a usage error. | `--check`, `--send`, `--ledger TEXT` (ask ledger file), `--run TEXT` (Orca Run id to scan and send to; default: the Run bound to this terminal) |
-| `install-net` | Creates the recurring Orca automation when it is absent. It needs the owner's go in chat first; the command itself does not ask. | `--workspace TEXT` (required: the coordinator's worktree selector, for example `path:/x`), `--dry-run` (print the Orca command, create nothing) |
-| `net-status` | Says whether the automation exists and when the last complete scan was. | none |
+| `relay` | Scans the sweep for open asks. `--check` is a manual precheck; `--send` relays each unrelayed ask once. Pass one of the two, or it is a usage error. | `--check`, `--send`, `--ledger TEXT` (ask ledger file), `--run TEXT` (Orca Run id to scan and send to; default: the Run bound to this terminal) |
+| `retire-net` | Removes the old recurring Orca automation (`ironclaude-ask-net`) if it is still listed. Safe to run again. Run it only after the engine build that holds the relay is installed and `engine status` shows `asks` with a recent complete scan. | `--dry-run` (list what it would remove, remove nothing) |
+| `net-status` | Says whether an old job is still listed, whether it is enabled, and when the last complete scan was. | none |
 
-Exit codes, read from the code: `relay --check` exits `0` when the relay agent should run (there is an unrelayed ask, coverage is unknown, or the scan failed) and `1` only when a complete scan found nothing. `relay --send` prints a JSON summary and exits `0`, or `1` when the scan or a send failed, or `3` when the ledger lock timed out. `install-net` exits `1` only when its status is `failed` (its statuses are `exists`, `created`, `would-create` and `failed`). `net-status` exits `0` only when the automation exists, is not disabled and a complete scan is recorded in the Run ledger that is not older than 600 seconds; otherwise `1` (so a missing record also exits `1`). The behaviour of `relay --send` against a live Orca was not run for this page: UNVERIFIED.
+Exit codes, read from the code: `relay --check` exits `0` when something may need relaying (there is an unrelayed ask, coverage is unknown, or the scan failed) and `1` only when a complete scan found nothing. `relay --send` prints a JSON summary and exits `0`, or `1` when the scan or a send failed, or `3` when the ledger lock timed out. `retire-net` exits `1` only when its status is `failed` (its statuses are `absent`, `would-remove`, `removed` and `failed`). `net-status` prints `engine_module`, `legacy_job` (`present`, `absent`, or null when the Orca list cannot be read), `enabled`, `last_scan_at`, `lapsed` and, only for an unreadable list, `problem`. It exits `0` only when the list was read, no old job that is enabled or of unknown state is listed, and a complete scan is recorded in the Run ledger that is not older than 600 seconds; otherwise `1` (so a missing record, an enabled old job and an unreadable list also exit `1`). A missing old job is the normal state. The behaviour of `relay --send` against a live Orca was not run for this page: UNVERIFIED.
 
 ## `superclaude contract`
 

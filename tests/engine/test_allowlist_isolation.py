@@ -14,7 +14,6 @@ import subprocess
 import pytest
 
 from superclaude.cli.asks import module as ask_module
-from superclaude.cli.asks import net
 from superclaude.cli.engine.allowlist import ArgvRejected, check
 from superclaude.cli.sweep import probes
 
@@ -27,11 +26,20 @@ SAMPLES = {
 }
 SEND = [
     *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
-    *("--subject", "s", "--body", "b", "--json"),
+    *("--subject", "s", "--body", "b", "--from", "ask-relay", "--json"),
+]
+# the shape of the old ``automations create`` (issue 1399: nothing in the product builds it any more)
+CREATE = [
+    "automations",
+    "create",
+    "--name",
+    "ironclaude-ask-net",
+    "--workspace",
+    "id:abc",
 ]
 NOT_READS = {
     "send": SEND,
-    "automations create": net.create_args("id:abc"),
+    "automations create": CREATE,
     "automations list": ["automations", "list", "--json"],
     "worker termination": [
         "orchestration",
@@ -110,7 +118,7 @@ def test_the_ask_read_argv_are_refused_by_the_sweep_checks():
 
 
 def test_the_ask_control_and_send_argv_are_refused_by_the_sweep_check():
-    for argv in (SEND, net.create_args("id:abc"), ["automations", "list", "--json"]):
+    for argv in (SEND, CREATE, ["automations", "list", "--json"]):
         assert sweep_orca_refuses(argv)
 
 

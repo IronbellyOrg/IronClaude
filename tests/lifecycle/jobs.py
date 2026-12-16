@@ -23,6 +23,18 @@ class LaunchedJob:
     prompt_command: str
 
 
+RETIRED_PRECHECK = "superclaude asks relay --check"
+RETIRED_PROMPT_COMMAND = "superclaude asks relay --send"
+
+
+def _has_constant(tree: ast.Module, name: str) -> bool:
+    try:
+        _module_constant(tree, name)
+    except ValueError:
+        return False
+    return True
+
+
 def _module_constant(tree: ast.Module, name: str) -> str:
     for node in tree.body:
         if isinstance(node, ast.Assign):
@@ -46,6 +58,12 @@ def job_from_net_source(src_root: Path) -> LaunchedJob:
     """
     net = Path(src_root) / "superclaude" / "cli" / "asks" / "net.py"
     tree = ast.parse(net.read_text(encoding="utf-8"), filename=str(net))
+    if not _has_constant(tree, "PRECHECK"):
+        # Issue 1399: the shipped tree no longer creates the automation, so net.py holds neither
+        # constant. The two commands the job ran are still the manual relay commands.
+        return LaunchedJob(
+            "ironclaude-ask-net", RETIRED_PRECHECK, RETIRED_PROMPT_COMMAND
+        )
     precheck = _module_constant(tree, "PRECHECK")
     prompt = _module_constant(tree, "PROMPT")
     found = _PROMPT_COMMAND.findall(prompt)

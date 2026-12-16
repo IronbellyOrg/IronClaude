@@ -25,6 +25,9 @@ FORBIDDEN_FOR_ENGINE = (
 # What the ask package may import from outside itself (cfb2db633 plus the engine and the sweep
 # contract). A new entry needs a decision; follow-up FU-5 narrows the list.
 ASKS_MAY_IMPORT = {
+    # asks/module.py, inside ``process`` (issue 1399): the engine module finds the coordinator Run with the
+    # watcher's lookup; imported there because ``coord_watch.target`` imports ``asks.relay``
+    "superclaude.cli.coord_watch.target",
     "superclaude.cli.engine.allowlist",  # asks/module.py policies (Task 15)
     "superclaude.cli.engine.clock",
     "superclaude.cli.engine.contract",  # asks/module.py (Task 10)

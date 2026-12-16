@@ -61,7 +61,7 @@ SEND_SITES = {("asks/relay.py", "orca_send"), ("coord_watch/send.py", "send_wake
 # (file, function, callee, number of sites): the policy that function's argv must fit
 CALLS = {
     ("asks/net.py", "list_automations", "runner", 1): "control",
-    ("asks/net.py", "install_net", "runner", 1): "control",
+    ("asks/net.py", "retire_net", "runner", 1): "control",  # the removal by id
     ("asks/relay.py", "discover_project_run", "read_runner", 1): "read",
     ("asks/relay.py", "orca_send", "send_runner", 1): "send",
     ("asks/relay.py", "origin_repo_name", "subprocess.run", 1): "git",
@@ -95,7 +95,7 @@ OTHER = {
 # The runner handed to a caller: the two ``net`` commands get the checked control-plane runner, and
 # ``sweep ledger`` keeps the unchecked one (its policy is checked by the static test only).
 REFS = {
-    ("asks/commands.py", "install_net_command", "ref:control_runner"),
+    ("asks/commands.py", "retire_net_command", "ref:control_runner"),
     ("asks/commands.py", "net_status_command", "ref:control_runner"),
     ("sweep/ledger.py", "ledger_command", "ref:orca_runner"),
 }
@@ -334,17 +334,26 @@ def test_a_send_in_another_function_of_the_watcher_fails_the_inventory(tmp_path)
 
 
 def test_the_net_calls_fit_the_control_policy():
+    rows = [
+        {"id": "auto_old", "name": net.NET_NAME, "enabled": True},
+        {"id": "auto_dup", "name": net.NET_NAME, "enabled": False},
+    ]
+
     def reply(argv):
-        return {"ok": True, "result": {"automations": []}}
+        if argv[1] == "remove":
+            rows[:] = [r for r in rows if r["id"] != argv[2]]
+        return {"ok": True, "result": {"automations": list(rows)}}
 
     seen, runner = recorder(reply)
 
-    assert net.install_net(runner, "path:/x/coordinator")["status"] == "created"
+    assert net.retire_net(runner)["status"] == "removed"
     net.net_status(runner, None, datetime.now(timezone.utc))
 
-    assert [a[1] for a in seen] == ["list", "create", "list"]
+    assert [a[1] for a in seen] == ["list", "remove", "remove", "list", "list"]
     for argv in seen:
         check(CONTROL, argv)
+    assert seen[1] == ["automations", "remove", "auto_old"]
+    assert seen[2] == ["automations", "remove", "auto_dup"]
 
 
 def test_the_run_ledger_calls_fit_the_run_ledger_policy():

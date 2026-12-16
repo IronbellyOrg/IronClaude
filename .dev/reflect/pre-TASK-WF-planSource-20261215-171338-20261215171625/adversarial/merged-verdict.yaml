@@ -1,0 +1,30 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.96
+base_variant: "variant-1 (reviewer 1, analyzer persona, sonnet class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output: adversarial/merged-output.md
+adversarial_artifacts_dir: adversarial/adversarial/
+finding_counts:
+  blocking: 2
+  label_high: 0
+  medium: 7
+  note: 6
+merged_findings:
+  - {id: B1, grade: blocking, severity: MAJOR, source: "variant-1 F2 + variant-2 F1 + INV-003, INV-009", subject: "Task 12 remove-then-create loses the job and recreation brings a disabled job back enabled"}
+  - {id: B2, grade: blocking, severity: MAJOR, source: "variant-1 F1 + variant-2 F2 + INV-001, INV-002, INV-007", subject: "Task 12 missing reuseSession key returns exists, against the source repair; existing test and whole-reply guard"}
+  - {id: M1, grade: medium, severity: MAJOR, source: "variant-1 F4", subject: "Task 11 no outcome without a create-disabled option"}
+  - {id: M2, grade: medium, severity: MAJOR, source: "round 2 new evidence (variant-1 F11 widened)", subject: "Task 10 own-policy claim versus bind_run and discover_project_run"}
+  - {id: M3, grade: medium, severity: MAJOR, source: "variant-1 F6 + variant-2 F3", subject: "state-file failure behaviour, write order and exit-3 seam"}
+  - {id: M4, grade: medium, severity: MAJOR, source: "variant-1 F5", subject: "Task 9 and Task 10 omit the Task 8 dependency"}
+  - {id: M5, grade: medium, severity: MAJOR, source: "variant-1 F7", subject: "handle-less terminal list not pinned"}
+  - {id: M6, grade: medium, severity: MAJOR, source: "INV-004", subject: "CALLS table rows keyed by file, function and callee"}
+  - {id: M7, grade: medium, severity: MAJOR, source: "INV-006", subject: "migrate with dry run unspecified"}
+  - {id: N1, grade: note, severity: MINOR, source: "variant-1 F3 reduced + INV-005", subject: "removal template id pattern"}
+  - {id: N2, grade: note, severity: MINOR, source: "variant-1 F8", subject: "Task 5 write assertion scope"}
+  - {id: N3, grade: note, severity: MINOR, source: "variant-1 F10", subject: "Task 14 baseline method"}
+  - {id: N4, grade: note, severity: MINOR, source: "variant-2 F4", subject: "coverage matrix rows"}
+  - {id: N5, grade: note, severity: MINOR, source: "INV-008, INV-011", subject: "net-status visibility and Task 15 wording"}
+  - {id: N6, grade: note, severity: MINOR, source: "variant-2 identity", subject: "reviewer 2 identity mismatch (provenance)"}
