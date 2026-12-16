@@ -3,7 +3,7 @@
 Directed by Clay, 16 Dec 2026. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/skills-strip-to-exemplar.md
 Worktree: iteration-plan-build-i2. Branch: clayphi/iteration-plan-build-i2. Base commit: 0d18af13c.
 
-Status: the strip is built and checked (three reader rounds, tests and lint run); the managed ledger of the build is not closed (section 7). The push is recorded in section 9 once it has happened.
+Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). No pull request was opened.
 
 ## 1. Template from evidence
 
@@ -327,4 +327,4 @@ Failures: none, so there is no failure to compare with the base commit (the F7 m
 
 ## 9. Commit and push
 
-Not done yet.
+Pushed: commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff on branch clayphi/iteration-plan-build-i2 of origin (IronbellyOrg/IronClaude), a normal push without force; `git ls-remote origin clayphi/iteration-plan-build-i2` printed that hash. No pull request was opened. Nothing under `.claude/` is in the commit. The reflect reports of the plan review (`.dev/reflect/pre-resultStripPlann-20261216195900/`) were left untracked, because the plan names no such path. The commit that records this line is pushed after it (see the branch head).
