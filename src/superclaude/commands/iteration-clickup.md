@@ -32,9 +32,9 @@ Exactly one start form per call:
 
 | Form | What it does |
 |---|---|
-| `--plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir> \| --previous none] [--config <path>]` | Starts a new run from a planning run that passes the intake test. Reads live state, writes the preview and the contract `<planning run dir>/clickup/return-contract.yaml`, and ends at the preview. Never writes to ClickUp and never resumes an earlier run. The planning skill's wave 13 uses it with `--plan-run` and `--iteration` only. The one ruling it accepts is `iteration-key <iteration id> <key>`, in the person's own words |
-| `--resume <run id> [--config <path>] [--refresh] [--take-over]` | Continues a run at its first unfinished or stale step. Writes nothing to ClickUp in this version: an approval line or any ruling is answered with "not built in this version" (the iteration-key ruling is given with the `--plan-run` start, not here). `--refresh` takes fresh live snapshots and builds a new preview. `--take-over` takes the run's locks from a session that ended without releasing them, and needs the person's quoted words |
-| `--status <run id> [--config <path>]` | Read only toward ClickUp and GitHub: rereads live state, writes `status/<stamp>.md`, prints the result block |
+| `--plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir> \| --previous none] [--config <path>]` | Starts a new run from an approved planning run and ends at the preview |
+| `--resume <run id> [--config <path>] [--refresh] [--take-over]` | Continues a run at its first unfinished or stale step |
+| `--status <run id> [--config <path>]` | Rereads live state and prints the result block |
 
 `--config` names the team file; on `--resume` and `--status` it must name the file the run started with when that was not the default. `--previous` names the previous iteration's published handoff folder, or `none`; without it the team's index finds it. Receipts made by hand are imported through the team file's `receipt_imports`, not by a flag.
 
@@ -51,7 +51,7 @@ The first line is the call the planning skill's wave 13 makes.
 
 ## Outputs
 
-One run folder under the team's `state_root`, and the iteration records beside it under `state_root` (the index `iterations.jsonl`, the iteration's `journal.jsonl` and `mapping.json`, and the `writer.lock`); on a `--plan-run` start, also one return contract file in the planning run folder, when that folder exists. Only the run record and the texts file start as stubs with their headers; every other run file is written whole. One result block is printed last, also after a stop, except after a usage stop and `E-CLK-NOT-A-PERSON-SESSION`.
+One run folder under the team's `state_root`, and the iteration records beside it under `state_root` (the index `iterations.jsonl`, the iteration's `journal.jsonl` and `mapping.json`, and the `writer.lock`); on a `--plan-run` start, also one return contract file in the planning run folder, when that folder exists. One result block is printed last, also after a stop, except after a usage stop and `E-CLK-NOT-A-PERSON-SESSION`.
 
 ## Boundaries
 

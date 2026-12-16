@@ -1,0 +1,12 @@
+contract_version: "1.1"
+supersedes: TASK-WF-resultStripClick-20261216-200450
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 3, "note": 1}
+medium_pass: used
+review_verdict: FAIL
+open_blockers: ["N1"]
+fix_cycles: 2
+reviewed_plan_sha256: 1722ec267c323099a28e7b9658dede78b27ec75252b29fbcc0e259ce01187785
+unresolved:
+  - "SUPERSEDED by TASK-WF-resultStripClick-20261216-211835: do not run /sc:implement on this package."
+superseded_by: TASK-WF-resultStripClick-20261216-211835
