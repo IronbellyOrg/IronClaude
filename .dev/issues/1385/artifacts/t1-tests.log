@@ -1,0 +1,15 @@
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.0
+benchmark: 5.3.1 (defaults: timer=time.perf_counter disable_gc=False min_rounds=5 min_time=0.000005 max_time=1.0 calibration_precision=10 warmup=False warmup_iterations=100000)
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release
+configfile: pyproject.toml
+plugins: superclaude-6.4.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 208 items
+
+tests/skills/test_release_protocol.py .................................. [ 16%]
+........................................................................ [ 50%]
+........................................................................ [ 85%]
+..................                                                       [ 94%]
+tests/commands/test_release_command.py ............                      [100%]
+
+============================= 208 passed in 46.36s =============================

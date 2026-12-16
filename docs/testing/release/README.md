@@ -13,6 +13,7 @@ The catalogue is `~/.claude/skills/sc-release-testing-protocol/templates/catalog
 | `XC-cross-cutting.md` | the 13 cross-cutting rows, one `#### row: <id>` entry each |
 | `e2e-install.sh` | the one install and upgrade script that rows U1 to U3 and A1 to A4 share |
 | `plugin-drift.md`, `a6-baseline.md` | the baselines of rows P1 and A6 |
+| `rehearsal.md` | the runbook a person follows to rehearse the skill on a scratch repository (it creates things on GitHub; no row runs it) |
 
 ## Who runs what
 

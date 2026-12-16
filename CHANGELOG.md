@@ -4,9 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Fixed: /sc:release-prep conformance repairs (issue 1387)
+
+- `/sc:release-prep` now fails closed when a git read fails, checks nine legs (the new scope leg reads the index) and gives every stop a code; with no version typed after the merge it prints the version and pull request number to check and stops.
+
 ## [6.4.0] - 2026-12-15
 
-Seven new slash commands for running a release and the work around it (`/sc:release-prep`, `/sc:release-testing`, `/sc:release`, `/sc:coordinator`, `/sc:closeout`, `/sc:worktrees`, `/sc:spec-panel-stoprule`), three `superclaude` command groups (`asks`, `contract`, `estimate`) and six new agents. Nine agents are removed, and `/sc:post-release` stops writing hand-test guides and now answers its git questions from a script. Read the [6.4.0 release notes](docs/releases/v6.4.0.md) for the full list and the upgrade steps. No 6.2.0 or 6.3.0 was tagged: this release carries the 6.3.0 work and follows 6.1.0. The project's changelog rule counts a removed agent as a breaking change, which normally means a major version; the owner chose 6.4.0 for this release.
+Seven new slash commands for running a release and the work around it (`/sc:release-prep`, `/sc:release-testing`, `/sc:release`, `/sc:coordinator`, `/sc:closeout`, `/sc:worktrees`, `/sc:spec-panel-stoprule`), four `superclaude` command groups (`asks`, `contract`, `estimate`, `engine`) and six new agents. Nine agents are removed, and `/sc:post-release` stops writing hand-test guides and now answers its git questions from a script. Read the [6.4.0 release notes](docs/releases/v6.4.0.md) for the full list and the upgrade steps. No 6.2.0 or 6.3.0 was tagged: this release carries the 6.3.0 work and follows 6.1.0. The project's changelog rule counts a removed agent as a breaking change, which normally means a major version; the owner chose 6.4.0 for this release.
 
 ### Changed: /sc:post-release reads its git answers from a script, leaves an honest run status and is never a worker (issue 1386)
 
@@ -74,6 +78,19 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 - `superclaude estimate` builds and reads the evidence behind the claim estimate. Its seven subcommands are `survey`, `acquire`, `build-dataset`, `rebuild`, `table`, `build-table` and `collect`.
 - The claim (`/sc:issue --claim`, step 4b) now takes its `Effort estimate:` from a reference table built with these tools. At phase 3, set on 3 December 2026, the figure is the class median (p50) when the class has at least 3 records (the floor); when it has fewer, the lookup tries the coarser key first, and only then uses the worker's breakdown total. The `issue-estimator` agent writes the breakdown.
 
+### New command-line group: `superclaude engine` runs the sweep engine's periodic modules (issues 1210, 1324 and 1347)
+
+- `superclaude engine tick --root <checkout> [--module <name>]` runs every module that is due once, under a lock it does not wait for, in a worker process that starts in `/` and gets the checkout only through `--root`. It prints one JSON object whose `status` is `skipped_overlap` (another tick holds the lock), `nothing_due` or `ran`. It exits 0 also when a module's own attempt failed, 2 for a usage error (a `--module` name that is not a tick module, such as `asks`) and 1 only when the controller itself fails. `--module` also runs the modules the named one needs.
+- `superclaude engine status [--root <checkout>] [--json]` writes nothing and takes no lock: for each module it shows the trigger, the cadence, the last record and, for tick modules, the health (unhealthy when the last complete scan is missing or older than 600 s).
+- The modules are `sweep` (due every 300 s), `coord_watch` (the change watcher; it needs `sweep`, so it runs in each tick where the sweep ran, and sends at most one `[SWEEP-CHANGE]` wake, with the fixed sender name `coord-watch`, to the Orca Run whose objective starts with `COORD-<RepoName>`) and `asks` (declared, started by its own Orca automation and never by the tick). Nothing in the package starts the tick: you or your admin must install a cron line that runs `superclaude engine tick --root <checkout>` (the line is not installed by `superclaude install`). The developer guide `docs/developer-guide/sweep-engine.md` and the runbook `docs/developer-guide/sweep-engine-runbook.md` describe the module contract, the state files and the cron line.
+
+### Changed: `superclaude sweep`, `asks` and `issue-watch` (issues 1142, 1263, 1285, 1347, 1062, 1105 and 753)
+
+- `sweep`: with no Run bound and no `--run`, the sweep takes its Run ids from the Run ledger and now leaves out a Run idle for more than 7 days (a Run kept because of a live worktree or added by a hook stays; the report header counts the ones left out). A transcript up to 4 MiB is read whole (it was 256 KiB) and a larger one is read backward in 1 MiB steps until a step holds a person's reply, up to 32 MiB, so a short session is no longer reported as "ask coverage unknown".
+- `sweep`: a transcript with a cut tail and no person's reply that is idle past the sweep window and is not matched to an Orca worker is left out of ask coverage. The JSON report lists those row ids in `ask_coverage.excluded_rows`, and they never make `ask_coverage.complete` false. When a scan gives the same fingerprint as the last published report pair, that pair is under 30 minutes old and its report is still on disk, the engine tick writes no new pair and rewrites `latest.json` in place.
+- `asks`: with no `--run`, the relay scans and sends to the Run bound to the terminal, else to the one Run whose objective starts with `COORD-<repo>`; with none or several, nothing is sent. A new ask resolution, `coverage_excluded`, records a session that was left out of ask coverage by that rule.
+- `issue-watch`: the watcher makes its own Orca operation id before its first launch call and records it. The launch account now approves through its maintain or admin role when `approver_roles` is on, unless `approval_launch_account_allowed` is set to `false` (it defaults to `true`; both keys are new since 6.1.0). `issue-watch status` shows the latest discovery count and the skip counts by reason, with one evidence word.
+
 ### New command: `/sc:coordinator` and the `sc-coordinator-protocol` skill (issue 782)
 
 - `/sc:coordinator` opens the long-running session of one project: it is meant to plan the work, create one Orca Task per unit of work, start one worker per Task and read each worker's report. It takes no flags and is for a person, or for a coordinator session that a script started on the person's recorded authorization. It is on the never-as-worker list.
@@ -88,6 +105,11 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 - `/sc:git` now runs `status`, `add`, `commit`, `branch` and `submodule` through the new `sc-git-protocol` skill. A write runs only on a line the person types; `/sc:git` never pushes, pulls, merges or opens a pull request. `merge` and `--interactive` are removed, branch cleanup points to `/sc:worktrees`, and pull requests stay with `/sc:pr-submit`. The submodule operations are `status`, `update` (the one step that uses the network) and `commit-pointer`.
 - `/sc:implement --commit-tasks` is opt-in: it commits each finished task or batch on the current branch, one commit per boundary, and only when the person types the flag in the option prefix of the `/sc:implement` message.
 
+### `/sc:implement --unattended`: a worker mode with a plan-review gate (issue 733)
+
+- `/sc:implement --unattended --report-dir <dir> --plan-review <report> <plan>` runs with no person present and ends by writing one worker contract, `<report-dir>/return-contract.yaml`, whose `worker_status` is computed from the ledger. It refuses to start without the final report of the review panel on that plan with verdict PASS and no blocking finding, bound to the plan's current text (`E-PLAN-NOT-REVIEWED`); `--plan-only` runs every start check and builds nothing, and `--waive-plan-review` is for the coordinator after the owner approved a waiver for that issue. `--report-dir`, `--plan-review`, `--plan-only` and `--waive-plan-review` are refused without `--unattended`.
+- It takes one existing file as its source (an inline prompt is refused with `E-NO-SOURCE`) and does no outward action: no commit, push, merge, pull request, GitHub write or staging. The new helper `scripts/unattended_report.py` (`parse`, `check-dir`, `gate`, `write`) and the on-demand `refs/unattended.md` are in the `sc-implement-protocol` skill folder.
+
 ### `/sc:issue`: `--prepare`, a claim stops while a blocker is open, and a feature claim must brainstorm and design (issues 773 and 1083; pull requests #850 for the blocker stop, #1203 and #1236 for `--prepare`, #1107 for the route floor)
 
 - `--prepare`, with `--prepare-status` and `--prepare-level`, makes the four setup writes for an issue: assign it, apply the watcher's trigger label, set the Project Status and set the Project Pipeline. It never sets `Approved` and records no grant row. A claim with `--prepare` and no `--pipeline` runs at level `none`.
@@ -97,6 +119,18 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 ### `/sc:pr-submit`: four repair rounds by default, at most six (issue 1102, pull request #1202)
 
 - `--max-rounds` now defaults to 4 and accepts up to 6; 7 is rejected with "--max-rounds hard cap is 6". The monitor levels (0 to 3, default 3), the halt gate, zero-budget mode and the one-round limit for an oversized pull request are unchanged.
+
+### `/sc:pr-submit`: the draft merge guard holds to one final decision, `--frozen-head` and `--worktree` (issues 1047, 1366 and 1276)
+
+- The merge guard (`--merge-guard draft`, the default, at `--monitor 3`) now holds a pull request as a draft from create or attach until one final decision, where it used to release it after each fix push. A pull request the run creates is opened as a draft and one it attaches to with `--pr <N>` is made a draft first, before the plan gate. No fix cycle, push, reply or re-trigger makes it ready. The pull request is marked ready once, at the final decision, after every review and check on the final head is answered and no review thread is left unanswered; a bot review thread opened after the code review holds the release. After that call the run keeps watching: a new finding, a moved head or an armed auto-merge puts the pull request back to a draft. A pull request that was already a draft is treated as human-owned and never made ready by the run, and every other exit leaves it a draft and prints `merge_guard: held` with the `gh pr ready` command.
+- `--frozen-head` is for a pull request whose head must not change (a promotion or release pull request). It caps the effective `--monitor` at 1, forces `--conflict-max-tier` to 0 and skips the plan gate; the run still polls both reviewers and verifies findings, but never edits, commits, pushes, replies, resolves, re-triggers a reviewer or toggles the draft state.
+- `--worktree <path>` lets a coordinator run the command for a branch that is checked out in another worktree of the same repository: every git step, validation command, the plan gate and the script starts act on that folder, and the head check still halts with `pr_head_mismatch`. A path that is not a worktree of the same repository halts with `worktree_invalid` and nothing is touched. Type `--frozen-head` and `--worktree` again with `--resume`.
+
+### Review loops: the cap is 3 fix cycles (4 reviews) (issues 733 and 1350)
+
+- The rule every review loop follows (review, fix, re-review) now runs at most 3 fix cycles (4 reviews) and then goes to the user with the open blocking findings; it was 2 fix cycles (3 reviews). The rule sits in `output-styles/pragmatic.md` and in `rf-qa` and `rf-qa-qualitative`, and the `/sc:spec-panel-stoprule` script (`--cap` defaults to 4), the `/sc:implement` plan-review check in unattended mode and the coordinator's automatic fix cycle follow it.
+- `superclaude review merge --cap` now defaults to 4 (it was 3), `--round` is documented as 1 to 4, and merging a round past the cap is refused. Loops that enforce their own cap in code keep it: `/sc:workflow` remediation (2 fix cycles) and `/sc:release-testing` (2 fix cycles, 3 passes).
+- `/sc:workflow` Wave 4R regenerates a plan only after its first review (issue 1319). Every later review with blocking findings is repaired surgically, whatever the counts, for at most 2 fix cycles, a regeneration counting as one. Once no blocking finding is open, a plan with Medium findings gets one Medium-only pass and one final review, both outside that cap; Note findings are never repaired.
 
 ### `/sc:reflect`: the panel is the default Tier 2 engine (issue 1007, pull request #1110)
 
@@ -115,6 +149,16 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 ### TypeSafe plugin installed by default, pinned at v0.6.2 (issue 553, pull request #882)
 
 - `typesafe@ironclaude` (the TypeSafe skill from `typesafe-ai/skills`, tag `v0.6.2`, pinned to commit `302eea662c54bca6730873fe245bec1d69ebc23d`) is installed with the other default plugins through the `ironclaude` marketplace. Set `"typesafe@ironclaude": false` under `enabledPlugins` to opt out.
+
+### Worker Stop guard: a hook that logs each worker stop and can block it in enforce mode (issues 950 and 1305)
+
+- `worker-stop-guard.sh` (version 3) is registered on the `Stop` event in `hooks.json`; releases up to 6.1.0 do not ship it. It acts only in a session with an Orca terminal handle whose newest `orca orchestration worker-list` row shows an open dispatch; any other outcome (no row, an Orca error, a timeout) is treated as unknown and the stop is allowed. It reads no transcript and sends no Orca message, and every exit status is 0.
+- It has three modes: `off`, `log` (the default) and `enforce`. A mode file `~/.claude/state/worker-stop/mode` holding `off` wins, then the variable `SUPERCLAUDE_WORKER_STOP_GUARD`, then the file with `log` or `enforce`, else `log`; an invalid value is `log`, never `off` or `enforce`. Each stop in such a session appends one decision row to `decisions.jsonl` in that folder (a numbered series, the newest three files kept), and in `log` mode the row says whether `enforce` would have blocked (`would_block`).
+- Only `enforce` blocks, with one fixed text that tells the worker to carry on for two low-risk steps (writing its own report, notes or result files inside its worktree, and read-only checks) and to use `ask` for anything else. It blocks at most twice per dispatch, and a stop whose decision row cannot be written is allowed. The guard ships in `log` mode; switching to `enforce` is the owner's step.
+
+### Pragmatic output style: helpers get a helper-sized copy (issue 1273)
+
+- The SubagentStart hook now sends helpers `output-styles/pragmatic-helper.md` (9,486 characters, limit 9,600) instead of the whole `pragmatic.md`: the whole style (36,122 characters at this tag) is over the 10,000 characters Claude Code allows in one hook string, so helpers never saw the work rules and some refused to save required Markdown files. `pragmatic-helper.md` is generated from the `helper:begin` and `helper:end` sections of `pragmatic.md` by `src/superclaude/cli/pragmatic_helper.py`, and `make sync-dev` and `make verify-sync` check it. `pragmatic.md` gains the paragraph saying that files you are told to save are tool inputs.
 
 ### Breaking: six more agents removed (IronClaude issue 1188)
 
@@ -173,15 +217,21 @@ Seven new slash commands for running a release and the work around it (`/sc:rele
 
 - `ccsession --prune --apply` now prints what it will delete (names, ages, sizes and the total) and asks you to type the number of things it names. Any other answer, an empty one or end of input deletes nothing. With no terminal on standard input it refuses (exit 2) unless the new `--yes` flag is given, which deletes without asking. No environment variable or setting does that. This is the guard for a session a person named with an automatic-looking name that `ccsession --classify --apply` marked `agent`. A dry run, and a run with nothing to delete, ask nothing.
 
+### ccsession: Orca tab files of conversations that no longer exist are forgotten
+
+- When an Orca tab records its session (`ccsession --orca-tab-session`, run by the hooks at each session start and prompt), ccsession now also deletes the tab files under `${XDG_STATE_HOME:-~/.local/state}/ccsession/orca-tabs` whose conversation no longer exists in the Claude projects folder. The pass runs at most once in 10 minutes, never judges a tab file younger than 10 minutes or the tab's own file, and does nothing when the projects folder cannot be read. The tab's own record is now written first so the hook finishes inside its 5-second limit.
+
 ### New command: `/sc:closeout` and the `sc-closeout-protocol` skill (issue 668)
 
 - `/sc:closeout <PR>` settles a merged pull request: a script checks that it really merged, the skill decides whether the issue is done and closes it (or leaves it open with one note of what remains and hands that back to the orchestrator), and the worker's Orca task is settled or escalated with a reason. It adopts two files of Jay Wedgeworth (`skills/closeout/SKILL.md` and `scripts/branch-landed.sh`) under Apache-2.0; see `PROVENANCE.md` in the skill folder.
+- After a done closeout of a merged pull request it also releases the finished worker's terminal, through the skill script `settle.sh terminal`, and reports the outcome in the `terminal` field of the result. It releases only the one Dispatch passed as `--dispatch`, with Orca's release operation, and never ends a terminal with the terminal close command. The new flag `--handback-clear` attests that the coordinator's run note shows no open hand-back round, no `HANDBACK STOPPED` line waiting for the person, no order to keep the terminal or issue and no open terminal ask; without it closeout keeps the terminal and says why.
 
 ### Launch-level guard (version 2): issue, label and project writes are refused at every level
 
 - A session launched by `/sc:issue --claim` can no longer run `gh issue create|edit|comment|close`, `gh label ...` or `gh project item-edit` at any level, Full Submit included (new class `ISSUE`, message `LL-ISSUE`). Only the coordinator writes to an issue, a label or a Project; a launched session reports through `.dev/issues/<N>/result.md`. The reads `gh issue view|list|status`, `gh project item-list` and `gh project field-list` stay allowed, and `gh pr comment` still passes at Full Submit.
 - A governed session also cannot run `issue-pipeline complete` (the verb, the module or `complete.py` by name; best effort, the grant row is the control) or touch `~/.config/superclaude` (any command whose text names that path is refused, reads included).
-- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143), and it reads 5 at `master` commit `51f0c9a1`. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+- This change raised the version stamp on line 10 of the guard to 2. Later fixes raised it again (3 for issue 825, then 4 and 5 for issue 1143, then 6 for issue 1268, which added `staging` to the protected branches), and it reads 6 at tag `v6.4.0`. A host whose guard carries an older stamp fails the claim's install preflight. **Hosts run `superclaude install --force` before the next claim.**
+- Issue 1268 also protects the `staging` branch in the two launch-level hooks. The guard (stamp 6) classes `staging` as a protected branch next to `master`, `main` and `integration`, and the pre-push hook (`launch-level-pre-push-version: 4`, up from 3) refuses a push to `refs/heads/staging` from a governed session. `/sc:git` lists `staging` among its protected branches (`vcs preflight` refuses it as `protected-branch`). The branch roles are named once in `.github/branch-roles.conf` (development `integration`, staging `staging`, release `master`), the CI workflows `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml` list `staging` beside `master` and `integration`, and `.github/rulesets/protect-staging.json` is the ruleset an admin applies when the `staging` branch is created.
 
 ## [6.1.0] - 2026-11-18
 

@@ -12,15 +12,15 @@ The six are registered for these events: `SessionStart`, `UserPromptSubmit`,
 but not registered (see the table). The same install also registers hooks that are
 not freshness hooks; the whole list is under "What gets installed".
 
-**Counts (version wording).** At `master` commit `51f0c9a1` (untagged; the version
-metadata still reads 6.1.0) the shipped `hooks.json` registers **19 hook entries
+**Counts (version wording).** In 6.4.0 (and unchanged since the untagged commit
+`51f0c9a1`) the shipped `hooks.json` registers **19 hook entries
 across 8 events** (`SessionStart` 4, `UserPromptSubmit` 3, `SessionEnd` 1,
 `PreToolUse` 5, `PostToolUse` 2, `SubagentStart` 2, `SubagentStop` 1, `Stop` 1), and
 the installer copies **20 hook scripts** to `~/.claude/hooks/`, plus the older
 `session-init.sh` (21 files in all). The `v6.1.0` tag and `v6.0.0` shipped 17 scripts and
 18 entries across 7 events: the `Stop` event and three scripts
 (`worker-stop-guard.sh`, `run-ledger-record.sh`, `estimate-agent-guard.sh`) came
-after the `v6.1.0` tag.
+in 6.4.0.
 
 ## What gets installed
 
@@ -58,13 +58,22 @@ set. Leave them in place when you remove freshness entries:
   `~/.claude/hooks/launch-job-identity.sh` (PreToolUse on Bash): govern only a
   session that `/sc:issue --claim` launched; every other session is ordinary and
   is never blocked. `launch-level-pre-push.sh` is copied too but is not
-  registered here: the claim installs it as a git `pre-push` hook.
-- `node "$HOME/.claude/hooks/pragmatic-subagent.js"` (SubagentStart).
+  registered here: the claim installs it as a git `pre-push` hook. Since 6.4.0
+  the guard (script version 6) and the pre-push hook (version 4) also refuse a
+  governed session's push to `staging`, the release-candidate branch named in
+  `.github/branch-roles.conf`; the protected branches are now `main`, `master`,
+  `integration` and `staging`.
+- `node "$HOME/.claude/hooks/pragmatic-subagent.js"` (SubagentStart). It gives each
+  subagent the short helper version of the Pragmatic style,
+  `~/.claude/output-styles/pragmatic-helper.md` (generated from `pragmatic.md`, new in
+  6.4.0), because Claude Code keeps only a 2,000-character preview of a hook string
+  longer than 10,000 characters. If that file is missing the hook reports an error ("Failed to load Pragmatic
+  instructions") and exits 1; `superclaude install` copies the file.
 - `~/.claude/skills/ccsession-tag/hooks/session-start.sh` and
   `session-name.sh` (SessionStart, UserPromptSubmit and SessionEnd). See the
   [ccsession guide](ccsession.md).
 - `~/.claude/hooks/worker-stop-guard.sh` (`Stop`, timeout 5 seconds; script version 3;
-  on `master` after the `v6.1.0` tag). A guard for Orca workers that logs by default and
+  new in 6.4.0). A guard for Orca workers that logs by default and
   blocks a stop only in `enforce` mode. It never sends an Orca message and every exit
   status is 0. It does nothing unless the session has an Orca terminal handle
   (`ORCA_TERMINAL_HANDLE`). For such a session it asks Orca, read-only
@@ -108,13 +117,13 @@ set. Leave them in place when you remove freshness entries:
 Three more scripts are copied to `~/.claude/hooks/` and are deliberately **not**
 registered in `~/.claude/settings.json` by `superclaude install`:
 
-- `run-ledger-record.sh` (on `master` after the `v6.1.0` tag): meant as a
+- `run-ledger-record.sh` (new in 6.4.0): meant as a
   `PostToolUse` hook on `Bash`. After a Bash call that ran `orca orchestration
   run-create` or `worker-start`, it takes the Run id and calls
   `superclaude sweep ledger --add <id>`, so a new Orca Run reaches the Run ledger at
   once. It never blocks, always exits 0 and prints nothing. Registering it is a
   separate step; see the [Run ledger guide](run-ledger.md).
-- `estimate-agent-guard.sh` (on `master` after the `v6.1.0` tag): the `PreToolUse`
+- `estimate-agent-guard.sh` (new in 6.4.0): the `PreToolUse`
   guard of the `issue-estimator` agent. It is declared in that agent's own
   frontmatter, so Claude Code runs it only while that agent runs. It keeps the
   agent to its two input files, the repository's code and one output file. Unlike
@@ -135,7 +144,7 @@ State files appear under `~/.claude/state/`:
 ├── last-prompt-ts/<session>.txt
 ├── bg-agents/<session>.txt
 ├── tool-call-counter/<session>.txt
-└── worker-stop/           # on master after the v6.1.0 tag
+└── worker-stop/           # new in 6.4.0
     ├── decisions.jsonl    # one row per handled Stop (newest three files kept)
     ├── blocks/            # enforce only: one folder per block, <dispatch id>.1 and .2
     └── mode               # optional: off, log or enforce

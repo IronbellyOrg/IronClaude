@@ -1,0 +1,14 @@
+________ test_tag_a_tag_that_appears_between_the_reads_is_a_failed_read ________
+tests/skills/test_release_protocol.py:2801: in test_tag_a_tag_that_appears_between_the_reads_is_a_failed_read
+FAILED tests/skills/test_release_protocol.py::test_state_a_lightweight_remote_tag_on_the_release_merge_is_refused
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tag_already_on_the_remote_still_needs_the_record_and_checks
+FAILED tests/skills/test_release_protocol.py::test_tag_a_rerun_after_the_tag_is_pushed_is_already_final
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tagged_run_resumes_when_staging_moved
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_reads_the_parent_from_the_end_of_the_tag_message
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_with_no_parent_text_needs_the_record
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_does_not_need_the_staging_branch
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tagged_resume_still_needs_the_go_and_green_checks
+FAILED tests/skills/test_release_protocol.py::test_tag_a_lightweight_remote_tag_is_refused_before_already_final
+FAILED tests/skills/test_release_protocol.py::test_tag_a_tag_that_appears_between_the_reads_is_a_failed_read
+FAILED tests/skills/test_release_protocol.py::test_tag_a_remote_tag_that_peels_to_another_merge_of_the_head_stops_on_the_shape
+================= 11 failed, 2 passed, 211 deselected in 7.67s =================

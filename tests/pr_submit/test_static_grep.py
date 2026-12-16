@@ -1073,6 +1073,14 @@ def test_no_command_or_guide_text_tells_a_person_to_retype_the_flag_for_resume()
         ln for ln in flags.splitlines() if ln.startswith("| `--frozen-head`")
     )
     assert "and again with `--resume`" not in flags_row
+    # The developer page that came in with pull request 1398 repeated the old limit (final check of issue 1388).
+    page = " ".join(
+        (REPO_ROOT / "docs/developer-guide/pr-submit-merge-guard.md")
+        .read_text(encoding="utf-8")
+        .split()
+    )
+    assert "and again with `--resume`; nothing in the run log records it" not in page
+    assert "records the freeze on the `run_started` event" in page
 
 
 def test_the_worktree_flag_still_tells_a_person_to_type_it_again_with_resume():

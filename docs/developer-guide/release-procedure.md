@@ -64,7 +64,7 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    ```
 
    The script writes `src/superclaude/cli/install_retired_data.py` (`scripts/gen_retired_install_data.py:1-23`). It reads names and file hashes with `git ls-tree` and `git cat-file` against each tag and compares them with the working tree. A workspace that skips a release only keeps retiring older names if every older tag is passed too.
-6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the five prep paths:
+6. **Check the result, then stage and commit it.** The read-only script proposes a version and checks the result with nine legs: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes` and `scope`. The ninth, `scope`, reads the index (what is staged) before the commit and, after the merge, the paths the merge commit changed. It fails on any path that is not one of the five prep paths, and lets task files under `.dev/tasks/` through, because they are always staged in this repository.
 
    ```bash
    uv run --no-project python scripts/release_prep.py propose X.Y.Z
@@ -77,6 +77,8 @@ Run `/sc:release-prep X.Y.Z`, or follow the items by hand. A release takes three
    git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py
    git commit -m "chore(release): prepare X.Y.Z"
    ```
+
+   The skill runs the check once more after the stage line, so that the scope leg reads what is staged. When task files are staged, the commit line above would take them into the prep commit (it commits the whole index). By hand, run `git diff --cached --name-only` first: when it lists anything besides the five prep paths, commit with the same message and the five paths named after a double dash, `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`, which leaves the task files staged and out of the commit. The skill does the same.
 7. **Open the release-prep PR** with `/sc:pr-submit --monitor 3 --head <branch> --base <development> --title "chore(release): prepare X.Y.Z"` in Claude Code. Fallback when that command cannot run:
 
    ```bash
@@ -206,6 +208,8 @@ If something goes wrong:
 | Situation | What to do |
 |---|---|
 | The release PR merged but no tag was made (untagged) | Run `/sc:release X.Y.Z` again: `state` prints `MERGED`, it asks for the go again and tags. By hand, run the tag lines above |
+| The merge is right and no tag is wanted (untagged) | Do not touch the release branch. Do the merge-back anyway: `/sc:release X.Y.Z` prints the merge-back hand-off after an untagged merge, and the owner merges it by hand in GitHub or gives the separate line `go merge-back X.Y.Z at <sha8>`; otherwise the next release stops at `NOT_ANCESTOR`. The result is `partial`. The parent issue stays open, and release-testing refuses the next candidate with `candidate_open` until the owner drops it or a later run tags it. A later tag is possible only while staging has not moved: once it moves, `state` prints `NO_PR` |
+| The merge-back is wrong | A revert pull request into `<development>`, led by a person. The next run's `NOT_ANCESTOR` shows whether `<development>` holds the release branch |
 | The merge is not a two-parent merge of the reviewed head (a squash or a rebase) | Never tag it. Repair with a revert PR, as PR 658 was repaired by PR 662, and take it to the release owner |
 | A defect is found after the merge and before the tag (untagged) | Fix forward: a fix PR into `<staging>`, a new record, and the same version number, because no tag exists. The new run starts only after the merge-back (Step 5) has carried the untagged merge into `<development>` and a promotion has put it into `<staging>`; otherwise the ancestry check of Step 3 refuses it |
 | A defect is found after the tag | A new patch version. A tag is never moved or deleted: the `v*` tag ruleset refuses it |
@@ -214,7 +218,7 @@ If something goes wrong:
 
 ## Step 5: Merge the release branch back into the development branch
 
-The release PR put the merge commit on `<release>`. `<development>` must contain it, or the next release starts from a diverged history. The agent path is the same command (`/sc:release X.Y.Z` opens this PR and merges it when it is approved). With no approval the owner merges by hand in GitHub and runs `/sc:release X.Y.Z` again. First check whether the merge-back is already done:
+The release PR put the merge commit on `<release>`. `<development>` must contain it, or the next release starts from a diverged history. The agent path is the same command (`/sc:release X.Y.Z` opens this PR and merges it when it is approved). With no approval the owner merges by hand in GitHub and runs `/sc:release X.Y.Z` again. The merge-back is also done after an untagged merge when the owner declines the tag. First check whether the merge-back is already done:
 
 ```bash
 git fetch origin <release> <development> --tags

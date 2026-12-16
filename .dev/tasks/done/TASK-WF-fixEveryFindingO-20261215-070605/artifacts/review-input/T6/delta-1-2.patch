@@ -1,0 +1,13 @@
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index df90010fe..92f5cd38b 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -3177,7 +3177,7 @@ def test_merge_the_open_list_is_cut_at_fifty(scratch: Scratch) -> None:
+     )
+ 
+ 
+-def test_open_the_open_list_is_read_through_a_window_of_twenty(
++def test_state_the_open_list_of_open_is_read_through_a_window_of_twenty(
+     scratch: Scratch,
+ ) -> None:
+     # shortcut: `open` reports the first of the newest 20 open pull requests of the pair; a

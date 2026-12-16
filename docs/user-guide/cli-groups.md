@@ -1,6 +1,6 @@
 # The `superclaude` command groups
 
-This page lists every `superclaude` command group at `master` (checked against commit `51f0c9a1`, whose version metadata reads 6.1.0; `superclaude --version` prints `SuperClaude, version 6.1.0`), what it is for, who it is for, and where it is documented. `master` is ahead of the `v6.1.0` tag: the groups `asks`, `contract` and `estimate`, the command `sweep ledger`, and the other items marked "master only" below are not in the `v6.1.0` tag. Every description comes from the command's own `--help` text; run `superclaude <group> --help` for the full list of options. The slash commands (`/sc:...`) are in the [commands reference](commands.md).
+This page lists every `superclaude` command group in 6.4.0 (20 groups; checked against the `v6.4.0` tag, commit `f06c16c61`; `superclaude --version` prints `SuperClaude, version 6.4.0`), what it is for, who it is for, and where it is documented. Since the `v6.1.0` tag it gained the groups `asks`, `contract`, `estimate` and `engine`, the command `sweep ledger` and the other items marked "new since 6.1.0" below. No 6.2.0 or 6.3.0 was tagged, so the step from `v6.1.0` goes straight to `v6.4.0`. Every description comes from the command's own `--help` text; run `superclaude <group> --help` for the full list of options. The slash commands (`/sc:...`) are in the [commands reference](commands.md).
 
 ## The groups
 
@@ -19,31 +19,32 @@ The Audience column has two values. **User** means you type it in an ordinary se
 | `recommend` | Operator only (called by the `sc-recommend` skill) | Deterministic helpers behind the `sc-recommend` skill (lookup cache, telemetry, eval). | [commands reference](commands.md) (`/sc:recommend`) |
 | `sweep` | Operator only | Read-only sweep of Orca Runs, worktrees and sessions; `sweep ledger` builds the Run ledger it reads. | [below](#superclaude-sweep), `/sc:sweep` in the [commands reference](commands.md), [Orchestrator mode guide](orchestrator-mode.md), [Run ledger](run-ledger.md) |
 | `observe` | Operator only | Read-only terminal dashboard for Orca workers and coordinator questions. | [below](#superclaude-observe), [Observer guide](observer.md) |
-| `asks` (master only) | Operator only | Relay open worker asks to the coordinator, and remove the old ask-net Orca job. | [below](#superclaude-asks), [Orchestrator mode guide](orchestrator-mode.md#ask-relay) |
-| `contract` (master only) | Operator only | Keep a worker's return contract before its worktree is removed. | [below](#superclaude-contract), [Orchestrator mode guide](orchestrator-mode.md#keeping-the-return-contract) |
+| `asks` (new since 6.1.0) | Operator only | Relay open worker asks to the coordinator, and remove the old ask-net Orca job. | [below](#superclaude-asks), [Orchestrator mode guide](orchestrator-mode.md#ask-relay) |
+| `contract` (new since 6.1.0) | Operator only | Keep a worker's return contract before its worktree is removed. | [below](#superclaude-contract), [Orchestrator mode guide](orchestrator-mode.md#keeping-the-return-contract) |
+| `engine` (new since 6.1.0) | Operator only | Run the periodic modules of the sweep engine and show their state (`engine tick`, `engine status`). | [below](#superclaude-engine), [Sweep Engine](../developer-guide/sweep-engine.md), [runbook](../developer-guide/sweep-engine-runbook.md) |
 | `issue-watch` | Operator only | Poll GitHub for approved issues and start one Orca claim session each. | [below](#superclaude-issue-watch), [design](../designs/issue-watcher.md) |
 | `issue-pipeline` | Operator only | Approval core for a coordinator-started plan-writing worker. | [below](#superclaude-issue-pipeline-and-superclaude-review) |
 | `review` | Operator only (called by review skills) | Deterministic helpers for document review loops. | [below](#superclaude-issue-pipeline-and-superclaude-review), [review panel](../reference/review-panel-live7.md) |
-| `estimate` (master only) | Operator only | Build and read the evidence behind the claim estimate. | [below](#superclaude-estimate) |
+| `estimate` (new since 6.1.0) | Operator only | Build and read the evidence behind the claim estimate. | [below](#superclaude-estimate) |
 
 The groups `prd`, `cleanup-audit`, `cli-portify`, `roadmap`, `tasklist` and `sprint` were removed in 6.0.0. `superclaude <group>` now answers "No such command"; see the [6.0.0 release notes](../releases/v6.0.0.md#command-line-groups-and-their-flags) for the replacements.
 
-`sweep`, `observe`, `issue-watch`, `issue-pipeline` and `review` are new since 5.0.0. `asks`, `contract` and `estimate` are new since the `v6.1.0` tag.
+`sweep`, `observe`, `issue-watch`, `issue-pipeline` and `review` are new since 5.0.0. `asks`, `contract`, `estimate` and `engine` are new since 6.1.0.
 
 ## `superclaude sweep`
 
-`sweep` has two subcommands: `run` and `ledger` (`ledger` is master only). `superclaude sweep run` collects, classifies and publishes one read-only report and prints one JSON object. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the same JSON is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted.
+`sweep` has two subcommands: `run` and `ledger` (`ledger` is new since 6.1.0). `superclaude sweep run` collects, classifies and publishes one read-only report and prints one JSON object. It reads Orca Runs, the worktrees of the checkout and the Claude Code sessions in an activity window; it changes nothing in Orca, in git or in any worktree. The report is one dated file under `.dev/sweeps/`, with a JSON pair; in the default folder the same JSON is also written into `latest.json` in place (the old content is first copied to `latest.json.bak`) and the sweep's own reports older than one hour are deleted. The same collect, classify and publish steps also run inside `superclaude engine tick` (the `sweep` module, every 300 seconds); see [`superclaude engine`](#superclaude-engine) and [Sweep Engine](../developer-guide/sweep-engine.md).
 
 | Option | Meaning |
 |--------|---------|
-| `--run TEXT` | Orca Run id to read; repeat for several. Default: the Run bound to this terminal; with none bound, the Runs listed in the [Run ledger](run-ledger.md) (it stops only when no ledger exists). |
+| `--run TEXT` | Orca Run id to read; repeat for several. Default: the Run bound to this terminal; with none bound, the Runs listed in the [Run ledger](run-ledger.md) (it stops only when no ledger exists). It leaves out Runs idle for more than 7 days unless one holds a live worktree or was just added by the hook, and the report header says how many it left out. |
 | `--window TEXT` | Activity window, `<N>h` or `<N>d`, at most `720h` or `30d`. Default `6h`. |
 | `--root TEXT` | Checkout root. Default: found from the current folder. |
 | `--output TEXT` | Report folder, `<root>/.dev/sweeps/` or below. Default `<root>/.dev/sweeps/`. |
 
 `/sc:sweep` runs it once, reads the report and prints the session counts and the report path.
 
-`superclaude sweep ledger` (master only) rebuilds the Run ledger that `sweep run` reads, or appends one Run to it. It makes read-only Orca calls and runs no model. Options: `--ledger TEXT` (ledger file; default is the `SUPERCLAUDE_RUN_LEDGER` environment variable, else `${XDG_STATE_HOME:-~/.local/state}/superclaude/run-ledger.json`), `--dry-run` (build and print, write nothing), `--json` (print one JSON object instead of the summary), `--accept-empty` (allow a ledger with 0 Runs; overrides that one guard only) and `--add TEXT` (append one Run id with no Orca call). On a failed or implausible build it leaves the old ledger as it was and exits 1; exit 3 means the ledger lock timed out. The schedule, the hook and the reset steps are in the [Run ledger guide](run-ledger.md).
+`superclaude sweep ledger` (new since 6.1.0) rebuilds the Run ledger that `sweep run` reads, or appends one Run to it. It makes read-only Orca calls and runs no model. Options: `--ledger TEXT` (ledger file; default is the `SUPERCLAUDE_RUN_LEDGER` environment variable, else `${XDG_STATE_HOME:-~/.local/state}/superclaude/run-ledger.json`), `--dry-run` (build and print, write nothing), `--json` (print one JSON object instead of the summary), `--accept-empty` (allow a ledger with 0 Runs; overrides that one guard only) and `--add TEXT` (append one Run id with no Orca call). On a failed or implausible build it leaves the old ledger as it was and exits 1; exit 3 means the ledger lock timed out. The schedule, the hook and the reset steps are in the [Run ledger guide](run-ledger.md).
 
 ## `superclaude observe`
 
@@ -58,24 +59,24 @@ A read-only terminal dashboard for Orca workers. It shows the worker ledger Orca
 | `--run TEXT` | Read one Run only (an Orca run id). |
 | `--snapshot FILE` | Write the JSON snapshot to this file. Default in live mode: the per-user state directory. |
 | `--questions` | List the coordinator questions (messages of type `question`) of the one Run named by `--run`. Needs `--run` and a live source. |
-| `--sweep-dir DIRECTORY` | Read `latest.json` (the sweep's current file) from this folder. Default: `.dev/sweeps` of the nearest parent folder, live only. Master only. |
-| `--sweep-max-age FLOAT` | Seconds after which the sweep file counts as stale. Default `1200` (20 minutes); must be greater than 0. Master only. See [Keeping the sweep file fresh](observer.md#keeping-the-sweep-file-fresh). |
+| `--sweep-dir DIRECTORY` | Read `latest.json` (the sweep's current file) from this folder. Default: `.dev/sweeps` of the nearest parent folder, live only. New since 6.1.0. |
+| `--sweep-max-age FLOAT` | Seconds after which the sweep file counts as stale. Default `1200` (20 minutes); must be greater than 0. New since 6.1.0. See [Keeping the sweep file fresh](observer.md#keeping-the-sweep-file-fresh). |
 
 The observer polls Orca once every 15 seconds with at most 5 calls per read. The caps are per observer process, so several observers running at once multiply the load on Orca. With `--questions` it never runs `run-use` and never binds to a Run: start it from the terminal that already holds the Run. The question list is best effort: coverage is unknown and bursts of more than 100 rows between reads may be lost. With the question link on, the question text is shown on screen only (never in the record or the snapshot), `n` and `p` select a question and the Decision Desk shows the one linked session. Remote hosts (`--include-remote`) are not built; see issue [#604](https://github.com/IronbellyOrg/IronClaude/issues/604).
 
 ## `superclaude issue-watch`
 
-Polls GitHub for approved issues and starts one Orca claim session for each. Run `once` from a timer. The configuration file defaults to `~/.config/superclaude/issue-watch.json` (`--config PATH` on every single-repository subcommand: `check-config`, `init-state`, `once`, `reset`, `slo` and `status`; `run-all` takes `--config-dir` and `--state-dir` instead).
+Polls GitHub for approved issues and starts one Orca claim session for each. Run `once` from a timer. The configuration file defaults to `~/.config/superclaude/issue-watch.json` (`--config PATH` on every single-repository subcommand: `check-config`, `init-state`, `once`, `reset`, `slo` and `status`; `run-all` takes `--config-dir` and `--state-dir` instead). With `approver_roles` set to `"on"`, a launch account that holds the maintain or admin role approves; set `approval_launch_account_allowed` to `false` in the configuration to stop that (it defaults to `true`; both keys are new since 6.1.0). With `approver_roles` off (the default) nobody approves by role. Before the first launch of an issue the watcher makes the Orca operation id itself, saves it in the pending entry and sends it as `--retry-launch <id>`; a launch that the host refuses locally or answers with a different id is recorded as unknown (`replay_refused_locally`, `operation_id_mismatch`).
 
 | Subcommand | What it does |
 |------------|--------------|
-| `check-config` | Validates the configuration, the worktree and the approvers list (a local file, or with `approvers_source` the list file read once from the IronClaude repo on GitHub); writes nothing. `--roles` (master only) also reads the repository roster from GitHub and reports who gains or loses authority. |
+| `check-config` | Validates the configuration, the worktree and the approvers list (a local file, or with `approvers_source` the list file read once from the IronClaude repo on GitHub); writes nothing. `--roles` (new since 6.1.0) also reads the repository roster from GitHub and reports who gains or loses authority. |
 | `init-state` | Creates the state directory, store and lock; refuses if a store exists. |
 | `once` | Runs one poll cycle and exits with its code. `--dry-run` reads and decides but writes no store and never calls Orca. |
-| `status` | Reports health, counts, stale entries and retry commands (read-only). `--json` prints JSON. |
+| `status` | Reports health, counts, stale entries and retry commands (read-only). It also prints the newest discovery count (`last discovery:`, with a warning at 80 or more issues) and the skip decisions in the audit tail per reason (`skips in audit tail:`), each with an evidence word (`complete`, `limited`, `partial`, `missing` or `error`). `--json` prints JSON and adds `last_discovery` and `skip_counts`. |
 | `reset` | Forfeits the launch guarantee of one issue (`reset ISSUE --forfeit-guarantee`, only for an abandoned or unknown issue) or clears the rate limit (`reset --rate-limit`). Never both, never neither. |
-| `slo` (master only) | Reports the four service-level numbers over every audit file (read-only). `--json` prints JSON. Exit `0` whenever the report could be computed (it is a report, not an alert), `2` for an invalid configuration, `6` for an unreadable or missing store. |
-| `run-all` (master only) | Runs one sweep over every Orca repository: one `once` child per enabled repository. `--dry-run` lists the repositories and the decision for each, takes no lock and writes or starts nothing. Other options: `--config-dir PATH` (holds `issue-watch-defaults.json` and `issue-watch.d/`; default `~/.config/superclaude`), `--state-dir PATH` (loop lock, rotation file and account rate wait; default `~/.local/state/superclaude`), `--worktrees-dir PATH` (holds `<repo>/Coordinator` for each repository; the default is the fixed path `/home/coder/workspaces/worktrees`, so pass your own on any other host), `--orca TEXT` and `--superclaude TEXT` (absolute paths, for a timer that has no `PATH`). |
+| `slo` (new since 6.1.0) | Reports the four service-level numbers over every audit file (read-only). `--json` prints JSON. Exit `0` whenever the report could be computed (it is a report, not an alert), `2` for an invalid configuration, `6` for an unreadable or missing store. |
+| `run-all` (new since 6.1.0) | Runs one sweep over every Orca repository: one `once` child per enabled repository. `--dry-run` lists the repositories and the decision for each, takes no lock and writes or starts nothing. Other options: `--config-dir PATH` (holds `issue-watch-defaults.json` and `issue-watch.d/`; default `~/.config/superclaude`), `--state-dir PATH` (loop lock, rotation file and account rate wait; default `~/.local/state/superclaude`), `--worktrees-dir PATH` (holds `<repo>/Coordinator` for each repository; the default is the fixed path `/home/coder/workspaces/worktrees`, so pass your own on any other host), `--orca TEXT` and `--superclaude TEXT` (absolute paths, for a timer that has no `PATH`). |
 
 A first run looks like this (all from the command's own examples):
 
@@ -92,7 +93,7 @@ The design and the setup steps are in [issue-watcher.md](../designs/issue-watche
 
 Both have their own subcommands; `superclaude <group> <subcommand> --help` shows the options of each.
 
-- `issue-pipeline` is the approval core for a coordinator-started plan-writing worker. At `master` it has 19 subcommands and one subgroup. The ten that `v6.0.0` and the `v6.1.0` tag already have are `init`, `adopt-create`, `adopt-mark`, `check-approval`, `plan-hash`, `record-create`, `record-mark`, `record-show`, `release-worker` and `stage-status`. The master-only additions, each described by its own `--help`, are:
+- `issue-pipeline` is the approval core for a coordinator-started plan-writing worker. In 6.4.0 it has 19 subcommands and one subgroup. The ten that `v6.0.0` and the `v6.1.0` tag already have are `init`, `adopt-create`, `adopt-mark`, `check-approval`, `plan-hash`, `record-create`, `record-mark`, `record-show`, `release-worker` and `stage-status`. The additions since `v6.1.0`, each described by its own `--help`, are:
 
   | Subcommand | What it does |
   |---|---|
@@ -108,23 +109,23 @@ Both have their own subcommands; `superclaude <group> <subcommand> --help` shows
   | `route-floor check` | Judges a NEXT-STEPS file against the route floor (brainstorm and design come before the build steps). Offline. Exit `0` held or not applicable, `1` violated, `2` bad input. Needs `--summary PATH` and `--next-steps PATH`. |
 
   `release-worker` is run as `release-worker SESSION_ID APPROVALS_DIR --issue N --plan-hash H [--store DIR]` and releases the worker only when a live approval row exists for that issue and plan hash. It prints `released` or `already-released`, or refuses with one of `no-approval`, `approval-invalid`, `approval-revoked` and `bad-approval-key`; a call without the approvals directory, `--issue` or `--plan-hash` is a usage error (exit 2).
-- `review` holds deterministic helpers for document review loops. Its subcommands are `cluster`, `fixcheck`, `ledger`, `manifest`, `merge`, `panel`, `safety-scan`, `telemetry` and `verify-citations`. The reviewer panel it resolves is described in [review-panel-live7.md](../reference/review-panel-live7.md).
+- `review` holds deterministic helpers for document review loops. Its subcommands are `cluster`, `fixcheck`, `ledger`, `manifest`, `merge`, `panel`, `safety-scan`, `telemetry` and `verify-citations`. The reviewer panel it resolves is described in [review-panel-live7.md](../reference/review-panel-live7.md). `review merge` caps a review loop at 4 reviews by default (`--cap`, default 4; `--round` takes 1 to 4, and a round past the cap is refused); until 6.4.0 the default cap was 3.
 
 ## `superclaude asks`
 
-Master only. Operator only. It relays the questions that worker terminals leave open (the engine tick runs the same relay on its own, with no paid session), and removes the old recurring Orca job if one is left. What the relay is and how it reaches the coordinator is in the [Ask relay](orchestrator-mode.md#ask-relay) section of the Orchestrator mode guide.
+New since 6.1.0. Operator only. It relays the questions that worker terminals leave open (the engine tick runs the same relay on its own, with no paid session), and removes the old recurring Orca job if one is left. What the relay is and how it reaches the coordinator is in the [Ask relay](orchestrator-mode.md#ask-relay) section of the Orchestrator mode guide.
 
 | Subcommand | What it does | Options |
 |---|---|---|
-| `relay` | Scans the sweep for open asks. `--check` is a manual precheck; `--send` relays each unrelayed ask once. Pass one of the two, or it is a usage error. | `--check`, `--send`, `--ledger TEXT` (ask ledger file), `--run TEXT` (Orca Run id to scan and send to; default: the Run bound to this terminal) |
+| `relay` | Scans the sweep for open asks. `--check` is a manual precheck; `--send` relays each unrelayed ask once. Pass one of the two, or it is a usage error. | `--check`, `--send`, `--ledger TEXT` (ask ledger file), `--run TEXT` (Orca Run id to scan and send to. Default: the Run bound to this terminal, else the one Run whose objective starts with `COORD-<repo>` (the repo name from the origin remote); with none or several, nothing is sent) |
 | `retire-net` | Removes the old recurring Orca automation (`ironclaude-ask-net`) if it is still listed. Safe to run again. Run it only after the engine build that holds the relay is installed and `engine status` shows `asks` with a recent complete scan. | `--dry-run` (list what it would remove, remove nothing) |
 | `net-status` | Says whether an old job is still listed, whether it is enabled, and when the last complete scan was. | none |
 
-Exit codes, read from the code: `relay --check` exits `0` when something may need relaying (there is an unrelayed ask, coverage is unknown, or the scan failed) and `1` only when a complete scan found nothing. `relay --send` prints a JSON summary and exits `0`, or `1` when the scan or a send failed, or `3` when the ledger lock timed out. `retire-net` exits `1` only when its status is `failed` (its statuses are `absent`, `would-remove`, `removed` and `failed`). `net-status` prints `engine_module`, `legacy_job` (`present`, `absent`, or null when the Orca list cannot be read), `enabled`, `last_scan_at`, `lapsed` and, only for an unreadable list, `problem`. It exits `0` only when the list was read, no old job that is enabled or of unknown state is listed, and a complete scan is recorded in the Run ledger that is not older than 600 seconds; otherwise `1` (so a missing record, an enabled old job and an unreadable list also exit `1`). A missing old job is the normal state. The behaviour of `relay --send` against a live Orca was not run for this page: UNVERIFIED.
+Exit codes, read from the code: `relay --check` exits `0` when something may need relaying (there is an unrelayed ask, coverage is unknown, or the scan failed) and `1` only when a complete scan found nothing. `relay --send` prints a JSON summary and exits `0`, or `1` when the scan or a send failed, or `3` when the ledger lock timed out. When no Run can be chosen (none is bound and there are zero or several `COORD-<repo>` Runs, or the binding could not be read), `relay --check` prints the reason on standard error and exits `0`, and `relay --send` prints a JSON summary with `scan` set to `failed` and a `reason`, and exits `1`. The precheck gives its sweep child the smaller of 110 seconds and what is left of a 90 second budget (never less than 30 seconds); `--send` keeps 110 seconds. A scan closes only the ledger rows of the Claude project folders it could see, and an ask whose session was left out of ask coverage (a transcript that was cut, is idle past the window and joins no Orca worker) is resolved as `coverage_excluded`, which is not an answer. `retire-net` exits `1` only when its status is `failed` (its statuses are `absent`, `would-remove`, `removed` and `failed`). `net-status` prints `engine_module`, `legacy_job` (`present`, `absent`, or null when the Orca list cannot be read), `enabled`, `last_scan_at`, `lapsed` and, only for an unreadable list, `problem`. It exits `0` only when the list was read, no old job that is enabled or of unknown state is listed, and a complete scan is recorded in the Run ledger that is not older than 600 seconds; otherwise `1` (so a missing record, an enabled old job and an unreadable list also exit `1`). A missing old job is the normal state. The behaviour of `relay --send` against a live Orca was not run for this page: UNVERIFIED.
 
 ## `superclaude contract`
 
-Master only. Operator only. It has one subcommand, `keep`, which copies a worker's return contract and a receipt into `.dev/run-contracts/<dispatch id>/` so the sweep can still read the contract after the worker's worktree is removed. Only the coordinator writes a kept copy; the sweep stays read-only. The step in the coordinator's routine is in [Keeping the return contract](orchestrator-mode.md#keeping-the-return-contract).
+New since 6.1.0. Operator only. It has one subcommand, `keep`, which copies a worker's return contract and a receipt into `.dev/run-contracts/<dispatch id>/` so the sweep can still read the contract after the worker's worktree is removed. Only the coordinator writes a kept copy; the sweep stays read-only. The step in the coordinator's routine is in [Keeping the return contract](orchestrator-mode.md#keeping-the-return-contract).
 
 | Option | Meaning |
 |---|---|
@@ -135,11 +136,50 @@ Master only. Operator only. It has one subcommand, `keep`, which copies a worker
 | `--task TEXT` | Orca task id, recorded in the receipt (optional). |
 | `--check` | Read-only gate: exit `0` only when the kept copy and its receipt are sound. Run it before removing the worktree. A pass is necessary and not sufficient for the sweep to accept the copy. It takes only `--dispatch` and `--root`. |
 
-Keeping a contract needs `--dispatch`, `--run` and `--from`; a missing one is a usage error. Exit codes beyond that were not run: UNVERIFIED.
+Keeping a contract needs `--dispatch`, `--run` and `--from`; a missing one is a usage error. Exit codes, read from `contract.py`: `2` for a missing or misused option (for example `--check` with `--run`), `1` for a refusal (`contract keep refused: <reason>`) or a failed `--check` (`contract keep --check failed: <reason>`), `0` otherwise; `--check` prints `ok` when the kept copy is sound. Not run against a live checkout: UNVERIFIED.
+
+## `superclaude engine`
+
+New since 6.1.0. Operator only. It runs the periodic modules of the sweep engine and shows their state. It is meant to be started by a person's cron line, once a minute; nothing in the package installs that line (the cron line and the host results are in the [Sweep Engine runbook](../developer-guide/sweep-engine-runbook.md), and the design is in [Sweep Engine](../developer-guide/sweep-engine.md)). Most people never run it.
+
+| Subcommand | What it does | Options |
+|---|---|---|
+| `tick` | Runs every due module once and prints one JSON object. | `--root DIRECTORY` (required; the checkout to scan; it must exist), `--module TEXT` (run only this tick module) |
+| `status` | Shows each module's trigger, cadence, last record and health. Writes nothing and takes no lock. | `--root DIRECTORY` (default: the current folder), `--json` (print one JSON object) |
+
+**The modules.** `engine status` lists three, from the registry in `engine/registry.py`:
+
+| Module | Trigger | Cadence | What it does |
+|---|---|---|---|
+| `sweep` | `engine-tick` | 300 seconds (time limit 100 seconds) | The same collect, classify and publish steps as [`sweep run`](#superclaude-sweep): it writes the dated report and `latest.json`. |
+| `asks` | `orca-automation` | 300 seconds (time limit 120 seconds) | The ask precheck (`asks relay --check`). It is started by its Orca automation, never by the tick, so `engine tick` leaves it alone. |
+| `coord_watch` | `engine-tick` | runs in each tick where `sweep` ran (it needs `sweep`; time limit 60 seconds) | The change watcher. It reads the sweep scan in process and compares it with the last state it delivered. When something changed, or a decision first became outstanding, it sends one `[SWEEP-CHANGE]` wake (an Orca `status` message, sent `--from coord-watch`) to the one Run whose objective starts with `COORD-<RepoName>`. Its own state is `watch.json` in the module's state folder. |
+
+**`engine tick`.**
+
+- It takes a non-waiting lock. A tick that finds the lock held prints `status` `skipped_overlap` and exits `0`; a tick with nothing due prints `nothing_due` and starts no worker; otherwise it starts one worker, in its own process group, runs the due modules in it and prints `ran`.
+- The object holds `schema_version`, `status`, `root` and `modules`: for each module that ran, its `name`, `status`, `reason_code` and `duration_s`. A tick is stopped at 240 seconds.
+- `--module NAME` runs that module and the modules it needs, so `--module coord_watch` also runs `sweep`, and `--module sweep` runs `sweep` alone. A name that is not a registered engine-tick module, such as `asks`, is a usage error (exit `2`).
+- Exit codes: `0` also when a module's own attempt failed (so cron does not mail on every failed attempt); `2` for a usage error; `1` only when the controller itself fails, with the exception class on standard error.
+
+**The root rules.** The worker starts in `/`, never in the checkout, under `python -I`, and with a cleaned environment: `PATH` entries, an `ORCA_CLI_COMMAND` path and the dynamic-loader variables that lie inside the checkout are dropped, other paths are made absolute, and `NODE_OPTIONS` is removed. Cron has no `PATH`, so a cron line names the Orca CLI in `ORCA_CLI_COMMAND`. `engine tick` exits `1` with one fixed word on standard error when `/` cannot be trusted: `root_holds_cwd` (the `--root` is `/` itself), `cwd_not_owned` (`/` is owned by neither root nor the user running the tick) or `cwd_group_or_other_writable` (`/` can be written by its group or others). A tick that has no Orca identity (cron gives it none) reads the Run ids from the [Run ledger](run-ledger.md) instead of asking Orca for a bound Run, so keep the ledger job running.
+
+**The quiet tick.** When the sweep scan has the same fingerprint as the last published report pair and that pair is younger than 1800 seconds, the `sweep` module publishes no new report pair. It rewrites `latest.json` to name the newest pair, and the engine's cleanup keeps the newest pair whatever its age.
+
+**`engine status`.** For each module it prints `trigger` and `cadence_s`. For the `engine-tick` modules it also prints health and the last record (`status` and `reason_code`). A module is unhealthy when it has no record, or when its last complete scan is absent or older than 600 seconds. The `asks` module keeps no engine record, so it prints no health. Real output on a checkout that no tick has ever run on (this is what a new checkout shows):
+
+```text
+$ superclaude engine status --root <checkout>
+sweep: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)
+asks: trigger=orca-automation cadence_s=300
+coord_watch: trigger=engine-tick cadence_s=300 UNHEALTHY (no state file)
+```
+
+`engine status --json` prints the same facts as one object with `schema_version`, `root`, `checked_at` and a `modules` list. A missing checkout folder is refused with exit `2` and a usage message by both `engine status` and `engine tick`; an unknown `--module` name is refused the same way, but only by `engine tick` (`engine status` has no `--module` option; `engine/cli.py:38-55,111-118`). `engine tick` itself was not run for this page, because it can send a real wake to a Run: its output and its exit codes are read from `engine/cli.py` and `engine/worker.py` (UNVERIFIED against a live Orca).
 
 ## `superclaude estimate`
 
-Master only. Operator only: it builds the evidence table behind the claim estimate that `/sc:issue` reads, from GitHub (read-only) and from local session transcripts. The estimation root is `.dev/estimation` under the folder you run it in. Most people never run it.
+New since 6.1.0. Operator only: it builds the evidence table behind the claim estimate that `/sc:issue` reads, from GitHub (read-only) and from local session transcripts. The estimation root is `.dev/estimation` under the folder you run it in. Most people never run it.
 
 | Subcommand | What it does | Options |
 |---|---|---|

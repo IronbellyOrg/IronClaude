@@ -1,0 +1,43 @@
+# Ledger WA3 (writer WA3, /sc:post-release v6.4.0)
+
+Status: COMPLETE. Tree == tag v6.4.0 (f06c16c61). No git commands run, no src/ edits, UV only.
+
+## Files changed (all under /home/coder/workspaces/worktrees/IronClaude/post-release-6-4-0/)
+- docs/user-guide/agents.md: "on master" -> 6.4.0 wording, counts paragraph (45 / 48 / +6 -9), retire-proof wording, the two command-to-agent tables (see A5, A6), test block lines 14-16 (same contradiction).
+- docs/user-guide/freshness-hooks.md: counts paragraph, "new in 6.4.0" for Stop guard, run-ledger-record, estimate-agent-guard, state folder; staging protection (guard v6, pre-push v4); pragmatic-subagent.js now reads pragmatic-helper.md.
+- docs/getting-started/installation.md: badge 6.4.0, --version text, retire-proof wording, install-count table (6.1.0 vs 6.4.0, from the real run), added commands/skills/style text, outputStyle note, settings-defaults sentence, saved-copies warning (line 713, same claim as U14).
+- docs/getting-started/upgrading.md: version scope, tag/checkout/--version strings, counts, doctor/list counts, retire wording, new 6.4.0 end-to-end block (measured), saved-copy numbers, "From 6.0.0 to 6.1.0 and 6.4.0" table (+3 rows), See also.
+- docs/reference/review-panel-callers.md: re-check sentence, ledger.py line cites, review cap sentence, test result.
+- docs/reference/complexity-framework.md: master/[Unreleased] wording -> 6.4.0.
+- docs/reference/review-panel-live7.md: ccsession-models.json version wording.
+- NOT changed (no stale claim after re-check): docs/user-guide/mcp-servers.md, docs/user-guide/codegraph.md, docs/reference/model-aliases.md.
+
+## Scan rows applied (each re-verified against live source or the transcript before writing)
+- A1, A2, A3, A4: agents.md. A5, A6: agents.md (verified: grep of commands/{implement,design,analyze,document,test,explain}.md names no agent; troubleshoot.md names quality-engineer, refactoring-expert, root-cause-analyst; research.md names deep-research-agent; sc-troubleshoot-protocol names devops-architect, performance-engineer, security-engineer, system-architect). A6 applied as: delete the six unbacked rows, keep troubleshoot and research. A5 applied as: retitle to "Examples of agents Claude may choose (not enforced)", "Triggers" -> "Claude may choose", troubleshoot marked skill-backed.
+- F1, F2, F3, F4, F5 (F6 no change): freshness-hooks.md. Verified: hooks.json total 19; worker-stop-guard.sh:10 version 3; launch-level-guard.sh:10 version 6 and :873 staging; launch-level-pre-push.sh:2,19 version 4; pragmatic-subagent.js:7-21; cli/pragmatic_helper.py:3-4 (the 2,000-char preview applies to hook text longer than 10,000 chars; wording kept exact); git ls-tree v6.1.0 hooks/scripts = 17, v6.4.0 = 20.
+- I1, I2, I3, I4, I5, I6, I7 (I8 no change): installation.md. I4 uses the REAL install (docs/testing/v6.4.0/c-e2e-transcript.txt: core 15, commands 41, agents 45, skills 33, hooks 21, templates 53, rules 21, output styles 2; v6.1.0 genuine: 12/34/48/26/18/53/21/1). I5 verified by `git diff --name-status v6.1.0 v6.4.0`: 7 commands added, 7 skill folders added (26 -> 33), 3 core files added. I6 verified: transcript line 1565 (added 3, turned playwright off).
+- U1, U2, U3, U4, U6, U7, U8, U9, U10, U11, U12, U13, U14, U15, U16 (U5: added "6.4.0 saves them" to the Step 1 table row): upgrading.md. U10's doctor counts are now VERIFIED by the real run (doctor 45 agents / 33 skills; install --list 41/45/33/53; kept items give 46 agents, 42 commands, 34 skills). U15 new rows verified: commands/pr-submit.md:57-59 (merge-guard draft, --frozen-head, --worktree); cli/review/merge_cmd.py --cap default 4; ledger.py:149-153 LedgerError; commands/post-release.md diff drops workstreams D/E; docs/releases/v6.4.0.md:103.
+- C1, C2: complexity-framework.md. L1: review-panel-live7.md (ccsession-models.json "version": "2026-12-10.1" at :3).
+- P1, P2, P3, P4: review-panel-callers.md. P1 line numbers re-read: ledger.py 228, 275-276, 295-298, 374, 393, 23, 25, 119-122, 63, 149-153. All other cited lines (init 14-16/19-31/32-38/24-25/33-37, telemetry 18, prompt file 69/71, spec-panel 266-268, reflect SKILL 87/309/311/313/317/338/340/345/351/362/558/795, workflow SKILL 87/91/95, cli-eval 81-86, implement 204, managed-workspace 65, rf-qa 400, rf-qa-qualitative 807, stoprule 3/36, runtime-surface 106-108) were re-read at the tag and still hold. P4: RAN `uv run --no-sync pytest tests/review/test_review_cross_caller.py -q -rs` = 13 passed, none skipped, so the real number "13 passed" stays.
+- Row counts applied: agents 6, freshness 5, installation 7, upgrading 15 (plus U5 note), reference 7.
+
+## Rows declined / not applied
+- F6, I8, P5, L2, M1, mcp-servers and codegraph (scan 2.7): CODE-VERIFIED, no change. codegraph.md pin 1.6.2 (install_codegraph.py:26) and SUPERCLAUDE_CODEGRAPH_AUTOINIT (codegraph-session-start.sh:9-11) re-checked.
+- Scan row U13 suggested "keep the older numbers as a dated record": done (retitled as "earlier end-to-end test for the untagged commit 51f0c9a1"), the old saved-copy numbers kept as one sentence.
+- Scan wording "saved copies ... (commands 14, rules 6, output-styles 1, settings.json 2, core 5, agents 37, skills 0)" in plan.md omits templates; the transcript's own by-kind line omits them too. Templates are 26 (6.1.0 run) and 28 (5.0.0 run), counted from the listed files and the "Saved 26/28 changed template(s)" lines (transcript 1529, 2629). Written as such in upgrading.md.
+- Plan note "72 / 75 remain": the 21 / 37 removed copies plus 72 / 75 = 93 / 112, one more than 92 / 111 after the second install. The run script also runs `superclaude update` (c-e2e-run.sh:147) before the clean-up, and that wrote one more copy that the transcript does not list. upgrading.md says so and does not name the file kind.
+
+## New gaps found (workstream, gap, evidence, remedy)
+1. A (docs). docs/user-guide/agents.md still has long "triggers / activates automatically" prose in other places (for example the per-agent sections and the keyword table at ~:770-782 "Trigger Keywords"); the page also says at :61-65 that no code matches keywords. Not changed (outside the scan rows; table at :770 is labelled keywords but is advisory). Remedy: relabel the table "Keywords that may lead Claude to choose".
+2. A/C (evidence). The transcript's by-kind saved-copy line does not count templates and the run script's clean-up count (c-e2e-run.sh:131) therefore sums to less than the total; remedy: add `templates=$(find "$H/templates" ...)` to the script in a future run.
+3. B (product text, not edited). src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:248 still quotes the old cap sentence (S3 X3). Not my files.
+4. A. docs/releases/v6.4.0.md:97 says launch-level guard "version 2"; the script is version 6 (S3 X6). Published note, not edited; docs/user-guide/freshness-hooks.md now states version 6 and 4.
+5. A. docs/getting-started/installation.md retention paragraph (lines ~377-389) was re-checked against the transcript (managed value wins and installer writes nothing; raises 7 to 90; leaves 500) and is current; the "exit 3 for non-JSON" detail from the plan is not stated in the doc and was not added.
+6. A. docs/getting-started/upgrading.md "Expected output" block (4.3.5 run, ~:154-171) and the 6.0.0 test block (~:338-362) are dated records of older runs and were left as is.
+7. A. docs/reference/model-aliases.md describes the environment "checked on 2026-11-29" and says "the 12 agents that said model: sonnet"; at the tag 14 agents say claude-gw-tier1b, 23 inherit (S3 D6). It is a dated record of issue 916 and was left; remedy: add a one-line current count if the owner wants it.
+8. Doctor/exit codes: for the 5.0.0 upgrade doctor exits 1 while the two edited retired items are kept (transcript line 3076: exit 1; line 1928: exit 0 for the 6.1.0 upgrade); written in upgrading.md. For the 6.1.0 upgrade (edited rf-team-lead kept) doctor exits 0.
+
+## Tests run
+- `uv run --no-sync pytest tests/review/test_review_cross_caller.py -q -rs`: 13 passed, 0 skipped.
+- `uv run --no-sync pytest tests/cli/test_issue_body_templates.py tests/complexity_facts tests/skills/test_model_alias_policy.py tests/review/test_review_cross_caller.py tests/commands/test_worktrees_command.py tests/estimate/test_classify_paths.py tests/swarm/test_coder_tier_env_2026_10.py tests/skills/test_workflow_archive.py -q`: 547 passed (these tests read complexity-framework.md, model-aliases.md or related docs).
+- No other test pins agents.md, freshness-hooks.md, installation.md, upgrading.md, review-panel-*.md (grep of tests/).

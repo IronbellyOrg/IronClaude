@@ -6,13 +6,12 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
 
 - The `Runner:` line of the row issue says `agent`, `live` or `human`. Open the step file the `Test plan` names and run its tiers in order, one shell per tier, in a throwaway HOME and never the real one.
 - Trust: a step file is read from the candidate commit, which `promote.sh` accepts only when it is already in the development history (reviewed code). Its commands run with this session's own access: the throwaway HOME keeps the real HOME files out of the test, it is not a sandbox. Read each command before you run it; do not run one that pushes, posts, deletes outside the test folder or sends a real token, and tell the owner which step it is.
-- Tier A and B run in this session or in a helper agent that hands back a result file; only this session posts. Tier C runs in an interactive live Claude Code session with the candidate installed, never by `claude -p` or `claude --print`. A step marked `[NOT RUN: 16 Nov ruling]` is not run.
+- Tier A and B run in this session or in a helper agent, which `refs/helpers.md` says how to brief and check; only this session posts. Tier C runs in a live interactive session, which `refs/helpers.md` says how to start and drive. A step marked `[NOT RUN: 16 Nov ruling]` is not run.
 - A step marked `[PERSON]` is done by a person: post the evidence they paste. The row stays `MISSING` until it is posted. A `human` row is never run by this session: list it in `human_open`.
-- Before the Coder test template exists a `live` row runs in a stand-in session: the evidence line says `where=stand-in` and says the pin check was skipped. With no interactive session every `live` row stays `MISSING`, and only the owner's waiver covers it.
 
 ## Evidence and grading
 
-- The evidence file starts with `RESULT <id> <40-hex> PASS|FAIL|SKIP`, then who ran it and where, each command with its exit code and a path or link to its output, then one line per finding: `FINDING <Blocking|Medium|Note> <Decision|Missing|Safety|-> <step ref>: <one line>`. The step ref has no colon. Post it with `scripts/record.sh result --row <id> --file <file> --commit <sha> ROLES`.
+- The evidence file is made in `$WORK` (Wave 0 of `SKILL.md`) from `templates/evidence.md`, never inside the checkout. It starts with `RESULT <id> <40-hex> PASS|FAIL|SKIP`, then who ran it and where, each command with its exit code and a path or link to its output, then one line per finding: `FINDING <Blocking|Medium|Note> <Decision|Missing|Safety|-> <step ref>: <one line>`. The step ref has no colon. Post it with `scripts/record.sh result --row <id> --file <file> --commit <sha> ROLES`.
 - A PASS may carry Medium and Note findings. A FAIL carries at least one Blocking finding, and a Blocking finding names its basis, never `-`. A SKIP says why the row could not run and counts as no result. A row with no result is a failure of the run, never a pass.
 - Grade by consequence. Blocking, naming which: Decision (it changes what the owner decides: a documented command, skill, agent, hook or CLI path is broken or differs from its documented result), Missing (a catalogue surface is absent, or a required step cannot be shown to work), Safety (data loss, an exposed secret, a write outside the scratch area, a guard that fails open). Medium: a real weakness that blocks nothing above (a workaround exists, a rare path, a wrong message). Note: form only (wording, a stale line number).
 - Unknown is not no: when it is unclear whether a finding is Blocking or Medium, grade it Blocking and say why. Rows `C1`, `U1` to `U3` and `A1` to `A6` are safety rows: a failure of one is always Blocking, and it is never waived.
@@ -33,28 +32,34 @@ Loaded in wave 2 of `SKILL.md`; `ROLES` and `<skill base>` are defined there. `<
 
 ## The rerun rule
 
-After a fix pull request merges the staging head moves. A row keeps its PASS only when its evidence commit is an ancestor of the new head and no file changed since matches its `paths`; a failed row, and a row whose `paths` is `**`, runs again. Run `scripts/record.sh build ROLES` after each merge: until a rerun row has its new result it is a to-do item, not a failure.
+After a fix pull request merges the staging head moves, and `refs/record.md` says which rows keep their result and which run again. Run `scripts/record.sh build ROLES` after each merge: until a rerun row has its new result it is a to-do item, not a failure.
 
 ## The fix loop and its cap
 
-- Each Blocking failure becomes one bug issue (`/sc:issue --create --mode bug`, never with `--prepare`: it would add the watcher's trigger label); two findings with one cause are one issue. Its fix is a pull request into the staging branch, `/sc:pr-submit --monitor 3 --base <staging>`, whose changelog line is placed as `refs/promote.md` says.
+- Each Blocking failure becomes one bug issue (`/sc:issue --create --mode bug`, never with `--prepare`: it would add the watcher's trigger label); two findings with one cause are one issue. Its fix is authored in its own worktree cut from the staging branch and opened as a pull request into it, with its changelog line placed as `refs/fix.md` says.
 - Merge it with `scripts/promote.sh merge --pr <n> ROLES` (as `refs/promote.md` says: in the background, rerun after a timeout); a person approves it. Then settle the bug issue with `/sc:closeout <fix PR> --issue <n>`, never a bare issue close; the issue line of its result is the one that counts.
 - At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a PASS over an open Blocking finding.
-- On `ESCALATE` show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written reason.
+- On `ESCALATE` show the open Blocking findings. The owner drops the candidate (`refs/promote.md`) or waives the open non-safety rows one by one with a written reason. End the message with a last line `DECISION NEEDED:` and that question.
 
 ## Waivers: the owner only
 
-- A waiver covers a non-safety row and rests on the owner's own words in this chat. Post one comment on the parent with `gh issue comment <P> --repo <R> --body-file <file>`; its first line is `WAIVE <id>[,<id>...] <40-hex> "<the owner's own words>" <reason>`. The words stay inside the quotes, with no double quote among them; the head is the live staging head; a new head needs a new waiver.
+- A waiver covers a non-safety row and rests on the owner's own words in this chat. Make the body in `$WORK` from `templates/waiver.md`, and post one comment on the parent with `gh issue comment <P> --repo <R> --body-file <file>`; its first line is `WAIVE <id>[,<id>...] <40-hex> "<the owner's own words>" <reason>`. The words stay inside the quotes, with no double quote among them; the head is the live staging head; a new head needs a new waiver.
 - A waiver with no quoted words, or no reason, does not count: do not post one. Never ask the owner to waive a safety row.
 - The go prompt shows every waiver first, with its reason and the findings it covers.
 
 ## Medium findings: one follow-up question
 
-On `QUESTION follow_up:` ask the owner once whether to open one issue for the Medium findings (`/sc:issue --create`, standard depth, written by this session). Yes: file it and give its URL as `--follow-up <url>` to `post`. No: the findings stay in the record only. Ask again only after an `ESCALATE`.
+On `QUESTION follow_up:` ask the owner once whether to open one issue for the Medium findings (`/sc:issue --create`, standard depth, written by this session), and end the message with a last line `DECISION NEEDED:` and that question. Yes: file it and give its URL as `--follow-up <url>` to `post`. No: the findings stay in the record only. Ask again only after an `ESCALATE`.
+
+## Limits the scripts keep
+
+- A parent holds at most 100 sub-issues, the limit GitHub sets. `file-tests.sh` refuses `too_many_rows` above it and creates nothing.
+- Looking for the candidate parent reads at most 500 open issues. A full list of 500 is refused as `gh_failed`, because the parent may lie past the limit: tell the owner.
+- `file-tests.sh` reads at most 1000 labels of the repository when it checks that the parent label exists.
 
 ## The record and the check
 
-Run `scripts/record.sh build ROLES`, show it, ask the owner for go or no-go in chat, then `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES`. Never type the verdict, post GO over `VERDICT FAIL`, or edit a posted record. After `POSTED record` run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`: the line of the HANDOFF block below, which `release` runs before it merges.
+Run `scripts/record.sh build ROLES`, show it, ask the owner for go or no-go in chat (end the message with a last line `DECISION NEEDED:` and that question), then `scripts/record.sh post --decision GO|NO-GO [--follow-up <url>] ROLES`. Never type the verdict, post GO over `VERDICT FAIL`, or edit a posted record. After `POSTED record` run `scripts/record.sh check --staging <staging> --repo <R> --head <40-hex>`: the line of the HANDOFF block below, which `release` runs before it merges.
 
 ## HANDOFF to release (verbatim)
 
