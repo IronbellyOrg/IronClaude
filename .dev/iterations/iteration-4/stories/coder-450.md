@@ -3,7 +3,7 @@
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/Coder`, base branch `main`. Issue: https://github.com/IronbellyOrg/Coder/issues/450
 
 Epic E1 (Ryan): the coordinator skill is built and its person-facing views (dashboard, work report, contact agents) and closeout and worktree tooling work, so an approved issue reaches a merged pull request without a person passing it along (plus the claim-pipeline, watcher and workspace-platform issues assigned to Ryan on GitHub, the watcher setup runbook rewrite and the seven-day live review of the watcher, which waits until the watcher has run live, and a few unassigned ones that share files with his coordinator stories or were moved to him to balance the load; owner ruling 1 Dec: every IronOps and InfraDocs issue is his, because only the ironbelly account can push to those repositories, so the pve and claude-pve infrastructure issues of Iteration 4 and IronOps#3, IronOps#5 and InfraDocs#26 of Iteration 3 are his); since 4 Dec also the repository governance decision from Leandro that only an organization owner can apply (rulesets on the private repositories, #839), and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E1-F3 Workspace platform: storage, backup, builds, runtime and delivery. Story E1-F3-S4, number 17 in the epic's order of completion.
+Feature: E1-F3 Workspace platform: storage, backup, builds, runtime and delivery. Story E1-F3-S6, number 19 in the epic's order of completion.
 
 ## This story
 
@@ -11,7 +11,7 @@ Feature: E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-450.md`
 - **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** XS
-- **Lane:** E1-L14, story 1 of 1 (Coder#450)
+- **Lane:** E1-L16, story 1 of 1 (Coder#450)
 - **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -25,7 +25,7 @@ Append this block, word for word, to `.dev/issues/450/issue-summary.md` in step 
 - **Take into account:** Coder#546 (Clay, Iteration 4): the catch-up port gates (steps A4 and A5: contract tests, in-image live checks, `/sc:pr-submit --monitor 3`) need many CI workspace starts (`orca_boot`, `orca_proof`), and the card counts 27 failing runs of 64 Orca Boot CI runs since 2026-11-07 that it could not tie to this error; residual flakiness raises the cost of that port but decides nothing in it. #10533: its criteria need the contract and proof workflows green and an extension of `coder-ci-orca-proof.yml`, where this issue's create retries live. Coder#413: Option A adds a retry wrapper in `tailscale-test.yml` and edits files that PR 470 moved under `image/`. Coder#505: an image change (`uuid-runtime`) also goes through these builds. Coder#515: no link (see the pair block; its "issue 450" is IronClaude's, not this one).
 - **Take into account:** Coder#533 (closed or outside this plan; read its current status): #10533: its criteria need the contract and proof workflows green and an extension of `coder-ci-orca-proof.yml`, where this issue's create retries live
 - **Take into account:** Coder#413 (Clay, Later): Coder#413: Option A adds a retry wrapper in `tailscale-test.yml` and edits files that PR 470 moved under `image/`
-- **Take into account:** Coder#505 (Clay, Iteration 4): Coder#505: an image change (`uuid-runtime`) also goes through these builds
+- **Take into account:** Coder#505 (Ryan, Iteration 4): Coder#505: an image change (`uuid-runtime`) also goes through these builds
 - **Take into account:** Coder#515 (Ryan, Later): Coder#515: no link (see the pair block; its "issue 450" is IronClaude's, not this one)
 
 ## Expected route

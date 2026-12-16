@@ -3,7 +3,7 @@
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/Coder`, base branch `main`. Issue: https://github.com/IronbellyOrg/Coder/issues/497
 
 Epic E1 (Ryan): the coordinator skill is built and its person-facing views (dashboard, work report, contact agents) and closeout and worktree tooling work, so an approved issue reaches a merged pull request without a person passing it along (plus the claim-pipeline, watcher and workspace-platform issues assigned to Ryan on GitHub, the watcher setup runbook rewrite and the seven-day live review of the watcher, which waits until the watcher has run live, and a few unassigned ones that share files with his coordinator stories or were moved to him to balance the load; owner ruling 1 Dec: every IronOps and InfraDocs issue is his, because only the ironbelly account can push to those repositories, so the pve and claude-pve infrastructure issues of Iteration 4 and IronOps#3, IronOps#5 and InfraDocs#26 of Iteration 3 are his); since 4 Dec also the repository governance decision from Leandro that only an organization owner can apply (rulesets on the private repositories, #839), and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E1-F5 Orca product and the IronOrca repository. Story E1-F5-S1, number 20 in the epic's order of completion.
+Feature: E1-F5 Orca product and the IronOrca repository. Story E1-F5-S1, number 22 in the epic's order of completion.
 
 ## This story
 
@@ -11,7 +11,7 @@ Feature: E1-F5 Orca product and the IronOrca repository. Story E1-F5-S1, number 
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-497.md`
 - **Feature:** E1-F5 Orca product and the IronOrca repository
 - **Priority:** High; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** M
-- **Lane:** E1-L17, story 1 of 1 (Coder#497)
+- **Lane:** E1-L19, story 1 of 1 (Coder#497)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
