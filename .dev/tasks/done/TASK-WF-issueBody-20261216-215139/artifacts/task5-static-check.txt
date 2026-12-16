@@ -1,0 +1,7 @@
+tests/skills/test_release_testing_record.py::test_no_growing_value_is_given_to_jq_as_an_argument PASSED [ 16%]
+tests/skills/test_release_testing_record.py::test_putting_a_growing_argument_back_is_caught[record.sh---slurpfile subs "$WORK/subs.json"---argjson subs "$SUBS"-"$SUBS"] PASSED [ 33%]
+tests/skills/test_release_testing_record.py::test_putting_a_growing_argument_back_is_caught[record.sh---slurpfile rows "$WORK/rows.json"---argjson rows "$ROWSR"-"$ROWSR"] PASSED [ 50%]
+tests/skills/test_release_testing_record.py::test_putting_a_growing_argument_back_is_caught[common.sh---rawfile crit <(printf '%s' "$crit")---arg crit "$crit"-"$crit"] PASSED [ 66%]
+tests/skills/test_release_testing_record.py::test_putting_a_growing_argument_back_is_caught[file-tests.sh---slurpfile humans <(printf '%s' "$humans")---argjson humans "$humans"-"$humans"] PASSED [ 83%]
+tests/skills/test_release_testing_record.py::test_short_values_and_files_are_not_growing_arguments PASSED [100%]
+====================== 6 passed, 427 deselected in 5.14s =======================

@@ -1,0 +1,3 @@
+25e2ba0c7dbce738a7bd143fd322d34df787368d
+A1 r1-1 F1.1 note docs/testing/release/rehearsal.md:79 ac=scope n,n,n,n docs/releases/v0.0.1.md is not in backticks, unlike the other paths of the paragraph; kept plain on purpose because the path-exists test reads every backticked docs path and this file does not exist in the repository
+A1 r1-1 F1.2 note docs/testing/release/rehearsal.md:79 ac=T7.AC1 n,n,n,n deliberate deviation from the plan text: the Tier C rows are G01C to G15C and G17C, since the step files of G16 and G18 hold no Tier C entry (checked against docs/testing/release/G*.md); the plan wrote G01C to G17C
