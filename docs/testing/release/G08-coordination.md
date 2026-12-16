@@ -1,10 +1,10 @@
 # Coordination and observability
 
-covers: cmd:coordinator, cmd:sweep, cmd:pm, cmd:agent, skill:sc-coordinator-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, agent:pm-agent, cli:sweep, cli:asks, cli:coordinator-standing, cli:contract, cli:observe, cli:engine
+covers: cmd:coordinator, cmd:iteration-plan, cmd:sweep, cmd:pm, cmd:agent, skill:sc-coordinator-protocol, skill:sc-iteration-plan-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, agent:iterplan-worker, agent:pm-agent, cli:sweep, cli:asks, cli:coordinator-standing, cli:contract, cli:observe, cli:engine
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here starts a worker, changes Orca or touches a real repository: the coordinator and sweep commands are only given an argument that makes them stop, and the memory and recovery entries work in a scratch folder.
 
-Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/sweep/`, `tests/asks/`, `tests/engine/`, `tests/observe/`, `tests/cli/test_contract_keep.py`, `tests/commands/test_sweep_command.py`, `tests/commands/test_coordinator_command.py`, `tests/skills/test_coordinator_protocol.py`, `tests/skills/test_coordinator_startup_contract.py`, `tests/skills/test_coordinator_guide_load.py`, `tests/skills/test_coordinator_return_contract.py`, `tests/unit/test_crash_recovery_bootstrap.py`. A real coordinator session needs a running Orca and starts workers: it is never run in a release test.
+Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/sweep/`, `tests/asks/`, `tests/engine/`, `tests/observe/`, `tests/cli/test_contract_keep.py`, `tests/commands/test_sweep_command.py`, `tests/commands/test_coordinator_command.py`, `tests/skills/test_coordinator_protocol.py`, `tests/skills/test_coordinator_startup_contract.py`, `tests/skills/test_coordinator_guide_load.py`, `tests/skills/test_coordinator_return_contract.py`, `tests/unit/test_crash_recovery_bootstrap.py`, `tests/skills/iteration_plan/`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/commands/test_iteration_plan_command.py`, `tests/hooks/test_iterplan_worker_guard.py`. A real coordinator session needs a running Orca and starts workers: it is never run in a release test.
 
 ## Steps
 
@@ -134,6 +134,26 @@ ls -A "$T/repo"
 
 **Result:** (the runner fills this in)
 
+#### skill: sc-iteration-plan-protocol
+
+**Do:**
+
+```bash
+T=$(mktemp -d /tmp/rt-g08g.XXXXXXXX); echo "T=$T"; mkdir -p "$T/home"
+S=~/.claude/skills/sc-iteration-plan-protocol
+test -f $S/SKILL.md; echo "skill exit=$?"
+test -f $S/scripts/iterplan.py; echo "driver exit=$?"
+grep -c 'Skill sc:iteration-plan-protocol' ~/.claude/commands/sc/iteration-plan.md
+env HOME="$T/home" PATH="$PATH" uv run --no-project python $S/scripts/iterplan.py status --run "$T/no-such-run"; echo "status exit=$?"
+find "$T" -type f -not -path "$T/home/.cache/*" | wc -l
+```
+
+**Expected result:** `skill exit=0`, `driver exit=0`, then `1` or more; the driver prints `ITERPLAN status error code=E-ITER-RUN-NOT-FOUND message="no run folder at <T>/no-such-run"` and `status exit=2`; the last line is `0`.
+
+The call names a run folder that does not exist, so the driver refuses before it reads the team file, GitHub or any worker, and writes nothing. A real run (`/sc:iteration-plan`) reads the live GitHub project and starts workers: it is never run in a release test (see the entry `cmd: iteration-plan`). A traceback, or a file under `$T` outside `$T/home/.cache`, is a FAIL.
+
+**Result:** (the runner fills this in)
+
 ### Tier C - a live, interactive session of the installed candidate
 
 #### Step 1: scratch project for the memory and recovery entries
@@ -183,6 +203,39 @@ test -f ~/.claude/skills/sc-coordinator-protocol/SKILL.md; echo "exit=$?"
 The skill is tested through its command, and the command is never typed here (see the entry `cmd: coordinator`): the check is that the file exists and that the command names it, and its behaviour is covered by C1.
 
 **Expected result:** `exit=0`. The command file of the entry `cmd: coordinator` names `sc:coordinator-protocol` on its activation line.
+
+**Result:** (the runner fills this in)
+
+#### cmd: iteration-plan
+
+**Do:**
+
+```bash
+test -f ~/.claude/commands/sc/iteration-plan.md; echo "file exit=$?"
+grep -c '^> Skill sc:iteration-plan-protocol$' ~/.claude/commands/sc/iteration-plan.md
+grep -c '^argument-hint: ' ~/.claude/commands/sc/iteration-plan.md
+grep -c 'E-ITER-NOT-A-PERSON-SESSION' ~/.claude/commands/sc/iteration-plan.md
+```
+
+This command is never typed in a live session: `/sc:iteration-plan` reads the live GitHub project of a team file and starts workers, and a start needs a team file for a real team. Typing it is a manual check for a person with such a team file and is not part of this row. Its behaviour is covered by C1 (`tests/commands/test_iteration_plan_command.py`, `tests/skills/iteration_plan/` and the other iteration plan tests of the list above). The driver is checked by the entry `skill: sc-iteration-plan-protocol`.
+
+**Expected result:** `file exit=0`, then `1` (the command carries the blocking activation line for `sc:iteration-plan-protocol`), then `1` (it declares its arguments), then `1` or more (it names the stop for a session started as a worker).
+
+**Result:** (the runner fills this in)
+
+#### agent: iterplan-worker
+
+**Do:**
+
+```bash
+grep -m1 '^model:' ~/.claude/agents/iterplan-worker.md
+grep -m1 '^tools:' ~/.claude/agents/iterplan-worker.md
+grep -c 'hooks/iterplan-worker-guard.sh' ~/.claude/agents/iterplan-worker.md
+```
+
+The agent is not spawned here: it is spawned only by the iteration planning driver, with a stub file the driver wrote, and its guard hook allows a first call only when that call is a `Read` of the prompt file of its own job. A spawn without that stub cannot show anything the tests do not, so the spawn is a manual check for a person who runs a real iteration plan. The guard is checked by the entry `hook: iterplan-worker-guard.sh` of row G16 and by C1 (`tests/hooks/test_iterplan_worker_guard.py`).
+
+**Expected result:** `model: sonnet`, then `tools: Read, Grep, Glob, Edit`, then `1` or more.
 
 **Result:** (the runner fills this in)
 
