@@ -55,3 +55,4 @@ def mechanical_merge(worker_results: list[WorkerResult]) -> str:
         header = f"## From {wr.model_label} ({wr.elapsed_ms}ms)"
         sections.append(f"{header}\n\n{body.rstrip()}\n")
     return "\n".join(sections)
+# staging-setup proof, do not merge

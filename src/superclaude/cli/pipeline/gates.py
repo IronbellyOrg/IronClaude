@@ -179,3 +179,4 @@ def _check_frontmatter(
             )
 
     return True, None
+# staging-setup proof, do not merge
