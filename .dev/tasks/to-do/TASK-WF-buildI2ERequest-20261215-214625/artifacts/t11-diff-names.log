@@ -1,0 +1,56 @@
+# git diff --name-only 5459518ef (run 2026-12-16T18:35:33Z)
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-213322/TASK-WF-buildI2ERequest-20261215-213322.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-213322/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-213322/artifacts/codegraph-grounding.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-213322/artifacts/reflect/REPORT.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-213322/return-contract.yaml
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-213322/source.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/TASK-WF-buildI2ERequest-20261215-214340.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/archive-undo.txt
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/codegraph-grounding.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/old-plan.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/plan.diff
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/prior-findings.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/reflect/REPORT.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/artifacts/revision-log.md
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/return-contract.yaml
+.dev/tasks/archive/TASK-WF-buildI2ERequest-20261215-214340/source.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/TASK-WF-buildI2ERequest-20261215-214625.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/codegraph-grounding.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/old-plan.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/plan.diff
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/prior-findings.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/reflect/REPORT.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/revision-log.md
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/return-contract.yaml
+.dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/source.md
+docs/designs/sc-iteration-plan.md
+docs/user-guide/commands.md
+src/superclaude/commands/iteration-plan.md
+src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json
+src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md
+src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+tests/commands/test_iteration_plan_command.py
+tests/skills/test_iteration_plan_protocol.py
+# count:
+46
+# paths under .claude/ (expect none):
+none
+# .py outside tests/ (expect none):
+none
+# untracked .py under .dev (evidence tooling, not in the diff):
+.dev/brainstorms/20261209-iteration-planning-skill/probe-i2e/probe.py
+.dev/brainstorms/20261209-iteration-planning-skill/probe-i2e/unpinned-scan.py

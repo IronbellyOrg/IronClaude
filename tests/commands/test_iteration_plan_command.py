@@ -588,33 +588,49 @@ def test_a_frontmatter_that_does_not_open_with_dashes_fails():
 
 GUIDE = ROOT / "docs/user-guide/commands.md"
 CORRECTED_SENTENCES = [
+    "marks each job still started as abandoned and removes its pointer file",
     "puts the stub of each job still started back to what the driver wrote when the wave backup holds it (it starts nothing; with no `HOME` set it moves the lock and then stops with `E-ITER-WORKER-STALLED` before any stub is restored)",
     "writes a new `status/<stamp>.md` in the run folder and takes the group and other permission bits off the folder, and writes nothing to GitHub",
     "a relative `run_root` is taken from the folder the command runs in",
-    "the edited team file recorded in the run (not another file) into the run; a change to `schema`, `organization`, `project_number`, `iteration_field` or `run_root`, or to the repositories other than a `watched` switch, is refused with `E-ITER-CONFIG-INVALID` (start a new run)",
-    "a run closed with `status --final`, or stopped by an installed-file change (the worker agent, its guard, the `scripts/`, `data/` or `templates/` folder of the skill or the team file found changed at the start or the end of a worker wave, so also a change made between two waves; `--amend-config` moves the baseline of the team file), is not continued or taken over (start a new run)",
+    "the edited team file recorded in the run (not another file; when the run was started from a pointer file, which only names the team file, it is the file the pointer names now) into the run; a change to `schema`, `organization`, `project_number`, `iteration_field` or `run_root`, or to the repositories other than a `watched` switch, is refused with `E-ITER-CONFIG-INVALID` (start a new run)",
+    "a run closed with `status --final`, or stopped by an installed-file change (the worker agent, its guard, the `scripts/`, `data/` or `templates/` folder of the skill or the team file found changed at the start or the end of a worker wave, so also a change made between two waves; an `--amend-config` that takes in a changed key moves the baseline of the team file, once a worker wave has recorded one), is not continued or taken over (start a new run)",
     "one judgment card per open issue of an in-scope repository",
-    "an edit that changes no value (spacing, key order) loads nothing and moves no baseline, so the next worker wave stops the run; without the flag, `intake --run` refuses an edited team file with `E-ITER-CONFIG-INVALID`",
-    "(once the plan files of waves 1 to 6 exist; a failed read is written into the report and does not fail the call)",
+    "an edit that changes no value (spacing, key order) loads nothing and moves no baseline: once a worker wave has started, the baseline it recorded no longer matches the edited file, so the start of the next worker wave, or the end check of a wave already started, stops the run with `E-ITER-OVERWRITE-REFUSED`; before any worker wave has started there is no baseline, so nothing stops and the edited file becomes the baseline when the first worker wave starts; without the flag, `intake --run` refuses an edited team file with `E-ITER-CONFIG-INVALID`",
+    "before any worker wave has started there is no baseline, so nothing stops and the edited file becomes the baseline when the first worker wave starts",
+    "(once `config.lock.json` and `facts.json` can be read and `keys.tsv`, `manifest.tsv`, `plan/selection.tsv`, `plan/assignment.tsv` and `plan/themes.tsv` exist in the run folder; a failed read is written into the report and does not fail the call, but a `config.lock.json` that can be read and no longer passes the team file rules stops the call with `E-ITER-CONFIG-INVALID`)",
     "the first iteration that starts after today (today in the team file's `time_zone`)",
     "its exact, case-sensitive title among the active and completed iterations; with none that starts after today, or no title that matches, the run stops with `E-ITER-NO-ITERATION`",
     "so two sessions that give no id share one lock",
     "and a folder that already exists is refused with `E-ITER-RUN-LOCKED`",
     "a `live` read later than the approval",
+    "judges the stories whose `approved` row the journal last holds as `verified` (one a repeat `apply --approved` found already set holds `already-correct`, a later repeat journals it `drift` while the issue is still approved, and a story in either state is left to a person) against what it can read of the watcher's rules and for an open blocker or a blocker list it could not read (the watcher's own settings on each owner's machine are not read)",
+    "the wave 0 checks run again first: a wave 0 stop ends the call before the file is taken in, but a branch-role wait comes after it is taken in; each changed key that is taken in is recorded as a `config-change` ruling, and the first wave that reads it and every later wave become stale;",
+    "every built verb that has opened a run prints the absolute run folder as `dir=`, except an `intake --run` call that stops before its live reads end and a `status` call that does not end ok (a refused `--final`, a saved team file that no longer passes its rules, or a `--stop` for a wait code or a code that prints no block)",
+    "ClickUp is not called either: `status --final` records `ClickUp: not called (not built in this version)`.",
+    "the run folder is found as for `--resume` and printed as `dir=` when the call ends ok",
 ]
 COMMAND_ONLY_SENTENCES = [
     "a Status of `Backlog` counts as not set",
     "or set `Approved` other than through `apply --approved` after the approver's recorded line (its guard checks the account and the writer's role, then the approval)",
     "except a usage stop, a start as a worker and a wait",
     "(it also refuses an approval id with no row in `approvals.tsv`, a plan that holds a blocked-by write kind, a plan that changed since the approval, an unresolved Missing, Safety, Data-loss or unreadable review row as a wait, an account that is not the configured writer and a Project other than the one intake recorded)",
+    "and then the conditions of the story: each other row of the story is `verified`, `already-correct` or a left-alone row that blocks nothing; the time of the trigger label's event and GitHub's own clock are both known and a whole second has passed between them; the issue is not already approved and its approval can be read; the repository's approver rule is `yes` and the owner is not the writer; the `approved` kind is on; the issue has no open blocker, no hard prerequisite is open and the blocker read worked; and the owner is the only assignee.",
+    "That list is not complete: `apply --approved` also writes no `Approved` value for a closed issue, a row marked restricted, a required row that did not end well, or a story that an earlier run already approved.",
 ]
 GUIDE_ONLY_SENTENCES = [
-    "which may be followed by `without <kind>[,<kind>]` (drops write kinds), `no-publish` and `accept-findings <target>:<ledger id>[,...]` (only an open Decision row of a links or plan review that is at its cap; at the cap the line must name every open Decision row), in that order; it comes by chat or through a relay that names the coordinator",
-    "report the links between issues, and a fresh reviewer checks those links against live GitHub (up to three rounds). The session then selects and assigns the stories",
+    "builds a work map with one task for each person and feature that holds a story",
+    "which may be followed by `without <kind>[,<kind>]` (drops write kinds), `no-publish` and `accept-findings <target>:<ledger id>[,...]` (only an open Decision row of a links or plan review that is at its cap), in that order; it comes by chat or through a relay that names the coordinator. When the plan review is at its cap, the line must name every open Decision row of the plan review (with none open, `brief` and `ruling approve` stop with `E-ITER-REVIEW-STALE`, unless an unresolved Missing, Safety, Data-loss or unreadable review row makes them wait first); for a links review at its cap, only the rows the line names are checked",
+    "for a links review at its cap, only the rows the line names are checked",
+    "report the links between issues, and a fresh reviewer checks those links against live GitHub (up to three rounds by default; when the driver finds no pair of issues that might be linked, it records `no-pairs` and runs no link workers and no link review). The session then selects and assigns the stories",
     "(and, during a worker wave, pointer files under `~/.local/state/superclaude/iteration-plan/pointers`)",
     "(not after a usage stop, a start as a worker or a wait)",
     "or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none) with the run record",
     "an unresolved Missing, Safety, Data-loss or unreadable review row (as a wait), an account that is not the configured writer and a Project other than the one intake recorded",
+    "then it writes the approved rows in order and reads each back (a row of a kind that the approval line drops with `without`, or that the `writes` settings of the team file switch off, is not run; this is not the full list of rows that end without a write: a row can also end because its issue is closed, its value has drifted or is left alone, it is already at its planned value, it is restricted, or a row it needs did not end well)",
+    "against what it can read of the watcher's rules and for an open blocker or a blocker list it could not read (the watcher's own settings on each owner's machine are not read)",
+    "a `task-merge` ruling can fold a task that holds fewer stories than the `tasks.min_stories` setting of the team file into the host task the plan proposes for the same person, the one of that person with the most stories, and on a tie the one whose feature comes first in the `features` list of the team file, with `other` last",
+    'Waves 8 (handoff files) and 12 (publication) are not built yet: the run records "wave <n> not built in this version" for each and ends `partial`. The refresh is not built either, and it only reports that.',
+    "has the reviewer check the plan with those writes (up to three rounds by default)",
 ]
 
 

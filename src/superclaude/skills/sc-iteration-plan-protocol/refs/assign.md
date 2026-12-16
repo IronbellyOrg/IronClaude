@@ -7,7 +7,7 @@ One verb, no worker: `assign --run <run dir>`. It gives every selected story one
 A candidate owner for a story is a person who:
 
 - is active (a leaving or left person is never a candidate, and nothing is removed from any issue here);
-- holds write access to the story's repository: the stricter of the config and the live read (a live read that failed counts as unknown and the config decides, and the receipt of the call lists such owner and repository pairs as "access not verified", only for the owner a story was finally given, and the story's `detail` says so);
+- holds write access to the story's repository: the stricter of the config and the access that intake read from GitHub and kept in `facts.json` as `people_access`, which the `live` verb does not change (`assign` reads nothing from GitHub). A value there that is unknown or missing leaves the config value. A read that failed is stored as `unknown`, and only that case is reported: the receipt of the call lists such owner and repository pairs as "access not verified", only for the owner a story was finally given, and the story's `detail` says so;
 - holds every capability the card's needs list names;
 - and, for a person on a light load, passes the light profile below.
 
@@ -23,7 +23,7 @@ The first rule that gives the story an owner wins. The rules are the closed list
 
 | # | Rule | Gives the story to |
 |---|---|---|
-| 1 | `person-ruling` | the person a `person` ruling names (recorded by the approver, or by the session with a cited source), when that person is a candidate |
+| 1 | `person-ruling` | the person a `person` ruling names (recorded by the approver, by the session or by another person of the config, each with a source), when that person is a candidate |
 | 2 | `picked-up` | the candidate whose login is in the evidence that the work was picked up (`ongoing.tsv`): the issue's assignees, the authors of the pull requests that close or name it, and the text before the first slash of a matching branch name, read in that order; the first login that is a candidate wins, and a conventional prefix such as fix is not a login; the authors are read from the current snapshot, as in `refs/select.md` (with no current snapshot there are none); login matching ignores case; the logins inside each group come in plain sorted order (upper case before lower case), not in GitHub's order: the assignees and the authors of several pull requests by login, the matching branches by full branch name |
 | 3 | `area-owner` | the owner of the story's area (the card names the area, the config names its owner), when that person is a candidate |
 | 4 | `github-assignee` | the first candidate, in plain sorted order of login (upper case before lower case; the snapshot keeps the assignees sorted, not in GitHub's order), who is already assigned to the issue on GitHub |
@@ -56,11 +56,11 @@ The result line gives the counts of stories, themes, split stories, access-not-v
 
 ## Rulings that change it
 
-`person` (one story, one owner) is recorded with `ruling add` by the approver, or by the session with a cited source; when the approver records it, the approver's quoted words are required as its source too (`ruling add` exits 4 without them). `theme-owner` (one theme, one owner) is recorded by the approver only, with the approver's own words. The key of a `theme-owner` ruling is the theme's name without a part suffix, and `assign` ignores a ruling whose person is not active. A `person` ruling names an active person of the config. Whether that person holds access is not checked when it is recorded: `assign` ignores the ruling when the person is not a candidate, and `select` puts the story out as `no-writer` when the named person is not active, cannot write or lacks a capability the card needs (the light profile is not tested there). The key of a `theme-owner` ruling is not checked against any theme when it is recorded, so a name no theme has is ignored by `assign`.
+`person` (one story, one owner) is recorded with `ruling add` by the approver, by the session or by another person of the config (`--by`), each with a source. When the approver records it, the approver's quoted words are required as its source too (`ruling add` exits 4 without them). `theme-owner` (one theme, one owner) is recorded by the approver only, with the approver's own words. The key of a `theme-owner` ruling is the theme's name without a part suffix, and `assign` ignores a ruling whose person is not active. A `person` ruling names an active person of the config. Whether that person holds access is not checked when it is recorded: `assign` ignores the ruling when the person is not a candidate, and `select` puts the story out as `no-writer` when the named person is not active, cannot write or lacks a capability the card needs (the light profile is not tested there). The key of a `theme-owner` ruling is not checked against any theme when it is recorded, so a name no theme has is ignored by `assign`.
 
 ## Ends when
 
-`assign` exits 0 and `plan/assignment.tsv` exists: every selected story has one owner who is a candidate (active, with write access as defined under Candidate owners (a live read that is unknown leaves the config to decide), and the needed capabilities; the light profile's sizes, gate and exclusions hold), and no story has a leaving owner. The light ceiling can still be passed by rules 1 to 5, by a ruling, or when every candidate is at the ceiling; no end check tests it (gate G7, owner per story).
+`assign` exits 0 and `plan/assignment.tsv` exists: every selected story has one owner who is a candidate (active, with write access as defined under Candidate owners (an access value that is unknown or missing leaves the config to decide), and the needed capabilities; the light profile's sizes, gate and exclusions hold), and no story has a leaving owner. The light ceiling can still be passed by rules 1 to 5, by a ruling, or when every candidate is at the ceiling; no end check tests it (gate G7, owner per story).
 
 ## Stops
 
