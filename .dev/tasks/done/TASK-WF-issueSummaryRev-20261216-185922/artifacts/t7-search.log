@@ -1,0 +1,151 @@
+# Task 7 search, 2026-12-16 (issue 1416). git grep reads tracked files only.
+paths: src/superclaude/skills/sc-release-testing-protocol src/superclaude/commands/release-testing.md docs/user-guide/commands.md docs/designs/sc-release-testing.md docs/testing/release tests/skills/test_release_testing_*.py tests/commands/test_release_testing_command.py
+
+## S1: git grep -nEi 'fix cycle' -- <paths>  (every sentence that counts fix cycles)
+docs/designs/sc-release-testing.md:54:| 3 Fix loop | A `FAIL` (a Blocking finding) becomes a bug issue and a fix PR into staging (`/sc:pr-submit --monitor 3`); `promote.sh merge --pr <n>` merges it once a person has approved it (or stops `WAITING needs_approva
+docs/designs/sc-release-testing.md:273:**D6.6 The fix loop is capped at 2 fix cycles (3 passes), then it escalates.** A pass is one staging head with at least one valid result; the first head is pass 1, a fix cycle is the work between two passes, so there are 
+docs/designs/sc-release-testing.md:282:3. *A safety failure.* `A4` (a fake token appears in an output file) is `FAIL` with `Blocking Safety`. The owner cannot waive it. After two fix cycles pass 3 still fails: `ESCALATE`; the owner drops the candidate. A fourt
+docs/designs/sc-release-testing.md:288:A `FAIL` (a Blocking finding) becomes a normal bug issue (`/sc:issue --create --mode bug`; its judge is useful for a real defect) and a fix pull request into staging opened with `/sc:pr-submit --monitor 3 --base <staging>
+docs/designs/sc-release-testing.md:450:| 20 | A stop after 3 merged fix PRs | D6.3 | Replaced on the owner's order by 2 fix cycles (3 passes), counted as distinct heads with results (D6.6); several PRs merged before one rerun count as one cycle | Count merged 
+docs/designs/sc-release-testing.md:514:- The cap of 2 fix cycles is the repo-wide rule, not a measurement; the grade of a finding is the runner's judgment (D6.2).
+docs/designs/sc-release-testing.md:525:| sc-reflect (`agents/reflect-reviewer.md:119-121`, `refs/deviation-taxonomy.md:84,90`) | Findings graded Blocking (changes a decision, a missing deliverable, a safety problem), Medium or Note; verdict PASS or FAIL; at mo
+docs/designs/sc-release-testing.md:528:| Output-style grading rule (`output-styles/pragmatic.md:241-243`) | Blocking only when a finding changes a decision, a deliverable is missing or a safety problem; Medium and Note never fail; unknown is not no; at most 2 
+docs/designs/sc-release-testing.md:537:**D19.1 The rule and the problem.** The owner's rule of 10 Dec: every pull request goes through `/sc:pr-submit --monitor 3`, no exceptions, including the promotion pull request (head `promote-<sha7>`) and the merge-back. 
+docs/testing/release/G03-review-reflect.md:29:The rule that grades findings, caps fix cycles at three (four reviews) and lets a protocol keep its own severity model is part of the installed output style. The tests that pin it are covered by C1 (`tests/skills/t
+docs/testing/release/G03-review-reflect.md:34:for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 3 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale'; do printf '%s: ' "$p"; grep -c -- "$p" ~/.claude/outp
+docs/user-guide/commands.md:637:**Merge guard:** `--merge-guard` defaults to `draft` and acts only at monitor `3`. The PR is a draft from the moment the run creates it or attaches to it until the final decision, so nobody can merge it by mistake while reviews,
+docs/user-guide/commands.md:734:4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` and settled with `/sc:closeout`. Rows the fix 
+docs/user-guide/commands.md:965:**How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 2 fix cycles; a regeneration counts as one). Once no blocking finding is open, Medium finding
+docs/user-guide/commands.md:1374:`--re-review` (critique mode only) checks a revised spec against the findings of the previous review: give it the prior findings file and a saved copy of the spec as it was (`--baseline`); one without the other is a first revie
+docs/user-guide/commands.md:1424:The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 3 fix cycles,
+src/superclaude/commands/release-testing.md:18:- **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:60:| 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is left in `FAIL`, or the loop stopped at `ESCALATE` or at the
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72:- **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into the staging branch, authored by a fix
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md:41:- At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a PASS over an open Blocking findin
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:65:#   ESCALATE <the unit's own cap sentence: 2 fix cycles, 3 passes> only when escalating
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:197:# The unit's own limit (2 fix cycles, 3 passes). It is not a copy of the repo review-loop rule of the
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:199:CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking findings; never run a fourth pass and never pass open blocki
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:428:        refuse pass_cap "$other other staging heads already hold results: the cap is 3 passes (2 fix cycles), so a result on a fourth head is refused; the owner decides (drop the candidat
+tests/skills/test_release_testing_protocol.py:1151:    assert f"at most {cycles} fix cycles ({passes} passes)" in text
+tests/skills/test_release_testing_protocol.py:1192:    cycles = one(r"at most (\d+) fix cycles \(\d+ passes\)", "record.sh")
+tests/skills/test_release_testing_protocol.py:1197:    assert f"At most {cycles} fix cycles" in run
+tests/skills/test_release_testing_record.py:1042:    "This release candidate allows at most 2 fix cycles (3 passes), "
+tests/skills/test_release_testing_record.py:1796:    assert CAP_SENTENCE.startswith("This release candidate allows at most 2 fix cycles")
+tests/skills/test_release_testing_step_files.py:310:    if "fix cycles at two" in entry:
+tests/skills/test_release_testing_step_files.py:311:        problems.append("the prose still says fix cycles are capped at two")
+tests/skills/test_release_testing_step_files.py:381:    assert "at most 3 fix cycles" in phrases
+tests/skills/test_release_testing_step_files.py:382:    assert "at most 2 fix cycles" not in phrases
+tests/skills/test_release_testing_step_files.py:388:    old = g03.replace("at most 3 fix cycles", "at most 2 fix cycles").replace(
+tests/skills/test_release_testing_step_files.py:389:        "caps fix cycles at three (four reviews)", "caps fix cycles at two"
+tests/skills/test_release_testing_step_files.py:392:    assert any("at most 2 fix cycles" in p for p in problems), problems
+
+## S2: git grep -nEi '\b(three|3)\b[^.]{0,30}(fix|cycle|pass|review)' -- <paths>  (a three for a fix loop)
+docs/designs/sc-release-testing.md:20:| Verdict words | 3 (PASS, FAIL, INCOMPLETE) | 2 (PASS, FAIL) with a list of reasons |
+docs/designs/sc-release-testing.md:54:| 3 Fix loop | A `FAIL` (a Blocking finding) becomes a bug issue and a fix PR into staging (`/sc:pr-submit --monitor 3`); `promote.sh merge --pr <n>` merges it once a person has approved it (or stops `WAITING needs_approva
+docs/designs/sc-release-testing.md:116:**D3.7 Flow-back to development.** Go path: `release` merges staging into the release branch and its merge-back brings every staging fix into development (brief 3). No-go with merged fixes: `check` refuses `staging_differ
+docs/designs/sc-release-testing.md:187:| G03 | Review and reflect (2 commands, 3 skills, 3 agents, CLI `reflect` and `review`) | D12, RB10, RB1 (the review severity rule: `tests/skills/test_review_severity_rule.py` and the read-only scans) | `auggie-review`, `
+docs/designs/sc-release-testing.md:247:The weights 3, 2 and 1 and the pass mark of 90 of the first design are gone. On the owner's order of 10 Dec the scoring follows the other IronClaude skills (section 18): a result is graded by its consequence, the verdict 
+docs/designs/sc-release-testing.md:273:**D6.6 The fix loop is capped at 2 fix cycles (3 passes), then it escalates.** A pass is one staging head with at least one valid result; the first head is pass 1, a fix cycle is the work between two passes, so there are 
+docs/designs/sc-release-testing.md:280:1. *Clean.* Every row `PASS`, 4 Medium and 3 Note findings: verdict `PASS`; the owner is asked once about the 4 Medium; go or no-go follows.
+docs/designs/sc-release-testing.md:450:| 20 | A stop after 3 merged fix PRs | D6.3 | Replaced on the owner's order by 2 fix cycles (3 passes), counted as distinct heads with results (D6.6); several PRs merged before one rerun count as one cycle | Count merged 
+docs/designs/sc-release-testing.md:520:Read 10 Dec; every file and line is in `review/scoring-digest.md`. The first version of this section kept the weights 3, 2 and 1 and the pass mark of 90 because only `/sc:adversarial` uses weights and issue 429 asked for 
+docs/designs/sc-release-testing.md:527:| sc-spec-panel-stoprule (`refs/rubric.md:1-12`, `scripts/stoprule.py:1162-1191`) | Frozen B1 to B3 rubric decides blocking; a script computes the verdict; unconfirmed or unfinished means FAIL, never PASS; cap 3 reviews |
+docs/designs/sc-release-testing.md:545:**D19.5 Backstops that exist without new code.** pr-submit never merges or force pushes (`SKILL.md:344`, pinned by `tests/pr_submit/test_static_grep.py:764-782`). `promote.sh` merges only with `--match-head-commit <X>` an
+docs/testing/release/G03-review-reflect.md:5:This file holds the checks of `/sc:reflect`, `/sc:auggie-review`, their skills, the bare-review skill (it has no command), three reviewer agents and the CLI groups `reflect` and `review`. Read `README.md` first. In 
+docs/testing/release/G03-review-reflect.md:29:The rule that grades findings, caps fix cycles at three (four reviews) and lets a protocol keep its own severity model is part of the installed output style. The tests that pin it are covered by C1 (`tests/skills/t
+docs/testing/release/G03-review-reflect.md:34:for p in 'Grade every review finding' 'Minor findings never fail a review' 'at most 3 fix cycles' 'its own severity model' 'CRITICAL / IMPORTANT / MINOR scale'; do printf '%s: ' "$p"; grep -c -- "$p" ~/.claude/outp
+docs/testing/release/G03-review-reflect.md:137:**Expected result:** the first printed number is `0` (no leaf failed its `--help`), then `"doc_lines": 3`, `"review_kind": "first"`, `"sections": 1`, `taskvars exit=0`, then the `safety-scan` lines and `safety-sca
+docs/testing/release/G06-pr-git-closeout.md:280:Differences from the 5.0.0 text: rounds default to 4 and the cap is 6 (Step 9 uses `--max-rounds 7`, not 6), the merge guard holds the pull request as a draft until the verified final decision (`--merge-guard dra
+docs/testing/release/G09-swarm.md:101:**Expected result:** every call exits 0; `validate` prints `OK`, the file run prints `(mode=spec-file, workers=3, results=3)`, the stdin run with `--reviewers 2` prints `(mode=stdin, workers=2, results=2)`, and the last `l
+docs/testing/release/G15-freshness-hooks.md:189:  ts=<now> turn=3 mode=bypassPermissions
+docs/user-guide/commands.md:734:4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `promote.sh merge` and settled with `/sc:closeout`. Rows the fix 
+docs/user-guide/commands.md:1077:- Review loops: it keeps its own severity model instead of the general 3-fix-cycle rule (4 reviews). Minor and note findings never change a task's verdict; only blocking findings fail it, and each attempt gets at most one in-pl
+docs/user-guide/commands.md:1374:`--re-review` (critique mode only) checks a revised spec against the findings of the previous review: give it the prior findings file and a saved copy of the spec as it was (`--baseline`); one without the other is a first revie
+docs/user-guide/commands.md:1424:The flags are the same as `/sc:spec-panel`, with one addition: under `--unattended --report-dir <dir>` (with `--mode critique` only) it runs as a worker. The review cap is the same as for `/sc:spec-panel` (at most 3 fix cycles,
+docs/user-guide/commands.md:1594:| `--isolate-reviewers` / `--no-isolate-reviewers` | off | Opt in to reviewer isolation: the Wave 3 reviewers read an isolated git worktree snapshot, and the run stops on a target that cannot be committed (a dirty or uncommitte
+docs/user-guide/commands.md:1614:superclaude reflect run path/to/TASK.md --fix --max-fix-iterations 3     # bounded auto-fix loop
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:26:| `refs/fix.md` | wave 3: who authors a fix (an agent in an Orca worktree cut from the staging branch), the fix brief, where the changelog line goes |
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:60:| 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is left in `FAIL`, or the loop stopped at `ESCALATE` or at the
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72:- **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a fix pull request into the staging branch, authored by a fix
+src/superclaude/skills/sc-release-testing-protocol/refs/fix.md:1:# Wave 3: who authors a fix, from which branch, and where its changelog line goes
+src/superclaude/skills/sc-release-testing-protocol/refs/record.md:21:| `pass_cap` | The commit would be a fourth head: three other heads already hold a PASS or FAIL result of the candidate. A pass is one staging head with at least one valid result, counted ove
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md:41:- At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one candidate, and never record a PASS over an open Blocking findin
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:52:#   BUILD parent=#<P> head=<sha> version=<v> passes=<n> of 3 fix_cycles=<n> of 2
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:65:#   ESCALATE <the unit's own cap sentence: 2 fix cycles, 3 passes> only when escalating
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:197:# The unit's own limit (2 fix cycles, 3 passes). It is not a copy of the repo review-loop rule of the
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:199:CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking findings; never run a fourth pass and never pass open blocki
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:405:# check_pass_cap: three other heads with a valid PASS or FAIL result already: this one would be a
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:428:        refuse pass_cap "$other other staging heads already hold results: the cap is 3 passes (2 fix cycles), so a result on a fourth head is refused; the owner decides (drop the candidat
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:544:| ($fr + $mr + (if $esc then ["ESCALATE: 3 passes are used, a fourth is never run"] else [] end)) as $reasons
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:570:"BUILD parent=#\($P) head=\($H) version=\($V) passes=\(.passes) of 3 fix_cycles=\([.passes - 1, 0] | max) of 2",
+tests/skills/test_release_testing_protocol.py:1453:    assert "`/sc:pr-submit --monitor 3 --base <staging>`" in fix
+tests/skills/test_release_testing_record.py:1042:    "This release candidate allows at most 2 fix cycles (3 passes), "
+tests/skills/test_release_testing_record.py:1442:        "COVERAGE X selected=3 passed=2 failed=0 waived=1 missing=0"
+tests/skills/test_release_testing_record.py:1731:    assert "passes=2 of 3 fix_cycles=1 of 2" in res.lines[0]
+tests/skills/test_release_testing_record.py:1752:    """Three heads and the results of three passes: G02 is ``g02`` on the third head and
+tests/skills/test_release_testing_record.py:1781:    assert f"head={third} version=6.1.0 passes=3 of 3 fix_cycles=2 of 2" in res.lines[0]
+tests/skills/test_release_testing_record.py:1909:        "COVERAGE X selected=3 passed=3 failed=0 waived=0 missing=0",
+tests/skills/test_release_testing_step_files.py:381:    assert "at most 3 fix cycles" in phrases
+tests/skills/test_release_testing_step_files.py:388:    old = g03.replace("at most 3 fix cycles", "at most 2 fix cycles").replace(
+tests/skills/test_release_testing_step_files.py:389:        "caps fix cycles at three (four reviews)", "caps fix cycles at two"
+
+## S3: git grep -nEi 'pass_cap|of 3|of 2|3 passes|three passes|two fix|2 fix' -- <paths>
+docs/designs/sc-release-testing.md:54:| 3 Fix loop | A `FAIL` (a Blocking finding) becomes a bug issue and a fix PR into staging (`/sc:pr-submit --monitor 3`); `promote.sh merge --pr <n>` merges it on
+docs/designs/sc-release-testing.md:249:**D6.1 Evidence is one comment per run on the row's issue, posted by the session through `record.sh result --row <id> --file <f>`.** First line `RESULT <id> <40-
+docs/designs/sc-release-testing.md:273:**D6.6 The fix loop is capped at 2 fix cycles (3 passes), then it escalates.** A pass is one staging head with at least one valid result; the first head is pass 
+docs/designs/sc-release-testing.md:282:3. *A safety failure.* `A4` (a fake token appears in an output file) is `FAIL` with `Blocking Safety`. The owner cannot waive it. After two fix cycles pass 3 sti
+docs/designs/sc-release-testing.md:288:A `FAIL` (a Blocking finding) becomes a normal bug issue (`/sc:issue --create --mode bug`; its judge is useful for a real defect) and a fix pull request into sta
+docs/designs/sc-release-testing.md:384:3. Script tests with a fake `gh` and a thin `git` first on `PATH`, as closeout's tests do: every refusal token of `promote.sh`, `NEXT open_pr`, `pr_head_moved`, 
+docs/designs/sc-release-testing.md:387:5. For closing issue 429, the negative cases through the scripts: a row never filed and a parent with no sub-issues (verdict `FAIL`), a missing row (verdict `FAI
+docs/designs/sc-release-testing.md:421:| 2-cycle cap and `pass_cap` (D6.6) | A loop that never converges, or a fourth pass over an open Blocking finding | The repo-wide rule; one counter of heads with
+docs/designs/sc-release-testing.md:450:| 20 | A stop after 3 merged fix PRs | D6.3 | Replaced on the owner's order by 2 fix cycles (3 passes), counted as distinct heads with results (D6.6); several PR
+docs/designs/sc-release-testing.md:514:- The cap of 2 fix cycles is the repo-wide rule, not a measurement; the grade of a finding is the runner's judgment (D6.2).
+docs/designs/sc-release-testing.md:525:| sc-reflect (`agents/reflect-reviewer.md:119-121`, `refs/deviation-taxonomy.md:84,90`) | Findings graded Blocking (changes a decision, a missing deliverable, a 
+docs/designs/sc-release-testing.md:528:| Output-style grading rule (`output-styles/pragmatic.md:241-243`) | Blocking only when a finding changes a decision, a deliverable is missing or a safety proble
+docs/user-guide/commands.md:734:4. Fix loop: a failed row with a Blocking finding becomes a bug issue and a fix pull request into the staging branch (`/sc:pr-submit --monitor 3`), merged through `prom
+docs/user-guide/commands.md:965:**How the repair route works:** after the advisory review, Wave 4R repairs the blocking findings first, in the surgical route (at most 2 fix cycles; a regeneration coun
+src/superclaude/commands/release-testing.md:18:- **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:60:| 3 | `refs/fix.md` | `/sc:issue --create --mode bug`, `/sc:pr-submit --monitor 3`, `promote.sh merge`, `/sc:closeout` | none | no row is
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:72:- **Wave 3, fix loop.** Load `refs/fix.md`. A `FAIL` row (a Blocking finding) becomes a bug issue (`/sc:issue --create --mode bug`) and a
+src/superclaude/skills/sc-release-testing-protocol/SKILL.md:131:| `REFUSE pass_cap`: the result is for a fourth staging head | Do not run the row; tell the owner (the cap of `refs/run.md`) and end wit
+src/superclaude/skills/sc-release-testing-protocol/refs/record.md:21:| `pass_cap` | The commit would be a fourth head: three other heads already hold a PASS or FAIL result of the candidate. A pass is 
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md:27:| `REFUSE pass_cap` | Do not run the row: this is a fourth head. Tell the owner (the cap below) |
+src/superclaude/skills/sc-release-testing-protocol/refs/run.md:41:- At most 2 fix cycles (3 passes). Several fix pull requests merged before one rerun are one cycle. Never run a fourth pass on one can
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:24:#   are checked: bad_form safety_floor secret_found stale_head pass_cap. Only the kind of a
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:52:#   BUILD parent=#<P> head=<sha> version=<v> passes=<n> of 3 fix_cycles=<n> of 2
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:65:#   ESCALATE <the unit's own cap sentence: 2 fix cycles, 3 passes> only when escalating
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:197:# The unit's own limit (2 fix cycles, 3 passes). It is not a copy of the repo review-loop rule of the
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:199:CAP_SENTENCE='This release candidate allows at most 2 fix cycles (3 passes), then escalate to the owner with the open blocking 
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:405:# check_pass_cap: three other heads with a valid PASS or FAIL result already: this one would be a
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:410:check_pass_cap() {
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:428:        refuse pass_cap "$other other staging heads already hold results: the cap is 3 passes (2 fix cycles), so a result on a 
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:457:    check_pass_cap
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:544:| ($fr + $mr + (if $esc then ["ESCALATE: 3 passes are used, a fourth is never run"] else [] end)) as $reasons
+src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:570:"BUILD parent=#\($P) head=\($H) version=\($V) passes=\(.passes) of 3 fix_cycles=\([.passes - 1, 0] | max) of 2",
+tests/skills/test_release_testing_protocol.py:1322:    for token in ("bad_form", "safety_floor", "stale_head", "pass_cap"):
+tests/skills/test_release_testing_protocol.py:1603:    # ... and pass_cap is a stop.
+tests/skills/test_release_testing_protocol.py:1604:    assert rows["pass_cap"][0][2].startswith("Yes")
+tests/skills/test_release_testing_protocol.py:1605:    assert "correct and post again" not in rows["pass_cap"][0][2]
+tests/skills/test_release_testing_record.py:527:# pass_cap
+tests/skills/test_release_testing_record.py:541:    refused(res, "pass_cap", repo)
+tests/skills/test_release_testing_record.py:555:    refused(res, "pass_cap", repo)
+tests/skills/test_release_testing_record.py:606:def test_invalid_results_do_not_use_up_the_pass_cap(repo: ScratchRepo) -> None:
+tests/skills/test_release_testing_record.py:635:        run_result(repo, result_text("G03", H4, "PASS"), commit=H4), "pass_cap", repo
+tests/skills/test_release_testing_record.py:646:    refused(run_result(repo, fail, commit=H4), "pass_cap", repo)
+tests/skills/test_release_testing_record.py:648:        run_result(repo, result_text("G03", H4, "SKIP"), commit=H4), "pass_cap", repo
+tests/skills/test_release_testing_record.py:969:        run_result(repo, result_text("G03", H4, "PASS"), commit=H4), "pass_cap", repo
+tests/skills/test_release_testing_record.py:1042:    "This release candidate allows at most 2 fix cycles (3 passes), "
+tests/skills/test_release_testing_record.py:1258:        f"BUILD parent=#{PARENT_N} head={head} version=6.1.0 passes=1 of 3 "
+tests/skills/test_release_testing_record.py:1259:        "fix_cycles=0 of 2"
+tests/skills/test_release_testing_record.py:1731:    assert "passes=2 of 3 fix_cycles=1 of 2" in res.lines[0]
+tests/skills/test_release_testing_record.py:1752:    """Three heads and the results of three passes: G02 is ``g02`` on the third head and
+tests/skills/test_release_testing_record.py:1781:    assert f"head={third} version=6.1.0 passes=3 of 3 fix_cycles=2 of 2" in res.lines[0]
+tests/skills/test_release_testing_record.py:1796:    assert CAP_SENTENCE.startswith("This release candidate allows at most 2 fix cycles")
+tests/skills/test_release_testing_record.py:1832:    assert "passes=3 of 3" in res.lines[0]
+tests/skills/test_release_testing_step_files.py:382:    assert "at most 2 fix cycles" not in phrases
+tests/skills/test_release_testing_step_files.py:388:    old = g03.replace("at most 3 fix cycles", "at most 2 fix cycles").replace(
+tests/skills/test_release_testing_step_files.py:392:    assert any("at most 2 fix cycles" in p for p in problems), problems
+
+## S4: the output style rule the unit does not follow
+src/superclaude/output-styles/pragmatic.md:320:- A review loop (review, fix, re-review) runs at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings; never run a fifth review and never pass open blocking findings.
+src/superclaude/output-styles/pragmatic.md:321:- A protocol that defines its own severity model, such as `/sc:implement` (`~/.claude/skills/sc-implement-protocol/refs/qa.md`), applies that model and its own escalation path.

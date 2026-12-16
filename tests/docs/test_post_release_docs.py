@@ -85,3 +85,29 @@ def test_user_guide_says_what_it_writes_and_how_a_run_is_resumed():
     )
     assert re.search(r"say `incomplete`", section)
     assert "run the same command again" in section
+
+
+def _the_one_line_starting(path: str, opening: str) -> str:
+    # The list lives on one line; a mention of the command on another line must not rescue it.
+    lines = [
+        ln
+        for ln in (ROOT / path).read_text(encoding="utf-8").splitlines()
+        if ln.startswith(opening)
+    ]
+    assert len(lines) == 1, (path, opening, len(lines))
+    return lines[0]
+
+
+def test_developer_guide_never_as_worker_list_names_post_release():
+    line = _the_one_line_starting(
+        "docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md",
+        "- The never-as-worker list (",
+    )
+    assert "`/sc:post-release`" in line
+
+
+def test_orchestrator_page_never_worker_list_names_post_release():
+    line = _the_one_line_starting(
+        "docs/user-guide/orchestrator-mode.md", "- Some commands are never workers:"
+    )
+    assert "`/sc:post-release`" in line

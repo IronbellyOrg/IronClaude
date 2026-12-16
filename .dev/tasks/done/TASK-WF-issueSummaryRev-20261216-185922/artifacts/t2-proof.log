@@ -1,0 +1,191 @@
+# Task 2 proof, 2026-12-16 (issue 1416)
+## Real repository, all five new tests and the old equality test
+tests/commands/test_release_prep_command.py ..                           [ 45%]
+tests/skills/test_release_prep_recovery.py ......                        [100%]
+
+============================== 11 passed in 0.27s ==============================
+
+# PART A
+## unmutated copy /tmp/ic1416-t2a.DfPh79QJ (expect pass)
+5 passed in 0.05s
+rc=0
+
+## mutation A1 in /tmp/ic1416-t2a1.SuAZaMe9: delete the Wave 1 bullet line starting '   - With no version the script printed facts' from the skill copy (expect A1 fails only)
+43d42
+<    - With no version the script printed facts above its last line (the current version, the newest release tag, the `[
+tests/skills/test_release_prep_protocol.py:106: AssertionError
+FAILED tests/skills/test_release_prep_protocol.py::test_the_no_version_bullet_of_wave_1_shows_the_facts_and_says_the_owner_types_the_version
+1 failed, 2 passed in 0.06s
+rc=1
+
+## mutation A2 in /tmp/ic1416-t2a2.4UQ11WgI: cut the sentence ' The lines above it are evidence: ...' (rest of that line) from the call-rules line of the skill copy (expect A2 fails only)
+29c29
+< - `origin` is the only repo consulted. This skill makes no `gh` call of its own except `gh auth status`; every other G
+---
+> - `origin` is the only repo consulted. This skill makes no `gh` call of its own except `gh auth status`; every other G
+E       AssertionError: assert 'The lines above it are evidence' in '\n- `origin` is the only repo consulted. This skill makes no `gh` call of its own except `gh auth status`; every othe...or 3` only, never with a frozen head, because review fixes are wanted on it.\n- Plain English, no em or en dashes.\n\n'
+tests/skills/test_release_prep_protocol.py:118: AssertionError
+FAILED tests/skills/test_release_prep_protocol.py::test_the_call_rules_say_the_lines_above_the_last_line_are_evidence_to_show_the_owner
+1 failed, 2 passed in 0.07s
+rc=1
+
+## mutation A3 in /tmp/ic1416-t2a3.Zu2tgKBN: delete the skill's Will Not Do bullet '- Choose the version for the owner' (expect A3 fails; the equality test fails too because the command still has it)
+96d95
+< - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the own
+tests/skills/test_release_prep_protocol.py:128: AssertionError
+E       AssertionError: assert ['Push, merge...result line.'] == ['Push, merge...result line.']
+tests/commands/test_release_prep_command.py:92: AssertionError
+FAILED tests/skills/test_release_prep_protocol.py::test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it
+FAILED tests/commands/test_release_prep_command.py::test_boundaries_match_the_skill_will_do_and_will_not_do
+2 failed, 1 passed in 0.09s
+rc=1
+
+## mutation A4 in /tmp/ic1416-t2a4.MdLUfqCD: delete the command's Will Not bullet (expect A4 fails; equality test fails too)
+63d62
+< - Choose the version for the owner (it shows the facts and may propose one by the Step 1 rule of the page, and the own
+tests/commands/test_release_prep_command.py:99: AssertionError
+E       AssertionError: assert ['Push, merge...result line.'] == ['Push, merge...result line.']
+tests/commands/test_release_prep_command.py:92: AssertionError
+FAILED tests/commands/test_release_prep_command.py::test_the_command_will_not_block_says_it_does_not_choose_the_version_and_the_owner_types_it
+FAILED tests/commands/test_release_prep_command.py::test_boundaries_match_the_skill_will_do_and_will_not_do
+2 failed, 1 passed in 0.08s
+rc=1
+
+## mutation A5 in /tmp/ic1416-t2a5.hvCvylSv: delete the bullet from BOTH the skill and the command (expect A3 and A4 fail, the old equality test PASSES)
+tests/skills/test_release_prep_protocol.py:128: AssertionError
+tests/commands/test_release_prep_command.py:99: AssertionError
+FAILED tests/skills/test_release_prep_protocol.py::test_will_not_do_says_the_skill_does_not_choose_the_version_and_the_owner_types_it
+FAILED tests/commands/test_release_prep_command.py::test_the_command_will_not_block_says_it_does_not_choose_the_version_and_the_owner_types_it
+2 failed, 1 passed in 0.08s
+rc=1
+
+# PART B
+## unmutated copy /tmp/ic1416-t2b.HZdExx6n (expect 6 passed)
+ImportError while loading conftest '/tmp/ic1416-t2b.HZdExx6n/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.1EUJOWIt: deleted 'Not repairable by an edit' from section `version_format`
+ImportError while loading conftest '/tmp/ic1416-t2bm.1EUJOWIt/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.rWofqoTP: deleted 'type a higher version' from section `version_format`
+ImportError while loading conftest '/tmp/ic1416-t2bm.rWofqoTP/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.5jHCWzcm: deleted 'set the one that differs' from section `version_files`
+ImportError while loading conftest '/tmp/ic1416-t2bm.5jHCWzcm/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.FPsO6j9M: deleted 'move every line under it into the' from section `unreleased_empty`
+ImportError while loading conftest '/tmp/ic1416-t2bm.FPsO6j9M/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.4OFEJzdX: deleted 'leave the heading in place' from section `unreleased_empty`
+ImportError while loading conftest '/tmp/ic1416-t2bm.4OFEJzdX/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.hl7KyaG0: deleted 'never copy the older date to pass the leg' from section `section_ok`
+ImportError while loading conftest '/tmp/ic1416-t2bm.hl7KyaG0/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.vnlyv69h: deleted 'git show origin/<base>:CHANGELOG.md' from section `entries_kept`
+ImportError while loading conftest '/tmp/ic1416-t2bm.vnlyv69h/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.BwiXas68: deleted 'Never reword an entry to make the leg pass' from section `entries_kept`
+ImportError while loading conftest '/tmp/ic1416-t2bm.BwiXas68/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.kSbyo5XQ: deleted 'Not repairable by an edit' from section `tag_absent`
+ImportError while loading conftest '/tmp/ic1416-t2bm.kSbyo5XQ/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+## mutation in /tmp/ic1416-t2bm.Dk7flZ6E: deleted 'type the next version' from section `tag_absent`
+ImportError while loading conftest '/tmp/ic1416-t2bm.Dk7flZ6E/tests/conftest.py'.
+E   ModuleNotFoundError: No module named 'tests.paid'
+rc=4
+
+# PART B RERUN: the first attempt above stopped at collection because it copied tests/conftest.py, which imports tests.paid (not copied). This rerun copies no tests/conftest.py; the test needs only tests/release_prep/conftest.py.
+## unmutated copy /tmp/ic1416-t2b.WutkZhwE (expect 6 passed)
+6 passed in 0.18s
+rc=0
+
+## mutation in /tmp/ic1416-t2bm.zjTb76Gx: deleted 'Not repairable by an edit' from section `version_format`
+E           AssertionError: version_format: Not repairable by an edit
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[version_format]
+1 failed, 5 passed in 0.21s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.xmmtRrGC: deleted 'type a higher version' from section `version_format`
+E           AssertionError: version_format: type a higher version
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[version_format]
+1 failed, 5 passed in 0.26s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.mHFkCffs: deleted 'set the one that differs' from section `version_files`
+E           AssertionError: version_files: set the one that differs
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[version_files]
+1 failed, 5 passed in 0.22s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.XyFGDD5d: deleted 'move every line under it into the' from section `unreleased_empty`
+E           AssertionError: unreleased_empty: move every line under it into the
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[unreleased_empty]
+1 failed, 5 passed in 0.22s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.d4ZJPpCX: deleted 'leave the heading in place' from section `unreleased_empty`
+E           AssertionError: unreleased_empty: leave the heading in place
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[unreleased_empty]
+1 failed, 5 passed in 0.23s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.HfS7jmZ8: deleted 'never copy the older date to pass the leg' from section `section_ok`
+E           AssertionError: section_ok: never copy the older date to pass the leg
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[section_ok]
+1 failed, 5 passed in 0.20s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.bH39EnsD: deleted 'git show origin/<base>:CHANGELOG.md' from section `entries_kept`
+E           AssertionError: entries_kept: git show origin/<base>:CHANGELOG.md
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[entries_kept]
+1 failed, 5 passed in 0.22s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.BHaDX9IA: deleted 'Never reword an entry to make the leg pass' from section `entries_kept`
+E           AssertionError: entries_kept: Never reword an entry to make the leg pass
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[entries_kept]
+1 failed, 5 passed in 0.22s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.ZXfCI84W: deleted 'Not repairable by an edit' from section `tag_absent`
+E           AssertionError: tag_absent: Not repairable by an edit
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[tag_absent]
+1 failed, 5 passed in 0.22s
+rc=1
+
+## mutation in /tmp/ic1416-t2bm.4cLJuixQ: deleted 'type the next version' from section `tag_absent`
+E           AssertionError: tag_absent: type the next version
+tests/skills/test_release_prep_recovery.py:390: AssertionError
+FAILED tests/skills/test_release_prep_recovery.py::test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction[tag_absent]
+1 failed, 5 passed in 0.23s
+rc=1

@@ -365,6 +365,37 @@ def test_the_retire_data_repair_runs_the_generator_and_is_never_a_hand_edit():
     )
 
 
+# one distinctive instruction phrase per leg whose repair or stop text has no other content pin
+_UNPINNED_LEGS = (
+    ("version_format", ("Not repairable by an edit", "type a higher version")),
+    ("version_files", ("set the one that differs",)),
+    (
+        "unreleased_empty",
+        ("move every line under it into the", "leave the heading in place"),
+    ),
+    ("section_ok", ("never copy the older date to pass the leg",)),
+    (
+        "entries_kept",
+        (
+            "git show origin/<base>:CHANGELOG.md",
+            "Never reword an entry to make the leg pass",
+        ),
+    ),
+    ("tag_absent", ("Not repairable by an edit", "type the next version")),
+)
+
+
+@pytest.mark.parametrize(
+    ("leg", "phrases"), _UNPINNED_LEGS, ids=[leg for leg, _ in _UNPINNED_LEGS]
+)
+def test_each_leg_without_a_content_pin_keeps_its_repair_or_stop_instruction(
+    leg, phrases
+):
+    text = flat(section(read(REF), f"`{leg}`", "###"))
+    for phrase in phrases:
+        assert phrase in text, f"{leg}: {phrase}"
+
+
 # -- review round 1 of the part 2 pull request ------------------------------------------------
 
 

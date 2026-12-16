@@ -1,0 +1,20 @@
+diff --git a/tests/skills/test_release_prep_protocol.py b/tests/skills/test_release_prep_protocol.py
+index 2cfe05470..11542c504 100644
+--- a/tests/skills/test_release_prep_protocol.py
++++ b/tests/skills/test_release_prep_protocol.py
+@@ -78,6 +78,15 @@ def test_check_runs_before_commit():
+     assert check < stage < commit
+ 
+ 
++def test_the_check_runs_again_after_staging_and_before_the_commit():
++    # the first check runs before anything is staged, so only a second check can catch a stray staged path
++    lines = TEXT.splitlines()
++    stage = next(i for i, ln in enumerate(lines) if "`git add " in ln)
++    commit = next(i for i, ln in enumerate(lines) if "`git commit " in ln)
++    between = lines[stage + 1 : commit]
++    assert any("release_prep.py check" in ln and "staged" in ln for ln in between)
++
++
+ def test_the_stage_line_names_the_five_paths_and_the_commit_line_the_fixed_title():
+     stage = next(ln for ln in TEXT.splitlines() if "`git add " in ln)
+     assert all(path in stage for path in FIVE_PATHS)

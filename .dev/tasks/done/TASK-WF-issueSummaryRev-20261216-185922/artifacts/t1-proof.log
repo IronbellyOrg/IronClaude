@@ -1,0 +1,62 @@
+# Task 1 proof, 2026-12-16 (issue 1416)
+## Real repository (unmutated)
+collected 1 item
+
+tests/skills/test_release_prep_protocol.py .                             [100%]
+
+============================== 1 passed in 0.34s ===============================
+
+private folder: /tmp/ic1416-t1.iTqEujED
+## Copy 0: unmutated copy (expect pass)
+.                                                                        [100%]
+1 passed in 0.02s
+rc=0
+
+## Copy 1: private folder /tmp/ic1416-t1m1.RyyX4vKB
+mutation 1: delete the one line holding '- then run the same check again' (the recheck bullet)
+49d48
+<    - then run the same check again, `uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<base>`, so the scope leg reads what is now staged; on `CHECK_FAILED` repair, stage again and check again within the same 2 repairs, else STOP `E-CHECK`
+(expect fail)
+    def test_the_check_runs_again_after_staging_and_before_the_commit():
+        # the first check runs before anything is staged, so only a second check can catch a stray staged path
+        lines = TEXT.splitlines()
+        stage = next(i for i, ln in enumerate(lines) if "`git add " in ln)
+        commit = next(i for i, ln in enumerate(lines) if "`git commit " in ln)
+        between = lines[stage + 1 : commit]
+>       assert any("release_prep.py check" in ln and "staged" in ln for ln in between)
+E       assert False
+E        +  where False = any(<generator object test_the_check_runs_again_after_staging_and_before_the_commit.<locals>.<genexpr> at 0x790412e923b0>)
+
+tests/skills/test_release_prep_protocol.py:87: AssertionError
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_prep_protocol.py::test_the_check_runs_again_after_staging_and_before_the_commit
+1 failed in 0.05s
+rc=1
+
+## Copy 2: private folder /tmp/ic1416-t1m2.1hyRVayJ
+mutation 2: move the recheck bullet to sit directly above the line '- Only after the check passes, stage with'
+48d47
+<    - Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`
+49a49
+>    - Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`
+(expect fail)
+    def test_the_check_runs_again_after_staging_and_before_the_commit():
+        # the first check runs before anything is staged, so only a second check can catch a stray staged path
+        lines = TEXT.splitlines()
+        stage = next(i for i, ln in enumerate(lines) if "`git add " in ln)
+        commit = next(i for i, ln in enumerate(lines) if "`git commit " in ln)
+        between = lines[stage + 1 : commit]
+>       assert any("release_prep.py check" in ln and "staged" in ln for ln in between)
+E       assert False
+E        +  where False = any(<generator object test_the_check_runs_again_after_staging_and_before_the_commit.<locals>.<genexpr> at 0x714a070fa3b0>)
+
+tests/skills/test_release_prep_protocol.py:87: AssertionError
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_prep_protocol.py::test_the_check_runs_again_after_staging_and_before_the_commit
+1 failed in 0.05s
+rc=1
+
+## Existing test on the real source
+tests/skills/test_release_prep_protocol.py .                             [100%]
+
+============================== 1 passed in 2.54s ===============================

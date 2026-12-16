@@ -1,0 +1,3 @@
+4d2ed8f089260419102ca99212ee97620a20f6e3
+superseded A1 r1-1 F1.2 note .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md:41 ac=T8.AC1 chk=n,n,n,n A-01 cites the CAP_SENTENCE pin at test_release_testing_record.py:1043, the middle line of the string literal; the sentence starts on 1042. Listed as a sibling in probe-1-1.md and corrected in the fix pass.
+superseded A1 r1-1 F1.3 note .dev/tasks/done/TASK-WF-review-20261215-052458/artifacts/findings-ledger-snapshot.md:24 ac=T8.AC2 chk=n,n,n,n R-11 and R-15 cite a bare `progress.md, "Answered by the builder"` (the local-only .dev/issues/1384/progress.md) with no local-only marker; the AC names `.dev/issues/1384/`, so this is not a miss. Recorded, not edited.
