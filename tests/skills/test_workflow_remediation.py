@@ -85,7 +85,7 @@ _ROWS = [
         (0, 0, 4), _later(0, used=True), ("none", False), id="row13a-R7-pass-used-c0"
     ),
     pytest.param(
-        (0, 0, 4), _later(2, used=True), ("none", False), id="row13b-R7-pass-used-c2"
+        (0, 0, 4), _later(3, used=True), ("none", False), id="row13b-R7-pass-used-c3"
     ),
     pytest.param(
         (2, 0, 0),
@@ -94,22 +94,28 @@ _ROWS = [
         id="row14-R9-final-review-blocker",
     ),
     pytest.param(
-        (1, 0, 0), _later(2), ("escalate", False), id="row15a-R1-blockers-at-cap"
+        (1, 0, 0),
+        _later(2),
+        ("surgical", False),
+        id="row15d-R9-third-cycle-still-allowed-issue-1350",
+    ),
+    pytest.param(
+        (1, 0, 0), _later(3), ("escalate", False), id="row15a-R1-blockers-at-cap"
     ),
     pytest.param(
         (5, 0, 0),
-        _later(2, used=True, forced="regenerate", owner_order=True),
+        _later(3, used=True, forced="regenerate", owner_order=True),
         ("escalate", False),
         id="row15b-R1-beats-forced-and-owner-order",
     ),
     pytest.param(
         (1, 0, 0),
-        _later(2, forced="surgical", owner_order=True),
+        _later(3, forced="surgical", owner_order=True),
         ("escalate", False),
         id="row15c-R1-beats-owner-order",
     ),
     pytest.param(
-        (0, 0, 5), _later(2), ("medium", False), id="row16-R7-zero-blockers-at-cap"
+        (0, 0, 5), _later(3), ("medium", False), id="row16-R7-zero-blockers-at-cap"
     ),
     pytest.param(
         (3, 0, 0),
@@ -307,10 +313,13 @@ def test_route_kept_facts_of_the_old_tests(args, kwargs, expected):
         ),
         # blockers at the cap escalate
         pytest.param(
-            (1, 0, 0), _later(2), ("escalate", False), id="blockers-at-the-cap"
+            (1, 0, 0), _later(3), ("escalate", False), id="blockers-at-the-cap"
         ),
         pytest.param(
-            (0, 0, 0), _later(2), ("none", False), id="zero-blockers-at-the-cap"
+            (1, 0, 0), _later(2), ("surgical", False), id="blockers-below-the-cap"
+        ),
+        pytest.param(
+            (0, 0, 0), _later(3), ("none", False), id="zero-blockers-at-the-cap"
         ),
     ],
 )
@@ -320,7 +329,7 @@ def test_route_issue_cases(args, kwargs, expected):
 
 def test_route_constants():
     assert not hasattr(rm, "REGEN_CAP")
-    assert rm.MAX_FIX_CYCLES == 2
+    assert rm.MAX_FIX_CYCLES == 3  # issue 1350: 3 fix cycles, 4 reviews
     assert rm.FORCED_ROUTES == ("none", "surgical", "regenerate")
     assert rm.ROUTES == ("none", "surgical", "regenerate", "medium")
     assert rm.PRINTED_ROUTES == ("none", "surgical", "regenerate", "medium", "escalate")
@@ -335,7 +344,7 @@ def test_route_rejects_bad_counts(bad):
             _route(*counts, first_review=True)
 
 
-@pytest.mark.parametrize("bad", [-1, 1.5, "1", True, None, 3])
+@pytest.mark.parametrize("bad", [-1, 1.5, "1", True, None, 4])
 def test_route_rejects_a_bad_fix_cycle_count(bad):
     with pytest.raises(ValueError):
         _route(1, 0, 0, first_review=False, fix_cycles=bad)
@@ -361,9 +370,9 @@ def test_route_rejects_inconsistent_state():
         _route(1, 0, 0, first_review=True, fix_cycles=1)
     with pytest.raises(ValueError):
         _route(0, 0, 3, first_review=True, medium_pass_used=True)
-    # more than two fix cycles never exist
+    # more than three fix cycles never exist
     with pytest.raises(ValueError):
-        _route(1, 0, 0, first_review=False, fix_cycles=3)
+        _route(1, 0, 0, first_review=False, fix_cycles=4)
     # a bool count
     with pytest.raises(ValueError):
         _route(True, 0, 0, first_review=True)
@@ -430,9 +439,9 @@ def _walk(steps, *, forced=None):
             id="B0M3-final-B1-rereview-B0M4-no-second-medium-pass",
         ),
         pytest.param(
-            [(2, 0, 0), (2, 0, 0), (1, 0, 0)],
-            ["surgical", "surgical", "escalate"],
-            id="B2-B2-B1",
+            [(2, 0, 0), (2, 0, 0), (2, 0, 0), (1, 0, 0)],
+            ["surgical", "surgical", "surgical", "escalate"],
+            id="B2-B2-B2-B1",
         ),
         pytest.param(
             [(0, 0, 10), (0, 0, 10), (0, 0, 10)],
@@ -440,9 +449,9 @@ def _walk(steps, *, forced=None):
             id="B0M10-three-times",
         ),
         pytest.param(
-            [(1, 0, 0), (1, 0, 0), (0, 0, 3), (1, 0, 0)],
-            ["surgical", "surgical", "medium", "escalate"],
-            id="B1-B1-B0M3-final-B1",
+            [(1, 0, 0), (1, 0, 0), (1, 0, 0), (0, 0, 3), (1, 0, 0)],
+            ["surgical", "surgical", "surgical", "medium", "escalate"],
+            id="B1-B1-B1-B0M3-final-B1",
         ),
     ],
 )
@@ -456,7 +465,7 @@ def test_route_never_regenerates_after_the_first_review_and_never_loops():
         (b, h, m) for b in (0, 1, 3, 4, 7, 12) for h in (0, 6) for m in (0, 3, 10)
     ]
     states = [(True, 0, False)] + [
-        (False, c, u) for c in (0, 1, 2) for u in (False, True)
+        (False, c, u) for c in (0, 1, 2, 3) for u in (False, True)
     ]
     for b, h, m in counts:
         for first, cycles, used in states:
@@ -476,8 +485,8 @@ def test_route_never_regenerates_after_the_first_review_and_never_loops():
                     if route == "regenerate":
                         assert first
                     if route == "escalate":
-                        assert b and cycles >= 2 and printed_forced is False
-                    if b and cycles >= 2:
+                        assert b and cycles >= 3 and printed_forced is False
+                    if b and cycles >= 3:
                         assert route == "escalate"
                     if route == "medium":
                         assert b == 0 and not used and m >= 1
@@ -606,7 +615,7 @@ def test_cli_takes_fix_cycles_and_owner_order(mkroot):
         "forced": False,
     }
     # a wrong --fix-cycles value and a bad count are refused (argparse exit 2)
-    for bad in ("3", "-1", "x"):
+    for bad in ("4", "-1", "x"):
         p = _run(
             "route",
             *("--blocking", "1", "--label-high", "0", "--medium", "0"),
@@ -629,18 +638,19 @@ def test_cli_forced_and_escalate(mkroot):
     later = _link(root, 2, 1, "surgical")
     p = _route_cli(later, 1, "--forced", "regenerate", cycles=1)
     assert _printed(p) == {"route": "surgical", "forced": False}
-    # R1: blockers still open after 2 fix cycles (a regeneration counts as one) escalate,
-    # forced false, even under an owner order
+    # R1: blockers still open after 3 fix cycles (a regeneration counts as one) escalate,
+    # forced false, even under an owner order (issue 1350: the cap was 2 before)
     root = mkroot()
     _loop_start(root, 1, superseded_by=2)
     _link(root, 2, 1, "regenerate", state="archive", superseded_by=3)
-    head = _link(root, 3, 2, "surgical")
+    _link(root, 3, 2, "surgical", state="archive", superseded_by=4)
+    head = _link(root, 4, 3, "surgical")
     for extra in (
         [],
         ["--forced", "regenerate"],
         ["--forced", "surgical", "--owner-order"],
     ):
-        p = _route_cli(head, 1, *extra, cycles=2)
+        p = _route_cli(head, 1, *extra, cycles=3)
         assert _printed(p) == {"route": "escalate", "forced": False}
 
 
@@ -780,14 +790,22 @@ def test_cli_route_accepts_a_fresh_package_and_a_slug_free_placed_contract(mkroo
 
 
 def test_cli_route_derives_the_cycle_count(mkroot):
-    # a regenerate link plus a surgical link count 2
+    # a regenerate link plus a surgical link count 2: one cycle is still left (issue 1350)
     root = mkroot()
     _loop_start(root, 1, superseded_by=2)
     _link(root, 2, 1, "regenerate", state="archive", superseded_by=3)
     head = _link(root, 3, 2, "surgical")
-    assert _printed(_route_cli(head, 1, cycles=2))["route"] == "escalate"
-    for wrong in (0, 1):
+    assert _printed(_route_cli(head, 1, cycles=2))["route"] == "surgical"
+    for wrong in (0, 1, 3):
         _refused(_route_cli(head, 1, cycles=wrong), "E-REMEDIATE-ARGS")
+    # one more surgical link counts 3: the cap is reached and the route escalates
+    root = mkroot()
+    _loop_start(root, 1, superseded_by=2)
+    _link(root, 2, 1, "regenerate", state="archive", superseded_by=3)
+    _link(root, 3, 2, "surgical", state="archive", superseded_by=4)
+    head = _link(root, 4, 3, "surgical")
+    assert _printed(_route_cli(head, 1, cycles=3))["route"] == "escalate"
+    _refused(_route_cli(head, 1, cycles=2), "E-REMEDIATE-ARGS")
     # a medium link adds 0
     root = mkroot()
     _loop_start(root, 1, superseded_by=2)
@@ -812,13 +830,14 @@ def test_cli_route_derives_the_cycle_count(mkroot):
     _link(root, 2, 3, "surgical", state="archive")
     looped = _link(root, 3, 2, "surgical")
     _refused(_route_cli(looped, 1, cycles=0), "E-REMEDIATE-STATE")
-    # a count above 2 refuses
+    # a count above 3 refuses
     root = mkroot()
     _loop_start(root, 1, superseded_by=2)
     _link(root, 2, 1, "surgical", state="archive", superseded_by=3)
     _link(root, 3, 2, "surgical", state="archive", superseded_by=4)
-    deep = _link(root, 4, 3, "surgical")
-    _refused(_route_cli(deep, 1, cycles=2), "E-REMEDIATE-STATE")
+    _link(root, 4, 3, "surgical", state="archive", superseded_by=5)
+    deep = _link(root, 5, 4, "surgical")
+    _refused(_route_cli(deep, 1, cycles=3), "E-REMEDIATE-STATE")
 
 
 @pytest.mark.parametrize("regenerations", ["3", "9"])
@@ -2614,7 +2633,7 @@ def test_remediation_ref_states_the_routing_rule_after_issue_1319():
     assert "no fix pass touches text for a Medium or Note finding" not in ref
     assert "whatever `H` and `M` are" not in ref
     assert (
-        "At most 2 fix cycles (3 reviews in all, counting the first review); a "
+        "At most 3 fix cycles (4 reviews in all, counting the first review); a "
         "regeneration counts as one cycle. The Medium pass and its final review sit "
         "outside this cap."
     ) in _squash(ref)
@@ -2628,7 +2647,7 @@ def test_remediation_ref_medium_route_and_briefs():
         "finding"
     ) in sec2a
     assert "once per package history" in sec2a
-    assert "outside the cap of 2 fix cycles" in sec2a
+    assert "outside the cap of 3 fix cycles" in sec2a
     assert "`REM medium-ids" in sec2a and "`place --route medium`" in sec2a
     assert "`release`" in sec2a and "declined <id>" in sec2a
     sec3 = _between(ref, "## 3. The reviser brief", "## 4.")
@@ -2657,7 +2676,7 @@ def test_remediation_ref_medium_route_and_briefs():
 def test_remediation_ref_final_review_retry_then_partial():
     ref = _ref()
     sec = _between(ref, "## 4. The re-review brief", "## 5.")
-    assert "review: final, outside the 3-review cap" in sec
+    assert "review: final, outside the 4-review cap" in sec
     assert "context only; do not mark them resolved or open" in sec
     assert "takes N from the chain cycle count plus 1" in sec
     assert "retry once with identical inputs" in sec
@@ -2678,8 +2697,9 @@ def test_skill_wave_4r_names_regeneration_only_after_the_first_review_and_the_me
     assert "a forced `regenerate` after the first review is dropped" in skill
     assert "(only on the first review)" in skill
     assert (
-        "Blocking findings are repaired first, at most 2 fix cycles (a regeneration "
-        "counts as one); then one Medium pass and one final review, outside that cap"
+        "Blocking findings are repaired first, at most 3 fix cycles (a regeneration "
+        "counts as one), and the loop stops earlier when the same blocker returns "
+        "twice; then one Medium pass and one final review, outside that cap"
     ) in skill
     assert (
         "Every `route` call passes `--package <dir>` and `--fix-cycles <n>`; when no "
@@ -2717,7 +2737,7 @@ def test_return_contract_documents_the_route_values_and_the_marker():
     assert "remediation_route: surgical | regenerate | medium" in rc
     assert "medium_pass: used" in rc
     assert (
-        "fix cycles run (0 to 2); a regeneration counts as one, the Medium pass none"
+        "fix cycles run (0 to 3); a regeneration counts as one, the Medium pass none"
         in rc
     )
     assert "audit only; `route` does not read it" in rc
@@ -2725,6 +2745,18 @@ def test_return_contract_documents_the_route_values_and_the_marker():
         "The ten remediation fields are additive" in rc and "nine remediation" not in rc
     )
     assert "`medium_pass`" in rc.split("Handoff relocation rule", 1)[1]
+
+
+def test_remediation_ref_carries_the_issue_1350_cap_and_the_same_blocker_stop():
+    """Issue 1350: 3 fix cycles (4 reviews) and a stop when the same blocker returns twice."""
+    ref = _ref()
+    for old in ("2 fix cycles", "2nd fix cycle", "N of 3", "3-review cap"):
+        assert old not in ref, old
+    squashed = _squash(ref)
+    assert "keep the stop in place if it runs into the same block or twice" in squashed
+    assert "applied by the run and not by `route`" in squashed
+    assert "never put to the owner first" in squashed
+    assert "`review: N of 4`" in ref
 
 
 def test_remediation_ref_holds_the_stop_definition_once():
@@ -2735,7 +2767,8 @@ def test_remediation_ref_holds_the_stop_definition_once():
     sec = sec.split("\n", 1)[0]
     assert (
         "When the plan gate (`REM gate --root .`) refuses, or `route` prints "
-        "`escalate` (blocking findings still open after 2 fix cycles)"
+        "`escalate` (blocking findings still open after 3 fix cycles) or the same "
+        "blocker returns twice"
     ) in sec
     assert "regeneration cap" not in sec
     assert "does not push and does not run `/sc:pr-submit`" in sec
@@ -2769,8 +2802,8 @@ def test_remediation_ref_links_a_regenerated_package_before_its_review_is_routed
         "Wave 4 reviews the new package; its contract now carries "
         "`remediation_route: regenerate`, so `route` never regenerates it again and "
         "every later review is surgical, whatever the counts. When `route` prints "
-        "`escalate` (blocking findings still open after 2 fix cycles; the "
-        "regeneration counts as one), stop, report the open blocker ids to the user "
+        "`escalate` (blocking findings still open after 3 fix cycles, or the same "
+        "blocker returned twice; the regeneration counts as one), stop, report the open blocker ids to the user "
         "(a worker with no user applies the stop definition of section 6) and mark "
         "the package FAIL (section 6). The old plan is never edited."
     ) in sec
@@ -2854,7 +2887,7 @@ def test_workflow_wording_states_the_medium_pass():
     assert (
         "After that review, Wave 4R routes the findings (`none`, `surgical`, "
         "`medium`, `regenerate` or `escalate`): blocking findings are repaired first, "
-        "for at most 2 fix cycles, and a plan is regenerated only after its first "
+        "for at most 3 fix cycles, and a plan is regenerated only after its first "
         "review; once no blocking finding is open, Medium findings get one "
         "Medium-only pass and one final review, and Note findings are never repaired."
     ) in command
@@ -2863,7 +2896,7 @@ def test_workflow_wording_states_the_medium_pass():
     )  # the forced flag is printed false there
     assert (
         "edit a plan for a Note finding, or for a Medium finding outside the one "
-        "Medium pass; edit a plan outside the surgical and Medium routes or beyond 2 "
+        "Medium pass; edit a plan outside the surgical and Medium routes or beyond 3 "
         "fix cycles; regenerate after a plan's first review."
     ) in command
     guide = _squash((_REPO / "docs/user-guide/commands.md").read_text(encoding="utf-8"))

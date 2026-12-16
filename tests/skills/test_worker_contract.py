@@ -5432,6 +5432,8 @@ STANDING_ORDERS = (
             "a full regenerate is chosen only after the first review of a plan",
             "every later review is repaired surgically, whatever the counts",
             "gets one Medium-only pass and one final review",
+            "consumes one of the 3 fix cycles",
+            "both outside the 3-cycle cap",
         ),
     ),
     (
@@ -5512,6 +5514,9 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
     wc17 = next(ln for ln in text.splitlines() if ln.startswith("- **WC-17."))
     assert "(standing order O1)" in wc17
     assert "needs no ask, no `check-approval` and no reply" in wc17
+    # issue 1350: a failed review runs the O1 fix cycle, it no longer stays with the person
+    assert "a failed review runs the fix cycle of standing order O1" in wc17
+    assert "a failed or missing review stays with the person" not in wc17
     # the six steps of the worker's own ask stay
     assert "(1) runs `superclaude issue-pipeline plan-hash" in wc17
     assert "(6) continues only on `applied`" in wc17
@@ -5531,6 +5536,15 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
         "only on the person's instruction, or under standing order O5 "
         "for the owner's own pull requests" in merge_ready
     )
+
+
+def test_o1_and_o8_carry_the_three_fix_cycle_cap_and_not_the_old_one():
+    # issue 1350: the plan-review loop caps at 3 fix cycles (4 reviews) everywhere
+    lines = _contract().splitlines()
+    for oid in ("(O1)", "(O8)"):
+        bullet = next(ln for ln in lines if ln.startswith("- 20") and oid in ln)
+        assert "2 fix cycles" not in bullet and "2-cycle" not in bullet, oid
+        assert "3 fix cycles" in bullet or "3-cycle" in bullet, oid
 
 
 def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical():
