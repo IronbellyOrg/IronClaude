@@ -30,7 +30,7 @@ Already final when the tuple `SOURCE_TAGS` in `src/superclaude/cli/install_retir
 
 ## Part 2: the nine legs of the check
 
-`check` prints one line `CHECK <leg> pass|fail <detail>` for each leg, in this order, and its last line names the first failing leg as `leg=`. Repair that leg as below, then run `check` again; the printed lines show whether another leg still fails. "Not repairable by an edit" means STOP `E-CHECK` at once, naming the leg: nothing this skill may write changes the result. With `--docs`, a failing leg is never repaired by prep: it stops with `E-PROTECT`, naming the leg and the report path of the docs update.
+`check` prints one line `CHECK <leg> pass|fail <detail>` for each leg, in this order, and its last line names the first failing leg as `leg=`. Repair that leg as below, then run `check` again; the printed lines show whether another leg still fails. "Not repairable by an edit" means STOP `E-CHECK` at once, naming the leg: nothing this skill may write changes the result. In Wave 2, a failing leg of the `--docs` check is never repaired by prep: it stops with `E-PROTECT`, naming the leg and the report path of the docs update. A rerun that starts at Wave 1 with docs staged runs the same check there, and a failed leg is `E-CHECK`.
 
 ### `version_format`
 

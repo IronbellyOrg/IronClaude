@@ -484,6 +484,10 @@ def test_the_ref_scope_paragraph_names_the_docs_check_and_the_docs_commit_paths(
 def test_the_ref_says_a_failing_docs_check_is_never_repaired_by_prep():
     part2 = flat(section(read(REF), "Part 2: the nine legs of the check"))
     assert (
-        "With `--docs`, a failing leg is never repaired by prep: it stops with "
-        "`E-PROTECT`"
+        "In Wave 2, a failing leg of the `--docs` check is never repaired by prep: it "
+        "stops with `E-PROTECT`"
     ) in part2
+    # Wave 1 runs the same check on a rerun with docs staged, and there a failed leg is E-CHECK
+    assert "a failed leg is `E-CHECK`" in part2
+    skill = flat(read(SKILL))
+    assert "or the docs check of Wave 2 failed a leg" in skill
