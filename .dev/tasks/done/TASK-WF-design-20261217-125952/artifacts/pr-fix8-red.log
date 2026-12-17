@@ -4,3 +4,8 @@ FAILED tests/skills/test_release_prep_runs_post_release.py::test_round_1_reposit
 FAILED tests/skills/test_release_prep_runs_post_release.py::test_round_1_augment_the_pipeline_overview_says_prep_prints_no_next_command
 FAILED tests/release_prep/test_no_rerun.py::test_a_failing_merge_check_says_how_release_testing_checks_the_fix
 ========================= 2 failed, 25 passed in 1.63s =========================
+FAILED tests/release_prep/test_docs_sync.py::test_each_docs_commit_is_read_with_diff_name_only_no_renames
+FAILED tests/release_prep/test_docs_sync.py::test_a_staged_non_ascii_path_in_a_protected_folder_fails_the_scope_leg
+FAILED tests/release_prep/test_docs_sync.py::test_a_merged_non_ascii_path_in_a_protected_folder_still_fails
+FAILED tests/release_prep/test_docs_sync.py::test_the_path_listings_are_read_with_nul_separators
+======================== 4 failed, 382 passed in 3.77s =========================

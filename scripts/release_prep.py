@@ -459,6 +459,12 @@ def _status_paths(status: str):
             yield line[:2] == "??", path
 
 
+def _nul_paths(listing: str) -> list[str]:
+    """The paths of a ``-z`` listing: git does not quote or escape them, so a name with a
+    non-ASCII character reaches the protected-folder test as it is."""
+    return [path for path in listing.split("\0") if path]
+
+
 def _docs_ok(path: str) -> bool:
     """True when the docs update may change the path: it is in none of the protected folders."""
     return not path.startswith(PROTECTED_DIRS)
@@ -1011,11 +1017,11 @@ def _pr_paths(commit: str) -> set[str] | None:
         if not sha:
             continue
         code, names = _run(
-            ["git", "diff", "--name-only", "--no-renames", f"{sha}^", sha]
+            ["git", "diff", "--name-only", "-z", "--no-renames", f"{sha}^", sha]
         )
         if code != 0:
             return None
-        found.update(names.splitlines())
+        found.update(_nul_paths(names))
     return found
 
 
@@ -1108,14 +1114,22 @@ def cmd_check(args: argparse.Namespace) -> int:
     )
     # The scope leg: the index before the commit, the paths the merge changed after it.
     if args.pr is not None:
-        diff = ["git", "diff", "--name-only", "--no-renames", ctx["ref"], ctx["commit"]]
+        diff = [
+            "git",
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            ctx["ref"],
+            ctx["commit"],
+        ]
         ctx["where"] = "changed by the merge"
     else:
-        diff = ["git", "diff", "--cached", "--name-only", "--no-renames"]
+        diff = ["git", "diff", "--cached", "--name-only", "-z", "--no-renames"]
         ctx["where"] = "staged"
     code, listed = _run(diff)
     ctx["paths"] = (
-        listed.splitlines() if code == 0 else None
+        _nul_paths(listed) if code == 0 else None
     )  # empty list: nothing changed
     ctx["pr"] = args.pr
     failed = None

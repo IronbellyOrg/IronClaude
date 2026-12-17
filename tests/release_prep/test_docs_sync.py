@@ -15,7 +15,7 @@ import re
 
 import pytest
 
-from tests.release_prep.conftest import DEV, SHA, rp
+from tests.release_prep.conftest import DEV, SHA, git_listing, rp
 from tests.release_prep.test_check import BASE, FIVE, _legs_in, prep
 from tests.release_prep.test_propose import _committed
 from tests.release_prep.test_script_rules import SHAPE
@@ -59,7 +59,7 @@ def docs_world(world, monkeypatch):
             world.calls.append(list(argv))
             if world.commit_diff_fails:
                 return 1, ""
-            return 0, "".join(f"{path}\n" for path in world.commit_paths[argv[-1]])
+            return 0, git_listing(world.commit_paths[argv[-1]], argv)
         if argv[:2] == ["git", "log"]:
             world.calls.append(list(argv))
             if world.log_fails:
@@ -458,6 +458,7 @@ def test_each_docs_commit_is_read_with_diff_name_only_no_renames(docs_world, cal
         "git",
         "diff",
         "--name-only",
+        "-z",
         "--no-renames",
         f"{DOCS_SHA}^",
         DOCS_SHA,
@@ -574,3 +575,38 @@ def test_with_no_commit_naming_the_path_a_sixth_path_fails(docs_world, call):
         {FIX_SHA: ["docs/other.md"]},
     )
     assert code == 1 and " leg=scope " in last and "README.md" in out
+
+
+# --- a path with a non-ASCII character: git quotes it unless the listing is NUL-separated -----------
+
+
+def test_a_staged_non_ascii_path_in_a_protected_folder_fails_the_scope_leg(
+    docs_world, call
+):
+    """Codex P2: git prints "src/caf\\303\\251.py" in quotes, which hid the protected prefix."""
+    code, last, out = _docs_check(
+        docs_world, call, ["docs/user-guide/x.md", "src/café.py"]
+    )
+    assert code == 1 and " leg=scope " in last
+    assert "src/café.py" in out and "protected folder" in out
+
+
+def test_a_merged_non_ascii_path_in_a_protected_folder_still_fails(docs_world, call):
+    code, last, out = _merged(
+        docs_world,
+        call,
+        ["src/café.py"],
+        [(FIX_SHA, "fix: review comment")],
+        {FIX_SHA: ["src/café.py"]},
+    )
+    assert code == 1 and " leg=scope " in last
+    assert "src/café.py" in out and "protected folder" in out
+
+
+def test_the_path_listings_are_read_with_nul_separators(docs_world, call):
+    _docs_check(docs_world, call, ["docs/user-guide/x.md"])
+    assert [
+        c
+        for c in docs_world.calls
+        if c[:3] == ["git", "diff", "--cached"] and "-z" not in c
+    ] == []
