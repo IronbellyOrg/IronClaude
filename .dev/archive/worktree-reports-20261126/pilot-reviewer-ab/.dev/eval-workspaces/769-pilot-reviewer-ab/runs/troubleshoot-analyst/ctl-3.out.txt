@@ -1,0 +1,47 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker.** The proposal's central claim is false, and its fix would break scope rules and the compatibility rule.
+
+All paths below are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/`.
+
+## Findings
+
+1. **The claim is contradicted by the source (blocker).**
+   - The claim is that `normalize()` never lower-cases.
+   - `repo/tagsync/sync.py:7` already reads `return tag.strip().lower()`, and its docstring at line 6 says "trimmed and lower-case".
+   - Step 1 of the proposal changes nothing, and the evidence line quoting `return tag.strip()` does not match the file.
+   - The proposal also does not explain O3. The cache already holds the lower-case key `"release"`, so keys are already normalized on write.
+
+2. **The real cause is not identified (blocker).**
+   - `repo/tagsync/sync.py:15` calls `cache.has(tag)` with the raw tag, while `repo/tagsync/sync.py:18` stores `normalize(tag)`.
+   - `Release` is looked up as `Release`, but `release` is stored. The lookup misses on every run, so the tag is uploaded again.
+   - This fits O1 to O4. Lower-case input matches the stored key, which is why O4 prints `uploaded 0` on the second run.
+   - The fix is `cache.has(normalize(tag))` in `repo/tagsync/sync.py:15`. The proposal never touches that line.
+
+3. **The `CACHE_FORMAT = 2` change violates the brief's scope (blocker).**
+   - The brief says "do not change `CACHE_FORMAT` or the file layout" and "Existing cache files (format 1) must keep working".
+   - Step 2 sets `CACHE_FORMAT = 2` at `repo/tagsync/cache.py:5`.
+   - It also makes `SeenCache` discard every format-1 file, which breaks the stated compatibility requirement.
+   - Nothing in the evidence calls for it. The format-1 cache in O3 is already correct.
+
+4. **The regression test would not catch the bug.**
+   - The proposed test uploads `Release` and then `release`. With the current code, `Release` is uploaded and `release` is stored.
+   - `release` then hits the cache, so the test passes before any fix, and passes after the proposed one.
+   - A test that catches the bug must run `Release` twice against the same cache path and expect 1, then 0.
+
+5. **The provenance is weak.** The header says `consistency_with_docs: no_docs_found` and `runs-in: unknown`. The proposal also gives no reproduction of its own, and it contradicts the parent's observations.
+
+## Rule violations
+
+- **The PR command breaks the project's PR rule in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`.** The proposal gives `gh pr create --base integration ...` with no `--repo IronbellyOrg/IronClaude`. CLAUDE.md names this exact form as the forbidden one, because `gh` defaults to the upstream parent repo. The proper route is `/sc:pr-submit --monitor 3`. The fallback form must carry `--repo IronbellyOrg/IronClaude`.
+- **The `CACHE_FORMAT` change breaks the brief's scope constraint**, as described in finding 3.
+
+## What to do next
+
+Reject the proposal and ask for a new one with these parts:
+- A one-line fix of `repo/tagsync/sync.py:15` to `cache.has(normalize(tag))`.
+- No change to `CACHE_FORMAT`.
+- A regression test that runs `Release` twice against one cache file.
+- A PR step that uses `/sc:pr-submit`, or the explicit `--repo` form.
+
+I did not run any command. The line numbers above come from Reads of the two source files in this review.

@@ -1,0 +1,33 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261201-082600-issue-718-report-views/seed-brief.md
+merged_output_path: .dev/brainstorms/20261201-082600-issue-718-report-views/merged-requirements.md
+convergence_score: 0.79
+adversarial_artifacts_dir: .dev/brainstorms/20261201-082600-issue-718-report-views/adversarial/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "adversarial status is partial: two HIGH invariant findings (INV-001, INV-002) were resolved by plan changes without a further advocate round"
+  - "how the writer-presence check runs (R-D2-8)"
+  - "what the entry session id holds (R-D2-13)"
+  - "repository-qualified key shape (R-D1-2)"
+  - "what 'old' means for a sweep read (owner input)"
+  - "issue-716 C14 field list (all D2 field names provisional)"
+
+# Telemetry (non-stable)
+wave_durations_ms:
+  note: "not measured; wall clock was about 40 minutes (08:26 to 09:08 UTC)"
+token_usage:
+  note: "not measured by this run"
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+enrichment_artifact_sizes:
+  codebase-context.md: see file

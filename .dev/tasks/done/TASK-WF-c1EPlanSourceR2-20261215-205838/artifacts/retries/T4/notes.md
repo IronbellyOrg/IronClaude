@@ -1,0 +1,4 @@
+361eb0ffdea4185b10cede570d49b60d3015b924
+A2 r1-2 F1.1 note src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:85 ac=scope n,n,n,n line 85 (text of the start tree) says every wait ends with the block's next unchanged while the AMBIGUOUS bullet adds --refresh: two rules, the specific one wins (inherited, not edited)
+A2 r1-2 F1.2 note src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:117 ac=T4.AC1 n,n,n,n status takes --run-id, not --run, and is named in the sentence about the run copy of the team file (wording, not edited)
+superseded A1 r1-1 F1.2 note src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:117 ac=scope n,n,n,n the sentence under the table pointed at "the first rows of this table" although E-CLK-WORKER-STALLED sits in the text-step row (reworded in the fix pass)

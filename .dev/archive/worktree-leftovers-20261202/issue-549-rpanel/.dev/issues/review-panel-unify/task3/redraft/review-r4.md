@@ -1,0 +1,37 @@
+# Redraft review r4
+
+## Verdict
+
+PASS. No blocking finding. Three Medium findings and five Notes below; none changes a decision, a priority, an acceptance check or a quoted number, and none is missing in substance or acts outside scope.
+
+## Blocking findings
+
+None.
+
+## Medium findings
+
+- **M1 (#1041, owner's words shortened without a mark).** The D1 status cell (`1041-body.md` line 13) records "the owner's words "D1-A, keep marked as high"", and the Priority line (line 7) quotes "keep marked as high". The owner's verbatim text (r4 addendum) is "D1-A, keep marked as high dependency on all four bodies". The shortened text is presented as a quote with no ellipsis. It does not state a different reading as fact (no body mentions "all four bodies" or "high dependency"), so requirement 4 of the r4 addendum holds, but a record of the owner's words should be whole or marked as cut. Fix: quote in full, or write "D1-A, keep marked as high (...)".
+- **M2 (#1041, #549's state in the TL;DR).** `1041-body.md` line 5 says the spec said to file the edits "under #549, which is now being replaced by #992". #549 is CLOSED, NOT_PLANNED, closed 2026-12-02T01:54:18Z with a comment citing the owner's D9 answer on #992 ("D9-A Close it now"). "Is now being replaced" describes an in-progress state, which no longer matches (r4 requirement 3). The Related list (line 63) is correct. Fix: "which was replaced by #992 and closed on 2026-12-02".
+- **M3 (#1040, a Done-when box with no step).** The G7b box (line 98) requires that the separate eval repository's "location is written in the specs". No Step does that: Step 5 stores the eval PR, Step 8 writes only panel selection into the specs, and the allowed files name no spec file for the storage location (the "Not verified" list admits "the specs" is unresolved beyond the panel data, `panel.py` and the auggie-review skill). Fix: add the storage-location write to Step 5 or Step 8 and name the file, or say the pick-up agent proposes it.
+
+## Notes
+
+- **N1 (#1041 Priority form).** "High (kept High by the owner on 2026-12-02, "keep marked as high"): ..." puts a parenthetical between the level and the colon; the template asks for the level, a colon, then the reason. Cosmetic. The level (High) and trigger ("other work is blocked") match the owner's answer and the template; the INFERRED caveat (no GitHub edge records the block; #917 calls the dependence "soft") is accurate: `gh api repos/IronbellyOrg/IronClaude/issues/1041/dependencies/blocking` is empty and #917's body line 45 says "soft".
+- **N2 (#1041 Written line).** "*Written 2026-12-01 by the Task 3 drafting agent.*" was not extended with "card D1 answer recorded 2026-12-02", unlike #1040 and #1042. The answer date is in the card itself, so nothing is lost.
+- **N3 (#1040 D2-b, the separate repository's visibility).** The D2 status and Step 5 gate the repository's creation, name and owner on the owner's go, as r4 requirement 2 asks. Visibility (public or private) is not named. Since eval PRs may copy this repository's PRs, the go request should include it; the existing "no secrets ... including in stored eval PRs" ban covers the worst case.
+- **N4 (#1043 Priority reason).** "planned clean-up with a workaround (both parsers work today)" maps loosely onto the Medium trigger ("degraded behaviour with a workaround, or a planned feature"). Medium is still the right level: nothing is blocked on it (`dependencies/blocking` is empty) and no documented command fails.
+- **N5 (integration moved).** `origin/integration` is now `0a1a8f8de`. `git diff --stat 51fc62701 origin/integration` over `src/superclaude/cli/review`, the auggie-review and reflect skills, and `tests/review` is empty, so every cited line range still reads the same; #1040's F12 is tagged volatile, which covers the move.
+
+## What I checked
+
+- Read `review-brief.md`, `review-brief-r2-addendum.md` and `review-brief-r4-addendum.md` only; did not read review-r1.md, review-r2.md, review-r3.md (or the r3 addendum).
+- Template: `git show origin/integration:src/superclaude/core/ISSUE-STANDARD.md` is identical to `ISSUE-STANDARD.origin-integration.md`; commit `d5a99a088` dated 2026-12-01 21:19:49 UTC. Header comment of all four bodies equals the template's except the marker sentence, which avoids both literal markers (grep finds neither string). The 23 template heading and label lines are present in each body. No em or en dash in any body.
+- `diff N.live.md N-body.md` for all four: changes are the header, the Priority line, Steps, Effort, the failing-test box, and the owner-answer changes for #1040, #1041 and #1042; no other substantive change to decision cards, facts, goals, allowed files or bans beyond what the owner's answers require.
+- r4 requirement 1 (#1041): D1 ANSWERED 2026-12-02 as `D1-a`, original options and agent pick (`D1-b`) kept; Priority High; TL;DR, Related, Steps 1 and 3, Pick-up note and Re-check 1 all assume D1-a; no wording treats D1 as open or assumes D1-b or D1-c. The blocked-by link exists: `gh api repos/IronbellyOrg/IronClaude/issues/1041/dependencies/blocked_by` prints 1002.
+- r4 requirement 2 (#1040): D2 ANSWERED `D2-b` ("D2-B"), D3 ANSWERED `D3-a` ("D3-A"), both dated 2026-12-02 with original options and picks; D4 OPEN; header "1 open, 3 answered"; G5, G7b, Step 5, Step 7, allowed files and the G7b box follow the answers; repository creation gated on the owner's go (D2 status, Step 5); Pick-up note names D4 only. r2 clauses of the owner's 1040 direction re-checked against G4 to G7 and the Not-verified list: all present; the G4 reading is tagged UNVERIFIED and listed.
+- r4 requirement 3: `gh issue view 549 --repo IronbellyOrg/IronClaude` gives CLOSED, NOT_PLANNED, 2026-12-02T01:54:18Z; #992 row S10 and card D9 confirm `D9-a`. #1041 line 63 matches; #1040, #1042 and #1043 mention #549 only in ban lists (M2 covers the TL;DR).
+- r4 requirement 4: no body states a reading of "keep marked as high dependency on all four bodies" other than keeping #1041 at High.
+- #1042 (r2): D1 `D1-a`, D2 `D2-b` recorded; G1, G3, Step 2, Step 4, allowed files and Done when follow them; no leftover "per D1" or open-decision wording; the spec-panel files named exist on `origin/integration`.
+- "Fails without the change" claims against `origin/integration`: #1040 `same_defect` compares only fingerprints and spans, never a path (`findings.py` lines 367 to 379), so a two-file same-span test asserting "not same" fails today; #1041 `findings_v2.py` line 144 refuses a lens outside `("spec", "reflect-pre", "reflect-post")`, so a `decide` line fails today; #1042 no debate step exists; #1043 `_check_finding` (lines 90 to 123) has no unknown-key check and line 197 keeps the whole object, so a v1 line with a reflect-only field is accepted today. All four claims are true.
+- Facts re-checked on current integration: #1040 F1, F2, F5 (git grep prints nothing), F6, F10 (nine `review-panel.*.json` plus `review-default.json`, and `panel.py` exists), F11 folder; #1041 F1, F3, F4; #1043 F1, F3 (including `verify_cmd.py:141`). Issue states: #877 closed 2026-12-02, #915 and #916 closed, PR #940 merged, #917, #992, #998, #1001, #1002, #1009 open; blocked-by edges 1040 to 1009, 1042 to 1009, 1043 to 1002.
+- Priorities: #1040 Medium (planned feature), #1041 High (owner-kept; other work blocked), #1042 Medium (planned feature), #1043 Medium (N4); each names a template trigger and none is N/A.

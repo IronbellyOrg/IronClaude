@@ -1,0 +1,34 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationPropo-20261204-174212
++slug: TASK-WF-remediationPropo-20261204-174622
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-04"
+@@ -114,11 +114,11 @@
+ 
+ Edit `src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md`, block `submit` (lines 45-53). Insert a new step after the commit step and before the push step (so the gate reads the head that the push and Wave 0 of `/sc:pr-submit` will see): run `uv run --no-project <installed sc-workflow-protocol skill>/scripts/remediate.py gate --root .` (the installed copy under the home Claude folder first, the project copy of the skill second, as Wave 4R of the workflow protocol names them). On exit 1: do not push (the local commit stays and publishes nothing); save the gate JSON under `.dev/issues/<N>/` and list it on the `artifacts:` line; apply the stop definition of `src/superclaude/skills/sc-workflow-protocol/refs/remediation.md` (Task 5): write outcome `partial`, end the final message with a `DECISION NEEDED:` line naming the blocker ids and the head sha, and stop. Same wording shape as steps 1 and 2. Renumber the later steps. The step points at the stop definition that Task 5 writes, so Task 4 and Task 5 are committed together.
+ 
+-Update the tests that pin the block: `tests/skills/test_launch_prompt_handoff.py` (the copied step text at line 45 and the order checks at lines 148-149) and `tests/skills/test_issue_orca_worktree.py` (`test_pr2_prompt_submit_adds_the_submit_block`, line 1184, and the PR-token checks near lines 1142-1260).
++Update the tests that pin the block: `tests/skills/test_launch_prompt_handoff.py` (the copied step text at line 45 and the order checks at lines 148-149) and `tests/skills/test_issue_orca_worktree.py` (`test_pr2_prompt_submit_adds_the_submit_block`, line 1184, and the PR-token checks near lines 1142-1260). F1: also update `tests/skills/test_worker_contract.py`, which pins the push step line ("Push the current feature branch...", currently step five) as a registry key near line 4074; change that key together with the renumbering. Re-check the commit step line near line 4058: it stays valid because the new step comes after it.
+ 
+ Acceptance criteria:
+ - The rendered full `--submit` prompt contains the gate step after the commit step ("Commit with") and before the push step; the worktree-level prompt is unchanged.
+-- `uv run pytest tests/skills/test_launch_prompt_handoff.py tests/skills/test_issue_orca_worktree.py -v` passes.
++- `uv run pytest tests/skills/test_launch_prompt_handoff.py tests/skills/test_issue_orca_worktree.py tests/skills/test_worker_contract.py -v` passes (F1).
+ - No other prompt block (`planfull`, `implementfull`, the worktree-level block) changes.
+ 
+ ## Task 5: Define "stop" for a worker with no user in remediation.md
+@@ -269,7 +269,7 @@
+ 
+ Depends on: Task 4, Task 6, Task 8
+ 
+-Two runs against the built gate, with their output saved as evidence under `./artifacts/`. Falsification run: run `remediate.py gate --root <the issue-706 worker checkout> --base origin/integration` (find the checkout with the worktree list; the source names it as the issue-706 checkout) against its `.dev/tasks`, and expect exactly one refusal, the live package `TASK-WF-regenerateSource-20261203-121217` (the 121217 shape: counts say blocking 4 with six open blockers), and none from the `artifacts/reflect-pre*` contracts. Save the JSON as `./artifacts/falsification-706.json` and the checkout path and commit in `./artifacts/falsification-706.md`. Positive witness (the hardening check HC1): build a throwaway checkout with one package whose contract carries `review_verdict: FAIL` and open blockers, then run the two real entry points against it and save each refusal: the launch-prompt gate step (the exact command the rendered `--submit` prompt names, Task 4) as `./artifacts/witness-launch-prompt.txt`, and the `/sc:pr-submit` Wave 0 gate command (Task 6) as `./artifacts/witness-wave0.txt`. Also run both with a valid publish-ok record for that head (Task 8) and save the passes as `./artifacts/witness-record-pass.txt`. The independent off-path review of the built gate stays an executor-owned step (listed under Not done).
++Two runs against the built gate, with their output saved as evidence under `./artifacts/`. Falsification run: run `remediate.py gate --root <the issue-706 worker checkout> --base origin/integration` (find the checkout with the worktree list; the source names it as the issue-706 checkout) against its `.dev/tasks`, and expect exactly one refusal, the live package `TASK-WF-regenerateSource-20261203-121217` (the 121217 shape: counts say blocking 4 with six open blockers), and none from the `artifacts/reflect-pre*` contracts. Save the JSON as `./artifacts/falsification-706.json` and the checkout path and commit in `./artifacts/falsification-706.md`. Positive witness (the hardening check HC1): build a throwaway checkout with one package whose contract carries `review_verdict: FAIL` and open blockers and also carries `reviewed_plan_sha256` equal to the sha256 of its own plan file (F2: so that only the failed-review refusal fires and a record can lift it; this holds for the two refusal witnesses and the record-pass witness), then run the two real entry points against it and save each refusal: the launch-prompt gate step (the exact command the rendered `--submit` prompt names, Task 4) as `./artifacts/witness-launch-prompt.txt`, and the `/sc:pr-submit` Wave 0 gate command (Task 6) as `./artifacts/witness-wave0.txt`. Also run both with a valid publish-ok record for that head (Task 8) and save the passes as `./artifacts/witness-record-pass.txt`. The independent off-path review of the built gate stays an executor-owned step (listed under Not done).
+ 
+ Acceptance criteria:
+ - `./artifacts/falsification-706.json` shows exactly one refusal, for the live 121217 package, and no refusal from a nested `artifacts/reflect-pre*` contract; when the checkout is gone, `./artifacts/falsification-706.md` says so and the run uses a fixture rebuilt from the archived contract shapes, named as a fixture.

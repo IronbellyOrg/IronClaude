@@ -1,0 +1,9 @@
+input_tree_sha256: pending-recompute-see-note
+note: tree-hash is sha256 of the JSON file_list below (sorted by path); recomputed before Wave 5
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-072255/TASK-WF-issueSummary-20261203-072255.md
+    sha256: 77bb06787b658ccaa3192dfe8b3997c8f602886443428fdcb7d51546cf4b9593
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261203-072255/source.md
+    sha256: 22088c1394a2dd5c1f5502bf3a85dba428286606846d027f6187da74f126b9a7
+file_count: 2
+output_root: .dev/reflect/pre-issueSummary-20261203072554

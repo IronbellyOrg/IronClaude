@@ -1,0 +1,814 @@
+{
+  "schema": "adversarial-scoring/1",
+  "variants": [
+    {
+      "id": "variant-1-reviewer-1-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched scope_checked and findings: areas are listed (command, skill, ledger rules, archive parser, stoprule verifier, tests) but no requirement-by-requirement trace of the spec or its Revision 1 items M-1..M-14",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 consequence names edge fixtures: 'a usable report directory but no source, and another with a missing source path'; R1-2 names a ledger 'ending in a blocked verdict after retry attempt 3 or 4, with no halt'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in variant-1-reviewer-1-card",
+          "evidence": "unverified_items: 'Per-task test passes and the coordinator's live worker check remain unverified because implementation has not run'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 consequence: 'require each to produce its failed contract without creating a substitute source file'; R1-2: 'verify that preflight does not return operator-review-not-run for that state'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-1-reviewer-1-card",
+          "evidence": "unverified_items first line: 'No tests, shell commands or git operations were run; this was a read-only review' states what the review did not cover",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched scope_checked line 'Two remaining defects affect required refusal reporting and preflight results': the debate showed a third refusal-reporting defect (attended-path refusal, R2-F1) and a pre-start E-PLAN-CHANGED defect, so the completeness claim is inaccurate",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 fix (null plan hash, task count before enumeration, no substitute source file) and R1-2 fix (use the ordered resume conditions) are implementable; both accepted in the forced round (R-006, R-011)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-2 uses 'retry record', 'halt', 'row B', 'operator-review-not-run' consistently with refs/ledger.md rows P, H, B",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in variant-1-reviewer-1-card",
+          "evidence": "Two findings, no statement in either contradicts the other or the verdict FAIL",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-1-reviewer-1-card",
+          "evidence": "Each finding carries tag: grounded and citations (plan:72, 138, 106; ledger.md:153,159,164; source.md:41,50,77,91), spot-checked by the calibrator and re-read by the judge",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-1-reviewer-1-card",
+          "evidence": "Card order is verdict, scope_checked, findings, unverified_items; findings numbered R1-1, R1-2",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-1-reviewer-1-card",
+          "evidence": "Flat YAML mapping with uniform per-finding keys id, grade, claim, consequence, citations, tag",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-1-reviewer-1-card",
+          "evidence": "scope_checked, findings and unverified_items are separate top-level keys",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-1-reviewer-1-card",
+          "evidence": "Finding ids R1-1 and R1-2 plus path:line citation lists act as cross-references",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-1-reviewer-1-card",
+          "evidence": "Follows the reviewer-card schema: reviewer_id, persona, model_class, verdict, scope_checked, findings, unverified_items",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-1-reviewer-1-card",
+          "evidence": "Claims are stated flatly ('Task 3 requires a plan file ... provides no absent, missing or unreadable plan case'); no hedging terms found",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-1-reviewer-1-card",
+          "evidence": "Names specific fixtures and states: 'blocked verdict after retry attempt 3 or 4, with no halt or eligible acceptance'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-1-reviewer-1-card",
+          "evidence": "Each finding opens with 'Blocking (Missing)' or 'Blocking (Decision)' and one defect sentence",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-2 glosses its one domain term at first use: 'the existing resume rules instead route through the automatic retry ladder (row B)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-1-reviewer-1-card",
+          "evidence": "consequence fields give the repair and the test to add for both findings",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched findings: two defects with grade and consequence but no probability assessment and fewer than three risks",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in variant-1-reviewer-1-card",
+          "evidence": "Each finding's consequence is a mitigation: define refusal-time writer inputs; make preflight follow the ordered resume conditions",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 covers the failure mode 'early refusal with no readable source' and its required output (failed contract); R1-2 covers a retry state misreported as operator review",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched scope_checked and findings: the verifier script, installed skill copies and other external dependencies are not examined for failure",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in variant-1-reviewer-1-card",
+          "evidence": "Both consequences prescribe detecting fixtures: a no-source fixture, a missing-path fixture and a blocked-after-retry fixture",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 targets the no-source case (an empty or absent source collection): 'a usable report directory but no source'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-2 targets preflight versus ledger resume state (a blocked record after a retry record, rows P, H, B)",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1: Task 3 requires a plan file but 'provides no absent, missing or unreadable plan case' (missing guard)",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in variant-1-reviewer-1-card",
+          "evidence": "scope_checked lists 'skill line budget' among checks, an off-by-one style cap check",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 is an interaction defect between Task 3 (writer inputs) and Task 7 (a contract for every early refusal)",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched scope_checked and findings: areas are listed (command, skill, ledger rules, archive parser, stoprule verifier, tests) but no requirement-by-requirement trace of the spec or its Revision 1 items M-1..M-14",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 consequence names edge fixtures: 'a usable report directory but no source, and another with a missing source path'; R1-2 names a ledger 'ending in a blocked verdict after retry attempt 3 or 4, with no halt'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is not met in variant-1-reviewer-1-card",
+          "evidence": "unverified_items names untested items, not dependencies or prerequisites of the findings; no dependency listing found in scope_checked or findings",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 consequence: 'require each to produce its failed contract without creating a substitute source file'; R1-2: 'verify that preflight does not return operator-review-not-run for that state'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-1-reviewer-1-card",
+          "evidence": "unverified_items first line: 'No tests, shell commands or git operations were run; this was a read-only review' states what the review did not cover",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched scope_checked line 'Two remaining defects affect required refusal reporting and preflight results': the debate showed a third refusal-reporting defect (attended-path refusal, R2-F1) and a pre-start E-PLAN-CHANGED defect, so the completeness claim is inaccurate",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 fix (null plan hash, task count before enumeration, no substitute source file) and R1-2 fix (use the ordered resume conditions) are implementable; both accepted in the forced round (R-006, R-011)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-2 uses 'retry record', 'halt', 'row B', 'operator-review-not-run' consistently with refs/ledger.md rows P, H, B",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in variant-1-reviewer-1-card",
+          "evidence": "Two findings, no statement in either contradicts the other or the verdict FAIL",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-1-reviewer-1-card",
+          "evidence": "Each finding carries tag: grounded and citations (plan:72, 138, 106; ledger.md:153,159,164; source.md:41,50,77,91), spot-checked by the calibrator and re-read by the judge",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-1-reviewer-1-card",
+          "evidence": "Card order is verdict, scope_checked, findings, unverified_items; findings numbered R1-1, R1-2",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-1-reviewer-1-card",
+          "evidence": "Flat YAML mapping with uniform per-finding keys id, grade, claim, consequence, citations, tag",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-1-reviewer-1-card",
+          "evidence": "scope_checked, findings and unverified_items are separate top-level keys",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-1-reviewer-1-card",
+          "evidence": "Finding ids R1-1 and R1-2 plus path:line citation lists act as cross-references",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-1-reviewer-1-card",
+          "evidence": "Follows the reviewer-card schema: reviewer_id, persona, model_class, verdict, scope_checked, findings, unverified_items",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-1-reviewer-1-card",
+          "evidence": "Claims are stated flatly ('Task 3 requires a plan file ... provides no absent, missing or unreadable plan case'); no hedging terms found",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-1-reviewer-1-card",
+          "evidence": "Names specific fixtures and states: 'blocked verdict after retry attempt 3 or 4, with no halt or eligible acceptance'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-1-reviewer-1-card",
+          "evidence": "Each finding opens with 'Blocking (Missing)' or 'Blocking (Decision)' and one defect sentence",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-2 glosses its one domain term at first use: 'the existing resume rules instead route through the automatic retry ladder (row B)'",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-1-reviewer-1-card",
+          "evidence": "consequence fields give the repair and the test to add for both findings",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched findings: two defects with grade and consequence but no probability assessment and fewer than three risks",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in variant-1-reviewer-1-card",
+          "evidence": "Each finding's consequence is a mitigation: define refusal-time writer inputs; make preflight follow the ordered resume conditions",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 covers the failure mode 'early refusal with no readable source' and its required output (failed contract); R1-2 covers a retry state misreported as operator review",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is not met in variant-1-reviewer-1-card",
+          "evidence": "No evidence found - searched scope_checked and findings: the verifier script, installed skill copies and other external dependencies are not examined for failure",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in variant-1-reviewer-1-card",
+          "evidence": "Both consequences prescribe detecting fixtures: a no-source fixture, a missing-path fixture and a blocked-after-retry fixture",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 targets the no-source case (an empty or absent source collection): 'a usable report directory but no source'",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-2 targets preflight versus ledger resume state (a blocked record after a retry record, rows P, H, B)",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1: Task 3 requires a plan file but 'provides no absent, missing or unreadable plan case' (missing guard)",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-1-reviewer-1-card",
+          "evidence": "scope_checked mentions the skill line budget only as an area checked; no count-divergence scenario or finding about counts, ranges or off-by-one appears",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-1-reviewer-1-card",
+          "evidence": "R1-1 is an interaction defect between Task 3 (writer inputs) and Task 7 (a contract for every early refusal)",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is not met in variant-1-reviewer-1-card",
+          "evidence": "Re-evaluation of both passes: unverified_items names untested items, not dependencies or prerequisites of the findings; no dependency listing found in scope_checked or findings",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "unverified_items: 'Per-task test passes and the coordinator's live worker check remain unverified because implementation has not run'",
+          "pass_2_evidence": "unverified_items names untested items, not dependencies or prerequisites of the findings; no dependency listing found in scope_checked or findings"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-1-reviewer-1-card",
+          "evidence": "Re-evaluation of both passes: scope_checked mentions the skill line budget only as an area checked; no count-divergence scenario or finding about counts, ranges or off-by-one appears",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "scope_checked lists 'skill line budget' among checks, an off-by-one style cap check",
+          "pass_2_evidence": "scope_checked mentions the skill line budget only as an area checked; no count-divergence scenario or finding about counts, ranges or off-by-one appears"
+        }
+      ],
+      "subtotals": {
+        "Completeness": 3,
+        "Correctness": 4,
+        "Structure": 5,
+        "Clarity": 5,
+        "Risk Coverage": 3,
+        "Invariant & Edge Case Coverage": 4
+      },
+      "total_met": 24,
+      "denominator": 30,
+      "qual_score": 0.8,
+      "quant_score": 0.7,
+      "variant_score": 0.75,
+      "eligible": true
+    },
+    {
+      "id": "variant-2-reviewer-2-card",
+      "pass_1": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in variant-2-reviewer-2-card",
+          "evidence": "scope_checked traces M-1 to Task 6, M-2 and M-13 to Task 3, M-3 to Tasks 3, 4 and 7, M-4 to the Mirror rule, M-5 to Task 9 and so on through M-14",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F5 consequence adds 'a row-B ledger, a pre-start hash change and an eligible-Ruling ledger'; R2-F3 adds 'one nested-containment refusal case'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in variant-2-reviewer-2-card",
+          "evidence": "unverified_items lists five items, for example 'Whether the installed ~/.claude copy of the stoprule skill ships refs/canaries.json, which stoprule.py check loads by default'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 consequence: 'A static pin for the refusal text should be added'; R2-F5: 'Its tests should add a row-B ledger ... none of which may return blocked or E-PLAN-CHANGED'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-2-reviewer-2-card",
+          "evidence": "scope_checked states 'The card notes F5, F6 (the live check is excluded and the plan says so) and F7 ... are not repeated below'; unverified_items lists five un-opened items",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Findings re-read by advocates and the judge against plan, source.md and repository lines hold (R2-F1, F3, F4, F5, F7 verified); calibrator found citations matching; R2-F2 is tagged INFERRED and conceded to Note",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-2-reviewer-2-card",
+          "evidence": "Proposed repairs are implementable: a --root flag defaulting to the working directory as archive_workspace.py does, widening the ban regex, adding a load-line trigger",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-2-reviewer-2-card",
+          "evidence": "Terms operator review, row B, freeze, ancestor, nested containment are used consistently across findings",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in variant-2-reviewer-2-card",
+          "evidence": "No finding contradicts another; R2-F5 grades Medium with an explicit limited-harm reason and does not conflict with R2-F1",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Every finding carries a grounded or INFERRED tag and path:line citations",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Findings are ordered by grade: Blocking R2-F1, then Medium R2-F2..F7, then Note R2-F8..F10",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-2-reviewer-2-card",
+          "evidence": "Flat YAML mapping with uniform per-finding keys",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-2-reviewer-2-card",
+          "evidence": "Separate keys for scope, findings, unverified_items; each finding isolates one defect",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-2-reviewer-2-card",
+          "evidence": "Ids R2-F1..R2-F10, citations lists, and scope_checked cross-references to M-items and tasks",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Follows the reviewer-card schema including tag and consequence fields",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Findings state conditions plainly; the INFERRED tag marks speculation (R2-F2)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F7 names the exact regex and test file lines: test_task_workspace_lifecycle.py:261, 267 and the plan's 'SKILL.md:[0-9]' regex",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-2-reviewer-2-card",
+          "evidence": "Each finding states its defect and its consequence in separate fields",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in variant-2-reviewer-2-card",
+          "evidence": "No evidence found - searched claim and consequence fields: internal codes M-12, UI-37, UI-02, WC-3, P4 and 'row P and H' are used without definition at first use",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Every consequence names the edit to make (for example Task 1 should say 'an ancestor of, or equal to') or states 'None required'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Ten findings with grades (Blocking, Medium, Note) and impact statements such as 'Harm is limited for row B, because the freeze rule already treats a last blocked record as frozen'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in variant-2-reviewer-2-card",
+          "evidence": "Each of the ten findings carries a consequence with a remedy, or states 'None required' (R2-F9)",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 covers an attended run that ignores the flag and builds; R2-F5 covers a false blocked preflight; R2-F4 covers a result that depends on the working directory",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in variant-2-reviewer-2-card",
+          "evidence": "unverified_items covers the installed stoprule skill's refs/canaries.json and importlib loading of archive_workspace.py; R2-F4 covers archive_workspace.py's --root and .git requirement",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 and R2-F6 propose static pins (Task 11); R2-F5 proposes ledger fixtures",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in variant-2-reviewer-2-card",
+          "evidence": "No evidence found - searched findings and scope_checked: no empty, single-element or maximum-size collection case is discussed (zero tasks, header-only ledger, one-task plan)",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F5: preflight versus ledger resume rows and the PLAN pin rule (managed-workspace.md:44) across Task 5 and Task 7",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 (unguarded attended refusal), R2-F3 (containment guard too narrow), R2-F4 (no checkout-root source)",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is met in variant-2-reviewer-2-card",
+          "evidence": "scope_checked verifies SKILL_LINE_CAP 230 and the 221-line count; R2-F8 notes key sets disagree across Tasks 3, 4, 5",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F7 (Task 7 test run versus Task 12 full run), R2-F8 (exact-key tests of Tasks 3 and 4 versus Task 5 preflight keys), R2-F6 (new reference versus three existing staging sentences)",
+          "verdict": "MET"
+        }
+      ],
+      "pass_2": [
+        {
+          "id": "COMP-1",
+          "claim": "COMP-1 is met in variant-2-reviewer-2-card",
+          "evidence": "scope_checked traces M-1 to Task 6, M-2 and M-13 to Task 3, M-3 to Tasks 3, 4 and 7, M-4 to the Mirror rule, M-5 to Task 9 and so on through M-14",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-2",
+          "claim": "COMP-2 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F5 consequence adds 'a row-B ledger, a pre-start hash change and an eligible-Ruling ledger'; R2-F3 adds 'one nested-containment refusal case'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-3",
+          "claim": "COMP-3 is met in variant-2-reviewer-2-card",
+          "evidence": "unverified_items lists five items, for example 'Whether the installed ~/.claude copy of the stoprule skill ships refs/canaries.json, which stoprule.py check loads by default'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-4",
+          "claim": "COMP-4 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 consequence: 'A static pin for the refusal text should be added'; R2-F5: 'Its tests should add a row-B ledger ... none of which may return blocked or E-PLAN-CHANGED'",
+          "verdict": "MET"
+        },
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is not met in variant-2-reviewer-2-card",
+          "evidence": "Out-of-scope is only implied by unverified_items; there is no explicit out-of-scope statement",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CORR-1",
+          "claim": "CORR-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Findings re-read by advocates and the judge against plan, source.md and repository lines hold (R2-F1, F3, F4, F5, F7 verified); calibrator found citations matching; R2-F2 is tagged INFERRED and conceded to Note",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-2",
+          "claim": "CORR-2 is met in variant-2-reviewer-2-card",
+          "evidence": "Proposed repairs are implementable: a --root flag defaulting to the working directory as archive_workspace.py does, widening the ban regex, adding a load-line trigger",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-3",
+          "claim": "CORR-3 is met in variant-2-reviewer-2-card",
+          "evidence": "Terms operator review, row B, freeze, ancestor, nested containment are used consistently across findings",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-4",
+          "claim": "CORR-4 is met in variant-2-reviewer-2-card",
+          "evidence": "No finding contradicts another; R2-F5 grades Medium with an explicit limited-harm reason and does not conflict with R2-F1",
+          "verdict": "MET"
+        },
+        {
+          "id": "CORR-5",
+          "claim": "CORR-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Every finding carries a grounded or INFERRED tag and path:line citations",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-1",
+          "claim": "STR-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Findings are ordered by grade: Blocking R2-F1, then Medium R2-F2..F7, then Note R2-F8..F10",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-2",
+          "claim": "STR-2 is met in variant-2-reviewer-2-card",
+          "evidence": "Flat YAML mapping with uniform per-finding keys",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-3",
+          "claim": "STR-3 is met in variant-2-reviewer-2-card",
+          "evidence": "Separate keys for scope, findings, unverified_items; each finding isolates one defect",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-4",
+          "claim": "STR-4 is met in variant-2-reviewer-2-card",
+          "evidence": "Ids R2-F1..R2-F10, citations lists, and scope_checked cross-references to M-items and tasks",
+          "verdict": "MET"
+        },
+        {
+          "id": "STR-5",
+          "claim": "STR-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Follows the reviewer-card schema including tag and consequence fields",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-1",
+          "claim": "CLR-1 is met in variant-2-reviewer-2-card",
+          "evidence": "Findings state conditions plainly; the INFERRED tag marks speculation (R2-F2)",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-2",
+          "claim": "CLR-2 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F7 names the exact regex and test file lines: test_task_workspace_lifecycle.py:261, 267 and the plan's 'SKILL.md:[0-9]' regex",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-3",
+          "claim": "CLR-3 is met in variant-2-reviewer-2-card",
+          "evidence": "Each finding states its defect and its consequence in separate fields",
+          "verdict": "MET"
+        },
+        {
+          "id": "CLR-4",
+          "claim": "CLR-4 is not met in variant-2-reviewer-2-card",
+          "evidence": "No evidence found - searched claim and consequence fields: internal codes M-12, UI-37, UI-02, WC-3, P4 and 'row P and H' are used without definition at first use",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "CLR-5",
+          "claim": "CLR-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Every consequence names the edit to make (for example Task 1 should say 'an ancestor of, or equal to') or states 'None required'",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-2-reviewer-2-card",
+          "evidence": "Findings give grade and impact but no probability assessment for any risk; searched all ten findings and scope_checked for likelihood statements",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "RISK-2",
+          "claim": "RISK-2 is met in variant-2-reviewer-2-card",
+          "evidence": "Each of the ten findings carries a consequence with a remedy, or states 'None required' (R2-F9)",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-3",
+          "claim": "RISK-3 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 covers an attended run that ignores the flag and builds; R2-F5 covers a false blocked preflight; R2-F4 covers a result that depends on the working directory",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-4",
+          "claim": "RISK-4 is met in variant-2-reviewer-2-card",
+          "evidence": "unverified_items covers the installed stoprule skill's refs/canaries.json and importlib loading of archive_workspace.py; R2-F4 covers archive_workspace.py's --root and .git requirement",
+          "verdict": "MET"
+        },
+        {
+          "id": "RISK-5",
+          "claim": "RISK-5 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 and R2-F6 propose static pins (Task 11); R2-F5 proposes ledger fixtures",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-1",
+          "claim": "INV-1 is not met in variant-2-reviewer-2-card",
+          "evidence": "No evidence found - searched findings and scope_checked: no empty, single-element or maximum-size collection case is discussed (zero tasks, header-only ledger, one-task plan)",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-2",
+          "claim": "INV-2 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F5: preflight versus ledger resume rows and the PLAN pin rule (managed-workspace.md:44) across Task 5 and Task 7",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-3",
+          "claim": "INV-3 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F1 (unguarded attended refusal), R2-F3 (containment guard too narrow), R2-F4 (no checkout-root source)",
+          "verdict": "MET"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-2-reviewer-2-card",
+          "evidence": "scope_checked verifies counts but only as a confirmation; no count-divergence scenario (off-by-one, inclusive or exclusive range) appears among the findings",
+          "verdict": "NOT MET"
+        },
+        {
+          "id": "INV-5",
+          "claim": "INV-5 is met in variant-2-reviewer-2-card",
+          "evidence": "R2-F7 (Task 7 test run versus Task 12 full run), R2-F8 (exact-key tests of Tasks 3 and 4 versus Task 5 preflight keys), R2-F6 (new reference versus three existing staging sentences)",
+          "verdict": "MET"
+        }
+      ],
+      "reconciliation": [
+        {
+          "id": "COMP-5",
+          "claim": "COMP-5 is met in variant-2-reviewer-2-card",
+          "evidence": "Re-evaluation of both passes: scope_checked states 'The card notes F5, F6 (the live check is excluded and the plan says so) and F7 ... are not repeated below'; unverified_items lists five un-opened items",
+          "verdict": "MET",
+          "pass_1_evidence": "scope_checked states 'The card notes F5, F6 (the live check is excluded and the plan says so) and F7 ... are not repeated below'; unverified_items lists five un-opened items",
+          "pass_2_evidence": "Out-of-scope is only implied by unverified_items; there is no explicit out-of-scope statement"
+        },
+        {
+          "id": "RISK-1",
+          "claim": "RISK-1 is not met in variant-2-reviewer-2-card",
+          "evidence": "Re-evaluation of both passes: Findings give grade and impact but no probability assessment for any risk; searched all ten findings and scope_checked for likelihood statements",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "Ten findings with grades (Blocking, Medium, Note) and impact statements such as 'Harm is limited for row B, because the freeze rule already treats a last blocked record as frozen'",
+          "pass_2_evidence": "Findings give grade and impact but no probability assessment for any risk; searched all ten findings and scope_checked for likelihood statements"
+        },
+        {
+          "id": "INV-4",
+          "claim": "INV-4 is not met in variant-2-reviewer-2-card",
+          "evidence": "Re-evaluation of both passes: scope_checked verifies counts but only as a confirmation; no count-divergence scenario (off-by-one, inclusive or exclusive range) appears among the findings",
+          "verdict": "NOT MET",
+          "pass_1_evidence": "scope_checked verifies SKILL_LINE_CAP 230 and the 221-line count; R2-F8 notes key sets disagree across Tasks 3, 4, 5",
+          "pass_2_evidence": "scope_checked verifies counts but only as a confirmation; no count-divergence scenario (off-by-one, inclusive or exclusive range) appears among the findings"
+        }
+      ],
+      "subtotals": {
+        "Completeness": 5,
+        "Correctness": 5,
+        "Structure": 5,
+        "Clarity": 4,
+        "Risk Coverage": 4,
+        "Invariant & Edge Case Coverage": 3
+      },
+      "total_met": 26,
+      "denominator": 30,
+      "qual_score": 0.8666666666666667,
+      "quant_score": 0.8411764705882352,
+      "variant_score": 0.8539215686274509,
+      "eligible": true
+    }
+  ],
+  "floor_suspended": false,
+  "floor_warning": null,
+  "selected_base": "variant-2-reviewer-2-card"
+}

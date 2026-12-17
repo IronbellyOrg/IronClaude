@@ -1,0 +1,60 @@
+sha256 of the file the reader was given: SKILL.md d5e4ae54015db66f93eb6db36d30b694547e0cb6a65f6d25de9119d266d81c33; error-codes.json 0e4a7dc99e676334f76295aac4a818ac89e9bc89071cde20142dad5167d537ab
+reader prompt: ./artifacts/reader-prompts/final-skill-C-read-5.md
+
+SKILL.md region C round 5 read: no A (wrong) and no O (omitting) defect verified. Three N notes. Details below.
+
+DISAGREEMENTS (A and O): none verified.
+
+NOTES (N, wording only, no condition a reader would act on changes)
+N1. Term table, `<run dir>` cell: "(a path with a space, a quote or an equals sign is printed in double quotes)". iterplan.py:208-212 `fmt_value` quotes any value (not only a path) that is empty or holds any whitespace character, a quote or "=". The text's list is a subset. It sits after "prints only a `message=` value", so the reader cannot tell which value it governs.
+N2. Rules bullet 2 and the sentence above the error table, the exit 2 gloss "usage, config or run-folder error, or a verb or flag that is not built": error-codes.json also gives exit 2 to E-ITER-PROJECT-FIELD, E-ITER-NO-ITERATION, E-ITER-NO-REVIEW-ENGINE and E-ITER-RULING-INVALID (the last is exit 4 for a missing approver quote, rulings.py:254). None is a usage, run-folder or not-built error. The exit 4 gloss "refused by a guard" likewise also covers E-ITER-GH-AUTH, E-ITER-REPO-RENAMED and E-ITER-RUN-LOCKED. Each code's own exit is right in the table; only the one-phrase glosses are loose.
+N3. Intro, "Five actors": the text lists the workers as filling "a review report" and also lists "one fresh reviewer on the shared review engine (`superclaude review`)" as a separate actor. In code the reviewer is started as an `iterplan-worker` (iterplan.py:1942-1975, worker id `qa-<target>-r<n>`), and `superclaude review merge/ledger/fixcheck` is run by the session through Bash (review.py:3). The code has no separate reviewer actor, so the count of five rests on counting the reviewer twice.
+
+WHAT HELD (compared, equal)
+Frontmatter and intro
+- Waves run: 0 to 7, review, live check, brief, `apply --approved` then `ready-check`, close (iterplan.py register calls; vocabulary.json waves 0-13, unbuilt_waves [8,12]).
+- Writes only in wave 11: gh.py `Gh.write` is reachable only from apply.py (Applier._write, set_approved); `Approved` write is refused unless the caller is `set_approved` (gh.py:556-564); guard checks login equals writer login and writer role approver (gh.py:667-672).
+- Never overwrites a set value: writeplan.py `piece` writable=("",); Status also "Backlog" (writeplan.py:409); the only exceptions are `move_rows` (Iteration) and `assignee-remove` removals (writeplan.py:277-300, 483-522). Iteration left-alone when set (blocks "no").
+
+Inputs and Term tables
+- Driver call form; `intake` makes the run folder; `status --run` result line carries `wave=` and `next=`, report `status/<stamp>.md` (iterplan.py:2538-2548).
+- `worker --take-over`: moves lock (state.py:195-201), `abandon_started` puts stubs back from the wave backup (workers.py:599-616); with no HOME `pointer_dir` -> `home_dir` raises E-ITER-WORKER-STALLED after the lock moved (workers.py:51-57, 604).
+- DEFAULT_RUN_ROOT value and name (config.py:21); `intake --run ... --amend`; `--refresh` is only `pull --refresh` (not built).
+- `dir=` rule: `_main` sets run/dir when the run was opened (iterplan.py:411-415); intake errors set `res.run = run` where run is still None before the writes (iterplan.py:610-613); `status` needs_run False so a non-ok status has no dir; ConfigError is not a ValueError so a saved team file that fails its rules stops `status` (config.py:90, iterplan.py:199-204, 2482-2484); `--stop` for a wait code or a no-block code returns before any run is opened (iterplan.py:2504-2512). The five verbs with no handler are exactly ALL_VERBS minus VERBS: prepare place, build handoffs, check handoffs, publish-prep, prs; they print only `message=` (iterplan.py:320-338). The four not-built forms (pull --refresh, pairs --new, prepare qa / check qa with --target handoffs or refresh) return a Result, so run= and dir= follow the message (iterplan.py:674-676, 1237-1244, 1876-1880, 2013-2017).
+- `run=` for `apply --approved`: kv has "run" = rows run (iterplan.py:2394-2401), a refused call gets the run name by setdefault; the dry run's counts have no "run" key (apply.py:271).
+- `--session`: value, else ITERPLAN_SESSION, else "session" (iterplan.py:240-242); it is the lock holder (state.py:155-162).
+- `<checkout>`: project copy used only if byte-identical to user copy or shipped copy, else stop; guard always under HOME/.claude/hooks; default "." (workers.py:131-213, iterplan.py:910-914).
+
+Rules
+- Exit codes and the one-line output: iterplan.py:215-227, 2394-2413; `ruling list` rows before the line (iterplan.py:494-503); status adds the block (iterplan.py:2548).
+- Two replacement-worker tests: workers.py:589-596 and 371-374 (end-check path); iterplan.py:2055-2060 with workers.py:636-642 (check qa path, any state); `stalled` marks no stop, only `check_install` does (state.py:687-705).
+- Stub rule: five templates start `Status: incomplete`, none of the build templates do; flips only in cards.flip_when_quiet, check qa (iterplan.py:2073-2081) and closeout.close (closeout.py:478-490).
+- `ruling approve` refusals each match _approve (iterplan.py:2242-2352): not approver (E-ITER-NOT-APPROVER); relay without name and relayed-by on chat (REFUSED); --at via fromisoformat with Z replaced (2262); the naive-time crash: apply.py:41-42, 74-79 compares an aware read time with a naive approval time and the TypeError is not in KNOWN_ERRORS, so no ITERPLAN line; exact line, other run, bad accept-findings token (brief.py:454-520, review.py:365-386); old plan code and missing or old brief (APPROVAL-STALE); stale plan (live.py:349-355, 416-428; qa.py:62-81); blocking rows (review.py:399-411); review not passed with accept-findings naming every open Decision row (iterplan.py:2295-2308).
+- Pointer folder path (workers.py:60-68); run root folder made by create_run (state.py:123-124); config defaults for clickup_skill and publish_skill (config.py:535-547).
+- Resume: waves 0-7, 10, 11 have verbs with a wave and so receipts with hashes; 8 and 12 end by the record line, 9 by ledger_gate, 13 by record.md plus result.md (state.py:775-924); `status --final` releases the lock (closeout.py:490, state.py:204-207) and `hold` then refuses (state.py:179-192); `status` needs no lock (iterplan.py:2551).
+
+Files table: all 16 refs, scripts/iterplan.py, 29 lib modules (incl. __init__), 6 data files, 5 class-A templates, 4 prompts, 2 check lists, 6 build templates and team.example.json match the folder listing in both directions (the __pycache__ files are not source files). Placeholders in team.example.json make it refused (config.py:47-49, 228-229). Wave 11 files each have the one writer verb named (apply.py:270, 277-281, 945; readycheck.py:386; journal.py is the only writer, grep of "apply-journal" shows no other write). error-codes.json holds exactly 38 codes.
+
+Waves table
+- Ends-when cells match ends_0 to ends_13 (state.py:775-924): wave 1 files + pull ok + count_agrees; wave 2 check cards ok + every batch Status: complete; wave 3 check buckets ok + flipped; wave 4 no-pairs without slices file, else check links and apply links ok + repeat-safe + links ledger gate; waves 5, 6, 7; wave 8 and 12 record line `wave <n> not built in this version`; wave 9 ledger_gate plan; wave 10 approvals row with current plan hash; wave 11 newest apply receipt with an approval id is ok (a refused call has wave None, so it does not count), journal state for every non-dropped, non-switched-off row with none intent/failed/drift, ready-check ok and its file strictly newer than the journal when a journal exists, plan_stale None; wave 13 record first line + result.md.
+- Wave 0 content: intake.py gather (check_auth, read_writer, read_repositories owner/name/fork parent, read_project, pick_iteration, roles, review engine, record stub).
+- Wave 3 rule list matches themes.check_text (themes.py:205-305): one theme per key, one feature and reason per theme and parts agree, theme size vs link_slice_size 24 (thresholds.json), evidence per edge, partial needs scope, conditional needs condition, no self wait, edge ends must be run keys, cycle over hard/partial/completion/planned-order.
+- Wave 9: loop_state (review.py:294-320) gives pass/accepted-at-cap only when last verdict PASS, no non-resolved strict row, candidate and plan hash unchanged; loop_hash = config slice at wave 10 + live/plan-facts.tsv + keys.tsv (qa.py:89-99), so a change gives a new ledger name and state `none`.
+- Gate sentence: no code reads a G label; three docstrings mention one (iterplan.py:1656 G8, brief.py:207 G12, review.py:324 G5 and G10); no G4 anywhere in scripts.
+- live and plan-writes before the plan review: qa.candidate_parts("plan") = PLAN.md + apply-plan.tsv and `prepare qa` runs plan_stale first (iterplan.py:1902-1910).
+
+Waits and return contract
+- Branch role wait: one explanation line per role then one DECISION NEEDED line naming repo:role (intake.py:586-592). Review cap wait raised by prepare qa on `len(rounds) >= cap or ESCALATE` with cap_reviews default 3 (qa.py:120-140, ledger.py:63-64, 122); brief / ruling approve / apply --approved call refuse_while_blocking which names the rows (review.py:399-411). Approval wait is the `brief` result, exit 5 (iterplan.py:2194-2205). Exit-5 codes in error-codes.json are only ROLE-UNRESOLVED and REVIEW-CAP.
+- Return contract: nine keys in result.md and closeout.BLOCK_KEYS in that order; outcome set; NO_BLOCK plus WAIT_CODES print no block (closeout.py:42, 65-72); status --final / --stop / plain print one block (iterplan.py:2499-2548); an unbuilt wave gives an escalation so wave 13 reports partial unless stopped (closeout.py:250-257, 260-261).
+
+Will Do / Will Not
+- apply --approved refusals: no approval row (apply.py:45-57), plan hash change (63-68), stale live read / write plan (69-72), live read not later than approval (73-84), blocking review row as wait (85), writer account (86), blocked-by kinds (88-94), other Project (apply.py:948-959).
+- ready-check judges only stories whose approved row is `verified`; every other state (already-correct, drift, not run) goes to "Start left to a person" and is never a failure (readycheck.py:343-358). Repeat run states: `_approve` gives already-correct when prior is verified and the value is the option, drift when the prior is already-correct (apply.py:477-499).
+- Approved conditions (a) to (g) in the same words as gh.py:683-754, account and writer role then approval first (667-682); extra non-write cases: closed issue (apply.py:407-415), restricted (502-508), blocked required row (500-501, 384-393), earlier run already approved (477-488).
+
+NOT VERIFIED (not read or not code)
+- "the worker guard refuses any path that starts with `~`": the guard script (hooks) is outside the files you listed. Not read.
+- The `iterplan-worker` agent file and the "Read <run dir>/prompts/<id>.md" prompt text: only the prompt file name pattern (prompts/<wid>.md) was checked (iterplan.py:1000, 1944).
+- `refs/*` references in the text (which ref covers what) were not checked, as instructed.
+- Not read in full: assignment.py, selection.py, workmap.py, mapcheck.py, planrecord.py, keys.py, tables.py, render.py, branches.py, themes (read in full), links.py and cards.py (only grep of flip and fill code), snapshot.py (only grep for the count rule and totals at lines 223-254, 354), live.py (only `_digest`, `write`, `stale_reason`), brief.py (lines 360-530 only), cli/review/ledger.py (grep for cap and ESCALATE only). The claims in the wave 5, 6 and 7 cells ("its accounting held", "one owner per story", "lanes and tasks built") were checked only against the verb code in iterplan.py (_select, _assign, _build_map, _check_map), not against selection.py, assignment.py or workmap.py.
+- Exit codes of the 38 rows and the error table: excluded by your instruction.

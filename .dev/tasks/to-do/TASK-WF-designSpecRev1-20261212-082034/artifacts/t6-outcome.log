@@ -1,0 +1,4 @@
+Task 6: the design entry of the decision section is NO ADOPTION (.dev/issues/1272/eval-report.md line 70), so no edit is made to src/superclaude/commands/design.md and the report says so (same line).
+git diff --stat of src/superclaude/commands/design.md: []
+Usage section keeps --output: 4 lines hold --output
+19:## Usage

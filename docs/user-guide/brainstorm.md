@@ -58,6 +58,8 @@ A topic string. File references via `@<path>` are supported. Empty topic STOPs t
 | `--dry-run` | `false` | Run Waves 0-2B (dialogue + enrichment + agent-spec). Skip adversarial. Print preview. |
 | `--resume-from` | — | Resume from a saved `seed-brief.md`. |
 | `--force-stale` | `false` | Allow `--resume-from` when domain re-classification differs from saved value. |
+| `--unattended` | `false` | Worker mode for a coordinator or script: no step waits for a person, and `--interactive` is refused. Needs exactly one of `--output` or `--report-dir`. |
+| `--report-dir` | none | With `--unattended`, the folder that holds the worker contract (`return-contract.yaml`). Use it or `--output`, never both. Deep research is skipped in this mode and recorded as `quality_tier: skipped`. |
 
 **Flag interactions** (enforced in Wave 0):
 

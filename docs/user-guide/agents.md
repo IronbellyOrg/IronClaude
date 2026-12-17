@@ -1,6 +1,6 @@
 # SuperClaude Agents Guide 🤖
 
-SuperClaude provides 14 domain specialist agents that Claude Code can invoke for specialized expertise.
+SuperClaude provides 13 domain specialist agents, documented below, that Claude Code can invoke for specialized expertise (45 agent files in all in 6.4.0; see the counts under "What are SuperClaude Agents?").
 
 ## 🧪 Testing Agent Activation
 
@@ -11,9 +11,9 @@ Before using this guide, verify agent selection works:
 @agent-python-expert "explain decorators"
 # Example behavior: Python expert responds with detailed explanation
 
-# Test security agent auto-activation
+# Test security agent delegation (not enforced; the command file names no domain specialist)
 /sc:implement "JWT authentication"
-# Example behavior: Security engineer should activate automatically
+# Example behavior: Claude may choose security-engineer
 
 # Test backend agent auto-activation
 /sc:implement "REST endpoint with pagination"  
@@ -39,7 +39,13 @@ Before using this guide, verify agent selection works:
 
 **Important**: Agents are NOT separate AI models or software - they are context configurations that Claude Code reads to adopt specialized behaviors.
 
-IronClaude 6.0.0 ships 48 agent files (45 in 5.0.0, plus `issue-worker-t1`, `issue-worker-t2` and `issue-worker-t3`); the `/sc:issue --create` related-issue check later added three Bash-free judging agents (`issue-judge-t1`, `issue-judge-t2` and `issue-judge-t3`). This guide covers the domain specialists you invoke or that Claude may choose; the workflow agents (for example `rf-*`, `audit-*`, `eval-*`, `issue-worker-t*`, `issue-judge-t*`, `reflect-reviewer`, `troubleshoot-analyst` and `workflow-reviser`) are spawned by skills as part of their own steps.
+**Counts (version wording).** The `v6.4.0` tag ships **45** agent files. The `v6.1.0` tag and `v6.0.0` each shipped **48** (45 in 5.0.0, plus `issue-worker-t1`, `issue-worker-t2` and `issue-worker-t3` in 6.0.0). Release 6.4.0 adds six agents and removes nine (48 + 6 - 9 = 45), so a machine installed from `v6.1.0` still has 48 until it upgrades. No 6.2.0 or 6.3.0 was tagged.
+
+- **Six agents added in 6.4.0:** `finding-grader` (the blind grader of `/sc:spec-panel-stoprule`), `issue-estimator` (the effort estimate of `/sc:issue --claim`), the three Bash-free judging agents of the `/sc:issue --create` related-issue check (`issue-judge-t1`, `issue-judge-t2`, `issue-judge-t3`) and `workflow-reviser` (the restricted repair agent of `/sc:workflow --remediate` and `--revise`). Skills spawn them; you do not invoke them.
+- **One agent added by the iteration planning skill (not in a tag yet):** `iterplan-worker`, the fixed-prompt worker that fills one stub file (cards, themes, links, re-checks, reviews) for `/sc:iteration-plan`. It has no shell and no GitHub access, and a guard hook confines its `Edit` to its own stub. A skill spawns it; you do not invoke it.
+- **Nine agents removed in 6.4.0:** `business-panel-experts`, `frontend-architect`, `learning-guide` and six Rigorflow agents (`rf-analyst`, `rf-assembler`, `rf-task-builder`, `rf-task-executor`, `rf-task-researcher`, `rf-team-lead`). Only `rf-qa` and `rf-qa-qualitative` remain of the `rf-*` family. `superclaude install --force` and `superclaude update` remove one of these nine from `~/.claude/agents/` only when the file is byte-identical to a copy shipped in `v5.0.0`, `v6.0.0` or `v6.1.0`; a file you changed, or one installed from an untagged build between `v6.1.0` and `v6.4.0` (`integration` or `master`), is kept and the installer prints the `rm` command to remove it by hand.
+
+This guide covers the domain specialists you invoke or that Claude may choose (13 sections below); the workflow agents (for example `rf-qa`, `rf-qa-qualitative`, `audit-*`, `eval-*`, `issue-worker-t*`, `issue-judge-t*`, `iterplan-worker`, `issue-estimator`, `finding-grader`, `reflect-reviewer`, `troubleshoot-analyst` and `workflow-reviser`) are spawned by skills as part of their own steps. A few other installed agents (`socratic-mentor`, `self-review`, `repo-index` and `deep-research`) can be called by name and have no section here.
 
 ### Two Ways to Use Agents
 
@@ -65,7 +71,7 @@ There is no keyword, file-type or complexity matching in code. Claude may choose
 # → on Tier 2 escalation, spawns performance-engineer, root-cause-analyst
 #   (and system-architect if cross-component), per sc-troubleshoot-protocol Wave 3
 
-# /sc:implement and /sc:design name no agents; Claude may still choose one
+# /sc:implement and /sc:design name no domain specialist; Claude may still choose one
 /sc:implement "JWT authentication"  # Claude may delegate to security-engineer
 ```
 
@@ -115,21 +121,23 @@ Task Analysis →
 @agent-socratic-mentor "explain this design pattern"
 ```
 
-### Automatic Agent Coordination
+### Examples of agents Claude may choose (not enforced)
+
+Nothing in code matches a request to an agent. Of the four examples below, only `/sc:troubleshoot` is backed by a skill file that names agents (`sc-troubleshoot-protocol`); the other three command files (`implement.md`, `design.md`, `analyze.md`) name no domain specialist (`implement.md` names only `implement-retry-adviser`), so the agents shown are a choice Claude may make.
 
 ```bash
-# Commands that trigger auto-activation
+# Examples of agents Claude may choose
 /sc:implement "JWT authentication with rate limiting"
-# → Triggers: security-engineer + backend-architect + quality-engineer
+# → Claude may choose: security-engineer + backend-architect + quality-engineer
 
 /sc:design "accessible React dashboard with documentation"
-# → Triggers: system-architect + quality-engineer + technical-writer  
+# → Claude may choose: system-architect + quality-engineer + technical-writer  
 
 /sc:troubleshoot "slow deployment pipeline with intermittent failures"
-# → Triggers: devops-architect + performance-engineer + root-cause-analyst
+# → Skill-backed: sc-troubleshoot-protocol names devops-architect, performance-engineer, root-cause-analyst
 
 /sc:analyze "payment processing" --focus security
-# → Triggers: security-engineer + quality-engineer + refactoring-expert
+# → Claude may choose: security-engineer + quality-engineer + refactoring-expert
 ```
 
 ### Combining Manual and Auto Approaches
@@ -778,16 +786,12 @@ These keywords are hints for you; no installed file matches keywords (see "Deleg
 
 ### Command-Agent Mapping
 
+None of `/sc:implement`, `/sc:analyze`, `/sc:document`, `/sc:design`, `/sc:test` and `/sc:explain` names a domain specialist (`/sc:implement` names only `implement-retry-adviser`). The rows below are the two commands whose own text names agents for a delegation table, so earlier versions of this table that listed agents for them were removed.
+
 | Command | Primary Agents | Supporting Agents |
 |---------|----------------|-------------------|
-| `/sc:implement` | Domain specialists (backend, python) | security-engineer, quality-engineer |
-| `/sc:analyze` | quality-engineer, security-engineer | performance-engineer, root-cause-analyst |
-| `/sc:troubleshoot` | root-cause-analyst | Domain specialists, performance-engineer |
-| `/sc:document` | technical-writer | Domain specialists |
-| `/sc:design` | system-architect | Domain architects, requirements-analyst |
-| `/sc:test` | quality-engineer | security-engineer, performance-engineer |
-| `/sc:explain` | socratic-mentor | technical-writer, domain specialists |
-| `/sc:research` | deep-research-agent | Technical specialists |
+| `/sc:troubleshoot` | root-cause-analyst | quality-engineer, refactoring-expert (named in `commands/troubleshoot.md`); `sc-troubleshoot-protocol` also names devops-architect, performance-engineer, security-engineer, system-architect |
+| `/sc:research` | deep-research-agent | (none named) |
 
 ### Effective Agent Combinations
 

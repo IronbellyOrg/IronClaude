@@ -1,0 +1,12 @@
+calibrated_card: t1-card.md
+calibrator_agent: confidence-calibrator
+calibrator_model_class: sonnet   # owner rule: no automatic Opus, so the disjoint class (opus) was not used
+calibrator_diversity: degraded   # same class as reviewer 1
+dimensions:
+  citation_grounding: 0.85
+  coverage_completeness: 0.65
+  deviation_classification_clarity: 0.75
+  risk_surface_coverage: 0.80
+  recommendation_actionability: 0.85
+C: 0.78
+notes: "D-1 labelled with two categories; D-1 to D-3 and the two risks carry no file:line cite; R-1 check is vague; duplicate-PR risk has no recommendation."

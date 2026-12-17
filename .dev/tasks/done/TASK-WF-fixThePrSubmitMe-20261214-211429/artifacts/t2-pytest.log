@@ -1,0 +1,56 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1047-guard/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1047-guard
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 45 items
+
+tests/pr_submit/test_codex_security_review.py::test_the_real_summary_comment_of_the_head_answers PASSED [  2%]
+tests/pr_submit/test_codex_security_review.py::test_the_marker_alone_answers_without_any_receipt PASSED [  4%]
+tests/pr_submit/test_codex_security_review.py::test_both_codex_identities_answer[slug] PASSED [  6%]
+tests/pr_submit/test_codex_security_review.py::test_both_codex_identities_answer[bot-login] PASSED [  8%]
+tests/pr_submit/test_codex_security_review.py::test_the_rest_author_shape_answers PASSED [ 11%]
+tests/pr_submit/test_codex_security_review.py::test_current_head_sha_replaces_the_payload_head PASSED [ 13%]
+tests/pr_submit/test_codex_security_review.py::test_a_later_codex_comment_answers_after_unrelated_ones PASSED [ 15%]
+tests/pr_submit/test_codex_security_review.py::test_no_comments_is_unobservable PASSED [ 17%]
+tests/pr_submit/test_codex_security_review.py::test_a_receipt_alone_never_answers PASSED [ 20%]
+tests/pr_submit/test_codex_security_review.py::test_the_code_review_state_marker_alone_never_answers PASSED [ 22%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[in-progress] PASSED [ 24%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[status-case] PASSED [ 26%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[no-status] PASSED [ 28%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[status-not-a-string] PASSED [ 31%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[other-commit] PASSED [ 33%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[short-sha] PASSED [ 35%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[null-head] PASSED [ 37%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[no-head] PASSED [ 40%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[duplicate-key] PASSED [ 42%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[broken-json] PASSED [ 44%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[array] PASSED [ 46%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[string] PASSED [ 48%]
+tests/pr_submit/test_codex_security_review.py::test_an_incomplete_or_other_commit_marker_is_unobservable[number] PASSED [ 51%]
+tests/pr_submit/test_codex_security_review.py::test_a_marker_over_the_size_bound_is_unobservable PASSED [ 53%]
+tests/pr_submit/test_codex_security_review.py::test_the_marker_token_twice_in_one_body_is_unobservable PASSED [ 55%]
+tests/pr_submit/test_codex_security_review.py::test_a_marker_without_a_closing_comment_is_unobservable PASSED [ 57%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[none] PASSED [ 60%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[empty] PASSED [ 62%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[short] PASSED [ 64%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[39] PASSED [ 66%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[41] PASSED [ 68%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[not-hex] PASSED [ 71%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[int] PASSED [ 73%]
+tests/pr_submit/test_codex_security_review.py::test_a_missing_or_malformed_head_is_unobservable[list] PASSED [ 75%]
+tests/pr_submit/test_codex_security_review.py::test_a_payload_that_is_not_a_dict_is_unobservable[none] PASSED [ 77%]
+tests/pr_submit/test_codex_security_review.py::test_a_payload_that_is_not_a_dict_is_unobservable[list] PASSED [ 80%]
+tests/pr_submit/test_codex_security_review.py::test_a_payload_that_is_not_a_dict_is_unobservable[str] PASSED [ 82%]
+tests/pr_submit/test_codex_security_review.py::test_a_payload_that_is_not_a_dict_is_unobservable[int] PASSED [ 84%]
+tests/pr_submit/test_codex_security_review.py::test_an_empty_codex_identity_set_is_unobservable PASSED [ 86%]
+tests/pr_submit/test_codex_security_review.py::test_the_same_body_from_another_author_is_unobservable[human] PASSED [ 88%]
+tests/pr_submit/test_codex_security_review.py::test_the_same_body_from_another_author_is_unobservable[other-bot] PASSED [ 91%]
+tests/pr_submit/test_codex_security_review.py::test_the_same_body_from_another_author_is_unobservable[lookalike] PASSED [ 93%]
+tests/pr_submit/test_codex_security_review.py::test_the_same_body_from_another_author_is_unobservable[empty] PASSED [ 95%]
+tests/pr_submit/test_codex_security_review.py::test_the_same_body_from_another_author_is_unobservable[none] PASSED [ 97%]
+tests/pr_submit/test_codex_security_review.py::test_a_non_string_body_is_skipped PASSED [100%]
+
+============================== 45 passed in 0.10s ==============================
+rc=0

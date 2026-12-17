@@ -1,0 +1,18 @@
+# sc:adversarial Mode A over the two reviewer cards of plan TASK-WF-c1DPlanSource-20261215-170234.
+# Depth standard, convergence threshold 0.80, focus correctness, coverage, deviation-classification.
+# The debate ran in the main session; advocates (Rounds 1, 2, forced round) and the fault-finder ran as subagents.
+# convergence_score = 17 of 20 points agreed (S-002, INV-007, INV-001 split; resolved by the orchestrator).
+# Invariant gate: INV-006 (HIGH) blocked after Round 2.5 and was cleared in the forced round.
+# Merged findings: 13 (Blocking 3, Medium 4, Note 6).
+# Deviations: no merge-executor agent (merge done by the orchestrator); the 30-criterion rubric was not run (compact base selection).
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-c1DPlanSource-20261215170637/adversarial/merged-review.md"
+  convergence_score: 0.85
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-c1DPlanSource-20261215170637/adversarial"
+  status: "partial"
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 3
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

@@ -1,0 +1,26 @@
+== M1: drop --from ask-relay in relay.orca_send
+FAILED tests/asks/test_run_discovery.py::test_a_fresh_session_relays_past_the_legacy_row
+FAILED tests/asks/test_run_discovery.py::test_the_real_no_binding_answer_reaches_the_project_lookup
+FAILED tests/asks/test_run_discovery.py::test_send_keeps_the_default_sweep_limit
+================== 20 failed, 630 passed in 61.44s (0:01:01) ===================
+== M2: add an automations create call in asks/net.py
+FAILED tests/engine/test_callsite_inventory.py::test_the_inventory_matches_the_code_and_every_argv_fits_its_policy
+FAILED tests/engine/test_callsite_static.py::test_every_ask_literal_argv_fits_an_ask_policy
+FAILED tests/asks/test_asks.py::test_no_source_file_builds_an_automations_create_argv
+======================== 3 failed, 647 passed in 59.34s ========================
+== M3: remove needs from the asks spec
+FAILED tests/engine/test_cli.py::test_tick_module_asks_is_no_longer_a_usage_error_and_runs_the_sweep_it_needs
+FAILED tests/engine/test_registry_modules.py::test_the_asks_spec_values - Ass...
+FAILED tests/asks/test_sentinel_pins.py::test_the_relay_runs_every_five_minutes_as_the_engine_module_the_old_job_did
+======================== 3 failed, 647 passed in 58.80s ========================
+== restored check
+RESTORED_OK
+== M1: drop --from ask-relay in relay.orca_send
+FAILED tests/engine/test_allowlist_asks.py::test_the_root_read_is_the_watchers_read_and_the_sender_name_is_one_literal
+FAILED tests/engine/test_callsite_inventory.py::test_the_inventory_matches_the_code_and_every_argv_fits_its_policy
+FAILED tests/engine/test_callsite_inventory.py::test_the_send_fits_the_send_policy
+FAILED tests/engine/test_callsite_static.py::test_every_ask_literal_argv_fits_an_ask_policy
+FAILED tests/engine/test_callsite_static.py::test_a_literal_outside_the_policy_is_flagged
+======================== 5 failed, 451 passed in 56.16s ========================
+== restored check
+RESTORED_OK

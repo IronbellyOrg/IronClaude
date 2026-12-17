@@ -341,7 +341,13 @@ def test_session_confirmation_contract_and_documented_ruling(
 ):  # STATIC + CROSS
     qa, ledger, managed = _impl("refs/qa.md"), _impl("refs/ledger.md"), _managed()
     assert (
-        "clear user confirmation in the current conversation is sufficient"
+        "the three channels that `~/.claude/worker-contract.md` (wc-3) defines once: "
+        "a chat message in the current conversation, a dashboard response, or a "
+        "coordinator's relay of the person's own confirmation that quotes the "
+        "person's words and names the exact scope"
+    ) in qa.lower()
+    assert (
+        "a clear confirmation through any of the three channels is sufficient"
         in qa.lower()
     )
     assert "MUST automatically append" in qa and "MUST automatically append" in ledger

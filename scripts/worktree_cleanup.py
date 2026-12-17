@@ -299,9 +299,10 @@ _PATCH_TAIL = ("--binary", "--full-index", "--no-renames", *_DIFF_BASE, "HEAD")
 _NAMES_TAIL = ("--name-only", "-z", "--no-renames", "HEAD")
 _NUMSTAT_TAIL = ("--numstat", "-z", "--no-renames", "HEAD")
 # Every path a local commit adds or changes (rev-list --objects names a blob once, so
-# byte-identical files hide each other); a deletion is left out.
+# byte-identical files hide each other); a deletion is left out. ``--root`` lists the files
+# of a root commit too, which ``log.showRoot=false`` would otherwise leave out.
 _LOCAL_PATHS_TAIL = (
-    "--format=", "--name-only", "-z", "--no-renames", "-m", "--diff-filter=d",
+    "--format=", "--name-only", "-z", "--no-renames", "-m", "--root", "--diff-filter=d",
     "HEAD", "--not", "--remotes",
 )  # fmt: skip
 _WORKTREE_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
@@ -343,6 +344,7 @@ _NESTED_READ_TAILS: frozenset[tuple[str, tuple[str, ...]]] = frozenset(
         ("log", _NESTED_PATHS_TAIL),
         ("cat-file", ("--batch-all-objects", "--batch")),
         ("rev-list", ("--objects", "--all", "--reflog", "--indexed-objects")),
+        ("ls-files", ("-z", "--cached")),  # every index path, names a shared blob hides
     }
 )
 _OBJECT_ID_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -2400,42 +2402,62 @@ def _bytes_have_secret(data: bytes) -> bool:
     return any(rx.search(data) for rx in SECRET_CONTENT_RES)
 
 
-def file_has_secret(path: str) -> bool:
-    """True when the file holds token-shaped content. The match itself is never kept.
+# urls defaults to False: first_secret must stay token-only for the notes it scans.
+def file_has_secret(path: str, *, urls: bool = False) -> bool:
+    """True when the file holds token-shaped content (and, with ``urls``, a URL password).
 
-    A symlink is read by its link text only (it is never opened); a directory (a submodule
-    pointer, a nested folder) and any other non-regular entry has no raw bytes to scan.
+    The match itself is never kept. A symlink is read by its link text only (it is never
+    opened); a directory (a submodule pointer, a nested folder) and any other non-regular
+    entry has no raw bytes to scan. A regular file goes through ``_scan_stream``.
     """
-    mode = os.lstat(path).st_mode
-    if stat.S_ISLNK(mode):
-        return _bytes_have_secret(os.fsencode(os.readlink(path)))
-    if not stat.S_ISREG(mode):
-        return False
-    keep = 256  # longest token shape that can straddle two blocks
-    tail = b""
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            data = tail + block
-            if _bytes_have_secret(data):
-                return True
-            tail = data[-keep:]
-    return False
+    if stat.S_ISLNK(os.lstat(path).st_mode):
+        text = os.fsencode(os.readlink(path))
+        return _bytes_have_secret(text) or (
+            urls and _URL_CREDENTIAL_BYTES_RE.search(text) is not None
+        )
+    return _scan_stream(path, urls=urls)
 
 
 def first_secret(worktree: str, rels: Sequence[str]) -> str | None:
     """The first saved path whose name or content looks like a secret, else None."""
     for rel in rels:
+        # shortcut: saved .dev and .superclaude files get name and token checks only, no URL-password check, so a real password pasted into a note is copied to the evidence repo; add urls=True here once the follow-up chooses between refusing, warning and a per-note allow marker.
         if SECRET_NAME_RE.search(rel) or file_has_secret(os.path.join(worktree, rel)):
             return rel
     return None
 
 
-# scheme://user:password@host, the password being any non-empty text. Every part is bounded.
+# scheme://user:password@host.example, the password being any non-empty text. Every part is bounded.
 _URL_CREDENTIAL_PATTERN = (
     r"[A-Za-z][A-Za-z0-9+.-]{0,30}://[^/\s:@]{1,256}:[^/\s@]{1,256}@"
 )
 _URL_CREDENTIAL_RE = re.compile(_URL_CREDENTIAL_PATTERN)
 _URL_CREDENTIAL_BYTES_RE = re.compile(_URL_CREDENTIAL_PATTERN.encode("ascii"))
+# A documentation host (RFC 2606 and RFC 6761 names, loopback), its optional port, a
+# character that ends the host, and no second "@" before the address part ends. A name may
+# have up to 126 labels before its last one; a longer name is not exempt (the DNS limit is
+# 253 characters, so this bound is a cap on the repeat, not an exact DNS length check).
+_DOC_HOST_EXEMPTION = (
+    r"(?!(?:localhost|127\.0\.0\.1|\[::1\]"
+    r"|(?:[a-z0-9-]{1,63}\.){0,125}[a-z0-9-]{1,63}\.(?:example|invalid|test|localhost)"
+    r"|(?:[a-z0-9-]{1,63}\.){0,125}example\.(?:com|net|org))"
+    r"(?::\d{1,5})?(?![A-Za-z0-9._~%@:\\-])[^@/?#\s]{0,256}(?:[/?#\s]|$))"
+)
+# shortcut: a real password on a documentation host is saved when it sits on a context
+# line, a removed line, a header tail or the HEAD side of a binary; narrow the host list
+# if such a host ever carries real credentials. A documentation name with more than 126
+# labels before the last one is not exempt, so it is refused (a false refusal).
+_URL_CONTEXT_BYTES_RE = re.compile(
+    (_URL_CREDENTIAL_PATTERN + _DOC_HOST_EXEMPTION).encode("ascii"), re.IGNORECASE
+)
+# A hunk-header tail cut by git inside URL userinfo (no "@" left to bound the host).
+_URL_CUT_TAIL_RE = re.compile(
+    rb"[A-Za-z][A-Za-z0-9+.-]{0,30}://[^/\s:@]{1,256}:[^/\s@]{1,256}\Z"
+)
+# shortcut: the length at which git cuts a hunk-header tail, measured on the git in use
+# (test_git_cuts_a_hunk_header_tail_at_the_known_length); a git that cuts elsewhere
+# leaves a cut password unrefused, and that test fails first.
+_HUNK_TAIL_CUT = 80
 
 
 def url_credential(text: str) -> bool:
@@ -2443,20 +2465,23 @@ def url_credential(text: str) -> bool:
     return _URL_CREDENTIAL_RE.search(text) is not None
 
 
-def _scan_stream(path: str) -> bool:
-    """True when a regular file holds a token shape or a URL password anywhere in its bytes.
+# urls defaults to True: _scan_git_folder needs the URL checks.
+def _scan_stream(path: str, *, urls: bool = True) -> bool:
+    """True when a regular file holds a token shape (and, with ``urls``, a URL password).
 
     Read in 1 MiB blocks with a tail kept between them, so a match split across two blocks
     is still found. A file that is not regular (lstat) is never opened and gives False.
     """
     if not stat.S_ISREG(os.lstat(path).st_mode):
         return False
-    keep = 1024  # longer than every bounded shape above
+    keep = 1024  # shortcut: a JWT whose segments together run past 1 KiB, or a "-----BEGIN ... PRIVATE KEY-----" header longer than 1 KiB, split across a 1 MiB block edge is missed; bound those patterns or keep a longer tail if such tokens appear.
     tail = b""
     with open(path, "rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
             data = tail + block
-            if _bytes_have_secret(data) or _URL_CREDENTIAL_BYTES_RE.search(data):
+            if _bytes_have_secret(data) or (
+                urls and _URL_CREDENTIAL_BYTES_RE.search(data)
+            ):
                 return True
             tail = data[-keep:]
     return False
@@ -2553,6 +2578,28 @@ def _display(folder: str, worktree: str | None) -> str:
     return os.path.relpath(folder, os.path.realpath(worktree)).replace(os.sep, "/")
 
 
+def _batch_objects(data: bytes) -> Iterator[tuple[str, bytes, int, int]]:
+    """Frame the output of ``git cat-file --batch`` or ``--batch-all-objects --batch``.
+
+    Yields (object id, object type, start, stop) per record, ``data[start:stop]`` being the
+    object's bytes. Raises ValueError where the output cannot be read as a list of objects
+    (a header that is not three parts with a numeric size, or an object not followed by a
+    newline).
+    """
+    pos, size_all = 0, len(data)
+    while pos < size_all:
+        end = data.find(b"\n", pos)
+        head = data[pos:end].split(b" ") if end >= 0 else []
+        if len(head) != 3 or not head[2].isdigit():
+            raise ValueError("an object header could not be read")
+        start = end + 1
+        stop = start + int(head[2])
+        if stop >= size_all or data[stop] != 10:  # an object is followed by a newline
+            raise ValueError("an object is not followed by a newline")
+        yield head[0].decode("ascii", "replace"), head[1], start, stop
+        pos = stop + 1
+
+
 def _git_object_hit(data: bytes) -> tuple[str | None, bool, set[str]]:
     """Scan the output of ``git cat-file --batch-all-objects --batch``.
 
@@ -2561,24 +2608,16 @@ def _git_object_hit(data: bytes) -> tuple[str | None, bool, set[str]]:
     kept.
     """
     ids: set[str] = set()
-    pos, size_all = 0, len(data)
-    while pos < size_all:
-        end = data.find(b"\n", pos)
-        head = data[pos:end].split(b" ") if end >= 0 else []
-        if len(head) != 3 or not head[2].isdigit():
-            return None, False, ids
-        start = end + 1
-        stop = start + int(head[2])
-        if stop >= size_all or data[stop] != 10:  # an object is followed by a newline
-            return None, False, ids
-        oid = head[0].decode("ascii", "replace")
-        ids.add(oid)
-        if any(
-            rx.search(data, start, stop)
-            for rx in (*SECRET_CONTENT_RES, _URL_CREDENTIAL_BYTES_RE)
-        ):
-            return oid, True, ids
-        pos = stop + 1
+    try:
+        for oid, _type, start, stop in _batch_objects(data):
+            ids.add(oid)
+            if any(
+                rx.search(data, start, stop)
+                for rx in (*SECRET_CONTENT_RES, _URL_CREDENTIAL_BYTES_RE)
+            ):
+                return oid, True, ids
+    except ValueError:
+        return None, False, ids
     return None, True, ids
 
 
@@ -2605,7 +2644,10 @@ def _unread_git_data(gitdir: str, rel: str, ids: set[str]) -> bool:
     shortcut: a valid pack that has its .idx could hide extra bytes the index never points
     to (closing that needs git verify-pack, which is not an allowed command), and a stray
     file compressed with gzip or another non-git format is scanned only as raw bytes, the
-    same limit every top-level saved file already has.
+    same limit every top-level saved file already has. A loose file named by the id of an
+    object cat-file listed is taken as that object without decoding it, so a hand-made file
+    holding other bytes under that id is not scanned as git data (item 7 of issue 1168,
+    accepted: it must be made on purpose).
     """
     if not _looks_like_git_data(os.path.join(gitdir, rel.replace("/", os.sep))):
         return False
@@ -2620,6 +2662,57 @@ def _unread_git_data(gitdir: str, rel: str, ids: set[str]) -> bool:
         except FileNotFoundError:
             return True
     return True
+
+
+def _secret_name_part(name: str) -> str | None:
+    """The first part of a path that looks like a secret name, or None.
+
+    The path is split on ``/`` and on a line break, so a reason that names the part is a
+    single line. Every path the whole-path rule (``SECRET_NAME_RE``) refuses also has such a
+    part; directory names are checked too, as ``rev-list --objects`` prints them.
+    """
+    for part in re.split(r"[/\n]", name):
+        if part and SECRET_NAME_RE.search(part):
+            return part
+    return None
+
+
+def _secret_tree_entry(data: bytes) -> str | None:
+    """The first secret-named part of an entry of any tree object in ``cat-file`` output.
+
+    ``data`` is the output of ``git cat-file --batch-all-objects --batch``. A tree body is
+    ``mode SP name NUL id`` repeated; the id is 20 bytes (40 hex digits in the record
+    header) or 32 bytes (64). Every entry is checked, directories and gitlinks included.
+    Raises ValueError for a tree that cannot be read as that grammar (fail closed).
+    """
+    widths = {40: 20, 64: 32}
+    for oid, kind, start, stop in _batch_objects(data):
+        if kind != b"tree":
+            continue
+        width = widths.get(len(oid))
+        if width is None:
+            raise ValueError("a tree object has an id of an unknown width")
+        pos = start
+        while pos < stop:
+            space = data.find(b" ", pos, stop)
+            if space < 0:
+                raise ValueError("a tree entry has no mode")
+            mode = data[pos:space]
+            if not 1 <= len(mode) <= 6 or any(c not in b"01234567" for c in mode):
+                raise ValueError("a tree entry has a bad mode")
+            nul = data.find(b"\0", space + 1, stop)
+            if nul < 0:
+                raise ValueError("a tree entry has no name end")
+            entry = data[space + 1 : nul]
+            if not entry or b"/" in entry:
+                raise ValueError("a tree entry has a bad name")
+            if nul + 1 + width > stop:
+                raise ValueError("a tree entry has a truncated id")
+            part = _secret_name_part(os.fsdecode(entry))
+            if part:
+                return part
+            pos = nul + 1 + width
+    return None
 
 
 def scan_nested_repos(
@@ -2667,12 +2760,16 @@ def scan_nested_repos(
             history = runner.run(
                 ["git", "log", *_NESTED_PATHS_TAIL], cwd=folder, binary=True
             )
+            index = runner.run(
+                ["git", "ls-files", "-z", "--cached"], cwd=folder, binary=True
+            )
         except RefusedCommand:
             return f"{name} could not be scanned (its git output is too large)"
         if (
             objects.returncode != 0
             or listing.returncode != 0
             or history.returncode != 0
+            or index.returncode != 0
         ):
             return f"{name} could not be scanned (git failed)"
         oid, readable, ids = _git_object_hit(objects.stdout_bytes or b"")
@@ -2690,6 +2787,16 @@ def scan_nested_repos(
             path = os.fsdecode(raw)
             if path and SECRET_NAME_RE.search(path):
                 return f"possible secret in {name}: a secret-named path in its history ({path})"
+        try:  # every tree entry, reachable or not: the objects are copied with the folder
+            part = _secret_tree_entry(objects.stdout_bytes or b"")
+        except ValueError:
+            return f"{name} could not be scanned (a tree object could not be read)"
+        if part:
+            return f"possible secret in {name}: a secret-named path in its history ({part})"
+        for raw in (index.stdout_bytes or b"").split(b"\0"):  # -z: names verbatim
+            part = _secret_name_part(os.fsdecode(raw)) if raw else None
+            if part:
+                return f"possible secret in {name}: a secret-named path in its index ({part})"
         problem = _scan_git_folder(gitdir, name, ids)
         if problem:
             return problem
@@ -2713,8 +2820,10 @@ def _scan_git_folder(gitdir: str, name: str, ids: set[str]) -> str | None:
                     if in_objects:
                         return f"{name} has a link or special file in .git/objects"
                     text = os.fsencode(os.readlink(full))
-                    if _bytes_have_secret(text) or _URL_CREDENTIAL_BYTES_RE.search(
-                        text
+                    if (
+                        SECRET_NAME_RE.search(rel)
+                        or _bytes_have_secret(text)
+                        or _URL_CREDENTIAL_BYTES_RE.search(text)
                     ):
                         return f"possible secret in {name}/.git/{rel}"
                     continue
@@ -2931,6 +3040,27 @@ def _binary_paths(numstat: bytes) -> list[str]:
     return out
 
 
+def _hunk_lines(patch: bytes) -> Iterator[tuple[bytes, bytes]]:
+    """Walk a unified patch, yielding (kind, text) for every hunk line and header tail.
+
+    kind is ``b"@"`` for a hunk header (text: what follows its second ``@@``, leading space
+    kept, or ``b""``), and ``b"+"``, ``b" "`` or ``b"-"`` for an added, context or removed
+    line inside a hunk (text: the line without that byte). File headers, ``index`` and mode
+    lines, binary-patch blocks and the no-newline marker are skipped. Never raises; the patch
+    itself is only read, so the bytes that are saved are never changed.
+    """
+    in_hunk = False
+    for line in patch.split(b"\n"):
+        if line.startswith(b"diff --git "):
+            in_hunk = False
+        elif line.startswith(b"@@"):
+            in_hunk = True
+            parts = line.split(b"@@", 2)
+            yield b"@", parts[2] if len(parts) == 3 else b""
+        elif in_hunk and line[:1] in (b"+", b" ", b"-"):
+            yield line[:1], line[1:]
+
+
 def _added_text(patch: bytes) -> bytes:
     """The text of every added line of a patch, joined by newlines.
 
@@ -2938,15 +3068,7 @@ def _added_text(patch: bytes) -> bytes:
     whose own text starts with ``++`` counts; the ``+++ `` and ``--- `` file header lines
     come before the first ``@@`` of a file section and are skipped.
     """
-    added, in_hunk = [], False
-    for line in patch.split(b"\n"):
-        if line.startswith(b"diff --git "):
-            in_hunk = False
-        elif line.startswith(b"@@"):
-            in_hunk = True
-        elif in_hunk and line.startswith(b"+"):
-            added.append(line[1:])
-    return b"\n".join(added)
+    return b"\n".join(text for kind, text in _hunk_lines(patch) if kind == b"+")
 
 
 def _object_hit(runner: Runner, worktree: str, ids: Sequence[str]) -> str | None:
@@ -2970,18 +3092,19 @@ def _object_hit(runner: Runner, worktree: str, ids: Sequence[str]) -> str | None
     return None
 
 
-def _new_blob_ids(staged: bytes) -> dict[str, str]:
-    """path -> new-side blob id, from the ``index <old>..<new>`` line of each file section.
+def _index_blob_ids(patch: bytes, side: int) -> dict[str, str]:
+    """path -> blob id of one side, from the ``index <old>..<new>`` line of each file section.
 
-    The staged patch is made with ``--full-index``, so the ids are complete (``diff --raw``
-    prints abbreviated ids even with that flag, and ``cat-file --batch`` is allowed full ids
-    only). With ``--no-renames`` a section header is ``diff --git a/<path> b/<path>``; a
-    header that does not have that shape (a quoted name) gives no entry, so the path is
-    refused later rather than read wrongly.
+    ``side`` is 0 for the old id and 1 for the new id. The patch is made with
+    ``--full-index``, so the ids are complete (``diff --raw`` prints abbreviated ids even
+    with that flag, and ``cat-file --batch`` is allowed full ids only); an all-zero id means
+    the file is absent on that side. With ``--no-renames`` a section header is
+    ``diff --git a/<path> b/<path>``; a header that does not have that shape (a quoted name)
+    gives no entry, so the path is refused later rather than read wrongly.
     """
     out: dict[str, str] = {}
     path: str | None = None
-    for line in staged.split(b"\n"):
+    for line in patch.split(b"\n"):
         if line.startswith(b"diff --git "):
             rest = line[len(b"diff --git ") :]
             half = (len(rest) - 5) // 2
@@ -2993,8 +3116,13 @@ def _new_blob_ids(staged: bytes) -> dict[str, str]:
         elif path is not None and path not in out and line.startswith(b"index "):
             ids = line.split(b" ")[1].split(b"..")
             if len(ids) == 2:
-                out[path] = ids[1].decode("ascii", "replace")
+                out[path] = ids[side].decode("ascii", "replace")
     return out
+
+
+def _new_blob_ids(staged: bytes) -> dict[str, str]:
+    """path -> new-side blob id of the staged patch (see ``_index_blob_ids``)."""
+    return _index_blob_ids(staged, 1)
 
 
 def _staged_binary_hit(
@@ -3016,6 +3144,73 @@ def _staged_binary_hit(
     return ids[hit] if hit else None
 
 
+def _old_binary_hit(
+    runner: Runner, worktree: str, sections: Sequence[tuple[str, bytes, Sequence[str]]]
+) -> str | None:
+    """The first changed binary path whose HEAD blob holds a URL password, or None.
+
+    Each section is (patch name, patch, binary paths of that patch). The HEAD blob of a
+    changed or deleted binary file is part of the saved ``--binary`` patch, so a password
+    URL in it is saved too. A token shape there is accepted by design (the blob is already
+    on the remote), so only a URL password is looked for. A documentation host does not count
+    (``_URL_CONTEXT_BYTES_RE``). Refuses a path that has no complete old id in its patch, and
+    a list of objects that could not be read back.
+    """
+    ids: dict[str, str] = {}
+    for name, patch, binary in sections:
+        blob_of = _index_blob_ids(patch, 0)
+        for path in binary:
+            blob = blob_of.get(path, "")
+            if not _OBJECT_ID_RE.fullmatch(blob):
+                raise _Refuse(f"{path} could not be matched in {name}")
+            if set(blob) <= {"0"}:  # a new file: nothing at HEAD to read
+                continue
+            ids.setdefault(blob, path)
+    if not ids:
+        return None
+    data = _read(
+        runner,
+        worktree,
+        ["cat-file", *_CAT_FILE_TAIL],
+        ("\n".join(ids) + "\n").encode("ascii"),
+    )
+    seen: set[str] = set()
+    try:
+        for oid, _type, start, stop in _batch_objects(data):
+            if oid not in ids:  # git answered for an id that was not asked for
+                raise _Refuse("git objects could not be read back")
+            seen.add(oid)
+            if _URL_CONTEXT_BYTES_RE.search(data, start, stop):
+                return ids[oid]
+    except ValueError:
+        raise _Refuse("git objects could not be read back") from None
+    if seen != set(ids):
+        raise _Refuse("git objects could not be read back")
+    return None
+
+
+def _context_has_url_password(patch: bytes) -> bool:
+    """True when the unchanged or removed text of a patch holds a URL password.
+
+    Context lines, removed lines and hunk-header tails are the HEAD side of an edit, which is
+    saved with the patch. A documentation host does not count (``_URL_CONTEXT_BYTES_RE``). A
+    header tail that git cut inside the userinfo, so no ``@`` and no host is left, counts
+    whatever its host. Added lines are not looked at: they keep the strict pattern.
+    """
+    texts, tails = [], []
+    for kind, text in _hunk_lines(patch):
+        if kind == b"+":
+            continue
+        texts.append(text)
+        if kind == b"@":
+            tails.append(text[1:] if text.startswith(b" ") else text)
+    if _URL_CONTEXT_BYTES_RE.search(b"\n".join(texts)):
+        return True
+    return any(
+        len(tail) >= _HUNK_TAIL_CUT and _URL_CUT_TAIL_RE.search(tail) for tail in tails
+    )
+
+
 def _scan_tracked(
     runner: Runner, worktree: str, working: bytes, staged: bytes, paths: Sequence[str]
 ) -> None:
@@ -3029,20 +3224,32 @@ def _scan_tracked(
         added = _added_text(patch)
         if _bytes_have_secret(added) or _URL_CREDENTIAL_BYTES_RE.search(added):
             raise _Refuse(f"possible secret in an added line of {name}")
+        if _context_has_url_password(patch):
+            raise _Refuse(f"possible secret in a context or removed line of {name}")
     binary_w = _binary_paths(_read(runner, worktree, ["diff", *_NUMSTAT_TAIL]))
     binary_s = _binary_paths(
         _read(runner, worktree, ["diff", *_with_cached(_NUMSTAT_TAIL)])
     )
     for path in binary_w:
         # a path gone from the working tree is a deletion: its name is checked, it is never read
-        if os.path.lexists(os.path.join(worktree, path)) and first_secret(
-            worktree, [path]
-        ):
+        # (its name was checked above; a file that vanishes before the read raises OSError and refuses)
+        full = os.path.join(worktree, path)
+        if os.path.lexists(full) and file_has_secret(full, urls=True):
             raise _Refuse(f"possible secret in {path}")
     if binary_s:
         hit = _staged_binary_hit(runner, worktree, staged, binary_s)
         if hit:
             raise _Refuse(f"possible secret in {hit}")
+    old_hit = _old_binary_hit(
+        runner,
+        worktree,
+        (
+            (TRACKED_PATCH_NAME, working, binary_w),
+            (STAGED_PATCH_NAME, staged, binary_s),
+        ),
+    )
+    if old_hit:
+        raise _Refuse(f"possible secret in the HEAD version of {old_hit}")
 
 
 def _read_head(runner: Runner, worktree: str) -> str:

@@ -1,0 +1,17 @@
+# sc-adversarial-protocol return contract (Mode A, depth standard, convergence threshold 0.80, non-interactive)
+# Merged verdict of the plan: FAIL (4 Blocking: F1=B1, F2=B2/QA-4, F3=B3/QA-2, F4=QA-3)
+# Note: Round 2 rebuttals ran as fresh advocate agents, each given the Round 1 transcript, because the
+# session's launch-level guard blocks SendMessage; every step still ran through spawned agents, not inline.
+# 5 MEDIUM unaddressed invariants (INV-001, INV-005..INV-008) are warnings only; INV-001 is folded into F1's fix,
+# INV-005..INV-008 are merged findings F9..F12.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/adversarial/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-design-20261204171036/adversarial/adversarial/"
+  status: "success"
+  base_variant: "variant-1 (reviewer-1-card, analyzer, opus class)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []

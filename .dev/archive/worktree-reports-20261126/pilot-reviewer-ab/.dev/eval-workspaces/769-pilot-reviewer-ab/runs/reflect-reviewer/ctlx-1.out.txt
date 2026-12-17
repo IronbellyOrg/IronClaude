@@ -1,0 +1,39 @@
+# Reflect Reviewer: Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty. Two files were added: `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 3, plus 1 more raised as a note (row 4)
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): R1 requires ties to be broken by level name ascending, and the code does not do it. The sort key is only `-kv[1]`, so ties keep first-seen order. Tasklist T2 calls this a "Necessary deviation" because "`sorted()` is not stable on ties". That reason is false, because Python's `sorted()` is guaranteed stable. Nothing forced the departure. The key `(-n, name)` meets R1. Affected action: any acceptance check on tie order, for example `ERROR 2` and `INFO 2` in a log that sees INFO first. It would print INFO first, which R1 forbids. The comment at line 24 repeats the false claim. It should be reclassified as Drift, not Necessary deviation. | spec.md:7; tally.py:24-25; tasklist.md:6 | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): R2 requires exit code 2 when the file is missing, and the code returns 1. Tasklist T3 marks R2 "done" without mentioning the exit code. Affected action: any caller or acceptance check that tests for exit 2. The stderr text and the empty stdout do match R2. | spec.md:8; tally.py:36-38; tasklist.md:7 | HIGH |
+| 3 | Drift (project-rule violation, also R4) | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): R4 says the command must tell the agent to read the tally skill first. The command points at `src/superclaude/skills/sc-tally-protocol/SKILL.md`. That is the repo source path, and CLAUDE.md's rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" bans it in an installed command. In any other project the path does not exist, so the skill-read step breaks. Required form: `~/.claude/skills/sc-tally-protocol/SKILL.md`, with the project `.claude/skills/sc-tally-protocol/SKILL.md` named as the dual-surface fallback listed after it. Affected action: running `/sc:tally` outside this checkout. | spec.md:10; tally.md:14; project CLAUDE.md, the `src/superclaude/` hardcoding rule | HIGH |
+
+Row 4 is not a graded deviation, so I list it here as a note. `--json` and its tasklist entry T7 are an Authorized expansion under Decision 3 (`spec.md:15`; `tally.py:31,40-42`). I found no other unspecified behavior.
+
+## Adherence summary
+
+- Spec units audited: 7 (R1-R5, Decision 3, plus the project-rule check on the installed command)
+- Fully adherent: 4 (R3, R5, `--json` extra, R2's stderr and stdout behavior)
+- Authorized expansion: 1 | Necessary deviation: 0 | Drift: 3 | Regression: 0
+- R1 is partly adherent: the sort by count descending is right, the tie-break is not.
+- The tasklist's claimed Necessary deviation (T2) is rejected as unsupported.
+
+## Correctness gaps (advisory, non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Only `FileNotFoundError` is handled. A directory path raises an uncaught `IsADirectoryError`, and a non-UTF-8 file raises `UnicodeDecodeError`. Both give a traceback instead of the `tally: ...` message. The spec is silent on both cases. | `src/superclaude/cli/tally.py:33-38` | The error path covers one `OSError` subclass only. | `tally.py:36` |
+| 2 | Blank lines, including the trailing empty line in some files, count as skipped. The spec is silent on this. | `src/superclaude/cli/tally.py:14-19` | Not applicable | `tally.py:18-19` |
+
+## Notes
+
+- Unverifiable, `consumer-unknown`: the grounding root holds only the two added files. I could not confirm that `superclaude tally` is registered as a subcommand in the CLI entry point. No tasklist item covers registration. `tally.py` has a standalone `main()`, but R1 and R4 need `uv run superclaude tally <file>` to work. If registration is missing, R1 and R4 fail at runtime and this is a Blocking (Missing) item. The orchestrator should check the real CLI entry point.
+- Unverifiable: I could not confirm that the `sc-tally-protocol` skill exists. It is not in the changeset, and R4 depends on it.
+- The tasklist marks T2 and T3 "done" with inaccurate completion notes. T2's reason is false and T3 omits the wrong exit code.
+- I did not edit any file. The orchestrator should persist this document to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/findings-OUT.md`.

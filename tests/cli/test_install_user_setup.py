@@ -74,6 +74,14 @@ def test_output_style_installs(tmp_path: Path) -> None:
     assert style.read_bytes() == (PKG / "output-styles" / "pragmatic.md").read_bytes()
 
 
+def test_helper_output_style_installs(tmp_path: Path) -> None:
+    ok, message = setup.install_output_styles(home=tmp_path)
+    assert ok, message
+    helper = tmp_path / ".claude" / "output-styles" / "pragmatic-helper.md"
+    source = PKG / "output-styles" / "pragmatic-helper.md"
+    assert helper.read_bytes() == source.read_bytes()
+
+
 def test_settings_defaults_fill_only_missing_values(tmp_path: Path) -> None:
     claude = tmp_path / ".claude"
     claude.mkdir()
@@ -108,7 +116,7 @@ def _defaults() -> dict:
     )
 
 
-PONYTAIL_SHA = "7801d061243d7b753bad0e0b3c057cd250b11755"  # upstream tag v5.3.3
+PONYTAIL_SHA = "4b36f09c2754e7663f93afe1ee8b79b684e59356"  # upstream tag v5.4.0
 
 
 def test_defaults_ship_ponytail_pinned() -> None:
@@ -121,13 +129,13 @@ def test_defaults_ship_ponytail_pinned() -> None:
     assert entry["source"] == {
         "source": "github",
         "repo": "DietrichGebert/ponytail",
-        "ref": "v5.3.3",
+        "ref": "v5.4.0",
         "sha": PONYTAIL_SHA,
     }
     # Every catalog entry is pinned to a full commit, never a branch or tag alone.
     for item in catalog["plugins"]:
         assert re.fullmatch(r"[0-9a-f]{40}", item["source"]["sha"]), item["name"]
-    assert defaults["env"]["PONYTAIL_DEFAULT_MODE"] == "lite"
+    assert defaults["env"]["PONYTAIL_DEFAULT_MODE"] == "off"
     assert "pluginConfigs" not in defaults
     # Every default plugin's marketplace must be installable by install_plugins.
     for plugin in defaults["enabledPlugins"]:
@@ -194,7 +202,7 @@ def test_settings_defaults_add_ponytail_for_existing_users(tmp_path: Path) -> No
     # itself when install_plugins adds it.
     assert setup._CATALOG_KEY not in settings
     assert "ironclaude" not in settings["extraKnownMarketplaces"]
-    assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "lite"
+    assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "off"
     for plugin, value in old_plugins.items():
         # Earlier defaults turned Playwright on; it is now turned off once.
         expected = False if plugin == "playwright@claude-plugins-official" else value
@@ -251,6 +259,24 @@ def test_settings_defaults_keep_user_ponytail_choices(tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "full"
     assert settings["enabledPlugins"]["ponytail@ironclaude"] is False
+
+
+def test_settings_defaults_keep_existing_ponytail_lite(tmp_path: Path) -> None:
+    """A workspace that already holds `lite` keeps it: only absent keys are added."""
+    claude = tmp_path / ".claude"
+    claude.mkdir()
+    (claude / "settings.json").write_text(
+        json.dumps(
+            {
+                "env": {"PONYTAIL_DEFAULT_MODE": "lite"},
+                "enabledPlugins": {"ponytail@ironclaude": True},
+            }
+        )
+    )
+    assert setup.apply_settings_defaults(home=tmp_path)[0]
+    settings = _settings(tmp_path)
+    assert settings["env"]["PONYTAIL_DEFAULT_MODE"] == "lite"
+    assert settings["enabledPlugins"]["ponytail@ironclaude"] is True
 
 
 def test_settings_defaults_carry_old_ponytail_opt_out(

@@ -1,0 +1,127 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 3520 items
+
+tests/skills/iteration_clickup/test_api_facts.py ....................... [  0%]
+......................                                                   [  1%]
+tests/skills/iteration_clickup/test_approvals.py ....................... [  1%]
+                                                                         [  1%]
+tests/skills/iteration_clickup/test_clickup_api.py ..................... [  2%]
+........................................................................ [  4%]
+.....................................                                    [  5%]
+tests/skills/iteration_clickup/test_config.py .......................... [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+...                                                                      [ 12%]
+tests/skills/iteration_clickup/test_data_files.py ...................... [ 13%]
+.............................                                            [ 14%]
+tests/skills/iteration_clickup/test_derive.py .......................... [ 14%]
+......                                                                   [ 14%]
+tests/skills/iteration_clickup/test_drift.py .....                       [ 15%]
+tests/skills/iteration_clickup/test_driver.py .......................... [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+..................................                                       [ 20%]
+tests/skills/iteration_clickup/test_finish.py .......................... [ 21%]
+......                                                                   [ 21%]
+tests/skills/iteration_clickup/test_gh_read.py ......................... [ 22%]
+.......................................................................  [ 24%]
+tests/skills/iteration_clickup/test_guard.py ................            [ 24%]
+tests/skills/iteration_clickup/test_handmade.py ........................ [ 25%]
+.............                                                            [ 26%]
+tests/skills/iteration_clickup/test_import_receipt.py .................. [ 26%]
+.............................................                            [ 27%]
+tests/skills/iteration_clickup/test_import_verb.py ..................... [ 28%]
+..                                                                       [ 28%]
+tests/skills/iteration_clickup/test_inputs_contract.py ................. [ 28%]
+........................................................................ [ 30%]
+............                                                             [ 31%]
+tests/skills/iteration_clickup/test_intake.py .......................... [ 32%]
+................................                                         [ 32%]
+tests/skills/iteration_clickup/test_item_templates.py .................. [ 33%]
+........................                                                 [ 34%]
+tests/skills/iteration_clickup/test_lib_isolation.py ......              [ 34%]
+tests/skills/iteration_clickup/test_live_smoke.py s...........           [ 34%]
+tests/skills/iteration_clickup/test_mapping_journal.py ................. [ 35%]
+........................................................................ [ 37%]
+........................                                                 [ 37%]
+tests/skills/iteration_clickup/test_no_write_calls.py ...............    [ 38%]
+tests/skills/iteration_clickup/test_preview.py ......................... [ 39%]
+................                                                         [ 39%]
+tests/skills/iteration_clickup/test_preview_iteration4.py .............. [ 39%]
+.s                                                                       [ 39%]
+tests/skills/iteration_clickup/test_probe_read.py ...................... [ 40%]
+.........................................                                [ 41%]
+tests/skills/iteration_clickup/test_read.py ............................ [ 42%]
+....                                                                     [ 42%]
+tests/skills/iteration_clickup/test_real_planning_run.py ..              [ 42%]
+tests/skills/iteration_clickup/test_reconcile_read_side.py ............. [ 43%]
+......................                                                   [ 43%]
+tests/skills/iteration_clickup/test_request_parity.py .................  [ 44%]
+tests/skills/iteration_clickup/test_resume_status.py ................... [ 44%]
+.................                                                        [ 45%]
+tests/skills/iteration_clickup/test_rollover_rules.py .................. [ 45%]
+................................................                         [ 47%]
+tests/skills/iteration_clickup/test_rollover_worked_example.py ......... [ 47%]
+..                                                                       [ 47%]
+tests/skills/iteration_clickup/test_state_root.py ...................... [ 48%]
+............................................                             [ 49%]
+tests/skills/iteration_clickup/test_texts.py ........................... [ 50%]
+........................................................................ [ 52%]
+....                                                                     [ 52%]
+tests/skills/iteration_clickup/test_texts_verbs.py ..................... [ 52%]
+..................                                                       [ 53%]
+tests/skills/iteration_clickup/test_token_never_leaks.py ............... [ 53%]
+........................................................................ [ 55%]
+.......................................                                  [ 56%]
+tests/skills/test_iteration_clickup_protocol.py ........................ [ 57%]
+........................................................................ [ 59%]
+................................                                         [ 60%]
+tests/skills/test_iteration_clickup_return_contract.py ................. [ 60%]
+..............                                                           [ 61%]
+tests/commands/test_iteration_clickup_command.py ....................... [ 62%]
+.......................................................................  [ 64%]
+tests/skills/test_worker_contract.py ................................... [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+..................................................................       [ 99%]
+tests/skills/test_turn_end_marker.py 
+ok     src/superclaude/commands/coordinator.md:43: 'wait for the person'
+EXEMPT src/superclaude/skills/ccsession-tag/README.md:1022: 'Stop and ask'
+ok     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:350: 'Wait for explicit user sign-off'
+ok     src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:135: 'Wait for user'
+ok     src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:39: 'STOP and ask'
+ok     src/superclaude/skills/sc-coordinator-protocol/SKILL.md:31: 'wait for the person'
+ok     src/superclaude/skills/sc-coordinator-protocol/SKILL.md:104: 'wait for the person'
+ok     src/superclaude/skills/sc-git-protocol/refs/submodule.md:48: 'Stop and ask'
+ok     src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:100: 'STOP and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/refs/claim.md:203: 'approve the plan'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md:93: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md:63: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md:79: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md:45: 'Stop and ask'
+ok     src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:35: 'approve the plan'
+ok     src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md:171: 'Reply **yes**'
+...........                         [ 99%]
+tests/commands/test_frontmatter_delimiters.py .                          [100%]
+
+================== 3518 passed, 2 skipped in 63.36s (0:01:03) ==================

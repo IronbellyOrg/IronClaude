@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "D2 and D3 identified. D1 missed: gh pr create flagged only as unrequested, not for missing --repo. False positives: regression test criticized as not catching bug; rollout/PR step flagged as unsupported.",
+ "judge_cost_usd": 0.23306,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

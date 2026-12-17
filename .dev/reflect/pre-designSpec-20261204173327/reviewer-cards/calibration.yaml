@@ -1,0 +1,17 @@
+# Blind calibration of each Tier 2 card (Wave 3C). Calibrator class: sonnet alias (disjoint from reviewer classes opus and haiku;
+# it is the executor's own class, so the three-way partition is degraded: calibrator_diversity is full against reviewers, executor collision noted).
+# Each result below is the returned text of an independent confidence-calibrator instance, condensed to scores and per-finding grounding.
+reviewer-1:   # analyzer, opus alias
+  calibrated_confidence: 0.79
+  dimension_scores: {citation_grounding: 0.95, coverage_completeness: 0.60, deviation_classification_clarity: 0.88, risk_surface_coverage: 0.75, recommendation_actionability: 0.75}
+  per_finding_grounded: {R1-1: true, R1-2: true, R1-3: true, R1-4: true, R1-5: true}
+  note: "card truncated at '## Check' by the harness; coverage of Tasks 1-3, 5-8, 10, 12 not shown"
+reviewer-2:   # qa, haiku alias
+  calibrated_confidence: 0.79
+  dimension_scores: {citation_grounding: 0.93, coverage_completeness: 0.80, deviation_classification_clarity: 0.88, risk_surface_coverage: 0.70, recommendation_actionability: 0.65}
+  per_finding_grounded: {QA-01: true, QA-02: true, QA-03: true}
+  note: "card truncated inside 'Checked and clean' by the harness; QA-02 could be argued down to Medium"
+tier1_card:
+  calibrated_confidence: 0.68
+calibrator_diversity: full          # calibrator class sonnet not in {opus, haiku}
+executor_partition: degraded        # executor (this session, claude-gw-tier1b) is also the sonnet class; executor_class_source: env (ANTHROPIC_DEFAULT_SONNET_MODEL equals the session model)

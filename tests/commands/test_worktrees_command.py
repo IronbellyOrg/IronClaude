@@ -168,6 +168,25 @@ def test_the_rule_changes_under_as_are_one_shared_block_in_both_surfaces():
     assert RULES_UNDER_AS in section
 
 
+ARCHIVE_SAVE_SENTENCE = (
+    "`archive` stops only for rules 1 to 5; under `--as` it also stops for a process "
+    "inside the worktree or a failed process scan; "
+    "the idle floor and pinning never block a save."
+)
+
+
+def test_guide_distinguishes_archive_save_from_retire_idle_and_pinning():
+    guide = GUIDE.read_text(encoding="utf-8")
+    section = guide.split("### `/sc:worktrees`", 1)[1].split("\n### ", 1)[0]
+    assert (
+        section.count(ARCHIVE_SAVE_SENTENCE) == 2
+    )  # the --as row and the rules paragraph
+    assert RULES_UNDER_AS in section  # the shared block stays verbatim
+    code = SCRIPT.read_text(encoding="utf-8")
+    assert "in use: the process scan failed" in code  # the failed scan stops a save
+    assert "d.rule is not None and d.rule < 6" in code  # rules 1 to 5 stop a save
+
+
 def test_the_shared_block_matches_the_script():
     """The labels and the detached skip that the block describes are in the script."""
     code = SCRIPT.read_text(encoding="utf-8")

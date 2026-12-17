@@ -1,0 +1,25 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planSource-20261215-185030
+plan_path: ./TASK-WF-planSource-20261215-185030.md
+source_path: ./source.md
+source_origin: .dev/issues/1399/plan-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1399/.dev/reflect/pre-TASK-WF-planSource-20261215-171338-20261215171625/REPORT.md
+unresolved:
+  - "Review history (all in the reflect folder of reflect_report_path): REPORT.md is the full review of the first version of this plan (status partial, 2 of 46 sampled citations dropped; 2 blocking findings in Task 12, repaired in an earlier package; 7 Medium and 6 Notes). re-review-1.md is the scoped re-review of that repair (PASS). re-review-2.md reviewed the owner-ordered revision (the owner's answer: the coordinator closes a still-running old agent itself after saving its session log into the handoff document, then starts the new agent inside its Run): PASS, no blocking finding. re-review-3.md reviewed this package's revision, which fixed the four Medium findings M1 to M4 and the stale reference N1 of re-review-2.md on the person's order: PASS, all five resolved, no blocking finding. remediation_route, finding_counts and fix_cycles above describe that last revision as the remediation tool records it; it repaired no blocking finding."
+  - "Open follow-ups from re-review-3.md, not repaired (a fix cycle never repairs Medium findings): F1 (Medium) the document is regenerated only once before the close, so it can still miss the log's tail; record the second read's size and time in the run note; F2 (Medium, consumer-unknown) condition (b) of Task 15 matches a claim session by its recorded handle, so a claim session whose handle was never recorded (claim-handle-unknown) or one with no handoff record yet passes it; add those cases to the stop list; F3 (Medium) write that a start is never started again for an uncertain start instead of never retried in a loop; F4 (Note) the acceptance for the Closure clause exception should say the test pins the exception phrase. Earlier notes still open: N2 the three quoted phrases of the owner's order are not listed in Task 15; N3 the clause added to the Terminal settlement sentence must not contain the string orca terminal close."
+  - "Open Medium follow-ups from the first review, not repaired: Task 11 has no outcome when orca automations create has no create-disabled option; Task 10 own-policy claim versus bind_run and discover_project_run; state-file failure behaviour, first-seen write order and the exit-3 versus unknown seam; Task 9 and Task 10 omit the Task 8 dependency; a handle-less terminal list is not pinned in Task 4; the CALLS table is keyed by file, function and callee; install-net --migrate with --dry-run is unspecified; Task 12 leaves the not-reported note shape, the failed-removal outcome and the two-row branch acceptance unstated."
+  - "Plan choices that the owner's words leave open, for the coordinator to confirm with the owner: no idle check before the close (the log is re-read and the document regenerated once if it grew), exactly one old agent per worktree (several: report and close nothing), a claim session left to H5, and a late-restored old tab is reported and never closed."
+  - "SUPERSEDED by TASK-WF-planSource-20261215-190732: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-planSource-20261215-183917
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 3}
+regenerations: 1
+fix_cycles: 0
+reviewed_plan_sha256: dd190452c1624c2a820678ca97380a6e5469a3a0e6c715848da086be803b0e0b
+superseded_by: TASK-WF-planSource-20261215-190732

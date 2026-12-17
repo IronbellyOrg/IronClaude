@@ -1,0 +1,24 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1414
+configfile: pyproject.toml
+plugins: superclaude-6.4.0, anyio-4.16.0
+collected 338 items
+
+tests/skills/test_workflow_remediation.py .............................. [  8%]
+........................................................................ [ 30%]
+........................................................................ [ 51%]
+........................................................................ [ 72%]
+...............................................................          [ 91%]
+tests/commands/test_workflow_command.py .......................          [ 98%]
+tests/agents/test_workflow_reviser_readonly.py ......                    [100%]
+
+============================= 338 passed in 9.78s ==============================
+rc=0
+All checks passed!
+# files that hold the phrase 'script cannot ma' (src and plugin skill folders; empty list means none)
+(end of list)
+# the owner quote in the ref (count)
+src/superclaude/skills/sc-workflow-protocol/refs/remediation.md:1
+plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md:1

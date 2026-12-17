@@ -1,0 +1,6 @@
+calibrator_model_class: opus
+calibrator_diversity: degraded   # all three Anthropic classes were reviewers
+cards:
+  reviewer-1: {reviewer_class: sonnet, C: 0.71, dims: {citation: 0.92, coverage: 0.80, deviation_clarity: 0.55, risk: 0.70, actionability: 0.60}}
+  reviewer-2: {reviewer_class: haiku,  C: 0.73, dims: {citation: 0.90, coverage: 0.80, deviation_clarity: 0.75, risk: 0.70, actionability: 0.50}}
+  reviewer-3: {reviewer_class: opus,   C: 0.81, dims: {citation: 0.92, coverage: 0.90, deviation_clarity: 0.55, risk: 0.88, actionability: 0.78}}

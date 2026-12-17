@@ -1,0 +1,75 @@
+{
+  "output_root": "/home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-ironclaudeAddend-20261208-005415-20261208005839",
+  "input_tree_sha256": "20198907b392291c9cceb05896d16cd9051873b4093e189bd773b380e4a2bd81",
+  "file_count": 17,
+  "file_list": [
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-005415/TASK-WF-ironclaudeAddend-20261208-005415.md",
+      "sha256": "b6ad61dbb066ce7840ff000f2b33aeb8c19a0033410e94c54d40d78ed2f4b702"
+    },
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-005415/artifacts/codegraph-grounding.md",
+      "sha256": "db8cf0f9a0862db0494068019e3cc19930aa4a75d8dadbc83157acb80d20b6b4"
+    },
+    {
+      "path": ".dev/tasks/to-do/TASK-WF-ironclaudeAddend-20261208-005415/source.md",
+      "sha256": "f4125a31902303fa3d3191d967020a816a6757a69cb2e65d14dd6206b516cdc2"
+    },
+    {
+      "path": "docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md",
+      "sha256": "77288d09409c2340eeb042c1be393a68a806bec03771e74aa3eb750f7671d034"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-implement-protocol/SKILL.md",
+      "sha256": "16c4dac7f8ba8f9715146eb76d32468a3cfdd40daf56ca42bbd84bb97995fe5d"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-implement-protocol/refs/ledger.md",
+      "sha256": "42c598cc59ce577e546c68eb06760dfcba66bfc7b2568a9608d39b13301243c0"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-implement-protocol/refs/qa.md",
+      "sha256": "422558af6be14724c741ac74019b4f9e85c6695e4e7e54a463545ea67f590823"
+    },
+    {
+      "path": "plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md",
+      "sha256": "db510aabc748384b424bfe9b227643b7e0a408edf903486bf4e169822db02bfd"
+    },
+    {
+      "path": "src/superclaude/core/HOW-WE-WORK.md",
+      "sha256": "db510aabc748384b424bfe9b227643b7e0a408edf903486bf4e169822db02bfd"
+    },
+    {
+      "path": "src/superclaude/core/WORKER-CONTRACT.md",
+      "sha256": "85c80caa6c08520082f0c91d3ecd6742681f76702a6d8a3ddea6ca2075135ba4"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+      "sha256": "16c4dac7f8ba8f9715146eb76d32468a3cfdd40daf56ca42bbd84bb97995fe5d"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/refs/ledger.md",
+      "sha256": "42c598cc59ce577e546c68eb06760dfcba66bfc7b2568a9608d39b13301243c0"
+    },
+    {
+      "path": "src/superclaude/skills/sc-implement-protocol/refs/qa.md",
+      "sha256": "422558af6be14724c741ac74019b4f9e85c6695e4e7e54a463545ea67f590823"
+    },
+    {
+      "path": "tests/skills/test_confirmation_channels.py",
+      "sha256": "fbd19f9d666a2945e66016012c3fdb10e08ed2737d07eb8f1cdbfa3a780bed74"
+    },
+    {
+      "path": "tests/skills/test_implement_severity_static.py",
+      "sha256": "1d8a7175a769dd846427427dd18b76aa08b4e735c42fe8c9d5fc9971f838778f"
+    },
+    {
+      "path": "tests/skills/test_task_workspace_lifecycle.py",
+      "sha256": "5175c21e0af2e31138dd57c17814fc882c1545e3eaa1281e0c3d133717e7220a"
+    },
+    {
+      "path": "tests/skills/test_worker_contract.py",
+      "sha256": "ad9ebfa1463c907806c059b440a46d678a04dca98e9b2d54e384b6ddfe34dd37"
+    }
+  ]
+}

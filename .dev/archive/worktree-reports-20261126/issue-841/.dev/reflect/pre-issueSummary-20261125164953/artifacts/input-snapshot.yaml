@@ -1,0 +1,11 @@
+input_tree_sha256: 9e9937a88073afa2b6b7f955c35eb25c8a680da9971d970ff7e9868506d18dd2
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261125-164859/TASK-WF-issueSummary-20261125-164859.md
+    sha256: a4c0a894be777fa673b34f6bbcb592a7c8c626bce480e52658664adb3bf4e28a
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261125-164859/artifacts/codegraph-grounding.md
+    sha256: 38b3d4ead28b73c9fe34acec88ca6c1492680268ad84048282387367628638a4
+  - path: .dev/tasks/to-do/TASK-WF-issueSummary-20261125-164859/source.md
+    sha256: aba101e6a883e676fdc1ef9c3905a3390d7a536787abbdf94c4762b3d3e6c094
+  - path: src/superclaude/hooks/scripts/launch-level-guard.sh
+    sha256: e6fc1470ae824bbfbfea63710c334b851615572713fe533b0b12f1ee1e6cb195
+file_count: 4

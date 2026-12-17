@@ -1,0 +1,2 @@
+codegraph: index_state=fresh access=mcp checked_at=2026-12-16T23:55:38Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2 projectPath=/home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+note: markdown files are not indexed; every task of this plan edits prose or the design page, so the graph answers nothing for them and Read and Grep are the floor (no graph token needed, the index itself is fresh).

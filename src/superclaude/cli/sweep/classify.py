@@ -38,7 +38,9 @@ from .models import (
 )
 
 # Join path in force. Step 1.0a items 1 and 22 (CLOSED): ``session_join`` is
-# ``dispatch.assigneeHandle``, compared with ``TabMapEntry.terminal_handle`` (path B).
+# ``dispatch.assigneeHandle``, compared with ``TabMapEntry.terminal_handle`` (path B). Orca
+# changes the handle when it relaunches a tab, so a row also joins by its pane key
+# (``dispatch.assigneePaneKey``), compared with ``TabMapEntry.file_name`` (``_row_keys``).
 JOIN_PATH = "B"
 
 (
@@ -77,6 +79,7 @@ NOTE_ORIGIN_RUN_NOT_CONFIRMED = "origin unknown: Run not confirmed"
 NOTE_ORIGIN_TAB_MAP = "origin unknown: tab map unreadable"
 NOTE_DUPLICATE_DISPATCH = "conflict: duplicate Dispatch rows disagree"
 NOTE_INCONSISTENT = "conflict: inconsistent observation"
+NOTE_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
 NOTE_WC13 = "WC-13 violation, review"
 NOTE_ASK_COORDINATOR = "blocked contract under ask the coordinator; may be re-running"
 NOTE_ORCA_NOT_OBSERVED = "blocked contract; Orca state not observed"
@@ -356,6 +359,45 @@ def _rule_working(row: SessionRow, ctx: SweepContext) -> Classification | None:
     return None
 
 
+def _kept_conflict(
+    contract: ContractRecord | None, orca: OrcaObservation | None
+) -> bool:
+    """A kept copy whose status disagrees with a settled Orca outcome (issue 954).
+
+    Stricter than ``contract_problems`` for originals: no commit-refused exemption applies, and
+    a kept ``partial`` copy beside Orca ``partial`` counts too (the source is silent on it).
+    """
+    if contract is None or contract.kept_dispatch is None or not _settled(orca):
+        return False
+    assert orca is not None
+    expected = _STATUS_OUTCOME.get(contract.worker_status or "")
+    return expected is not None and orca.outcome != expected
+
+
+def _finished_by_kept_copy(
+    orca: OrcaObservation | None, contract: ContractRecord
+) -> Classification | None:
+    """Finished from a kept copy: only its own dispatch, status succeeded or partial, outcome agrees.
+
+    A kept ``failed`` or ``blocked`` copy never finishes a row, and Orca's outcome alone never does.
+    """
+    status = contract.worker_status
+    if (
+        orca is None
+        or not _settled(orca)
+        or contract.kept_dispatch != orca.dispatch
+        or status not in ("succeeded", "partial")
+        or orca.outcome != _STATUS_OUTCOME[status]
+    ):
+        return None
+    evidence = (
+        f"Orca outcome {orca.outcome}; parsed kept copy {contract.path} "
+        f"worker_status {status}"
+    )
+    notes = (NOTE_PARTIAL,) if status == "partial" else ()
+    return _classification(C_FINISHED, "finished", evidence, None, notes)
+
+
 def _rule_finished(row: SessionRow, ctx: SweepContext) -> Classification | None:
     orca, contract = row.orca, row.contract
     if orca is not None and orca.body_text is not None:
@@ -363,6 +405,8 @@ def _rule_finished(row: SessionRow, ctx: SweepContext) -> Classification | None:
         if lines and lines[0].startswith(_GUARD_REFUSED):
             evidence = f"Orca body_text first line starts with {_GUARD_REFUSED}"
             return _classification(C_FINISHED, "finished", evidence)
+    if contract is not None and contract.kept_dispatch is not None:
+        return _finished_by_kept_copy(orca, contract)
     if (
         _settled(orca)
         and orca is not None
@@ -474,6 +518,8 @@ def classify(row: SessionRow, ctx: SweepContext) -> Classification:
     ):  # a note only: the class, rule and evidence stay as the rules gave them
         notes.append(f"{NOTE_INVALID_CONTRACT} " + "; ".join(problems))
     result = replace(result, notes=_unique(notes))
+    if _kept_conflict(row.contract, row.orca):
+        result = _force_unknown(result, (NOTE_KEPT_CONFLICT,))
     if row.transcript_readable is False:
         result = _force_unknown(result, (NOTE_TRANSCRIPT_UNREADABLE,))
     return result
@@ -666,6 +712,12 @@ def _contract_for(
     all_rows: list[OrcaObservation],
 ) -> ContractRecord | None:
     """DESIGN names no key between a contract and its row; see the final report."""
+    # A kept copy belongs to exactly one dispatch. Its own comes first; every other kept copy is
+    # ignored below, so a copy can never be attached through a worktree, a path or a folder.
+    for kept in contracts:
+        if kept.kept_dispatch is not None and kept.kept_dispatch == orca.dispatch:
+            return kept
+    contracts = tuple(c for c in contracts if c.kept_dispatch is None)
     texts = [t for t in (orca.task_spec_text, orca.body_text) if t]
     # A report folder named in the text (``--report-dir <folder>``) names its contract.
     folders = {f for t in texts for f in report_folders(t, orca.worktree_path)}
@@ -714,8 +766,9 @@ def _join_path_b(
     conflicts: set[str],
 ) -> None:
     windows = {r.dispatch: _window(r, collected_start, conflicts) for r in rows}
-    first = tail.first_record_ts
-    if not tail.tail_complete or first is None:
+    # A cut tail holds no session start; the head of the file gives it (``start_ts``).
+    first = tail.first_record_ts if tail.tail_complete else tail.start_ts
+    if first is None:
         observable = False
         for r in rows:
             if windows[r.dispatch] is not None:
@@ -774,9 +827,7 @@ def _join_transcripts(
                 j.left[idx] = NOTE_SEVERAL_ROWS
             continue
         keys = {k for e in tab_map if e.session_id == sid for k in _entry_keys(e)}
-        b_rows = [
-            r for r in rows if r.session_join is not None and r.session_join in keys
-        ]
+        b_rows = [r for r in rows if _row_keys(r) & keys]
         if b_rows:
             _join_path_b(j, idx, tail, b_rows, collected_start, conflicts)
     return j
@@ -784,6 +835,14 @@ def _join_transcripts(
 
 def _entry_keys(entry: TabMapEntry) -> tuple[str, str]:
     return entry.file_name, entry.terminal_handle
+
+
+def _row_keys(row: OrcaObservation) -> set[str]:
+    """What a Dispatch row can be found by in the tab map: its terminal handle and pane file name."""
+    keys = {row.session_join} if row.session_join is not None else set()
+    if row.pane_key:
+        keys.add(row.pane_key.replace(":", "+"))  # the tab map writes ":" as "+"
+    return keys
 
 
 def _origin_unknown(inp: SweepInput, ctx: SweepContext) -> tuple[str, ...]:
@@ -846,12 +905,10 @@ def _guard(
     rows = [r for r in rows if r.status != "ready"]
     return _Guard(
         origin=_origin_unknown(inp, ctx),
-        unobservable=any(r.session_join is None for r in rows),
+        unobservable=any(not _row_keys(r) for r in rows),
         no_join=bool(rows) and not j.joined,
         unmatched=path_b
-        and any(
-            r.session_join is not None and r.session_join not in keys for r in rows
-        ),
+        and any(_row_keys(r) and not _row_keys(r) & keys for r in rows),
         earlier_pane=path_b and bool(rows),
     )
 
@@ -1023,6 +1080,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
         last, source = _last_activity(tail)
         age_ok = person is True and last <= ctx.now
         stale = last < ctx.window_start
+        # shortcut: an ask over 4 MiB before the end of an idle unjoined session is uncovered once it is older than the window, and a worker with no tab-map entry is not protected (F1)
+        excluded = tail.ask_coverage_unknown and stale and idx not in joins.left
         sid = tail.session_id if tail.session_id is not None else tail.path.stem
         row = SessionRow(
             id=sid,
@@ -1037,7 +1096,8 @@ def classify_all(inp: SweepInput, ctx: SweepContext) -> SweepResult:
             freshness=("stale" if stale else "fresh") if age_ok else "unknown",
             freshness_age_s=int((ctx.now - last).total_seconds()) if age_ok else None,
             asks=tail.asks,
-            ask_coverage_unknown=tail.ask_coverage_unknown,
+            ask_coverage_unknown=tail.ask_coverage_unknown and not excluded,
+            ask_coverage_excluded=excluded,
         )
         flags = _source_flags(inp.sources, None, tail.path)
         built.append((row, notes, flags, source))

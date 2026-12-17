@@ -1,0 +1,33 @@
+--- direct: superclaude --version
+rc=0
+SuperClaude, version 6.1.0
+--- launcher: --shim-id head --version
+rc=0
+SuperClaude, version 6.1.0
+--- same text:
+IDENTICAL
+--- receipt lines:
+1
+{"kind": "superclaude", "shim": "head", "argv": ["--version"], "module_file": "~/workspaces/worktrees/IronClaude/issue-1271/src/superclaude/__init__.py", "pid": 2304043, "ppid": 2303990}
+--- other tree:
+{"kind": "superclaude", "shim": "other", "argv": ["--version"], "module_file": "/tmp/impl-1271/tree2/src/superclaude/__init__.py", "pid": 2304443, "ppid": 2304420}
+--- usage error: direct vs launcher
+direct rc=2
+launcher rc=2
+USAGE-IDENTICAL
+Usage: superclaude asks relay [OPTIONS]
+Try 'superclaude asks relay --help' for help.
+
+--- ruff
+All checks passed!
+--- imports
+14:from __future__ import annotations
+16:import io
+17:import json
+18:import os
+19:import sys
+20:from pathlib import Path
+60:    import superclaude
+72:    from superclaude.cli.main import main as cli_main
+--- diff --stat
+(end)

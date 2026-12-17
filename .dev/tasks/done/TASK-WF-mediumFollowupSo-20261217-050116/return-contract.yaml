@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-mediumFollowupSo-20261217-050116
+plan_path: ./TASK-WF-mediumFollowupSo-20261217-050116.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261210-iteration-clickup-skill/medium-followup-source.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: null
+unresolved:
+  - "Wave 4 review: a reflect-reviewer read-only agent reviewed the plan (Tier 1, quick); its three reports are artifacts/review-final-REPORT.md here and review-1-REPORT.md and review-2-REPORT.md in the archived packages TASK-WF-mediumFollowupSo-20261217-045116 and -045822. The reflect skill's own run directory was not made."
+  - "medium-ids could not read three Medium ids of review 1 (its findings block used the wrong field names); their substance, F3 F4 F5, was restated in the right format in review 2 and repaired in the Medium pass."
+supersedes: TASK-WF-mediumFollowupSo-20261217-045822
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 4, "note": 0}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 8c00d8c0330f385d1dfbb9e17357bf1d619aca84db6060cca21ebc26ceb205d6

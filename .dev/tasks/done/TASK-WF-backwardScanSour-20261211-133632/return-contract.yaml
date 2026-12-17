@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-backwardScanSour-20261211-133632
+plan_path: ./TASK-WF-backwardScanSour-20261211-133632.md
+source_path: ./source.md
+source_origin: .dev/issues/1142/backward-scan-source-r2.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial   # scoped re-review 3 of 3 FAILed on one blocker (F1); the owner (user "yes", 2026-12-11) ordered the fix applied without a fourth review
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1142/.dev/reflect/pre-backwardScanSour-20261211130057/rereview3/RE-REVIEW-3.md
+unresolved:
+  - "F1 (Task 4 read count: two reads, not three, when the budget is already spent) and F2 (the has_human_reply patch target) were fixed by hand on the owner's order; the final plan text (digest in reviewed_plan_sha256) has NOT been re-reviewed. F3 and F4 are Notes, left as they are."
+  - "The previous package .dev/tasks/archive/TASK-WF-backwardScanSour-20261211-132653 passed re-review 2 with no open blocker; it lacks the six Medium repairs."
+supersedes: TASK-WF-backwardScanSour-20261211-132653
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 6, "note": 4}
+regenerations: 1
+fix_cycles: 2
+reviewed_plan_sha256: 74cb7adc8ae5cba6c53795472332bdd0d99ab779e9e1e6a08aaf813f390f9cc5

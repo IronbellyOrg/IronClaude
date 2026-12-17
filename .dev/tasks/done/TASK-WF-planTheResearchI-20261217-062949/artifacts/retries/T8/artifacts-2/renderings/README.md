@@ -1,0 +1,16 @@
+# How the twelve renderings were filled (issue 961, Task 8)
+
+## 1 Fill rules
+
+| # | Claim | Tag | Evidence |
+|---|---|---|---|
+| 1.1 | A rendering uses only the facts in the fact sheet of its sample, a fact the sheet lacks is written as not run, not applicable or not known, and a checklist line is ticked only when the sheet supports it | [SOURCE] | `.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:116` |
+| 1.2 | A closing keyword is written only for pull request 1427, because only its fact sheet says the work finished its issue, and the other two samples get a non-closing reference | [SOURCE] | `./artifacts/samples/large-facts.md:51`, `./artifacts/samples/pr-951-facts.md:48` and `./artifacts/samples/small-facts.md:47` |
+| 1.3 | Each prompt comment of a template is replaced by its filled content, so no prompt comment is left in any rendering body | [MEASURED] | `./artifacts/renderings/tools/check-renderings.py` finds no comment marker after the header of any of the twelve files |
+| 1.4 | A checklist line with a supporting fact is ticked and carries that fact in brackets, a line with a fact that does not support a tick stays unticked and carries the fact, and the two lines with required words carry a not-known note | [SOURCE] | `./artifacts/renderings/tools/render-renderings.py` tick tables per sample |
+| 1.5 | In variant C a verification row is labelled VERIFIED when the fact sheet gives a count or a named result, INFERRED when the sheet gives only a claim that the check ran, and UNVERIFIED for a check marked not run or unverified | [JUDGMENT] | the author's rule, applied in `./artifacts/renderings/tools/render-renderings.py` |
+| 1.6 | The lines of difference used for the size rule of variant B are 1504 for pull request 951, 10 for pull request 1408 and 4344 for pull request 1427, which are additions plus deletions | [MEASURED] | the fields additions and deletions of `./artifacts/samples/pr-951-fetch.json`, `./artifacts/samples/small-fetch.json` and `./artifacts/samples/large-fetch.json` |
+| 1.7 | The size rule of variant B puts pull requests 951 and 1427 on the expanded path and pull request 1408 on the small path, and the small rendering drops the section Expanded path only | [MEASURED] | the Size path lines of `./artifacts/renderings/pr951-variant-b.md`, `./artifacts/renderings/small-variant-b.md` and `./artifacts/renderings/large-variant-b.md` |
+| 1.8 | The first line of every rendering is one header line that names the sample, the variant and the template or variant version used, and the headers of the pull request 951 renderings state the body version fetched on 2026-12-17T07:36:07Z | [MEASURED] | `./artifacts/renderings/tools/check-renderings.py` |
+| 1.9 | The renderings were produced by the script `./artifacts/renderings/tools/render-renderings.py` from the template text of each variant file and from the sample data in that script, and the incumbent text is the template at commit acc38359bd2cfb771bddab09a445ef3c9061fb70 | [SOURCE] | `./artifacts/renderings/tools/render-renderings.py` |
+| 1.10 | No human or model other than the author filled a rendering, so no rendering shows how an independent author would fill a template | [NOT KNOWN] | no independent fill was run |

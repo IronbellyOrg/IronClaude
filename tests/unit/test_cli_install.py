@@ -140,7 +140,7 @@ MODE_Token_Efficiency.md __init__.py
     ),
     "output-styles": _names(
         """
-pragmatic.md
+pragmatic-helper.md pragmatic.md
 """
     ),
     "rules": _names(
@@ -177,6 +177,7 @@ sc-adversarial-protocol/__init__.py sc-adversarial-protocol/refs/agent-specs.md
 sc-adversarial-protocol/refs/artifact-templates.md
 sc-adversarial-protocol/refs/debate-protocol.md
 sc-adversarial-protocol/refs/scoring-protocol.md
+sc-adversarial-protocol/scripts/validate_scoring.py
 sc-auggie-review-protocol/SKILL.md sc-auggie-review-protocol/evals/evals.json
 sc-auggie-review-protocol/refs/auggie-prompts.md
 sc-auggie-review-protocol/refs/remediation-handoff.md
@@ -219,8 +220,6 @@ sc-post-release-protocol/refs/golden-rule-evidence.md
 sc-post-release-protocol/refs/workstream-playbook.md
 sc-post-release-protocol/templates/post-release-manifest.json
 sc-post-release-protocol/templates/post-release-report.md
-sc-post-release-protocol/templates/sysop-test-guide.md
-sc-post-release-protocol/templates/user-test-guide.md
 sc-pr-submit-protocol/SKILL.md sc-pr-submit-protocol/refs/auggie-fallback.md
 sc-pr-submit-protocol/refs/augment-poll.md sc-pr-submit-protocol/refs/ci-poll.md
 sc-pr-submit-protocol/refs/conflict-intent.md

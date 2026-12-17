@@ -1,0 +1,79 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-c1EPlanSourceR2-20261215-204730
++slug: TASK-WF-c1EPlanSourceR2-20261215-205838
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-15"
+@@ -17,7 +17,7 @@
+ ## Constraints
+ 
+ - Text only. Do not change `src/superclaude/skills/sc-iteration-clickup-protocol/scripts/` (driver and libraries), the planning skill or its tests, or any finished plan package under `.dev/tasks/done/` or `.dev/tasks/archive/`. Where a true sentence disagrees with the driver's `next` field, make the sentence true and record the driver defect in the result file. The skill folder is called SKILL below: `src/superclaude/skills/sc-iteration-clickup-protocol`. The design page is `docs/designs/sc-iteration-clickup.md`; its tracked copy is `.dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md` (the copy's line numbers are the page's plus 2 after line 17; the two differ on purpose only in names and ids; make the same text edit in both and check with `diff`). The planning worktree's copy of the design is not touched.
+-- Evidence: the two lists `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-a.md` (exit codes and steps; Part 3 entries "D-n" are called list A D-n here) and `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-b.md` (told sentences and `next`; list B D-n), and the verification `iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-clickup-3.md` section 6 (B-1, B-2, Med-1, Med-2, Note-1 to Note-5). Each entry names the code lines it relies on. Before writing a sentence, read the entry and re-read every cited code line in `scripts/`; the lists are leads and may be wrong, the code decides. A sentence the code cannot back is not written.
++- Evidence: the two lists `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-a.md` (exit codes and steps; Part 3 entries "D-n" are called list A D-n here) and `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-b.md` (told sentences and `next`; list B D-n), and the verification `../iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-clickup-3.md` (a read-only sibling checkout; the two lists carry the content a task needs, R2-F2) section 6 (B-1, B-2, Med-1, Med-2, Note-1 to Note-5). Each entry names the code lines it relies on. Before writing a sentence, read the entry and re-read every cited code line in `scripts/`; the lists are leads and may be wrong, the code decides. A sentence the code cannot back is not written.
+ - Code facts that every task relies on (all in `scripts/iterclick.py` and `scripts/lib/clickup_api.py`, re-read them): a stop's exit value is `_CODES[code]["exit"] or 2` (iterclick.py:973); an exception no rule names is exit 1 with no code (:973, :1047); usage is exit 2; `finish` ends 0 for `complete`, 5 for `awaiting-approval`, 1 for `partial` (:3658-3663). By exit value in this version: exit 1 is `partial` and the unexpected stop; exit 2 is usage, E-CLK-RUN-NOT-FOUND, E-CLK-CONFIG-MISSING, E-CLK-CONFIG-INVALID, E-CLK-NO-TOKEN, E-CLK-PLAN-SHAPE, E-CLK-NEEDS-PLAN-SKILL, E-CLK-LIST, E-CLK-NO-DUE-DATE, E-CLK-PREVIOUS-MISSING; exit 3 is E-CLK-PAGE-CAP, E-CLK-RATE-LIMITED, E-CLK-READ; exit 4 is E-CLK-RUN-LOCKED, E-CLK-PLAN-NOT-READY, E-CLK-AUTH, E-CLK-WRITER, E-CLK-STATE-INVALID, E-CLK-IMPORT-UNMATCHED, E-CLK-WORKER-STALLED, E-CLK-TEXT-CHECK, E-CLK-APPROVAL-REFUSED, E-CLK-APPROVAL-STALE; exit 5 is the two waits and `awaiting-approval`. A 401 or 403 is E-CLK-AUTH, except that a 401 or 403 on a task read where `GET /user` still works is recorded as `inaccessible` and is never a stop (clickup_api.py:315-322, iterclick.py:1585-1599); a 4xx other than 401, 403, 429 (or an answer that is not a JSON object) on the S0 list read is E-CLK-LIST; a task that is not found or hidden is recorded as `missing` or `inaccessible` and never a stop; a 429 on a GET whose wait is within the maximum wait is waited for and tried once more; every other failed read (a second 429, a wait or a rate-limit pause over the maximum wait, a 5xx, another 4xx, a lost connection, an answer that is not JSON) stops at once as E-CLK-READ or E-CLK-RATE-LIMITED (clickup_api.py:164-166, :172, :186-195, :214-224, :241-256, :315-325).
+ - Step facts: ClickUp is read at S0 (`intake`, `import`), S1 (`read`), S2 (`derive`, only the read-back of an adopted create), S9 (`finish`, one listing) and by `--status`; `texts`, `preview` and `resume` send no request. E-CLK-PAGE-CAP stops only `read` and `--status` (a note at S9, never raised by `derive`). E-CLK-APPROVAL-STALE is raised in this version by `preview` (S4). E-CLK-IMPORT-UNMATCHED is raised only at S0. E-CLK-PREVIOUS-MISSING is raised at S0 and at S2. In a `--plan-run` start E-CLK-AMBIGUOUS and E-CLK-UNMAPPED-MATCH make the outcome `awaiting-approval` (exit 5), not `partial`. `RESUMABLE` (iterclick.py:652-660) holds exactly E-CLK-RATE-LIMITED, E-CLK-READ, E-CLK-WORKER-STALLED, E-CLK-TEXT-CHECK, E-CLK-AMBIGUOUS. A run is blocked only by `texts --check` with the cause `install-changed` (`_block_run`, :2578-2584, called at :2628-2629): it then refuses every later verb including `resume` (`refuse_if_blocked` :826-834, :3006) and its `next` is the start command. `texts --prepare` raises a plain stop and `lib/texts.py` returns any cause word the planning driver prints.
+ - The two shared cells of the error data: `data/error-codes.json` holds `code`, `exit`, `kind`, `steps`, `meaning` and `told` for each code; `refs/errors.md` has five columns (Code, Exit, Kind, Steps, Told) and no Meaning column, and the protocol test compares exactly those five (tests/skills/test_iteration_clickup_protocol.py:336-345). So only `told` and `steps` (with `exit` and `kind`) are kept equal between the data and `refs/errors.md`; `meaning` lives in the data only and is checked by reading it against the code. Do not add a Meaning column.
+@@ -45,11 +45,11 @@
+ - E-CLK-APPROVAL-REFUSED: raised at S0 by `intake --ruling` (iterclick.py:1284, lib/state.py:551-574); steps add S0; told covers the iteration-key answer.
+ 
+ Acceptance criteria:
+-- Each of the 13 codes, and each other code an entry of the two lists names, has its told, meaning and steps cells true against the code lines cited above; each told sentence that tells the person to do something works for every cause listed for that code.
++- Each of the 13 codes, and each other code an entry of the two lists names that is not one of Task 2's 12 codes (R2-F1), has its told, meaning and steps cells true against the code lines cited above; each told sentence that tells the person to do something works for every cause listed for that code.
+ - `refs/errors.md` and `data/error-codes.json` agree on the told and steps cell of every row and no Meaning column is added: `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/iteration_clickup/test_data_files.py -q` passes.
+ - The `meaning` of E-CLK-LIST says a 5xx or a lost connection on the list read is E-CLK-READ.
+ - No told or meaning cell contains a phrase of `TOLD_CLAIMS_THE_SKILL_CANNOT_BACK`, an em dash, an en dash, or a size number used as a limit.
+-- `git diff -- SKILL/scripts` is empty.
++- `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+ 
+ ## Task 2: Make the told, meaning and steps cells of the second group of codes true, in the data and in refs/errors.md
+ 
+@@ -69,7 +69,7 @@
+ Acceptance criteria:
+ - Each of the 12 codes, and each other code an entry of the two lists names, has told, meaning and steps cells true against the cited code and design lines; the told sentence of E-CLK-WORKER-STALLED no longer tells the person to run resume for `install-changed` or `prompt-marker`; the told sentence and meaning of E-CLK-APPROVAL-STALE are true for the `preview` path where nothing was approved and for S6 to S8.
+ - `refs/errors.md` agrees with `data/error-codes.json` on the told and steps cell of every row, no Meaning column is added: `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/iteration_clickup/test_data_files.py tests/skills/iteration_clickup/test_resume_status.py tests/skills/iteration_clickup/test_texts_verbs.py -q` passes.
+-- No told or meaning cell contains a phrase of `TOLD_CLAIMS_THE_SKILL_CANNOT_BACK`, an em dash, an en dash or a size number used as a limit; `git diff -- SKILL/scripts` is empty.
++- No told or meaning cell contains a phrase of `TOLD_CLAIMS_THE_SKILL_CANNOT_BACK`, an em dash, an en dash or a size number used as a limit; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+ 
+ ## Task 3: Add a test that fails when a told sentence says "run resume" for a code or cause the driver refuses to resume
+ 
+@@ -91,7 +91,7 @@
+ Edit `SKILL/SKILL.md` (the `## The three waits` list and the `## Error handling` table and its lead paragraph; do not touch other sections). Read list A D-18, D-27, D-33, D-35 and list B D-3, D-5, D-10, the verification's Med-2 and Note-5, then the code lines they cite. Required content:
+ 
+ - Row "Setup is refused at S0" (line 108): the config codes can also stop later verbs, `resume` and `status`; say so (list A D-27).
+-- Row "A run file or the state folder cannot be read" (line 110): `read` writes no `live/` file when it stops, and a `preview` that stops while it builds its parts (the machine-file check at iterclick.py:2846, or an input missing) writes none of its files, but a `preview` that stops at its digest check (E-CLK-APPROVAL-STALE or E-CLK-STATE-INVALID, iterclick.py:2854-2871) has already written its machine files and owner files (Med-2).
++- Row "A run file or the state folder cannot be read" (line 110): `read` writes no `live/` file when it stops, and a `preview` that stops before its machine-file loop (an input missing, `texts.md` not complete, or a failure while it builds its parts) writes none of its files; one that stops at the machine-file check (iterclick.py:2845-2847) has written the machine files before the failing one (R1-F1); a `preview` that stops at its digest check (E-CLK-APPROVAL-STALE or E-CLK-STATE-INVALID, iterclick.py:2854-2871) has already written its machine files and owner files (Med-2).
+ - Row "A read of ClickUp fails or does not end" (line 111): E-CLK-STATE-INVALID also stops S9, and E-CLK-PAGE-CAP also stops `--status` (Note-5).
+ - Row "The text step fails" (line 112): after the causes `install-changed` and `prompt-marker` start a new run; after any other cause `resume` starts S3 again at `texts --prepare`.
+ - Row "Approvals and writes, which this version does not build" (line 114): three codes are raised here: `intake` raises E-CLK-APPROVAL-REFUSED for a refused iteration-key ruling, `preview` can raise E-CLK-APPROVAL-STALE, and E-CLK-UNMAPPED-MATCH is a finding of S2; the others are answered with the fixed sentence of `refs/approve.md`.
+@@ -101,7 +101,7 @@
+ Acceptance criteria:
+ - Every changed sentence is true against the driver lines named in the entries read; the Codes column of the table still lists each of the 32 codes exactly where the protocol test expects.
+ - `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/commands/test_iteration_clickup_command.py -q` passes.
+-- No size number is stated as a limit; no em dash or en dash is added; `git diff -- SKILL/scripts` is empty.
++- No size number is stated as a limit; no em dash or en dash is added; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+ 
+ ## Task 5: Correct the Stops sections and exit sentences of the refs
+ 
+@@ -112,7 +112,7 @@
+ Acceptance criteria:
+ - `refs/read.md` gives all three ways E-CLK-RATE-LIMITED is raised, each with the clickup_api.py behaviour it comes from.
+ - Each Stops or exit sentence of the six refs is true against the driver; `refs/apply.md` no longer lists E-CLK-APPROVAL-STALE as raised only by unbuilt steps.
+-- `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/skills/iteration_clickup/test_inputs_contract.py -q` passes; no em dash, no en dash, no size number as a limit; `git diff -- SKILL/scripts` is empty.
++- `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/skills/iteration_clickup/test_inputs_contract.py -q` passes; no em dash, no en dash, no size number as a limit; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+ 
+ ## Task 6: Pin the first sentence of the planning-run read section against the false "read, never written"
+ 
+@@ -133,7 +133,7 @@
+ Acceptance criteria:
+ - Each clause of the four edited places is true against `clickup_api.py`, `iterclick.py` and `data/error-codes.json` (every code's exit value stated matches the data).
+ - The edited lines of the page and the copy are identical after the line shift: the diff of the two files shows no difference on these lines.
+-- No em dash, en dash or size number as a limit is added; `git diff -- SKILL/scripts` is empty.
++- No em dash, en dash or size number as a limit is added; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+ 
+ ## Task 8: Correct the finding and outcome rules, the failure matrix and the code table of the design
+ 

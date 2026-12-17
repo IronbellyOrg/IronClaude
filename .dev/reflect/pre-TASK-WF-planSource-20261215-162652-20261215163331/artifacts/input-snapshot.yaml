@@ -1,0 +1,43 @@
+input_tree_sha256: 132b68ad66436f62db7de902c36898e496dbd4169584113cf1ce50d6b94162eb
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-planSource-20261215-162652/TASK-WF-planSource-20261215-162652.md
+    sha256: e44f8aee7d1e4f8a2505f9b14488c84ae79bdde7fc6d8e78f171d1159ff1c113
+  - path: .dev/tasks/to-do/TASK-WF-planSource-20261215-162652/source.md
+    sha256: f32790f3e90fb572a89325ad2dc78d75c94aca7460db46d78659fdbbb414d8af
+  - path: src/superclaude/cli/asks/commands.py
+    sha256: 5bdb09a60582f8b999e6015d0919c8f1597f5b998210e1b0bbcd16b8dca91ed9
+  - path: src/superclaude/cli/asks/net.py
+    sha256: 986947849088b78c5d2405f35e1d413fcd545c87d630f5432da1be86ecd1301b
+  - path: src/superclaude/cli/asks/policy.py
+    sha256: 176fdfb3bf8c130bd039b31f6a66c1e3353e40902d676f64ec67b77405701e5c
+  - path: src/superclaude/cli/asks/relay.py
+    sha256: ce94f27f6378e5f487c24dc89b711f7b139c553e4c6a9907a0446b782b8ec10c
+  - path: src/superclaude/cli/engine/state.py
+    sha256: 53a50477e73c7bb7d0d0800b4c349dd2525a7aa83d2f95fdfe021490c4354a2c
+  - path: src/superclaude/cli/main.py
+    sha256: 32811de1a6476cbfe14e9613e1f1cceaa426716ed81047526c6e7de64350c797
+  - path: src/superclaude/cli/sweep/ledger.py
+    sha256: d43bf2482ca2856c6fce2e14594ff4fc20cdd15f1e8559afa87ad4f0b529b86a
+  - path: src/superclaude/cli/sweep/probes.py
+    sha256: a761733da28438c52f0c000c84541f9809bdf2c961e7023ce04c54b2e3ed2250
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 92c6c0ec84ac2a0830504f8813e4e30aebcf308f311e6c7ef9fa118997634928
+  - path: src/superclaude/skills/ccsession-tag/ccsession
+    sha256: dd66d0b453d115c6ec1d20b926c672accf6046e07cb58c9e055bc7094558b920
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 105a87258096e1a1ca6553ea4ef9aa644fb5525226b5af8a206370576dd9f507
+  - path: tests/asks/test_asks.py
+    sha256: aa3155f12c99a96255c71fbf30e55575091558a149197e5bb1734374a4cb7cac
+  - path: tests/asks/test_sentinel_pins.py
+    sha256: 62d8caaf8da540a3b2ced69e475a8c3aecfb1d8a6bf498d248505050eddd480f
+  - path: tests/cli/test_cli_registration.py
+    sha256: 618f0689c3c33d6afc6b865a800f06fe92ed91612adf95dd8c7fbc3a53a8a1e9
+  - path: tests/engine/test_allowlist_asks.py
+    sha256: 0a2bc6d7d65111d4dda8b9cd9f57f83506a92f50636f9f2e1f082b451840ea82
+  - path: tests/engine/test_callsite_inventory.py
+    sha256: ec0c314ee672b197a62653870c7ca91a576efb774dd10477470939eedba6dd04
+  - path: tests/paid/harness.py
+    sha256: fc69acb518d1004f26c6198943cde9a88b121c14d6d8e609a5f85c166e4890d3
+  - path: tests/skills/test_worker_contract.py
+    sha256: 83b3bd8b5024bed6a9381dd20c509e46194a3c5107619436c16da60ee72d7257
+file_count: 20

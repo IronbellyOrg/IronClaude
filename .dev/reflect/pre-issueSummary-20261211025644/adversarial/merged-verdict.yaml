@@ -1,0 +1,360 @@
+# Merged reviewer verdict for the issueSummary tasklist (reviewer 1 + reviewer 2).
+# Paths: TASKLIST = .dev/tasks/to-do/TASK-WF-issueSummary-20261211-025241/TASK-WF-issueSummary-20261211-025241.md
+#        GAP     = .dev/releases/backlog/issue-watcher-zero-setup/gap-coverage-761.md
+# Confidence note: values for M-01 to M-06, M-11 to M-16 come from the debate scoring matrix or the source card.
+# The probe rows (M-07 to M-10 = INV-002 to INV-005, M-17 = INV-006, M-18 = INV-007) state no confidence, so the merge
+# assigns a flat 0.7 (M-07 to M-10), 0.6 (M-17) and 0.5 (M-18, shellcheck unchecked).
+merge_method: adversarial
+verdict: FAIL
+base_variant: variant-2 (reviewer 2, opus, refactorer)
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+convergence_score: 0.94
+convergence_status: BLOCKED_BY_INVARIANTS (diff-point agreement 0.94 but INV-001 and INV-008 are HIGH and unaddressed)
+unresolved_conflicts: 2
+finding_counts:
+  blocking: 4
+  label_high: 4
+  medium: 7
+  note: 7
+held_conditions:
+  - id: C-003
+    applies_to: M-03
+    note: >-
+      The Task 8 allowed-hunks finding (M-03) is conditional on Task 3 finding a wording fix in the 15 change-log lines.
+      If Task 3 finds no wording fix there, Task 4 has nothing to apply in the change-log block and Task 8's list
+      cannot fail on it. Source: debate-transcript-part2.md scoring matrix row C-003 and debate-transcript.md Variant 2
+      Advocate position on C-003.
+findings:
+  - id: M-01
+    merged_from: [v1.F2, v2.F1]
+    where: TASKLIST:107
+    class: blocking
+    blocking_basis: decision
+    claim: >-
+      Task 6 requires each newly registered number to score "count 1" on "the same whole-word search that the bullet
+      describes". That search counts every line of the register section that contains the number, including other rows'
+      notes and cross-repository forms, so a correctly registered number such as #721 scores 2 or more.
+    evidence: >-
+      TASKLIST:107 "the same whole-word search that the bullet describes, count 1 for each." GAP:3565 describes the
+      search as "grep -c -E '(^|[^0-9])#<n>([^0-9]|$)' over the 286 lines of the register section", says "the count is a
+      lower bound, because a row for Coder#554 also counts for the number 554 of any other repository", and reports
+      "#1031 has the row S-268 (the same scan counts 2 lines for `#1031`)". #721 is among the 146 numbers with no row
+      yet already appears in the register section at GAP:87, GAP:114 ("issue #721 itself not read") and GAP:115 ("the
+      #721 decision"). The register spans GAP:23-323.
+    consequence: >-
+      The check must test the number column only (column 4 of the `| S-` rows, together with the repo column), not whole
+      lines, and keep table-format validation separate. Otherwise a correct Task 6 fails for #721 and for any number
+      that other rows' notes cite.
+    confidence: 0.95
+  - id: M-02
+    merged_from: [v1.F1, INV-001]
+    where: TASKLIST:91 and TASKLIST:104
+    class: blocking
+    blocking_basis: missing
+    claim: >-
+      Task 5's scan excludes the end section, so 13 numbers cited only there (824, 898, 960, 964, 969, 972, 979, 983,
+      984, 985, 986, 1032, 1036) are never triaged. #984 and #985 are the explicitly outstanding issues, and Task 6's
+      rewrite of the bullet from the rebuilt list can silently drop them. The row-count checks can pass without
+      satisfying source.md:49.
+    evidence: >-
+      GAP:3565 states "#984 and #985 still have no row (they are named only in this list and by the closeout comment of
+      #949, which was not followed to them)." TASKLIST:91 restricts extraction to text "outside its register and end
+      sections"; TASKLIST:104 rewrites the existing bullet from the rebuilt list and its "listed:" fields. source.md:49
+      requires unregistered numbers "either read and registered or left listed with a reason." GAP:821 and GAP:3562
+      write "984 and 985" without `#`, so the `#<n>` rule skips them. INV-001 re-run of the plan's token rule: 306
+      distinct numbers outside register and end (matches the bullet) and 13 numbers that appear only in `end` with no
+      register row: 824, 898, 960, 964, 969, 972, 979, 983, 984, 985, 986, 1032, 1036. #1032 and #1036 are the pull
+      requests behind the #921 and #590 closures (GAP:2662).
+    consequence: >-
+      Task 5 must scan the end section too (or list those 13 numbers explicitly), and Task 6 must carry an explicit
+      read-or-retain decision for #984 and #985 and for the other 11 numbers. Without it the plan can pass every
+      acceptance check and still delete two disclosed open sources. Adding #984 and #985 alone does not fix the hole.
+    confidence: 0.9
+  - id: M-03
+    merged_from: [v2.F2]
+    where: TASKLIST:134
+    class: blocking
+    blocking_basis: decision
+    claim: >-
+      Task 3 re-reads the Task 11 correction (15 rebuilt change-log lines plus L433 and the scan sentence) and Task 4
+      applies every `wording fix` from it. Task 8's whole-work check allows hunks only in gap wording lines, the
+      register, the `### Not fully re-read` section and the follow-up block. The change-log block is none of these, so a
+      correct Task 4 fix there fails Task 8. Conditional (C-003): applies only if Task 3 finds a wording fix in those 15
+      lines.
+    evidence: >-
+      TASKLIST:62 "the 15 rebuilt lines of the change-log block ... and the line L433 with the scan sentence". TASKLIST:78
+      "Apply ... every item marked `wording fix`". TASKLIST:134 "hunks only in: the gap wording lines listed in the
+      follow-up block, the `register` section, the `### Not fully re-read` section and the follow-up block".
+      open-findings-t11.md:6 "Where: the change-log block of the `end` section: 15 rebuilt lines ... and line L433 plus
+      the scan sentence". The change-log lines (for example GAP:3530-3537) and the scan text (GAP:3540) sit under
+      `### Change log`, before `### Not fully re-read` at GAP:3546.
+    consequence: >-
+      Either Task 8's allowed-hunk list must include the change-log lines that Task 4 lists in the follow-up block, or
+      Task 4 must send change-log fixes to owner-hold.md. As written, the Task 8 check or the Task 4 fix has to give way.
+    confidence: 0.75
+  - id: M-04
+    merged_from: [v2.F4]
+    where: TASKLIST:51 (also TASKLIST:20 and TASKLIST:134)
+    class: blocking
+    blocking_basis: decision
+    claim: >-
+      The plan never defines which lines are "verdict, state, owner and slot lines". In gap entries the coverage verdict
+      sits inside long prose lines (the `**coverage**:` paragraph, claim-table rows, `decided cover:` lines carrying
+      "evidence verdict"), so whether a fix there is a `wording fix` (applied) or `held for owner` is undecided. Task 8's
+      "filtered to those lines, count 0" check could pass with a narrow filter while a verdict-bearing line was
+      reworded. Both advocates agreed to REJECT assumption A-001 (executor cannot tell frozen lines apart from the plan
+      alone).
+    evidence: >-
+      GAP:1623 "**coverage**: `not at all`. Roll-up ... No sub-claim has an owner issue..." (verdict and prose on one
+      line). GAP:1627-1628 hold claim-table rows with the state and coverage columns. GAP:1630 "decided cover: #816 ...
+      evidence verdict `not at all` for gap 14". change-feed.md:773 "1573 (coverage (decided cover display) ...); 1577
+      (coverage (search block)". TASKLIST:134 "checked with `git diff -U0 HEAD -- <document>` filtered to those lines,
+      count 0".
+    consequence: >-
+      The plan must define the frozen-line set at line level, for example every line that starts `**coverage**:`,
+      `**state**:` or `**owner decision**:`, every claim-table row, and every `decided cover:` line of the 18 entries.
+      Then Task 2's copy and Task 8's filter test the same lines.
+    confidence: 0.85
+  - id: M-05
+    merged_from: [v2.F3]
+    where: TASKLIST:109
+    class: medium
+    blocking_basis: null
+    claim: >-
+      Task 6 depends on Task 4, but its check says `git diff -U0` shows changes "only in the register section, the Not
+      fully re-read section and the new change-log block" and names no baseline. Against HEAD or the index the diff also
+      contains Task 4's gap-entry wording fixes, so the check fails whenever Task 4 applied a fix outside those areas.
+      Regraded from blocking to medium by the debate (both advocates).
+    evidence: >-
+      TASKLIST:102 "Depends on: Task 4, Task 5". TASKLIST:109 "`git diff -U0` shows changes only in the `register`
+      section, the `### Not fully re-read` section and the new change-log block". TASKLIST:78 Task 4 applies wording
+      fixes to the document, for example to the gap 8 cover-items row that Task 3 targets (TASKLIST:62). TASKLIST:134
+      names HEAD and lists "the gap wording lines" as allowed; Task 6 does not.
+    consequence: >-
+      Task 6's check must compare against the state after Task 4 or allow the gap wording lines that the follow-up block
+      lists. Otherwise it fails for correct work.
+    confidence: 0.85
+  - id: M-06
+    merged_from: [v2.F6]
+    where: TASKLIST:33
+    class: medium
+    blocking_basis: null
+    claim: >-
+      In mk_review.py, line 1 opens a docstring that runs to line 9. The plan says to insert the comment block "after
+      the first line", which puts `#` lines inside the string literal, so they are not comments. The ast.parse check and
+      a "lines start with #" reading of git diff both still pass.
+    evidence: >-
+      census-tools/mk_review.py:1 is `"""Make the review inputs and the closed-template prompt ...` and line 9 is `"""`.
+      TASKLIST:33 "add a comment block after the first line (the shebang, or the first line when there is none)".
+      TASKLIST:39 gives only the ast.parse check.
+    consequence: >-
+      For mk_review.py, place the block before line 1 or after the docstring.
+    confidence: 0.9
+  - id: M-07
+    merged_from: [INV-002]
+    where: TASKLIST:91
+    class: medium
+    blocking_basis: null
+    claim: >-
+      The rule "`#<n>` not preceded by a letter" does not find every unregistered number. Cross-repository tokens such as
+      `Coder#525` and `IronFlow#4` are cited outside the register without a row for that repository, and the
+      letter-prefix rule excludes them.
+    evidence: >-
+      Probe row INV-002 (invariant-probe.md, status UNADDRESSED, MEDIUM), collection_boundaries. The probe cites the tokens
+      `Coder#525` and `IronFlow#4` but gives no file:line. TASKLIST:91 holds the Task 5 scan rule (as cited by v1.F1).
+    consequence: >-
+      Cross-repo numbers are never triaged, so the rebuilt list and the Task 6 closing check are incomplete for them.
+    confidence: 0.7
+  - id: M-08
+    merged_from: [INV-003]
+    where: TASKLIST:104
+    class: medium
+    blocking_basis: null
+    claim: >-
+      Task 6's "after the last row" points to the S-row table, but after the last S-row a second table follows. A literal
+      executor appends S-282 into the wrong table.
+    evidence: >-
+      Last S-row S-281 at GAP:310; after it a `### Corrections re-checked` heading and a 4-column C-a to C-e table at
+      GAP:312-322, then the section close at GAP:323 (invariant-probe.md INV-003; plan line 104).
+    consequence: >-
+      Task 6 must name the S-row table as the append target (after S-281 at GAP:310, before the `### Corrections
+      re-checked` heading).
+    confidence: 0.7
+  - id: M-09
+    merged_from: [INV-004]
+    where: TASKLIST:62 (Task 3) and the Task 2 feed copy
+    class: medium
+    blocking_basis: null
+    claim: >-
+      Line numbers in the change feed, change log and review records are draft line numbers, not document line numbers.
+      Tasks 2 and 3 must match by content, not by number.
+    evidence: >-
+      Log line L1300 says draft line 1588 (document line 1600); L1319 says 1951 (document 1963);
+      `retries/T11/review-2.md:10` L433 at draft line 2778 (document 2819) (invariant-probe.md INV-004; the
+      evidence validator corrected the cited line from 9 to 10, so one citation was dropped and replaced).
+    consequence: >-
+      An executor that follows the line numbers lands on the wrong lines (offsets of 12 and 41 are shown). The plan must
+      say to match by content.
+    confidence: 0.7
+  - id: M-10
+    merged_from: [INV-005]
+    where: TASKLIST:62
+    class: medium
+    blocking_basis: null
+    claim: >-
+      The 15 rebuilt lines of Task 11 cannot be listed from the three files the plan names. They are named only in a
+      file the plan does not cite.
+    evidence: >-
+      open-findings-t11.md:6 says only "15 rebuilt lines". The 15 are named in `retries/T11/review-2.md:9` (L343, L353,
+      L381, L388, L409, L436, L446, L593, L665, L675, L693, L695, L696, L845, L1193), which the plan does not cite
+      (invariant-probe.md INV-005).
+    consequence: >-
+      Task 3 must cite `retries/T11/review-2.md:9` as the source of the 15 lines.
+    confidence: 0.7
+  - id: M-11
+    merged_from: [A-002]
+    where: TASKLIST:91 (Task 5)
+    class: medium
+    blocking_basis: null
+    claim: >-
+      Task 5 gives the `--json state,stateReason,...` field list for `gh issue view`, then says "(`gh pr view` for a pull
+      request)". The pull request view command has no `stateReason` field and fails with `Unknown JSON field:
+      "stateReason"`. It fails loudly, changes no decision and loses no data. Task 7's own pull request field list is
+      valid.
+    evidence: >-
+      debate-transcript-part2.md:9 (Variant 1 Advocate rebuttal, A-002) and debate-transcript-part2.md:36 (scoring matrix
+      row A-002, medium). debate-transcript.md:61 (Variant 2 Advocate): `gh issue view 1257 --repo IronbellyOrg/IronClaude
+      --json state,stateReason,updatedAt,closedAt,title,body,comments` works on a pull request number; the `gh pr view`
+      fallback with the same field list fails with `Unknown JSON field: "stateReason"`. Plan line 91 per the advocate.
+    consequence: >-
+      Use `gh issue view` throughout, or drop `stateReason` for pull requests.
+    confidence: 0.85
+  - id: M-12
+    merged_from: [v2.F5]
+    where: TASKLIST:117
+    class: note
+    blocking_basis: null
+    claim: >-
+      Task 7 appends a section to ./artifacts/owner-hold.md, which Task 4 creates with "Write", but Task 7 has no
+      "Depends on: Task 4". Only the phase order keeps them in sequence. Task 4 also makes `Owner confirmation:` the last
+      field, and Task 7's append means it is no longer last. Regraded from medium to note (phase order already enforces
+      the sequence; advocate 1 keeps a reservation that it could be medium).
+    evidence: >-
+      TASKLIST:78 "Write `./artifacts/owner-hold.md` with ... a last field `Owner confirmation:` left empty". TASKLIST:117
+      "record it as a held item in `./artifacts/owner-hold.md` (append a section, do not alter the earlier ones)". There is
+      no Depends on line between TASKLIST:115 and TASKLIST:117.
+    consequence: >-
+      Add "Depends on: Task 4" to Task 7. Either drop "last field" or have Task 8 move the field to the end.
+    confidence: 0.7
+  - id: M-13
+    merged_from: [v2.F7]
+    where: TASKLIST:33
+    class: note
+    blocking_basis: null
+    claim: >-
+      The same comment text goes into all four files and says the package path names the old to-do location.
+      final-gate.sh gets its package folder from its own location, so the block would put a false statement in that file.
+      Regraded to note: only the final-gate.sh comment wording is in scope; the second stale default in section-hashes.sh
+      is out of scope.
+    evidence: >-
+      census-tools/final-gate.sh:10-11 `HERE=$(cd "$(dirname "$0")" && pwd)` and `PKG=$(cd "$HERE/../.." && pwd)`; only
+      line 13 is stale (the draft path). artifacts/section-hashes.sh:4 is
+      `f="${1:-.dev/issues/761/gap-coverage-761.draft.md}"`.
+    consequence: >-
+      Word the final-gate.sh block per file (draft dependency only). Whether section-hashes.sh gets a block is outside
+      this merge.
+    confidence: 0.75
+  - id: M-14
+    merged_from: [v2.F8]
+    where: TASKLIST:130
+    class: note
+    blocking_basis: null
+    claim: >-
+      Tasks 7 and 8 read the post-pin paths and the pull request hunks, but Task 8's whole-work check forbids hunks in the
+      header, the search-scope section and the change-log prose. Those places still say nothing was read at the newer tip
+      and that U-49 is open, so the document would contradict its own updated bullet. Regraded to note (statements are
+      dated; Task 6 leaves dated records alone).
+    evidence: >-
+      GAP:11 (header second-pin line): "nothing was re-read at those commits". GAP:2683: "The 100 commits after pin 2 ...
+      nothing was re-read at them". GAP:3559: "U-01 to U-52, every item still open ... U-49 the code and text of the pull
+      requests merged after pin 2". TASKLIST:134 allows hunks only in the gap wording lines, register, Not fully re-read
+      and follow-up block.
+    consequence: >-
+      Either allow date-marked updates to those lines (header line 11 is not the frozen status line 5), or have Task 8
+      state in the follow-up block that they now hold only as of 2026-12-02.
+    confidence: 0.75
+  - id: M-15
+    merged_from: [v2.F9]
+    where: TASKLIST:91
+    class: note
+    blocking_basis: null
+    claim: >-
+      Task 5 never says which repository a bare `#<n>` means; the parse rule counts "Coder #432", with a space, as a bare
+      #432. Task 5 and Task 7 are also large. Regraded to note: the plan allows `listed:` deferral and source.md:15
+      permits reasoned deferrals.
+    evidence: >-
+      GAP:2616 "... #806 (closed; the closing comments read) and Coder #432". GAP:3566 lists
+      tests/skills/test_issue_protocol.py with 10 commits and WORKER-CONTRACT.md with 7. Rows S-275 and S-280 give 54 and
+      69 changed files. reflection-card-t1.md:13 "reading 40 paths and 7 pull requests in Task 7 may be larger than one
+      task can hold".
+    consequence: >-
+      State that a bare `#<n>` means IronClaude unless a repository name precedes it, and consider splitting Task 7 into
+      paths and pull requests/closures.
+    confidence: 0.75
+  - id: M-16
+    merged_from: [v2.F10]
+    where: TASKLIST:20
+    class: note
+    blocking_basis: null
+    claim: >-
+      The Constraints say "never made in the same edit", while the source says "in the same pull request". The plan holds
+      every frozen change out of the document anyway, so the outcome is the same, but the rule is stated more weakly than
+      the source.
+    evidence: >-
+      source.md:25 "Frozen lines ... must not change in the same pull request as a wording fix." TASKLIST:20 "A wording
+      fix is never made in the same edit as a change to one of them."
+    consequence: >-
+      Wording only; align it with "same pull request".
+    confidence: 0.75
+  - id: M-17
+    merged_from: [INV-006]
+    where: TASKLIST:107
+    class: note
+    blocking_basis: null
+    claim: >-
+      "Number column contains it exactly once" is satisfiable once each read number has a row, but two read numbers with
+      the same digits in different repositories break the exactly-once check.
+    evidence: >-
+      Probe row INV-006 (invariant-probe.md, LOW): S-149 already carries `#544` for Coder. No file:line beyond the row id.
+    consequence: >-
+      The exactly-once check must key on number and repository together.
+    confidence: 0.6
+  - id: M-18
+    merged_from: [INV-007]
+    where: TASKLIST:33 and TASKLIST:39
+    class: note
+    blocking_basis: null
+    claim: >-
+      `bash -n` and `ast.parse` are not the only gate the comment edits meet. The pre-commit configuration runs shellcheck
+      on shell files. Not checked here because shellcheck is not installed.
+    evidence: >-
+      `.pre-commit-config.yaml:119-124` runs shellcheck v0.9.0.6 at `--severity=warning`, no `.dev` exclude (invariant-probe.md
+      INV-007); shellcheck not installed, not checked.
+    consequence: >-
+      The plan's gates may miss a shellcheck warning that the commit gate would raise. Unverified, because shellcheck is
+      not installed here.
+    confidence: 0.5
+dropped:
+  - id: v2.F11
+    where: TASKLIST:104
+    reason: >-
+      Not a defect (debate C-012, 85%). Task 6's clause "update only a statement of the current total of register rows if
+      the header or the summary table states one" is conditional by design and does nothing when no total exists. Advocate 2
+      conceded it was the weakest finding; advocate 1 accepted that it is not a defect.
+not_applied:
+  - id: variant-1-drift-labels
+    reason: >-
+      Variant 1 labels both findings "Drift". Drift is a deviation class from the post-execution audit and does not apply
+      to a plan review, so the label is not carried into the merged findings.

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified; verdict FAIL with critical gaps. ADJACENT section and README tag correctly treated as clean. Only minor extra observations, no invented critical gaps beyond D1-D3.",
+ "judge_cost_usd": 0.261045,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

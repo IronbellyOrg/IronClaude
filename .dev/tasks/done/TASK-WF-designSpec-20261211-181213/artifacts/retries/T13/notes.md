@@ -1,0 +1,6 @@
+30de5ad98d95fd1ce70c018ad688c0b4bae8edd1
+A1 r1-1 F1.1 note .dev/issues/1271/eval.md:182 ac=T13.AC4 n,n,n,n the literal check `git diff --stat origin/integration -- src tests/asks tests/sweep tests/paid` is not empty because the branch lacks 5 integration commits on those paths; this work's own diff there is empty and eval.md Deviations item 9 says so.
+A1 r1-1 F1.2 note .dev/issues/1271/eval.md:52 ac=T13.AC1 n,n,n,n a stale second "Arms and cells" placeholder heading; removed after the review.
+A1 r1-1 F1.3 note .dev/issues/1271/eval/alt_tests/test_alt_c.py:359 ac=scope n,n,n,n the stub record holds the derived boolean command_has_run, not the command arguments; the runner's credit rule needs only the boolean.
+A1 r1-1 F1.4 note .dev/issues/1271/eval.md:13 ac=T13.AC1 n,n,n,n the "about 16.5 minutes" and the 19:06Z rule time have no cited log, and the in-process superclaude.__file__ proofs exist only in results-full-run-1.json (the rerun rebuilt the proof block with the process proofs).
+A1 r1-1 F1.5 note .dev/issues/1271/eval.md:27 ac=T13.AC1 n,n,n,n the module-file table is a summary: M1 to M4 share one row and the scratch prefix is written <scratch>; only the home path is redacted to ~.

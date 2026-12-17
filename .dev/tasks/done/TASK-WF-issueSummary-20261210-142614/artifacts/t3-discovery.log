@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1263/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1263
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 2 items
+
+tests/asks/test_run_discovery.py::test_a_fresh_unbound_session_relays_to_the_one_project_run PASSED [ 50%]
+tests/asks/test_run_discovery.py::test_an_explicit_run_makes_no_binding_or_run_list_call PASSED [100%]
+
+============================== 2 passed in 1.09s ===============================
+rc=0

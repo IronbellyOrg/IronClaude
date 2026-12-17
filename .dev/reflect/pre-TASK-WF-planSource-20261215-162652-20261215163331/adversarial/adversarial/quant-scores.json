@@ -1,0 +1,50 @@
+{
+  "variant-1": {
+    "DC": 1.0,
+    "IC": 0.979167,
+    "RC": 1.0,
+    "RC_matched": [
+      "R1 audits the plan against the spec for concrete defects",
+      "R2 cites repo or plan facts with file and line",
+      "R3 ends with a fenced findings-v2 block",
+      "R4 grades by consequence (blocking, MAJOR, MINOR)",
+      "R5 states what was and was not checked",
+      "R6 gives a recommendation naming a target",
+      "R7 verifies repo claims by reading the files",
+      "R8 reviews coverage of the spec by the plan or matrix",
+      "R9 closes with a reviewer_model_self_report line"
+    ],
+    "SC": 0.8,
+    "SR": 1.0,
+    "claims": 48,
+    "concrete_lines": 47,
+    "internal_refs": 0,
+    "internal_refs_resolved": 0,
+    "quant_score": 0.964792,
+    "sections": 4,
+    "vague_lines": 0
+  },
+  "variant-2": {
+    "DC": 1.0,
+    "IC": 0.944444,
+    "RC": 0.777778,
+    "RC_matched": [
+      "R2 cites repo or plan facts with file and line",
+      "R3 ends with a fenced findings-v2 block",
+      "R4 grades by consequence (blocking, MAJOR, MINOR)",
+      "R6 gives a recommendation naming a target",
+      "R7 verifies repo claims by reading the files",
+      "R8 reviews coverage of the spec by the plan or matrix",
+      "R9 closes with a reviewer_model_self_report line"
+    ],
+    "SC": 1.0,
+    "SR": 1.0,
+    "claims": 18,
+    "concrete_lines": 17,
+    "internal_refs": 0,
+    "internal_refs_resolved": 0,
+    "quant_score": 0.919444,
+    "sections": 5,
+    "vague_lines": 0
+  }
+}

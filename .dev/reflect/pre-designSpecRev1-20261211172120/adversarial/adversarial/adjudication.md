@@ -1,0 +1,29 @@
+# Orchestrator adjudication of the debate (input to Steps 3 to 5)
+
+Short names: PLAN is `.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-171844/TASK-WF-designSpecRev1-20261211-171844.md`; SOURCE is `.dev/tasks/to-do/TASK-WF-designSpecRev1-20261211-171844/source.md`; WTEST is `tests/skills/test_worker_contract.py`; QTEST is `tests/commands/test_closeout_command.py`; CTEST is `tests/skills/test_closeout_protocol.py`; COMMAND is `src/superclaude/commands/closeout.md`. Grading rule used by the advocates and the orchestrator: BLOCKING only when correcting the text would change a named task, acceptance check, decision or quoted number the plan rests on (Decision), or a required deliverable, step or behaviour named by the task, template or acceptance criteria is absent in substance (Missing), or following the text would lose data or break a safety boundary (Safety). A real defect that nothing named rests on is MEDIUM. A defect of form only is a NOTE. Labels (HIGH, MAJOR) are information, not the grade.
+
+Every fact below was checked by the orchestrator against the files named in the evidence column (the O9 deletion test at WTEST:4610-4650 and the STOP rule at COMMAND:39-41 were read directly).
+
+## Blocking findings (2)
+
+| Merged id | Source points | Defect | Evidence | Repair (on a copy of the plan, with the matching text in the copy's source.md) |
+|---|---|---|---|---|
+| M-1 | C-008, X-003, V2-F2, INV-001, INV-003 | Task 12 pins the literal `` `/sc:closeout` itself ends `` as a new limit of the O9 row, but "ends" is the first word of the retained key phrase `ends the finished worker's terminal by Orca's release operation`; `_check_standing_orders` tests the key phrase before the limits and the deletion test (`text.replace(limit, "")`) expects "O9 limit", so deleting the new limit raises "O9 key phrase" and Task 12's whole-file acceptance cannot pass | WTEST:4585-4650 (key phrase 4588, check 4617-4620, deletion test 4641-4647); PLAN:196-201; SOURCE:310, 312, 440 | In Task 12 pin the limit as `` `/sc:closeout` itself `` (without "ends"), keep the second limit `releases only a terminal that closeout kept, before a hand-back round`, and drop the words "key phrase" for the new pin; in the copy's source.md change Correction 4 (line 440) and section 8 (line 312) to the shortened pin, so section 13 does not overrule the plan |
+| M-2 | C-009, V2-F3, INV-003, INV-005 | The command's STOP rule says to stop for "a flag with no value" (COMMAND:41) and Task 5 adds the value-less option `--handback-clear` without touching that rule; the command is the only argument gate for closeout (skill `SKILL.md:60`, `:77`), so the only invocation that can release a terminal (REQ-1209001) is refused before activation; the pin at QTEST:100 requires the substring "a flag with no value" | COMMAND:39-41; QTEST:91-104; `src/superclaude/skills/sc-closeout-protocol/SKILL.md:60, 77`; PLAN:98; SOURCE:58, 274-277 | In Task 5's first paragraph, before the `cp -p` copy step, edit COMMAND line 41 in place to "a flag with no value, except `--handback-clear`, which takes none" (keeping the substring "a flag with no value"; no new line, so the 100-line budget holds); add one acceptance bullet to Task 5 for it; in Task 11 add one assertion that the STOP-rules text names `--handback-clear` and keep the test at QTEST:100 passing; add a correction to the copy's source.md section 13 for the STOP-rule edit |
+
+## Medium findings (4, reported, not repaired by the surgical fix)
+
+| Merged id | Source points | Defect |
+|---|---|---|
+| M-3 | C-001, V1-F1 | Task 10 pins the never-as-worker clause that Task 7 writes but its `Depends on:` omits Task 7 (PLAN:165-169, 126); the executor ignores `Depends on:` and runs tasks in source order (`/home/coder/.claude/skills/sc-implement-protocol/SKILL.md:97, 115`) so no check can fail |
+| M-4 | C-003, V1-F3 | Task 12 classifies only the `gh pr` or `gh api` lines Task 2 adds to `settle.sh` (PLAN:196), while the write-verb scan walks every file under the skills, commands and agents folders (WTEST:2815-2877); a `gh pr` line that Tasks 3 to 5 add in Markdown would be unlisted; conditional, no such line today |
+| M-5 | C-007, V2-F1 | The design says to run the three test files after every edit group (SOURCE:333); the plan names runs at Tasks 1, 8 to 13 only (PLAN:40, 145, 161, 175, 186, 199, 219) and Correction 2 (SOURCE:436) moves the forced test edits to Task 8, so Tasks 4 to 7 name no run |
+| M-6 | INV-006 | `docs/designs/sc-closeout.md` lines 144, 153, 155 and 157 still show the old command line, "used only to find the worker's task", "The two optional flags" and the STOP rule with no exception; Task 13 edits only lines 70, 366, 492 and 577 (PLAN:211, 216); no test reads the document |
+
+## Notes (8, reported)
+
+N-1 (C-002) Task 7's last acceptance bullet says the unchanged line 459 "carries" the no-send rule, which line 459 does not (PLAN:132; SOURCE:329); Task 14 carries it. N-2 (C-004) Task 8 says terminal close "stays banned" in `NEVER_IN_A_SCRIPT`, which has no such entry (PLAN:142; CTEST:4137-4151). N-3 (C-005) Task 5's acceptance does not check the Will bullet against the `SKILL.md` Will Do line (PLAN:98, 104; QTEST:131-140 catches it). N-4 (C-006) Task 2 does not name `make_work`, `resolve_repo` and the source of the gate 8 issue number, the `n=` of the final `ISSUE` line (PLAN:50). N-5 (INV-007) `SKILL.md:18` lists only `<PR>`, `--issue` and `--dispatch` as validated arguments. N-6 (INV-008) the STOP rules do not cover a stray value after `--handback-clear`. N-7 (INV-010) Task 5 fixes neither the position of the new option row nor the end of the argument hint, which QTEST:57-61 compare in order. N-8 (X-002) reviewer 2's table labels MEDIUM and HIGH differ from its block (MAJOR, blocking true); a label difference only.
+
+## Finding counts
+
+blocking 2, label_high 0, medium 4, note 8.

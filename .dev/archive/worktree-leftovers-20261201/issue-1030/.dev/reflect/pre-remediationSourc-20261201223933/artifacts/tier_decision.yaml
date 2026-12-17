@@ -1,0 +1,12 @@
+mode: pre
+parsed_count: 0
+inferred_count: 32
+coverage_degraded: parsed-sparse
+coverage_pct_union: 0.8438
+matched_count: 27
+total_count: 32
+unmapped_requirements_union: [INF-027, INF-028, INF-030, INF-031, INF-032]
+manual_check_of_unmapped: "INF-027 covered by plan Constraints line 22 (uv run); INF-028 and INF-032 covered by Constraints line 23 (no commit, off-path post review); INF-030 covered by Task 7 ledger re-check (plan line 118); INF-031 K_swept=5 is implicit in the Task 1 five-step matrix, not stated as a number"
+final_tier: 2
+reason: coverage_degraded parsed-sparse forces Tier 2 (rubric)
+t2_engine: legacy

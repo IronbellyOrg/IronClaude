@@ -1,0 +1,3 @@
+$ replace .dev/iterations/iteration-4 with the rebuilt folder (rsync is not installed: remove the folder, then cp -a)
+copy exit 0
+copy identical to the rebuilt folder

@@ -1,0 +1,12 @@
+command: reflect
+mode: pre
+status: partial
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1030/.dev/reflect/pre-remediationSourc-20261201223933/REPORT.md
+degraded_components: [blind-calibration, adversarial-merge, evidence-validator-agent]
+degraded_note: "Coordinator re-read the cited lines of the 3 blocking findings itself; Medium and Note findings not independently verified."
+finding_counts:
+  blocking: 3
+  label_high: 3
+  medium: 4
+  note: 3

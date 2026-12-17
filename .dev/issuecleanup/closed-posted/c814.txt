@@ -1,0 +1,3 @@
+Merged into #816 (owner decision in chat, 2026-11-25, after two reviewed analyses of this sub-issue). Closing this one; continue in #816.
+
+Why: W6's remaining work is the audit-log reader that #816 builds, about 35 percent overlap, and the owner's pattern is to fold items that lost their premise into the item that owns the remaining work. Carry into #816 as its first step: drop "after the 24-hour shadow run" and "blocks switch-on"; define "named"; read both the audit logs and the cron log with its `.1` rotation; delete the stale D02 sentence.

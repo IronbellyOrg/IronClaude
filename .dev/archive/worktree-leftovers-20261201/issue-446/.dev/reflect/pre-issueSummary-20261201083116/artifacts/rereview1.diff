@@ -1,0 +1,22 @@
+6c6
+< slug: TASK-WF-issueSummary-20261201-082915
+---
+> slug: TASK-WF-issueSummary-20261201-085242
+28c28
+< In `src/superclaude/core/WORKER-CONTRACT.md`, WC-9 (the bullet list starting at the line `- **WC-9. No outward action from a worker; local commits only by grant.**`), the last sentence of the last sub-bullet reads `A worker that finds `index.lock` in its worktree reports `blocked` with the path.` Remove that sentence from the sub-bullet about `/sc:implement`'s private-index snapshots and add one new sub-bullet directly after it, still inside WC-9, that states these requirements in plain words:
+---
+> In `src/superclaude/core/WORKER-CONTRACT.md`, WC-9 (the bullet list starting at the line `- **WC-9. No outward action from a worker; local commits only by grant.**`), the last sentence of the last sub-bullet reads `A worker that finds `index.lock` in its worktree reports `blocked` with the path.` Remove that sentence from the sub-bullet about `/sc:implement`'s private-index snapshots and add one new sub-bullet directly before that sub-bullet, still inside WC-9, so the private-index sub-bullet stays the last sub-bullet of WC-9, that states these requirements in plain words:
+37,38c37,38
+< - `src/superclaude/core/WORKER-CONTRACT.md` contains, inside WC-9, the exact phrases `waits 1, then 2, then 3, then 4 seconds`, `about 10 seconds`, `actual path`, `age from its modification time` and `never deletes, moves or edits the lock`, and no longer contains the sentence `reports `blocked` with the path.`
+< - WC-9's existing sub-bullets on the local-commit grant, `git add`, `--no-verify` and the private-index refs are unchanged, and the WC-5 line that maps `blocked` to `--outcome failed` is unchanged.
+---
+> - `src/superclaude/core/WORKER-CONTRACT.md` contains, inside WC-9, the exact phrases `waits 1, then 2, then 3, then 4 seconds`, `about 10 seconds`, `actual path`, `age from its modification time`, `never deletes, moves or edits the lock`, `checks again after each wait`, `as soon as the lock is gone`, `not raised for long hooks` and `no environment change is added to Orca calls`, and no longer contains the sentence `reports `blocked` with the path.`
+> - WC-9's existing sub-bullets on the local-commit grant, `git add` and `--no-verify` are unchanged, the private-index sub-bullet loses only its last sentence (the old `index.lock` sentence) and stays the last sub-bullet of WC-9, and the WC-5 line that maps `blocked` to `--outcome failed` is unchanged.
+47c47
+< In `tests/skills/test_worker_contract.py`, extend the `"WC-9"` entry of the `RULE_PHRASES` table (currently `("WC-9", ["No outward action from a worker; local commits only by grant"])`, near line 124). Keep the existing heading phrase first, because `_check_rule` requires the first phrase on the line that carries `WC-9`, and append the five phrases from Task 1 after it. The existing parametrized tests `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` already run every entry of that table, so the new phrases get both a positive check and a mutation-negative check without new test code.
+---
+> In `tests/skills/test_worker_contract.py`, extend the `"WC-9"` entry of the `RULE_PHRASES` table (currently `("WC-9", ["No outward action from a worker; local commits only by grant"])`, near line 124). Keep the existing heading phrase first, because `_check_rule` requires the first phrase on the line that carries `WC-9`, and append every phrase listed in Task 1's acceptance criteria (nine in all) after it. The existing parametrized tests `test_contract_states_rule` and `test_rule_check_fails_when_rule_removed` already run every entry of that table, so the new phrases get both a positive check and a mutation-negative check without new test code.
+50c50
+< - `RULE_PHRASES["WC-9"]` lists the heading phrase first and the five new phrases after it, each written exactly as it appears in `src/superclaude/core/WORKER-CONTRACT.md`.
+---
+> - `RULE_PHRASES["WC-9"]` lists the heading phrase first and the nine phrases from Task 1's acceptance criteria after it, each written exactly as it appears in `src/superclaude/core/WORKER-CONTRACT.md`.

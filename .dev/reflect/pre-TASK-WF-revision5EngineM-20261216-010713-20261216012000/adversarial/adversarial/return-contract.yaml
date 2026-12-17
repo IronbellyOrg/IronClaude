@@ -1,0 +1,28 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1399/.dev/reflect/pre-TASK-WF-revision5EngineM-20261216-010713-20261216012000/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1399/.dev/reflect/pre-TASK-WF-revision5EngineM-20261216-010713-20261216012000/adversarial/adversarial"
+  # partial, not success: all 5 steps, the scoring gate (validate_scoring.py --report exit 0) and the
+  # post-merge validation passed, but one finding-level severity split is left open (R1-F10 / U-009:
+  # Advocate 1 Medium, Advocate 2 Note after the invariant probe; the merged card keeps Note and flags it).
+  status: "partial"
+  base_variant: "variant-1-original (reviewer card 1, analyzer)"
+  unresolved_conflicts: 1
+  # Advocates were launched with the Agent tool (nested launch available). SendMessage to resume them
+  # was refused by the session's launch-level hook, so Round 2 and the post-probe round used fresh
+  # advocate instances that read their side's earlier statements from disk; this is not the debate fallback.
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  # Round 2.5 found 2 HIGH UNADDRESSED items (INV-014, INV-022); the targeted post-probe round turned
+  # them into the agreed Blocking finding R1-F4(b), so none remains unaddressed.
+  unaddressed_invariants: []
+  merged_findings_summary:
+    blocking: 3
+    medium: 10
+    note: 5
+    blocking_ids: ["R1-F1", "R2-F1 + R1-F6(a)", "R1-F4(b)"]
+  scores:
+    variant-1-original: {quant: 0.822143, qual: 0.8, combined: 0.811071}
+    variant-2-original: {quant: 0.891667, qual: 0.533333, combined: 0.7125}
+    tiebreaker_applied: false

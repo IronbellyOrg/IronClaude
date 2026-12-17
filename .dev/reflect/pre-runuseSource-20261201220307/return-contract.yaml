@@ -1,0 +1,109 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/audit.log
+confidence_calibrated: 0.81
+escalation_rule_matched: null            # hard override --tier 2 (rubric rows 5 and 6 also matched)
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.7742
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-005, INF-015, INF-019, INF-021, INF-023, INF-026, INF-029]   # matcher misses; all seven read by hand as covered by the plan
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+verification_ran: false
+verification_skip_reason: "n/a (UC-1)"
+
+input_sha256: {tasklist: 2d0663baf808d879d14d21d926686f86075f7f9053fc9220a2062d92fc97457b, spec: 8e87f50c663f75af73f8506efedc6219d1a7ee5bcd4206e7305fcc5c477558bb}
+input_tree_sha256: 7796efe4255fc0aee82f5e7be568dccc6c8f87bbc4a866baaf14e980da07538f
+input_tree_file_count: 8
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 36
+citations_revalidated: 36
+citations_dropped: 0
+citations_corrected: 1                   # not a contract field; recorded for the zero-drop audit (source.md:28 corrected to :30)
+citations_dropped_extrapolated: 0
+citations_inferred: 4
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/reviewer-cards/reviewer-1.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/reviewer-cards/reviewer-2.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-755-runuse/.dev/reflect/pre-runuseSource-20261201220307/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full           # three distinct aliases resolved; executor class (sonnet) excluded, 2 reviewers used
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded           # calibrator class (sonnet) equals the plan author's class; it is disjoint from the reviewer classes
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 0, medium: 5, note: 9}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+
+telemetry:
+  reviewer_models: [opus, haiku]
+  reviewer_personas: [analyzer, qa]
+  reviewer_vendors: [anthropic-gateway]
+  degraded_components: [calibrator-class-equals-executor, vendor-single, "persona-agents-t1-inline-fallback"]
+  fallback_path: null
+  executor_class_source: self-identified   # no flag, env var or task log existed; the orchestrator named its own class
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  t2_engine_requested: null
+  t2_engine_effective: legacy
+  memory_hits: 0
+  memory_misses: 2
+  memory_persist_failed: false
+  verify_blocked: false
+  type_hierarchy_invoked: false
+  summarize_changes_invoked: false
+  references_extended_info_used: false
+  zero_drop_flag: true
+  dev_density_S: 0.2258

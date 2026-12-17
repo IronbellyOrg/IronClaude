@@ -1,0 +1,105 @@
+# Task 10 reads, 2026-12-16 (issue 1416). All read-only. Lines counted with awk NR / grep -n.
+## 1. the design copy on the remote branch
+command: git ls-remote origin refs/heads/clayphi/release-skill
+1e492a0857493d0a7c46b1ee92ee641a1c3a6e4b	refs/heads/clayphi/release-skill
+command: git fetch origin clayphi/release-skill
+From https://github.com/IronbellyOrg/IronClaude
+ * branch                clayphi/release-skill -> FETCH_HEAD
+command: git ls-tree -r --name-only origin/clayphi/release-skill | grep design.md
+.dev/brainstorms/20260602-sprint-auto-resume-default/design.md
+.dev/brainstorms/20260602-sprint-auto-resume-default/validation/DD-4-pos-design.md
+.dev/brainstorms/20260622-reflect-ab-harness/design.md
+.dev/brainstorms/20260701-142634-reflect-detection-contract-flow/design.md
+.dev/brainstorms/20260706-035624-reflect-t2-fallback-ladder/design.md
+.dev/brainstorms/20261126-115614-git-pm-workflows-skills/design.md
+.dev/brainstorms/20261201-081956-issue-818-permission-mode/design.md
+.dev/brainstorms/artifact-keeper-migration-design.md
+.dev/codegraph-migration/design/P3-commands/interface-design.md
+.dev/designs/20261210-release/design.md
+.dev/eval-workspaces/cli-eval/workflow_vs_task_builder/corpus/detection-contract-setup/sources/design.md
+.dev/eval-workspaces/sc-troubleshoot/agent-design.md
+.dev/issues/339/handoff-design.md
+.dev/issues/753/worker-spec-design/handoff/2-design.md
+.dev/pr-submit-codex/design/pr-submit-codex-design.md
+.dev/reflect/pre-TASK-WF-design-20261126-162939-20261126164050/regenerate/design.md
+.dev/releases/archive/v5.xxforensic/tfep-architecture-design.md
+.dev/releases/backlog/v5xx-Spec-generator-framework/research/question-framework-design.md
+.dev/research/compression-analysis-20260415/roadmap-pipeline-compression-design.md
+.dev/research/orca-dashboard-20261105/interactive-brainstorm/adversarial/merged-visual-design.md
+.dev/research/recovered-command-evaluation-20261027/command-nuance/sc-design.md
+.dev/research/review-panel-unify/rp-10-gq1-results/deterministic-design.md
+.dev/reviews/2026-05-21-cliEval-runner-symbols-investigation/phase2B-final-design.md
+.dev/reviews/PR-112-111-remediation-design.md
+.dev/specs/ccsession-native-install-design.md
+.dev/tasks/done/TASK-WF-implementStages0-20261111-202912/artifacts/lint-test-design.md
+.dev/tasks/done/TASK-WF-implementStages0-20261111-202912/artifacts/pilot-design.md
+.dev/tasks/to-do/TASK-RESEARCH-recommend-refresh-20261024-044336/analyses/design.md
+.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/research/10-process-redesign.md
+.dev/tasks/to-do/TASK-RESEARCH-review-panel-run2-20261114-075454/research/scope/06-brainstorm-process-redesign.md
+.dev/tasks/to-do/TASK-RF-20260603-031100/research/01-fix-sites-and-design.md
+.dev/tasks/to-do/TASK-RF-sweep-phase1-20261108-072653/revisions/chat-output-exception-20261109-133150/baseline/design.md
+.dev/tasks/to-do/TASK-RF-tasklist-rfmerge-20260619-041423/phase-outputs/plans/spec-and-p3-design.md
+.dev/tasks/to-do/TASK-TECHREF-observer-sweep-dashboard-20261120-040203/scope/04-dashboard-design.md
+commands/sc-design.md
+docs/mcp/mcp-optional-design.md
+plugins/superclaude/commands/design.md
+src/superclaude/commands/design.md
+command: git show origin/clayphi/release-skill:.dev/issues/1385/design.md | awk 'NR==58||NR==64||NR==133||NR==160||(NR>=183&&NR<=193)'  (the lines named by progress.md lines 19 and 35)
+design.md length in lines: 0
+
+## 2. the body of issue 1269 (line 24 is the one the review asked to change)
+command: gh issue view 1269 --repo IronbellyOrg/IronClaude --json body --jq .body | awk 'NR>=22&&NR<=26'
+22: - [ ] After the owner's hand merge, rerunning the command resumes at the tag (`state` prints `MERGED`, then `TAGGED`, then `DONE`).
+23: - [ ] Stop `PREP` also stops on placeholder text in the release-notes file (`docs/releases/vX.Y.Z.md` missing, or holding `X.Y.Z`, `YYYY-MM-DD` or a bracketed capital phrase), and its message names `/sc:release-prep X.Y.Z` (a stub test per token, `notes_missing` and `notes_template_left`).
+24: - [ ] The result block ends with `next: /sc:post-release vX.Y.Z`, and the procedure page and its pinning test (`tests/docs/test_release_procedure.py`) match the new flow.
+25: 
+26: ## Out of Scope
+issue 1269 body lines: 78
+
+## 3. progress.md of issue 1385, lines 19 and 35 and the note 'Texts left to their owners'
+19: 1. **B2, where the failure reason goes (review options a, b, c).** Taken: option (a), the reason goes in `next` on a stop or a `partial`, with `stop:` empty on a read failure, as `design.md:64` says. The fixed result key set stays as it is and no new stop code is added. Flipping to (b) (a new reason key) would change `templates/result.md:1`, the key-set tests and the "none is added" rule; flipping to (c) (`stop: <CODE> why=<token>`) would change `templates/result.md:6` and the stop-line tests.
+35: - Texts left to their owners (Task 13): review changes 1 and 4 also name `.dev/issues/1385/design.md` lines 58, 133 and 160 and the body of issue 1269 (line 24). This unit does not edit them: the design copy lives under `.dev/issues/` and the issue body belongs to its owner. The governing choices are the ones recorded in this file (B2: the reason goes in `next`; B4: design line 109 governs; B3: the tagged resume reads the tag; M6: `DECISION NEEDED:` after the result block), and the design and issue texts are left for their owners.
+35:- Texts left to their owners (Task 13): review changes 1 and 4 also name `.dev/issues/1385/design.md` lines 58, 133 a
+
+## 1b. the path on the branch is .dev/designs/20261210-release/design.md (the path .dev/issues/1385/design.md does not exist on the branch: the awk above printed nothing)
+command: git show origin/clayphi/release-skill:.dev/designs/20261210-release/design.md | awk 'NR==58||NR==64||NR==133||NR==160||(NR>=183&&NR<=193)'
+58: | 6 Report | Read the parent issue's state; if it is already closed skip the rest of this row's writes. Otherwise read the parent's comments for the marker `<!-- sc:release evidence vX.Y.Z -->` by the parent's author and post the evidence block (ending with that marker) as a comment only when it is not there, list the parent's open row issues (`gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate`, keep those with state open; piece 2's fallback is `gh issue view <parent> --repo IronbellyOrg/IronClaude --json subIssues`) and close each with `gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned" --comment "left open when vX.Y.Z was released"`, then clos
+64: `scripts/release.sh <subcommand> <version> [--go <sha8>] [--title "<short description>"]` (`--title` is used only by `tag`, for the tag message). Prints one line per check, `CHECK <name> pass|fail|stop key=value`, exits 1 on any stop or fail (a `fail` is a failed read or git act, not a broken rule: the result block prints `status: stopped` with `stop:` empty and the reason in `next:`; its tokens are `wrong_state`, `frozen_head_missing`, `branch_checked_out_elsewhere` and `checkout_failed`, each with a stub test), and never writes a file in the checkout. When an act is already done a subcommand prints `CHECK already_final pass` and exits 0. Reads use `git` and `gh`; the only writes are `git w
+133: One go, asked in plain chat once the release PR is approved or, in the normal case, once the owner has merged it by hand (the resumed form below), ending with a line that starts `DECISION NEEDED:` (a person-started session's form, `WORKER-CONTRACT.md` WC-20; a coordinator relays it as `[ASK-RELAY]`). The prompt, pinned in `SKILL.md`, shows: the record commit `<sha8>` and the parent issue URL (built from `parent=<n>`; the verdict, the coverage table and the open findings are on that issue, `check` does not print them); the review state and who approved; the PR's check state; the pr-submit result for the release PR (its status, the number of verified findings and the run log path, in a folder 
+160: `tag <version> --go <sha8> --title "<short description>"`: (1) `ORIGIN`; (2) `state` is `MERGED` or `TAGGED`; (3) find the merge commit `M` by a first-parent walk of RELEASE for the commit whose second parent starts with `--go` (capped at 200 commits, the cap is a stated shortcut) and by `mergeCommit.oid` of the merged PR of section 7's key; the two must agree (`MERGE_SHAPE`); (4) `shape`, and `record.sh check --head <M^2>` must be OK with the same version (`RECORD`; this repeats the pre-merge record check for the commit that was actually merged, so a merge made by hand cannot be tagged without a record, and it gives `parent=<n>` for the tag message), then `CHECKS` on the merged PR (a hand m
+183: **Rehearsal** on a name-swapped copy of `clayphi/ironclaude-release-rehearsal-826` (private, merge-commit only, no rulesets: HTTP 403 there), as issue 826 did (the earlier owner decision: one release PR; its four rehearsal cycles are in the history file). Add: a third long-lived branch for STAGING and a stub roles file, `Tests` triggers on all three, a stub parent issue with a record that a stub `record.sh check` accepts, a seeded fix on STAGING that must flow back. The swap follows the text-file method of issue 826 (`.dev/tasks/done/TASK-WF-designR1-20261126-070747/artifacts/rehearsal-github-commands.sh.txt`: only the repository name and the tag changed, and a grep of the file for the real 
+184: 
+185: | # | Run | Proves |
+186: |---|---|---|
+187: | 1 | The normal path: both PRs opened with `release.sh open` and `/sc:pr-submit --monitor 3 --frozen-head`, then the release PR and the merge-back PR are merged by hand (a person types `gh pr merge --merge`, standing in for the owner's bypass), with one fix made on STAGING and one row issue left open under the stub parent; the skill is run again after each hand merge | `REVIEW` hand-off then resume at `MERGED` and at `TAGGED`; the fix reaches DEVELOPMENT; the open row issue and then the parent are closed; `state` ends `DONE` |
+188: | 2 | Refusals: a no-go record; a go sha8 for another commit; a push to STAGING after the go | `RECORD`; no write |
+189: | 3 | RELEASE moves after the go | `NOT_ANCESTOR`, or inside the window `MERGE_SHAPE`; no tag |
+190: | 4 | A one-parent squash made by hand (squash enabled on the scratch repo for this cycle only), then `tag`; a hand merge of a head that has no record, then `tag`; a hand merge with a red check, then `tag` | `MERGE_SHAPE`; `RECORD`; `CHECKS`; no tag in any of the three (the PR 658 case: the repository settings are not changed, so this check is the catch) |
+191: | 5 | Kill the session after each act (including the `merge` writer on a second candidate) and rerun; run `release.sh open` (with the pr-submit run between) and `gh release create` a second time; list the sub-issues of the stub parent and close an already closed issue | no second PR, tag or release; resume from each word; whether GitHub refuses the duplicates; whether the `sub_issues` call lists the rows and a repeated close is harmless |
+192: 
+193: Stub tests (no GitHub, real git for parents, trees and ancestry) cover every stop code and the hand-merge resume (section 14). What a private scratch repo cannot prove: the one-review rule, the owner's bypass and the tag lock (rulesets answer 403); they are proved by the first real release, which the owner watches after a `--check` run the day before.
+design.md length in lines: 350
+is it tracked on origin/integration? 0
+
+## 2. issue 1269 body line 24 and state (read-only, 2026-12-16)
+OPEN
+- [ ] The result block ends with `next: /sc:post-release vX.Y.Z`, and the procedure page and its pinning test (`tests/docs/test_release_procedure.py`) match the new flow.
+
+## 3. wave six tests (grep of the test file, line numbers live)
+4062:def test_evidence_posted_once() -> None:
+4065:    marker = "<!-- sc:release evidence vX.Y.Z -->"
+4330:def test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close() -> (
+4383:def test_skill_wave_six_typed_lines_run_in_order_and_a_refused_post_stops_before_any_close(
+4398:def test_skill_wave_six_read_back_line_is_what_the_order_test_stands_on() -> None:
+
+## 4. live lines used by M3, M12, N4
+test_release_protocol.py:1830: def test_before_parity_the_shell_prep_legs_agree_with_the_python_legs_on_one_corpus() -> (
+test_release_protocol.py:1842: def test_before_parity_check_fails_when_one_verdict_is_flipped() -> None:
+test_release_protocol.py:3945:     # Waves 2 and 5 run /sc:pr-submit, which a skill can only invoke through Skill.
+test_release_protocol.py:3946:     assert "Skill" in [tool.strip() for tool in meta["allowed-tools"].split(",")]
+release.sh:708:         git worktree add -B "$head" "$folder" "origin/$head" >/dev/null 2>&1 || fail open why=checkout_failed step=add
+promote.sh:478:         git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||
+promote.sh:479:             { rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }
+promote.sh:480:     else
+promote.sh:481:         git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||
+promote.sh:482:             { rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }

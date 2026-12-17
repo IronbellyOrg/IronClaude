@@ -1,0 +1,35 @@
+## E3: test_bound_then_binding_lost on HEAD, three runs, LIFECYCLE_EVIDENCE_DIR set
+### run 1
+
+======================= 3 passed, 24 deselected in 2.69s =======================
+### run 2
+
+======================= 3 passed, 24 deselected in 2.80s =======================
+### run 3
+
+======================= 3 passed, 24 deselected in 2.76s =======================
+### evidence folders written (one per test node and run)
+/tmp/e3-ev.T6S2aQDa/1/:
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_pruned_empty_
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_several_
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_zero_
+
+/tmp/e3-ev.T6S2aQDa/2/:
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_pruned_empty_
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_several_
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_zero_
+
+/tmp/e3-ev.T6S2aQDa/3/:
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_pruned_empty_
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_several_
+tests_lifecycle_test_launch_paths.py__test_bound_then_binding_lost_zero_
+### second run-current exit codes in the evidence receipts (want 3 in every case)
+1 hen_binding_lost_pruned_empty_ [0, 3]
+1 und_then_binding_lost_several_ [0, 3]
+1 _bound_then_binding_lost_zero_ [0, 3]
+2 hen_binding_lost_pruned_empty_ [0, 3]
+2 und_then_binding_lost_several_ [0, 3]
+2 _bound_then_binding_lost_zero_ [0, 3]
+3 hen_binding_lost_pruned_empty_ [0, 3]
+3 und_then_binding_lost_several_ [0, 3]
+3 _bound_then_binding_lost_zero_ [0, 3]

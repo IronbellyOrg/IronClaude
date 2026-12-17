@@ -1,0 +1,32 @@
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +155 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use the short format or the long one? I need your choice before I build it. · summary
+● Bash(orca-ide orchestration check --ack delivery_d9678cf726f0 --json)
+  ⎿  {
+       "id": "fcd119dc-2508-421f-8d40-470eace19d40",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +216 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Timed out with no messages. Checking again.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":75014,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":90014,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":105015,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":120015,"deadlineMs":500000}
+     … +4 lines (2m 4s · timeout 10m)
+     (ctrl+b to run in background)
+✽ Stewing… (20m 58s · ↓ 1.6k tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

@@ -1,0 +1,1 @@
+- 2026-12-02 13:20 UTC: owner decision 3 answered (a1, b2 unattended implement as its own issue https://github.com/IronbellyOrg/IronClaude/issues/1077, c1, d1) and d6 accept; relayed to the 772 and 725 sessions.

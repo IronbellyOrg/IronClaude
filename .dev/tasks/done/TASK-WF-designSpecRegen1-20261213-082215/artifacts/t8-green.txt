@@ -1,0 +1,17 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "test_route or test_cli"
+
+tests/skills/test_workflow_remediation.py .............................. [ 27%]
+........................................................................ [ 91%]
+.........                                                                [100%]
+
+===================== 111 passed, 147 deselected in 3.61s ======================
+cmp: pair equal
+
+--- acceptance bullet 1: route --blocking 7 ... --fix-cycles 1 on a placed package whose contract has remediation_route: regenerate, and the same counts with --fix-cycles 0 on a package with no contract
+later (regenerate link), --fix-cycles 1:
+{"route": "surgical", "forced": false}
+first review (no contract), --fix-cycles 0:
+{"route": "regenerate", "forced": false}
+wrong --fix-cycles 1 on the same package:
+E-REMEDIATE-ARGS: --fix-cycles 1 differs from the 0 fix cycle(s) counted from the supersedes chain of TASK-WF-routeDemo-20261001-030000
+rc=1

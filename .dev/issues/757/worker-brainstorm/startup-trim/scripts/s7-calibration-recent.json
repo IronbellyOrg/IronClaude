@@ -1,0 +1,95 @@
+{
+ "gpt-6.1-sol": {
+  "n": 247,
+  "chars_per_token_overall_median": 4.634,
+  "p10": 4.631,
+  "p90": 4.638,
+  "n_distinct_tools_chars": 10,
+  "tools_chars_per_token": 4.913,
+  "text_chars_per_token": 4.463,
+  "intercept": 946,
+  "median_abs_err_pct": 0.06,
+  "max_abs_err_pct": 1.9
+ },
+ "glm-5.3": {
+  "n": 60,
+  "chars_per_token_overall_median": 4.167,
+  "p10": 4.055,
+  "p90": 4.167,
+  "n_distinct_tools_chars": 4,
+  "tools_chars_per_token": 2.953,
+  "text_chars_per_token": 11.755,
+  "intercept": 11214,
+  "median_abs_err_pct": 0.89,
+  "max_abs_err_pct": 18.2
+ },
+ "claude-sonnet-5-5": {
+  "n": 56,
+  "chars_per_token_overall_median": 2.725,
+  "p10": 2.612,
+  "p90": 2.75,
+  "n_distinct_tools_chars": 19,
+  "tools_chars_per_token": 2.807,
+  "text_chars_per_token": 2.735,
+  "intercept": 1281,
+  "median_abs_err_pct": 0.36,
+  "max_abs_err_pct": 1.2
+ },
+ "grok-4.7-build": {
+  "n": 47,
+  "chars_per_token_overall_median": 4.122,
+  "p10": 4.122,
+  "p90": 4.122,
+  "n_distinct_tools_chars": 3,
+  "tools_chars_per_token": 4.075,
+  "text_chars_per_token": 4.468,
+  "intercept": 2443,
+  "median_abs_err_pct": 0.0,
+  "max_abs_err_pct": 0.0
+ },
+ "claude-haiku-5-5": {
+  "n": 47,
+  "chars_per_token_overall_median": 2.731,
+  "p10": 2.731,
+  "p90": 2.731,
+  "n_distinct_tools_chars": 2,
+  "tools_chars_per_token": 2.372,
+  "text_chars_per_token": 3.113,
+  "intercept": 776,
+  "median_abs_err_pct": 0.0,
+  "max_abs_err_pct": 0.0
+ },
+ "gpt-6-luna": {
+  "n": 46,
+  "chars_per_token_overall_median": 4.645,
+  "p10": 4.644,
+  "p90": 4.645,
+  "n_distinct_tools_chars": 1
+ },
+ "qwen3.8-max": {
+  "n": 46,
+  "chars_per_token_overall_median": 4.031,
+  "p10": 4.031,
+  "p90": 4.032,
+  "n_distinct_tools_chars": 1
+ },
+ "claude-opus-5-5": {
+  "n": 19,
+  "chars_per_token_overall_median": 2.73,
+  "p10": 2.723,
+  "p90": 2.731,
+  "n_distinct_tools_chars": 2,
+  "tools_chars_per_token": 2.552,
+  "text_chars_per_token": 2.891,
+  "intercept": -1602,
+  "median_abs_err_pct": 0.03,
+  "max_abs_err_pct": 0.1
+ },
+ "gpt-6.1-terra": {
+  "n": 2,
+  "chars_per_token_overall_median": 4.187,
+  "p10": 4.186,
+  "p90": 4.189,
+  "n_distinct_tools_chars": 1
+ }
+}

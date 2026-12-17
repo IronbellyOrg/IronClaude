@@ -1,0 +1,100 @@
+{
+  "note": "Trimmed from the full sweep stdout of each attempt (about 790 KB each, not committed). Attempt 1: no kept copy. Attempt 2: kept copy.",
+  "attempt_1_no_keep": {
+    "observed_at": "2026-12-08T17:05:39Z",
+    "window": "6h",
+    "scope": {
+      "runs": [
+        "run_194a4f5c4a71"
+      ],
+      "root": "/home/coder/workspaces/worktrees/IronClaude/Coordinator"
+    },
+    "report_path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/sweeps/20261208-170539-sweep.md",
+    "counts": {
+      "waiting on a person": 1,
+      "stalled (proved)": 0,
+      "fenced": 0,
+      "working": 0,
+      "finished": 0,
+      "idle": 0,
+      "person session (active)": 0,
+      "could not determine": 162
+    },
+    "sources": [
+      {
+        "name": "contract ctx_4270b0399aa6",
+        "coverage": "unscanned",
+        "age_seconds": null,
+        "unscanned": "worktree removed: contract gone"
+      }
+    ],
+    "rows": [
+      {
+        "row_id": "orca:ctx_4270b0399aa6",
+        "class": "could not determine",
+        "rule": "fallback",
+        "evidence": "no rule 1 to 8 matched (liveness_verdict unverifiable, outcome succeeded, status completed; person_started None)",
+        "notes": [
+          "no contract read for this row; finished needs a parsed contract",
+          "unscanned: contract not readable"
+        ]
+      }
+    ]
+  },
+  "attempt_2_kept_copy": {
+    "observed_at": "2026-12-08T17:10:30Z",
+    "window": "6h",
+    "scope": {
+      "runs": [
+        "run_194a4f5c4a71"
+      ],
+      "root": "/home/coder/workspaces/worktrees/IronClaude/Coordinator"
+    },
+    "report_path": "/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/sweeps/20261208-171030-sweep.md",
+    "counts": {
+      "waiting on a person": 1,
+      "stalled (proved)": 0,
+      "fenced": 0,
+      "working": 0,
+      "finished": 1,
+      "idle": 0,
+      "person session (active)": 0,
+      "could not determine": 162
+    },
+    "sources": [
+      {
+        "name": "contract ctx_95c1f22650c8",
+        "coverage": "read (kept copy)",
+        "age_seconds": 44,
+        "unscanned": null
+      },
+      {
+        "name": "contract ctx_4270b0399aa6",
+        "coverage": "unscanned",
+        "age_seconds": null,
+        "unscanned": "worktree removed: contract gone"
+      }
+    ],
+    "rows": [
+      {
+        "row_id": "orca:ctx_4270b0399aa6",
+        "class": "could not determine",
+        "rule": "fallback",
+        "evidence": "no rule 1 to 8 matched (liveness_verdict unverifiable, outcome succeeded, status completed; person_started None)",
+        "notes": [
+          "no contract read for this row; finished needs a parsed contract",
+          "unscanned: contract not readable"
+        ]
+      },
+      {
+        "row_id": "orca:ctx_95c1f22650c8",
+        "class": "finished",
+        "rule": "finished",
+        "evidence": "Orca outcome succeeded; parsed kept copy /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/run-contracts/ctx_95c1f22650c8/return-contract.yaml worker_status succeeded",
+        "notes": [
+          "invalid contract: missing keys blocked_question, reason"
+        ]
+      }
+    ]
+  }
+}

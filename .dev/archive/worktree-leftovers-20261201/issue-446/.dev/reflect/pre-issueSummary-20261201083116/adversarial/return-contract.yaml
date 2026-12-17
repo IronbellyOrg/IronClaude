@@ -1,0 +1,23 @@
+# sc:adversarial return contract — Mode A (--compare), depth standard, 3 review cards
+# Artifacts are written directly in the --output directory (which is itself named adversarial/),
+# not in a nested adversarial/adversarial/ folder.
+# fallback_mode is true because SendMessage was blocked by the session's launch-level guard:
+# Round 2 rebuttals ran as fresh local advocate agents (sequential, input order) reading the
+# Round 1 transcript from debate-transcript.md instead of continuing the Round 1 advocates.
+# Step 1 (diff analysis) was written by the orchestrator itself, not by a separate analytical agent.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/adversarial/merged-cards.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/adversarial/"
+  status: "success"
+  base_variant: "opus:refactorer"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  # Not part of the required fields; recorded for the caller:
+  merged_verdict: "FAIL"
+  merged_finding_counts: {blocking: 2, medium: 1, note: 5}
+  medium_invariant_warnings: ["INV-001", "INV-002", "INV-003"]  # folded into the B1 and B2 fix text
+  combined_scores: {variant_1: 0.718, variant_2: 0.754, variant_3: 0.854}

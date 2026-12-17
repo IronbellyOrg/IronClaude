@@ -1,0 +1,36 @@
+== probe --help
+usage: iterclick.py probe [-h] --config CONFIG --out OUT
+                          [--parent-task PARENT_TASK]
+                          [--closed-subtask CLOSED_SUBTASK]
+                          [--archived-subtask ARCHIVED_SUBTASK]
+                          [--missing-task MISSING_TASK]
+                          [--hidden-task HIDDEN_TASK]
+                          [--gh-issue OWNER/REPO#NUMBER]
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG       the team file (JSON)
+  --out OUT             a new or empty folder for the fixtures
+  --parent-task PARENT_TASK
+                        a parent task with a closed and an archived subtask
+  --closed-subtask CLOSED_SUBTASK
+                        its closed subtask
+  --archived-subtask ARCHIVED_SUBTASK
+                        its archived subtask
+  --missing-task MISSING_TASK
+                        a task id that does not exist
+  --hidden-task HIDDEN_TASK
+                        a task id the token cannot see
+  --gh-issue OWNER/REPO#NUMBER
+                        a GitHub issue to read (repeatable)
+rc=0
+
+== probe with the config fixture, no token (env -u prefix)
+ITERCLICK probe stop code=E-CLK-NO-TOKEN
+rc=2
+files created in the out parent: 0
+
+== pytest test_probe_read.py
+.........................................                                [100%]
+
+============================== 63 passed in 0.53s ==============================

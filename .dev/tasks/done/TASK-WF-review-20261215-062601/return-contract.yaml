@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-review-20261215-062601
+plan_path: ./TASK-WF-review-20261215-062601.md
+source_path: ./source.md
+source_origin: .dev/issues/1386/review.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/fix-post-release/.dev/reflect/pre-review-20261215054010/REPORT.md
+unresolved:
+  - "reflect_status records the re-review of round 2 (PASS, scope: changed lines plus prior blockers); the first review (FAIL, 2 Blocking) is the report at reflect_report_path and was partial: the evidence validator dropped 2 citations (plan:112 in F-01, SKILL.md:79 in F-08)"
+  - "9 Medium and 4 Note findings of the first review (F-03 to F-15 and P-1, in .dev/reflect/pre-review-20261215054010/adversarial/merged-review.md) are follow-up candidates applied during implementation, not edited into the plan"
+  - "the grounding artifact codegraph-grounding.md stayed in the archived package .dev/tasks/archive/TASK-WF-review-20261215-053617/artifacts/"
+supersedes: TASK-WF-review-20261215-053617
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 9, "note": 4}
+fix_cycles: 1
+reviewed_plan_sha256: f3600b8cd58d08a45ee3f4c6d9df35c2f979b73f71c1c71694efe6a1d17f64d3

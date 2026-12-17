@@ -1,0 +1,4 @@
+45f948b731c85068bb74101d8c19975f28fda879
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:26 ac=scope n,y,n,n the first rule of SKILL.md was reworded in this task (the wave table row was needed by a test); the wording now names the two rulings that write over a set value; Task 23 completes SKILL.md
+A1 r1-1 F1.8 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py:901 ac=scope n,n,n,n ends_11 needs apply-journal.tsv unless the approval took every row out of the run: fixed in the fix pass
+A1 r1-1 N1.9 minor tests/skills/iteration_plan/test_replay_fixture.py:90 ac=scope n,n,n,n the replay test's clock is fixed (a test-only change): it failed on the base commit once the real date passed the invented Iteration 4 start (14 December 2026); name it in the result file

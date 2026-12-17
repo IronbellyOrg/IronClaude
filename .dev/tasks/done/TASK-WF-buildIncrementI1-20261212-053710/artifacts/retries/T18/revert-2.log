@@ -1,0 +1,10 @@
+SWEEP refs/superclaude/implement/TASK-WF-buildIncrementI1-20261212-053710/retry/T18/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED .gitignore
+RESTORED src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py
+DELETED src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py
+DELETED src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py
+DELETED src/superclaude/skills/sc-iteration-plan-protocol/templates/build/overview.md
+DELETED src/superclaude/skills/sc-iteration-plan-protocol/templates/build/plan-record.md
+DELETED tests/skills/iteration_plan/test_map.py
+DONE

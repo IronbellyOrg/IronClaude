@@ -105,7 +105,8 @@ translate:
 	@echo "✅ Translation complete!"
 	@echo "📝 Files updated: README-zh.md, README-ja.md"
 
-# Sync src/superclaude/{skills,agents} → .claude/{skills,agents} for local dev
+# Sync src/superclaude/{skills,agents,commands,hooks,templates,output-styles} → .claude/ for local dev
+# (it only checks pragmatic-helper.md; regenerate it by hand with pragmatic_helper.py --write)
 sync-dev:
 	@echo "🔄 Syncing src/superclaude/ → .claude/ for local development..."
 	@mkdir -p .claude/skills .claude/agents
@@ -155,12 +156,21 @@ sync-dev:
 			cp "$$src" "$$target"; \
 		' _ {} \; ; \
 	fi
+	@uv run python src/superclaude/cli/pragmatic_helper.py --check || { \
+		echo "❌ src/superclaude/output-styles/pragmatic-helper.md is out of date. Run: uv run python src/superclaude/cli/pragmatic_helper.py --write"; \
+		exit 1; \
+	}
+	@mkdir -p .claude/output-styles
+	@for style in src/superclaude/output-styles/*.md; do \
+		cp "$$style" ".claude/output-styles/$$(basename "$$style")"; \
+	done
 	@echo "✅ Sync complete."
-	@echo "   Skills:    $$(ls -d .claude/skills/*/ 2>/dev/null | wc -l | tr -d ' ') directories"
+	@echo "   Skills:   $$(ls -d .claude/skills/*/ 2>/dev/null | wc -l | tr -d ' ') directories"
 	@echo "   Agents:    $$(ls .claude/agents/*.md 2>/dev/null | wc -l | tr -d ' ') files"
 	@echo "   Commands:  $$(ls .claude/commands/sc/*.md 2>/dev/null | wc -l | tr -d ' ') files"
 	@echo "   Hooks:     $$(ls .claude/hooks/*.sh 2>/dev/null | wc -l | tr -d ' ') files"
 	@echo "   Templates: $$(find .claude/templates -type f -name '*.md' 2>/dev/null | wc -l | tr -d ' ') files"
+	@echo "   Output styles: $$(ls .claude/output-styles/*.md 2>/dev/null | wc -l | tr -d ' ') files"
 
 # Verify src/superclaude/ and .claude/ are in sync (CI-friendly, exits 1 on drift)
 verify-sync:
@@ -303,6 +313,33 @@ verify-sync:
 	else \
 		echo "  ⚠️  src/superclaude/templates/ does not exist — skipping template sync check"; \
 	fi; \
+	echo ""; \
+	echo "=== Output styles ==="; \
+	if ! uv run python src/superclaude/cli/pragmatic_helper.py --check; then \
+		echo "  ❌ pragmatic-helper.md is out of date (run: uv run python src/superclaude/cli/pragmatic_helper.py --write)"; \
+		drift=1; \
+	fi; \
+	for style in src/superclaude/output-styles/*.md; do \
+		[ -f "$$style" ] || continue; \
+		name=$$(basename "$$style"); \
+		if [ ! -f ".claude/output-styles/$$name" ]; then \
+			echo "  ❌ MISSING in .claude/output-styles/: $$name (run 'make sync-dev')"; \
+			drift=1; \
+		elif ! diff -q "$$style" ".claude/output-styles/$$name" > /dev/null 2>&1; then \
+			echo "  ⚠️  DIFFERS: $$name"; \
+			drift=1; \
+		else \
+			echo "  ✅ $$name"; \
+		fi; \
+	done; \
+	for style in .claude/output-styles/*.md; do \
+		[ -f "$$style" ] || continue; \
+		name=$$(basename "$$style"); \
+		if [ ! -f "src/superclaude/output-styles/$$name" ]; then \
+			echo "  ❌ MISSING in src/superclaude/output-styles/: $$name (not distributable!)"; \
+			drift=1; \
+		fi; \
+	done; \
 	echo ""; \
 	echo "=== Installer Registration ==="; \
 	src_hooks=$$(ls src/superclaude/hooks/scripts/*.sh src/superclaude/hooks/scripts/*.js 2>/dev/null | xargs -n1 basename | sort); \

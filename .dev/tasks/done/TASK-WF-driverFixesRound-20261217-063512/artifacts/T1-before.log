@@ -1,0 +1,13 @@
+tests/skills/iteration_plan/test_select.py:861: in test_a_run_folder_made_before_a_projection_column_was_added_resumes_and_is_rewritten
+    inp = selection.load_inputs(box, iterplan_config(box), facts)
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:414: in load_inputs
+    for r in _read(run, "live", "plan-facts.tsv"):
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/selection.py:330: in _read
+    return tables.read(p) if p.is_file() else []
+src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/tables.py:73: in read
+    raise TablesError(
+E   lib.tables.TablesError: plan-facts.tsv: the header differs from the schema: ['key', 'state', 'assignees', 'board_value', 'milestone', 'open_blockers', 'blocker_read', 'pull_requests', 'carry', 'picked_up', 'evidence'] against ['key', 'state', 'assignees', 'board_value', 'milestone', 'open_blockers', 'blocker_read', 'pull_requests', 'pr_authors', 'carry', 'picked_up', 'evidence']
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_select.py::test_a_run_folder_made_before_a_projection_column_was_added_resumes_and_is_rewritten
+======================= 1 failed, 50 deselected in 0.33s =======================
+rc=0

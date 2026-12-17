@@ -1,0 +1,25 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: .dev/brainstorms/20261128-131943-release-approver-protection/seed-brief.md
+merged_output_path: .dev/brainstorms/20261128-131943-release-approver-protection/merged-requirements.md
+convergence_score: 0.76
+adversarial_artifacts_dir: .dev/brainstorms/20261128-131943-release-approver-protection/adversarial/
+domain: code
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1      # native Read and Grep on named files; no Augment search, no codegraph
+  - source: research-light
+    quality_tier: skipped
+  - source: research-deep
+    quality_tier: skipped
+handoff_action: none            # the step list runs /sc:design next, outside this command
+handoff_output_path: null
+unresolved_conflicts:
+  - "S-001, C-007, C-009, C-011, C-013: Low, not debated, decided in adversarial/refactor-plan.md"
+  - "INV-001 and INV-010 (HIGH) resolved by the plan (R-9, R-12) without a further debate round"
+  - "Round 1 verdicts of advocate V3 lost to a truncated reply (see adversarial/debate-transcript.md)"
+telemetry:
+  agent_spec: "none-model(session):architect, sonnet:refactorer, haiku:qa  (deviation from the default opus:architect: owner rule never to pick Opus automatically; architect ran on the session model, which is the same tier as the sonnet alias here)"
+  rounds: "R1 parallel, R2 sequential, R2.5 invariant probe; no Round 3 at standard depth"
+  not_run: "no code and no tests were run; no source was edited"

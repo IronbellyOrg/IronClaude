@@ -1,0 +1,53 @@
+{
+  "schema": "single-cli-replay-v1 (not eval-harness summary schema)",
+  "executor": "real claude CLI",
+  "routing_verdict": "PASS",
+  "answer_completion": "success",
+  "model": "claude-opus-5-5",
+  "mcp_servers": [
+    {
+      "name": "litellm",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "agents": [
+    "claude",
+    "Explore",
+    "general-purpose",
+    "Plan",
+    "statusline-setup"
+  ],
+  "calls": [
+    {
+      "stream_line": 5,
+      "tool": "mcp__litellm__context7-resolve-library-id",
+      "input": {
+        "libraryName": "Claude Code",
+        "query": "hide tool call details verbose output setting transcript mode"
+      }
+    },
+    {
+      "stream_line": 7,
+      "tool": "mcp__litellm__context7-query-docs",
+      "input": {
+        "libraryId": "/websites/code_claude",
+        "query": "verbose setting off, hide tool call output, transcript mode Ctrl+O, collapse tool details"
+      }
+    }
+  ],
+  "tool_error_count": 0,
+  "native_web_calls": 0,
+  "delegate_calls": 0,
+  "cost_usd": 0.22740080000000001,
+  "num_turns": 3,
+  "duration_sec": 17.657,
+  "process_exit_code": 0,
+  "source_sha256": "7051db7688a61d82cfb77de19d7cd4065218d790bd0da6192336dba1c94015a4",
+  "limitations": [
+    "One docs prompt; no repeated samples or matched baseline",
+    "Custom guide agent absent from init roster; unsuitable-delegate branch not exercised",
+    "Tavily current-information path and native fallback not exercised",
+    "Explicit appended core plus normal discovered instructions; settings/hooks excluded"
+  ]
+}

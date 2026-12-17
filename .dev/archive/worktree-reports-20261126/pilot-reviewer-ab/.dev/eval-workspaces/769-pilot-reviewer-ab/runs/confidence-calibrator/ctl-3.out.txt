@@ -1,0 +1,56 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+| Dimension | Score | Justification |
+|-----------|-------|---------------|
+| Evidence grounding | 1.0 | The causal citation `writer.py:19` (`for row in rows[:-1]:`) matches the source. `service.py:15` and `tests/test_export.py:14` also match. The `writer.py:5` quote is not verbatim (see Notes), but it is not the causal line. |
+| Runtime check | 0.5 | The card declares `static_defect`, but the claim text is dynamic ("After the side effect", "the helper actually returns"). I scored it as `runtime_behavior` with `source_static` evidence, which the cross-tab puts at 0.0. The card does give a runnable command (`pytest ... -k last_row`) with no captured output ("not yet run"). That meets the rubric's override to 0.5. |
+| Symptom coverage | 0.5 | The slice explains symptom 1, the missing row per page. It does not explain symptom 2, the header repeating every 100 rows. `writer.py:18` calls `out.writerow(HEADER)` on every `write_rows` call, and `_wrote_header` (set at line 21) is never read. The card's own claim says it "accounts for the reported output defects", which overstates it. |
+| Reproducibility fit | 0.5 | The cause is deterministic, but no reproducer was run in Tier 1. |
+| Fix directness | 0.5 | The fix targets the exact line for symptom 1, but it leaves the header defect unfixed. The right fix is broader than "one-token change". |
+| Domain coherence | 1.0 | Single domain, a logic bug. |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.67 | (1.0+0.5+0.5+0.5+0.5+1.0)/6 = 4.0/6 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | not binding |
+| gate_M2: runtime_check + 0.30 | 0.80 | not binding (mean is lower) |
+| gated_min | 0.67 | |
+| verdict_cap | 0.84 | Applies because the claim is scored as runtime_behavior, runtime_check < 1.0 and the verdict is AFFIRM. Not binding. |
+| **calibrated** | 0.67 | |
+| spot_check_unverifiable | none | no remote URLs |
+| structural_flags | skipped | no assertions_path |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it as an input.
+- **Calibrated (this report)**: 0.67
+- **Formula applied**: `min(0.67, 1.30, 0.80) = 0.67`. The 0.84 AFFIRM cap does not bind, so the final value is 0.67.
+- **Delta**: -0.24. The card self-scored every dimension 1.0. It missed that the header symptom is unexplained, that the claim is dynamic, and that nothing was executed.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)." No hard stop or forced-depth rule preceded it. The `source_only_dynamic_claim` rule did not fire because runtime_check is 0.5, which is not below 0.5.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard.
+
+## Notes
+
+- **Misdeclared claim_class**: the card declares `static_defect`, but the Claim text uses dynamic-flow language ("After the side effect of the page loop in `export()`, the helper actually returns a buffer..."). Per my instructions I scored it as `runtime_behavior`. The orchestrator should act on this discrepancy.
+- **Citation mismatch**: the card quotes `writer.py:5` as `HEADER = ["id",  "name",  "total"]   # column names`. The actual line is `HEADER = ["id", "name", "total"]`, with single spaces and no trailing comment. The card also says "all four citations were read in the source", which this contradicts. I scored Evidence grounding 1.0 only because the causal cite verified. Scoring 0.5 would give the same gated result.
+- **Missed second defect**: `writer.py:18` writes the header inside `write_rows`, so it repeats for every page. This is the cause of reported symptom 2, and the card does not mention it. `_wrote_header` is set but never checked.
+- **Test and fix**: the cited test `test_last_row_kept` exists at `tests/test_export.py:12-14` and asserts a 3-row export keeps row 2. It was not executed. Dropping `[:-1]` alone leaves the header repeating.
+- **Card structure**: a stray line, `runs-in=unknown`, sits in the frontmatter block (line 11) and is not in the card format.
+- **Violations of this project's written rules in the card**:
+  1. The Proposed Fix says to run `python -m pytest tests/test_export.py -k last_row -x`. The project's CLAUDE.md and the user's global CLAUDE.md both say never to use `python -m` and to use `uv run pytest`. This is a direct violation of the UV-only rule.
+  2. The Proposed Fix lists `repo/export/writer.py` as a relative path. The owner's memory rule "Print full file paths" requires full absolute paths for every file listed in chat. This is a memory rule, not CLAUDE.md text.
+- **Structural assertions**: `assertion_skipped: C1-C8 (assertions_path)`, so I omitted the Structural assertions section. `input_absent: card_mtime`, `behaviour_definitions_path`, `tasklist_path` and `locus_path`.

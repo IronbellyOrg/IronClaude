@@ -1,0 +1,9 @@
+Task 3 green log: the same tests after the Task 3 change. Command: PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider tests/release_prep -q 2>&1 | tail -8 ; then uv run ruff check and uv run ruff format --check on scripts/release_prep.py and tests/release_prep (all passed)
+collected 120 items
+
+tests/release_prep/test_check.py ..............................          [ 25%]
+tests/release_prep/test_propose.py ..................................... [ 55%]
+.............................                                            [ 80%]
+tests/release_prep/test_script_rules.py ........................         [100%]
+
+============================= 120 passed in 3.83s ==============================

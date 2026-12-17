@@ -1,0 +1,100 @@
+```yaml
+stage: post
+candidates_scanned: 4
+neighbours_found: 3
+max_overlap: 0.98
+degraded: ["neighbour-search:auggie_unavailable"]   # no auggie or codegraph index; Read/Grep/Glob only, C_aug dropped and weights renormalized. Tiers capped at maybe-related.
+sampled: false
+findings:
+  - candidate: _bind_specs (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:8)
+    capability_tag: read a YAML artifact, order-preserving dedup-merge of keyed entries into a list field, write back (idempotent)
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:19
+        snippet: "def _inject_gates(artifact_path, gates):"
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 1.0
+    C_shape: 0.95
+    C_aug: 0.0
+    S_reuse: 0.98
+    confidence: 0.9
+    tier: maybe-related    # uncapped scoring would be confident-duplicate; capped by the degraded substrate
+    verdict: extract-shared
+    shape_divergence: false   # same skeleton as the inject_* family; only the prefix differs (_bind_ vs _inject_)
+    consolidation: { N: 3, recommend_centralize: true, centralize_target: "superclaude/cli/pipeline/ (boundary-neutral home)" }
+    evidence_grounded: true
+    notes: >
+      The three functions differ only in the target key (specs/provenance/gates) and the
+      identity field (id/key/name). The bind.py docstring bans imports from superclaude.roadmap
+      (NFR-PRD.7), so reuse-by-import is not allowed. Recommend one shared
+      "merge keyed entries into an artifact list" helper that both packages depend on.
+
+  - candidate: attach_tags (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/prd/bind.py:23)
+    capability_tag: read a YAML artifact, idempotently merge a list field, write back
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/roadmap/inject.py:5
+        snippet: "def _inject_provenance(artifact_path, entries):"
+    C_cap: 0.75
+    C_shape: 0.6
+    C_aug: 0.0
+    S_reuse: 0.68
+    confidence: 0.55
+    tier: maybe-related
+    verdict: distinct
+    shape_divergence: true
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      attach_tags (bind.py:23) diverges from the established inject_*/bind family
+      (inject.py:5-31, bind.py:8): prefix 'attach_' vs '_inject_'/'_bind_', and a set-union with
+      sorted() instead of a keyed guard-and-append, so it reorders existing tags and the others
+      keep order. The tags are plain scalars with no identity key. It would still fit under a
+      shared load-merge-write helper, so mirror the family shape. This is a Grounding Gap, not
+      a hard finding.
+
+  - candidate: wait_for_gate (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/gate.py:5)
+    capability_tag: poll a callable until a predicate holds, with exponential backoff, a delay cap and a deadline
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/util/retry.py:5
+        snippet: "def call_with_backoff(fn, until=None, attempts=8, deadline=None,"
+    C_cap: 0.9
+    C_shape: 0.85
+    C_aug: 0.0
+    S_reuse: 0.88
+    confidence: 0.85
+    tier: maybe-related    # uncapped scoring would be confident-duplicate; capped by the degraded substrate
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      The docstring at gate.py:8 says "util.retry cannot do this (it only retries on exceptions)".
+      That is wrong. call_with_backoff takes an until(result) predicate (retry.py:19) and a
+      deadline (retry.py:24), and it uses the same first_delay=1.0, cap=30.0 doubling schedule.
+      Replacement: call_with_backoff(read_status, until=lambda r: r == "done", attempts=<large>,
+      deadline=timeout). Two real differences to handle: it raises TimeoutError instead of
+      returning False, and it enforces `attempts`, which the default of 8 would cut short.
+      No import ban applies, because util is a neutral package.
+
+  - candidate: validate_gate_config (/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/gate.py:21)
+    capability_tag: check the timeout and poll_every fields of a gate config and return a list of problems
+    neighbours:
+      - ref: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/pipeline/tasklist_validate.py:4
+        snippet: "def validate_tasklist_config(cfg):"
+    C_cap: 0.15
+    C_shape: 0.2
+    C_aug: 0.0
+    S_reuse: 0.17
+    confidence: 0.9
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+    notes: >
+      The only overlap is the validate_*_config name and the "return a list of problems" return
+      type. The checks are different: numeric field bounds here, against dependency and cycle
+      analysis in the tasklist validator. This is the shared-verb exclusion.
+```
+
+I made no edits, and I had no auggie or codegraph index, so I used Read, Grep and Glob only.

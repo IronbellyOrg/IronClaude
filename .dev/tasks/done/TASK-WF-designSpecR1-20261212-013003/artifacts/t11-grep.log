@@ -1,0 +1,5 @@
+== word grep
+== non-final
+== returns RELEASE
+594:    This is the only function that returns ``GuardAction.RELEASE``. It takes no
+658:    return GuardDecision(GuardAction.RELEASE, "final", cause=PURPOSE_FINAL)  # row 16

@@ -1,0 +1,20 @@
+== pytest
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1273/.venv/bin/python
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1273
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collecting ... collected 3 items
+
+tests/hooks/test_pragmatic_subagent.py::test_hook_sends_the_helper_style_inline PASSED [ 33%]
+tests/hooks/test_pragmatic_subagent.py::test_missing_helper_gives_no_stdout_a_stderr_message_and_exit_one PASSED [ 66%]
+tests/hooks/test_pragmatic_subagent.py::test_the_assertions_fail_when_the_hook_reads_the_full_style PASSED [100%]
+
+============================== 3 passed in 1.21s ===============================
+== ruff
+All checks passed!
+1 file already formatted
+== real hook still reads the helper
+7:const stylePath = path.join(os.homedir(), '.claude', 'output-styles', 'pragmatic-helper.md');
+== which assertion fails on the full style (demonstration)
+old hook context length 35009 has MANDATORY heading True

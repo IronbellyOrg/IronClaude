@@ -26,6 +26,7 @@ Cross-links:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,6 @@ from superclaude.cli.eval import (
 )
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-DEFAULT_SCRATCH_ROOT = Path("/tmp/eval-runs")
 
 
 # --- positive path ----------------------------------------------------------
@@ -138,24 +138,15 @@ def test_non_mapping_manifest_is_schema_error(tmp_path: Path) -> None:
 # --- FR-SCH1 invariant: no FS writes before validation ---------------------
 
 
-def _scratch_snapshot() -> set[str]:
-    """Snapshot the default scratch root for write-leak detection.
-
-    The directory is not guaranteed to exist on a fresh dev machine; an
-    empty set is treated as a valid baseline. Only the *delta* matters
-    for the FR-SCH1 invariant.
-    """
-
-    if not DEFAULT_SCRATCH_ROOT.exists():
-        return set()
-    return {str(p) for p in DEFAULT_SCRATCH_ROOT.rglob("*")}
-
-
-def test_rejection_does_not_write_to_default_scratch_root() -> None:
-    before = _scratch_snapshot()
+def test_rejection_does_not_write_to_default_scratch_root(
+    scratch_snapshot: Callable[..., set[str]],
+) -> None:
+    # The snapshot comes from conftest: it is empty when the directory is
+    # missing and skips other workers' ``pytest-<hex>`` fixture folders.
+    before = scratch_snapshot()
     with pytest.raises(SchemaError):
         validate_manifest(FIXTURES_DIR / "missing_name_suite.yaml")
-    after = _scratch_snapshot()
+    after = scratch_snapshot()
     assert after == before, (
         "validate_manifest must not touch /tmp/eval-runs before validation "
         "succeeds (FR-SCH1 / NFR-SEC1)"

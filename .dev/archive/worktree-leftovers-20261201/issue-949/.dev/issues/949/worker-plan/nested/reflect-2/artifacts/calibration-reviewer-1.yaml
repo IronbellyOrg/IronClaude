@@ -1,0 +1,13 @@
+calibration:
+  reviewer: 1
+  reviewer_class: sonnet (analyzer)
+  citation_grounding: 0.85
+  coverage_completeness: 0.80
+  classification_clarity: 0.85
+  risk_surface: 0.80
+  actionability: 0.90
+  internal_consistency: 0.80
+  C: 0.83
+  self_reported_confidence: 0.80
+  escalation: no
+  calibration_method: blind-card-only

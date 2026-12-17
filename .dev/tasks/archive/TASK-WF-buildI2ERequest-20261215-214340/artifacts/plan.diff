@@ -1,0 +1,36 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-buildI2ERequest-20261215-213322
++slug: TASK-WF-buildI2ERequest-20261215-214340
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-15"
+@@ -206,11 +206,22 @@
+ 
+ ## Task 13: Fill `.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2e.md`
+ 
+-Fill the result file (a stub exists, with placeholder markers for each section) section by section from the ledger and the logs: where it is; per ref, what changed and the number of disagreements each independent read found, in order, with the last read marked; the three smaller items; the tests kept or added; the test and lint output with the failures named; the open code questions of the verification's section 8 (the six new ones, each re-checked against the code, and the builder's 24 of `result-build-i2d.md` carried over and marked as carried, with question 14 answered as keep) plus the two items of Task 2 and Task 8 that name a code difference; deviations with reasons; and what is not verified (including the M2 test and the 11 older unpinned sentences not done, and the code comments at `state.py:597, 947`, `qa.py:85`, `iterplan.py:2500` and `review.py:6, 400` that are code, not text). The words "pushed" and "committed" are not written in it.
++Fill the result file (a stub exists, with placeholder markers for each section) section by section from the ledger and the logs: where it is; per ref, what changed and the number of disagreements each independent read found, in order, with the last read marked; the three smaller items; the tests kept or added; the test and lint output with the failures named; the open code questions of the verification's section 8 (the six new ones, each re-checked against the code, and the builder's 24 of `result-build-i2d.md` carried over and marked as carried, with question 14 answered as keep) plus the two items of Task 2 and Task 8 that name a code difference; deviations with reasons; and what is not verified (including the M2 test and the 11 older unpinned sentences not done, and the code comments at `state.py:597, 947`, `qa.py:85`, `iterplan.py:2500` and `review.py:6, 400` that are code, not text). The words "pushed" and "committed" are not written in it, except in the one line Task 14 writes after the push (B1).
+ 
+ Acceptance criteria:
+ - `.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2e.md` holds no placeholder marker, its first status line reads `Status: complete` for the work of this plan, and each ref with a finding has its read counts in order with the last read marked.
+ - The open code questions section lists every question with the code line it rests on, and no code file outside `tests/` was changed.
+-- The file holds no em dash, no size number written as a limit and neither of the words "pushed" and "committed" about this increment's own commit.
++- The file holds no em dash, no size number written as a limit and neither of the words "pushed" and "committed" anywhere except in the one line Task 14 writes after the push (B1).
+ 
+ Depends on: Task 12
++
++## Task 14: Commit and push the branch, then write the commit id into the result file
++
++Stage `.dev/tasks` (`git add .dev/tasks`), the new files of this increment under `.dev/brainstorms/20261209-iteration-planning-skill/` (the request, brief, verification copy, ledger, result file and the files under the probe folder, if any), and every changed file under `src/`, `docs/` and `tests/`; never stage anything under `.claude/`. Commit with a conventional message that starts `fix(iteration-plan): I-2e` and ends with the line `Co-Authored-By: Claude Code <noreply@anthropic.com>`. Push the branch `clayphi/iteration-plan-build-i2` to `origin` with a normal push (no force, no pull request, no GitHub write of any other kind, no link flags). After the push has happened, write the commit id into `.dev/brainstorms/20261209-iteration-planning-skill/result-build-i2e.md` (a line near the top that gives the pushed commit id and the branch), then commit and push that one file change in a second small commit whose id the result file does not need to name. (B1)
++
++Acceptance criteria:
++- `git ls-remote origin clayphi/iteration-plan-build-i2` shows the commit that holds the work.
++- `git diff --name-only 5459518ef..HEAD` lists no path under `.claude/`.
++- The result file names the commit id only after the push.
++
++Depends on: Task 13

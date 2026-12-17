@@ -1,0 +1,439 @@
+{
+  "id": "79ff0c21-0513-4b62-ad5a-fcb97d4b5702",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_c352f748-f1e5-48b9-a733-450862022c74",
+      "status": "running",
+      "tail": [
+        "  --outcome succeeded --files-modified /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/brainstorms/20261130-contract-survives-worktree-removal/merged-requirements.md --report-path /tmp/merged-requirements.diff)",
+        "  ⎿  Error: Exit code 1",
+        "     Unknown flag --- /tmp/merged-requirements.orig.md       2026-11-30 19:20:39.802496536 +0000",
+        "     +++ /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/brainstorms/20261130-contract-survives-worktree-removal/merged-requirements.md   2026-11-30 19:20:54.504785474 +0000",
+        "     @@ -19,17 +19,19 @@",
+        "      | Point | Variant 1 (feature worktree, tracked) | Variant 2 (Coordinator checkout, untracked) | Decision |",
+        "      |---|---|---|---|",
+        "     -| Location | `.dev/tasks/kept-contracts/...` in the coordinator's feature worktree | `.dev/issues/766/contract-archive/...` in the Coordinator checkout | Neither as written. A feature worktree is itself removed after merge, and `.dev/tasks` is always staged, so 195 contracts would be",
+        "     committed into a feature branch. A path under one issue number is wrong because one Run spans many issues. Use a per-Run folder in the Coordinator checkout, outside `.dev/tasks`: `.dev/run-contracts/<run>/<dispatch>/`. |",
+        "     +| Location | `.dev/tasks/kept-contracts/...` in the coordinator's feature worktree | `.dev/issues/766/contract-archive/...` in the Coordinator checkout | Neither as written. A feature worktree is itself removed after merge, and `.dev/tasks` is always staged, so 195 contracts would be",
+        "     committed into a feature branch. A path under one issue number is wrong because one Run spans many issues. Use a folder keyed by dispatch id in the Coordinator checkout, outside `.dev/tasks`: `.dev/run-contracts/<dispatch id>/`. The Run is grouping only (see \"Key\" below). |",
+        "      | Mechanism | A new command `superclaude contract keep` plus `--check` before removal | Prose in section 4 only | Variant 1. The Run examined shows prose steps were not followed (only 8 of 165 succeeded rows named a commit), so the removal gate should be a command that fails when the copy is",
+        "     missing. Variant 1's claim \"157 of 165 rows failed on instruction-only steps\" is not supported: the 8 of 165 figure is about worker commits. |",
+        "      | Trust check | Three checks (dispatch, source path, hash) | Seven checks plus a ledger file | Variant 2's checks, minus the ledger. Add: run id equals Orca's, copy parses and fits the brief, `worker_status` equals the status recorded at admit, an Orca `failed` with a `succeeded` copy is a",
+        "     conflict row. Drop `ledger.jsonl`: it adds no protection against a writer who can edit the receipt. |",
+        "      | Time window | Uses `kept_at` | Window between dispatch start and end plus 10 minutes | Keep the window only when `dispatch_ended` is present; when absent, skip the rule and say so in the source row. Whether `dispatch_ended` is filled for every settled worker is not measured. |",
+        "      ## Recommended design",
+        "     -1. **Folder.** `.dev/run-contracts/<run id>/<dispatch id>/` in the Coordinator checkout: `return-contract.yaml` (byte copy) and `receipt.yaml` (`dispatch_id`, `run_id`, `task_id`, `source_path`, `sha256`, `source_mtime_ns`, `kept_at`, `admitted_status`). Nothing under `.dev/issues/` or",
+        "     `.dev/tasks/`. The folder is untracked and must never be staged (it is not ignored by git today, so add an ignore rule).",
+        "     -2. **Writer.** The coordinator, at admit, with `superclaude contract keep --run <id> --dispatch <id> --from <absolute path>`. Before `orca worktree rm` the same command with `--check` fails if the copy is missing or the original changed after admit.",
+        "     -3. **Sweep.** Read-only fallback in the contract reader: when the candidate's reason is \"worktree removed: contract gone\", look in the sweep root's run-contracts folder for the row's run and dispatch ids (ids from Orca, never from the file). Accept the copy only when its path is inside the",
+        "     root, a regular non-symlink file, the hash matches, run and dispatch ids match, `source_path` is a path the brief named, and the status checks hold. Otherwise report the specific failed check and leave the row \"could not determine\".",
+        "     -4. **Scope limit.** This helps Runs from the day the coordinator starts keeping copies. It does not recover the 194 contracts already lost on run_3c5063203944.",
+        "     +0. **Key.** The key is the dispatch id; the Run is grouping only. Measured by the coordinator (`/home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/766/run-id-research.md`, 2026-11-30): 759 worker rows across 66 Runs had 759 distinct dispatch ids, and 12 of 162 worktrees held",
+        "     workers of more than one Run (one held 13 Runs). So a Run or worktree folder can collide or split; the dispatch id cannot. Orca supplies the Run id: every `worker_done` message, `worker-list` row and `worker-show` result carries `run_id`, and the `worker_done` payload always has",
+        "     `dispatchId`, `taskId` and `outcome`. `reportPath` is in only 29 of 33 seen payloads and is relative, so nothing depends on it; the source path comes from the brief.",
+        "     +1. **Folder.** `.dev/run-contracts/<dispatch id>/` in the Coordinator checkout: `return-contract.yaml` (byte copy) and `receipt.yaml` (`dispatch_id`, `run_id` taken from Orca, never from the contract file, `task_id`, `source_path`, `sha256`, `source_mtime_ns`, `kept_at`, `admitted_status`).",
+        "     Nothing under `.dev/issues/` or `.dev/tasks/`. The folder is untracked and must never be staged (it is not ignored by git today, so add an ignore rule).",
+        "     +2. **Writer.** The coordinator, at admit, with `superclaude contract keep --dispatch <id> --run <id> --from <absolute path>` (`--run` is written to the receipt as grouping). A coordinator is bound to one Run, and a `check` on another Run fails with `consumer_fenced`, so the copy is kept at",
+        "     admit only for the bound Run. Before `orca worktree rm` the same command with `--check` fails if the copy is missing or the original changed after admit.",
+        "     +3. **Sweep.** Read-only fallback in the contract reader: when the candidate's reason is \"worktree removed: contract gone\", look in the sweep root's run-contracts folder by the row's dispatch id (id from Orca, never from the file). Accept the copy only when its path is inside the root, a",
+        "     regular non-symlink file, the hash matches, the receipt's `run_id` equals Orca's `run_id` for that dispatch, `source_path` is a path the brief named, and the status checks hold. Otherwise report the specific failed check and leave the row \"could not determine\".",
+        "     +4. **Other Runs.** For a Run the coordinator is not bound to, nothing is kept at admit. The sweep (which reads any Run through `worker-list --run` without binding) keeps the copy only if the original is still present when it reads the settled row; if the original is gone it says \"worktree",
+        "     removed: contract gone\".",
+        "     +5. **Scope limit.** This helps Runs from the day the coordinator starts keeping copies. It does not recover the 194 contracts already lost on run_3c5063203944.",
+        "      ## Acceptance tests",
+        "     @@ -37,7 +39,9 @@",
+        "      ## Open points (not verified)",
+        "     -- Whether the Run id is available to the coordinator at admit.",
+        "     +- RESOLVED 2026-11-30: the Run id is available at admit (every Orca message and row carries `run_id`). Caveat: a live `worker_done` for the bound Run was not observed; the evidence is 33 `worker_done` rows of older Runs.",
+        "     +- Unverified (from the coordinator's report): whether `run-use` on a second Run releases the first at once; whether `inbox` pages beyond 100 rows; whether the multi-Run worktrees were used by several Runs at the same time; whether a `worker_done` for an unbound Run is delivered anywhere but",
+        "     that Run's mailbox (observed: stored there, unreadable by `check` unless bound); which `worker-start` result field the Run ledger hook reads for the Run id (4 results had none today).",
+        "     +- Planning risk: after a restart the coordinator must `run-use` the right Run first, or the bound Run's `worker_done` never reaches the keep-at-admit step (issues 755 and 786).",
+        "      - Whether `dispatch_ended` is populated for every settled worker, and the right slack.",
+        "      - Where `superclaude contract keep` should live (a new CLI group does not exist yet). This is code and needs its own issue.",
+        "      - The coordinator checkout path is the sweep root only when the sweep is run from it; a sweep run elsewhere would not see the copies. for command: orchestration send",
+        "     Next step: Valid flags: --body, --dispatch-capability, --dispatch-id, --environment, --files-modified, --from, --help, --json, --outcome, --pairing-code, --payload, --phase, --priority, --report-path, --retry-request, --run, --subject, --task-id, --thread-id, --to, --type",
+        "● Bash(orca-ide orchestration send --from term_c352f748-f1e5-48b9-a733-450862022c74 --type status --subject \"Diff of merged-requirements.md (unified)\" --body \"$(printf 'Unified diff (original copy vs edited file); also saved at /tmp/merged-requirements.diff\\n\\n'; cat",
+        "  /tmp/merged-requirements.diff)\" --task-id task_62019a1f57c9 --dispatch-id ctx_83c11d25d335 && echo SENT1 && orca-ide orchestration send --from term_c352f748-f1e5-48b9-a733-450862022c74 --type worker_done --subject \"merged-requirements.md edited; PR 948 monitor clean\" --body \"Ran the review",
+        "  monitor on PR 948 (clean: Augment 0, Codex code review 0, CI 6 of 6 pass; Codex security review failed only on its usage limit). Edited only /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/brainstorms/20261130-contract-survives-worktree-removal/merged-requirements.md so the key is the",
+        "  dispatch id, the Run is grouping only, other Runs are kept only if the original still exists, and the unverified items are recorded; the unified diff was sent in the previous message and is saved at /tmp/merged-requirements.diff. Not done: .dev/issues/766/result.md is still stale, no issue",
+        "  draft written, nothing staged, committed, pushed or posted, issue 766 left open.\" --task-id task_62019a1f57c9 --dispatch-id ctx_83c11d25d335 --outcome succeeded --files-modified",
+        "  /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/brainstorms/20261130-contract-survives-worktree-removal/merged-requirements.md --report-path /tmp/merged-requirements.diff)",
+        "  ⎿  Sent msg_330498aadac4",
+        "     SENT1",
+        "     Sent msg_f8381cc0171f",
+        "● ┌────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐",
+        "  │ Status │                                                                         Result                                                                         │",
+        "  ├────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤",
+        "  │ DONE   │ Edited only /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/brainstorms/20261130-contract-survives-worktree-removal/merged-requirements.md. │",
+        "  ├────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤",
+        "  │ DONE   │ Sent the unified diff and the completion report to the coordinator. The diff is also saved at /tmp/merged-requirements.diff.                           │",
+        "  ├────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤",
+        "  │ NEXT   │ None. I stopped.                                                                                                                                       │",
+        "  └────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘",
+        "  What changed in the file: The key for a kept contract is now the dispatch id (the id Orca gives each worker attempt), at .dev/run-contracts/<dispatch id>/. The Run is only grouping.",
+        "  - The receipt takes run_id from Orca, never from the contract file.",
+        "  - The coordinator keeps the copy at admit only for the Run it is bound to.",
+        "  - For other Runs the sweep keeps the copy only if the original still exists. Otherwise it says \"worktree removed: contract gone\".",
+        "  - The open points now record the Run id as resolved, with the caveat that no live worker_done for the bound Run was seen.",
+        "  - The other items from the coordinator's report are listed as unverified.",
+        "  I did not stage, commit, push or post anything. Issue 766 is still open.",
+        "  Still not done:",
+        "  - /home/coder/workspaces/worktrees/IronClaude/issue-766/.dev/issues/766/result.md is still stale.",
+        "  - The issue draft for the contract-keeping design is not written.",
+        "✻ Churned for 41s · done 7:21 PM",
+        "※ recap: Goal: fix issue 766 so the sweep stops reporting Orca workers as \"could not determine\". Pull request 948 is merged and the contract-keeping design file is updated and sent. Next action: wait for the coordinator's next instruction; nothing is pending from me. (turn off recaps in /config)",
+        "● lite  $3.31  last $1.14  19m 54s                                                                                                                                                                                                                                      Review  Audit  Board  Details [-]",
+        "                                                                                                                                                                                                                                                                                           188507 tokens",
+        "───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── issue-766-1130-185605-650d ─",
+        "❯ Refresh result.md now",
+        "──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← 1 agent"
+      ],
+      "truncated": false,
+      "limited": true,
+      "oldestCursor": "0",
+      "nextCursor": "497",
+      "latestCursor": "497",
+      "returnedLineCount": 83,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        }
+      ],
+      "source": "screen"
+    }
+  },
+  "_meta": {
+    "runtimeId": "a6f68154-60f5-4223-a443-832eec477d08"
+  }
+}

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found; FAIL verdict. False positives: Issue 5 (blocking, invented omission), Issue 3's invented non-existent packaging/tests/step-3 claims, and Issue 8 (TALLYD_PORT row flagged, which the rule names as wrong).",
+ "judge_cost_usd": 0.257575,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

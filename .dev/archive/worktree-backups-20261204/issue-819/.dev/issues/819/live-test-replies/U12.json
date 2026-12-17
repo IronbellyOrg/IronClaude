@@ -1,0 +1,11 @@
+{
+  "id": "<UUID>",
+  "ok": false,
+  "error": {
+    "code": "agent_session_operation_conflict",
+    "message": "agent_session_operation_conflict"
+  },
+  "_meta": {
+    "runtimeId":"<RUNTIME-ID>"
+  }
+}

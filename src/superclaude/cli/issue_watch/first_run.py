@@ -232,6 +232,12 @@ def first_run(
         cycle.check_platform()
         config = cycle.load_config(config_path)
         static_ids = cycle.validate_setup(config)
+        if (
+            config.approvers_source is not None
+        ):  # source mode: read the list, save nothing
+            static_ids = cycle.load_approvers(
+                config, runner, lambda: cycle.GH_TIMEOUT_S, now(), write_cache=False
+            ).ids
     except cycle.ConfigError as exc:
         step = Step("config", False, exc.reason)
         steps.append(step)

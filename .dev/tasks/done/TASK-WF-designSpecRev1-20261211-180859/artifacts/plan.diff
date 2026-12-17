@@ -1,0 +1,66 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpecRev1-20261211-171844
++slug: TASK-WF-designSpecRev1-20261211-180859
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -25,6 +25,7 @@
+ - A comment in `settle.sh` or a line in a Markdown file of the skill or the command that names a `gh issue` or `gh pr` command carries `--repo "$GH_REPO"` (or the repository name), or does not name the command, because two scans in `tests/skills/test_closeout_protocol.py` fail on it.
+ - Plain English in all skill, command and contract text, with no em or en dashes.
+ - This work cannot run the live checks V-1 and V-2 (it is not bound to an Orca Run), so the pull request says `Refs #1209` and carries the live-check procedure.
++- Where `./source.md` (section 8, section 9.3 or Correction 4 of section 13) writes the O9 pin as `` `/sc:closeout` itself ends ``, the pin of Task 12, `` `/sc:closeout` itself `` without "ends", wins (finding M-1 of the review), because the longer pin overlaps the retained key phrase; and where `./source.md` is silent, the STOP-rule edit of Task 5 wins (finding M-2).
+ 
+ ## Phase 1: The terminal step in settle.sh
+ 
+@@ -95,7 +96,7 @@
+ 
+ Covers: REQ-1209003
+ 
+-Edit `src/superclaude/commands/closeout.md` with section 6 of `./source.md`: add the option row `--handback-clear` (no value) in the file's own table format with the attestation text of decision DD-9; change the `--dispatch` row (line 37) to "The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal"; add `[--handback-clear]` in place to the argument-hint (line 9) and the Usage line (line 28); replace the Will Not line 75 and the Orca scope line 81 with the same text as Task 4 uses in `SKILL.md`; and add the one Will bullet. The file has 98 lines today and must end at exactly 100.
++Edit `src/superclaude/commands/closeout.md` with section 6 of `./source.md`: add the option row `--handback-clear` (no value) in the file's own table format with the attestation text of decision DD-9; change the `--dispatch` row (line 37) to "The worker's Dispatch id; used to find the worker's task and, after a done closeout, to release its terminal"; add `[--handback-clear]` in place to the argument-hint (line 9) and the Usage line (line 28); replace the Will Not line 75 and the Orca scope line 81 with the same text as Task 4 uses in `SKILL.md`; and add the one Will bullet. Also edit line 41 of the file in place, the STOP rule, so it reads "a flag with no value, except `--handback-clear`, which takes none"; it keeps the substring "a flag with no value" (`tests/commands/test_closeout_command.py` line 100 pins it) and adds no line, and this edit lands before the `cp -p` step below. The file has 98 lines today and must end at exactly 100.
+ 
+ Then make the plugin copies with `cp -p`, from the repository root, because `make build-plugin` writes only `dist/` and never updates `plugins/`: copy `src/superclaude/commands/closeout.md` over `plugins/superclaude/commands/closeout.md`, and copy every file under `src/superclaude/skills/sc-closeout-protocol/` (including `settle.sh`, `refs/`, `templates/`, `SKILL.md` and `PROVENANCE.md`) over the file of the same relative path under `plugins/superclaude/skills/sc-closeout-protocol/`. `cp` onto an existing file keeps its executable bit. Task 13 repeats this copy after the last edit under `src/superclaude/`.
+ 
+@@ -103,6 +104,7 @@
+ - `wc -l src/superclaude/commands/closeout.md` prints 100.
+ - The Will Not and Orca scope lines are identical to the lines of `SKILL.md` edited in Task 4, so the equality test at `tests/commands/test_closeout_command.py` lines 131 to 140 can pass.
+ - The option table names `--handback-clear` with the sentence that without it closeout keeps the terminal.
++- The STOP rule line of the command names `--handback-clear` as the one flag that takes no value and still contains the substring `a flag with no value`.
+ - `cmp` shows every file under `src/superclaude/skills/sc-closeout-protocol/` equal to its copy under `plugins/superclaude/skills/sc-closeout-protocol/` and the command equal to `plugins/superclaude/commands/closeout.md`, `settle.sh` and `branch-landed.sh` are still executable in the plugin tree, and `git status --porcelain` lists no path under `.claude/`.
+ 
+ ## Phase 4: The worker contract
+@@ -180,12 +182,13 @@
+ 
+ Covers: REQ-1209003
+ 
+-In `tests/commands/test_closeout_command.py`, per section 9.2 of `./source.md`: add `--handback-clear` to `OPTION_ROWS` (line 14) and to the argument-hint pin (line 57); rename the options test at lines 60 and 61 (named for three arguments) for four arguments; keep the 100-line cap test (lines 107 and 108) and make it hold at exactly 100 lines; keep the Will-list equality test (lines 131 to 140) passing with the new bullet and the new Will Not text; and keep the plugin byte-copy test (lines 66 to 71, 151) valid.
++In `tests/commands/test_closeout_command.py`, per section 9.2 of `./source.md`: add `--handback-clear` to `OPTION_ROWS` (line 14) and to the argument-hint pin (line 57); rename the options test at lines 60 and 61 (named for three arguments) for four arguments; keep the 100-line cap test (lines 107 and 108) and make it hold at exactly 100 lines; keep the Will-list equality test (lines 131 to 140) passing with the new bullet and the new Will Not text; and keep the plugin byte-copy test (lines 66 to 71, 151) valid. The test of the STOP rules (the one that pins "a flag with no value", lines 91 to 104) also asserts that the STOP-rules text names `--handback-clear`.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/commands/test_closeout_command.py -q` passes in full, including the plugin byte-copy test, because Task 5 made the plugin copies with `cp` (Task 13 repeats the copy after the last source edit).
+ - The renamed options test asserts the four arguments `<PR>`, `--issue`, `--dispatch` and `--handback-clear`.
+ - The cap test asserts at most 100 lines and the file has exactly 100.
++- The test of the STOP rules asserts that the STOP-rules text names `--handback-clear` and still pins "a flag with no value".
+ 
+ ## Task 12: Pin the contract wording and classify the new gh lines in the worker contract tests
+ 
+@@ -193,12 +196,12 @@
+ 
+ Covers: REQ-1209003
+ 
+-In `tests/skills/test_worker_contract.py`, per section 9.3 of `./source.md` corrected by its section 13: the O9 row (lines 4585 to 4596) gains two limits and loses none: `` `/sc:closeout` itself ends `` with its backticks, exactly as the new O9 text writes it, and the limit `releases only a terminal that closeout kept, before a hand-back round`; the row keeps its one key phrase string, and the new pin is not called a key phrase. Extend `settlement_scope` (lines 5477 to 5485) with pins for the re-subjected opening clause, the sentence that the coordinator reads the `terminal` field, the never-as-worker clause, and the sentence that a kept terminal is released by the coordinator only before a hand-back round starts or on the person's own order; add a pin for the mapping sentence; add pins for the wording added to the Closeout duty (line 451) and the Merge check (line 458). Add an entry to `WRITE_VERB_CLASSIFICATION` (lines 4296 to 4310 and the table around them; category `never-worker`, reason `_CLOSEOUT_REASON`) for the exact stripped text of every `gh pr` or `gh api` line that Task 2 added to `settle.sh`, and leave no stale entry. Leave `settlement_not_done`, `_NEVER_SETTLEMENT`, `_L446_EXCEPTION` and the vocabulary test as they are.
++In `tests/skills/test_worker_contract.py`, per section 9.3 of `./source.md` corrected by its section 13: the O9 row (lines 4585 to 4596) gains two limits and loses none: `` `/sc:closeout` itself `` with its backticks and without the word "ends", which the new O9 text of Task 6 contains because its clause starts with `/sc:closeout` itself, and the limit `releases only a terminal that closeout kept, before a hand-back round`; the row keeps its one key phrase string, and the new pin is not called a key phrase. Extend `settlement_scope` (lines 5477 to 5485) with pins for the re-subjected opening clause, the sentence that the coordinator reads the `terminal` field, the never-as-worker clause, and the sentence that a kept terminal is released by the coordinator only before a hand-back round starts or on the person's own order; add a pin for the mapping sentence; add pins for the wording added to the Closeout duty (line 451) and the Merge check (line 458). Add an entry to `WRITE_VERB_CLASSIFICATION` (lines 4296 to 4310 and the table around them; category `never-worker`, reason `_CLOSEOUT_REASON`) for the exact stripped text of every `gh pr` or `gh api` line that Task 2 added to `settle.sh`, and leave no stale entry. Leave `settlement_not_done`, `_NEVER_SETTLEMENT`, `_L446_EXCEPTION` and the vocabulary test as they are.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_worker_contract.py -q` passes in full, including `test_settlement_vocabulary_is_closed`, `test_every_write_verb_hit_is_classified`, `test_classification_table_has_no_stale_entries` and the three callers of `_check_standing_orders`.
+ - The weakening mutations at lines 5691 to 5700 still fail the check when applied.
+-- A deleted new pin makes exactly its own test fail, so each new phrase is pinned once, and the new O9 pin matches the text of Task 6 character for character.
++- A deleted new pin makes exactly its own test fail, so each new phrase is pinned once, and the new O9 pin, `` `/sc:closeout` itself `` without "ends", is found character for character in the text of Task 6.
+ 
+ ## Phase 6: Documents, synced copies and the hand-off notes
+ 

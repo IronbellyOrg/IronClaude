@@ -1,0 +1,30 @@
+NOTE: deselected (PR 1381 open): tests/skills/test_release_testing_protocol.py::test_line_caps_are_asserted and tests/commands/test_release_testing_command.py::test_command_is_at_most_95_lines
+== before the change: the new checks run on SKILL.md as it was at HEAD (bullets, no table)
+wave_table_problems(HEAD): ['the waves are [], not 0 to 4', 'no wave row names refs/promote.md', 'no wave row names refs/run.md']
+metadata comment at HEAD: False
+asked go or no-go once at HEAD: False
+identity line in a table row at HEAD: False
+== after the change
+E     new unscoped gh line, not in the baseline: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:262  jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array"
+E     new unscoped gh line, not in the baseline: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:402  refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"
+E     new unscoped gh line, not in the baseline: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:405  refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"
+E     new unscoped gh line, not in the baseline: src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:482  refuse gh_failed "gh issue comment on #$1 failed: $(clip "$(head -n 1 "$WORK/gh.err")")"
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:811
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:814
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:244
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:260
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:401
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:404
+E     in the baseline but not an unscoped gh line any more: src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:481
+E   assert not ['new unscoped gh line, not in the baseline: src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:...mote.sh:405  refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"', ...]
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_baselines.py::test_every_gh_line_is_repo_scoped_or_in_the_baseline
+=========== 1 failed, 956 passed, 2 deselected in 333.58s (0:05:33) ============
+
+== acceptance run of Task 10 (protocol, templates, command tests); deselected: test_line_caps_are_asserted, test_command_is_at_most_95_lines (PR 1381 open)
+tests/skills/test_release_testing_templates.py .........                 [ 81%]
+tests/commands/test_release_testing_command.py ...............           [100%]
+
+======================= 81 passed, 2 deselected in 7.90s =======================
+
+== note: the wider run above has one failure, tests/skills/test_release_testing_baselines.py::test_every_gh_line_is_repo_scoped_or_in_the_baseline, caused by script line numbers moved by earlier tasks; Task 10 changed no script

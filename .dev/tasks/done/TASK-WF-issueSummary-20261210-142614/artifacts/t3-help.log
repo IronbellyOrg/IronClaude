@@ -1,0 +1,13 @@
+Usage: superclaude asks relay [OPTIONS]
+
+  Scan the sweep for open asks. --check is the precheck; --send relays them.
+
+Options:
+  --check        Precheck: exit 0 to run the relay agent.
+  --send         Relay every unrelayed ask once.
+  --ledger TEXT  Ask ledger file.
+  --run TEXT     Orca Run id to scan and send to. Default: the Run bound to
+                 this terminal, else the one Run whose objective starts with
+                 COORD-<repo> (the repo name from the origin remote); with
+                 none or several, nothing is sent.
+  --help         Show this message and exit.

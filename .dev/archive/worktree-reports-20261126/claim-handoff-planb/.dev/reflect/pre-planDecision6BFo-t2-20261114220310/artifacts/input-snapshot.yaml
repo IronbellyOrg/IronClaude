@@ -1,0 +1,11 @@
+input_tree_sha256: abeb61ac477f85fee2ea5815a1c44b3bf17a9340ab24e795bb3f1008bfc53eae
+file_count: 4
+file_list:
+  - path: TASK-WF-planDecision6BFo-20261114-174909.md
+    sha256: 31799d781053a75eb3c0bcbc637cbb9b678fe39e84ad0b22a522908a403c4ed5
+  - path: source.md
+    sha256: e97e587584b4540bf8e7a1332e633c939965af9abfc90389dafd1bc47fd0f488
+  - path: artifacts/validation.md
+    sha256: 90cf0f65d3597dadb0240ff78feeb51032ef00282df329ea1a421c092bfad0cf
+  - path: artifacts/codegraph-grounding.md
+    sha256: 3cd08ac2dcebc5f98b4b85a7ae08de22cd6471f0918562f044d039aef9bb2a7c

@@ -1,0 +1,53 @@
+input_tree_sha256: 43fddaf8459b5292ce47aaa44f4ae41ebbe8cf7934bff950be833d4e390657b7
+file_list:
+  - path: .dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md
+    sha256: 9de38cf7127d39753edfc0fcb16e76adb2b2f4da5d901085eeb5f398739029e2
+  - path: .dev/brainstorms/20261210-iteration-clickup-skill/result-build-c1c.md
+    sha256: 150caa5c627dcb59e99adc41a2250d4d4b483248a0c5d3e61b851ccd5b2356e4
+  - path: .dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/TASK-WF-incrementC1CForT-20261215-043640.md
+    sha256: ff0527f5001b5a9c7a7a63fdebe0513c2f130a43e8d36aa70bc96d17b6a206b8
+  - path: .dev/tasks/to-do/TASK-WF-incrementC1CForT-20261215-043640/source.md
+    sha256: 37f0c6014476b703cf32cfaea94a6e1b29378e989dfbe549ff7e371479700589
+  - path: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/iteration-clickup-skill-build-c1c.md
+    sha256: 707a29813fc44325401428b0e7d782c601d97658c1f65b1b509546b7d270164c
+  - path: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261210-iteration-clickup-skill/design-spec.md
+    sha256: bb06f483e71b223928d780cbf56d5e5592cd27a9a300d5ef20d69dc9957d5a1f
+  - path: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-clickup.md
+    sha256: 5e28f18c7f5061fb6c761248984630b96052fcbdff9754b8e5092743669b213c
+  - path: docs/designs/sc-iteration-clickup.md
+    sha256: 83883400d33be70d2a17e56c7561dcff40f2ddd5c9c0fc1c7dac20e90e55e1e4
+  - path: docs/designs/sc-iteration-plan.md
+    sha256: 2b7ac9510d4337f3141a753e31b5b461c24968341efcb9386f7b02057a9cee74
+  - path: docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md
+    sha256: 2b0b40d90b9424bc18902e80c155a26b019e8f3851a322f799f12ee8adcd5899
+  - path: src/superclaude/skills/sc-iteration-clickup-protocol/data/error-codes.json
+    sha256: 0f89135f68e3a1777728072b89117c34679ebeaa8894388f50d7109aaf4f7158
+  - path: src/superclaude/skills/sc-iteration-clickup-protocol/refs/errors.md
+    sha256: 92e5e3d7749e922b9e4097b8c8162e4c35128f07343759d1bfd474856033ff57
+  - path: src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md
+    sha256: 8416414d397e8d37c961c63abadb0e8109588d91252af64a246f71dc53f67317
+  - path: src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py
+    sha256: f4d5cb68c058b2a536787fad05ff1ebef9f1834bff7392c640ae584db63631af
+  - path: src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/clickup_api.py
+    sha256: 953d7505328bdb41c8b31213fd1944656af833ff0dcd294c3e1c0ae6cef8b38d
+  - path: src/superclaude/skills/sc-iteration-clickup-protocol/scripts/lib/inputs.py
+    sha256: 00491d49380645fd4bee4fa7e3714a2a29b9eff07c699b504fe750b6a0450fe8
+  - path: tests/skills/iteration_clickup/fake_clickup.py
+    sha256: 8324d31ad64c2ea6d3f50ec42f7829a623752fd89e0d9aff8dffbd1f5af408e2
+  - path: tests/skills/iteration_clickup/test_clickup_api.py
+    sha256: c5991da73164bd0f004db2cdef178815221d00ca9e1c3f67791237ea65dd8cd6
+  - path: tests/skills/iteration_clickup/test_data_files.py
+    sha256: 796cc8b58397a4dacb72b321232e66c5b818d42f731bbf3a89e45a805854336d
+  - path: tests/skills/iteration_clickup/test_finish.py
+    sha256: 3794be4efc32795379e29d15e24628dbf168c78154ae4b37ba8912da576df3f0
+  - path: tests/skills/iteration_clickup/test_inputs_contract.py
+    sha256: 55b5ef6a3b439b48a037bc49c1f84b86fc308e0acfe796509634011627837650
+  - path: tests/skills/test_iteration_clickup_protocol.py
+    sha256: 04d3ee698279ff333a80745d6dc413c702d51edc1bc4c01bb2a125817e08bed8
+  - path: tests/skills/test_iteration_plan_protocol.py
+    sha256: 7113dabf4fb2956ea9713dd3e40356bb24d3cd680310c83344a4d4f861176dad
+  - path: tests/skills/test_turn_end_marker.py
+    sha256: 26b649e5d2086e9713b10717f8009d75de576f855260cbfd02d9d760d8a36eca
+  - path: tests/skills/test_worker_contract.py
+    sha256: fd3084d233f1c8545625a2ffe82513c28b012084776b3867b8e456b522555efd
+file_count: 25

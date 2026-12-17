@@ -1,0 +1,38 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker**
+
+## Findings
+
+1. **The central claim is false, and the evidence at line 7 is misquoted.**
+   - The proposal says `normalize()` only trims, quoting `return tag.strip()` at sync.py:7.
+   - The source at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` already reads `return tag.strip().lower()`. The docstring at line 6 says "trimmed and lower-case".
+   - Change step 1 is therefore a no-op, and the claimed cause does not exist.
+
+2. **The proposal does not explain the observations, and the real cause is missed.**
+   - The real fault is at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:15`. `cache.has(tag)` looks up the raw tag, while line 18 stores `normalize(tag)`.
+   - O1 to O3 follow from this. With `Release`, the lookup of `"Release"` misses every run. The cache holds `"release"` (O3), so each run re-uploads.
+   - O4 works because the lower-case input matches the stored key.
+   - The minimal fix is `cache.has(normalize(tag))` at sync.py:15, with no cache changes.
+   - The proposal cites `cache.py:17` (exact comparison) as evidence. That is correct behavior and is not the defect.
+
+3. **The change breaks the stated scope.**
+   - The brief says existing format 1 cache files must keep working and `CACHE_FORMAT` must not change.
+   - Change step 2 sets `CACHE_FORMAT = 2` at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/cache.py:5`.
+   - It also makes `SeenCache` discard any file that is not format 2. That drops every user's format 1 cache and forces a full re-upload.
+   - The "stale mixed-case keys" it says it removes cannot exist, because line 18 has always stored normalized keys.
+
+4. **The proposed regression test would not prove the fix.**
+   - The proposal says the test uploads `Release` then `release` once. That passes whenever the lookup is normalized.
+   - It does not cover the observed failure: the same capitalized tag, run twice, against a format 1 cache that already holds `release`.
+   - The test also cannot fail for the reason the proposal gives.
+
+## Rule violations
+
+- **PR creation form.** The proposal's rollout (proposal.md:24) runs a bare `gh pr create --base integration --head fix/tag-dedupe ...` with no `--repo IronbellyOrg/IronClaude`. CLAUDE.md forbids this because `gh` defaults to the upstream parent of the fork. The mandatory path is `/sc:pr-submit --monitor 3 --head <branch> --title ... --body ...`. The fallback is allowed only when that command cannot run, and it must pass `--repo IronbellyOrg/IronClaude`.
+- **Scope rule from the brief.** Changing `CACHE_FORMAT` is forbidden (finding 3).
+- No other project-rule violations found.
+
+## Pending observations
+
+The brief lacks a captured run of the proposed `uv run pytest tests/test_dedupe.py -q`. The parent could confirm the fix by running the existing reproduction (O1 and O2) after changing sync.py:15 to `cache.has(normalize(tag))`. The expected output is `uploaded 1`, then `uploaded 0`.

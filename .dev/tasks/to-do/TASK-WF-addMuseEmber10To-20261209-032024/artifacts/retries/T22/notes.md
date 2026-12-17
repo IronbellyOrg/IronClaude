@@ -1,0 +1,4 @@
+8ca8cac1d1cafbd7059af9a32fd56fd35c7f8627
+A1 r1-1 F1.3 minor .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check_tables.py:113-114 ac=scope amiss:n,false:n,harm:n,constraint:n A model that appears twice in one table collapsed silently in the checker; fixed in the same pass because the lines were already changed for the blocker.
+A2 r2-1 F2.1 minor .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check_tables.py:145 ac=scope amiss:n,false:n,harm:n,constraint:n A missing evidence row for a field ends the checker in a KeyError traceback (non-zero exit) instead of a problem line.
+A2 r2-1 F2.2 note .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/check_tables.py:152-158 ac=scope amiss:n,false:n,harm:n,constraint:n The Status wording check compares the bold form used on the page; a row without bold would be flagged (stricter than the plan text).

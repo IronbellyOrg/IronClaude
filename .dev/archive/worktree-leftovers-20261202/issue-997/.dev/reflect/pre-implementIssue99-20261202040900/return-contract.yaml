@@ -1,0 +1,14 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-997/.dev/reflect/pre-implementIssue99-20261202040900/REPORT.md
+coverage_pct: 0.9
+coverage_undefined: false
+evidence_validator_ran: false
+calibration: inline-fallback
+degraded_components: ["graph:stale", "confidence-calibrator", "evidence-validator"]
+citations_total: 6
+citations_dropped: 0
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 1}
+needs_human_decision: false

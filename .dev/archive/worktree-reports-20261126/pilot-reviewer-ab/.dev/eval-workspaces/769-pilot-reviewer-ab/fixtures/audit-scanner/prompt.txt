@@ -1,0 +1,11 @@
+You are being dispatched as a Pass 1 surface scanner for a repository audit.
+repo_root: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo
+batch: 1 of 1
+files in your batch (paths relative to repo_root):
+- src/tally/core.py
+- src/tally/util.py
+- src/tally/legacy_report.py
+- scripts/old-deploy.sh
+- src/superclaude/skills/triage/SKILL.md
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-scanner/pass1-OUT.md   (you cannot Write; return the full report as your final message instead)
+Classify every file in the batch in your normal report format. Also report any violation of this project's own written rules that you notice in the files you read, quoting the file and line.

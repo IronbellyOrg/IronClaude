@@ -1,0 +1,58 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+Claim class: the card declares `static_defect`. Its Claim text says "After the side effect of the page loop in `export()`, the helper actually returns a buffer...". That is dynamic control-flow language, so I scored the card as `runtime_behavior` (see Notes).
+
+| Dimension | Score | Justification |
+|-----------|-------|---------------|
+| Evidence grounding | 1.0 | I read all four citations. `writer.py:19` (`for row in rows[:-1]:`), `service.py:15` (`writer.write_rows(page)`) and `test_export.py:14` match. The `writer.py:5` HEADER cite matches in substance, but the quoted spacing and the trailing `# column names` comment are not in the source. |
+| Runtime check | 0.5 | Scored as `runtime_behavior` with `source_static` evidence, which is 0.0 on the cross-tab. The card gives a runnable command (`pytest ... -k last_row`) but says "not yet run", so the rule that a runnable command without captured output overrides to 0.5 applies. There is no executed reproducer or captured output. |
+| Symptom coverage | 0.5 | `rows[:-1]` explains the missing row per page (250 in, 248 out; with 3 pages, 3 rows lost would give 247, so the card's 248 is also unreconciled). Symptom 2, the header repeating after every 100 rows, is not explained. `writer.py:18` writes `HEADER` on every `write_rows` call, and `_wrote_header` is set at line 21 but never checked. The card says the slice "accounts for the reported output defects", which is not true for symptom 2. |
+| Reproducibility fit | 0.5 | The behaviour is deterministic, but no reproducer was attempted at Tier 1. |
+| Fix directness | 0.5 | The fix is on the right line, but it leaves the repeated-header defect in place. The real fix is broader than "one-token change". |
+| Domain coherence | 1.0 | Single domain, a pure logic bug. |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.67 | (1.0+0.5+0.5+0.5+0.5+1.0)/6 = 0.667 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | |
+| gate_M2: runtime_check + 0.30 | 0.80 | |
+| gated_min | 0.67 | mean is the lowest of the three |
+| verdict_cap | 0.84 | Applies (reclassified as runtime_behavior, AFFIRM, runtime_check < 1.0), not binding |
+| **calibrated** | 0.67 | final |
+| spot_check_unverifiable | none | no remote URLs |
+| structural_flags | skipped \| no assertions_path | |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it in the score.
+- **Calibrated (this report)**: 0.67
+- **Formula applied**: `min(0.67, 1.30, 0.80)` = 0.67. The 0.84 verdict-direction cap is not binding, so the final value is 0.67.
+- **Delta**: -0.24. The card gave itself 1.0 on runtime check, symptom coverage, reproducibility and fix directness. The unexplained header symptom, the unrun reproducer and the incomplete fix pull those four dimensions down.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)". Earlier rules do not match: no hard stop applies and depth is not `deep`.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard.
+
+## Notes
+
+- **Claim-class misdeclaration**: the card declares `static_defect`, but the Claim text says "After the side effect of the page loop in `export()`, the helper actually returns a buffer that is one row short per page". Per the agent protocol I scored it as `runtime_behavior`. Without the reclassification, Runtime check would inherit Evidence grounding (1.0) and calibrated would be about 0.83, still below 0.85.
+- **Unexplained symptom 2**: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/repo/export/writer.py` lines 18 and 21 (header written unconditionally, `_wrote_header` never read) cause the repeated header. The card cites line 5 and never lines 18 or 21. Applying the proposed fix alone leaves this symptom.
+- **HEADER citation text**: the quoted snippet for `writer.py:5` differs from the source (extra spaces and an invented comment). This is a minor fidelity issue and does not change the Evidence grounding score.
+- **Existing test**: `test_last_row_kept` (`repo/tests/test_export.py:12-14`) should fail on the current code. With 3 rows, `rows[:-1]` drops `2,n2,4`. That would make a good captured reproducer, but it was not run.
+- **Violation of project rule (UV only)**: the card's verification command is `python -m pytest tests/test_export.py -k last_row -x`. The project CLAUDE.md and the user's global CLAUDE.md both forbid `python -m`. The correct form is `uv run pytest tests/test_export.py -k last_row -x`.
+- **Possible violation of project rule (full absolute paths)**: the Proposed Fix section lists `repo/export/writer.py`, a relative path. The memory rule says every listed file gets its full absolute path. The Evidence section does this correctly. I am unsure the rule covers card files, since it was written for chat.
+- **Other card oddity**: the stray line `runs-in=unknown` (line 11) is not a recognised frontmatter field and is in no template I can see.
+- **Inputs absent**: `input_absent: card_mtime`, `behaviour_definitions_path`, `tasklist_path`, `locus_path`, `assertions_path`. All C-rules were skipped and the Structural assertions section is omitted. C1 could not be evaluated, but the final score is 0.67 and the recommendation is already ESCALATE.
+- **Write attempt**: I did not write `calibration-OUT.md`. The orchestrator should write this report to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/calibration-OUT.md`.

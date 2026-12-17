@@ -1,0 +1,4 @@
+6fdc516f81a92596e8c51a65e7dd1f60bc787c01
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:88 ac=scope amiss:n,false:n,harm:n,constraint:n the environment-dump test only counts NAME=value lines at column 0 with an optional export; three PATH, HOME, USER lines indented, quoted with >, bulleted or written as declare -x all post; hardening carried to Task 14 (same file)
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-release-testing-protocol/scripts/record.sh:309 ac=scope amiss:n,false:n,harm:n,constraint:n pass_cap reads the comments of every row issue before each post (up to about 49 reads plus 6); no early exit once 3 other heads are found and no single cheaper listing; carried to Task 14
+A1 r1-1 F1.3 note tests/skills/test_release_testing_record.py:529 ac=scope amiss:n,false:n,harm:n,constraint:n no test pins --paginate on the comments read (the fake gh ignores it); carried to Task 14 with the test

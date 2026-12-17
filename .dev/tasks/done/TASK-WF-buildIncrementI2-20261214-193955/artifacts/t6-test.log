@@ -1,0 +1,68 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 855 items
+
+tests/skills/iteration_plan/test_assign.py ............................. [  3%]
+...............                                                          [  5%]
+tests/skills/iteration_plan/test_blocked_by_read.py .........            [  6%]
+tests/skills/iteration_plan/test_board_rows.py ......                    [  6%]
+tests/skills/iteration_plan/test_branches.py ........                    [  7%]
+tests/skills/iteration_plan/test_brief.py .............................. [ 11%]
+..                                                                       [ 11%]
+tests/skills/iteration_plan/test_checks_cards_buckets_links.py ......... [ 12%]
+........................................................................ [ 21%]
+...............                                                          [ 22%]
+tests/skills/iteration_plan/test_config.py .......................       [ 25%]
+tests/skills/iteration_plan/test_driver.py .............                 [ 27%]
+tests/skills/iteration_plan/test_external_blockers.py ...........        [ 28%]
+tests/skills/iteration_plan/test_gh.py ..............................    [ 31%]
+tests/skills/iteration_plan/test_intake.py ............................. [ 35%]
+....                                                                     [ 35%]
+tests/skills/iteration_plan/test_keys.py .....                           [ 36%]
+tests/skills/iteration_plan/test_live_smoke.py s                         [ 36%]
+tests/skills/iteration_plan/test_map.py ................................ [ 40%]
+................................................                         [ 45%]
+tests/skills/iteration_plan/test_names_match_watcher.py ................ [ 47%]
+......                                                                   [ 48%]
+tests/skills/iteration_plan/test_never_overwrite.py .................... [ 50%]
+...................................                                      [ 54%]
+tests/skills/iteration_plan/test_ongoing_live.py ......................  [ 57%]
+tests/skills/iteration_plan/test_pull_and_refresh.py ..........          [ 58%]
+tests/skills/iteration_plan/test_release_order.py ...................... [ 61%]
+..........................                                               [ 64%]
+tests/skills/iteration_plan/test_render.py ...............               [ 65%]
+tests/skills/iteration_plan/test_render_status.py ............           [ 67%]
+tests/skills/iteration_plan/test_replay_fixture.py F                     [ 67%]
+tests/skills/iteration_plan/test_review_loop.py ........................ [ 70%]
+...................................                                      [ 74%]
+tests/skills/iteration_plan/test_rulings.py ............................ [ 77%]
+.........................                                                [ 80%]
+tests/skills/iteration_plan/test_select.py ............................. [ 83%]
+.................                                                        [ 85%]
+tests/skills/iteration_plan/test_shared_code_import.py ..                [ 86%]
+tests/skills/iteration_plan/test_state.py ...........................    [ 89%]
+tests/skills/iteration_plan/test_tables.py ......                        [ 89%]
+tests/skills/iteration_plan/test_untrusted_names.py ...................  [ 92%]
+tests/skills/iteration_plan/test_untrusted_sites.py .................... [ 94%]
+.....                                                                    [ 95%]
+tests/skills/iteration_plan/test_worker_preflight.py ................... [ 97%]
+.......................                                                  [100%]
+
+=================================== FAILURES ===================================
+______________ test_the_replay_reaches_the_approval_brief_offline ______________
+tests/skills/iteration_plan/test_replay_fixture.py:223: in test_the_replay_reaches_the_approval_brief_offline
+    assert " intake ok " in rp.intake()
+tests/skills/iteration_plan/test_replay_fixture.py:111: in intake
+    line, _ = self.drive("intake", "--config", str(self.team))
+tests/skills/iteration_plan/test_replay_fixture.py:105: in drive
+    assert got == code, (
+E   AssertionError: intake --config /tmp/pytest-of-coder/pytest-279/test_the_replay_reaches_the_ap0/team.json exited 2, wanted 0: ITERPLAN intake error code=E-ITER-NO-ITERATION message="no iteration on the board starts after today"
+E     
+E   assert 2 == 0
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_replay_fixture.py::test_the_replay_reaches_the_approval_brief_offline
+================== 1 failed, 853 passed, 1 skipped in 44.22s ===================

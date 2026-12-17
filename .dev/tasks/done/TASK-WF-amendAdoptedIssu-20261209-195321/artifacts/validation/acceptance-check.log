@@ -1,0 +1,12 @@
+{
+  "all_authorization_exclusions_actually_skipped": true,
+  "authorization_counts": {
+    "Not authorized: real paid model trial": 8,
+    "Not authorized: availability-gated real tmux trial": 12,
+    "Not authorized: rewriting the frozen golden fixtures": 1,
+    "Not authorized: live external proxy trial": 14
+  },
+  "previous_nodes_removed": [],
+  "added_count": 49,
+  "inspect_lint_sync_normal_exit_zero": true
+}

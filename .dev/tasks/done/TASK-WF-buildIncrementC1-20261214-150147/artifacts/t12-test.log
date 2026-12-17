@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1267 items
+
+tests/skills/iteration_clickup/test_api_facts.py ....................... [  1%]
+.............                                                            [  2%]
+tests/skills/iteration_clickup/test_clickup_api.py ..................... [  4%]
+........................................................................ [ 10%]
+.....................................                                    [ 13%]
+tests/skills/iteration_clickup/test_config.py .......................... [ 15%]
+........................................................................ [ 20%]
+........................................................................ [ 26%]
+........................................................................ [ 32%]
+..                                                                       [ 32%]
+tests/skills/iteration_clickup/test_data_files.py ...................... [ 34%]
+.................                                                        [ 35%]
+tests/skills/iteration_clickup/test_gh_read.py ......................... [ 37%]
+.......................................................................  [ 43%]
+tests/skills/iteration_clickup/test_guard.py ................            [ 44%]
+tests/skills/iteration_clickup/test_handmade.py ........................ [ 46%]
+.............                                                            [ 47%]
+tests/skills/iteration_clickup/test_import_receipt.py .................. [ 48%]
+.............................................                            [ 52%]
+tests/skills/iteration_clickup/test_inputs_contract.py ................. [ 53%]
+..................................................................       [ 58%]
+tests/skills/iteration_clickup/test_item_templates.py .................. [ 60%]
+........................                                                 [ 62%]
+tests/skills/iteration_clickup/test_lib_isolation.py ......              [ 62%]
+tests/skills/iteration_clickup/test_live_smoke.py s...........           [ 63%]
+tests/skills/iteration_clickup/test_mapping_journal.py ................. [ 64%]
+........................................................................ [ 70%]
+........................                                                 [ 72%]
+tests/skills/iteration_clickup/test_probe_read.py ...................... [ 74%]
+.........................................                                [ 77%]
+tests/skills/iteration_clickup/test_reconcile_read_side.py ............. [ 78%]
+......................                                                   [ 80%]
+tests/skills/iteration_clickup/test_request_parity.py .................  [ 81%]
+tests/skills/iteration_clickup/test_rollover_rules.py .................. [ 82%]
+................................................                         [ 86%]
+tests/skills/iteration_clickup/test_state_root.py ...................... [ 88%]
+............................................                             [ 91%]
+tests/skills/iteration_clickup/test_texts.py ........................... [ 94%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+
+======================= 1266 passed, 1 skipped in 16.12s =======================
+rc=0

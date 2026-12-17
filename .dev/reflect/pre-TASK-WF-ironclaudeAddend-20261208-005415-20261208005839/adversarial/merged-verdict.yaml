@@ -1,0 +1,26 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.9444
+base_variant: "opus:analyzer (reviewer-1 card)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+merged_output_path: merged-reviewers.md
+adversarial_artifacts_dir: adversarial
+convergence_note: "17 of 18 diff points agreed after Round 2; C-003 (combined review scope) stayed open and was adjudicated by the orchestrator; the invariant-probe gate (INV-007 and INV-011, both HIGH UNADDRESSED) was resolved by an orchestrator amendment, not by advocate agreement; see debate-transcript.md Convergence Assessment"
+merged_findings:
+  - {id: M1, grade: "Blocking (Decision)", summary: "Task 4 ledger sentence and allow-list: duplicate and double-match entries make test_implement_severity_static fail; one-versus-two entry count"}
+  - {id: M2, grade: "Blocking (Decision)", summary: "Task 7 relay scan fails on the Task 4 sentence; exemption line not named; qa.md:248 passes only by wording luck"}
+  - {id: M3, grade: "Blocking (Missing)", summary: "plan omits the combined merge-commit plus follow-up final review scope required by source.md:30"}
+  - {id: M4, grade: Medium, summary: "Task 7 omits the pin at test_confirmation_channels.py:95 that Task 2 breaks"}
+  - {id: M5, grade: Medium, summary: "Task 2 lowercase 'reading' against the capital-R pin at test_worker_contract.py:5918"}
+  - {id: M6, grade: Medium, summary: "Scope bullet reach versus S14 and the person's-yes lines at :148, :150, :458, :463"}
+  - {id: M7, grade: Medium, summary: "Ruling-halt bullet names two recorders"}
+  - {id: M8, grade: Medium, summary: "Task 9 final-state log ordering and file list"}
+  - {id: M9, grade: Medium, summary: "restatements no test pins; return-contract.md:30 unnamed"}
+  - {id: M10, grade: Medium, summary: "Depends-on order and the peer/WC-18/WC-19 guards"}
+  - {id: N1, grade: Note, summary: "T1.AC5 'hunks' wording"}
+  - {id: N2, grade: Note, summary: "coverage matrix is a sample"}
+  - {id: N3, grade: Note, summary: "T9.AC3 names four files though about 16 change"}
+finding_counts: {blocking: 3, label_high: 3, medium: 7, note: 3}
+label_high_note: "reviewer cards used grades, not HIGH labels; label_high counts the three probe-HIGH or Blocking-label items (INV-007, INV-011 and the C-003 dispute) folded into M1 to M4"

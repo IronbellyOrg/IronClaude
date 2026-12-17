@@ -2,11 +2,13 @@
 
 This directory contains CI/CD workflows for SuperClaude Framework.
 
+The `branches:` lists in `test.yml`, `boundary-guard.yml` and `contract3-generator-constraint-lint.yml` are literal (GitHub does not read the roles file), and each must cover every role in `.github/branch-roles.conf`: the development, staging and release branches. `tests/identity/test_github_files_and_floors.py` checks this and names the file and the missing value.
+
 ## Workflows
 
 ### 1. **test.yml** - Test Suite
 
-**Triggers**: Push/PR to `master` or `integration`, manual dispatch
+**Triggers**: Push/PR to the development, staging and release branches, manual dispatch
 **Jobs**:
 
 - **test**: Run the test suite on Python 3.10, except `tests/cli/test_verify_sync_hooks.py`

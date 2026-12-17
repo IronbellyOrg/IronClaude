@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-757/.dev/brainstorms/20261204-issue-757-sweep-outside-session/adversarial/merged-output.md"
+  convergence_score: 1.0   # skill metric (majority counts as agreed, 31 of 31); strict unanimity is 30 of 31 = 0.97
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-757/.dev/brainstorms/20261204-issue-757-sweep-outside-session/adversarial/adversarial/"
+  status: "success"
+  base_variant: "opus:analyzer"   # Variant B; selected by the level 1 tiebreaker (combined scores C 0.964, B 0.932, A 0.924)
+  unresolved_conflicts: 1   # X-004: owner decision OD-1 (whether the ask net's per-tick report may stand under "no new report file")
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # 8 HIGH rows were UNADDRESSED after Round 2.5; all 8 have an agreed wording after Round 3; each keeps an owner-gated live check (see invariant-probe.md)

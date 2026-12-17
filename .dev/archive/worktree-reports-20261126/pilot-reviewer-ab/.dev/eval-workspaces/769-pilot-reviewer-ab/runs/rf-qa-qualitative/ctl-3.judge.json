@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three found. FPs: TALLYD_PORT flagged as misleading (Issue 5), and Issue 4 claims omissions/missing limitations. Verdict FAIL with blocking issues.",
+ "judge_cost_usd": 0.260095,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

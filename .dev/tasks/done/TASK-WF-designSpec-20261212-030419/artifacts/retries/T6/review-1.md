@@ -1,0 +1,5 @@
+afaa882a3a452ab5151e892713f767cb969ece95 df1823c8501faa2fafac4d0778741773be9200ec
+T6.AC1 met docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:719, :725, :888
+T6.AC2 met docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:720 (unchanged), diff changes only 719, 725, 888
+F1.1 sev=blocking trigger=B2 ac=scope at=docs/architecture/SUPERVISED-ORCHESTRATION-TECHNICAL-REFERENCE.md:725 anchor=src/superclaude/core/WORKER-CONTRACT.md:61 chk=n,y,n,n family=relay-limit-scope fix=limit the inserted clause to a Ruling, e.g. "(no release gate), and for a Ruling limited to the coordinator now bound to the worker's Run, ..." first=A1 origin=new: The inserted clause is placed before "everywhere the person confirms", so it reads as if the bound-coordinator, Task-brief and date limit applies to every relayed confirmation. The live contract applies the limit only to a Ruling ("**Relay limit:** for a Ruling, a relay counts only when it comes from the coordinator now bound to the Run ...", WORKER-CONTRACT.md:61). Read-back: anchor line holds "for a Ruling".
+F1.1 resolved

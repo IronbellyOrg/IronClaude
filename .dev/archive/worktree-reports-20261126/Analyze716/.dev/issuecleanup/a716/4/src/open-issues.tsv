@@ -1,0 +1,140 @@
+823	[FEATURE] Issue watcher W15: Update the owner runbook to the unified design after the live test
+822	[FEATURE] Issue watcher W14: check-config refuses a state folder that is not on a local disk (FU-12)
+821	[FEATURE] Issue watcher W13: Size bound for the dispatch store (FU-11)
+820	[FEATURE] Issue watcher W12: Seven-day service-level review after the first live enable (FU-10)
+819	[FEATURE] Issue watcher W11: One retry of an unknown launch outcome through Orca's operation id (FU-8, owner question Q2)
+818	[FEATURE] Issue watcher W10: Permissions of launched sessions (FU-6)
+817	[FEATURE] Issue watcher W9: Cheaper GitHub reads with conditional requests (FU-5)
+816	[FEATURE] Issue watcher W8: Alert after three bad cycles (FU-4)
+815	[FEATURE] Issue watcher W7: Narrower GitHub token scope for the poll (FU-3)
+814	[FEATURE] Issue watcher W6: Shadow-run acceptance check: every cycle ends with exit 0 or a named reason
+813	[FEATURE] Issue watcher W5: Live firing tests before enabling: two-process lock test and restart test
+812	[FEATURE] Issue watcher W4: Exponential backoff with a ceiling for GitHub throttling
+811	[FEATURE] Issue watcher W3: Configurable poll interval
+810	[FEATURE] Issue watcher W2: One plan request from the poll after one quiet hour, with the quiet clock, a place in the in-flight count and the plan
+809	[FEATURE] Issue watcher W1: Switch-on baseline: issues already assigned count as seen, with a hand-over command
+808	[FEATURE] Coordinator C27: One capped notice after an escalation entry is written (Orca unread mark or ClickUp message)
+807	[FEATURE] Coordinator C26: Build process for the coordinator pull requests and the local end-to-end gate
+806	[FEATURE] Coordinator C25: Template tests: one test per template and a test that every writing step names a template
+805	[FEATURE] Coordinator C24: Home of the coordinator spec, the requirement ids the skill cites and the mapping of Clay's open owner questions
+804	[FEATURE] Coordinator C23: Short overview file for each configured repo
+803	[FEATURE] Coordinator C22: Per-repo tier defaults, validation and one recorded fallback
+802	[FEATURE] Coordinator C21: Text hygiene: no em or en dashes and no secrets in what the coordinator writes
+801	[FEATURE] Coordinator C20: Limits and escalation rules: file deletion, skill and agent deletion, scope questions, transcript cap, credentials
+800	[FEATURE] Coordinator C19: Settle each worker at the end: release or retain its terminal
+799	[FEATURE] Coordinator C18: Hand-back rounds: fresh branch in the reused worktree and named stops
+798	[FEATURE] Coordinator C17: Default list of merge-safety files
+797	[FEATURE] Coordinator C16: merge-gate reads PR readiness through the existing pr_submit core
+796	[FEATURE] Coordinator C15: Plan request handling in the coordinator: record first, acknowledge second, run the plan mode, failure rules
+795	[FEATURE] Coordinator C14: Report entry: content, milestones-only updates, removal at close
+794	[FEATURE] Coordinator C13: Orca decision gates as a way to reach the person, with answer-check
+793	[FEATURE] Coordinator C12: Playbook for unsticking a worker and answering its questions
+792	[FEATURE] Coordinator C11: Define and validate a valid worker_done message
+791	[FEATURE] Coordinator C10: Worker check-in template and the hourly status pass
+790	[FEATURE] Coordinator C9: Handoff prompt template: fixed nine-section order, Fixes or Refs rule, no secrets, hand-back round block, regression gat
+789	[FEATURE] Coordinator C8: Record the issue body hash at handoff and re-read the issue on every status pass
+788	[FEATURE] Coordinator C7: Worker start: Task, worker-start, issue link, Dispatch id, worktree check, unknown-outcome handling
+787	[FEATURE] Coordinator C6: Each step names the Orca verbs it may call, checked against the refusal list
+786	[FEATURE] Coordinator C5: Orca Run lifecycle: create once, rebind after a restart
+785	[FEATURE] Coordinator C4: Load Orca's own orchestration skill at run time
+784	[FEATURE] Coordinator C3: Return contract printed last
+783	[FEATURE] Coordinator C2: Named STOP codes table with a two-way test
+782	[FEATURE] Coordinator C1: Skill layout: Activation section, numbered waves with lazy refs, stub-first files, file-table test
+781	[FEATURE] Contact agents as the single place to ask any coordinator, alongside the dashboard
+780	[BUG] Orca registers this repository under the upstream project id
+779	[BUG] Orca-ide uses CPU while idle: troubleshoot the 60 frames per second software compositing loop
+777	[FEATURE] Too many manual pieces to track per issue: map the whole watcher and coordinator chain and decide what to automate
+776	[FEATURE] A skill for the two human approvals (claim and plan), and what Research, Spec and Debug workers do at plan approval
+775	[FEATURE] A comment on an approved issue should not silently cancel the approval
+774	[FEATURE] Docs refresh for the issue watcher and coordinator: stale statements and one contradiction in the worker contract
+773	[FEATURE] Let `/sc:issue` set up everything an issue needs for the watcher except the approval
+772	[FEATURE] Stage flow through the watcher: moving between Research, Spec, Plan and Debug, what Pipeline Full means, and a build step
+771	[FEATURE] Wire `/sc:closeout` and `/sc:worktrees` into the coordinator's finish, and give a "not done" result somewhere to go
+770	[FEATURE] The watcher hands each claim to the coordinator, and results come back to it
+769	[FEATURE] Trim Startup token costs
+767	Coordinator is compacting convrsation too often
+766	[BUG] Read workers show as Could not Determine
+765	[FEATURE] Stop Claude Code from killing the coordinator's message watch under low memory, and research what to stop instead
+761	[FEATURE] Issue watcher and coordinator: potential gaps and issues to check against existing work
+758	[FEATURE] Assume the user is coming in blind when asking a decision or question
+757	[FEATURE] Run the coordinator sweep outside the session and wake it only on change
+755	Coordinator created multiple Orca Runs by default; find why, set a Run rule, compare one Run per project vs many
+753	issue-watch: always accept maintainers and admins as approvers
+734	[FEATURE] Unattended mode for /sc:spec-panel-stoprule (plan review loop as a worker)
+733	[FEATURE] Unattended mode for /sc:implement
+731	[BACKLOG] Reusable release planning pipeline: BMAD for planning, IronClaude for implementation
+727	[BACKLOG] Dashboard becomes two-way: voting and responding, roadmap to version 2.0
+726	[FEATURE] Dashboard vote: record whether a human intervention was the right call
+725	[FEATURE] Coordinators MUST ask the peer project's coordinator (read-only) before asking a human
+723	[FEATURE] Protect master and integration with GitHub rules (parked; allowed by the plan, no paid plan needed)
+722	[FEATURE] The owner and the AI helpers share one GitHub login: decide how to tell who approved (a separate agent account is one proposed solution)
+721	[FEATURE] Refactor the claim pipeline to accurately estimate time and complexity
+720	[FEATURE] Restore the agent-work-report skill, trimmed and fixed (parked until a trigger; archive tag archive/pr-684-agent-work-report)
+719	[BUG] The report skill's local page server serves the whole state folder (Codex security finding on PR 684, never fixed)
+718	[FEATURE] TUI dashboard and report views: the features of issue 655 that our current plan does not cover
+717	[FEATURE] Issue watcher: the features of issue 655 that our current plan does not cover
+716	[FEATURE] Coordinator: next release, the features of issue 655 that our current plan does not cover
+706	[FEATURE] Observer follow-up: session summaries, links, named steps, open session, sweep source and scale tests (sub-issue of #409)
+703	Follow-ups from the issue 624 review: five small items in surgical remediation
+702	[FEATURE] Protect the default branch of IronClaude: no direct push, no force push
+699	The claim script creates the issue worktree without an agent, against the every-worktree-gets-an-agent rule
+698	Release-worker and plan-approval checks rest on text matching and an assignee shortcut
+695	[BUG] Make the local gate test independent of the clock
+692	[BUG] Reflect reviewers miss ties not sorted before the top-N cut
+678	Launch-level guard: a bare 'claude <prompt>' command runs a turn outside the limits (442 OB-H1 item 8)
+676	Core, agent and template installers overwrite edited files with no backup under --force and update
+674	[FEATURE] Follow-up: 70 open review findings of the /sc:closeout design spec (issue 668)
+672	[BUG] Unexplained report-writing prohibition interrupts delegated work
+618	Make IronClaude's ruff version follow the Coder image pin instead of its own
+612	[FEATURE] Jev preflight step 3: standalone troubleshoot preflight, only if Jev beats the table (sub-issue of #609, blocked by step 2)
+611	Jev preflight step 2: compare Jev against the keyword table on about 30 labelled prompts (sub-issue of #609)
+610	Jev preflight step 1: add missing performance phrases to the troubleshoot keyword table (sub-issue of #609)
+609	[FEATURE] Command Jev Preflight
+604	Observer R4: remote fleet (--include-remote, rows grouped by host), backlog
+603	[FEATURE] Incorporate spec-panel to Add a review, QA and enrichment phase at the end of sc:design
+602	[FEATURE] Refactor confidence-check
+601	[FEATURE] Refactor sc:troubleshoot --fix --depth deep to use sc:workflow and sc:implement instead of task-builder and /task
+599	[FEATURE] Refactor sc:reflect to remove task-builder and task with --remediate --depth deep
+597	[BUG] Research routing bypasses available Context7 and Tavily MCP tools
+590	Sweep: first live run classified 1 of 264 sessions (show cap of 50, finished workers need an unread contract)
+572	Evaluate all rf-* and other agents: keep, refactor, simplify or remove
+571	Release 6.0.0: remove headless CLI families, swarm and retired commands from IronClaude (plan for review)
+565	[BUG] reflect stub transport still dispatches a scorer child despite credit-free guidance
+564	[BUG] reflect missing credentials exit 1 despite a blocked result requiring exit 2
+563	[BUG] reflect command preview shows a different prompt from scorer execution
+562	[QUESTION] Should installed hook coverage reject unrelated packaged eval suites?
+561	[BUG] eval run leaves run and homes directories after rejecting invalid selections
+560	[BUG] eval run coverage failures are labelled eval doctor
+556	reflect: preview prompt, credential exit and stub scorer differ from advertised contracts
+555	[BUG] Detached swarm child drops output delivery and leaves no durable results
+553	[FEATURE] Install the TypeSafe Jev agent skill plugin by default and have the upstream monitor watch it
+552	[FEATURE] Issues being classified as blockers too egregiously
+550	[FEATURE] Record, fold in and re-test proven tasklist experiment designs
+549	[FEATURE] Review-Panel Merged Efforts
+540	[BUG] Successful foreground swarm run does not write done.json completion marker
+534	Follow-ups from #339 Phase 1 (read-only sweep): open items, owner-ruled limitations and minor findings
+531	[FEATURE] Shadow Run Module
+520	[FEATURE] Centralized Review Panel
+517	[BUG] ccsession proxy: a tier whose first model always thinks fails every request with the default effort medium and never falls through to the ne
+489	Follow-up to #488: update the eval-framework panel tiers and live alias map for Tier 2b
+487	Re-useable Spec-Task Eval Framework
+468	orchestration check spam
+465	[BUG] Verifier report delivery failure leaves implementation blocked without bounded recovery
+446	WC-9: retry index.lock for about 10 s before a worker reports blocked
+442	[TEST GAP] Run the live observations OB-H1, OB-H2, OB-H3 and OB-CTX for the launch-level guard
+429	[Feature]: post-release test suite or pre-release skill
+423	[FEATURE] Orchestrator v2 - Proactive Holistic
+409	[FEATURE] TUI Dashboard to Manage Orchestration at Scale
+393	sc:implement retry ladder now picks advisers it cannot start (from PR #385)
+379	sc:issue --claim can assign a wrong-repository ClickUp task via #N fallback
+376	sc:adversarial scoring mixes 25- and 30-criterion rubrics and omits the invariant eligibility report
+362	[Backlog, low priority] Fall back to a GitHub-hosted runner when no self-hosted runner is online
+354	v5.0.0 impact runbook: review, approve or change, then delegate the testing and measurement
+352	Flaky ccsession shim tests in tests/unit/test_ccsession_tiers.py under load
+339	[Feature]:  Orchestrator - To Run and manage ALL sessions within a worktree
+333	sc-crash-recovery bootstrap_scan.sh exits non-zero and prints no JSON
+326	[Feature]: Embed more Git and PM related workflows into skills
+322	Design review: enforce a fixed worktree write boundary across tools and agents
+313	Tests must not depend on old logs and planning documents under .dev/
+290	docs(how-we-work): decide how team members propose and change skills, commands and agents
+289	docs(how-we-work): decide the worktree and branch protocol for parallel sessions

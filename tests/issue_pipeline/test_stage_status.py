@@ -18,7 +18,7 @@ from superclaude.cli.issue_pipeline.cli import issue_pipeline_group
 from superclaude.cli.issue_watch import github as gh
 from superclaude.cli.issue_watch.predicates import ApproverPolicy
 from superclaude.cli.issue_watch.runner import CommandResult
-from tests.issue_watch.conftest import FakeClock
+from tests.issue_watch.conftest import FakeClock, approvers_reply
 
 pytestmark = pytest.mark.skipif(
     shutil.which("jq") is None, reason="jq is needed to run the projections"
@@ -133,6 +133,10 @@ class World:
         # collaborator-list replies by permission: rows (one page), a CommandResult or
         # a callable (argv) -> CommandResult; unset means the call is not scripted.
         self.roles: dict[str, object] = {}
+        # the approvers list file a source-mode config reads (issue 900), or a failure
+        self.approvers_text = f"{APPROVER_ID}\n"
+        self.approvers_failure: CommandResult | None = None
+        self.host_id = 1  # the account id `gh api user` answers with
         self._next = 100
 
     def _id(self) -> int:
@@ -238,6 +242,8 @@ class World:
                 "HTTP/2.0 200 OK\ncontent-type: application/json\n\n"
                 + json.dumps(reply)
             )
+        if argv[:3] == ["gh", "api", "graphql"] and "object(expression" in argv[4]:
+            return self.approvers_failure or approvers_reply(self.approvers_text)
         if argv[:3] == ["gh", "api", "graphql"] and "timelineItems" in argv[4]:
             # The Approved field events (R35): none in these tests.
             return ok(
@@ -262,7 +268,7 @@ class World:
         if argv == ["gh", "api", "user", "--include"]:
             return ok(
                 "HTTP/2.0 200 OK\ndate: Mon, 16 Nov 2026 10:00:00 GMT\n\n"
-                + json.dumps({"login": self.host, "id": 1})
+                + json.dumps({"login": self.host, "id": self.host_id})
             )
         if argv[:3] == ["gh", "api", "graphql"]:
             nodes = [
@@ -809,6 +815,8 @@ def _write_config(tmp_path: Path, **extra: object) -> Path:
         "state_dir": str(tmp_path / "state"),
         **extra,
     }
+    if "approvers_source" in raw:  # source mode: exactly one of the two keys
+        del raw["approvers_file"]
     path = tmp_path / "issue-watch.json"
     path.write_text(json.dumps(raw))
     return path
@@ -896,6 +904,72 @@ def test_an_excluded_id_in_the_approvers_file_approves_on_neither_channel(
     assert excluded["approvals"]["label"]["reason"] == "actor-not-allowed"
     listed = json.loads(_stage_cli(_excluded_world(111), monkeypatch, config).output)
     assert listed["approved"] is True  # so the refusal above is the exclusion
+
+
+SOURCE = {
+    "repo": REPO,
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/IronClaude.txt",
+}
+
+
+def _list_reads(world: World) -> list[list[str]]:
+    return [a for a in world.argvs if any("object(expression" in x for x in a)]
+
+
+def test_source_mode_approves_a_listed_account_and_writes_nothing(
+    monkeypatch, tmp_path: Path
+) -> None:
+    config = _write_config(tmp_path, approvers_source=SOURCE)
+    before = sorted(p.name for p in tmp_path.rglob("*"))
+    world = _excluded_world(APPROVER_ID)
+    out = json.loads(_stage_cli(world, monkeypatch, config).output)
+    assert out["approved"] is True
+    assert len(_list_reads(world)) == 1  # one list read
+    assert sorted(p.name for p in tmp_path.rglob("*")) == before
+    assert not (tmp_path / "state").exists()
+
+
+def test_source_mode_refuses_a_listed_host_account_when_the_config_omits_the_owner(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """The config has no owner_account_id, so only `gh api user` names the host (issue 900)."""
+    config = _write_config(tmp_path, approvers_source=SOURCE)
+    world = _excluded_world(APPROVER_ID)
+    world.host_id = APPROVER_ID  # the host is signed in as the listed approver
+    out = json.loads(_stage_cli(world, monkeypatch, config).output)
+    assert out["approved"] is False
+    assert out["approvals"]["comment"]["reason"] == "author-not-allowed"
+    assert out["approvals"]["label"]["reason"] == "actor-not-allowed"
+
+
+def test_file_mode_still_accepts_a_hand_listed_host_account(
+    monkeypatch, tmp_path: Path
+) -> None:
+    config = _write_config(tmp_path)  # the file lists 222 only
+    world = _excluded_world(APPROVER_ID)
+    world.host_id = APPROVER_ID
+    assert json.loads(_stage_cli(world, monkeypatch, config).output)["approved"] is True
+
+
+def test_source_mode_refuses_an_unlisted_account(monkeypatch, tmp_path: Path) -> None:
+    config = _write_config(tmp_path, approvers_source=SOURCE)
+    world = _excluded_world(333)  # approved by account 333, not on the list
+    out = json.loads(_stage_cli(world, monkeypatch, config).output)
+    assert out["approved"] is False
+    assert out["approvals"]["comment"]["reason"] == "author-not-allowed"
+    assert not (tmp_path / "state").exists()
+
+
+def test_source_mode_with_an_unreadable_list_is_a_closed_refusal(
+    monkeypatch, tmp_path: Path
+) -> None:
+    config = _write_config(tmp_path, approvers_source=SOURCE)
+    world = _excluded_world(APPROVER_ID)
+    world.approvers_failure = CommandResult(("gh",), 1, "", "boom", False, None, 0.0)
+    result = _stage_cli(world, monkeypatch, config)
+    assert result.exit_code == 2 and result.output == "refused:approvers_unreadable\n"
+    assert not (tmp_path / "state").exists()
 
 
 def test_a_repo_that_differs_from_the_configs_is_refused_before_any_call(

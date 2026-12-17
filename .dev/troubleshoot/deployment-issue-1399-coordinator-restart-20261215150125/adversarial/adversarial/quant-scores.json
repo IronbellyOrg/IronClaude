@@ -1,0 +1,64 @@
+{
+  "variant-1": {
+    "DC": 1.0,
+    "IC": 1.0,
+    "RC": 0.571429,
+    "RC_matched": [
+      "R1 previous COORD session resumed",
+      "R2 no new session when one exists",
+      "R3 at most one automatic creation, then re-use",
+      "R6 acceptance session 2471fb62"
+    ],
+    "SC": 1.0,
+    "SR": 1.0,
+    "claims": 19,
+    "concrete_lines": 19,
+    "internal_refs": 0,
+    "internal_refs_resolved": 0,
+    "quant_score": 0.871429,
+    "sections": 6,
+    "vague_lines": 0
+  },
+  "variant-2": {
+    "DC": 1.0,
+    "IC": 1.0,
+    "RC": 0.714286,
+    "RC_matched": [
+      "R1 previous COORD session resumed",
+      "R2 no new session when one exists",
+      "R3 at most one automatic creation, then re-use",
+      "R4 coordinator owns ALL worktrees under the Run",
+      "R5 consolidated at restart"
+    ],
+    "SC": 1.0,
+    "SR": 1.0,
+    "claims": 19,
+    "concrete_lines": 19,
+    "internal_refs": 0,
+    "internal_refs_resolved": 0,
+    "quant_score": 0.914286,
+    "sections": 6,
+    "vague_lines": 0
+  },
+  "variant-3": {
+    "DC": 1.0,
+    "IC": 1.0,
+    "RC": 0.714286,
+    "RC_matched": [
+      "R1 previous COORD session resumed",
+      "R2 no new session when one exists",
+      "R3 at most one automatic creation, then re-use",
+      "R4 coordinator owns ALL worktrees under the Run",
+      "R6 acceptance session 2471fb62"
+    ],
+    "SC": 1.0,
+    "SR": 1.0,
+    "claims": 19,
+    "concrete_lines": 19,
+    "internal_refs": 0,
+    "internal_refs_resolved": 0,
+    "quant_score": 0.914286,
+    "sections": 6,
+    "vague_lines": 0
+  }
+}

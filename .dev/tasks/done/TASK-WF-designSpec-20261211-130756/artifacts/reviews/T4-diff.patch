@@ -1,0 +1,186 @@
+diff --git a/tmp/ic1091-old/peer-coordinator-reply-wakeup-check.md b/docs/designs/peer-coordinator-reply-wakeup-check.md
+index cbc261560..1741b5bd6 100644
+--- a/tmp/ic1091-old/peer-coordinator-reply-wakeup-check.md
++++ b/docs/designs/peer-coordinator-reply-wakeup-check.md
+@@ -1,6 +1,6 @@
+ # Peer coordinator reply wake-up check (PCC-W)
+ 
+-Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; skeleton only, the first record is filled by a later task (pending).
++Grounding: 2026-12-11 UTC, branch ironbelly/issue-1091, commit 8ba750f63; quoted the delivery sentences of the messaging tool description shown in this session, read the vendor documentation page on cross-session messaging and two lines of `src/superclaude/core/WORKER-CONTRACT.md`, and searched `.dev/` for earlier traces; no message was sent.
+ 
+ | Field | Value |
+ |---|---|
+@@ -19,57 +19,120 @@ Does a reply wake a waiting coordinator?
+ - W3. Does an incoming message wake a receiver in state `idle`?
+ - W4. Does any source state a wait duration?
+ 
++State of the receiver, kept apart on purpose: `blocked` is a receiver inside a tool wait (an Orca wait or a Monitor, which the contract requires a coordinator to keep re-arming); `idle` is a receiver whose turn has ended and whose prompt is empty.
++
+ ### PCC-W-R1 record of 2026-12-11
+ 
+-- Date: pending
+-- Executor: pending
++- Date: 2026-12-11 13:40 to 13:50 UTC
++- Executor: worker (a session started by the issue claim script at launch level full; no personal name)
+ - Reason for this record: first record
+-- Environment: pending
+-- Method: pending
+-- Action ledger: pending
++- Environment: Orca version 1.4.245-aidev02.5fa1a6608658 and mtime of /usr/local/bin/coordinator-ensure 2026-12-09 22:19:34 UTC (host path), both taken from the discovery record PCC-D-R1 of the same session, not re-run here; mtime of ~/.claude/WORKER-CONTRACT.md not visible; git commit of WORKER-CONTRACT.md ecea0ba3a; installed Claude Code version not visible; executor session mode bypassPermissions (the session-context line of the prompt hook shows `mode=bypassPermissions`)
++- Method: (1) Quoted the delivery sentences of the `SendMessage` tool description shown in this session (S1). (2) Read lines 370 and 395 of `src/superclaude/core/WORKER-CONTRACT.md` with the Read tool (S2). (3) Fetched the vendor documentation page on cross-session messaging with the WebFetch tool, one generic fetch; nothing from this project was sent (S3). (4) Ran the retrospective search with the Grep tool for `cross-session-message` and `Cross-session idle notice` under `.dev/`, glob `!**/transcripts/**`, then dropped the excluded folders by path from the returned list and counted (S4); a hit that only quotes a tool description or a rule text is counted, not cited; a file that records another session's turns is counted, never cited or read further. (5) Wrote the deferred probe as text only. (6) Wrote findings W1 to W4.
++- Action ledger: tool used: Grep (the search above, plus two count queries and one content query limited to the research folder); files read: `src/superclaude/core/WORKER-CONTRACT.md` (lines 370 and 395), `.dev/tasks/to-do/TASK-RESEARCH-sub-orchestrator-mode-20261108-181115/research/web-01-claude-code-cross-session-messaging.md` (lines 1 to 70, to classify its hits; its content is not cited); one WebFetch of the vendor page; no command was run through Bash for this record except `date -u`; no earlier record of this check exists.
+ 
+ #### Operations not performed
+ 
+-pending
++No session or coordinator was started and no message was sent. No `SendMessage`, `orca orchestration send` or `ask`, or `orca terminal send` was called. No `orca` command of any kind was run for this check. `/usr/local/bin/coordinator-ensure` was neither run nor sourced. No `claude` or `ccsession-orca` command was run. There was no contact with SuperClaude upstream and no `git fetch`. No transcript was read, and no file that records another session's turns was read. No file under `src/`, `plugins/`, `tests/` or `.claude/` was edited. No live message test was run, not even between own-project sessions.
+ 
+ #### Sources
+ 
+ | Source id | Path or tool | Anchor (heading or name) | Line | Read at (UTC) | Source kind | Coverage |
+ |---|---|---|---|---|---|---|
+-| pending | pending | pending | pending | pending | pending | pending |
++| S1 | `SendMessage` tool description shown in this session | the sentences on delivery, the busy teammate and `notify_when_idle` | none | 2026-12-11 13:40 | tool description (not in repo) | queueing and draining of messages, a busy teammate or team lead, and the one-shot idle notice, as that tool states them |
++| S2 | `src/superclaude/core/WORKER-CONTRACT.md` | the paragraph "The coordinator keeps watching its Run" (re-arm duty) and `### WC-18` item 5 | 370, 395 | 2026-12-11 13:44 | code read | that a wait on Orca is re-armed when it expires, and that the contract names a reasonable wait with no duration |
++| S3 | `https://code.claude.com/docs/en/cross-session-messaging.md` (WebFetch) | sections "Message delivery", "Control inbound messages", "Non-interactive sessions", "Get a notice when another session goes idle" | none | 2026-12-11 13:46 | vendor documentation | how an incoming message reaches an active or an idle receiving session, holding, and the stated deadlines of the documented controls; documentation of the product, not of the installed version |
++| S4 | Grep tool, root `.dev/` under this worktree, glob `!**/transcripts/**` | the retrospective search counts below | none | 2026-12-11 13:44 | live capture | counts of hits of the two envelope words; no hit is cited |
++
++Quoted source text of S1 (tool name `SendMessage`, retrieved 2026-12-11, the delivery sentences as shown in this session):
++
++```text
++A listed peer is alive and will receive your message; messages enqueue and drain at the receiver's next tool round (its `ListAgents` row says whether it is busy or idle right now).
++Exception: when the result says "Message sent to <name>'s inbox", a busy teammate or team lead sees that message only after its current turn ends.
++To hear when a session ON THIS MACHINE finishes what it is doing, pass `notify_when_idle: true` (from the main conversation only) — one-shot and opt-in: exactly one `[Cross-session idle notice]` arrives when it next goes idle (or exits)
++```
++
++The third sentence is quoted up to the point where the description continues; the quote leaves out the rest of that sentence.
++
++Quoted source text of S2 (lines 370 and 395 of `src/superclaude/core/WORKER-CONTRACT.md`, the relevant sentence of each):
++
++```text
++370: When a wait on Orca expires, the coordinator re-arms it.
++395: 5. A coordinator MUST ask the human only when no open coordinator exists for that project, no reply arrives after a reasonable wait, or the answer needs a decision (scope, priority, a change, an outward action).
++```
++
++Quoted source text of S3 (section "Message delivery" and the notice section; the sentences that state what happens to an active and to an idle receiver, and the stated limits):
++
++```text
++The receiving Claude reads the message between tool calls during an active turn. When the receiving session is idle, Claude Code starts a new turn with the message.
++If the asking session is idle, Claude Code starts a new turn with the notice.
++If no notice arrives within 12 hours, Claude Code drops the subscription and tells Claude, so it doesn't keep waiting.
++When the dialog stays unanswered past the `dialogExpiry` deadline, Claude Code closes it and drops the message. The deadline defaults to five minutes.
++```
++
++In the last quoted sentence the page's Markdown link around the word `dialogExpiry` is left out; the words are otherwise as on the page.
++
++Retrospective search (S4), the numbers of the run:
++
++| Step | Result |
++|---|---|
++| Roots, glob | root `.dev/` of this worktree; glob `!**/transcripts/**`; pattern `cross-session-message` or `Cross-session idle notice` |
++| Hits removed by the glob (files under a `transcripts` folder of earlier sessions) | 148 hits in 78 files; counted only, none was read or cited |
++| Hits after the glob | 60 hits in 40 files |
++| Removed by path: `.dev/brainstorms/20261211-peer-coordinator-checks/` | 14 hits in 10 files |
++| Removed by path: `.dev/reflect/pre-designSpec-20261211122037/` | 21 hits in 13 files |
++| Removed by path: this plan package and its superseded originals (`TASK-WF-designSpec-20261211-*` under `.dev/tasks/to-do/`, `.dev/tasks/done/` and `.dev/tasks/archive/`) | 18 hits in 12 files |
++| Removed by path: `.dev/issues/1091/` | 0 hits |
++| Remaining | 7 hits in 5 files |
++| Remaining, a file that records another session's turns | 3 hits in 1 file (`.dev/experiments/346-validation/phase1/scratch/p1_txt.tsv`): counted, never cited or read further |
++| Remaining, documentation summaries of an earlier research task | 4 hits in 4 files (under `.dev/tasks/to-do/TASK-RESEARCH-sub-orchestrator-mode-20261108-181115/`): they quote the page of S3 or its URL and show no message arriving; counted, not cited |
++
++Event table (send, queue, arrival, turn start, processing, with competing triggers such as timers, human input and unrelated tool rounds): no event of an incoming message to a waiting receiver is entered, because no retrospective hit is citable. No retrospective observation found.
+ 
+ #### Findings
+ 
+ | Finding id | Sub-question | Answer | Class | Source ids |
+ |---|---|---|---|---|
+-| pending | pending | pending | pending | pending |
++| PCC-W-R1-F1 | W1 | The tool states that a listed peer is alive, that messages enqueue and drain at the receiver's next tool round, that a busy teammate or team lead sees a reply only after its current turn ends, and that `notify_when_idle` gives one notice when a session next goes idle or exits. The vendor page states that the receiving Claude reads a message between tool calls during an active turn and that an idle receiving session gets a new turn started with the message, and that the receiving side checks each message against its inbound controls (delivered, held or refused). | documented | S1, S3 |
++| PCC-W-R1-F2 | W2 | Partial. For a receiver that is inside a tool wait, no source says it is woken inside the wait. The vendor page says the message is read between tool calls, that is when the wait's tool call has returned; the tool description says only that the message drains at the receiver's next tool round, and for a busy teammate or team lead that it is seen after the current turn ends. The two sources differ on the point in time (after the current tool call, or after the current turn); the tool description's sentence is scoped to a teammate or team lead, so the case may differ. Queueing is not wake-up. Neither source nor any observation shows a blocked coordinator acting on a peer message before its wait returns. | unverified | S1, S2, S3 |
++| PCC-W-R1-F3 | W3 | The vendor page states in words that when the receiving session is idle, Claude Code starts a new turn with the message. The tool description is silent on this, and no retrospective observation is citable. The statement documents the product, not the installed version (the page names a minimum version; the installed version is not visible) and not a coordinator in any permission mode. | documented | S3, S4 |
++| PCC-W-R1-F4 | W4 | No source read states how long a coordinator waits for a peer's reply: the contract names "a reasonable wait" without a duration (S2, line 395), the tool description gives none, and the vendor page gives none for a reply. The vendor page does state other limits that are not reply waits: an approval deadline for a held message (relevant to PCC-M) and a limit on an idle-notice subscription; they are quoted above and are not offered as a reply wait. | documented | S1, S2, S3 |
+ 
+ #### Result
+ 
+-pending
++Queueing is documented by two sources, and what happens to an idle receiver is documented by the vendor page: a new turn starts. For a receiver inside a tool wait the sources agree that nothing is said to wake it inside the wait, and they differ on whether the message is seen after the current tool call or after the current turn, so W2 stays unverified. Queueing is not wake-up: no observation of a blocked or an idle coordinator acting on a peer message was found, and the one file of earlier session turns that carries the envelope words was not read, by the rule against reading another session's transcript. No wait duration for a reply is stated by any source, which is the expected answer to W4. A rule may therefore not state a wake-up guarantee for a blocked coordinator, and may not state any wait duration, on this record.
+ 
+ #### Limits
+ 
+-pending
++- (W1, W3): the vendor page documents the product, not the installed version; the installed Claude Code version is not visible, and the page names a minimum version for the feature.
++- (W2): the tool description's busy sentence is scoped to a teammate or team lead, and the vendor page's sentence is about an active turn of an independent peer; whether the two describe the same case is not settled by any source of a third kind.
++- (W2, W3): no live message test was run, not even between own-project sessions (see Deferred probes); no retrospective observation was citable.
++- (W2, W3): the search covered `.dev/` of this worktree only; the 148 hits under `transcripts` folders and the one session-dump file were not read, by the rule against reading another session's transcript.
++- (W3): the vendor sentence says nothing about a receiver in a given permission mode; held messages are the subject of PCC-M.
++- (W1): the tool description is not in the repository; a change of the description needs a new record.
+ 
+ #### Status
+ 
+-pending
++inconclusive. Partial finding: PCC-W-R1-F2 (a receiver inside a tool wait: the sources differ on when the message is seen, and queueing is not wake-up). A later record could answer it with an `observed` record of a blocked receiver, for example the deferred probe below, or with a source that settles the point in time.
+ 
+ #### Follow-up
+ 
+-pending
++- Rule text that states a wake-up guarantee for a blocked coordinator is not supported by this record (not decided here).
++- Rule text that states a fixed wait for a peer reply is not supported by any source (not decided here).
+ 
+ #### Deferred probes
+ 
+-pending
++Written as text only, not run in issue 1091 and not a condition of `answered`. A person opens two own-project sessions, neither a coordinator nor a worker. One session sends one harmless text message to the other, first while the receiver is `idle`, then while it is `blocked` inside a tool wait, and again with the two sessions in two different permission modes (the second use is in PCC-M). The sender's and the receiver's notices are copied verbatim, with the send time, the time the receiver's turn starts, and whether a person typed anything. Who runs it: a person, through the coordinator, on a typed go in chat. Any number in the probe is a `spec choice`. It tests own-project sessions, not a peer reply from another project.
+ 
+ #### Re-check commands
+ 
+ ```bash
+-pending
++# the search is run with the Grep tool, not with a shell command; its parameters:
++#   pattern: cross-session-message|Cross-session idle notice
++#   path: .dev   glob: !**/transcripts/**   mode: count
++#   result of this record: 60 hits in 40 files, 7 hits in 5 files after the path exclusions
++date -u +%FT%TZ                      # 2026-12-11T13:43:22Z
+ ```
+ 
+ #### Amendments
+ 
+-pending
++none
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t4-search-counts.txt b/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t4-search-counts.txt
+new file mode 100644
+index 000000000..a8480fb5a
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t4-search-counts.txt
+@@ -0,0 +1,14 @@
++# Task 4 retrospective search, run 2026-12-11 13:44 UTC with the Grep tool (not a shell command)
++pattern: cross-session-message|Cross-session idle notice
++root: .dev/ of this worktree; glob: !**/transcripts/**
++transcript files removed by the glob (counted only, never read or cited): 148 hits in 78 files
++hits after the glob: 60 hits in 40 files
++removed by path:
++  .dev/brainstorms/20261211-peer-coordinator-checks/            14 hits in 10 files
++  .dev/reflect/pre-designSpec-20261211122037/                   21 hits in 13 files
++  TASK-WF-designSpec-20261211-* under .dev/tasks/to-do/ (5 files, 10 hits), .dev/tasks/done/ (0), .dev/tasks/archive/ (7 files, 8 hits)   18 hits in 12 files
++  .dev/issues/1091/                                              0 hits
++remaining: 7 hits in 5 files
++  1 file that records another session's turns (a .tsv under .dev/experiments/): 3 hits, counted, never cited or read further
++  4 files of an earlier research task under .dev/tasks/to-do/TASK-RESEARCH-sub-orchestrator-mode-*: 4 hits, documentation summaries, counted, not cited
++result: no retrospective observation found
+diff --git a/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t4-retired-link-test.log b/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t4-retired-link-test.log
+new file mode 100644
+index 000000000..e665f49ad
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-designSpec-20261211-130756/artifacts/t4-retired-link-test.log
+@@ -0,0 +1,12 @@
++============================= test session starts ==============================
++platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1091/.venv/bin/python
++SuperClaude: 6.1.0
++rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1091
++configfile: pyproject.toml
++plugins: anyio-4.16.0, superclaude-6.1.0
++collecting ... collected 2 items
++
++tests/docs/test_retired_docs_absent.py::test_retired_files_are_gone PASSED [ 50%]
++tests/docs/test_retired_docs_absent.py::test_no_markdown_link_points_at_a_retired_file PASSED [100%]
++
++============================== 2 passed in 0.10s ===============================

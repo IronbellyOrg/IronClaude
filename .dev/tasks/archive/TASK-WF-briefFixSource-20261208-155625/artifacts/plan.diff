@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-briefFixSource-20261208-152701
++slug: TASK-WF-briefFixSource-20261208-155625
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-08"
+@@ -72,11 +72,11 @@
+ 
+ Depends on: Task 3
+ 
+-Source requirement R4 and acceptance A4, A5. In `tests/paid/timing.py` add `tool_names(path: Path) -> list[str]`: the names of the `tool_use` blocks of the assistant records of a transcript in file order (for example `["Bash", "AskUserQuestion"]`), the empty list for a missing or unreadable file, never raising; reuse `records(path)` and the record shape that `check_scan` already reads. In `delivered_within_limit` (`tests/paid/test_terminal_asks_real.py`), right after `scan = timing.check_scan(suite.coordinator_transcript())`, set `notes["coordinator_tools"] = timing.tool_names(suite.coordinator_transcript())` before the first assertion, so a failed case keeps the list in its `<case>.json`. The case evidence already holds the coordinator screen and a copy of every transcript (`Suite.save`), so nothing else is added there. The fake suites of `tests/paid/test_harness.py` that define `coordinator_transcript` (the classes near the `delivered_within_limit` tests) return a path that may not exist: `tool_names` must give an empty list for them.
++Source requirement R4 and acceptance A4, A5. In `tests/paid/timing.py` add `tool_names(path: Path) -> list[str]`: the names of the `tool_use` blocks of the assistant records of a transcript in file order (for example `["Bash", "AskUserQuestion"]`), the empty list for a missing or unreadable file, never raising; reuse `records(path)` and the record shape that `check_scan` already reads. Record the list where every case ends (F1), not in `delivered_within_limit`: Task 3 makes `wait_relay` raise on the menu before any line after it runs, and C0 and C3 never call that function. In the `finally` of `case` (`tests/paid/test_terminal_asks_real.py`), just before `suite.save(name, suite.notes)`, set `suite.notes["coordinator_tools"] = timing.tool_names(suite.coordinator_transcript())` when `suite.coordinator` is not None (`coordinator_transcript` asserts it is set) and leave the key out otherwise (F1). `tool_names` never raises, so the `finally` cannot hide the case's own error. `delivered_within_limit` is not changed.
+ 
+ Acceptance criteria:
+ - A free test in `tests/paid/test_harness.py` shows `tool_names` giving `["Bash", "AskUserQuestion"]` for a small transcript file built like the one in the existing `check_file` helper with one `Bash` and one `AskUserQuestion` call, `[]` for a missing path and `[]` for a file that is not JSON.
+-- A free test shows that after `delivered_within_limit` fails with "no relay message", `notes["coordinator_tools"]` holds the list.
++- A free test (F1) enters the real `case` context with a suite whose coordinator transcript holds one `Bash` and one `AskUserQuestion` call, raises the Task 3 menu `HarnessError` inside it, and shows that the error propagates, `suite.halted` is set, and the saved `<case>.json` holds `coordinator_tools == ["Bash", "AskUserQuestion"]`; a second run with `suite.coordinator` None saves the case without that key and without a new error.
+ - `uv run pytest tests/paid -q`, `make lint` and `make test` pass; `uv run ruff format --check src/ tests/` is clean.
+ - `git status --short` shows no changed path outside `tests/paid/` and this package, and no `.claude/` path.
+ 

@@ -1,0 +1,46 @@
+....s...s....................................................................................................... [  0%]
+................................................................................................................ [  0%]
+................................................................................................................ [  1%]
+.............................................................................F
+======================================================= FAILURES =======================================================
+______________________________ TestAxisColumnHeaderPresent.test_header_present_in_mirror _______________________________
+
+self = <tests.audit.test_axis_column_populated.TestAxisColumnHeaderPresent object at 0x76347969cf50>
+
+    def test_header_present_in_mirror(self):
+>       line_no, line = _find_header_line(AGENT_MIRROR)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/audit/test_axis_column_populated.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/audit/test_axis_column_populated.py:39: in _find_header_line
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/pathlib/_local.py:548: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/coder/workspaces/worktrees/IronClaude/issue-1162/.claude/agents/rf-qa-qualitative.md')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/coder/workspaces/worktrees/IronClaude/issue-1162/.claude/agents/rf-qa-qualitative.md'
+
+/usr/lib/python3.13/pathlib/_local.py:539: FileNotFoundError
+=============================================== short test summary info ================================================
+FAILED tests/audit/test_axis_column_populated.py::TestAxisColumnHeaderPresent::test_header_present_in_mirror - FileNo...
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 411 passed, 3 skipped in 41.03s

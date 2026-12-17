@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 5.5
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 1.5
+escalation_reason: "S_domains is 3 (config, tests, docs), so rule 4 fires before rule 6; the blind calibration also scored C = 0.63 (< 0.85), which would fire rule 6."
+confidence_calibrated: 0.63
+S_scope: 6
+S_domains: 3
+S_dev_density: 0.09
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

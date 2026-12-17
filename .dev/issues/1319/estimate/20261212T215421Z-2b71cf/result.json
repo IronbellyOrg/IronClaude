@@ -1,0 +1,120 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "a570c14e34f6b4d73",
+  "allowance_state": {
+    "added_hours": {
+      "total": 0
+    },
+    "cause": null,
+    "form": "total_share",
+    "state": "set",
+    "value": 0
+  },
+  "basis": "reference class Feature, complex (n=3, p50 6.74, range 4.05-6.74 h, snapshot 2026-11-30 bc5a7a4); allowance total_share 0; agent copy: project, identical to a vetted copy",
+  "check": "Total 11.25 hours is outside the class range 4.05-6.74 h (p25 to p75 of active hours at 900 s)",
+  "class_key": {
+    "complexity": "complex",
+    "issue_type": "Feature"
+  },
+  "entries": [
+    "documentation",
+    "framework-core-docs",
+    "reflect-audit",
+    "review-and-swarm",
+    "skill-and-command-library",
+    "workflow-and-implementation"
+  ],
+  "headline": {
+    "complexity": "- Complexity: complex",
+    "effort_estimate": "- Effort estimate: 6.74 hours",
+    "source": "class_p50",
+    "type": "- Type: feature"
+  },
+  "isolation": "guarded",
+  "level": "exact",
+  "modes": [],
+  "overhead": {
+    "downtime": {
+      "hours": {
+        "n": 3,
+        "p50": 0.091944
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.013648
+      }
+    },
+    "human_wait": {
+      "hours": {
+        "n": 3,
+        "p50": 0.103056
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.006621
+      }
+    },
+    "interruption": {
+      "hours": {
+        "n": 3,
+        "p50": 11.870556
+      },
+      "share": {
+        "n": 3,
+        "p50": 0.762603
+      }
+    }
+  },
+  "phase": 3,
+  "predicted_paths": [
+    "docs/designs/surgical-remediation.md",
+    "docs/developer-guide/review-severity-rule.md",
+    "plugins/superclaude/agents/workflow-reviser.md",
+    "plugins/superclaude/commands/workflow.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/SKILL.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+    "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+    "src/superclaude/agents/reflect-reviewer.md",
+    "src/superclaude/agents/rf-qa-qualitative.md",
+    "src/superclaude/agents/rf-qa.md",
+    "src/superclaude/agents/workflow-reviser.md",
+    "src/superclaude/commands/workflow.md",
+    "src/superclaude/core/WORKER-CONTRACT.md",
+    "src/superclaude/output-styles/pragmatic.md",
+    "src/superclaude/rules/prompts/automated_qa_workflow_qa_prompt.md",
+    "src/superclaude/rules/prompts/doc_code_analyst_qa_prompt.md",
+    "src/superclaude/rules/prompts/documentation_expert_qa_prompt.md",
+    "src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md",
+    "src/superclaude/skills/sc-workflow-protocol/SKILL.md",
+    "src/superclaude/skills/sc-workflow-protocol/refs/remediation.md",
+    "src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py",
+    "src/superclaude/templates/documents/agent_template_qa.md",
+    "src/superclaude/templates/documents/skill_template.md",
+    "src/superclaude/templates/workflow/01_mdtm_template_generic_task.md",
+    "src/superclaude/templates/workflow/02_mdtm_template_complex_task.md",
+    "tests/agents/test_workflow_reviser_readonly.py",
+    "tests/skills/test_review_prompt_overrides.py",
+    "tests/skills/test_review_severity_mapping.py",
+    "tests/skills/test_review_severity_rule.py",
+    "tests/skills/test_worker_contract.py",
+    "tests/skills/test_workflow_remediation.py"
+  ],
+  "projected_hours": 6.736667,
+  "run": "20261212T215421Z-2b71cf",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": false,
+  "total": "11.25",
+  "working_time": {
+    "active_hours": {
+      "idle_s": 900,
+      "n": 3,
+      "p50": 6.736667
+    },
+    "elapsed_hours": {
+      "clock_end": "merge",
+      "n": 16,
+      "p50": 15.300556
+    }
+  }
+}

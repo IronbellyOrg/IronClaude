@@ -169,7 +169,96 @@ def test_torn_final_line_is_not_returned_and_not_counted(tmp_path):
 
     assert _ids(tail) == [_id(1), _id(2)]
     assert tail.skipped == 0
+    assert tail.files_read == ("audit.jsonl",)
     assert tail.exhausted is False
+    assert tail.torn is True  # the torn line is visible without being counted
+
+
+def test_torn_is_false_for_a_clean_ending_with_a_cut_first_fragment(tmp_path):
+    (tmp_path / "audit.jsonl").write_bytes(A + B + C)
+
+    tail = AuditLog(tmp_path).read_tail(budget_bytes=len(C) + 5)  # starts mid-line
+
+    assert [ln["kind"] for ln in tail.lines] == ["c"]
+    assert tail.skipped == 0
+    assert tail.files_read == ("audit.jsonl",)
+    assert tail.exhausted is True
+    assert tail.torn is False
+
+
+def test_a_torn_only_file_within_the_budget_is_read_and_reports_torn(tmp_path):
+    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(1))[:-7])
+
+    tail = AuditLog(tmp_path).read_tail()
+
+    assert tail.lines == ()
+    assert tail.skipped == 0
+    assert tail.files_read == ("audit.jsonl",)  # bytes were read: not "no evidence"
+    assert tail.exhausted is False
+    assert tail.torn is True
+
+
+def test_a_torn_end_of_the_older_file_reports_torn_with_a_valid_current_file(
+    tmp_path,
+):
+    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(1)) + _raw(_cycle(2))[:-7])
+    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(3)))
+
+    tail = AuditLog(tmp_path).read_tail()
+
+    assert _ids(tail) == [_id(1), _id(3)]
+    assert tail.skipped == 0
+    assert tail.files_read == ("audit.jsonl.1", "audit.jsonl")
+    assert tail.exhausted is False
+    assert tail.torn is True
+
+
+def test_a_torn_older_file_that_is_never_opened_does_not_report_torn(
+    tmp_path, monkeypatch
+):
+    big = b"".join(_raw(_cycle(i)) for i in range(40))
+    (tmp_path / "audit.jsonl").write_bytes(big)
+    (tmp_path / "audit.jsonl.1").write_bytes(_raw(_cycle(900))[:-7])
+    opened = _wrap_open(monkeypatch)
+
+    tail = AuditLog(tmp_path).read_tail(budget_bytes=len(big) // 2)
+
+    assert set(opened) == {"audit.jsonl"}  # the older file was not read
+    assert tail.skipped == 0
+    assert tail.files_read == ("audit.jsonl",)
+    assert tail.exhausted is True
+    assert tail.torn is False
+
+
+def test_a_budget_window_with_no_newline_at_all_reports_torn(tmp_path):
+    # An unterminated long final line: the last 50 bytes hold no newline.
+    (tmp_path / "audit.jsonl").write_bytes(A + b'{"kind":"a","pad":"' + b"x" * 300)
+
+    tail = AuditLog(tmp_path).read_tail(budget_bytes=50)
+
+    assert tail.lines == ()
+    assert tail.skipped == 0
+    assert tail.files_read == ("audit.jsonl",)
+    assert tail.exhausted is True
+    assert tail.torn is True  # decided on the bytes read, before the strip empties them
+
+
+def test_torn_is_false_when_the_file_is_missing_or_the_first_file_is_unreadable(
+    tmp_path, monkeypatch
+):
+    missing = AuditLog(tmp_path).read_tail()
+    assert missing == audit.AuditTail((), 0, (), False, None)
+    assert missing.torn is False
+
+    (tmp_path / "audit.jsonl").write_bytes(_raw(_cycle(1)))
+    _wrap_open(monkeypatch, fail={"audit.jsonl": PermissionError("denied")})
+    tail = AuditLog(tmp_path).read_tail()
+    assert tail.lines == ()
+    assert tail.skipped == 0
+    assert tail.files_read == ()
+    assert tail.exhausted is False
+    assert tail.read_error == "audit_unreadable"
+    assert tail.torn is False
 
 
 @pytest.mark.parametrize(
@@ -710,4 +799,5 @@ def test_audit_tail_has_exactly_the_designed_fields():
         "files_read",
         "exhausted",
         "read_error",
+        "torn",
     }

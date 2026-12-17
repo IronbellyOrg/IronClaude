@@ -1,0 +1,21 @@
+{
+  "metrics_schema_version": "1.0",
+  "run_id": "20261201T220307Z-runuseSource",
+  "skill": "sc-reflect",
+  "skill_version": "1.9.0",
+  "mode": "pre",
+  "tier_reached": 2,
+  "status": "success",
+  "wall_clock_ms": 1200000,
+  "token_usage": "not measured",
+  "calibration": {"calibrator_diversity": "degraded", "calibrated_confidence_initial": 0.60, "calibrated_confidence_final": 0.81, "calibration_delta": 0.21},
+  "ensemble": {"t2_model_class_diversity": "full", "t2_vendor_diversity": "single", "t2_effective_diversity": "model-only", "reviewer_count": 2, "executor_class_resolved": true, "executor_exclusion_degraded": false},
+  "evidence_validator": {"ran": true, "citations_total": 36, "citations_revalidated": 36, "citations_dropped": 0, "citations_dropped_extrapolated": 0, "drop_rate": 0.0, "budget_policy": "full_reread"},
+  "deviation_counts": {"authorized": 0, "necessary": 0, "drift": 0, "regression": 0, "total": 0},
+  "adversarial": {"convergence_score": 1.0, "merge_method": "adversarial", "adversarial_unavailable": false, "fallback_path": null},
+  "promotion": {"action": "not-applicable", "gate_conditions_passed": 0, "gate_conditions_total": 9, "cross_fs": false},
+  "degraded_components": ["calibrator-class-equals-executor", "vendor-single", "t1-card-inline-fallback"],
+  "input_drift_detected": false,
+  "needs_human_decision": false,
+  "note": "wall_clock_ms is an approximation from the audit timestamps; token_usage was not measured"
+}

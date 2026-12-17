@@ -1,0 +1,15 @@
+$ uv run pytest tests/commands/test_workflow_command.py tests/skills/test_workflow_remediation.py -q
+E   AssertionError: assert 'Everything else is recorded and never blocks, never starts a fix pass and never appears in a reviser brief, except th...eparate Medium pass after no blocking finding is open, and then runs one final review outside the cap of 2 fix cycles.' in '---\nname: Pragmatic\ndescription: Direct, plain-English communication with evidence-based implementation and quality...et.\n- When scaffolding is present, declare it AS scaffolding explicitly; NEVER let a stub read as finished or real.\n'
+=========================== short test summary info ============================
+FAILED tests/skills/test_workflow_remediation.py::test_workflow_wording_states_the_medium_pass
+======================== 1 failed, 280 passed in 6.11s =========================
+cmp: pair equal
+--- old wording (none expected):
+no match
+--- Unattended mode section unchanged vs the start snapshot:
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+4
+
+$ uv run pytest tests/commands/test_workflow_command.py -q
+
+============================== 23 passed in 1.01s ==============================

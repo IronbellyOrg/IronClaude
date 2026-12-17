@@ -1,0 +1,19 @@
+{
+  "teams": [
+    {
+      "id": "team0001",
+      "name": "Example Workspace",
+      "members": [
+        {"user": {"id": 9000001, "username": "Test User", "email": "test.user@example.com"}},
+        {"user": {"id": 9000002, "username": "Second Person", "email": "second.person@example.com"}}
+      ]
+    },
+    {
+      "id": "team0002",
+      "name": "Other Workspace",
+      "members": [
+        {"user": {"id": 9000003, "username": "Third Person", "email": "third.person@example.com"}}
+      ]
+    }
+  ]
+}

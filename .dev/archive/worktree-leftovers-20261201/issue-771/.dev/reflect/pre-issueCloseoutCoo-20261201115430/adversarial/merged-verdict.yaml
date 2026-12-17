@@ -1,0 +1,559 @@
+# provenance: produced by /sc:adversarial (Mode A); base variant-3 (reviewer 3, refactorer/opus); merged per refactor-plan.md Change 1
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "variant-3 (reviewer 3, refactorer/opus)"
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201115430/reviewer-cards/reviewer-1-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201115430/reviewer-cards/reviewer-2-card.yaml
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771/.dev/reflect/pre-issueCloseoutCoo-20261201115430/reviewer-cards/reviewer-3-card.yaml
+findings:
+  # ---------------- Blocking (6) ----------------
+  - id: M-B1
+    source_ids: [R3-1, R2-1]
+    grade: Blocking
+    blocking_type: Decision
+    document_to_change: PLAN
+    affected_action: "Task 7 acceptance check ('passes in full'); spec section 5 item 4a (a mutation that asks the delete question while the worktree is pinned must fail)"
+    claim: >
+      Task 7's required mutation "asks while pinned" replaces `asks nothing until it is fixed`
+      with `asks anyway`. That phrase is in none of the `_PM_PHRASES` lists Task 6 defines, and
+      the change touches no ordering marker; the mutated block still holds every listed phrase,
+      including `not pinned in Orca` and `it never unpins and never works around the check`. So
+      `_pm_problems` returns [] and that parametrized case of `test_post_merge_mutations_fail`
+      fails.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:105
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:111
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:129
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:133
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:90
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39
+    consequence: >
+      The planned test fails on the planned implementation, so Task 7 cannot meet its own
+      acceptance check, and the required pinned-worktree mutation is not detected. Or the
+      implementer quietly changes the phrase list the plan says must be copied from Task 1, and
+      the spec's 4a guarantee rests on a change nobody reviewed.
+    recommendation: >
+      In Task 6, add `tells the person and asks nothing until it is fixed` to the `cleanup`
+      phrases (fix traced as sufficient, INV-006), so the deletion test also covers it.
+    raised_by: [V2, V3, "V1 (after debate)"]
+
+  - id: M-B2
+    source_ids: [A-4, R2-5]
+    grade: Blocking
+    blocking_type: Missing
+    document_to_change: PLAN
+    affected_action: "D2 required behaviour; Task 1 acceptance criterion 'states every rule of D1 to D4' (.dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:45)"
+    claim: >
+      Spec D2 says that when the person says "merged" and the token is not MERGED, "the token
+      wins and the coordinator reports the difference". The plan keeps only "The person's word
+      that a pull request merged never replaces the token", and its `OPEN` clause reports
+      nothing. The duty to report the difference is dropped, and no planned phrase or mutation
+      covers it.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:42
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:36
+    consequence: >
+      The planned text permits silence when a person's merge claim conflicts with the token, so
+      the person cannot tell why nothing happened.
+    recommendation: >
+      In Task 1, add to the Merge check sub-bullet that the token wins and the coordinator
+      reports the difference; add a Task 6 phrase and a Task 7 mutation for it.
+    raised_by: [V1, V2]
+
+  - id: M-B3
+    source_ids: [R2-2]
+    grade: Blocking
+    blocking_type: Missing
+    document_to_change: PLAN
+    affected_action: "Spec section 5 item 4 tests (Tasks 6 and 7)"
+    claim: >
+      The planned tests pin neither the Lessons prerequisite nor the cleanup order lessons,
+      unpin, list, question: no required phrase mentions the Lessons comment, and the ordering
+      check starts at the archive-and-delete question. No phrase pins the finished-and-green
+      notice either, although the Goal says rule tests fail when any required rule is removed,
+      Task 1 acceptance lists the notice, and Task 7 promises one group per section 6 case.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:88
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:105
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:106-111
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:15
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:45
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:130
+    consequence: >
+      Removing the Lessons prerequisite or the notice leaves every specified phrase assertion
+      satisfied, and moving `list` before the prerequisite checks leaves the ordering check
+      satisfied. Required behaviours go unprotected by the acceptance tests.
+    recommendation: >
+      In Tasks 6 and 7: add a Lessons phrase; extend the ordering check to lessons, unpin,
+      list, question, archive, retire (the markers are unique in
+      .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39,
+      INV-016); add the notice phrase and its walkthrough group once the M-B4 ruling fixes the
+      notice text.
+    raised_by: [V2, "V1 (after debate)", "V3 (after debate)"]
+
+  - id: M-B4
+    source_ids: [A-2, T1 F-3, INV-002, INV-001, INV-003, INV-012, A-002]
+    grade: Blocking
+    blocking_type: Decision
+    document_to_change: SPEC then PLAN
+    affected_action: "Owner answer 1 (D1); Task 1 notice rule"
+    claim: >
+      The fault is in the SPEC (source.md D1 step 1 and section 4 first bullet); the plan copies
+      it faithfully, and the plan's own constraint forbids adding a rule, so the plan text is
+      not the error. The notice keys on result.md, which the coordinator renames to result.done
+      right after `complete`; the plan orders only the number save before the rename. So on the
+      normal path the notice can be sent zero times (checks not yet green, or agent not yet
+      idle, at that one wake). With no grant row `complete` never runs, and the notice, which
+      has no once-only mark, repeats at every wake. The spec walkthrough requires one notice.
+      In scope today no agent can produce a pull request number until amendment A5:
+      `full-submit` is refused (SUBMIT_AUTHORIZED = False), level `full` opens no pull request,
+      and level `worktree` bans `/sc:pr-submit`; so D1 is inert until then. No read for
+      "checks green" is named. The fix needs five parts: (1) trigger the notice on the saved
+      number (run note, with the result.done fallback), not on result.md; (2) a notice mark
+      keyed by pull request number; (3) a named read-only checks read (for example
+      `gh pr checks --json`, used by sc-pr-submit); (4) a number save that does not wait for
+      `complete`; (5) the owner's answer to the owner question: does D1 wait for amendment A5,
+      or does the spec name a source for the pull request number?
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:35
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:33
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:98
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:111
+      - src/superclaude/core/WORKER-CONTRACT.md:353
+      - src/superclaude/core/WORKER-CONTRACT.md:355
+      - src/superclaude/core/WORKER-CONTRACT.md:356
+      - src/superclaude/core/WORKER-CONTRACT.md:337
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:24
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:27
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:34
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:69
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:74
+      - src/superclaude/cli/issue_pipeline/handoff.py:527
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:19
+    consequence: >
+      The owner's first prompt (D1 answer 1) fires never, rarely or repeatedly instead of once,
+      and the planned phrase tests cannot catch it. Until A5 is approved, no agent in scope
+      writes a pull request number, so the notice and the merge check never fire at all.
+    recommendation: >
+      SPEC first (source.md D1 step 1 and section 4 first bullet), by owner ruling, then the
+      PLAN's Task 1 notice sentence and a Task 6 phrase. The spec change carries the five fix
+      parts listed in the claim; part 5 is the owner's answer on whether D1 waits for A5 or
+      names a number source.
+    raised_by: [V1, fault-finder, "V2 (after debate)", "V3 (after debate)"]
+
+  - id: M-B5
+    source_ids: [INV-004]
+    grade: Blocking
+    blocking_type: Missing
+    document_to_change: SPEC then PLAN
+    affected_action: "The walkthrough outcome for a pinned worktree (Task 1 Cleanup, Task 6 phrase, Task 7 group)"
+    claim: >
+      Cleanup has a single trigger, "After a closeout whose issue item is `closed_now` or
+      `already_closed`"; there is no wake-time re-check and no "cleanup pending" mark in the run
+      note. So a pinned worktree or a missing Lessons comment ends cleanup for good. The spec
+      walkthrough requires that after the person unpins, the next wake asks the delete question
+      once; Task 7 keeps only the first half of that case ("a pinned worktree gives a notice
+      and no question"). Spec D4 step 1 has no trigger either, so this is a spec gap the plan
+      may not fill on its own.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:61
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:98
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:130
+    consequence: >
+      After the person unpins the worktree or posts the Lessons comment, the delete question is
+      never asked, and the walkthrough case is not met. The stop is pinned; the resume is not.
+    recommendation: >
+      SPEC D4 step 1: add a wake-time re-check and a "cleanup pending" mark in the run note;
+      then PLAN Task 1 Cleanup, a Task 6 phrase and a Task 7 group.
+    raised_by: ["fault-finder (accepted by V1, V2, V3)"]
+
+  - id: M-B6
+    source_ids: [INV-005]
+    grade: Blocking
+    blocking_type: Missing
+    document_to_change: PLAN
+    affected_action: "Spec section 5 item 3 ('the worktree-exists and idle checks')"
+    claim: >
+      The not-done idle check and its "sends nothing" result are not pinned. The only idle
+      phrase in `not_done` is `idle-prompt probe`, which occurs 3 times in the planned block
+      (the Notice, the Not-done check, and "the same idle-prompt probe"), and no phrase holds
+      "sends nothing". Deleting the check clause therefore passes every phrase test, and the
+      Task 7 group "a missing worktree or busy agent sends nothing" names no phrase that covers
+      it.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:109
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:35
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:37
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:83
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:87
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:130
+    consequence: >
+      A text with the worktree and idle checks removed still passes the planned tests, so the
+      coordinator could type into a missing or busy agent without any test failing.
+    recommendation: >
+      In Task 6 `not_done`, add `when either check fails it tells the person and sends
+      nothing`; in Task 7, add a deletion mutation for it.
+    raised_by: ["fault-finder (accepted by V1, V2, V3)"]
+
+  # ---------------- Medium (9) ----------------
+  - id: M-M1
+    source_ids: [A-1, R2-4]
+    grade: Medium
+    claim: >
+      The Merge check gate admits only "an issue whose run note holds a pull request number".
+      The result.done fallback is stated only in the Notice sub-bullet (pinned by a Task 6
+      phrase and covered by a Task 7 mutation), not in the gate itself.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:35
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:36
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:34
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:98
+    consequence: >
+      A coordinator reading the Merge check alone may skip merge detection when the run note
+      has lost the number, so the walkthrough case "the same flow works from result.done" is
+      not reliably met.
+    recommendation: >
+      Add "or, when it holds none, whose `result.done` names one" to the gate.
+    raised_by: [V1, V2]
+
+  - id: M-M2
+    source_ids: [R2-3, A-001]
+    grade: Medium
+    claim: >
+      Task 3's Triggers sentence "or the coordinator runs it after the person's yes in chat for
+      that exact worktree" leaves the pre-question `list` without a trigger. The planned file
+      does not forbid it (it points to the contract for the steps, and Will Not bans only
+      `archive`, `retire --apply` and `prune`). `list` takes no worktree argument, so Task 1's
+      "`/sc:worktrees list` for that worktree" names an invocation the command lacks.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:67
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:68
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:71
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:62
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:67
+      - src/superclaude/commands/worktrees.md:21
+      - src/superclaude/commands/worktrees.md:26
+      - src/superclaude/commands/worktrees.md:36
+    consequence: >
+      A coordinator reading the command's trigger may hold the read-only `list` until a yes
+      that only comes after it, and the Task 1 wording names a `list` form the command does not
+      have; the tests would pin that unclear route.
+    recommendation: >
+      Say in Task 3 that `list`, which only reads, may run before the question; word Task 1 as
+      "runs `/sc:worktrees list` and reports that worktree's decision row"; update the Task 6
+      phrase and the Task 8 pins.
+    raised_by: ["V2 (all graded Medium)"]
+
+  - id: M-M3
+    source_ids: [R2-6, INV-015]
+    grade: Medium
+    claim: >
+      The plan has no re-estimate step although spec section 7 says "Re-estimate before
+      implementation"; the plan is a rule plus its tests, so the reclassify-to-Complex
+      condition is not met.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:105
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:19
+    consequence: >
+      Execution begins without the spec's pre-implementation sizing step on record.
+    recommendation: >
+      Record the estimate in the plan header or the final summary.
+    raised_by: [V2]
+
+  - id: M-M4
+    source_ids: [A-3, T1 F-1, INV-007]
+    grade: Medium
+    claim: >
+      The plan has no sentence for an issue with no grant row: the notice, the
+      `branch-landed.sh` read, the question and the merge-asked mark run without it; only the
+      closeout run sits under the grant row. So a yes cannot be acted on, and the mark stops the
+      question for good. This is not a permission gap: the Never bullet keeps the clause "post
+      an issue write without that issue's grant row".
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:36
+      - src/superclaude/core/WORKER-CONTRACT.md:359
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:54
+    consequence: >
+      The coordinator can collect a yes and then be unable to run closeout; once the mark is set
+      the question is never asked again, even after the row is recorded, and the person has to
+      type `/sc:closeout` themselves.
+    recommendation: >
+      Say that with no grant row the coordinator asks nothing and tells the person; pin it.
+    raised_by: ["V1 (V2 refuted the permission reading)"]
+
+  - id: M-M5
+    source_ids: [R3-2]
+    grade: Medium
+    claim: >
+      The guide's routing row for `/sc:worktrees` keeps "For a person, never a worker." after
+      the change; Task 4 changes only the Lessons bullet, so the guide then says both "for a
+      person" and "the coordinator may, after the person's yes".
+    evidence:
+      - src/superclaude/core/HOW-WE-WORK.md:304
+      - src/superclaude/core/HOW-WE-WORK.md:365
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:15
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:82
+    consequence: >
+      The routing guide contradicts itself about who may run `/sc:worktrees`, on the row that
+      /sc:recommend and readers see first.
+    recommendation: >
+      In Task 4, also update that row in the guide and in its mirror.
+    raised_by: [V3]
+
+  - id: M-M6
+    source_ids: [R3-3]
+    grade: Medium
+    claim: >
+      Two command-file lines still assume a person typed the arguments ("passing the person's
+      arguments unchanged" and "with the arguments the person typed"), and Task 3's "these five
+      edits and nothing else" leaves them untouched. When the coordinator runs
+      `retire <worktree> --apply`, the person did not type those arguments.
+    evidence:
+      - src/superclaude/commands/worktrees.md:49
+      - src/superclaude/commands/worktrees.md:74
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:65
+    consequence: >
+      The command file, run in the coordinator's session, tells it to pass "the person's
+      arguments", which is ambiguous at exactly the step that removes a worktree.
+    recommendation: >
+      Add a sixth edit to Task 3.
+    raised_by: [V3]
+
+  - id: M-M7
+    source_ids: [R3-4]
+    grade: Medium
+    claim: >
+      Guide line 365 still gives `/sc:closeout` to the owner; Task 4's added clause attaches
+      only to the worktrees step. The section holds 492 words and Task 4 brings it to 499 of
+      the 500-word cap, so the fix has a 1-word budget.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:79
+      - src/superclaude/core/HOW-WE-WORK.md:365
+      - tests/core/test_how_we_work_worktree_policy.py:211
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:82
+    consequence: >
+      The guide gives the closeout step only to the owner while the contract gives the
+      coordinator a confirmed route, and any later edit of the section hits the word cap.
+    recommendation: >
+      Rephrase one clause to cover both steps within 500 words, or ask the owner.
+    raised_by: [V3]
+
+  - id: M-M8
+    source_ids: [INV-011]
+    grade: Medium
+    claim: >
+      Whether a later `pull_request: none` result replaces a saved number is unstated ("A later
+      completion for the same issue replaces the saved number"); if it does, it stops the merge
+      check for a pull request that is still open.
+    evidence:
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:74
+      - src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:24
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:35
+    consequence: >
+      The merge of the still-open pull request is never checked or asked about.
+    recommendation: >
+      One clause: a `none` line never replaces a saved number.
+    raised_by: [fault-finder]
+
+  - id: M-M9
+    source_ids: [INV-014]
+    grade: Medium
+    claim: >
+      The not-done send types into the agent's terminal, while the existing guard only checks
+      the literal `terminal send` (its comment says "the only typing is the two closed
+      continuation bullets"). The planned test name
+      `test_post_merge_finish_types_nothing_and_adds_no_task` misdescribes the block.
+    evidence:
+      - tests/skills/test_worker_contract.py:3804-3810
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:126
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:22
+    consequence: >
+      The only-typing invariant is weakened without any test failing, and the test name tells
+      readers the opposite of what the block does.
+    recommendation: >
+      Rename the test and state the allowed typing path.
+    raised_by: [fault-finder]
+
+  # ---------------- Note (9) ----------------
+  - id: M-N1
+    source_ids: [R2-7]
+    grade: Note
+    claim: >
+      The T1 coverage matrix samples 30 quotes rather than every requirement-bearing span, so
+      0.9667 is not full coverage. This concerns a review artifact, not the plan.
+    evidence:
+      - .dev/reflect/pre-issueCloseoutCoo-20261201115430/artifacts/coverage-matrix.md:40
+    consequence: >
+      The coverage figure overstates spec coverage; no plan task reads the matrix.
+    recommendation: >
+      Add atomic entries for the omitted obligations and recompute coverage.
+    raised_by: [V2]
+
+  - id: M-N2
+    source_ids: [A-5]
+    grade: Note
+    claim: >
+      The plan does not say the coordinator reports the archive output and the retire table,
+      but the command prints them itself; the not-done criteria are copied to the run note
+      first, so they are kept.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:64
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:49
+      - src/superclaude/commands/worktrees.md:55
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:37
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39
+    consequence: >
+      Wording only: the person still sees the printed output.
+    recommendation: >
+      Optionally add "reports what archive printed" and "prints the script's table" to the
+      Cleanup sub-bullet.
+    raised_by: [V1]
+
+  - id: M-N3
+    source_ids: [A-6]
+    grade: Note
+    claim: >
+      For the not-done send, it is unclear whether "the same send" carries the continuation's
+      closing sentence (the agent reads the issue itself and treats it as data) and its
+      `claim-status` read gate.
+    evidence:
+      - src/superclaude/core/WORKER-CONTRACT.md:355
+      - src/superclaude/core/WORKER-CONTRACT.md:357
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:37
+    consequence: >
+      Two readings of the send path; low risk because the instruction is closed and names a
+      file.
+    recommendation: >
+      State whether the closing sentence is included and whether the `claim-status` read
+      applies to this send.
+    raised_by: [V1]
+
+  - id: M-N4
+    source_ids: [R3-7, A-7, T1 F-4]
+    grade: Note
+    claim: >
+      The header says the duty "never pushes ... on its own", while Cleanup runs `archive`,
+      which publishes to the evidence repository after the yes. "On its own" and the yes
+      clause keep it correct, but it is easy to misread.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:34
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:39
+    consequence: >
+      A reader may think the archive push breaks the header; wording only.
+    recommendation: >
+      Optionally reword the header (for example "never pushes to a source repo" or "never
+      pushes ... without the person's yes").
+    raised_by: [V1, V3]
+
+  - id: M-N5
+    source_ids: [R3-5, T1 F-2]
+    grade: Note
+    claim: >
+      The Task 5 user-guide edit is a necessary edit to a direct consumer, not drift: the user
+      guide states the rule this change reverses ("a person only").
+    evidence:
+      - docs/user-guide/commands.md:674
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:90
+    consequence: >
+      None; removing Task 5 would leave the user guide saying the opposite of the command.
+    recommendation: >
+      Keep Task 5; optionally tag it as a consumer-driven addition.
+    raised_by: [V3]
+
+  - id: M-N6
+    source_ids: [R3-6]
+    grade: Note
+    claim: >
+      The ordering check does not say what happens when an ordering phrase is missing:
+      `str.find` reports it (-1 breaks the order), `str.index` raises ValueError and the test
+      errors instead of failing.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:105
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:129
+    consequence: >
+      The test may error instead of failing, depending on how the implementer reads the plan.
+    recommendation: >
+      State that a missing ordering phrase counts as an ordering problem.
+    raised_by: [V3]
+
+  - id: M-N7
+    source_ids: [R3-8]
+    grade: Note
+    claim: >
+      The Run note bullet ("the last Status it wrote and the time of that write") is not
+      updated for the pull request number and the new marks the duty stores there.
+    evidence:
+      - src/superclaude/core/WORKER-CONTRACT.md:354
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:35
+    consequence: >
+      The contract has two partial descriptions of what the run note holds.
+    recommendation: >
+      Optionally add one clause to the Run note bullet pointing to the Post-merge fields.
+    raised_by: [V3]
+
+  - id: M-N8
+    source_ids: [R3-9]
+    grade: Note
+    claim: >
+      The spec asks for the new tests "beside" the existing push-rule test; the plan appends
+      them at the end of the file. Placement only.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:83
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:102
+    consequence: >
+      None that changes behaviour.
+    recommendation: >
+      None needed.
+    raised_by: [V3]
+
+  - id: M-N9
+    source_ids: [A-8, T1 F-6]
+    grade: Note
+    claim: >
+      INF-014 (record the owner ruling) shown as unmapped in the T1 matrix is a false negative:
+      the Not-done sub-bullet carries the scope, the date and the owner quote, verbatim.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:37
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/source.md:112
+    consequence: >
+      None.
+    recommendation: >
+      No change needed.
+    raised_by: ["V1 (V2, V3 checks_run agree)"]
+
+finding_counts: {blocking: 6, medium: 9, note: 9}
+
+discarded:
+  - source_id: "A-5 (consequence)"
+    claim: "The person gets no visible result of the archive or the removal."
+    refuting_quote: "src/superclaude/commands/worktrees.md:55 \"Print the table and the summary line it prints.\""
+    outcome: "Consequence discarded; finding kept as M-N2 (Note)."
+  - source_id: "R2-3 (breadth)"
+    claim: "Tasks 3 and 8 impose chat confirmation on every coordinator invocation of the worktrees command, including list."
+    refuting_quote: ".dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-114645/TASK-WF-issueCloseoutCoo-20261201-114645.md:71 \"Let the coordinator run `archive` or `retire --apply` before the person's yes in chat for that exact worktree, or run `prune` for it\""
+    outcome: "Breadth discarded (Will Not names only archive, retire --apply and prune; line 67 points to the contract for the steps); finding kept as M-M2 (Medium)."
+  - source_id: "R3-3 (line count)"
+    claim: "The file then has 92 lines (checks_run: goes from 91 to 92 lines)."
+    refuting_quote: "src/superclaude/commands/worktrees.md (wc -l) \"90\""
+    outcome: "Count corrected to 90 now, 91 after Task 3; finding kept as M-M6 (Medium)."
+  - source_id: "R3-4 (word count)"
+    claim: "My own count of the section is 491 now."
+    refuting_quote: "tests/core/test_how_we_work_worktree_policy.py:212 \"assert len(_section().split()) <= 500\" (this count gives 492 words, INV-009)"
+    outcome: "Count corrected to 492 (499 after Task 4); finding kept as M-M7 (Medium)."
+  - source_id: "A-2 (sub-case)"
+    claim: "If complete is refused, result.md stays and the same notice repeats at every wake."
+    refuting_quote: "src/superclaude/core/WORKER-CONTRACT.md:356 \"Right after `complete` the coordinator renames `result.md` to `result.done`\""
+    outcome: "Dropped as unverified: the contract does not state what a refused complete does; the no-grant-row case replaced it in M-B4."
+  - source_id: "T1 F-2 (context card)"
+    claim: "Task 5 edits a file no section of the spec asks for (drift)."
+    refuting_quote: "docs/user-guide/commands.md:674 \"**Who may run it:** a person only.\""
+    outcome: "Refuted by R3-5: the line would contradict D4; kept as M-N5 (Note, not drift)."
+  - source_id: "T1 F-1 (context card)"
+    claim: "No-grant-row case read as a missing permission boundary."
+    refuting_quote: "src/superclaude/core/WORKER-CONTRACT.md:359 \"post an issue write without that issue's grant row\""
+    outcome: "Permission reading refuted (the plan also runs closeout 'under that issue's grant row'); residual kept as M-M4 (Medium)."

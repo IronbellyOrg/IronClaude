@@ -1,0 +1,16 @@
+57c57
+< 869	-	-	Later, not in Iteration 4 (fit ready): -. The sources, the target files and the way to check each proposal all exist now; it is a documentation pass with no dependency.
+---
+> 869	-	-	Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+76c76
+< 971	-	-	Later, not in Iteration 4 (fit needs-decision): -. No acceptance criteria and no chosen fields; the issue author (ironbelly) or Clay must decide what metadata goes in the templates and how its effect on the PR 967 check is measured.
+---
+> 971	-	-	Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+84,86c84,86
+< 993	-	-	Later, not in Iteration 4 (fit needs-decision): -. Even after #991, no paid run may start without the owner's margin, model, budget and arm-specific go (evaluation design gate 6), none of which is recorded.
+< 994	-	-	Later, not in Iteration 4 (fit needs-decision): -. No live Jev call may happen before the owner's permission, margin, pass level, budget and arm go (evaluation design gates 5 and 6), and none is recorded.
+< 995	-	-	Later, not in Iteration 4 (fit needs-dependency): -. It cannot start before #991, #993 and #994 have produced results and at least one model arm is kept, and owner goes per arm are also missing.
+---
+> 993	-	-	Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+> 994	-	-	Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+> 995	-	-	Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request

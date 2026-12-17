@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
 CLAIM_MARKER = "<!-- sc:issue:claim -->"
@@ -76,6 +76,22 @@ only ``runner`` (design 5.3); a test pins the two patterns equal.
 def valid_operation_id(value: object) -> bool:
     """Return True for a ``str`` that fully matches ``OPERATION_ID_PATTERN``."""
     return isinstance(value, str) and OPERATION_ID_PATTERN.fullmatch(value) is not None
+
+
+ORCA_ID_PATTERN = re.compile(r"^\d{13}-[0-9a-f]{32}$", re.ASCII)
+"""Orca's operation-id shape: 13 digits of UTC milliseconds, a dash, 32 lowercase hex."""
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def orca_id_time(op_id: str) -> datetime:
+    """Return the UTC time held in the first 13 digits of an Orca operation id.
+
+    Raises ``ValueError`` for a string that does not fully match ``ORCA_ID_PATTERN``.
+    """
+    if ORCA_ID_PATTERN.fullmatch(op_id) is None:
+        raise ValueError(f"not an Orca operation id: {op_id!r}")
+    return _EPOCH + timedelta(milliseconds=int(op_id[:13]))
 
 
 @dataclass(frozen=True)
@@ -227,7 +243,23 @@ class ApproverPolicy:
     excluded_ids: frozenset[int]
     launch_ids: frozenset[int]
     role_rule: str = "off"
-    launch_by_role: bool = False
+    launch_by_role: bool = True
+    drop_launch_from_static: bool = False
+    """True with ``approvers_source`` (issue 900): the launch accounts never count as
+    static approvers, because the list is shared by every host."""
+
+    def with_launch_account(self, account_id: int) -> ApproverPolicy:
+        """The policy that also counts ``account_id`` (the account ``gh`` is signed in as).
+
+        A verb that reads its own account after the policy was built uses this, so a
+        source-mode config without ``owner_account_id`` still drops the live account
+        from the shared list. Any other policy is returned unchanged: a hand-listed
+        launch account keeps its rule (the local file is the owner's own).
+        """
+        if not self.drop_launch_from_static:
+            return self
+        launch = self.launch_ids | {account_id}
+        return replace(self, launch_ids=launch, static_ids=self.static_ids - launch)
 
 
 @dataclass(frozen=True)

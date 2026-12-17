@@ -1,0 +1,21 @@
+{
+  "reviewer-1-card": [
+    {"id": "CORR-4", "verdict": "MET",
+     "claim": "No internal contradictions is met in reviewer-1-card (re-evaluated with both passes' evidence).",
+     "evidence": "Pass 1 counted F6's Grade Medium, Label LOW and findings-block MAJOR as a contradiction; pass 2 found the grade and block mappings consistent. Re-reading the card: the Label column (HIGH, MEDIUM, LOW) is a separate axis in the brief's card format, MAJOR with blocking false maps to Medium (refs/reviewer-spec.md mapping), and the header's 'Five Medium defects' matches the five Medium rows F2 to F6. No claim in the card asserts the opposite of another claim (quantitative IC 1.0). The F6 label oddity is a labeling slip, not an opposing claim."},
+    {"id": "RISK-2", "verdict": "NOT MET",
+     "claim": "Provides mitigation strategy for each identified risk is not met in reviewer-1-card (re-evaluated with both passes' evidence).",
+     "evidence": "Pass 1 listed fixes for F1 to F6; pass 2 found that F11 ends with no fix. Re-reading the card: F11 ('Revision 1 F2 (source.md:38) says distinct owners. Task 8 uses distinct story[\"epic\"]. They are equal here') gives no action, and the criterion asks for a mitigation for each identified item. Every other finding has a fix, but 'each' is not met."}
+  ],
+  "reviewer-2-card": [
+    {"id": "CLR-4", "verdict": "NOT MET",
+     "claim": "Acronyms and domain terms defined on first use is not met in reviewer-2-card (re-evaluated with both passes' evidence).",
+     "evidence": "Pass 1 found INF-021 and 'the supplied matrix' undefined; pass 2 credited the glosses of issues 376 and 1261 but noted the INF-021 residue. Re-reading the card: F1 ends '(INF-021)' and F2 relies on 'the supplied coverage slice' and '67 brief-requirement rows' without saying what INF-021 or the matrix is. One undefined id is enough to miss 'defined on first use'."},
+    {"id": "CORR-3", "verdict": "NOT MET",
+     "claim": "Terminology used consistently and accurately is not met in reviewer-2-card (re-evaluated with both passes' evidence).",
+     "evidence": "Pass 1 saw 'Blocking (Missing)' matching the block's 'missing-requirement' category; pass 2 saw the Deviations row give Grade 'Blocking (Missing)' with Class 'Drift' and Label MEDIUM. Re-reading the card: the brief defines 'missing' as a class, yet the card puts it in the grade and gives the class as Drift, while the findings block says category missing-requirement; the Adherence summary then counts with a second set of class names (Authorized expansion, Necessary deviation, Drift, Regression). The class term is used two ways for the same finding."},
+    {"id": "INV-5", "verdict": "MET",
+     "claim": "Considers interaction effects when features or components combine is met in reviewer-2-card (re-evaluated with both passes' evidence).",
+     "evidence": "Pass 1 cited the Checked and holds bullet on the Iteration membership mechanism; pass 2 found no interaction finding and noted the card missed the renumbering interaction. Re-reading the card: the bullet 'The plan keeps the five stories as Later stories rather than excluding them from the whole plan. It also deletes their obsolete start-wait rows' (citing split4.sh:26-30 and mapinputs.sh:23-26) checks how the Later move combines with start-waits.tsv and the membership scripts, and F1's consequence names how the acceptance checks can pass without the live values. The criterion asks whether interactions are considered, not whether all are found."}
+  ]
+}

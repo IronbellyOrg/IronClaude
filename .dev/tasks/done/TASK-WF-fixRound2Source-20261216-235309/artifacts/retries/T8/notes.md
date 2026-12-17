@@ -1,0 +1,3 @@
+T8 notes (reviews 1-1, 2-1 and 3-1; none open; start sha e94923d9c405c875e4dcb578ed97288d98181520)
+superseded Note: review 1-1 found that the Blocking item of reader round 2 (the --complete sentence of design page line 571) was on a line this round rewrote, so it was cut out, not logged; review 2-1 found that the record of the check rerun named the wrong last edit; both fixed, review 3-1 marked it resolved. checklist answers (when open): y,y,n,n.
+Note: round 3 (design page eight lines) left two old statements for Clay (the bare name test_handoffs.py at :872 and the iteration4-shape.json fixture sentence at :852); they are listed in section 11.2 of the result file. checklist answers: n,n,n,n.

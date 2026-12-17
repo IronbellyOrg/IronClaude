@@ -5,7 +5,8 @@ closed reason table (spec lines 330-358 plus the five proposals DF-02, DF-03,
 DF-22 and DF-57, and the two Gate C proposals ``cycle_complete`` (exit 0) and
 ``cycle_crashed`` (exit 1), fix findings C-2 and C-3, ``ready_level_none``
 of issue 1057, the nine W11 retry reasons of the retry design, section 5, and
-``approver_roles_unreadable`` of issue 753).
+``approver_roles_unreadable`` of issue 753, and ``approvers_unreadable`` and
+``approvers_stale`` of issue 900).
 They are never imported
 from the module under test and never read from the design or spec (decision
 DF-31), so adding or removing a name in ``audit.py`` fails the pin test.
@@ -38,7 +39,7 @@ from .conftest import FakeClock
 MIB = 1024 * 1024
 ROTATE_AT = 5 * MIB
 
-# The 77 reason names, in the order of the reason table.
+# The 79 reason names, in the order of the reason table.
 EXPECTED_NAMES = [
     "config_invalid",
     "approvers_invalid",
@@ -57,6 +58,7 @@ EXPECTED_NAMES = [
     "gh_timeout",
     "gh_non_json",
     "project_read_failed",
+    "approvers_unreadable",
     "truncated",
     "discovery_duplicate",
     "rate_limited",
@@ -116,6 +118,7 @@ EXPECTED_NAMES = [
     "dry_run_shadow_reset",
     "reset_refused",
     "approver_roles_unreadable",
+    "approvers_stale",
     "operator_reset",
 ]
 
@@ -138,6 +141,7 @@ EXPECTED_TABLE = {
     "gh_timeout": ("cycle", 3),
     "gh_non_json": ("cycle", 3),
     "project_read_failed": ("cycle", 3),
+    "approvers_unreadable": ("cycle", 3),
     "truncated": ("cycle", 4),
     "discovery_duplicate": ("cycle", 4),
     "rate_limited": ("cycle", 5),
@@ -197,6 +201,7 @@ EXPECTED_TABLE = {
     "dry_run_shadow_reset": ("warning", 0),
     "reset_refused": ("warning", 2),
     "approver_roles_unreadable": ("warning", 0),
+    "approvers_stale": ("warning", 0),
     "operator_reset": ("skip/warning", 0),
 }
 
@@ -250,12 +255,12 @@ def names_in(directory) -> list[str]:
 # ---------------------------------------------------------------- reason table
 
 
-def test_reasons_pin_77_names__ac14_fr020_nfr006():
-    assert len(EXPECTED_NAMES) == 77
-    assert len(set(EXPECTED_NAMES)) == 77
+def test_reasons_pin_79_names__ac14_fr020_nfr006():
+    assert len(EXPECTED_NAMES) == 79
+    assert len(set(EXPECTED_NAMES)) == 79
     assert isinstance(REASONS, frozenset)
     assert REASONS == frozenset(EXPECTED_NAMES)
-    assert len(REASON_TABLE) == 77
+    assert len(REASON_TABLE) == 79
     assert list(REASON_TABLE) == EXPECTED_NAMES
     assert REASON_TABLE["ready_level_none"] == ("skip", 0)
 
@@ -939,6 +944,88 @@ def test_warning_line_rejects_bad_role_keys__issue753(ts, extra):
             **common(ts, reason="approver_roles_unreadable"),
             **extra,
         )
+
+
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def test_cycle_line_carries_the_approvers_commit__issue900(ts):
+    base = dict(
+        **common(ts, reason="cycle_complete"),
+        exit_code=0,
+        gh_calls=3,
+        duration_ms=10,
+    )
+    built = cycle_line(**base, approvers_commit=COMMIT)
+    assert built["approvers_commit"] == COMMIT
+    assert "approvers_commit" not in cycle_line(**base)
+    for bad in ("0123", COMMIT.upper(), COMMIT + "0", "g" * 40, ""):
+        with pytest.raises(ValueError):
+            cycle_line(**base, approvers_commit=bad)
+
+
+def test_warning_line_approvers_stale__issue900(ts):
+    built = warning_line(
+        **common(ts, reason="approvers_stale"),
+        approvers_commit=COMMIT,
+        approvers_age_s=120,
+    )
+    assert (built["approvers_commit"], built["approvers_age_s"]) == (COMMIT, 120)
+    assert REASON_TABLE["approvers_stale"] == ("warning", 0)
+    assert REASON_TABLE["approvers_unreadable"] == ("cycle", 3)
+    bare = warning_line(**common(ts, reason="approvers_stale"))
+    assert "approvers_commit" not in bare and "approvers_age_s" not in bare
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"approvers_commit": "abc"},
+        {"approvers_commit": COMMIT.upper()},
+        {"approvers_commit": None},
+        {"approvers_age_s": -1},
+        {"approvers_age_s": "5"},
+        {"approvers_age_s": True},
+        {"approvers_age_s": None},
+    ],
+)
+def test_warning_line_rejects_bad_approvers_keys__issue900(ts, extra):
+    with pytest.raises(ValueError):
+        line("warning", **common(ts, reason="approvers_stale"), **extra)
+
+
+def test_approvers_keys_are_not_allowed_on_a_decision_line__issue900(ts):
+    with pytest.raises(ValueError):
+        line(
+            "decision",
+            **common(ts, reason="not_approved"),
+            issue=5,
+            approver_id=None,
+            approval_event_id=None,
+            approved_at=None,
+            approvers_commit=COMMIT,
+        )
+
+
+def test_approvers_lines_round_trip_through_the_log__issue900(ts, tmp_path):
+    log = AuditLog(tmp_path)
+    cycle = cycle_line(
+        **common(ts, reason="approvers_unreadable"),
+        exit_code=3,
+        gh_calls=2,
+        duration_ms=7,
+        approvers_commit=COMMIT,
+    )
+    warning = warning_line(
+        **common(ts, reason="approvers_stale"),
+        approvers_commit=COMMIT,
+        approvers_age_s=90,
+    )
+    log.append(warning)
+    log.append(cycle)
+    tail = log.read_tail()
+    assert tail.lines == (warning, cycle)
+    assert (tail.skipped, tail.read_error) == (0, None)
 
 
 def test_decision_line_approver_keys__issue753(ts):

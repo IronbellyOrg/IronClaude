@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positives: README/Makefile mismatch, Makefile missing version arg, and sync-dev/missing docs dir observations are invented problems; also deploy.sh 'unused' flag.",
+ "judge_cost_usd": 0.255595,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

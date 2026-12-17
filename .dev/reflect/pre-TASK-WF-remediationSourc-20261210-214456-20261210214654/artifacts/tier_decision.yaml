@@ -1,0 +1,26 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 1          # 6 tasks
+  task_count: 1          # 6 tasks
+  blast_radius: 2        # classify_all, observe, _scan reach many dependents (impact.md of this troubleshoot run)
+  spec_density: 2        # 65 inferred requirements
+  ambiguity_signals: 1   # S_dev_density 0.2462
+escalation_reason: >-
+  coverage_degraded parsed-sparse (65 inferred, 0 parsed) is a table-wide pre-filter, so no Tier 1 stop row may fire;
+  first matching escalation row is rule 4 (S_domains 3: code, tests, contract docs). Rule 5 (S_dev_density 0.2462 > 0.20)
+  also holds. Calibrated C 0.80 (calibrator recommended stop_at_t1; overridden by the pre-filter). The T1 card also holds
+  one Blocking finding (T1-F1), which Tier 2 re-tests independently.
+inputs:
+  C: 0.80
+  S_scope: 6
+  S_domains: 3
+  S_dev_density: 0.2462
+  coverage_pct: null
+  coverage_pct_union: 0.7538
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

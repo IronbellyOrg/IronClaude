@@ -1,0 +1,41 @@
+# Findings: issue 799 (C18): Hand-back rounds: fresh branch in the reused worktree and named stops
+
+Checked against master `f2894fc44f6e68a7dd6a78c75f59683cb0b5acb9` on 2026-11-24. Live issue state: OPEN, label `enhancement`, no comments. Static analysis: `.dev/issuecleanup/a716/6/analyze/analyze-report.md`. Plan files read read-only from `/home/coder/workspaces/IronClaude/.dev/brainstorms/20261120-pr686-unify/`.
+
+## Relevancy
+The need is real but narrower than written. On master there is no hand-back loop and no `handback` verb: Grep of `src/` finds `hand-back` only in `/sc:closeout` (`src/superclaude/commands/closeout.md:77`, `skills/sc-closeout-protocol/refs/result.md:40-47`, `refs/settle.md:62-64`), which returns `issue.handback: remaining` plus the unmet criteria and explicitly "starts no worker and counts no rounds". The coordinator contract has no hand-back duty (`src/superclaude/core/WORKER-CONTRACT.md:292-303`; the `hand-back` at line 269 is about a person lifting an `/sc:implement` freeze, a different thing). Issue #771 (open) asks who receives the closeout hand-back.
+Worktree facts: the claim script finds or creates one worktree and branch named `issue-<N>` (`src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`, docstring 23-40, patterns at lines 388 and 719) and the contract says to reuse it and start the worker straight after (`WORKER-CONTRACT.md:299`, "Worktree, then worker"). Nothing names, creates or checks a branch `issue-<N>-r<n>`. No existing check looks at tracked changes only: `orca_worktree.py` reports `tracked_files`/`tracked_known` (lines 26-27, 559), but those list copied issue files, not worktree cleanliness. The item's own watch-out says that guard is UNVERIFIED; reading the code confirms none exists (UNVERIFIED which future check is meant).
+The plan side: FR-35 (SPEC.md:237) already defines the loop with three stops (empty list, `HANDBACK_MAX` 3 "not measured", `no_progress`), "old worker final first", and round 2 as re-plan with `/sc:issue --plan <N> --remaining <file>`, then `waiting_reapproval`, a NEW wake id and the whole start gate again; FR-33 says the first build enforces one live worker until claim agents have their own worktree (SPEC.md:235). C18's F35 (named stops for a failed re-plan and an unusable worktree) extends those three; the branch-per-round part (F33, S02-F53) is not in the plan at all.
+Two premises are absent on master: `/sc:issue --plan` and `--remaining` do not exist (Grep of `commands/issue.md` and `sc-issue-protocol/SKILL.md`: none; PR #690 closed unmerged 2026-11-23, "not planned" per `design-comparison-655.md:3`), and the "entry" in the done-when is the work-report entry, whose writer is NOT BUILT and parked (#716 comment 2026-11-22; #720, #719 open; SPEC.md:62).
+No PR implements this item (search found none).
+
+## Value
+What it gives: a stated, tested rule for continuing unfinished work in a reused worktree (no second live agent, old branch untouched, only tracked changes block the start) and named reasons when a round cannot start. It is the "somewhere to go" for closeout's `not_done` result that #771 asks for. What depends on it: #771's hand-back recipient, C9's round-2 prompt block (#790), C19's settle step (#800) as its precondition.
+Without it: a `not_done` closeout leaves the issue open with one note, and a person decides what happens next (closeout.md:77 and D22 in `docs/designs/sc-closeout.md:78`). That works at the owner's scale of today; it does not scale to the 20+ PRs a day mentioned in #761 and #777. No data is lost either way.
+
+## Contradictions
+1. **Skips the re-approval gate (SPEC FR-35, OD-2, R-6).** The item says the coordinator starts the new worker on a fresh branch once the old worker is final. The decided flow is: re-plan voids the approval, the person re-approves, and the whole start gate repeats before any new worker (SPEC.md:98 OD-2, SPEC.md:237 FR-35, SPEC.md:600 R-6). As written the item could be read as starting round n without that approval, which also conflicts with WORKER-CONTRACT.md:300 (plan approval row before the plan boundary).
+2. **R38 (owner, 2026-11-21)** (`.dev/releases/backlog/issue-watcher-zero-setup/requirements.md:64`) rejects Clay's "in-flight cap", "wake file with acknowledgment", "flags" and the registry and supersedes the spec's adopted Clay rows. Hand-back (D18) is not named in R38, but FR-35's `waiting_reapproval` counting rules (OD-13, SPEC.md:109, 617) rest on the in-flight cap (FR-33) that R38 rejects, and the re-plan rests on `/sc:issue --plan` ("not planned"). The 2026-11-24 backlog review on #716 lists C15's plan mode as needing reconciliation and tells the reader not to assume it. Net: the hand-back design must be re-derived on the merged watcher, not on FR-35 as is.
+3. **Report entry parked.** The done-when expects "one escalation line in the issue's entry". The report entry is parked until #720/#719 (comment 2026-11-22 on #716: C8 report line and C14 on hold). The test cannot be written until the owner names another escalation record (for example the adoption row or `dispatch.json`).
+4. **Carrier for waiting rounds is a recommendation only.** DECISIONS.md:959 says using status `escalated` for a hand-back waiting for re-approval "is not stated in Clay's design ... so this is a recommendation with checks" (side effects UNVERIFIED), so named stops that reuse `escalated` rest on an unconfirmed carrier.
+5. **WORKER-CONTRACT.md:303** forbids relaunching a dead worker by itself; a round n worker is new work, not a relaunch, but the item should say so, and say that the old worker's terminal is settled first (C19, #800), consistent with "never interrupt" (FR-40).
+6. No conflict found with `/sc:closeout` (it hands back, never starts workers; closeout.md:77) or with PR #707/#729 beyond the points above.
+
+## Conflicts with other open issues
+- **#771 (finish after merge, "not done" has nowhere to go):** overlap, and decides the recipient and trigger this item assumes. Resolve first or together.
+- **#796 (C15, plan request):** blocked by; C15 owns the `/sc:issue --plan <N>` call that this item's round-2 re-plan and its "failing `--plan --remaining`" test need, and `--plan` is not planned.
+- **#800 (C19, settle each worker):** blocked by; "old worker final and its terminal released" is C19's output.
+- **#788 (C7, worker start):** overlap; its `orca worktree ps` check ("refuse to start in a worktree where another agent is live") and this item's "no second live worker" are the same rule and should be one implementation.
+- **#790 (C9, handoff template):** related; its round-2 prompt block (round number, earlier PRs, remaining list) is the worker side of this item.
+- **#699 (claim worktree created without an agent; one agent per worktree) and #698 (release-worker guard):** related and open; reuse of a worktree by a second agent is exactly the shared-worktree defect D07 found (`debates/D07/VERDICT.md:77`).
+- **#793 (C12, restart/unstick playbook):** related; restart of a dead worker versus a new round must stay distinct.
+- **#794 (C13), #792 (C11):** related only. No duplicate found among open issues.
+
+## Recommended priority
+P3: it only improves a path that a person handles by hand today, it waits on three open design questions (#771's recipient, the unplanned `--plan` mode, the parked report entry) and on C15 and C19.
+
+## Recommended complexity and size
+complex, L: new branch lifecycle in a reused worktree with a tracked-changes-only start check, a `handback` verb with five named stops, interaction with adoption rows, the one-agent-per-worktree rule and the re-approval gate, plus fault-injection tests for a failing re-plan and a missing worktree.
+
+## Suggested action
+Keep open with changes: (1) add the re-approval step before any round-n worker (FR-35, OD-2); (2) remove the dependence on `/sc:issue --plan --remaining` until the owner decides C15, and write the failing-re-plan test against whatever re-plan route is chosen; (3) replace "one escalation line in the issue's entry" with the record the owner names while the report entry is parked; (4) define the "tracked changes only" start check (which command, where it runs) or drop it; (5) state the order: after #771's recipient decision, C19 and C7. The owner decides.

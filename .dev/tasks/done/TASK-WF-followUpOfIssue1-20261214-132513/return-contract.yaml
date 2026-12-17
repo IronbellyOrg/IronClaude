@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-followUpOfIssue1-20261214-132513
+plan_path: ./TASK-WF-followUpOfIssue1-20261214-132513.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1078-fu/.dev/reflect/re-review-followUpOfIssue1-c3/REPORT.md
+unresolved: []
+supersedes: TASK-WF-followUpOfIssue1-20261214-132205
+remediation_route: surgical
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 1, "note": 1}
+regenerations: 1
+fix_cycles: 3
+reviewed_plan_sha256: c3d67701af643c0f4aa4fb2fc69835acee3b054db9b2f1b2ee76bd72180cf000

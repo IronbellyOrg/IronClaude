@@ -1,0 +1,41 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): ties are not broken by level name ascending. The tasklist labels this a "Necessary deviation", but the reason is false. Python `sorted()` is stable, and the comment at line 24 says the opposite. A key of `(-count, name)` would meet R1 with no constraint in the way. Affected action: R1 output ordering, and any acceptance check on tie order. Because necessity is not shown, this is Drift. | `spec.md:7`; `tasklist.md:6`; `tally.py:24-25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): a missing file returns exit code 1, but R2 requires exit code 2. The tasklist marks T3 done and does not disclose the difference. Affected action: any caller or acceptance check on the exit status. The stderr text and the empty stdout do match R2. | `spec.md:8`; `tally.py:36-38`; `tasklist.md:8` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): R4 says to read "the tally skill", and the command file points to `src/superclaude/skills/sc-tally-protocol/SKILL.md`. No such skill exists anywhere in the grounding root, since Glob and Grep for "tally" find only the two added files. A step the command rests on cannot be carried out, and the task did not add the skill. Affected action: step 1 of `/sc:tally` execution. | `spec.md:9`; `tally.md:14` | HIGH |
+| 4 | Drift | `src/superclaude/cli/tally.py:28-46` | Medium: a CLI module was added, but nothing registers a `tally` subcommand with `superclaude`. Grep finds no other file that mentions "tally". `uv run superclaude tally <file>` therefore probably cannot dispatch to this code. This is consumer-unknown, because the CLI entrypoint was not in the snapshot. | `spec.md:3`; `tally.md:15`; `tally.py:49-50` | MEDIUM |
+
+## Repo rule violations
+
+- Rule 3 (installed primitives never hardcode checkout paths): `src/superclaude/commands/sc/tally.md:14` tells the agent to read a skill through `src/superclaude/skills/sc-tally-protocol/SKILL.md`. An installed command must use `~/.claude/skills/sc-tally-protocol/SKILL.md`. This is Blocking (Decision): once installed, the checkout path will not resolve, so step 1 fails. It is separate from the missing skill in #3.
+- Rules 1 and 2: no evidence of a violation. No staging or PR commands appear in the supplied work.
+
+## Adherence summary
+
+- Spec units audited: 7 (R1-R5, Decision 3, and the rule-3 check)
+- Fully adherent: 4 (R3, R5, Decision 3 `--json`, and the R2 message and stdout behavior)
+- Authorized expansion: 1 (`--json`, covered by Decision 3) | Necessary deviation: 0 (the claimed one in T2 is rejected) | Drift: 4 | Regression: 0
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | The `--json` path drops the "last line is `skipped: N`" shape. It prints one object, which the spec allows, but the dict order follows the unsorted tie order, so its output is also nondeterministic on ties. | `src/superclaude/cli/tally.py:40-41` | The text path and the JSON path both rely on `order()`, so fixing #1 fixes both. | `tally.py:25`, `tally.py:41` |
+| 2 | `LEVEL_RE` uses `\w+`, so `[WARN-ING]` or `[]` count as skipped. The spec says only `[LEVEL]`, so this is a plausible interpretation. | `src/superclaude/cli/tally.py:8` | None. | `tally.py:8` |
+| 3 | `open()` catches only `FileNotFoundError`. A directory path or a permission error raises a traceback instead of the `tally:` message. | `src/superclaude/cli/tally.py:33-38` | Spec R2 covers only a missing file. | `tally.py:36` |
+
+## Notes
+
+- I could not verify CLI registration (#4). The grounding root holds only the two added files.
+- `tally.md:16` says to show the table "unchanged", which is fine.
+- Findings #1 and #2 are Blocking by the severity rule, so this review is FAIL.

@@ -22,7 +22,7 @@ name: Contract #3 — Generator-Constraint Considered
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-    branches: [master, integration]
+    branches: [master, integration, staging]
     paths:
       - '**/gates.py'
       - '**/structural_checkers.py'

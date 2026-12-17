@@ -329,11 +329,21 @@ def test_api_request_blob_copies_neither_mint_nor_settle_an_ask(tmp_path):
     assert only_blob.asks == ()  # a copy without a uuid mints nothing
 
 
+@pytest.fixture
+def small_limits(monkeypatch):
+    """Tail window 64 KiB, chunk 16 KiB, scan cap 128 KiB: long files stay a few hundred KiB."""
+    from superclaude.cli.sweep import probes
+
+    monkeypatch.setattr(probes, "TRANSCRIPT_TAIL", 64 * 1024)
+    monkeypatch.setattr(probes, "TRANSCRIPT_CHUNK", 16 * 1024, raising=False)
+    monkeypatch.setattr(probes, "TRANSCRIPT_SCAN_CAP", 128 * 1024, raising=False)
+
+
 def test_ask_cut_off_by_the_first_line_drop_yields_no_ask_and_keeps_tail_incomplete(
-    tmp_path,
+    tmp_path, small_limits
 ):
     rec = _selection("toolu_D")
-    pad = TRANSCRIPT_TAIL // 1000 + 50  # about 300 KiB of records after the ask
+    pad = 200  # about 220 KiB of records after the ask, more than the 128 KiB scan cap
     tail = _tail(tmp_path, [rec], pad=pad)
     assert tail.tail_complete is False
     assert tail.asks == ()
@@ -433,7 +443,7 @@ def test_a_failed_bash_ask_result_does_not_settle_it(tmp_path):
     assert _tail(tmp_path, [ask, answered]).asks == ()
 
 
-def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
+def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path, small_limits):
     """The worker's own later messages settle no ask, so an older ask may hide before the cut."""
     busy = [_text("assistant", f"working {i}") for i in range(40)]
     path = tmp_path / f"{SID}.jsonl"
@@ -443,7 +453,9 @@ def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
     assert cut.ask_coverage_unknown is False  # whole file read: nothing is hidden
     # a tail that starts mid-file (cut) with only assistant records: unknown
     big = "x" * 4000
-    many = [_text("assistant", big) for _ in range(120)]
+    many = [
+        _text("assistant", big) for _ in range(128 * 1024 // 4000 + 20)
+    ]  # over the cap
     path.write_text("\n".join(json.dumps(r) for r in many) + "\n", encoding="utf-8")
     tail = read_transcript_tail(path, tmp_path)
     assert tail.tail_complete is False and tail.ask_coverage_unknown is True
@@ -453,6 +465,127 @@ def test_a_cut_tail_is_known_only_when_a_person_replied_in_it(tmp_path):
     )
     tail = read_transcript_tail(path, tmp_path)
     assert tail.tail_complete is False and tail.ask_coverage_unknown is False
+
+
+def test_a_short_session_behind_a_huge_fixed_record_is_known(tmp_path):
+    """Issue 1142: a short session behind one huge fixed record is read whole, so it is known.
+
+    The shape of a real session: one human record, then one `instructions` attachment of
+    hundreds of KB, then a few assistant records and no later human record. A window that cuts
+    inside the attachment drops the human record, so the tail holds no reply and coverage is
+    unknown; a window that holds the file reads it whole.
+    """
+    path = tmp_path / f"{SID}.jsonl"
+
+    def build(pad: int) -> None:
+        records = [
+            _text("user", "Use format A."),
+            {
+                "type": "attachment",
+                "sessionId": SID,
+                "timestamp": "2026-12-02T10:00:30.000Z",
+                "attachment": {"type": "instructions", "content": "i" * pad},
+            },
+            _text("assistant", "working", ts="2026-12-02T10:01:00.000Z"),
+            _text("assistant", "still working", ts="2026-12-02T10:02:00.000Z"),
+        ]
+        path.write_text(
+            "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
+        )
+
+    build(300 * 1024)  # over the old 256 KiB window, under the new one
+    tail = read_transcript_tail(path, tmp_path)
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (True, False)
+    # over the window: read back in chunks to byte 0, so the human record is read: still known
+    build(TRANSCRIPT_TAIL + 1)
+    tail = read_transcript_tail(path, tmp_path)
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (True, False)
+
+
+def _far_reply_tail(tmp_path, monkeypatch, *, ask: bool):
+    """A person's reply about 110 KB before the end, behind a 40 KiB fixed record.
+
+    The limits are patched small so the fixture stays a few hundred KiB: the tail window is
+    64 KiB, so the reply lies beyond it, and the scan cap is 256 KiB, so the reply lies within
+    it. `TRANSCRIPT_CHUNK` and `TRANSCRIPT_SCAN_CAP` are new names, hence `raising=False`.
+    """
+    from superclaude.cli.sweep import probes
+
+    monkeypatch.setattr(probes, "TRANSCRIPT_TAIL", 64 * 1024)
+    monkeypatch.setattr(probes, "TRANSCRIPT_CHUNK", 16 * 1024, raising=False)
+    monkeypatch.setattr(probes, "TRANSCRIPT_SCAN_CAP", 256 * 1024, raising=False)
+    records = [
+        {
+            "type": "attachment",
+            "sessionId": SID,
+            "timestamp": "2026-12-02T09:59:00.000Z",
+            "attachment": {"type": "instructions", "content": "i" * (40 * 1024)},
+        },
+        _text("user", "Use format A.", ts="2026-12-02T10:00:00.000Z"),
+    ]
+    if ask:
+        records.append(
+            _text(
+                "assistant",
+                "DECISION NEEDED: ship it today?",
+                ts="2026-12-02T10:01:00.000Z",
+            )
+        )
+    return _tail(tmp_path, records, pad=100)
+
+
+def test_a_reply_far_before_the_end_of_a_long_transcript_reads_as_known(
+    tmp_path, monkeypatch
+):
+    """Issue 1142: the last human reply lies beyond the tail window, so look further back for it."""
+    tail = _far_reply_tail(tmp_path, monkeypatch, ask=False)
+    assert tail.ask_coverage_unknown is False
+    assert tail.tail_complete is False  # the head of the file was not read
+
+
+def test_an_open_ask_right_after_a_far_reply_is_found(tmp_path, monkeypatch):
+    """An ask that lies beyond the tail window, after the last reply, is an open ask."""
+    tail = _far_reply_tail(tmp_path, monkeypatch, ask=True)
+    assert [a.question for a in tail.asks] == ["ship it today?"]
+    assert tail.ask_coverage_unknown is False
+
+
+def test_a_plain_text_dispatch_prompt_counts_as_a_persons_reply(tmp_path, small_limits):
+    """A worker's only person's record is its dispatch prompt, at the start of a long file.
+
+    `_is_human_reply` counts a plain-text prompt as a reply (a slash-command start such as
+    `<command-message>` is not one: see `test_a_command_message_start_is_no_reply_so_the_read_goes_to_the_cap`
+    in `test_probes_allowlist.py`).
+    The read goes back to byte 0, so the file is complete and known.
+    """
+    from superclaude.cli.sweep.asks import has_human_reply
+
+    prompt = _rec(
+        "user", "Implement issue 12 as described.", "2026-12-02T09:00:00.000Z"
+    )
+    assert has_human_reply([prompt])
+    # about 90 KB after the prompt: over the patched 64 KiB window, under the 128 KiB cap
+    tail = _tail(tmp_path, [prompt], pad=80)
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (True, False)
+
+
+def test_a_stretch_of_tool_results_is_not_a_reply_so_the_read_goes_on_to_the_earlier_one(
+    tmp_path, small_limits, reads
+):
+    before = [_text("assistant", "w" * 1000) for _ in range(30)]
+    reply = _text("user", "Use format A.", ts="2026-12-02T10:00:00.000Z")
+    results = [  # 60 KB of tool results: a tool result is not a person's reply
+        _rec(
+            "user",
+            [{"type": "tool_result", "tool_use_id": f"t{i}", "content": "r" * 1000}],
+            "2026-12-02T10:01:00.000Z",
+        )
+        for i in range(60)
+    ]
+    tail = _tail(tmp_path, [*before, reply, *results])
+
+    assert len(reads) >= 3  # the stretch spans several chunks: the read went on past it
+    assert (tail.tail_complete, tail.ask_coverage_unknown) == (False, False)
 
 
 def test_a_marker_copy_of_an_answered_bash_ask_does_not_come_back(tmp_path):

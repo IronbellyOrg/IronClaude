@@ -1,0 +1,23 @@
+# Written by the reflect orchestrator from the adversarial merged output and return contract (EV-1)
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.917
+base_variant: "opus:qa"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-output.md
+adversarial_artifacts_dir: adversarial/adversarial
+finding_counts: {blocking: 2, label_high: 0, medium: 5, note: 3}
+merged_findings:
+  - {id: M1, grade: blocking, claim: "Tasks 3 and 4 run test_confirmation_channels.py before Task 7 updates the CHANNELS[2] pin that Task 1 makes stale"}
+  - {id: M2, grade: blocking, claim: "Task 2 allows the settlement paragraph at the end of item 4 while its own criterion says items 1 and 4 are unchanged"}
+  - {id: M3, grade: medium, claim: "Architecture reference lines 892 and 899 go stale after Task 2 while Task 6 leaves them unchanged"}
+  - {id: M4, grade: medium, claim: "The wider tests/skills run is in no task criterion (and needs a baseline clause)"}
+  - {id: M5, grade: medium, claim: "PR notes (Refs not Fixes, the exact new sentences) are owned by no task or constraint"}
+  - {id: M6, grade: medium, claim: "Task 7 pins are weak: never counts is vacuous; Relay limit exclusions, E6 sentence and 'a Ruling halt is never asked' unpinned; RELAY_RECORD pin also matched by E5"}
+  - {id: M7, grade: medium, claim: "E6 removes the own-session route for failures of conditions (2) to (4) on the Ruling written path"}
+  - {id: M8, grade: note, claim: "REQ-1 and REQ-14 are upstream references; INF-011 and INF-025 are delivered"}
+  - {id: M9, grade: note, claim: "Pin tests can pass when the guarded text is damaged (repeated pieces; empty example list)"}
+  - {id: M10, grade: note, claim: "Latent constraints: severity-static allow-list scan; implement.md unattended section after a rebase"}
+unresolved: []

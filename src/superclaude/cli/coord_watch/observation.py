@@ -1,0 +1,309 @@
+"""The watcher's view of one sweep payload (issue 1347, Task 6; design-spec.md sections 6.1 to 6.4).
+
+``observe`` validates the in-process sweep JSON (the dict in ``ctx.upstream["sweep"].payload["sweep"]``)
+and returns the rows the watcher compares, or ``Unusable`` with the reason token the module ends with.
+There is no file read here, so the age and lock rules of the file design do not apply. The names the
+read flag looks for are imported from the sweep package, so a renamed constant breaks an import in the
+unit test instead of silently changing what counts as "read".
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from superclaude.cli.sweep import classify
+from superclaude.cli.sweep.classify import (
+    NOTE_CONTRACT_UNREADABLE,
+    NOTE_EXITED_UNREADABLE,
+    NOTE_INCONSISTENT,
+    NOTE_ORCA_NOT_OBSERVED,
+    NOTE_TRANSCRIPT_UNREADABLE,
+)
+from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
+from superclaude.cli.sweep.models import (
+    JSON_SCHEMA_VERSION,
+    SHOW_CAP_REASON,
+    TIME_BUDGET_REASON,
+)
+
+INPUT_UNUSABLE = "input_unusable"
+RUN_MISMATCH = "run_mismatch"
+KNOWN_SCHEMA_VERSIONS = frozenset({JSON_SCHEMA_VERSION})
+
+# A row note that says the row was not read completely (section 6.3, rule 1): the five named
+# constants and every ``NOTE_ORIGIN_*`` value of the classifier.
+UNREAD_NOTES = (
+    NOTE_CONTRACT_UNREADABLE,
+    NOTE_TRANSCRIPT_UNREADABLE,
+    NOTE_INCONSISTENT,
+    NOTE_EXITED_UNREADABLE,
+    NOTE_ORCA_NOT_OBSERVED,
+    *(
+        value
+        for name, value in sorted(vars(classify).items())
+        if name.startswith("NOTE_ORIGIN_") and isinstance(value, str)
+    ),
+)
+CUT_SHOW_REASONS = (SHOW_CAP_REASON, TIME_BUDGET_REASON)
+TERMINAL_ASK = "terminal_ask"
+# The fields whose change the detector looks at (section 6.2, "in fingerprint").
+FINGERPRINT_FIELDS = (
+    "class",
+    "waiting_kind",
+    "rule",
+    "policy",
+    "person_started",
+    "result",
+)
+
+
+@dataclass(frozen=True)
+class Row:
+    """One row of the sweep, with the fields of section 6.2 and its read flag."""
+
+    row_id: str
+    class_name: str
+    waiting_kind: str | None
+    rule: str
+    policy: str | None
+    person_started: bool | None
+    result: str | None
+    notes: tuple[str, ...]
+    unread: bool
+
+    @property
+    def terminal_ask(self) -> bool:
+        return self.rule == TERMINAL_ASK
+
+    @property
+    def decision(self) -> bool:
+        """In the decision set: waiting on someone, and not through a terminal ask (section 6.5)."""
+        return self.waiting_kind is not None and not self.terminal_ask
+
+    def fields(self) -> dict[str, Any]:
+        return {
+            "class": self.class_name,
+            "waiting_kind": self.waiting_kind,
+            "rule": self.rule,
+            "policy": self.policy,
+            "person_started": self.person_started,
+            "result": self.result,
+        }
+
+
+@dataclass(frozen=True)
+class Observation:
+    """A usable sweep payload. ``complete`` is the positive proof of section 6.3.
+
+    ``run`` is empty when ``observe`` builds it: the Run the wake goes to is not in the scan, the
+    module looks up the coordinator Run and sets it (``module.process``, ``target.py``).
+    """
+
+    observed_at: str
+    run: str
+    window: str
+    rows: dict[str, Row]
+    complete: bool
+
+
+@dataclass(frozen=True)
+class Unusable:
+    """An unusable payload: ``reason`` is the engine reason token, ``detail`` a bounded label."""
+
+    reason: str
+    detail: str
+
+
+def _unusable(detail: str, reason: str = INPUT_UNUSABLE) -> Unusable:
+    return Unusable(reason, detail)
+
+
+def _str_or_none(value: object) -> bool:
+    return value is None or isinstance(value, str)
+
+
+def _parse_row(raw: object) -> dict[str, Any] | None:
+    """The fields of one JSON row, or None when the row is malformed."""
+    if not isinstance(raw, dict):
+        return None
+    detail = raw.get("detail")
+    dims = detail.get("dimensions") if isinstance(detail, dict) else None
+    notes = raw.get("notes")
+    fields = {
+        "row_id": raw.get("row_id"),
+        "class_name": raw.get("class"),
+        "waiting_kind": raw.get("waiting_kind"),
+        "rule": raw.get("rule"),
+        "policy": raw.get("policy"),
+        "person_started": raw.get("person_started"),
+        "result": dims.get("result") if isinstance(dims, dict) else None,
+        "notes": notes,
+    }
+    ok = (
+        isinstance(fields["row_id"], str)
+        and fields["row_id"]
+        and isinstance(fields["class_name"], str)
+        and isinstance(fields["rule"], str)
+        and _str_or_none(fields["waiting_kind"])
+        and _str_or_none(fields["policy"])
+        and (
+            fields["person_started"] is None
+            or isinstance(fields["person_started"], bool)
+        )
+        and _str_or_none(fields["result"])
+        and isinstance(notes, list)
+        and all(isinstance(n, str) for n in notes)
+    )
+    return fields if ok else None
+
+
+def _unscanned(sources: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    return [
+        (s["name"], s["unscanned"])
+        for s in sources
+        if isinstance(s.get("name"), str) and isinstance(s.get("unscanned"), str)
+    ]
+
+
+def _unread_rows(
+    rows: list[dict[str, Any]], unscanned: list[tuple[str, str]]
+) -> set[str]:
+    """The ids of rows the sweep did not read completely (section 6.3)."""
+    unread: set[str] = set()
+    transcript_gap = any(name.startswith("transcript ") for name, _ in unscanned)
+    cut_shows = {
+        name.removeprefix("orca worker-show ")
+        for name, why in unscanned
+        if name.startswith("orca worker-show ")
+        and any(reason in why for reason in CUT_SHOW_REASONS)
+    }
+    contract_gaps = {
+        name.removeprefix("contract ")
+        for name, _ in unscanned
+        if name.startswith("contract ")
+    }
+    for row in rows:
+        row_id = row["row_id"]
+        dispatch = row_id.removeprefix("orca:") if row_id.startswith("orca:") else None
+        if any(note.startswith(UNREAD_NOTES) for note in row["notes"]):
+            unread.add(row_id)
+        elif dispatch is not None and (
+            dispatch in cut_shows or dispatch in contract_gaps
+        ):
+            unread.add(row_id)
+        elif row_id.startswith("transcript:") and transcript_gap:
+            unread.add(row_id)  # coarse on purpose: it errs towards unread
+    return unread
+
+
+def observe(
+    payload: object, root: Path, recorded_window: str | None = None
+) -> Observation | Unusable:
+    """Validate ``payload`` and build the observation, or say why it cannot be used.
+
+    Checks in order, the first failure decides: a known ``schema_version``; a non-empty
+    ``observed_at``; ``rows`` a list of well-formed rows with unique ids; ``scope.root`` equal to
+    ``root``; ``window`` equal to ``recorded_window`` when one is recorded; ``sources`` a list;
+    ``scope.runs`` a list of strings, of any length (the Runs the sweep read say nothing about where
+    the wake goes: the module finds the coordinator Run itself). The returned ``run`` is empty.
+    """
+    if not isinstance(payload, dict):
+        return _unusable("payload")
+    if payload.get("schema_version") not in KNOWN_SCHEMA_VERSIONS:
+        return _unusable("schema_version")
+    observed_at = payload.get("observed_at")
+    if not isinstance(observed_at, str) or not observed_at:
+        return _unusable("observed_at")
+    raw_rows = payload.get("rows")
+    if not isinstance(raw_rows, list):
+        return _unusable("rows")
+    parsed = [_parse_row(r) for r in raw_rows]
+    if any(p is None for p in parsed):
+        return _unusable("row")
+    rows = [p for p in parsed if p is not None]
+    if len({r["row_id"] for r in rows}) != len(rows):
+        return _unusable("row_id")
+    scope = payload.get("scope")
+    scope_root = scope.get("root") if isinstance(scope, dict) else None
+    if (
+        not isinstance(scope_root, str)
+        or Path(scope_root).resolve() != Path(root).resolve()
+    ):
+        return _unusable("scope_root")
+    window = payload.get("window")
+    if not isinstance(window, str) or (
+        recorded_window is not None and window != recorded_window
+    ):
+        return _unusable("window")
+    sources = payload.get("sources")
+    if not isinstance(sources, list) or not all(isinstance(s, dict) for s in sources):
+        return _unusable("sources")
+    runs = scope.get("runs") if isinstance(scope, dict) else None
+    if not isinstance(runs, list) or not all(isinstance(r, str) for r in runs):
+        return _unusable("runs")
+
+    unscanned = _unscanned(sources)
+    unread = _unread_rows(rows, unscanned)
+    # Positive proof that a row that is absent is really gone: nothing is unread, the Run-level
+    # worker list was read in full and no transcript source was left unscanned.
+    gap = any(
+        name.startswith(("orca worker-list",) + tuple(ASK_SOURCE_PREFIXES))
+        for name, _ in unscanned
+    )
+    return Observation(
+        observed_at=observed_at,
+        run="",
+        window=window,
+        rows={
+            r["row_id"]: Row(
+                row_id=r["row_id"],
+                class_name=r["class_name"],
+                waiting_kind=r["waiting_kind"],
+                rule=r["rule"],
+                policy=r["policy"],
+                person_started=r["person_started"],
+                result=r["result"],
+                notes=tuple(r["notes"]),
+                unread=r["row_id"] in unread,
+            )
+            for r in rows
+        },
+        complete=not unread and not gap,
+    )
+
+
+# --- the baseline record of one row (sections 6.2 and 6.4) -----------------------------------------
+
+
+def diff_fields(record: dict[str, Any], row: Row) -> list[str]:
+    """The fingerprint fields where ``row`` differs from a stored ``record``."""
+    now = row.fields()
+    return [name for name in FINGERPRINT_FIELDS if record.get(name) != now[name]]
+
+
+def fold(previous: dict[str, Any] | None, row: Row, seen_at: str) -> dict[str, Any]:
+    """The baseline record to keep for ``row`` after this observation.
+
+    A row seen for the first time is stored with its fields and ``first_seen_at``; one first seen in
+    a terminal ask is also stored ``frozen`` and ``entered_in_ask`` (its ``new_row`` is deferred until
+    it leaves the ask). While a row is in a terminal ask its record is frozen: the fields of the last
+    observation outside the ask stay, so running, ask, running compares equal and sends nothing.
+    Outside an ask the record follows the row.
+    """
+    if previous is None:
+        return {
+            **row.fields(),
+            "first_seen_at": seen_at,
+            "frozen": row.terminal_ask,
+            "entered_in_ask": row.terminal_ask,
+        }
+    if row.terminal_ask:
+        return {**previous, "frozen": True}
+    return {
+        **row.fields(),
+        "first_seen_at": previous["first_seen_at"],
+        "frozen": False,
+        "entered_in_ask": previous.get("entered_in_ask", False),
+    }

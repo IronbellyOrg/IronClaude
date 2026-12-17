@@ -918,6 +918,17 @@ def test_completion_policy_input_modes(tmp_path, monkeypatch, stdin, enabled):
     out = tmp_path / "out"
     assert json.loads((out / ".swarm-state.json").read_text())["state"] == "terminal"
     contract = yaml.safe_load((out / "return-contract.yaml").read_text())
+    for field, filename in {
+        "manifest_path": "manifest.json",
+        "state_path": ".swarm-state.json",
+        "event_log_jsonl": "execution-log.jsonl",
+        "event_log_md": "execution-log.md",
+    }.items():
+        expected = (out / filename).resolve()
+        assert expected.is_file()
+        assert contract["artifacts"][field] == str(expected)
+        assert Path(contract["artifacts"][field]).is_relative_to(out.resolve())
+    assert contract["artifacts"]["done_sentinel"] == ""
     assert (out / "done.json").exists() is enabled
     if enabled:
         assert json.loads((out / "done.json").read_text()) == {
@@ -959,6 +970,17 @@ def test_completion_uses_reduced_status_and_order(
         if value == "terminal":
             assert (root / "return-contract.yaml").is_file()
             assert not (root / "done.json").exists()
+            contract = yaml.safe_load((root / "return-contract.yaml").read_text())
+            for field, filename in {
+                "manifest_path": "manifest.json",
+                "state_path": ".swarm-state.json",
+                "event_log_jsonl": "execution-log.jsonl",
+                "event_log_md": "execution-log.md",
+            }.items():
+                expected = (root / filename).resolve()
+                assert expected.is_file()
+                assert contract["artifacts"][field] == str(expected)
+            assert contract["artifacts"]["done_sentinel"] == ""
             events.append("terminal")
         return real_state(root, value, job_id)
 

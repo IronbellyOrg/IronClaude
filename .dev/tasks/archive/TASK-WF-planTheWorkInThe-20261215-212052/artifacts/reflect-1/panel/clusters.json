@@ -1,0 +1,394 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7"
+  ],
+  "blocking_clusters": 7,
+  "calibration_coverage": {
+    "calibrated_findings": 8,
+    "clustered_findings": 8
+  },
+  "cards": [
+    {
+      "block_state": "invalid",
+      "card": "reviewer-1.md",
+      "errors": [
+        {
+          "line": 24,
+          "msg": "citation quote must have at least 12 characters after whitespace flattening"
+        }
+      ],
+      "reviewer_id": "reviewer-1",
+      "state": "invalid"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 0,
+    "unresolved": 25
+  },
+  "cluster_agreement": null,
+  "clusters": [
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): The validation task requires a pass while retaining closed stories, but the live-state check rejects every closed story and the checker-edit task leaves that rule unchanged.",
+      "cluster_id": "C1",
+      "disputed": false,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": null,
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 118,
+            "line_start": 113,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "INF-001",
+            "INF-004",
+            "INF-007"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): The owner-reconciliation check says the reassignment file lists 22 issues with only one difference. It has 23 rows, includes 376 and 1261 outside the 24 former William stories, and omits 313 and both closed stories.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": null,
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 50,
+            "line_start": 44,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "INF-001"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): The rebuilt-owner-file acceptance loop names 17 Clay keys, but the owner-change task lists 18. After the five later-iteration moves, 13 remain, including the closed story that the spec requires keeping.",
+      "cluster_id": "C3",
+      "disputed": false,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": null,
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 44,
+            "line_start": 44,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "INF-001",
+            "INF-006",
+            "INF-010"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F3",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.9333333333333332,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Missing): Regression validation requires exit zero after the plan removes William's owner file, but the real checker asserts exactly three owner files. No task updates that assertion for the required two-owner output.",
+      "cluster_id": "C4",
+      "disputed": false,
+      "member_scores": [
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": null,
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 140,
+            "line_start": 140,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 1.0,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): The owner-table task consumes an iteration-4-files snapshot layout, but the existing snapshot lacks that file and the snapshot task preserves plan/work-map/iteration-4 instead. The specified fallback does not identify the file actually created.",
+      "cluster_id": "C5",
+      "disputed": false,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": null,
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 34,
+            "line_start": 30,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "INF-005",
+            "INF-006"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.7999999999999999,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): Refreshing the two closed stories preserves their live swill-ib assignee, contradicting the zero-assignee rule and revised checker. The whole-file zero-match search also fails on author fields that the task requires leaving unchanged.",
+      "cluster_id": "C6",
+      "disputed": false,
+      "member_scores": [
+        0.6
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.6,
+          "fp": null,
+          "id": "F6",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 60,
+            "line_start": 56,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "INF-004",
+            "INF-007"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F6",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.7999999999999999,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Blocking (Decision): The checker-edit task requires the existing owner check to reject William by name, but its acceptance search permits William only in the separate new handoff-text check and one comment. A direct implementation fails the prescribed search.",
+      "cluster_id": "C7",
+      "disputed": false,
+      "member_scores": [
+        0.5
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.5,
+          "fp": null,
+          "id": "F7",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 116,
+            "line_start": 113,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/TASK-WF-planTheWorkInThe-20261215-212052.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [
+            "INF-004"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F7",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.6666666666666666,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Medium: The coverage matrix omits repair preservation, owner/feature-file removal, publication preparation, no-merge and writing rules, and result contents. The plan addresses these, so this is an incomplete coverage audit, not missing implementation work.",
+      "cluster_id": "C8",
+      "disputed": false,
+      "member_scores": [
+        0.55
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.55,
+          "fp": null,
+          "id": "F8",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 34,
+            "line_start": 14,
+            "path": ".dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1/reviewer-briefs/reviewer-2.md",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F8",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.7333333333333334,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [
+    "reviewer-1"
+  ],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 1
+}

@@ -1,0 +1,67 @@
+T10 red log: the five proof selectors run on tests/release_prep BEFORE the renames (uv run pytest tests/release_prep -q -p no:cacheprovider -k <selector> | tail -3), then the new test file before the renames
+== -k propose_readonly
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[propose_readonly]
+====================== 1 failed, 315 deselected in 1.36s =======================
+exit=1
+== -k order_of_reads
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[order_of_reads]
+====================== 1 failed, 315 deselected in 1.38s =======================
+exit=1
+== -k tag_sort
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[tag_sort]
+====================== 1 failed, 315 deselected in 1.36s =======================
+exit=1
+== -k merged
+tests/release_prep/test_script_rules.py ..                               [100%]
+
+====================== 12 passed, 304 deselected in 1.35s ======================
+exit=0
+== -k py310 or readonly or no_branch_name
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[propose_readonly]
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[py310 or readonly or no_branch_name]
+====================== 2 failed, 314 deselected in 1.45s =======================
+exit=1
+== new test file before the renames
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 6 items
+
+tests/release_prep/test_proof_selectors.py FFF.F.                        [100%]
+
+=================================== FAILURES ===================================
+__ test_each_proof_selector_matches_at_least_one_test_name[propose_readonly] ___
+tests/release_prep/test_proof_selectors.py:46: in test_each_proof_selector_matches_at_least_one_test_name
+    assert _matching(selector), f"-k {selector!r} would select no test of tests/release_prep"
+E   AssertionError: -k 'propose_readonly' would select no test of tests/release_prep
+E   assert []
+E    +  where [] = _matching('propose_readonly')
+___ test_each_proof_selector_matches_at_least_one_test_name[order_of_reads] ____
+tests/release_prep/test_proof_selectors.py:46: in test_each_proof_selector_matches_at_least_one_test_name
+    assert _matching(selector), f"-k {selector!r} would select no test of tests/release_prep"
+E   AssertionError: -k 'order_of_reads' would select no test of tests/release_prep
+E   assert []
+E    +  where [] = _matching('order_of_reads')
+______ test_each_proof_selector_matches_at_least_one_test_name[tag_sort] _______
+tests/release_prep/test_proof_selectors.py:46: in test_each_proof_selector_matches_at_least_one_test_name
+    assert _matching(selector), f"-k {selector!r} would select no test of tests/release_prep"
+E   AssertionError: -k 'tag_sort' would select no test of tests/release_prep
+E   assert []
+E    +  where [] = _matching('tag_sort')
+_ test_each_proof_selector_matches_at_least_one_test_name[py310 or readonly or no_branch_name] _
+tests/release_prep/test_proof_selectors.py:46: in test_each_proof_selector_matches_at_least_one_test_name
+    assert _matching(selector), f"-k {selector!r} would select no test of tests/release_prep"
+E   AssertionError: -k 'py310 or readonly or no_branch_name' would select no test of tests/release_prep
+E   assert []
+E    +  where [] = _matching('py310 or readonly or no_branch_name')
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[propose_readonly]
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[order_of_reads]
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[tag_sort]
+FAILED tests/release_prep/test_proof_selectors.py::test_each_proof_selector_matches_at_least_one_test_name[py310 or readonly or no_branch_name]
+========================= 4 failed, 2 passed in 0.21s ==========================

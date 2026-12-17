@@ -1,6 +1,6 @@
 # SuperClaude Developer Guide: Commands, Skills, and Agents
 
-> **Version**: 1.0.0 | **Last Updated**: 2026-11-12
+> **Version**: 1.0.0 | **Last Updated**: 2026-12-15
 > **Audience**: Developers creating, extending, or maintaining SuperClaude framework components
 > **Source of Truth**: `src/superclaude/` -- all component source files live here
 
@@ -26,7 +26,7 @@
 
 ### What SuperClaude Is
 
-SuperClaude is a **Context-Oriented Configuration Framework** for Claude Code. It consists entirely of Markdown instruction files (`.md`) that Claude Code reads at session start and on demand to modify its behavior. SuperClaude is NOT standalone software, a runtime, or an executable. It shapes how Claude Code reasons, plans, and acts by injecting structured context.
+SuperClaude is a **Context-Oriented Configuration Framework** for Claude Code. Its core is Markdown instruction files (`.md`) that Claude Code reads at session start and on demand to modify its behavior. Those files are read, not run: they are not a runtime or an executable. Two parts of the package do run code, the `superclaude` CLI and the hook scripts that Claude Code calls on session and tool events (see [What Runs Code](technical-architecture.md#what-runs-code)). The instruction files shape how Claude Code reasons, plans, and acts by injecting structured context.
 
 The framework provides:
 
@@ -54,7 +54,7 @@ Agents (Specialist Executors)
 | **Skill** | Domain knowledge package with behavioral protocol and optional reference files | `src/superclaude/skills/<name>/SKILL.md` | Invoked by commands via Activation section | ~200-500 lines |
 | **Agent** | Specialist executor with behavioral constraints | `src/superclaude/agents/<name>.md` | `@agent-<name>` or delegated by skills | ~40-120 lines |
 
-**How they compose**: A command like `/sc:adversarial` defines the user-facing interface (flags, usage, examples, boundaries) and nothing else — it contains zero protocol logic. Its `## Activation` section hands off to the `sc-adversarial` skill which contains the detailed protocol. The skill delegates work to agents like `debate-orchestrator` and `merge-executor`.
+**How they compose**: A command like `/sc:adversarial` defines the user-facing interface (flags, usage, examples, boundaries) and nothing else; it contains zero protocol logic. Its `## Activation` section hands off to the `sc-adversarial-protocol` skill which contains the detailed protocol. The skill delegates work to agents like `debate-orchestrator` and `merge-executor`.
 
 **Every skill MUST have a command in front of it.** The command is the user-facing entry point; the skill is the behavioral engine. A skill without a command is an architectural violation — it forces the skill to handle both interface concerns (flags, usage, examples) and protocol concerns (execution logic), creating a monolith. When refactoring an existing skill, creating its thin command layer is part of the refactoring scope.
 
@@ -275,7 +275,8 @@ name: <command-name>           # Identifier, maps to /sc:<name>
 description: "<summary>"       # One-line user-facing description
 category: <category>           # One of: development, planning, analysis, quality,
                                #   testing, documentation, version-control, meta, special
-complexity: <level>            # One of: simple, moderate, advanced, high
+complexity: <level>            # Values in use at tag v6.4.0: basic, standard, enhanced, advanced,
+                               #   low, moderate, high, meta
 mcp-servers: [<servers>]       # MCP servers used: context7,
                                #   playwright, magic, morphllm (or empty [])
 personas: [<personas>]         # Descriptive labels only (nothing auto-activates them): architect,
@@ -412,6 +413,13 @@ permissionMode: restricted     # Permission level
 ```
 
 The `model:` field is read by Claude Code as an alias (`sonnet`, `opus`, `haiku`, `fable`), a full model ID or `inherit`. It is optional for skills and commands, but `tests/skills/test_model_alias_policy.py` requires every agent file under `src/superclaude/agents/` to state one: `opus`, `sonnet`, `haiku`, `inherit`, a ccsession tier picker ID (the 12 agents that once said `sonnet` name one; the test allows this and requires it only for `audit-scanner`) or the picker ID of any non-image gateway model. The three issue workers, the three issue judges, `issue-estimator` and the two `opus` exceptions (`auggie-reviewer`, `eval-suite-author`) are allow-listed with exact pins, and each agent copy under `plugins/superclaude/agents/` must carry its source's `model:` line (see [model-aliases](../reference/model-aliases.md)). The Agent call's `model` parameter accepts aliases only and overrides the frontmatter. So a skill that needs a pinned tier spawns the agent by `subagent_type` and must not pass `model`.
+
+**Frontmatter policy pinned by a test** (`tests/agents/test_agent_frontmatter_policy.py`, issue 769). A change to any of these needs the issue 769 owner's yes:
+
+- The 17 agents that have no `tools:` list carry `disallowedTools: Artifact, ArtifactComments, ArtifactData`, in `src/superclaude/agents/` and in `plugins/superclaude/agents/` (which has no copy of `debate-orchestrator` or `merge-executor`). No other agent may carry all three. The test names the 17 (for example `python-expert`, `pm-agent`, `technical-writer`).
+- `omitClaudeMd: true` belongs only on `audit-comparator`, `audit-validator` and `evidence-validator`, and each of the three keeps its `## Repo Rules (IronClaude)` block.
+- No agent carries `memory: project`, and `rf-qa` and `rf-qa-qualitative` do not list the `Skill` tool.
+- Every agent file under `src/superclaude/agents/` has a sha256 pin of its body (the text after the frontmatter) in that test. A new agent fails `test_every_agent_file_has_a_body_pin_and_every_pin_a_file` until its pin is added, and editing the body of an existing agent fails `test_agent_body_is_unchanged`. The frontmatter is outside the hash.
 
 **Markdown Body** (standard sections):
 
@@ -701,6 +709,7 @@ Skills prefixed with `sc-` have a special relationship with commands:
 - `sc-adversarial-protocol` skill backs the `/sc:adversarial` command
 - `sc-task-protocol` skill backs the `/sc:task` command
 - `sc-cleanup-audit-protocol` skill backs the `/sc:cleanup-audit` command
+- `sc-iteration-clickup-protocol` skill backs the `/sc:iteration-clickup` command. It is a `SKILL.md` with a few refs for the steps the session performs itself, one driver script (`scripts/iterclick.py`) over its own `scripts/lib/` package, closed data files and class-A and class-B templates; the driver does every mechanical step and the session only runs its verbs. In this version it is read only (increment C-1 with the C-0 read half): the design is `docs/designs/sc-iteration-clickup.md`, and its tests are `tests/commands/test_iteration_clickup_command.py`, `tests/skills/test_iteration_clickup_protocol.py`, `tests/skills/test_iteration_clickup_return_contract.py` and `tests/skills/iteration_clickup/`. Its `lib` package and the planning skill's are both called `lib`, so `tests/skills/iteration_clickup/loader.py` keeps them apart (it swaps this skill's `lib` modules into `sys.modules` only while it loads one, then puts the others back) and the two test folders can run in one pytest call.
 
 These protocol skills are installed to `~/.claude/skills/` like any other skill; the command activates its skill by name (`Skill sc:<command>-protocol`). The installer skips only a bare `sc-<name>` skill whose `commands/<name>.md` exists; it does not strip the `-protocol` suffix, so protocol skills are never skipped (`src/superclaude/cli/install_skills.py`).
 
@@ -969,17 +978,18 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
 - A coordinator is a session someone opened by hand, never one that Orca started as a worker. It plans the work, creates one Orca Task per unit of work, starts one worker per Task and reads each worker's report (`~/.claude/WORKER-CONTRACT.md`, opening and section 4).
 - A worker is a top-level Claude session that runs one `/sc:` command and reports it with `worker_done`: one command per worker.
 - Commands contain no Orca calls (the contract's opening). Per the rollout plan (SA-2), no command, skill or agent runs an `orca` or `orca-ide` command, and none needs Orca to be installed or running.
+- A coordinator session is opened with `/sc:coordinator` (`commands/coordinator.md`, version 1.0.0, backed by the `sc-coordinator-protocol` skill). The command says its wave bodies arrive with later items: at tag `v6.4.0` only Wave 0 (load Orca's own guide, stop if it cannot be read) is built. The command is itself on the never-as-worker list below.
 - The `/orchestration` skill (`~/.claude/skills/orchestration/SKILL.md`) is a discovery stub that loads Orca's version-matched guide from the Orca binary. The IronClaude coordinator rules are in section 4 of `~/.claude/WORKER-CONTRACT.md`. The "Orca coordination" section of `~/.claude/HOW-WE-WORK.md` gives the short routing view.
 
 #### Rollout state
 
-- All 23 converted commands have an `## Unattended mode` section (13 in `P1_COMMANDS`, 10 in `P2_COMMANDS`), and `UNATTENDED_EXPECT` in `tests/skills/test_worker_contract.py` holds exactly those 23 entries.
+- All 25 converted commands have an `## Unattended mode` section (13 in `P1_COMMANDS`, 10 in `P2_COMMANDS`, `implement` in `P4_COMMANDS` and `spec-panel-stoprule` in `POST_P2_COMMANDS`), and `UNATTENDED_EXPECT` in `tests/skills/test_worker_contract.py` holds an entry for each of them (25 command files carry the section at tag `v6.4.0`).
 - A coordinator puts `--unattended` and one report directory on the 13 phase 1 commands by default; the phase 2 commands join that default after a phase 2 live check passes. It decides by the two-copy test in `~/.claude/WORKER-CONTRACT.md` ("Before the first task-create for a command"), not by a list in this guide. A command gains `--unattended` and its section in the phase that converts its gates, so no command accepts the flag while it can still stop for a human.
 - Per the rollout plan (SA-1), without `--unattended` every command behaves exactly as it does today: the same prompts, approval gates, default values, output paths and outward defaults.
 
 #### Deciding whether a new command can be a worker
 
-- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. These commands are never dispatched as workers and get no `--unattended` mode.
+- The never-as-worker list (`~/.claude/WORKER-CONTRACT.md`, section 1): `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-clickup`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, `/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while decision D3 keeps it off workers. These commands are never dispatched as workers and get no `--unattended` mode.
 - Per the rollout plan, these are commands whose purpose is orchestration, a conversation with a human, or an outward action that must be authorized, so making them workers would remove their purpose.
 - Adding a command to the list is a maintainer edit of `src/superclaude/core/WORKER-CONTRACT.md` and of `NEVER_AS_WORKER` in `tests/skills/test_worker_contract.py`.
 - Any other command gets `--unattended` only after each of its gates has an unattended resolution (WC-2).
@@ -987,9 +997,9 @@ Orca can run IronClaude commands as workers under an Orca coordinator (the `/orc
 #### Supervising a Run: `/sc:sweep` (Phase 1)
 
 - **What it is.** `superclaude sweep run` (`src/superclaude/cli/sweep/`) collects, classifies and publishes one read-only report; the `/sc:sweep` command and the `sc-sweep-protocol` skill run it and print the counts and the report path. The coordinator runs it beside its liveness sweep (rule WC-16 in `WORKER-CONTRACT.md`, at most once every 5 minutes). The design is `docs/designs/orchestrator-mode.md`.
-- **Package layout.** `probes.py` is the only module that starts a process or reads Orca, git, transcript and contract data: it holds the fixed allowlist of Orca read commands (`ALLOWED_ORCA`, 10 templates) and git read commands, the size limits and the time budget. `classify.py` and `report.py` are pure functions over a `SweepInput` (an import test bans `subprocess`, `click`, `os` and `shutil` in them). `models.py` holds the data shapes and `commands.py` the click command, the argument checks, the publish step and the exit codes.
-- **Read-only rule.** Nothing in the package grows a write verb. A later phase that closes or removes things (`/sc:close`) gets its own package, seam and allowlist. `tests/sweep/test_readonly.py` checks, with snapshot diffs, that a run adds no file except the report.
-- **Extending the report.** `SECTIONS` in `report.py` is a tuple of 12 functions; a later phase appends a function and does not edit the existing ones. The `Next inspection` text comes from a fixed map keyed by rule name.
+- **Package layout.** `probes.py` is the only module that starts a process or reads Orca, git, transcript and contract data: it holds the fixed allowlist of Orca read commands (`ALLOWED_ORCA`, 12 templates over 7 verbs at tag `v6.4.0`; 10 at tag `v6.1.0`) and git read commands, the size limits and the time budget. `classify.py` and `report.py` are pure functions over a `SweepInput` (an import test bans `subprocess`, `click`, `os` and `shutil` in them). `models.py` holds the data shapes and `commands.py` the click command, the argument checks, the publish step and the exit codes. Five more modules exist at tag `v6.4.0` and are not in tag `v6.1.0`: `module.py` (the sweep as an engine module, behind `superclaude engine tick`; see [Sweep Engine](sweep-engine.md)), `contract.py` (the fields other modules read from the sweep payload, such as `CONSUMED_FIELDS`), `asks.py` (a pure function that finds the open asks in the parsed tail of a worker transcript), `scope.py` (which folders belong to the project of `--root`, standard library only) and `ledger.py` (the Run ledger behind `superclaude sweep ledger`, with its own Orca reader that runs a fixed argv with a 30 second timeout; see [Run ledger](../user-guide/run-ledger.md)).
+- **Read-only rule.** The package has no Orca or git write verb. The one thing it writes besides the report is the Run ledger JSON file (`run-ledger.json`, written through a temp file, with a `run-ledger.lock` sidecar), and only `sweep ledger` writes it; its Orca reads are `orchestration run-list`, `worktree list`, `orchestration task-list` and the paged `orchestration worker-list` (`ledger.py`). A later phase that closes or removes things (`/sc:close`) gets its own package, seam and allowlist. `tests/sweep/test_readonly.py` checks, with snapshot diffs, that a run adds no file except the report.
+- **Extending the report.** `SECTIONS` in `report.py` is a tuple of 13 functions at tag `v6.4.0` (12 at tag `v6.1.0`); a later phase appends a function and does not edit the existing ones. The `Next inspection` text comes from a fixed map keyed by rule name.
 - **Tests.** `tests/sweep/` (classification, probes and allowlist, report, command contract, read-only guard, registration), `tests/commands/test_sweep_command.py` (command and skill text, including the narrow chat-summary exception) and the contract pins in `tests/skills/test_worker_contract.py`. The sweep tests never start a process: `tests/sweep/conftest.py` blocks `subprocess.run`, `subprocess.Popen` and `os.system` except for the one `integration` test.
 - **Known limits.** See the `Known limits (sweep, Phase 1)` entry in `CHANGELOG.md`.
 
@@ -1141,7 +1151,7 @@ git commit -m "feat: add /sc:my-command with agent and skill"
 
 ### 8.5 Plugin Build Workflow (Future)
 
-The plugin system is planned for a later release; it is not part of 6.0.0. When available:
+The plugin system is planned for a later release; it is not part of 6.4.0 (the version in `pyproject.toml` at tag `v6.4.0`). The repository does hold `plugins/superclaude/`, a hand-maintained partial mirror of the source (22 commands, 7 skills, 20 agents and 15 hook scripts at that tag; six commands are byte-checked against their source by tests, see `src/superclaude/commands/README.md`); it is not written by `make sync-dev`. When the plugin system is available:
 
 ```bash
 # Build plugin artifacts

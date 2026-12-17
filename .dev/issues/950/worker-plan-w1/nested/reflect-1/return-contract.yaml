@@ -1,0 +1,79 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/audit.log
+confidence_calibrated: 0.76
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.5
+coverage_undefined: false
+coverage_degraded: "parsed-sparse"
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-005, INF-006, INF-008]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: 9a27bea56e088a8783d925c061fcffa69602afc56d414ebfd96f241093fe1177
+  spec: da9d349d869c6253ff967af119ddeda71a866ebd376507dadf676fc083fbbaa2
+input_tree_sha256: 22ea319781a0080d9053870108d8abadd3ab810ff5fa9a6c14423520adf48ad6
+input_tree_file_count: 14
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: true
+input_drift_diff:
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/artifacts/baseline.log
+    old_sha: null
+    new_sha: null
+    change_kind: modified
+citations_total: 26
+citations_revalidated: 26
+citations_dropped: 2
+citations_dropped_extrapolated: 2
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w1/nested/reflect-1/nested/adversarial-1/adversarial
+adversarial_convergence_score: 0.88
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 3, label_high: 0, medium: 4, note: 4}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+reviewer_personas: [analyzer, qa]
+reviewer_models: [sonnet, haiku]
+worker_contract_version: "1"
+worker_status: partial
+command: '/sc:reflect --mode pre --spec .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/source.md --tasklist .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/TASK-WF-planWorkPackageW-20261201-045225.md --unattended --output .dev/issues/950/worker-plan-w1/nested/reflect-1/'
+artifacts:
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/REPORT.md
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/audit.log
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/artifacts/evidence-validation.md
+  - .dev/issues/950/worker-plan-w1/nested/reflect-1/nested/adversarial-1/adversarial/return-contract.yaml
+notes:
+  - "status partial: input drift (a package artifact, baseline.log, was appended by this run's own background baseline job after the snapshot; plan and spec hashes unchanged) and 2 dropped citations (both corrected in REPORT.md)."
+  - "Run by the workflow orchestrator by hand: adversarial round 2 skipped, inline scoring and merge; no Opus (owner rule), so diversity is degraded; docs/memory/reflect not updated (no tracked-file edits)."

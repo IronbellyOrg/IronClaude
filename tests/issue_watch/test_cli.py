@@ -34,6 +34,7 @@ from click.testing import CliRunner
 from superclaude.cli.issue_watch import audit, cli, cycle, github, launch, record
 from superclaude.cli.issue_watch import runner as runner_mod
 from superclaude.cli.issue_watch.cli import issue_watch_group
+from superclaude.cli.issue_watch.predicates import ORCA_ID_PATTERN
 from superclaude.cli.issue_watch.record import Entry
 from superclaude.cli.main import main
 
@@ -43,9 +44,11 @@ from .conftest import (
     FailingStore,
     FakeClock,
     FakeRunner,
+    approvers_reply,
     load_fixture,
     make_config,
     make_deps,
+    orca_id_at,
     role_reply,
 )
 from .conftest import result as command_result
@@ -593,21 +596,114 @@ def test_check_config_plain_403_on_the_list_is_token_cannot_list__t_cfgcmd(
     assert "approver_roles_read: token cannot list" in result.output.splitlines()
 
 
-def test_check_config_launch_account_warning_names_its_path__t_cfgcmd(
+def test_check_config_prints_no_launch_account_opt_in_warning__t_cfgcmd(
     tmp_path, config, config_file
 ):
+    """The launch account approves through its role by default, so that is not a warning."""
     config.approvers_file.write_text("7654321\n", "utf-8")
-    write_config(
-        config_file,
+    for extra in ({}, {"approval_launch_account_allowed": True}):
+        write_config(config_file, config, owner_account_id=1001, **extra)
+        result = _check(tmp_path, config_file)
+        assert result.exit_code == 0, result.output
+        assert "approver_is_launch_account" not in result.output
+
+
+# --- check-config in source mode (issue 900, Task 8) ---
+
+SRC_DICT = {
+    "repo": github.REPO,
+    "branch": "integration",
+    "path": ".github/issue-watch-approvers/IronClaude.txt",
+}
+SRC_COMMIT = "a" * 40
+
+
+def _source_file(tmp_path, config) -> Path:
+    return write_config(
+        tmp_path / "source.json",
         config,
-        owner_account_id=1001,
-        approval_launch_account_allowed=True,
+        approvers_file=_DROP,
+        approvers_source=SRC_DICT,
     )
-    result = _check(tmp_path, config_file)
+
+
+def _source_runner(monkeypatch, reply) -> FakeRunner:
+    argv = tuple(github.argv_approvers_source(**SRC_DICT))
+    runner = FakeRunner({argv: reply})
+    monkeypatch.setattr(cli, "_make_runner", lambda: runner)
+    return runner
+
+
+def test_check_config_source_mode_prints_the_source_commit_and_origin__issue900(
+    tmp_path, config, monkeypatch
+):
+    path = _source_file(tmp_path, config)
+    runner = _source_runner(monkeypatch, approvers_reply("# l\n11\n99\n", SRC_COMMIT))
+    result = _check(tmp_path, path)
     assert result.exit_code == 0, result.output
-    lines = result.output.splitlines()
-    assert "warning: approver_is_launch_account (role_opt_in)" in lines
-    assert "warning: approver_is_launch_account (static_list)" not in lines
+    assert result.output == (
+        "configuration is valid\n"
+        f"state_dir: {config.state_dir}\n"
+        f"approvers_source: {github.REPO}@integration:{SRC_DICT['path']}\n"
+        f"approvers_commit: {SRC_COMMIT}\n"
+        "approvers_origin: fresh\n"
+        "approvers_source static_ids: 2\n"
+        "approver_roles: off\n"
+        "launch_account: unknown\n"
+    )
+    assert len(runner.calls) == 1  # the one list read; nothing else, nothing saved
+
+
+def test_check_config_source_mode_says_when_the_saved_copy_stood_in__issue900(
+    tmp_path, config, monkeypatch
+):
+    path = _source_file(tmp_path, config)
+    config.state_dir.mkdir(parents=True)
+    fetched = datetime.now(timezone.utc) - timedelta(seconds=120)
+    copy = config.state_dir / cycle.APPROVERS_CACHE_FILE
+    copy.write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "source": SRC_DICT,
+                "commit": SRC_COMMIT,
+                "fetched_at": fetched.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "text": "11\n",
+            }
+        )
+    )
+    copy.chmod(0o600)
+    _source_runner(monkeypatch, command_result(stderr="boom", returncode=1))
+    result = _check(tmp_path, path)
+    assert result.exit_code == 0, result.output
+    assert re.search(r"^approvers_origin: stale \(12[0-9]s\)$", result.output, re.M)
+    assert f"approvers_commit: {SRC_COMMIT}\n" in result.output
+    assert "approvers_source static_ids: 1\n" in result.output
+
+
+def test_check_config_source_mode_refuses_with_the_reasons_exit__issue900(
+    tmp_path, config, monkeypatch
+):
+    path = _source_file(tmp_path, config)
+    _source_runner(monkeypatch, command_result(stderr="boom", returncode=1))
+    unreadable = _check(tmp_path, path)
+    assert unreadable.exit_code == 3
+    (line,) = fallback_lines(unreadable.output)
+    assert (line["reason"], line["exit"]) == ("approvers_unreadable", 3)
+    _source_runner(monkeypatch, approvers_reply("octocat\n", SRC_COMMIT))
+    invalid = _check(tmp_path, path)
+    assert invalid.exit_code == 2
+    assert_fallback(invalid.output, "approvers_invalid")
+
+
+def test_check_config_file_mode_prints_no_source_lines__issue900(
+    tmp_path, config, config_file
+):
+    result = _check(tmp_path, config_file)
+    assert result.exit_code == 0
+    assert "approvers_source" not in result.output
+    assert "approvers_commit" not in result.output
+    assert "approvers_origin" not in result.output
 
 
 def test_cli_module_prints_only_what_roster_report_returns__t_cfgcmd():
@@ -910,6 +1006,32 @@ def test_build_deps_wires_the_real_dependencies_from_the_config(config, monkeypa
             str(config.worktree),
         )
     ]
+    # The real id maker is wired, and the real launcher sends the id it is given
+    # as ``--retry-launch <id>`` (14 elements) in the same worktree.
+    assert deps.new_operation_id is launch.new_operation_id
+    op_id = deps.new_operation_id(deps.clock.now())
+    assert ORCA_ID_PATTERN.fullmatch(op_id)
+    seen.clear()
+    deps.launcher.launch(
+        "orca-x",
+        config.worktree,
+        "/sc:issue --claim 9 --pipeline none --stage research",
+        30.0,
+        operation_id=op_id,
+    )
+    assert seen == [
+        (
+            launch.retry_argv(
+                "orca-x",
+                config.worktree,
+                "/sc:issue --claim 9 --pipeline none --stage research",
+                op_id,
+            ),
+            30.0,
+            str(config.worktree),
+        )
+    ]
+    assert len(seen[0][0]) == 14
 
 
 # -- once: an unexpected exception (Gate C fix C-3, C-7) ---------------------------
@@ -1106,6 +1228,8 @@ def test_status_json_has_exactly_the_design_fields(
         "retry",
         "cycle_streak",
         "approver_roles_warning",
+        "last_discovery",
+        "skip_counts",
     }
     assert report == {
         "healthy": True,
@@ -1158,6 +1282,13 @@ def test_status_json_has_exactly_the_design_fields(
             "evidence": "missing",
         },
         "approver_roles_warning": None,
+        "last_discovery": {  # no audit file: null values, never a zero
+            "count": None,
+            "evidence": "missing",
+            "sample": "unknown",
+            "warning": None,
+        },
+        "skip_counts": {"by_reason": None, "evidence": "missing", "ignored_lines": 0},
     }
     assert runner_calls == []
 
@@ -1177,6 +1308,8 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         "next permitted at: 2026-11-07T13:10:00Z\n"
         "day cap used: 2\n"
         "bad cycles in a row: 0 [evidence: missing]\n"
+        "last discovery: unknown [evidence: missing]\n"
+        "skips in audit tail: unknown [evidence: missing]\n"
         "counts: abandoned=1, claimed=1, unknown=2\n"
         "stale: 2\n"
         "  issue 5 unknown launch_unknown updated 2026-11-06T12:00:00Z\n"
@@ -1185,9 +1318,11 @@ def test_status_text_lists_stale_entries_and_the_retry_commands(
         f"  issue 5: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
         f"    {shlex.join(retry_argv('orca-ide', 5, _CWD, 'op:5.abc'))}\n"
-        f"  issue 8: run from {_CWD}\n"
+        + "".join(_REPLAY_SENTENCES)
+        + f"  issue 8: run from {_CWD}\n"
         "    retry not_possible (retry_id_unusable)\n"
         f"    {shlex.join(retry_argv('orca-ide', 8, _CWD, 'op-8'))}\n"
+        + "".join(_REPLAY_SENTENCES)
     )
 
 
@@ -1317,7 +1452,7 @@ def test_status_retry_lists_only_unknown_entries_with_an_id_and_a_cwd__ac9_fr015
 
 # -- W11: retry_state, retry_at, retry_reason (design section 6) ---------------------
 
-_ORCA_ID = "1700000000000-" + "ab" * 16
+_ORCA_ID = orca_id_at(NOW - timedelta(minutes=30))
 _PROMPT = "/sc:issue --claim 9 --pipeline none --stage research"
 
 
@@ -1456,6 +1591,92 @@ def test_status_text_for_a_closed_retry_says_closed_and_to_inspect_first(
     assert "only after confirming that no session runs" in result.output
     assert "replayed" not in result.output
     assert "--retry-launch" not in result.output
+
+
+_REPLAY_SENTENCES = (
+    "    run it on the host that launched, as the same user\n",
+    "    wait until the first session has settled\n",
+    "    check the session list first: an id the host never saw starts a new session\n",
+    "    the automatic path's approval and stage re-checks are not applied to a hand"
+    " replay\n",
+)
+
+
+def test_status_text_for_a_timed_out_entry_with_a_saved_id_prints_the_replay_sentences(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """Issue 1062 FR-20: the argv, then each of the four sentences exactly once."""
+    seed_store(
+        config, last_completed=NOW - timedelta(seconds=60), entries=(_retryable(),)
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    argv_line = f"    {shlex.join(retry_argv('orca-ide', 9, _CWD, _ORCA_ID))}\n"
+    assert _ORCA_ID in argv_line
+    assert "    retry not_possible (gate_closed)\n" in result.output
+    assert result.output.count(argv_line) == 1
+    for sentence in _REPLAY_SENTENCES:
+        assert result.output.count(sentence) == 1
+    assert result.output.endswith(argv_line + "".join(_REPLAY_SENTENCES))
+
+
+def test_status_text_for_an_entry_with_no_argv_prints_no_replay_sentence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    seed_store(
+        config,
+        last_completed=NOW - timedelta(seconds=60),
+        entries=(_retryable(launch_prompt=None),),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    assert "(no claim prompt was recorded for this launch)" in result.output
+    for sentence in _REPLAY_SENTENCES:
+        assert sentence.strip() not in result.output
+
+
+def test_status_text_for_a_closed_entry_prints_no_replay_sentence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    seed_store(
+        config,
+        last_completed=NOW - timedelta(seconds=60),
+        entries=(_retryable(retry_at=NOW, last_reason="retry_started"),),
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    for sentence in _REPLAY_SENTENCES:
+        assert sentence.strip() not in result.output
+
+
+def test_status_json_for_a_timed_out_entry_is_the_report_with_no_sentence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    """The sentences are text only: ``--json`` is the report, byte for byte."""
+    seed_store(
+        config, last_completed=NOW - timedelta(seconds=60), entries=(_retryable(),)
+    )
+    set_path(monkeypatch, tmp_path, "orca-ide")
+    result = run_readonly(tmp_path, "status", "--json", "--config", str(config_file))
+    assert result.exit_code == 0, result.output
+    report = cycle.status_report(
+        record.FileStore(config.state_dir), audit.AuditLog(config.state_dir), NOW
+    )
+    assert result.output == json.dumps(report, indent=2, sort_keys=True) + "\n"
+    assert set(report["retry"][0]) == {
+        "issue",
+        "operation_id",
+        "cwd",
+        "argv",
+        "retry_state",
+        "retry_at",
+        "retry_reason",
+    }
+    for sentence in _REPLAY_SENTENCES:
+        assert sentence.strip() not in result.output
 
 
 @pytest.mark.parametrize(("age", "code"), [(100, 0), (900, 0), (901, 1), (1000, 1)])
@@ -1818,8 +2039,8 @@ def test_status_retry_uses_the_bare_first_name_when_none_is_on_path__oq50(
 # -- W8: three bad cycles in a row (issue 816) -----------------------------------------
 
 
-def _status_cycle(i: int, code: int, reason: str) -> dict:
-    """A valid audit ``cycle`` line with a distinct cycle id."""
+def _status_cycle(i: int, code: int, reason: str, count: int | None = None) -> dict:
+    """A valid audit ``cycle`` line with a distinct cycle id (and a discovery count)."""
     return audit.cycle_line(
         ts="2026-11-07T12:00:00Z",
         host="test-host",
@@ -1830,6 +2051,7 @@ def _status_cycle(i: int, code: int, reason: str) -> dict:
         reason=reason,
         gh_calls=1,
         duration_ms=1,
+        discovery_count=count,
     )
 
 
@@ -2021,6 +2243,195 @@ def test_two_configurations_give_independent_streaks__ac22(
     assert (code_one, one["cycle_streak"]["alert"]) == (1, True)
     assert (code_two, two["cycle_streak"]["alert"]) == (0, False)
     assert two["cycle_streak"]["evidence"] == "missing"
+
+
+# -- issue 1105: the last discovery count and the skip counts of the audit tail ---
+
+
+def _status_decision(i: int, issue: int, reason: str) -> dict:
+    return audit.decision_line(
+        ts="2026-11-07T12:00:00Z",
+        host="test-host",
+        login="owner-login",
+        cycle_id=f"{i:032x}",
+        dry_run=False,
+        reason=reason,
+        issue=issue,
+    )
+
+
+def _paired_example(config: cycle.Config) -> None:
+    """Two ``not_approved`` and one ``assigned_other`` skip, a count of 85, then a
+    cycle without a count: the paired example of the design (sample ``previous``)."""
+    log = audit.AuditLog(config.state_dir)
+    log.append(_status_decision(1, 11, "not_approved"))
+    log.append(_status_decision(2, 12, "not_approved"))
+    log.append(_status_decision(3, 13, "assigned_other"))
+    log.append(_status_cycle(4, 0, "cycle_complete", count=85))
+    log.append(_status_cycle(5, 4, "truncated"))
+
+
+def _status_both(tmp_path: Path, config_file: Path):
+    """Run ``status`` in both formats; each run fails if any file under ``tmp_path`` changed."""
+    text = run_readonly(tmp_path, "status", "--config", str(config_file))
+    as_json = run_readonly(tmp_path, "status", "--json", "--config", str(config_file))
+    return text, as_json, json.loads(as_json.output)
+
+
+def test_the_paired_example_is_pinned_exactly_in_both_formats(
+    tmp_path, config, config_file, fixed_clock, runner_calls
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=120))
+    _paired_example(config)
+    text, as_json, report = _status_both(tmp_path, config_file)
+    assert (text.exit_code, as_json.exit_code) == (0, 0)
+    assert report["last_discovery"] == {
+        "count": 85,
+        "evidence": "complete",
+        "sample": "previous",
+        "warning": True,
+    }
+    assert report["skip_counts"] == {
+        "by_reason": {"assigned_other": 1, "not_approved": 2},
+        "evidence": "complete",
+        "ignored_lines": 0,
+    }
+    assert report["cycle_streak"] == {
+        "count": 1,
+        "alert": False,
+        "last_bad_reason": "truncated",
+        "window_complete": True,
+        "skipped_lines": 0,
+        "unknown_exits": 0,
+        "evidence": "complete",
+    }
+    lines = text.output.splitlines()
+    first = lines.index("bad cycles in a row: 1")
+    assert lines[first : first + 4] == [
+        "bad cycles in a row: 1",
+        "last discovery: 85, previous sample (warning: 80 or more)",
+        "skips in audit tail: assigned_other=1, not_approved=2",
+        "counts: none",
+    ]
+    assert runner_calls == []  # status calls neither GitHub nor Orca
+
+
+def _tail_none(config, monkeypatch):  # no audit file at all
+    pass
+
+
+def _tail_error(config, monkeypatch):
+    _paired_example(config)
+
+    def denied(*args, **kwargs):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(audit, "open", denied, raising=False)
+
+
+def _tail_partial(config, monkeypatch):
+    _paired_example(config)
+    with open(config.state_dir / "audit.jsonl", "ab") as handle:
+        handle.write(b"{damaged\n")  # one complete but damaged line
+
+
+def _tail_limited(config, monkeypatch):
+    path = config.state_dir / "audit.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as handle:
+        for i in range(1, 1600):  # more than the 256 KiB read budget
+            handle.write(audit._encode(_status_cycle(i, 0, "cycle_complete", count=85)))
+    assert path.stat().st_size > audit.STATUS_TAIL_BYTES
+
+
+_EVIDENCE_CASES = [
+    pytest.param("missing", _tail_none, id="missing"),
+    pytest.param("error", _tail_error, id="error"),
+    pytest.param("partial", _tail_partial, id="partial"),
+    pytest.param("limited", _tail_limited, id="limited"),
+    pytest.param(
+        "complete", lambda config, monkeypatch: _paired_example(config), id="complete"
+    ),
+]
+
+
+@pytest.mark.parametrize(("token", "build"), _EVIDENCE_CASES)
+def test_the_evidence_token_shows_on_both_lines_and_never_changes_the_exit(
+    tmp_path, config, config_file, fixed_clock, monkeypatch, runner_calls, token, build
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=100))
+    build(config, monkeypatch)
+    text, as_json, report = _status_both(tmp_path, config_file)
+    assert report["last_discovery"]["evidence"] == token
+    assert report["skip_counts"]["evidence"] == token
+    by_key = {ln.split(":")[0]: ln for ln in text.output.splitlines()}
+    for line in (by_key["last discovery"], by_key["skips in audit tail"]):
+        if token == "complete":
+            assert "[evidence" not in line  # complete prints no tag at all
+        else:
+            assert f"[evidence: {token}" in line
+    assert (text.exit_code, as_json.exit_code) == (0, 0)  # a healthy store stays 0
+    assert runner_calls == []
+
+
+@pytest.mark.parametrize(("token", "build"), _EVIDENCE_CASES)
+def test_text_and_json_agree_on_count_warning_breakdown_and_evidence(
+    tmp_path, config, config_file, fixed_clock, monkeypatch, token, build
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=100))
+    build(config, monkeypatch)
+    text, _, report = _status_both(tmp_path, config_file)
+    by_key = {ln.split(":")[0]: ln for ln in text.output.splitlines()}
+
+    found = re.fullmatch(
+        r"last discovery: (unknown|\d+)(, previous sample)?"
+        r"( \(warning: 80 or more\))?(?: \[evidence: (\w+)\])?",
+        by_key["last discovery"],
+    )
+    assert found, by_key["last discovery"]
+    count, previous, warned, evidence = found.groups()
+    discovery = report["last_discovery"]
+    assert (None if count == "unknown" else int(count)) == discovery["count"]
+    assert (previous is not None) is (discovery["sample"] == "previous")
+    assert (warned is not None) is (discovery["warning"] is True)
+    assert (evidence or "complete") == discovery["evidence"]
+
+    found = re.fullmatch(
+        r"skips in audit tail: (unknown|none|\w+=\d+(?:, \w+=\d+)*)"
+        r"(?: \[evidence: (\w+)(?:; ignored lines: (\d+))?\])?",
+        by_key["skips in audit tail"],
+    )
+    assert found, by_key["skips in audit tail"]
+    shown, evidence, ignored = found.groups()
+    skips = report["skip_counts"]
+    if shown == "unknown":
+        assert skips["by_reason"] is None
+    elif shown == "none":
+        assert skips["by_reason"] == {}
+    else:
+        pairs = (part.split("=") for part in shown.split(", "))
+        assert {name: int(n) for name, n in pairs} == skips["by_reason"]
+    assert (evidence or "complete") == skips["evidence"]
+    assert int(ignored or 0) == skips["ignored_lines"]
+
+
+def test_the_ignored_lines_tag_appears_on_the_skips_line_only(
+    tmp_path, config, config_file, fixed_clock, monkeypatch
+):
+    seed_store(config, last_completed=NOW - timedelta(seconds=100))
+    _tail_partial(config, monkeypatch)
+    text, _, report = _status_both(tmp_path, config_file)
+    assert report["skip_counts"]["ignored_lines"] == 1
+    lines = text.output.splitlines()
+    assert (
+        "skips in audit tail: assigned_other=1, not_approved=2"
+        " [evidence: partial; ignored lines: 1]"
+    ) in lines
+    discovery = next(ln for ln in lines if ln.startswith("last discovery"))
+    assert discovery == (
+        "last discovery: 85, previous sample (warning: 80 or more) [evidence: partial]"
+    )
+    assert sum("ignored lines" in ln for ln in lines) == 1
 
 
 # ==============================================================================

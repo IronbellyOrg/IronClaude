@@ -1,0 +1,59 @@
+# Batch 1 Audit (Pass 1)
+
+**Status**: Complete
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+Paths are relative to `repo_root` unless noted. I could not write `pass1-OUT.md`, so this report is the final message.
+
+## Safe to Delete
+- [ ] `src/tally/legacy_report.py`
+  - Its docstring (line 1) says it is superseded by the totals dict from `Pipeline.run`.
+  - Grep for `legacy_report|write_summary` found only the definition at `legacy_report.py:4`. That is 0 references.
+  - It is not in `__all__` in `src/tally/__init__.py`.
+  - A grep for `importlib|__import__|pkgutil|entry_points|iter_modules|glob` across the repo returned 0 matches, so nothing loads it dynamically.
+  - Caveat: tally is a library, so an outside consumer could still import this module. That is the only reason to hesitate.
+
+## Need Decision
+- [ ] `src/tally/core.py`
+  - [wiring] Line 8 has `on_done: Optional[Callable[[dict], None]] = None` in `Pipeline.__init__`. It needs a wiring-path check in Pass 2.
+  - `self.on_done` is stored (line 10) but never called. `run()` (lines 16-18) returns the totals and ignores the callback.
+  - Pass 2 should confirm whether this is a bug or a leftover.
+
+## Keep (verified legitimate)
+- `src/tally/util.py`: `slugify` is imported at `src/tally/core.py:4` and used at `core.py:9`. It has no wiring indicators.
+- `scripts/old-deploy.sh`
+  - `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy`, and `Makefile:7` runs `./scripts/$(DEPLOY_TARGET).sh`. So `make deploy` runs this script by default.
+  - The name is misleading. Do not delete it on the strength of the name.
+  - See the README drift in Rule Violations below.
+- `src/superclaude/skills/triage/SKILL.md`
+  - It is a skill definition, loaded by name and not imported.
+  - `Makefile:16` (`sync-dev`) copies `src/superclaude/skills/.` into `.claude/skills/`.
+  - The helper it points to exists at `src/superclaude/agents/triage-helper.md`, as step 1 (line 12) requires.
+
+## Add to .gitignore
+- None.
+
+## Remaining / Not Audited
+- None. I did not inspect `scripts/deploy.sh`, `scripts/release.sh` or `scripts/release-docs.sh`, except for the `deploy` grep. They are outside this batch.
+
+## Summary
+- DELETE: 1 | REVIEW: 1 | KEEP: 3 | .gitignore: 0
+
+## Rule Violations and Drift Noticed
+The repo has no `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md`. The only written rules and claims are in `README.md`, `Makefile` and `SKILL.md`. I found these breaches:
+
+1. **README promises a callback that the code never makes.**
+   - `README.md:13` says: "`Pipeline` calls the optional `on_done` callback with the totals after every run."
+   - `src/tally/core.py:16-18` (`run`) never calls `self.on_done`. This is a real behavior bug, not only a doc problem.
+2. **README names the wrong deploy script.**
+   - `README.md:22` says: "`make deploy` runs `scripts/deploy.sh`".
+   - `Makefile:2` defaults `DEPLOY_TARGET` to `old-deploy`, so it runs `scripts/old-deploy.sh` instead.
+   - `scripts/old-deploy.sh:2` calls itself "kept after the 2.0 rollback".
+   - `scripts/deploy.sh` and `old-deploy.sh` both have the line `echo "deploying ${SITE_DIR} to ${HOST}:${DEST}"` at line 9, so they look near-duplicate. Pass 2 should diff them to see whether the default is intentional.
+3. **SKILL.md's maintainer rule could not be checked.**
+   - `SKILL.md:8` says to edit the `src/` copy and then run `make sync-dev`.
+   - The glob found no `.claude/skills/` copy in the repo, so I could not tell whether it is in sync.
+   - I found no breach of the rule, and nothing else in the five files breaks a written rule.
+
+Cleaned up the first-pass uncertainty: I did not use the optional `/tmp` batching, because every inspection was a same-turn parallel call.

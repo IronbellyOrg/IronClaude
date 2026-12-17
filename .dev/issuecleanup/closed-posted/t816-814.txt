@@ -1,0 +1,1 @@
+Sub-issue #814 (W6, shadow-run acceptance check) was merged into this issue by the owner (decision in chat, 2026-11-25, after two reviewed analyses). The changes to carry over are in the comment on #814 (closed); they become the first step of this issue.

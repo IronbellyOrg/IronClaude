@@ -1,0 +1,14 @@
+$ uv run pytest tests/agents -q  (the body-hash pin for workflow-reviser is expected red until task 20, per the plan)
+FAILED tests/agents/test_agent_frontmatter_policy.py::test_agent_body_is_unchanged[workflow-reviser]
+=================== 1 failed, 245 passed, 2 skipped in 0.46s ===================
+tests/agents/test_workflow_reviser_readonly.py ......                    [100%]
+
+============================== 6 passed in 0.04s ===============================
+cmp: pair equal
+--- tools line:
+5:tools: Read, Edit, Grep, Glob
+--- frontmatter parses as YAML (uv run python, yaml):
+ok ['category', 'description', 'maxTurns', 'model', 'name', 'tools'] 456
+--- Safety Constraint section vs start snapshot:
+1
+changed lines naming the Safety Constraint rules (0 expected): 0

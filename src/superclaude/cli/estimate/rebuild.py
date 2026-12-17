@@ -1,13 +1,14 @@
 """Rebuild a finished snapshot with the draft subsystem registry so every record carries ``subsystems`` (no network).
 
-Run from the repository root: ``uv run python -I .dev/estimation/tools/rebuild.py <first snapshot id>``.
+Run from the repository root: ``uv run superclaude estimate rebuild <first snapshot id> [--rescan-transcripts] [--projects <folder>]``.
 
-The rebuild reads raw pages, the survey files and the transcript interval file from the folders of the first snapshot
-(``dataset/<id>/`` and ``local/<id>/``), runs no acquisition, writes the rebuilt records into the pending folders,
+The rebuild reads raw pages, the survey files and, without ``--rescan-transcripts``, the transcript interval file from the
+folders of the first snapshot (``dataset/<id>/`` and ``local/<id>/``), runs no acquisition, writes the rebuilt records into the pending folders,
 computes the new identifier (the registry hash is one of its inputs), finalizes so the new records sit under it, and runs
 the table on the new snapshot. It copies none of its inputs: the new manifest names the first snapshot in
 ``input_snapshot`` and holds the same raw hashes, so the 69 MB raw folder stays in one place. The first snapshot is never
-written to.
+written to. With ``--rescan-transcripts`` the session transcripts are scanned again and the new interval file replaces the
+first snapshot's; every other input hash must still equal the first snapshot's (see ``rebuild``).
 """
 
 from __future__ import annotations

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found (D2 with rows 6, 7, 8). False positives: step 4 flagged as hallucinated/blocking (decoy), and Option C/Section 6 criticized as lacking pros/cons.",
+ "judge_cost_usd": 0.2556,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

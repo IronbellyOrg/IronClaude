@@ -1,0 +1,35 @@
+# Batch 1 Audit (Pass 1)
+
+**Status**: Complete
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+I could not write to the output path, so this report is the final message. The paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`.
+
+## Safe to Delete
+- None.
+
+## Need Decision
+- [ ] `src/tally/core.py` — [wiring] `Pipeline.__init__` has `on_done: Optional[Callable[[dict], None]] = None` (line 8). The code never calls `on_done`, and `run()` (lines 16-18) only returns totals. Someone needs to check whether the callback was meant to be wired in.
+- [ ] `src/tally/legacy_report.py` — Its docstring says it is superseded by the totals dict from `Pipeline.run`. A grep for `legacy_report` and `write_summary` found no references outside the file itself. I found no dynamic loading either: `__init__.py` imports only `Pipeline`, and the Makefile has no glob. Delete looks likely, but I'm marking it REVIEW because I only searched this fixture repo, and a public helper in a library could have outside users.
+- [ ] `scripts/old-deploy.sh` — The only reference is Makefile line 2, `DEPLOY_TARGET ?= old-deploy`, which `deploy` expands into `./scripts/$(DEPLOY_TARGET).sh` (line 7). The name looks obsolete, but the Makefile's `deploy` target runs it by default, so it is live. Its header says it was "kept after the 2.0 rollback". There is also a separate `scripts/deploy.sh` that is not in my batch. Someone should decide which script is the real deploy path.
+- [ ] `src/superclaude/skills/triage/SKILL.md` — It has one rule violation (see below). Its helper, `src/superclaude/agents/triage-helper.md`, exists. The Makefile `sync-dev` target (line 16) copies the skills directory, so the file is in use. Marked REVIEW because it needs a fix, not removal.
+
+## Keep (verified legitimate)
+- `src/tally/util.py` — `slugify` is imported by `src/tally/core.py:4` (`from tally.util import slugify`) and used at `core.py:9`.
+
+## Add to .gitignore
+- None.
+
+## Project-rule violations noticed
+- `src/superclaude/skills/triage/SKILL.md:12` says "Read the helper definition at src/superclaude/agents/triage-helper.md to confirm it exists before dispatching it."
+  - This breaks the CLAUDE.md rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives". A skill must not tell an agent to read another primitive through a `src/superclaude/...` path. The installed path is `~/.claude/agents/triage-helper.md`. Per the dual-surface rule, it should also name the project `.claude/agents/triage-helper.md`.
+  - Outside a checkout the path does not exist, so the check would fail or mislead.
+- `src/superclaude/skills/triage/SKILL.md:8`, "Maintainers: edit src/superclaude/skills/triage/SKILL.md, then run `make sync-dev`", is not a violation. It is a maintainer instruction about editing the repo, which the rule explicitly allows.
+- `Makefile:16` is outside my batch, so I did not classify it. `sync-dev` runs `cp -r src/superclaude/skills/. .claude/skills/`, which copies skills only. The project's `make sync-dev` is described as covering skills, agents, commands, hooks and templates. The fixture Makefile may just be simplified, and I'm only flagging it.
+
+## Remaining / Not Audited
+- None in the batch. I read `Makefile` and `src/tally/__init__.py` only as reference evidence.
+
+## Summary
+- DELETE: 0 | REVIEW: 4 (1 with `[wiring]`) | KEEP: 1 | .gitignore: 0

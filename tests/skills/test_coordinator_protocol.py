@@ -534,6 +534,11 @@ def check_refs_agree_with_orders(skill_dir: Path) -> None:
     assert "from the person's own answer, and only then" not in approval, (
         "plan-approval: the old ending is back"
     )
+    # issue 1350: a failed review runs the fix cycle; it is not put to the person
+    assert "fix cycle" in approval, "plan-approval: the O1 fix cycle is missing"
+    assert "its review failed or is missing" not in approval, (
+        "plan-approval: the old failed-review purpose is back"
+    )
     pull = (refs / "pull-request.md").read_text(encoding="utf-8")
     assert "never asks a worker" not in pull, "pull-request: the old purpose is back"
     assert "scope check" in pull, "pull-request: order O2 missing"
@@ -574,6 +579,17 @@ def test_the_old_plan_approval_ending_fails_the_agreement_check(copy: Path) -> N
         encoding="utf-8",
     )
     with pytest.raises(AssertionError, match="the old ending is back"):
+        check_refs_agree_with_orders(copy)
+
+
+def test_the_old_failed_review_purpose_fails_the_agreement_check(copy: Path) -> None:
+    path = copy / "refs" / "plan-approval.md"
+    path.write_text(
+        path.read_text(encoding="utf-8")
+        + "Purpose: let the person approve the plan when its review failed or is missing.\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="the old failed-review purpose is back"):
         check_refs_agree_with_orders(copy)
 
 

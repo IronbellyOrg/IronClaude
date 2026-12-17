@@ -60,7 +60,7 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def new_ledger(doc: str, cap: int = 3) -> dict:
+def new_ledger(doc: str, cap: int = 4) -> dict:
     return {"schema": SCHEMA, "doc": doc, "cap_reviews": cap, "rounds": [], "rows": []}
 
 
@@ -145,6 +145,11 @@ def merge_round(ledger: dict, doc_text: str, n: int, reviewers: Sequence[dict]) 
     if n != expected:
         raise LedgerError(
             f"round {n} cannot be merged: the ledger expects round {expected}"
+        )
+    if n > ledger["cap_reviews"]:
+        raise LedgerError(
+            f"round {n} cannot be merged: the review cap is {ledger['cap_reviews']} reviews"
+            " and the loop has escalated"
         )
     ids = [r["reviewer_id"] for r in reviewers]
     if len(set(ids)) != len(ids):

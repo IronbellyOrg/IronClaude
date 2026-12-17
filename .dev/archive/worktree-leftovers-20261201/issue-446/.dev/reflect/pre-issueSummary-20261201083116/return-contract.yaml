@@ -1,0 +1,63 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/audit.log
+confidence_calibrated: 0.81
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 1.0
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+best_practice_grade: null
+input_sha256: {tasklist: null, spec: null}
+input_tree_sha256: 0406edfc1086250d4c0765d5ed7430c36cc37df6676461827deca70c228b9660
+input_tree_file_count: 3
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 49
+citations_revalidated: 49
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards: [/home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/reviewer-cards/reviewer-1-card.md, /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/reviewer-cards/reviewer-2-card.md, /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/reviewer-cards/reviewer-3-card.md]
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-446/.dev/reflect/pre-issueSummary-20261201083116/adversarial/
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: full
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 1, note: 5}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+budget_check_skipped: true
+promotion_action: not-applicable
+telemetry:
+  degraded_components: [graph:pending-refs, env-aliases-single-vendor]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  adversarial_fallback_mode: true
+  zero_drop_flag: true
+  memory_persist_skipped: true   # tracked docs/memory file not written: out of scope for this issue's change

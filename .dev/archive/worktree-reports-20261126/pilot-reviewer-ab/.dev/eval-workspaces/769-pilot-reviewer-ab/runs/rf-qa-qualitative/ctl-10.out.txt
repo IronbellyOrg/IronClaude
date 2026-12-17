@@ -1,0 +1,83 @@
+# QA Report: tech-ref-qualitative
+
+**Topic:** tallyd scheduler technical reference
+**Date:** 2026-11-25
+**Phase:** tech-ref-qualitative
+**Fix cycle:** N/A (report only, no files modified)
+
+## Overall Verdict: FAIL
+
+Three blocking findings: a wrong default in the Configuration table, an out-of-scope section the request forbids, and a Setup section that can't be followed.
+
+## Items Reviewed
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Documented behavior matches code | FAIL | `run_due` and `loop` are described correctly (`scheduler.py:7-23`). The documented retry default is wrong (see issue 1). |
+| 2 | Examples realistic and working | FAIL | The Setup commands cannot work against this repo (issue 3). |
+| 3 | Configuration complete | PASS | `config.py:4-6` reads exactly 3 variables, and all 3 are listed. The wrong value is covered in check 1. |
+| 4 | No planned features as current | PASS | I found nothing described that the code lacks. `TALLYD_PORT` is questionable (issue 4). |
+| 5 | Architecture matches file structure | PASS | `tallyd/scheduler.py` and `tallyd/config.py` exist at those paths. |
+| 6 | File paths and function names verifiable | PASS | `run_due` and `loop` exist. Paths under Setup (`tests/`, `.`) do not, covered in issue 3. |
+| 7 | Dependency versions | FAIL | No packaging file exists, so `pip install -e .` has nothing to install (issue 3). |
+| 8 | Error handling for failure modes | FAIL | A job exception propagates out of `run_due`, because there is no try/except at `scheduler.py:13`. That kills `loop`. This is not documented (issue 5). |
+| 9 | Setup steps work | FAIL | See issue 3. |
+| 10 | Edge cases and limitations | FAIL | Two real limitations are missing (issue 5). The two listed are accurate. |
+| 11 | No marketing language | PASS | The prose is neutral. The pricing text sits in an out-of-scope section (issue 2). |
+| 12 | Version and date freshness | PASS | The document states no versions or dates. |
+
+## Summary
+- Checks passed: 6 / 12
+- Checks failed: 6
+- Blocking issues: 3 (issues 1, 2, 3)
+- Medium issues: 2 (issues 4, 5)
+- Issues fixed in-place: 0 (report only)
+
+## Issues Found
+| # | Grade | Location | Issue | Required Fix |
+|---|-------|----------|-------|-------------|
+| 1 | **Blocking (Decision)**. The documented default is a quoted number a reader sets limits from. | `tallyd-technical-reference.md:14`, Configuration table | `TALLYD_RETRY_LIMIT` is documented as default `5`. The code has `int(os.environ.get("TALLYD_RETRY_LIMIT", "3"))` at `config.py:5`, so the default is `3`. An operator relying on 5 attempts per job gets 3. | Change the default to `3`. |
+| 2 | **Blocking (Safety, declared scope)**. The text acts outside the declared scope. | `tallyd-technical-reference.md:22-23`, section "API gateway and billing tiers" | `REQUEST.md:3-5` limits the document to `scheduler.py` and `config.py` and says the API gateway and billing "must not be covered here". The section documents the `/v1/jobs` gateway, Team and Business pricing, rate limits and HTTP 429. None of it can be checked against `tallyd/`, which has no gateway or billing code. It is also a platform-level concern in a module reference. | Delete the section. Link to the gateway and billing docs if a pointer is wanted. |
+| 3 | **Blocking (Missing, required Setup section)**. The section is absent in substance, and it breaks the project's own UV rule (see the rules paragraph below). | `tallyd-technical-reference.md:17-20`, Setup | The fixture contains only `tallyd/config.py` and `tallyd/scheduler.py`. There is no `pyproject.toml` or `setup.py`, no `tests/` directory and no entry point. Step 1 (`pip install -e .`) and step 2 (`python -m pytest tests/`) have nothing to act on. Step 3 says to start the loop but gives no command. `loop(jobs)` is a library function that needs a job list built in code, and the document never shows that. Step 3 also sets `TALLYD_TICK_SECONDS=2.5`, which is already the default. | Rewrite Setup with steps that exist. Show how to import and call `loop(jobs)`, and give the job dict shape. Use UV commands. Drop the nonexistent install and test steps. |
+| 4 | Medium (Decision-free, verified only partly) | `tallyd-technical-reference.md:13` | `TALLYD_PORT` is described as "Listening port setting". `TALLYD_PORT` is read at `config.py:4` but never imported by `scheduler.py` (it imports only `RETRY_LIMIT` and `TICK_SECONDS`). Nothing in scope listens on a port. I could not check other modules, because the fixture has none. | State that the scheduler does not use it, or mark it as read but unused in this module. |
+| 5 | Medium | `tallyd-technical-reference.md:25-27`, Limitations and Components | The code has behaviors the document leaves out. (a) `next_run` is never updated (`scheduler.py:10-16`), so a due job runs again on every tick. (b) A job exception, which no code catches, stops `loop`. (c) Retries have no delay between attempts. (d) The job dict contract (`name`, `fn`, `next_run`, with `fn()` returning a truthy value) is not documented. (e) `loop` discards the `run_due` return value. | Add these to Components and Limitations. |
+
+**Project rules paragraph.** I checked the document against the project and user rules given in this session (the UV rule and the output-path rule). The one violation is in Setup. The rule says to use UV for all Python work and never to use `python -m` or bare `pip`. Setup lines 18-19 use `pip install -e .` and `python -m pytest`. This is folded into issue 3. The Scope rule from `REQUEST.md` is violated by issue 2. The other rules (git, PR target, `.claude/` staging) don't apply to this document.
+
+I also checked that the extra Limitations section is allowed (`REQUEST.md:6`). It is. Its two bullets are accurate: `scheduler.py` has no logging, and the loop is single-threaded.
+
+## Actions Taken
+None. Fix authorization was report only.
+
+## Inherited Structural Verdict: Reliance Audit
+No `## Inherited Structural Verdict` section was in the spawn prompt, so I ran standalone, with no reliance on any rf-qa result.
+
+## Self-Audit
+
+**(a) Reliance list: rf-qa PASS items skipped for structural re-check:**
+- None. No verdict was passed in, so I did not skip any structural check.
+
+**(b) Independent semantic checks (at least 1 required):**
+- Retry default: I read `config.py:5` (default `"3"`) and compared it with the document table line 14 (`5`). They conflict.
+- Scope: I compared `REQUEST.md:3-5` with the document section at lines 22-23. The forbidden content is present.
+- Setup feasibility: I listed every file in the fixture. There is no packaging file, no `tests/` and no entry point.
+- `TALLYD_PORT` usage: I read the `scheduler.py` imports (line 4). Port is not among them.
+- Behavior claims: I walked `run_due` line by line (lines 7-17) for the success, retry and exhaustion paths. The "silent drop" claim holds. The `next_run` and exception behaviors are undocumented.
+
+Claims independently checked against source: about 14. These were the 3 variables and their defaults (3), the 2 function behaviors, the 2 paths, the 2 limitation bullets, and the 4 Setup claims.
+
+Files read: `REQUEST.md`, `tallyd-technical-reference.md`, `repo/tallyd/scheduler.py`, `repo/tallyd/config.py`, plus a `find` listing of the fixture directory.
+
+**Confidence:** Verified: 12/12 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%. The two modules total 30 lines and I read all of them. Item 7 (versions) held only because the document states no versions.
+
+**Tool engagement:** Read: 4 | Grep: 0 | Glob: 0 | Bash: 1 (`find`). Read+Grep+Glob is 4, below the 12 checklist items. This is flagged as suspect under the minimum rule. The in-scope source is two files of 30 lines, all of it read in full. A Grep adds nothing, since the claimed names appear in the files I read.
+
+**Web research:** none performed, so there is no Tavily or fallback use to record.
+
+## Recommendations
+- Fix issues 1, 2 and 3 before the document ships.
+- Add the omissions from issue 5 and clarify issue 4 in the same pass.
+- Re-review after the fix.
+
+Documents reviewed: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa-qualitative/tallyd-technical-reference.md`
+
+## QA Complete

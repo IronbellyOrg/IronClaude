@@ -1,0 +1,1 @@
+Claude code currently shows all of the details rom all of the inference and tool calls in the chat session.  How do I hide everything except for responses and my prompts?

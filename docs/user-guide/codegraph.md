@@ -10,13 +10,13 @@ codegraph keeps a read-only graph of the current git checkout: symbols, who call
 - A codegraph answer only locates code. Commands Read the file before they quote a line from it, and never conclude "no callers", "no dependents" or "no tests" from an empty graph answer.
 - Markdown files, files over 1 MB, git-ignored files and dependency folders are not indexed.
 
-Source: `src/superclaude/core/CODEGRAPH.md` lines 7, 11-34, 66-70; `CHANGELOG.md` lines 84-87.
+Source: `src/superclaude/core/CODEGRAPH.md` lines 7, 11-34, 66-70; `CHANGELOG.md`, [5.0.0] entry "Added: codegraph in commands, skills and agents; `/sc:impact` and `/sc:graph` (#323)".
 
 ## Install and removal
 
 `superclaude install` (and so `./update.sh` from a clone) installs a pinned, checksum-verified codegraph 1.6.2 and registers it as a user-level MCP server; there is nothing extra to install. Restart your Claude sessions after an install so they load it. To remove it, follow [Removing codegraph](mcp-installation.md#removing-codegraph) in the MCP installation guide.
 
-Source: `CHANGELOG.md` lines 91-94; `src/superclaude/cli/install_mcp.py` lines 962-966.
+Source: `CHANGELOG.md`, [5.0.0] entry "Added: codegraph installed by default (#323)"; `src/superclaude/cli/install_mcp.py` lines 962-966.
 
 ## Indexing: one index per checkout
 
@@ -29,7 +29,7 @@ Each git checkout (a clone, a worktree, a new project) has its own index in `<ch
 - **First minute.** In a checkout indexed for the first time, answers can be missing or incomplete until the init finishes; ask again afterwards.
 - **Turning it off.** Set `SUPERCLAUDE_CODEGRAPH_AUTOINIT=0` in your environment (or in the `env` block of `~/.claude/settings.json`). This is recommended for CI and headless pipelines, because `claude -p` also starts a `startup` session. Then index by hand with `/sc:graph init` when you want an index.
 
-Source: `src/superclaude/hooks/hooks.json` lines 23-31; `src/superclaude/hooks/scripts/codegraph-session-start.sh` lines 11-31; `CHANGELOG.md` line 93; `src/superclaude/core/CLAUDE.md` (codegraph block).
+Source: `src/superclaude/hooks/hooks.json` lines 23-31; `src/superclaude/hooks/scripts/codegraph-session-start.sh` lines 11-31; `CHANGELOG.md`, [5.0.0] entry "Added: codegraph installed by default (#323)"; `src/superclaude/core/CLAUDE.md` (codegraph block).
 
 ## Check the index: `/sc:graph`
 
@@ -39,6 +39,8 @@ Source: `src/superclaude/hooks/hooks.json` lines 23-31; `src/superclaude/hooks/s
 /sc:graph init                            # index this worktree by hand
 /sc:graph init --worktree-local           # nested worktree: build its own index
 ```
+
+A worker session that no person is watching adds `--unattended` (with `--report-dir <dir>` or `--output-dir <dir>` for the folder that holds its return contract). In that mode only `status` runs: `init` is refused.
 
 ### The status report
 
@@ -102,6 +104,8 @@ Before you change a symbol, `/sc:impact` lists its definition and its production
 | `--test-depth` | codegraph's own | 1-5, only with `--tests`. |
 | `--output-dir` | `<worktree>/.dev/impact/<slug>-<timestamp>/` | Where the two output files go; never inside `.git/` or `.codegraph/`. |
 | `--caller` | unset | Name of a calling skill; shortens the chat output to three lines. |
+| `--unattended` | off | Worker mode for a session no person is watching: no step waits for a person. |
+| `--report-dir` | unset | With `--unattended`, the folder that holds the worker's return contract, instead of `--output-dir` (never both). |
 
 What you get:
 
@@ -121,7 +125,7 @@ Source: `src/superclaude/commands/impact.md` lines 13, 20-38, 47-64; `src/superc
 - **`/sc:explain`:** for a code target, adds a one-hop view of the symbol's direct callers and callees.
 - **Call `/sc:impact` for context only:** `/sc:implement`, `/sc:pr-submit`, `/sc:troubleshoot --fix`, `/sc:auggie-review`, `/sc:task` (STRICT tier) and `/sc:reflect`. The impact report adds warnings and references; it never changes a gate, severity or verdict.
 
-Source: `CHANGELOG.md` lines 84-86; `src/superclaude/commands/explain.md` line 51.
+Source: `CHANGELOG.md`, [5.0.0] entry "Added: codegraph in commands, skills and agents; `/sc:impact` and `/sc:graph` (#323)"; `src/superclaude/commands/explain.md` line 55.
 
 ## Switches
 
@@ -132,7 +136,7 @@ Source: `CHANGELOG.md` lines 84-86; `src/superclaude/commands/explain.md` line 5
 
 Neither switch removes or changes the codegraph MCP registration; to remove it, see [Removing codegraph](mcp-installation.md#removing-codegraph).
 
-Source: `src/superclaude/core/CODEGRAPH.md` lines 11, 26; `CHANGELOG.md` line 87.
+Source: `src/superclaude/core/CODEGRAPH.md` lines 11, 26; `CHANGELOG.md`, [5.0.0] entry "Added: codegraph in commands, skills and agents; `/sc:impact` and `/sc:graph` (#323)".
 
 ## Troubleshooting
 
@@ -143,7 +147,7 @@ Source: `src/superclaude/core/CODEGRAPH.md` lines 11, 26; `CHANGELOG.md` line 87
 - **Do not run `codegraph status`, `codegraph index` or `codegraph sync` by hand while an init is running** (`pgrep -f 'codegraph\.js (init|index)'` prints a line): they can empty the index. An interrupted index is repaired by the codegraph MCP server on its next connection.
 - **`.codegraph/` shows up in `git status`.** Add `.codegraph/` to your global git ignore file; see [Indexing](mcp-installation.md#indexing-one-index-per-checkout) in the MCP installation guide.
 
-Source: `src/superclaude/commands/graph.md` line 9; `src/superclaude/cli/install_codegraph.py` lines 67-68, 155-163; `src/superclaude/cli/install_mcp.py` lines 962-966; `src/superclaude/cli/doctor.py` lines 146-174; `CHANGELOG.md` line 94; `src/superclaude/core/CLAUDE.md` (codegraph block).
+Source: `src/superclaude/commands/graph.md` line 9; `src/superclaude/cli/install_codegraph.py` lines 67-68, 155-163; `src/superclaude/cli/install_mcp.py` lines 962-966; `src/superclaude/cli/doctor.py` lines 146-174; `CHANGELOG.md`, [5.0.0] entry "Added: codegraph installed by default (#323)"; `src/superclaude/core/CLAUDE.md` (codegraph block).
 
 ## See also
 

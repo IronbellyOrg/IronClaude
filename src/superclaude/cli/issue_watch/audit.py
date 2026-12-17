@@ -46,6 +46,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "gh_timeout": ("cycle", 3),
     "gh_non_json": ("cycle", 3),
     "project_read_failed": ("cycle", 3),
+    "approvers_unreadable": ("cycle", 3),
     # Cycle reasons, exit 4.
     "truncated": ("cycle", 4),
     "discovery_duplicate": ("cycle", 4),
@@ -122,6 +123,7 @@ REASON_TABLE: dict[str, tuple[str, int]] = {
     "dry_run_shadow_reset": ("warning", 0),
     "reset_refused": ("warning", 2),
     "approver_roles_unreadable": ("warning", 0),
+    "approvers_stale": ("warning", 0),
     # Operator reset: decision line for an entry, warning line for the rate limit.
     "operator_reset": ("skip/warning", 0),
 }
@@ -171,7 +173,8 @@ class AuditTail:
     from which at least one byte was read; ``()`` means no audit evidence at all.
     ``exhausted`` is true when the budget stopped the reader before the start of a
     file it was allowed to read. ``read_error`` is ``"audit_unreadable"`` after an
-    ``OSError`` other than a missing file, else ``None``.
+    ``OSError`` other than a missing file, else ``None``. ``torn`` is true when the
+    last byte read of a file was not a newline, so a final record may be missing.
     """
 
     lines: tuple[dict, ...]
@@ -179,6 +182,7 @@ class AuditTail:
     files_read: tuple[str, ...]
     exhausted: bool
     read_error: str | None
+    torn: bool = False
 
 
 class _Slice(NamedTuple):
@@ -186,6 +190,7 @@ class _Slice(NamedTuple):
     consumed: int
     reached_start: bool
     dropped_first: bool
+    torn: bool = False
 
 
 def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
@@ -202,6 +207,7 @@ def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
     handle.seek(start)
     data = handle.read(n)
     consumed = len(data)
+    torn = bool(data) and data[-1:] != b"\n"  # decided before the first-fragment strip
     dropped_first = False
     if start > 0:
         if data[:1] == b"\n":
@@ -212,7 +218,7 @@ def _tail_raw_lines(handle: IO[bytes], size: int, budget: int) -> _Slice:
             dropped_first = True
     pieces = data.split(b"\n")
     pieces.pop()  # empty after a final newline, else a torn last line (not counted)
-    return _Slice(pieces, consumed, start == 0, dropped_first)
+    return _Slice(pieces, consumed, start == 0, dropped_first, torn)
 
 
 def _parse_tail_lines(raw: list[bytes]) -> tuple[list[dict], int]:
@@ -315,6 +321,7 @@ class AuditLog:
         seen: set[tuple[int, int]] = set()
         read_error: str | None = None
         exhausted = False
+        torn = False
         reached_start = True  # a missing newer file has nothing newer
         with contextlib.ExitStack() as stack:
             for index, path in enumerate(paths):
@@ -341,6 +348,7 @@ class AuditLog:
                     read_error = "audit_unreadable"
                     break
                 seen.add(identity)
+                torn = torn or sl.torn  # only slices actually read count
                 remaining -= sl.consumed
                 reached_start = sl.reached_start
                 if sl.consumed > 0:
@@ -360,6 +368,7 @@ class AuditLog:
             tuple(name for name, _ in reversed(read)),
             exhausted,
             read_error,
+            torn,
         )
 
 
@@ -369,7 +378,7 @@ _COMMON = frozenset({"kind", "ts", "host", "login", "cycle_id", "dry_run", "reas
 _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "cycle": (
         _COMMON | {"exit", "gh_calls", "duration_ms"},
-        frozenset({"discovery_count", "clock_skew_s"}),
+        frozenset({"discovery_count", "clock_skew_s", "approvers_commit"}),
     ),
     "decision": (
         _COMMON | {"issue", "approver_id", "approval_event_id", "approved_at"},
@@ -386,7 +395,15 @@ _KEYS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "warning": (
         _COMMON,
         frozenset(
-            {"issue", "discovery_count", "clock_skew_s", "role_read_kind", "wait_s"}
+            {
+                "issue",
+                "discovery_count",
+                "clock_skew_s",
+                "role_read_kind",
+                "wait_s",
+                "approvers_commit",
+                "approvers_age_s",
+            }
         ),
     ),
 }
@@ -415,6 +432,8 @@ _TYPES: dict[str, tuple[type, bool]] = {
     "approver_detail": (str, False),
     "role_read_kind": (str, False),
     "wait_s": (int, False),
+    "approvers_commit": (str, False),
+    "approvers_age_s": (int, False),
 }
 
 # Closed value sets of the approver keys. audit.py imports nothing, so these are
@@ -448,6 +467,7 @@ _ROLE_READ_KINDS = frozenset(
 _UTC_TS_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 _UTC_TS_SHAPE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _CYCLE_ID_SHAPE = re.compile(r"[0-9a-f]{32}")  # uuid4().hex
+_COMMIT_SHAPE = re.compile(r"[0-9a-f]{40}")  # a git commit id
 _MAX_ISSUE = 999_999_999  # the same bound as predicates.MAX_ISSUE_NUMBER
 _ENTRY_STATES = frozenset(
     {"pending", "launched", "unknown", "failed", "abandoned", "claimed"}
@@ -491,6 +511,8 @@ _RULES: dict[str, Callable[[Any], bool]] = {
     "approver_source": lambda v: v in _APPROVER_SOURCES,
     "approver_detail": lambda v: v in _APPROVER_DETAILS,
     "role_read_kind": lambda v: v in _ROLE_READ_KINDS,
+    "approvers_commit": lambda v: _COMMIT_SHAPE.fullmatch(v) is not None,
+    "approvers_age_s": lambda v: v >= 0,
 }
 
 
@@ -553,6 +575,7 @@ def cycle_line(
     duration_ms: int,
     discovery_count: int | None = None,
     clock_skew_s: int | None = None,
+    approvers_commit: str | None = None,
 ) -> dict:
     """Build a ``cycle`` line; ``exit_code`` is written under the ``exit`` key."""
     return line(
@@ -566,7 +589,11 @@ def cycle_line(
         reason=reason,
         gh_calls=gh_calls,
         duration_ms=duration_ms,
-        **_optional(discovery_count=discovery_count, clock_skew_s=clock_skew_s),
+        **_optional(
+            discovery_count=discovery_count,
+            clock_skew_s=clock_skew_s,
+            approvers_commit=approvers_commit,
+        ),
     )
 
 
@@ -624,6 +651,8 @@ def warning_line(
     clock_skew_s: int | None = None,
     role_read_kind: str | None = None,
     wait_s: int | None = None,
+    approvers_commit: str | None = None,
+    approvers_age_s: int | None = None,
 ) -> dict:
     """Build a ``warning`` line."""
     return line(
@@ -640,6 +669,8 @@ def warning_line(
             clock_skew_s=clock_skew_s,
             role_read_kind=role_read_kind,
             wait_s=wait_s,
+            approvers_commit=approvers_commit,
+            approvers_age_s=approvers_age_s,
         ),
     )
 

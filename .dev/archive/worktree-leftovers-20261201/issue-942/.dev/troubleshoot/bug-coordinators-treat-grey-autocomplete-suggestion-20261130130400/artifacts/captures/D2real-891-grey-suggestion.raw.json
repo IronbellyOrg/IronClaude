@@ -1,0 +1,404 @@
+{
+  "id": "bf83c132-651c-4890-97aa-44b59ed11970",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_fac3d2ca-2337-4e5a-bd42-217e7dd82bb7",
+      "status": "running",
+      "tail": [
+        "  === AFTER YOU SEND worker_done ===",
+        "  worker_done ends your turn for this task. Your dispatched work is complete:",
+        "  stop, return to an idle prompt, and take no further actions — do NOT start",
+        "  new or unrelated work, do NOT run a sleep/poll loop, and do NOT keep calling",
+        "  `orca orchestration check`. The coordinator has already recorded your",
+        "  completion and expects no further output.",
+        "  A direct instruction from the user takes precedence over this idle rule.",
+        "  Treat it as new user-owned work: follow it without coordinator approval or a",
+        "  fresh Dispatch, and do not send lifecycle messages using the settled task or",
+        "  Dispatch IDs. Never refuse a direct user request because you were a worker.",
+        "  Do not exit the shell. Your terminal stays available, and if the",
+        "  coordinator has more for you it will re-engage this terminal with a fresh",
+        "  preamble + TASK block, which arrives as new input. Treat that as supervised",
+        "  work under the new Dispatch; ignore stale follow-ups from the settled task.",
+        "  === SUB-DISPATCH ===",
+        "  You may start helper workers for this task. They work in this Dispatch's Run and",
+        "  report to you: their questions, escalations, and worker_done arrive in your own",
+        "  `check`, and your coordinator's mail keeps arriving there too.",
+        "  ```sh",
+        "    orca orchestration worker-start --from term_fac3d2ca-2337-4e5a-bd42-217e7dd82bb7 --spec \"<sub-task>\" --worktree current --agent <agent> --json",
+        "    # Answer a helper's question by its message ID:",
+        "    orca orchestration reply --from term_fac3d2ca-2337-4e5a-bd42-217e7dd82bb7 --id <message_id> --body \"<answer>\"",
+        "  ```",
+        "  Wait for every helper's worker_done before reporting your own. Nesting is",
+        "  capped; your helpers may not be able to start helpers of their own.",
+        "  ---",
+        "  === TASK ===",
+        "  You are taking over a Claude Code session for issue 891 of the repository IronbellyOrg/IronClaude (the owner's private fork). The previous session was replaced at the coordinator's request. Work only as described here.",
+        "  1. Read this file first, completely, before anything else: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/handoff/issue-891/handoff.md",
+        "  2. Where you are:",
+        "  - Worktree: /home/coder/workspaces/worktrees/IronClaude/issue-891",
+        "  - Branch: ironbelly/issue-891-fup (HEAD d50de8e6e5e130248821b8a336d7f17d2aa4f5d9). Its pull request, PR 946 on IronbellyOrg/IronClaude, is already merged into integration, and so is PR 944. The issue itself (issue 891, https://github.com/IronbellyOrg/IronClaude/issues/891) is still open.",
+        "  - Use `uv run ...` for all Python. Run all commands from the worktree path above.",
+        "  3. Do-not-do rules (they hold until the coordinator or the owner tells you otherwise in chat):",
+        "  - Make no code or issue changes, no commits, no push, no merge, and no GitHub or ClickUp writes (no comments, labels, issue or PR creation, no Project moves) unless the owner has approved that exact action in chat in this conversation.",
+        "  - Never touch or open anything against the upstream SuperClaude-Org/SuperClaude_Framework. Never pass Orca link flags (--issue, --pr). PRs only through `/sc:pr-submit --monitor 3` against IronbellyOrg/IronClaude.",
+        "  - Never stage or commit anything under `.claude/` except `.claude/settings.json`. `.dev/tasks/` is always staged.",
+        "  - Do not create a worktree or an Orca session yourself.",
+        "  - Do not reuse the merged branch ironbelly/issue-891-fup for new work.",
+        "  4. First action: read handoff.md, then run these read-only checks and report in two or three lines what you find: `git status --short`, `git log --oneline -3`, `gh issue view 891 --repo IronbellyOrg/IronClaude --json state,labels -q '.state'`, and `gh pr view 946 --repo IronbellyOrg/IronClaude",
+        "  --json state -q .state`. Then stop and wait for the coordinator's or the owner's instruction. Do not start any of the optional next steps in handoff.md section 10 on your own.",
+        "  5. When you answer the owner: plain English, lead with a table of what is DONE and what is NEXT, give full absolute paths for every file you name, and ask one decision at a time with what each answer would do.",
+        "● Read(/home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/handoff/issue-891/handoff.md)",
+        "  ⎿  Read 83 lines",
+        "● Bash(git status --short && git log --oneline -3 && gh issue view 891 --repo IronbellyOrg/IronClaude --json state,labels -q '.state' && gh pr view 946 --repo IronbellyOrg/IronClaude --json state -q .state)",
+        "  ⎿  ?? .dev/brainstorms/20261126-coordinator-ledger-db/",
+        "     ?? .dev/handoff/",
+        "     ?? .dev/issues/891/",
+        "     ?? .dev/reflect/pre-followUpToMerged-20261130030500/",
+        "     ?? .dev/reflect/pre-issueSummary-20261126180855/",
+        "     ?? .dev/reflect/pre-issueSummary-20261126182725/",
+        "     ?? .dev/reflect/pre-issueSummary-20261126191132/",
+        "     d50de8e6e fix: require an approver's Status move to re-arm an Implement claim, and count a same-second claim marker (PR 944 follow-up)",
+        "     d42e1b241 Merge pull request #941 from IronbellyOrg/clayphi/issue-922",
+        "     84897220d Merge pull request #940 from IronbellyOrg/clayphi/issue-877",
+        "     OPEN",
+        "     MERGED",
+        "● ┌────────┬────────────────────────────────────────────────────────────────────────────────────────────┐",
+        "  │ Status │                                           Result                                           │",
+        "  ├────────┼────────────────────────────────────────────────────────────────────────────────────────────┤",
+        "  │ DONE   │ Read the handoff file and ran the four read-only checks.                                   │",
+        "  ├────────┼────────────────────────────────────────────────────────────────────────────────────────────┤",
+        "  │ NEXT   │ Wait for your or the coordinator's instruction. I have started none of the optional steps. │",
+        "  └────────┴────────────────────────────────────────────────────────────────────────────────────────────┘",
+        "  WHAT: The worktree matches the handoff.",
+        "  - Checkout: /home/coder/workspaces/worktrees/IronClaude/issue-891 has no changes to tracked files. It has 7 untracked paths, all under .dev/: the handoff folder, the issue 891 working files, and the review and brainstorm folders. HEAD is d50de8e6e on ironbelly/issue-891-fup.",
+        "  - GitHub: issue 891 is still OPEN and PR 946 is MERGED, as the handoff says.",
+        "  - Next step: the handoff's section 10 only lists optional next steps (close issue 891, file a follow-up for the four Medium items, work issue 943). I will start none of them without your approval.",
+        "  RECOMMENDED ACTION: Tell me what to do next. I have not sent worker_done to the coordinator, because you asked me to wait, so the task is still open on their side.",
+        "✻ Crunched for 13s · done 6:57 PM",
+        "● lite  $0.77  last $0.77  14s                                                                                                                                                                                                                                          Review  Audit  Board  Details [-]",
+        "                                                                                                                                                                                                                                                                                           127196 tokens",
+        "───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── issue-891-1130-185650-102b ─",
+        "❯ Close issue 891",
+        "──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        "  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← 1 agent"
+      ],
+      "truncated": false,
+      "limited": true,
+      "oldestCursor": "0",
+      "nextCursor": "497",
+      "latestCursor": "497",
+      "returnedLineCount": 76,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 262
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 221
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 222
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 220
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 227
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 255
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 224
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 220
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 220
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 221
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 232
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 223
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 221
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 221
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 276
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 216
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 217
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 234
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 291
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 152
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 247
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 185
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 293
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 223
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 229
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 293
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 284
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 78
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 150
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 279
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 231
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 8
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 215
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 202
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 61
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 84
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 183
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 241
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 226
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 2
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 121
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 87
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        }
+      ],
+      "source": "screen"
+    }
+  },
+  "_meta": {
+    "runtimeId": "a6f68154-60f5-4223-a443-832eec477d08"
+  }
+}

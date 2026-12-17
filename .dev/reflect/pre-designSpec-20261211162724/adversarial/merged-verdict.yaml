@@ -1,0 +1,33 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.90
+base_variant: "variant-1 (reviewer 1, analyzer, sonnet slot)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+merged_output_path: adversarial/merged-output.md
+adversarial_return_contract: adversarial/adversarial/return-contract.yaml
+debate_skipped_similar: false
+finding_counts:
+  blocking: 5
+  label_high: 0
+  medium: 5
+  note: 7
+findings:
+  - {id: M-1, grade: blocking, category: unpassable-check, claim: "make build-plugin writes only dist/; plugins/superclaude copies are never updated; Tasks 5, 11, 13 and constraint P:19 rely on it"}
+  - {id: M-2, grade: blocking, category: unpassable-check, claim: "three existing tests fail after Tasks 2 and 3 but are changed only in Task 10, after Tasks 8 and 9"}
+  - {id: M-3, grade: blocking, category: unpassable-check, claim: "Task 10 pins a never-a-worker sentence in SKILL.md that no task adds"}
+  - {id: M-4, grade: blocking, category: unpassable-check, claim: "Task 12 pin /sc:closeout itself ends cannot match the O9 text with a backtick; add it as a limit"}
+  - {id: M-5, grade: blocking, category: unpassable-check, claim: "new gh pr view line in settle.sh is missing from WRITE_VERB_CLASSIFICATION"}
+  - {id: M-6, grade: medium, category: missing-requirement, claim: "gate 6 wording leaves an absent dispatch= value unspecified"}
+  - {id: M-7, grade: medium, category: missing-requirement, claim: "no send ever targets a released terminal is not carried"}
+  - {id: M-8, grade: medium, category: missing-requirement, claim: "make lint, ruff format and shellcheck are not run in Task 13"}
+  - {id: M-9, grade: medium, category: other, claim: "new text naming gh pr view or gh issue view without --repo fails the repo-flag scans"}
+  - {id: M-10, grade: medium, category: missing-requirement, claim: "pre-push recheck of issues 869 and 881 is not carried"}
+  - {id: N-1, grade: note}
+  - {id: N-2, grade: note}
+  - {id: N-3, grade: note}
+  - {id: N-4, grade: note}
+  - {id: N-5, grade: note}
+  - {id: N-6, grade: note}
+  - {id: N-7, grade: note}

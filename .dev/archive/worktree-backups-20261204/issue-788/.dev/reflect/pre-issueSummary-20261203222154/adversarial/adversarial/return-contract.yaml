@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-788/.dev/reflect/pre-issueSummary-20261203222154/adversarial/merged-reviewer-card.md"
+  convergence_score: 1.0            # 12 of 12 diff points; 91.7 percent after round 1, stable over 2 rounds
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-788/.dev/reflect/pre-issueSummary-20261203222154/adversarial/adversarial"
+  status: "success"
+  base_variant: "opus:refactorer (V3)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []        # no HIGH item; 3 MEDIUM (INV-001, INV-002, INV-004) were carried into the merged card as Notes N-4 to N-6
+  judge_identity: "sonnet class (claude-gw-tier1b)"
+  judge_class_collision: true       # all three available classes were debaters

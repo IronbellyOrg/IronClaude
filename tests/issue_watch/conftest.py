@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import shutil
 import sys
@@ -284,6 +285,7 @@ class FakeLauncher:
         self.on_call = on_call
         self.calls: list[tuple[str, str, str, float]] = []
         self.argvs: list[list[str]] = []
+        self.operation_ids: list[str | None] = []
         self._retry_outcomes = (
             retry_outcomes if callable(retry_outcomes) else list(retry_outcomes or [])
         )
@@ -292,12 +294,27 @@ class FakeLauncher:
         self.retry_argvs: list[list[str]] = []
 
     def launch(
-        self, orca: str, worktree: Path, prompt: str, timeout: float
+        self,
+        orca: str,
+        worktree: Path,
+        prompt: str,
+        timeout: float,
+        *,
+        operation_id: str | None = None,
     ) -> LaunchOutcome:
-        """Record the call, run ``on_call``, then raise or return the next outcome."""
-        argv = launch_argv(orca, worktree, prompt)
+        """Record the call, run ``on_call``, then raise or return the next outcome.
+
+        With ``operation_id`` the recorded argv is ``retry_argv`` (14 elements),
+        without it ``launch_argv`` (12). ``operation_ids`` holds the id of every
+        call, None when none was sent; ``calls`` stays a 4-tuple.
+        """
+        if operation_id is None:
+            argv = launch_argv(orca, worktree, prompt)
+        else:
+            argv = retry_argv(orca, worktree, prompt, operation_id)
         self.calls.append((orca, str(worktree), prompt, timeout))
         self.argvs.append(argv)
+        self.operation_ids.append(operation_id)
         if self.on_call is not None:
             self.on_call()
         if self.raises is not None:
@@ -361,6 +378,17 @@ T_APPROVED = FIXED_NOW + timedelta(minutes=2)
 CYCLE_NOW = FIXED_NOW + timedelta(hours=1)
 
 
+def orca_id_at(when: datetime, n: int = 9) -> str:
+    """An Orca operation id whose time is ``when`` plus ``n`` ms and whose hex is ``n``.
+
+    The time is whole UTC milliseconds by integer arithmetic. A fixture id that
+    a replay reads must sit inside the 24 hours before its test's clock, so a
+    test builds it from that clock instead of writing a literal.
+    """
+    ms = (when - datetime(1970, 1, 1, tzinfo=timezone.utc)) // timedelta(milliseconds=1)
+    return f"{ms + n}-{n:032x}"
+
+
 CAPTURED_DIR = Path(__file__).parent / "fixtures" / "captured"
 """Replies recorded from the real host (the live test), not assumed."""
 
@@ -393,6 +421,21 @@ def role_reply(
         head = "".join(f"{h}\n" for h in headers)
         body = f"{status}\n{head}\n{body}"
     return result(stdout=body, stderr=stderr, returncode=returncode, argv=argv)
+
+
+def approvers_reply(
+    text: str, commit: str = "c" * 40, argv: tuple[str, ...] = ()
+) -> CommandResult:
+    """A good approvers-list reply (issue 900): the file ``text`` at branch tip ``commit``."""
+    blob = {
+        "text": text,
+        "oid": "d" * 40,
+        "byteSize": len(text.encode("utf-8")),
+        "isBinary": False,
+        "isTruncated": False,
+    }
+    repository = {"object": blob, "ref": {"target": {"oid": commit}}}
+    return result(stdout=json.dumps({"data": {"repository": repository}}), argv=argv)
 
 
 def _stamp(value: object) -> object:
@@ -476,8 +519,11 @@ def make_deps(
     The store is ``tmp_state`` and the audit log is in its directory. Defaults:
     an empty ``FakeRunner`` (every call is unexpected), a ``FakeLauncher`` that
     launches every time with a fresh operation id, ``FakeClock(CYCLE_NOW)``,
-    ``make_config(tmp_path)`` and ``default_which``.
+    ``make_config(tmp_path)`` and ``default_which``. The id maker returns
+    ``orca_id_at(when, n)`` with ``n`` counting up from 1, so ids are valid,
+    differ per call and sit at the time the cycle asks for.
     """
+    counter = itertools.count(1)
     return cycle.Deps(
         runner=FakeRunner() if runner is None else runner,
         store=tmp_state,
@@ -487,6 +533,7 @@ def make_deps(
         config=make_config(tmp_path) if config is None else config,
         which=default_which if which is None else which,
         host=host,
+        new_operation_id=lambda when: orca_id_at(when, next(counter)),
     )
 
 
@@ -638,7 +685,8 @@ class GhWorld:
 
     ``fail(call, how)`` makes a call fail and ``on(call, fn)`` runs ``fn`` when
     it is made. ``call`` is ``user``, ``discover``, ``origin``, ``probe``,
-    ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
+    ``approvers`` (source mode only; it serves ``approvers_text`` at
+    ``approvers_commit``), ``events``, ``comments``, ``edits``, ``items``, ``status_events`` or
     ``reread``; the last six take an issue number or None for every issue.
     """
 
@@ -658,6 +706,9 @@ class GhWorld:
         self.which = default_which if which is None else which
         self.runner = FakeRunner() if runner is None else runner
         self.skew_s = 0.0
+        # Source mode (issue 900): the list file and branch tip the approvers call serves.
+        self.approvers_text = f"# approvers\n{APPROVER_ID}\n"
+        self.approvers_commit = "c" * 40
         self.date_text: str | None = None
         self.user_retry_after: str | None = "120"
         self.origin_url = (
@@ -822,6 +873,10 @@ class GhWorld:
         launch.find_orca(probe, which=self.which, timeout=1.0)
         for argv in probe.argvs:
             script[argv] = self._served("probe", None, self._probe_reply)
+        source = cfg.approvers_source
+        if source is not None:
+            argv = github.argv_approvers_source(source.repo, source.branch, source.path)
+            script[tuple(argv)] = self._served("approvers", None, self._approvers_reply)
 
     def _register_issue(self, n: int) -> None:
         script, repo = self.runner.script, self.config.repo
@@ -900,6 +955,9 @@ class GhWorld:
     def _probe_reply(self, argv: tuple[str, ...]) -> CommandResult:
         # The shape install_user_setup._find_orca reads: a list of named topics.
         return self._ok(argv, {"topics": [{"name": "orca-cli"}]})
+
+    def _approvers_reply(self, argv: tuple[str, ...]) -> CommandResult:
+        return approvers_reply(self.approvers_text, self.approvers_commit, argv)
 
     def _discovery_reply(self, argv: tuple[str, ...]) -> CommandResult:
         template = load_fixture("gh_issue_list.json")["payload"][0]
@@ -1176,6 +1234,8 @@ def gh_world(tmp_path):
 
 STUB_TOOLS = ("gh", "orca", "orca-ide", "git")
 STUB_UNSCRIPTED_STDERR = "stub: unscripted argv"
+STUB_ECHO_ID = "@@retry-launch-id@@"
+"""In a rule's ``stdout``, replaced by the stub with the id after ``--retry-launch``."""
 
 # One template for all four stubs. Standard library only; the shebang names
 # /usr/bin/env by absolute path and finds python3 in linkbin.
@@ -1241,7 +1301,14 @@ def main():
         sys.exit(99)
     if rule.get("sleep"):
         time.sleep(float(rule["sleep"]))
-    sys.stdout.buffer.write(rule.get("stdout", "").encode("utf-8"))
+    stdout = rule.get("stdout", "")
+    if "--retry-launch" in argv:
+        # Echo: the reply carries the id this very call was sent, as a host that
+        # accepts the id does (the cycle makes a random id, so no rule can name it).
+        stdout = stdout.replace(
+            "__ECHO__", argv[argv.index("--retry-launch") + 1]
+        )
+    sys.stdout.buffer.write(stdout.encode("utf-8"))
     sys.stdout.buffer.flush()
     sys.stderr.buffer.write(rule.get("stderr", "").encode("utf-8"))
     sys.stderr.buffer.flush()
@@ -1258,7 +1325,9 @@ def write_scenario(tmp_path: Path, rules: dict[str, list[dict]]) -> Path:
     ``rules`` maps a stub name to its rules, each ``{"argv_prefix": [...],
     "exit": int, "stdout": str, "stderr": str, "sleep": float}`` with only
     ``argv_prefix`` required. The first rule whose prefix starts the arguments
-    wins. Returns the path. Calling it again replaces the scenario.
+    wins. Returns the path. Calling it again replaces the scenario. A ``stdout``
+    holding ``STUB_ECHO_ID`` gets the id after ``--retry-launch`` of the same
+    call put in its place, so a scripted launch reply can echo the id it was sent.
     """
     for tool, tool_rules in rules.items():
         if tool not in STUB_TOOLS:
@@ -1336,9 +1405,9 @@ def stub_path(tmp_path):
     for name in STUB_TOOLS:
         stub = stubbin / name
         stub.write_text(
-            _STUB_TEMPLATE.replace("__TOOL__", name).replace(
-                "__UNSCRIPTED__", STUB_UNSCRIPTED_STDERR
-            ),
+            _STUB_TEMPLATE.replace("__TOOL__", name)
+            .replace("__UNSCRIPTED__", STUB_UNSCRIPTED_STDERR)
+            .replace("__ECHO__", STUB_ECHO_ID),
             encoding="utf-8",
         )
         stub.chmod(0o755)

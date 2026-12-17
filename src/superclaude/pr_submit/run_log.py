@@ -21,7 +21,7 @@ import os
 import re
 from pathlib import Path
 
-from .merge_guard import fold_draft_guard
+from .merge_guard import RUN_CYCLE, fold_draft_guard
 from .models import EventType
 
 # The 7 idempotency sets (§11.4 + V1.1 addendum §6.3 + INV-S1).
@@ -175,7 +175,9 @@ class RunLog:
         ``rereview_request_count`` counts re-triggered push cycles: one cycle may
         post an Augment and a Codex re-trigger comment, so ``rereview_requested``
         events are folded by distinct ``cycle_id`` (an event without ``cycle_id``
-        still counts once each, so old logs rebuild to the same number).
+        still counts once each, so old logs rebuild to the same number). An event
+        whose ``cycle_id`` is the reserved run cycle (``run``) is skipped: the
+        whole-run draft guard's triggers are not push cycles.
         ``absent_reviewers`` is the sorted set of reviewers named by
         ``reviewer_absent`` events.
 
@@ -205,12 +207,20 @@ class RunLog:
           over the events, or ``None`` when the log holds no guard record. It is a
           plain dict (``phase``, ``phase_before_request``, ``cycle_id``,
           ``original_is_draft``, ``baseline``, ``run_toggles``, ``unsettled``,
-          ``failed_mutations``, ``owned_draft``, ``disabled_cause``).
+          ``failed_mutations``, ``owned_draft``, ``disabled_cause``,
+          ``release_cause``, ``run_owned``, ``redraft_pending``, ``ready_calls``,
+          ``progress_since_ready``, ``expected_head``).
 
-        A log without ``kind`` fields, conflict-cycle events or guard events
-        rebuilds every pre-existing key exactly as before, with the four #305 keys
-        at their defaults (``0``, ``[]``, ``None``, ``False``) and ``draft_guard``
-        ``None`` (NFR-12).
+        Issue 1388 (CR-02) adds one key:
+
+        - ``frozen_head``: ``True`` once any ``run_started`` event carries
+          ``frozen_head: true``; it never goes back to ``False`` (one-way, like the
+          max-rounds clamp). A resumed run reads it so a frozen run stays frozen.
+
+        A log without ``kind`` fields, conflict-cycle events, guard events or a
+        frozen ``run_started`` rebuilds every pre-existing key exactly as before, with
+        the four #305 keys at their defaults (``0``, ``[]``, ``None``, ``False``),
+        ``draft_guard`` ``None`` and ``frozen_head`` ``False`` (NFR-12).
         """
         state = {
             "pr_number": self.pr_number,
@@ -233,6 +243,8 @@ class RunLog:
             "push_rejected": False,
             # Issue #375: the folded merge-guard record (None until a guard event).
             "draft_guard": None,
+            # Issue 1388: the freeze recorded on `run_started` (one-way, False until set).
+            "frozen_head": False,
         }
         sets = {s: set() for s in IDEMPOTENCY_SETS}
         retriggered_cycles: set = set()
@@ -251,10 +263,11 @@ class RunLog:
             elif et == EventType.REREVIEW_REQUESTED.value:
                 # IDIOM A (count fold) — INV-R1 monotone re-trigger count, by cycle.
                 cycle_id = ev.get("cycle_id")
-                if cycle_id is None or cycle_id not in retriggered_cycles:
-                    state["rereview_request_count"] += 1
-                if cycle_id is not None:
-                    retriggered_cycles.add(cycle_id)
+                if cycle_id != RUN_CYCLE:
+                    if cycle_id is None or cycle_id not in retriggered_cycles:
+                        state["rereview_request_count"] += 1
+                    if cycle_id is not None:
+                        retriggered_cycles.add(cycle_id)
             elif et == EventType.REVIEWER_ABSENT.value and ev.get("reviewer"):
                 absent.add(ev["reviewer"])
             elif (
@@ -286,6 +299,9 @@ class RunLog:
                 state["effective_max_rounds"] = (
                     clamp if prev is None else min(prev, clamp)
                 )
+            elif et == EventType.RUN_STARTED.value and ev.get("frozen_head") is True:
+                # One-way fold: a later `run_started` without the field never un-freezes.
+                state["frozen_head"] = True
             elif et == EventType.SYNC_STARTED.value:
                 cycle_id = _cycle_key(ev)
                 if cycle_id is not None:

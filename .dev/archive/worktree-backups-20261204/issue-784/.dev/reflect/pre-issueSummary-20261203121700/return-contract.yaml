@@ -1,0 +1,18 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-784/.dev/reflect/pre-issueSummary-20261203121700/REPORT.md
+confidence_calibrated: 0.86
+coverage_pct: 1.0
+coverage_undefined: false
+citations_total: 7
+citations_revalidated: 7
+citations_dropped: 0
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: false
+finding_counts: {blocking: 0, label_high: 0, medium: 2, note: 1}
+degraded_components: ["calibration-inline-fallback", "evidence-validator-inline", "graph:stale"]
+needs_human_decision: false
+remediation_plan_path: null

@@ -265,6 +265,7 @@ _BODY_SHA256 = {
     "issue-judge-t1": "c6a345d61c5d2aeb2dbb74103dbc6e871adff466a060061f42ec25e35b5a3588",
     "issue-judge-t2": "e7dee4d6be870d2c66e8fa45a72cbc739415e84c69b7e618a6f0a3b7d3962a9d",
     "issue-judge-t3": "e4a0b69b6ea5977f9e149f933be46e51a3af55dee5788fb0a4e645386e273ce4",
+    "iterplan-worker": "00a8022ddd263516b45d4d7544d5079107ed23c0d7aa8d94527e646e5c5f83ff",
     "issue-worker-t1": "630da100a5d174b2dffd8970a7328adddc07f3fd41274ee2ed2629bb39babc10",
     "issue-worker-t2": "156a63725e914ea125ad6bab669702fcee850631225f3b1b095df340d8edfb90",
     "issue-worker-t3": "62adc5064594d37c733bcc96347c43cf8f4d46667af36bd88cdfdc503b554f80",
@@ -274,12 +275,14 @@ _BODY_SHA256 = {
     "python-expert": "a1569f6415eb03d608f8ead3405dbc07d7b7fa56506120e21598ffebea4c2114",
     "quality-engineer": "1a8fc15ad749d87f5dfff01dbd687a8654f61c334ece0e9ca62cc528cee030c7",
     "refactoring-expert": "7c25ff7fe24759da847ae3a210a7b6f5981e57cbff0fdf9d4673d1e9eeff86ab",
-    "reflect-reviewer": "b54c9b45a7faf8903b6318002ee58a2e14df941ba6fde2f9ec36d68a2988a115",
+    # The three review agents below were refreshed for issue 733 (review cap 3 to 4
+    # reviews): owner decision 2026-12-14, "Cap change (3 to 4 reviews): I approve".
+    "reflect-reviewer": "ec22961450b1f90cf6730a03fa481a15fba33f63078c81babca498a7f9585644",
     "repo-index": "d87d317bca699811b7e71ba7c7565178d651322795f5570a9ddb85778843a9e5",
     "requirements-analyst": "ff8ce4da3a648a5d23650f250a0c7f0866b36f0cfc8d7b81cd6b30a376ae0627",
     "reuse-auditor": "7b6e91be4a00082b086249170caced7511c7eb0508aa916aa893946838ded07e",
-    "rf-qa-qualitative": "15f542d42ef045481823586a23ff731fea465ede8222134a0700905dcdbbf5b0",
-    "rf-qa": "e98007428e03bb0ae06ee623a0cf76e442fdeb0010ce4810fca9494696310909",
+    "rf-qa-qualitative": "bcc82fb66ca0ab590cd4fc5270aeaaed7645641c23f9b717f80e0fe8ec27147e",
+    "rf-qa": "822ef6683e5ac2c46693fcc1330b2f4ef544e55e7501b41ebfceeac20c7a9166",
     "root-cause-analyst": "102d1e2d5893572fa9c776f248864fd783900fcc0809690416454f9b74841aa5",
     "security-engineer": "65ed915eb893bff8e2ef553e3151d239a561afac762958aeb2a05cf290e6f35a",
     "self-review": "d6c683372c918b6699703ee27001087b2d675c144a6fc6d5de1c0a771cfccc5f",
@@ -287,7 +290,7 @@ _BODY_SHA256 = {
     "system-architect": "3d6c894f89c93466eb7f23b019048ba61ad01ad9e0501a6f8d21e602f8d8864c",
     "technical-writer": "06eb72075b6fc30378a1199abeed4ec2d6ff532ce31c38f41d6573760e611ed9",
     "troubleshoot-analyst": "b1c6249ec7b7f9ab2eace44783c84fae769fcbec8f80108f6168c35560505e2f",
-    "workflow-reviser": "809017050aeb5dacd58be051561e1658e8b15df0591a40d683209689823e9e30",
+    "workflow-reviser": "3bd2fb48e628e7fa2ca88e60a5df27326cc99cbdbaa0c065961c432774cc2eef",
 }
 
 

@@ -1,0 +1,52 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/release-packaging/.dev/reflect/pre-design-20261212055620/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/release-packaging/.dev/reflect/pre-design-20261212055620/audit.log
+confidence_calibrated: 0.62
+escalation_rule_matched: 5
+onboarding_ran: false
+coverage_pct: 0.0
+coverage_pct_union: 0.4348
+coverage_undefined: false
+coverage_degraded: null
+unmapped_requirements: [R-1, R-2, R-3, R-4, R-5, R-6, R-7, R-8, R-9, R-10, R-12, R-13, R-14, R-15, R-16, R-17, R-23, R-24, R-25, R-26, R-27, R-28, R-32, R-33, R-34]
+unmapped_requirements_union: [R-1, R-2, R-3, R-4, R-5, R-6, R-7, R-8, R-9, R-10, R-12, R-13, R-14, R-15, R-16, R-17, R-23, R-24, R-25, R-26, R-27, R-28, R-32, R-33, R-34, INF-011]
+best_practice_grade: null
+implementation_coverage_pct: null
+input_sha256:
+  tasklist: 74dca151138649087cc9431f44d2e8dfa7fb4b544dcc8909eb10240fdfeb2727
+  spec: a2f4721ef7059bc9a662a2128c27d4de70b86b654d6da3866f02c07b8c7ff9a8
+input_tree_sha256: ab03f79a87b6de9e77e3692e343707599e547ba43552028f5a0970890e59daf4
+input_tree_file_count: 2
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/release-packaging/.dev/reflect/pre-design-20261212055620/artifacts/input-snapshot.yaml
+input_drift_detected: false
+citations_total: 12
+citations_revalidated: 12
+citations_dropped: 0
+citations_inferred: 1
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+adversarial_unavailable: false
+merge_method: null
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_plan_path: null
+finding_counts: {blocking: 2, label_high: 0, medium: 1, note: 1}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+needs_human_decision: false
+user_decision_required: false
+unresolved:
+  - "Tier 2 was not run although the rubric (rules 4, 5 and 6) says escalate; a Tier 1 pass only, kept for cost. See artifacts/tier_decision.yaml."
+telemetry:
+  degraded_components: [tier-2-not-run]
+  executor_class_source: unknown
+  executor_class_resolved: false
+  t2_engine_requested: panel
+  t2_engine_effective: null

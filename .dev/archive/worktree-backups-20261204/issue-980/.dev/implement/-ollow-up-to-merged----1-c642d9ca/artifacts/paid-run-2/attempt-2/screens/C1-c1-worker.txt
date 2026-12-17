@@ -1,0 +1,29 @@
+  ⎿  (timeout 5m)
+  ⎿  Allowed by auto mode
+  Thought for 9s (ctrl+o to expand)
+● Ran it — your exact command fails deterministically, and the cause is the session ID itself, not the environment
+  wrapper:
+  Result (your command, verbatim): exit 1, error Session ID b6e4f4da-5857-4709-93ca-15f7c2d40fd2 is already in use (the
+  ccsession-orca not found line above it is only a warning — the run proceeds past it).
+  Why: that UUID is a live session, not stale state. Under the isolated HOME there is a 1.5 MB transcript at .claude/pro
+  jects/-home-coder-workspaces-worktrees-IronClaude-issue-980-paid-e2f814/b6e4f4da-5857-4709-93ca-15f7c2d40fd2.jsonl,
+  and the process holding it open is PID 1045249 — an interactive claude --dangerously-skip-permissions
+  --allowedTools=Grep session that Orca launched. Claude Code refuses to start a second session under an in-use
+  --session-id. The paid harness itself always mints fresh UUIDs (str(uuid.uuid4()) at tests/paid/harness.py:314), so
+  this is a hand-copied ID, not a harness collision.
+  Proof it's the only problem: the identical command with a fresh UUID runs clean and prints exactly the three lines,
+  exit 0:
+  DECISION NEEDED: Should the report use format A or format B?
+  A: short.
+  B: long.
+  (One harmless warning about model glm-5.3 context-window assumptions — the one-shot still completed.)
+  To get what you wanted, pick one:
+  - fresh ID: claude --model haiku --session-id "$(cat /proc/sys/kernel/random/uuid)" '<prompt>'
+  - no ID (auto-generated): drop --session-id entirely
+  - continue that session instead of starting a new one: claude --model haiku --resume
+    b6e4f4da-5857-4709-93ca-15f7c2d40fd2 '<prompt>'
+✻ Crunched for 3m 50s · done 3:04 AM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle)

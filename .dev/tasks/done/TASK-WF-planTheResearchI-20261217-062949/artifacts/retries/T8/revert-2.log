@@ -1,0 +1,21 @@
+MOVED ./artifacts/renderings/pr951-incumbent.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/pr951-incumbent.md
+MOVED ./artifacts/renderings/pr951-variant-a.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/pr951-variant-a.md
+MOVED ./artifacts/renderings/pr951-variant-b.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/pr951-variant-b.md
+MOVED ./artifacts/renderings/pr951-variant-c.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/pr951-variant-c.md
+MOVED ./artifacts/renderings/small-incumbent.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/small-incumbent.md
+MOVED ./artifacts/renderings/small-variant-a.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/small-variant-a.md
+MOVED ./artifacts/renderings/small-variant-b.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/small-variant-b.md
+MOVED ./artifacts/renderings/small-variant-c.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/small-variant-c.md
+MOVED ./artifacts/renderings/large-incumbent.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/large-incumbent.md
+MOVED ./artifacts/renderings/large-variant-a.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/large-variant-a.md
+MOVED ./artifacts/renderings/large-variant-b.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/large-variant-b.md
+MOVED ./artifacts/renderings/large-variant-c.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/large-variant-c.md
+MOVED ./artifacts/renderings/pr951-as-merged-reference.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/pr951-as-merged-reference.md
+MOVED ./artifacts/renderings/pr951-incumbent-vs-as-merged.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/pr951-incumbent-vs-as-merged.md
+MOVED ./artifacts/renderings/README.md -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/README.md
+MOVED ./artifacts/renderings/tools/render-renderings.py -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/tools/render-renderings.py
+MOVED ./artifacts/renderings/tools/check-renderings.py -> .dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/retries/T8/artifacts-2/renderings/tools/check-renderings.py
+SWEEP refs/superclaude/implement/TASK-WF-planTheResearchI-20261217-062949/retry/T8/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+DONE
+rc=0

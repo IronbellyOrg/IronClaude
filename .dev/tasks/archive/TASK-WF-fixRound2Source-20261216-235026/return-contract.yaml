@@ -1,0 +1,7 @@
+contract_version: "1.1"
+supersedes: TASK-WF-fixRound2Source-20261216-234211
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 2, "note": 4}
+unresolved:
+  - "SUPERSEDED by TASK-WF-fixRound2Source-20261216-235309: do not run /sc:implement on this package."
+superseded_by: TASK-WF-fixRound2Source-20261216-235309

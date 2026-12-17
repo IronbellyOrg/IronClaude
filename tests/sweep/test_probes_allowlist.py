@@ -35,7 +35,7 @@ import pytest
 
 from superclaude.cli.sweep import probes, report
 from superclaude.cli.sweep.classify import classify_all
-from superclaude.cli.sweep.models import WC4_KEYS, SweepContext
+from superclaude.cli.sweep.models import WC4_KEYS, SourceCoverage, SweepContext
 
 REPO = Path(__file__).resolve().parents[2]
 SWEEP_DIR = REPO / "src" / "superclaude" / "cli" / "sweep"
@@ -1980,7 +1980,9 @@ def test_byte_limits_are_pinned():
     assert probes.CONTRACT_LIMIT == MIB
     assert probes.LEDGER_LIMIT == MIB
     assert probes.LEDGER_SPLIT == 512 * KIB
-    assert probes.TRANSCRIPT_TAIL == 256 * KIB
+    assert probes.TRANSCRIPT_TAIL == 4 * MIB
+    assert probes.TRANSCRIPT_CHUNK == MIB
+    assert probes.TRANSCRIPT_SCAN_CAP == 32 * MIB
     assert probes.OUTPUT_LIMIT == 8 * MIB
     assert probes.WORKER_LIST_PAGE == 100
 
@@ -2094,9 +2096,15 @@ def _transcript_bytes(size: int) -> bytes:
     return data
 
 
+@pytest.fixture
+def cap_at_the_tail(monkeypatch):
+    """Stop the backward read where the old 4 MiB window stopped, so a long file is still cut."""
+    monkeypatch.setattr(probes, "TRANSCRIPT_SCAN_CAP", probes.TRANSCRIPT_TAIL)
+
+
 @pytest.mark.parametrize(("delta", "complete"), BOUNDARY)
-def test_transcript_tail_boundary(sweep_root, delta, complete):
-    path = sweep_root.transcript(raw=_transcript_bytes(256 * KIB + delta))
+def test_transcript_tail_boundary(sweep_root, cap_at_the_tail, delta, complete):
+    path = sweep_root.transcript(raw=_transcript_bytes(probes.TRANSCRIPT_TAIL + delta))
 
     tail = probes.read_transcript_tail(path)
 
@@ -2109,6 +2117,18 @@ def test_transcript_tail_boundary(sweep_root, delta, complete):
     assert tail.first_record_ts == datetime(
         2026, 11, 8, expected_first, 0, 0, tzinfo=UTC
     )
+
+
+def test_a_file_just_over_the_tail_is_read_back_to_byte_0_within_the_cap(sweep_root):
+    path = sweep_root.transcript(raw=_transcript_bytes(probes.TRANSCRIPT_TAIL + 1))
+
+    tail = probes.read_transcript_tail(path)
+
+    assert (
+        tail.tail_complete is True
+    )  # byte 0 was reached, so the first record is whole
+    assert tail.first_record_ts == datetime(2026, 11, 8, 7, 0, 0, tzinfo=UTC)
+    assert tail.start_ts is None
 
 
 def _orca_stdout(size: int) -> tuple[bytes, bytes]:
@@ -3387,15 +3407,17 @@ def test_read_transcript_tail_first_record_ts_is_minimum(sweep_root):
     assert tail.first_record_ts == datetime(2026, 11, 8, 7, 0, 1, tzinfo=UTC)
 
 
-def test_read_transcript_tail_first_record_ts_over_256k(sweep_root):
-    # Record A (07:00:00Z) is 100 KiB and holds the byte where the tail starts, so it is
-    # dropped. The first complete tail record is B at 08:00:00Z.
+def test_read_transcript_tail_first_record_ts_over_the_window(
+    sweep_root, cap_at_the_tail
+):
+    # Record A (07:00:00Z) is 100 KiB and holds the byte where the read stops (the cap is the
+    # old 4 MiB window), so it is dropped. The first complete record read is B at 08:00:00Z.
     raw = (
         _record("2026-11-08T07:00:00Z", pad=100 * KIB)
         + _record("2026-11-08T08:00:00Z")
-        + _record("2026-11-08T08:00:30Z", pad=200 * KIB)
+        + _record("2026-11-08T08:00:30Z", pad=probes.TRANSCRIPT_TAIL - 100 * KIB)
     )
-    assert len(raw) > 256 * KIB
+    assert len(raw) > probes.TRANSCRIPT_TAIL
     path = sweep_root.transcript(raw=raw)
 
     tail = probes.read_transcript_tail(path)
@@ -3403,6 +3425,497 @@ def test_read_transcript_tail_first_record_ts_over_256k(sweep_root):
     assert tail.first_record_ts == datetime(2026, 11, 8, 8, 0, 0, tzinfo=UTC)
     assert tail.last_record_ts == datetime(2026, 11, 8, 8, 0, 30, tzinfo=UTC)
     assert tail.tail_complete is False
+
+
+# --- The time budget bounds the transcript reads (issue 1142, review of PR 1259) ------------------
+
+
+def _two_transcripts(sweep_root):
+    first = sweep_root.transcript("a-session", ("2026-11-08T07:00:00Z",))
+    second = sweep_root.transcript("b-session", ("2026-11-08T07:00:00Z",))
+    return first, second
+
+
+def test_a_spent_time_budget_skips_every_transcript_and_records_each_as_unscanned(
+    sweep_root, clock
+):
+    first, second = _two_transcripts(sweep_root)
+    budget = probes.Budget(clock=clock)
+    clock.advance(95.0)  # past the 90 s total: no read may start
+    sources: list = []
+
+    tails = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert tails == ()
+    rows = {s.name: s for s in sources if s.name.startswith("transcript ")}
+    assert set(rows) == {f"transcript {first}", f"transcript {second}"}
+    for row in rows.values():
+        assert row.coverage == "unscanned"
+        assert row.unscanned == "time budget reached (90 s)"
+        # the ask scan reads this prefix, so a skipped transcript makes it incomplete
+        assert row.name.startswith(report.ASK_SOURCE_PREFIXES)
+
+
+def test_the_budget_running_out_mid_loop_keeps_the_files_already_read(
+    sweep_root, clock, monkeypatch
+):
+    first, second = _two_transcripts(sweep_root)
+    budget = probes.Budget(clock=clock)
+    real = probes._transcript
+
+    def slow(path, root, budget=None):
+        result = real(path, root, budget)
+        clock.advance(100.0)  # the first read uses up the whole budget
+        return result
+
+    monkeypatch.setattr(probes, "_transcript", slow)
+    sources: list = []
+
+    tails = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert [t.path for t in tails] == [first]
+    skipped = [s for s in sources if s.name == f"transcript {second}"]
+    assert [(s.coverage, s.unscanned) for s in skipped] == [
+        ("unscanned", "time budget reached (90 s)")
+    ]
+    assert not any(s.name == f"transcript {first}" for s in sources)
+
+
+@pytest.mark.parametrize(
+    "with_budget", [True, False], ids=["budget-holds", "no-budget"]
+)
+def test_every_transcript_is_read_while_the_budget_holds_or_is_absent(
+    sweep_root, clock, with_budget
+):
+    first, second = _two_transcripts(sweep_root)
+    budget = probes.Budget(clock=clock) if with_budget else None
+    clock.advance(10.0)
+    sources: list = []
+
+    tails = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert {t.path for t in tails} == {first, second}
+    assert not any(s.name.startswith("transcript ") for s in sources)
+
+
+# --- A hit bound is a named outcome: the byte cap and the time budget (issue 1142) -----------
+
+
+@pytest.fixture
+def scan_limits(monkeypatch):
+    """Tail window 64 KiB, chunk 16 KiB, scan cap 256 KiB: long files stay a few hundred KiB."""
+    monkeypatch.setattr(probes, "TRANSCRIPT_TAIL", 64 * KIB)
+    monkeypatch.setattr(probes, "TRANSCRIPT_CHUNK", 16 * KIB)
+    monkeypatch.setattr(probes, "TRANSCRIPT_SCAN_CAP", 256 * KIB)
+
+
+def _no_reply_records(count: int) -> bytes:
+    """``count`` records of about 1 KB each, none of them a person's reply."""
+    return b"".join(_record("2026-11-08T08:00:00Z", pad=1000) for _ in range(count))
+
+
+def _ask_coverage(sources: list, rows: tuple = ()) -> dict:
+    return report._ask_coverage(SimpleNamespace(rows=rows, sources=tuple(sources)))
+
+
+def _cap_source(key: str, file_name: str) -> SourceCoverage:
+    return SourceCoverage(
+        f"claude project {key} {file_name}",
+        "unscanned",
+        None,
+        f"scan cap: {probes.TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
+    )
+
+
+def _row(file_key: str, file_name: str, *, excluded: bool, unknown: bool = False):
+    """The part of a classified row that ``report._ask_coverage`` reads."""
+    path = Path("/home/u/.claude/projects") / file_key / file_name
+    row = SimpleNamespace(
+        row_id=f"transcript:{path.stem}",
+        ask_coverage_unknown=unknown,
+        ask_coverage_excluded=excluded,
+        transcript_path=path,
+    )
+    return SimpleNamespace(row=row)
+
+
+def _cap_rows(sources: list) -> list:
+    return [s for s in sources if "scan cap" in (s.unscanned or "")]
+
+
+def test_a_file_over_the_cap_with_no_reply_is_a_named_scan_cap_row(
+    sweep_root, scan_limits
+):
+    from superclaude.cli.sweep.classify import _source_flags
+
+    path = sweep_root.transcript(raw=_no_reply_records(300))  # over 256 KiB
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert tail.ask_coverage_unknown is True
+    (row,) = _cap_rows(sources)
+    assert row.name.startswith("claude project ") and row.name.endswith(path.name)
+    assert row.coverage == "unscanned"
+    assert not any(s.name == f"transcript {path}" for s in sources)
+    assert _source_flags(tuple(sources), None, path) == ()  # no unreadable note
+    coverage = _ask_coverage(sources)
+    assert coverage["complete"] is False
+    assert coverage["unscanned_sources"] == [report.sanitize(row.name)]
+
+
+@pytest.mark.parametrize(
+    ("delta", "cap_row"), [(0, False), (1, True)], ids=["exactly-the-cap", "cap-plus-1"]
+)
+def test_the_scan_cap_boundary_and_the_bytes_read(
+    sweep_root, scan_limits, reads, delta, cap_row
+):
+    sweep_root.transcript(raw=_transcript_bytes(256 * KIB + delta))
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert bool(_cap_rows(sources)) is cap_row
+    assert tail.tail_complete is (not cap_row)  # exactly the cap reaches byte 0
+    assert sum(reads) == 256 * KIB  # the last chunk is clipped: never past the cap
+
+
+def test_the_last_chunk_is_clipped_when_the_cap_is_not_a_whole_number_of_chunks(
+    sweep_root, scan_limits, reads, monkeypatch
+):
+    monkeypatch.setattr(
+        probes, "TRANSCRIPT_SCAN_CAP", 250 * KIB
+    )  # 15 chunks and 10 KiB
+    sweep_root.transcript(raw=_no_reply_records(300))  # over 256 KiB
+
+    probes._read_transcripts((sweep_root.root,), [], None)
+
+    assert sum(reads) == 250 * KIB
+    assert reads[-1] == 10 * KIB
+
+
+def test_the_cap_row_of_a_stale_excluded_transcript_does_not_count_against_completeness(
+    scan_limits,
+):
+    """Codex review of PR 1304: the cap row of a transcript the stale rule left out of ask
+    coverage (issue 1285) stays in Source coverage but no longer keeps `complete` False."""
+    source = _cap_source("-home-u-repo", "old.jsonl")
+    excluded = _row("-home-u-repo", "old.jsonl", excluded=True)
+
+    coverage = _ask_coverage([source], rows=(excluded,))
+
+    assert coverage["complete"] is True
+    assert coverage["unscanned_sources"] == []
+    assert coverage["excluded_rows"] == ["transcript:old"]
+    assert source.unscanned is not None  # the diagnostic itself is still a source row
+
+
+def test_the_cap_row_of_a_transcript_that_is_not_excluded_keeps_the_scan_incomplete(
+    scan_limits,
+):
+    source = _cap_source("-home-u-repo", "live.jsonl")
+    live = _row("-home-u-repo", "live.jsonl", excluded=False)
+    other_excluded = _row("-home-u-repo", "old.jsonl", excluded=True)  # another file
+
+    coverage = _ask_coverage([source], rows=(live, other_excluded))
+
+    assert coverage["complete"] is False
+    assert coverage["unscanned_sources"] == [report.sanitize(source.name)]
+
+
+def test_the_cap_row_of_a_file_of_another_project_is_not_left_out_by_a_same_named_file(
+    scan_limits,
+):
+    source = _cap_source("-home-u-other", "old.jsonl")
+    excluded = _row("-home-u-repo", "old.jsonl", excluded=True)
+
+    assert _ask_coverage([source], rows=(excluded,))["complete"] is False
+
+
+def test_the_cap_row_of_an_unreadable_capped_file_with_no_row_keeps_the_scan_incomplete(
+    scan_limits,
+):
+    """A last record larger than the cap leaves no readable record and no row to exclude."""
+    source = _cap_source("-home-u-repo", "huge.jsonl")
+
+    assert _ask_coverage([source])["complete"] is False
+
+
+def test_a_last_record_larger_than_the_cap_leaves_no_record_and_a_cap_row(
+    sweep_root, scan_limits
+):
+    raw = _record("2026-11-08T07:00:00Z") + _record(
+        "2026-11-08T08:00:00Z", pad=270 * KIB
+    )
+    sweep_root.transcript(raw=raw)
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert (tail.readable, tail.tail_complete) == (False, False)
+    assert tail.ask_coverage_unknown is False  # no record: the flag cannot say it
+    assert len(_cap_rows(sources)) == 1
+    assert _ask_coverage(sources)["complete"] is False
+
+
+def test_a_budget_spent_after_the_first_chunk_ends_the_read_with_the_budget_row(
+    sweep_root, scan_limits, reads, clock, monkeypatch
+):
+    path = sweep_root.transcript(raw=_no_reply_records(300))
+    budget = probes.Budget(clock=clock)
+
+    def spend(
+        records,
+    ):  # runs after the first chunk: the budget is gone before the second
+        clock.advance(100.0)
+        return False
+
+    monkeypatch.setattr(probes, "has_human_reply", spend)
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, budget)
+
+    assert reads == [16 * KIB]  # the file was read once, one chunk
+    assert tail.readable is False
+    (row,) = [s for s in sources if s.name == f"transcript {path}"]
+    assert row.coverage == "unscanned"
+    assert row.unscanned == probes._unscanned(budget.budget_reason())
+    assert row.unscanned == "time budget reached (90 s)"  # the skipped-file row's text
+    assert not _cap_rows(sources)
+    assert _ask_coverage(sources)["complete"] is False
+
+
+def test_a_file_that_changes_while_the_budget_is_spent_is_not_raised_out_and_read_twice_at_most(
+    sweep_root, scan_limits, reads, clock, monkeypatch
+):
+    reply = {
+        "type": "user",
+        "uuid": "u-1",
+        "sessionId": "s1",
+        "timestamp": "2026-11-08T08:00:00Z",
+        "message": {"role": "user", "content": [{"type": "text", "text": "Use A."}]},
+    }
+    raw = _no_reply_records(100) + (json.dumps(reply) + "\n").encode("utf-8")
+    path = sweep_root.transcript(raw=raw)  # over 64 KiB, the reply in the last chunk
+    budget = probes.Budget(clock=clock)
+    keys: list = []
+
+    def changing_key(
+        _path,
+    ):  # the file differs after the first read, and the budget is gone
+        keys.append(1)
+        if len(keys) == 2:
+            clock.advance(100.0)
+        return (len(keys), len(keys))
+
+    monkeypatch.setattr(probes, "_stat_key", changing_key)
+
+    tail, reason = probes._transcript(path, None, budget)
+
+    assert reason == "time budget reached (90 s)"
+    assert tail.readable is False
+    assert 1 <= len(reads) <= 2  # one try in _stable, at most one re-read
+    assert sum(reads) <= 2 * 256 * KIB
+
+
+@pytest.mark.parametrize(
+    ("records", "known"),
+    [(100, True), (300, False)],
+    ids=["under-the-cap", "over-the-cap"],
+)
+def test_a_command_message_start_is_no_reply_so_the_read_goes_to_the_cap(
+    sweep_root, scan_limits, records, known
+):
+    """The only user record starts with `<command-message>`, which is no person's reply.
+
+    A plain-text dispatch prompt does count as a reply
+    (`test_a_plain_text_dispatch_prompt_counts_as_a_persons_reply` in `test_asks.py`), so the
+    read stops at it; this one does not stop the read, so under the cap the read reaches
+    byte 0 and is known, and over the cap it stays unknown with the cap row.
+    """
+    command = {
+        "type": "user",
+        "uuid": "u-cmd",
+        "sessionId": "s1",
+        "timestamp": "2026-11-08T07:00:00Z",
+        "message": {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "<command-message>sc:implement</command-message>",
+                }
+            ],
+        },
+    }
+    assert not probes.has_human_reply([command])
+    # 20 records (about 22 KB) come first, so the command record is not in the byte-0 chunk:
+    # a read that counted it as a reply would stop there and not reach byte 0
+    raw = (
+        _no_reply_records(20)
+        + (json.dumps(command) + "\n").encode("utf-8")
+        + _no_reply_records(records)
+    )
+    sweep_root.transcript(raw=raw)
+    sources: list = []
+
+    (tail,) = probes._read_transcripts((sweep_root.root,), sources, None)
+
+    assert tail.tail_complete is known
+    assert tail.ask_coverage_unknown is (not known)
+    assert bool(_cap_rows(sources)) is (not known)
+
+
+def test_a_file_that_changes_on_every_read_is_a_conflict_read_three_times_at_most(
+    sweep_root, scan_limits, reads, monkeypatch
+):
+    """INV-001: two tries in `_stable` and one re-read give three reads, so 3 x the cap."""
+    path = sweep_root.transcript(raw=_no_reply_records(300))  # over the 256 KiB cap
+    keys: list = []
+
+    def always_changing(_path):
+        keys.append(1)
+        return (len(keys), len(keys))
+
+    monkeypatch.setattr(probes, "_stat_key", always_changing)
+
+    tail, reason = probes._transcript(path, None, None)
+
+    assert reason == "conflict: inconsistent observation"
+    assert sum(reads) == 3 * 256 * KIB  # three full-cap reads, no more
+
+
+def _cut_transcript() -> bytes:
+    """A record with no timestamp, then A (07:00:00Z, 100 KiB); the tail starts at B (08:00:00Z)."""
+    untimed = b'{"type":"custom-title","customTitle":"t","sessionId":"s1"}\n'
+    return (
+        untimed
+        + _record("2026-11-08T07:00:00Z", pad=100 * KIB)
+        + _record("2026-11-08T08:00:00Z")
+        + _record("2026-11-08T08:00:30Z", pad=probes.TRANSCRIPT_TAIL - 100 * KIB)
+    )
+
+
+def test_read_transcript_tail_start_ts_is_the_first_timestamped_record_of_a_cut_file(
+    sweep_root, cap_at_the_tail
+):
+    path = sweep_root.transcript(raw=_cut_transcript())
+
+    tail = probes.read_transcript_tail(path)
+
+    assert tail.tail_complete is False
+    assert tail.first_record_ts == datetime(2026, 11, 8, 8, 0, 0, tzinfo=UTC)
+    assert tail.start_ts == datetime(2026, 11, 8, 7, 0, 0, tzinfo=UTC)
+
+
+def test_read_transcript_tail_start_ts_is_none_when_the_tail_is_complete(sweep_root):
+    path = sweep_root.transcript(stamps=("2026-11-08T07:00:00Z",))
+
+    assert probes.read_transcript_tail(path).start_ts is None
+
+
+def test_read_transcript_tail_start_ts_is_none_when_the_first_record_is_over_the_head(
+    sweep_root, cap_at_the_tail, monkeypatch
+):
+    monkeypatch.setattr(probes, "TRANSCRIPT_HEAD", 64 * KIB)
+    path = sweep_root.transcript(raw=_cut_transcript())
+
+    tail = probes.read_transcript_tail(path)
+
+    assert tail.tail_complete is False
+    assert tail.start_ts is None
+
+
+def test_worker_show_reads_the_pane_key():
+    show = {
+        "dispatch": {
+            "id": DISPATCH,
+            "assigneeHandle": "term_x",
+            "assigneePaneKey": "tab1:leaf1",
+        }
+    }
+
+    obs = probes.parse_worker_show(RUN, {"dispatchId": DISPATCH}, show)
+
+    assert (obs.session_join, obs.pane_key) == ("term_x", "tab1:leaf1")
+    assert (
+        probes.parse_worker_show(RUN, {"dispatchId": DISPATCH}, None).pane_key is None
+    )
+
+
+def test_collect_joins_a_worker_whose_worktree_is_gone_by_its_pane_key(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Causes 1 and 2 of the sweep join: the worktree folder no longer exists (so it is not in
+    # ``worktree ps``) and Orca gave the tab a new handle; only the pane key still matches.
+    gone = _FIXTURE_W[0] / "wt-gone"
+    _stock_run(patch_orca, RUN1, _rows([did(1)], path=gone))
+    show = _show_result(
+        did(1), RUN1, assigneeHandle="term_new", assigneePaneKey="tab1:leaf1"
+    )
+    show["worker"] = {"worktreeId": _worker_id(gone)}
+    patch_orca.respond(ws(did(1)), show)
+    _stock_ps(patch_orca)
+    transcript = sweep_root.transcript(
+        "sess-gone",
+        stamps=("2026-11-08T07:30:00Z", "2026-11-08T07:45:00Z"),
+        worktree=gone,
+    )
+    sweep_root.tab_entry("tab1+leaf1", "sess-gone", gone, "term_old")
+
+    inp = _collect(sweep_root, clock)
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+
+    assert [t.session_id for t in inp.transcripts] == ["sess-gone"]
+    (worker,) = [c for c in result.rows if c.row.row_id == f"orca:{did(1)}"]
+    assert worker.row.transcript_path == transcript
+    assert worker.row.person_started is False
+
+
+def test_collect_joins_every_scoped_worker_through_a_tab_map_that_holds_their_handles(
+    sweep_root, patch_orca, patch_git, clock
+):
+    # Issue 1279: the tab map holds each scoped worker (session id, launch folder, the handle
+    # ``worker-show`` gives) and the worktrees are gone, so only the worker's own folder leads
+    # to its transcript. Made-up ids; counts are all that is checked.
+    folders = [_FIXTURE_W[0] / "wt-gone-a", _FIXTURE_W[0] / "wt-gone-b"]
+    ids = [did(1), did(2)]
+    rows = [
+        {
+            "dispatchId": d,
+            "taskId": f"task_{i}",
+            "dispatchStatus": "completed",
+            "resource": {"worktreeId": _worker_id(f)},
+        }
+        for i, (d, f) in enumerate(zip(ids, folders))
+    ]
+    _stock_run(patch_orca, RUN1, rows)
+    transcripts = {}
+    for i, (d, folder) in enumerate(zip(ids, folders)):
+        show = _show_result(d, RUN1, assigneeHandle=f"term_tab_{i}")
+        show["worker"] = {"worktreeId": _worker_id(folder)}
+        patch_orca.respond(ws(d), show)
+        transcripts[d] = sweep_root.transcript(
+            f"sess-tab-{i}",
+            stamps=("2026-11-08T07:30:00Z", "2026-11-08T07:45:00Z"),
+            worktree=folder,
+        )
+        sweep_root.tab_entry(
+            f"tab{i}+leaf{i}", f"sess-tab-{i}", folder, f"term_tab_{i}"
+        )
+    _stock_ps(patch_orca)
+
+    inp = _collect(sweep_root, clock)
+    result = classify_all(inp, _ctx(sweep_root.root, (RUN1,)))
+
+    assert len(inp.tab_map) == 2
+    assert len(inp.transcripts) == 2
+    joined = {
+        c.row.row_id: c.row.transcript_path
+        for c in result.rows
+        if c.row.row_id.startswith("orca:")
+    }
+    assert joined == {f"orca:{d}": transcripts[d] for d in ids}
 
 
 def test_worker_show_dispatch_times_sqlite_form():
@@ -3457,3 +3970,653 @@ def test_worker_show_dispatch_times_missing_or_bad(dispatch):
     assert obs.dispatch_started is None
     assert obs.dispatch_ended is None
     assert obs.dispatch == DISPATCH
+
+
+# --- Issue 954, Task 1: the shared status helper and the shared kept-copy names -------------------
+
+
+def test_contract_status_returns_the_stripped_status_of_a_usable_contract():
+    assert probes.contract_status("worker_status: '  succeeded  '\n") == "succeeded"
+    assert probes.contract_status("worker_status: blocked\nreason: x\n") == "blocked"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "worker_status: [unclosed\n",  # invalid YAML
+        "- worker_status: succeeded\n",  # a list document
+        "just a scalar\n",  # a scalar document
+        "reason: no status here\n",  # a missing key
+        "worker_status: ''\n",  # an empty string
+        "worker_status: 7\n",  # a non-string status
+        "worker_status: '   '\n",  # blank after the strip
+    ],
+    ids=[
+        "invalid-yaml",
+        "list-document",
+        "scalar-document",
+        "missing-key",
+        "empty-string",
+        "non-string",
+        "blank-string",
+    ],
+)
+def test_contract_status_is_none_for_everything_else(text):
+    assert probes.contract_status(text) is None
+
+
+def test_kept_copy_names_are_shared_and_a_record_defaults_to_an_original():
+    from superclaude.cli.sweep import models
+
+    assert models.RUN_CONTRACTS_DIR == ".dev/run-contracts"
+    assert models.RECEIPT_FILE == "receipt.yaml"
+    assert models.RECEIPT_KEYS == (
+        "dispatch_id",
+        "run_id",
+        "task_id",
+        "source_path",
+        "sha256",
+        "source_mtime_ns",
+        "kept_at",
+        "admitted_status",
+    )
+    assert models.ContractRecord(Path("x"), "succeeded").kept_dispatch is None
+
+
+# --- Issue 954, Task 5: the kept-copy fallback of ``_read_contracts`` -----------------------------------
+
+KEPT_NS = 1_700_000_000_123_456_789
+
+
+def _kept_world(sweep_root, tmp_path, name="gone"):
+    """A removed worktree path (never created) and the brief text naming a contract inside it."""
+    gone = tmp_path / name
+    original = f"{gone}/.dev/y/return-contract.yaml"
+    return gone, original, f"write {original}"
+
+
+def _write_kept(
+    sweep_root,
+    original,
+    *,
+    dispatch=None,
+    run=RUN1,
+    copy_text="worker_status: succeeded\nreason: done\n",
+    receipt=None,
+    omit=(),
+    folder_for=None,
+):
+    """Write ``.dev/run-contracts/<dispatch>/`` with a copy and a receipt that agree, then apply changes."""
+    import hashlib
+
+    import yaml
+
+    dispatch = dispatch or did(1)
+    folder = sweep_root.root / ".dev" / "run-contracts" / (folder_for or dispatch)
+    folder.mkdir(parents=True)
+    data = copy_text.encode("utf-8")
+    (folder / "return-contract.yaml").write_bytes(data)
+    body = {
+        "dispatch_id": dispatch,
+        "run_id": run,
+        "task_id": None,
+        "source_path": original,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "source_mtime_ns": KEPT_NS,
+        "kept_at": "2026-10-31T00:00:00Z",
+        "admitted_status": "succeeded",
+    }
+    body.update(receipt or {})
+    for key in omit:
+        body.pop(key)
+    (folder / "receipt.yaml").write_text(
+        yaml.safe_dump(body, sort_keys=False), encoding="utf-8"
+    )
+    return folder
+
+
+# Task 6: a dispatch window that holds the receipt's ``kept_at`` of ``_write_kept``
+# (2026-10-31T00:00:00Z), so an accepted copy carries the plain ``read (kept copy)`` text.
+WINDOW = {
+    "dispatch_started": datetime(2026, 10, 30, tzinfo=timezone.utc),
+    "dispatch_ended": datetime(2026, 10, 30, 23, tzinfo=timezone.utc),
+}
+
+
+def _read_kept_rows(sweep_root, text, worktree, rows=None):
+    obs = rows or [
+        probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=str(worktree),
+            task_spec_text=text,
+            **WINDOW,
+        )
+    ]
+    sources: list = []
+    records = probes._read_contracts(
+        obs, (sweep_root.root,), NOW_T, sources, root=sweep_root.root.resolve()
+    )
+    return records, sources
+
+
+def test_a_valid_kept_copy_is_read_when_the_worktree_is_gone(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert len(records) == 1
+    assert records[0].kept_dispatch == did(1)
+    assert records[0].worker_status == "succeeded"
+    assert records[0].mtime == datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(
+        microseconds=KEPT_NS // 1000
+    )
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None)
+    ]
+
+
+def test_without_a_root_the_kept_copy_is_never_looked_for(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+    obs = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path=str(gone), task_spec_text=text
+        )
+    ]
+    sources: list = []
+
+    records = probes._read_contracts(obs, (sweep_root.root,), NOW_T, sources)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == [probes.WORKTREE_GONE_REASON]
+
+
+def test_a_removed_worktree_under_an_allowed_root_still_gets_its_kept_copy(sweep_root):
+    # Orca may place a worktree inside an allowed root. Its contract path is then not "outside
+    # root"; removal must still be seen, or the kept copy is never looked for.
+    gone = sweep_root.root / "nested-gone"
+    original = f"{gone}/.dev/y/return-contract.yaml"
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, f"write {original}", gone)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None)
+    ]
+
+
+def test_a_removed_nested_worktree_with_no_kept_copy_adds_no_row(sweep_root):
+    gone = sweep_root.root / "nested-gone"
+
+    records, sources = _read_kept_rows(
+        sweep_root, f"write {gone}/.dev/y/return-contract.yaml", gone
+    )
+
+    assert records == ()
+    assert sources == []
+
+
+def test_a_live_nested_worktree_without_a_contract_never_looks_for_a_kept_copy(
+    sweep_root,
+):
+    # The worktree still exists and its contract is simply not written yet: not a source, and a
+    # kept copy of that dispatch (stale or forged) must not be read.
+    live = sweep_root.root / "nested-live"
+    live.mkdir()
+    original = f"{live}/.dev/y/return-contract.yaml"
+    _write_kept(sweep_root, original)
+
+    records, sources = _read_kept_rows(sweep_root, f"write {original}", live)
+
+    assert records == ()
+    assert sources == []
+
+
+def test_no_kept_folder_leaves_the_worktree_gone_row_as_before(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", probes.WORKTREE_GONE_REASON)
+    ]
+
+
+REFUSALS = {
+    "hash-mismatch": (
+        {"receipt": {"sha256": "0" * 64}},
+        "kept copy refused: hash mismatch",
+    ),
+    "wrong-dispatch": (
+        {"receipt": {"dispatch_id": "ctx_00000000000f"}},
+        "kept copy refused: dispatch id mismatch",
+    ),
+    "wrong-run": (
+        {"run": "run_00000000000f"},
+        "kept copy refused: run id mismatch",
+    ),
+    "source-not-named": (
+        {"receipt": {"source_path": "/elsewhere/return-contract.yaml"}},
+        "kept copy refused: source path not named in the brief",
+    ),
+    "invalid-yaml": (
+        {"copy_text": "worker_status: [unclosed\n"},
+        "kept copy refused: copy has no usable worker_status",
+    ),
+    "list-document": (
+        {"copy_text": "- worker_status: succeeded\n"},
+        "kept copy refused: copy has no usable worker_status",
+    ),
+    "missing-status": (
+        {"copy_text": "reason: nothing\n"},
+        "kept copy refused: copy has no usable worker_status",
+    ),
+    "status-differs": (
+        {"receipt": {"admitted_status": "failed"}},
+        "kept copy refused: status differs from admitted status",
+    ),
+    "kept-at-not-a-string": (
+        {"receipt": {"kept_at": datetime(2026, 10, 31, tzinfo=timezone.utc)}},
+        "kept copy refused: kept_at is not a time",
+    ),
+    "kept-at-garbage": (
+        {"receipt": {"kept_at": "yesterday"}},
+        "kept copy refused: kept_at is not a time",
+    ),
+    "receipt-missing-key": (
+        {"omit": ("sha256",)},
+        "kept copy refused: receipt not readable",
+    ),
+    "receipt-bad-type": (
+        {"receipt": {"source_mtime_ns": "soon"}},
+        "kept copy refused: receipt not readable",
+    ),
+    "oversize-copy": (
+        {"copy_text": "worker_status: succeeded\n" + "#" * (1024 * 1024)},
+        "kept copy refused: too large",
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(REFUSALS), ids=list(REFUSALS))
+def test_a_kept_copy_that_fails_a_check_is_refused_with_its_own_reason(
+    sweep_root, tmp_path, case
+):
+    changes, reason = REFUSALS[case]
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, **changes)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [("unscanned", reason)]
+
+
+def test_a_prior_dispatchs_copy_in_this_dispatchs_folder_is_refused(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    # The copy and receipt of dispatch 2, placed in the folder of dispatch 1.
+    _write_kept(sweep_root, original, dispatch=did(2), folder_for=did(1))
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: dispatch id mismatch"]
+
+
+def test_a_symlinked_copy_a_symlinked_receipt_and_a_symlinked_folder_are_refused(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    folder = _write_kept(sweep_root, original)
+    real = folder / "return-contract.yaml"
+    moved = folder / "real-copy"
+    real.rename(moved)
+    real.symlink_to(moved)
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: symlink"]
+
+    real.unlink()
+    moved.rename(real)
+    receipt = folder / "receipt.yaml"
+    receipt_real = folder / "receipt-real"
+    receipt.rename(receipt_real)
+    receipt.symlink_to(receipt_real)
+    _, sources = _read_kept_rows(sweep_root, text, gone)
+    assert [s.unscanned for s in sources] == ["kept copy refused: symlink"]
+
+    receipt.unlink()
+    receipt_real.rename(receipt)
+    aside = folder.with_name("aside")
+    folder.rename(aside)
+    folder.symlink_to(aside, target_is_directory=True)
+    _, sources = _read_kept_rows(sweep_root, text, gone)
+    # The task text fixes the reason of a folder that is not a real directory inside the root.
+    assert [s.unscanned for s in sources] == ["kept copy refused: outside root"]
+
+
+def test_a_dispatch_id_that_is_not_an_id_never_looks_for_a_kept_folder(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    (sweep_root.root / ".dev" / "run-contracts").mkdir(parents=True)
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch="", worktree_path=str(gone), task_spec_text=text
+        )
+    ]
+
+    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert records == ()
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("unscanned", probes.WORKTREE_GONE_REASON)
+    ]
+
+
+def test_a_kept_folder_outside_the_root_is_refused(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    outside = tmp_path / "outside"
+    (outside / did(1)).mkdir(parents=True)
+    (sweep_root.root / ".dev").mkdir()
+    (sweep_root.root / ".dev" / "run-contracts").symlink_to(
+        outside, target_is_directory=True
+    )
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: outside root"]
+
+
+def test_a_read_that_changes_midway_is_a_refusal_not_an_exception(
+    sweep_root, tmp_path, monkeypatch
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+
+    def unstable(path, read, budget=None):
+        raise probes.ReadFailed("conflict: inconsistent observation")
+
+    monkeypatch.setattr(probes, "_stable", unstable)
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert [s.unscanned for s in sources] == ["kept copy refused: not readable"]
+
+
+def test_an_accepted_copy_leaves_no_other_unscanned_row_for_its_dispatch(
+    sweep_root, tmp_path
+):
+    gone, original, _ = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original)
+    # A second candidate path outside the root would add an "outside root" row of its own.
+    text = f"write {original} and /elsewhere/.dev/z/return-contract.yaml"
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert len(records) == 1
+    assert [(s.coverage, s.unscanned) for s in sources] == [("read (kept copy)", None)]
+
+
+def test_a_refused_copy_leaves_exactly_one_row_for_its_dispatch(sweep_root, tmp_path):
+    gone, original, _ = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, receipt={"sha256": "0" * 64})
+    text = f"write {original} and /elsewhere/.dev/z/return-contract.yaml"
+
+    records, sources = _read_kept_rows(sweep_root, text, gone)
+
+    assert records == ()
+    assert len(sources) == 1
+
+
+def test_a_live_original_beside_a_kept_copy_wins(sweep_root, tmp_path):
+    original = sweep_root.root / ".dev" / "y" / "return-contract.yaml"
+    original.parent.mkdir(parents=True)
+    original.write_text("worker_status: succeeded\n", encoding="utf-8")
+    _write_kept(sweep_root, str(original))
+    text = f"write {original}"
+
+    records, sources = _read_kept_rows(sweep_root, text, sweep_root.root)
+
+    assert [r.kept_dispatch for r in records] == [None]
+    assert [(s.coverage, s.unscanned) for s in sources] == [("read", None)]
+
+
+def test_two_runs_sharing_one_worktree_path_look_up_only_their_own_dispatch(
+    sweep_root, tmp_path
+):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, dispatch=did(1))
+    run2 = "run_000000000002"
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=str(gone),
+            task_spec_text=text,
+            **WINDOW,
+        ),
+        probes.OrcaObservation(
+            run=run2, dispatch=did(2), worktree_path=str(gone), task_spec_text=text
+        ),
+    ]
+
+    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.name, s.coverage, s.unscanned) for s in sources] == [
+        (f"contract {did(1)}", "read (kept copy)", None),
+        (f"contract {did(2)}", "unscanned", probes.WORKTREE_GONE_REASON),
+    ]
+
+
+def test_two_dispatches_with_copies_each_keep_their_own_record(sweep_root, tmp_path):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    _write_kept(sweep_root, original, dispatch=did(1))
+    _write_kept(sweep_root, original, dispatch=did(2), run="run_000000000002")
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path=str(gone), task_spec_text=text
+        ),
+        probes.OrcaObservation(
+            run="run_000000000002",
+            dispatch=did(2),
+            worktree_path=str(gone),
+            task_spec_text=text,
+        ),
+    ]
+
+    records, _ = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert sorted(r.kept_dispatch for r in records) == [did(1), did(2)]
+
+
+def test_keep_then_read_round_trip_with_the_real_writer(sweep_root, tmp_path):
+    from click.testing import CliRunner
+
+    from superclaude.cli.contract import contract_group
+
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    Path(original).parent.mkdir(parents=True)
+    Path(original).write_text(
+        "worker_status: succeeded\nreason: done\n", encoding="utf-8"
+    )
+    result = CliRunner().invoke(
+        contract_group,
+        [
+            "keep",
+            "--root",
+            str(sweep_root.root),
+            "--dispatch",
+            did(1),
+            "--run",
+            RUN1,
+            "--from",
+            original,
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    shutil.rmtree(gone)  # the worktree is removed
+
+    # The writer stamps the real clock, so this row carries no dispatch times: the window check is
+    # skipped and the row says so (Task 6). A fixed window could never hold a real-clock kept_at.
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1, dispatch=did(1), worktree_path=str(gone), task_spec_text=text
+        )
+    ]
+    records, sources = _read_kept_rows(sweep_root, text, gone, rows)
+
+    assert [r.kept_dispatch for r in records] == [did(1)]
+    assert [(s.coverage, s.unscanned) for s in sources] == [
+        ("read (kept copy; window check skipped: dispatch_ended absent)", None)
+    ]
+
+
+# --- Issue 954, Task 6: ``kept_at`` must fall in the dispatch window -----------------------------------
+
+KEPT_AT = datetime(
+    2026, 10, 31, tzinfo=timezone.utc
+)  # the receipt's kept_at in _write_kept
+
+
+def _window_read(sweep_root, tmp_path, **times):
+    gone, original, text = _kept_world(sweep_root, tmp_path)
+    shutil.rmtree(sweep_root.root / ".dev" / "run-contracts", ignore_errors=True)
+    _write_kept(sweep_root, original)
+    rows = [
+        probes.OrcaObservation(
+            run=RUN1,
+            dispatch=did(1),
+            worktree_path=str(gone),
+            task_spec_text=text,
+            **times,
+        )
+    ]
+    return _read_kept_rows(sweep_root, text, gone, rows)
+
+
+def _shown(sources):
+    return [(s.coverage, s.unscanned) for s in sources]
+
+
+def test_the_slack_is_the_owner_stated_24_hours():
+    assert probes.KEPT_AT_SLACK == timedelta(hours=24)
+
+
+def test_a_copy_inside_the_window_is_accepted_with_the_plain_label(
+    sweep_root, tmp_path
+):
+    records, sources = _window_read(sweep_root, tmp_path, **WINDOW)
+
+    assert len(records) == 1
+    assert _shown(sources) == [("read (kept copy)", None)]
+
+
+def test_a_copy_before_dispatch_started_is_refused(sweep_root, tmp_path):
+    records, sources = _window_read(
+        sweep_root,
+        tmp_path,
+        dispatch_started=KEPT_AT + timedelta(seconds=1),
+        dispatch_ended=KEPT_AT + timedelta(hours=1),
+    )
+
+    assert records == ()
+    assert _shown(sources) == [
+        ("unscanned", "kept copy refused: kept_at outside the dispatch window")
+    ]
+
+
+def test_a_copy_after_dispatch_ended_plus_the_slack_is_refused_and_the_edge_is_inclusive(
+    sweep_root, tmp_path
+):
+    ended = KEPT_AT - probes.KEPT_AT_SLACK  # kept_at is exactly ended + slack
+    started = ended - timedelta(hours=1)
+    records, sources = _window_read(
+        sweep_root, tmp_path, dispatch_started=started, dispatch_ended=ended
+    )
+    assert len(records) == 1
+    assert _shown(sources) == [("read (kept copy)", None)]
+
+    one_second_later = ended - timedelta(seconds=1)
+    records, sources = _window_read(
+        sweep_root,
+        tmp_path / "again",
+        dispatch_started=started,
+        dispatch_ended=one_second_later,
+    )
+    assert records == ()
+    assert _shown(sources) == [
+        ("unscanned", "kept copy refused: kept_at outside the dispatch window")
+    ]
+
+
+def test_a_row_with_no_dispatch_ended_is_accepted_with_the_exact_skip_text(
+    sweep_root, tmp_path
+):
+    records, sources = _window_read(sweep_root, tmp_path)
+
+    assert len(records) == 1
+    assert _shown(sources) == [
+        ("read (kept copy; window check skipped: dispatch_ended absent)", None)
+    ]
+
+
+def test_only_an_absent_end_skips_the_check_a_present_start_alone_does_not_refuse(
+    sweep_root, tmp_path
+):
+    # The start is after kept_at, but with no end the whole check is skipped (the issue's rule).
+    records, sources = _window_read(
+        sweep_root, tmp_path, dispatch_started=KEPT_AT + timedelta(days=5)
+    )
+
+    assert len(records) == 1
+    assert _shown(sources) == [
+        ("read (kept copy; window check skipped: dispatch_ended absent)", None)
+    ]
+
+
+def test_a_row_with_an_end_and_no_start_checks_the_upper_bound_and_says_start_unknown(
+    sweep_root, tmp_path
+):
+    inside = KEPT_AT - timedelta(hours=1)  # kept_at is before ended + slack
+    records, sources = _window_read(sweep_root, tmp_path, dispatch_ended=inside)
+    assert len(records) == 1
+    assert _shown(sources) == [("read (kept copy; window start unknown)", None)]
+    assert "dispatch_ended absent" not in sources[0].coverage
+
+    too_early = KEPT_AT - probes.KEPT_AT_SLACK - timedelta(seconds=1)
+    records, sources = _window_read(
+        sweep_root, tmp_path / "again", dispatch_ended=too_early
+    )
+    assert records == ()
+    assert _shown(sources) == [
+        ("unscanned", "kept copy refused: kept_at outside the dispatch window")
+    ]
+    assert "dispatch_ended absent" not in str(sources)
+
+
+def test_bind_run_fails_open_when_the_orca_argv_is_refused(
+    fake_run, clock, monkeypatch
+):
+    # Issue 1324 item (b): the allowlist raises ValueError before any process starts. The ask path
+    # catches only BindingError, so bind_run must turn the refusal into one that says "Orca
+    # unavailable" (never "no Run bound", which lets the project lookup go on).
+    monkeypatch.setattr(
+        probes,
+        "ALLOWED_ORCA",
+        tuple(t for t in probes.ALLOWED_ORCA if tuple(t) != RUN_CURRENT),
+    )
+    with pytest.raises(probes.BindingError) as exc:
+        probes.bind_run(probes.Budget(clock=clock))
+    assert str(exc.value).startswith("Orca unavailable")
+    assert not str(exc.value).startswith("no Run bound")
+    assert fake_run.calls == []  # no process was started

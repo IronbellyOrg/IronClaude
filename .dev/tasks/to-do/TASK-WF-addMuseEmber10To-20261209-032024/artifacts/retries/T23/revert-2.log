@@ -1,0 +1,7 @@
+MOVED ./artifacts/false-sentences.md -> .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/retries/T23/artifacts-2/false-sentences.md
+MOVED ./artifacts/t23-unedited-check.txt -> .dev/tasks/to-do/TASK-WF-addMuseEmber10To-20261209-032024/artifacts/retries/T23/artifacts-2/t23-unedited-check.txt
+SWEEP refs/superclaude/implement/TASK-WF-addMuseEmber10To-20261209-032024/retry/T23/sweep-2-1
+SUBMODULE .vendor/anthropic-skills 98669c11ca63e9c81c11501e1437e5c47b556621
+RESTORED src/superclaude/skills/ccsession-tag/MODEL-TIERS.md
+DONE
+exit=0

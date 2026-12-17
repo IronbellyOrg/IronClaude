@@ -1,0 +1,42 @@
+--- cmp of the six twin pairs
+equal: skills/sc-workflow-protocol/SKILL.md
+equal: skills/sc-workflow-protocol/refs/remediation.md
+equal: skills/sc-workflow-protocol/refs/return-contract.md
+equal: skills/sc-workflow-protocol/scripts/remediate.py
+equal: agents/workflow-reviser.md
+equal: commands/workflow.md
+
+$ make lint
+uv run ruff check .
+All checks passed!
+
+$ make sync-dev
+   Hooks:     20 files
+   Templates: 52 files
+   Output styles: 2 files
+
+$ make verify-sync
+  ✅ _FRESHNESS_SCRIPTS matches src/superclaude/hooks/scripts/*.sh and *.js
+
+=== Hooks Cross-Consistency ===
+  ✅ hooks.json matcher and auggie-flag-clear.sh case body agree on auggie prefixes
+
+✅ All components in sync.
+verify-sync rc=0
+
+--- paths under .claude/ staged (0 expected):
+0
+--- the eight named test files
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================ 1699 passed in 16.53s =============================
+$ uv run pytest tests/skills tests/agents -q
+tests/agents/test_tavily_tool_parity.py ......                           [ 99%]
+tests/agents/test_workflow_reviser_readonly.py ......                    [100%]
+
+============ 5659 passed, 4 skipped, 2 xfailed in 303.39s (0:05:03) ============
+
+$ git diff --stat origin/integration -- the four blocker-process test files (empty expected)
+(end)
+
+--- paths staged under .claude/ (0 expected): 0

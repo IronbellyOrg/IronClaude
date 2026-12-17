@@ -25,6 +25,12 @@ from .predicates import APPROVAL_FIELD_NAME, APPROVAL_FIELD_VALUE
 DEFAULTS_FILE = "issue-watch-defaults.json"
 DEFAULT_CONFIG_DIR = "~/.config/superclaude"
 
+APPROVERS_BRANCH = "integration"
+"""The trusted branch of the IronClaude repo that the approvers lists are read from (issue 900)."""
+APPROVERS_DIR = ".github/issue-watch-approvers"
+"""The folder of that branch holding one ``<name>.txt`` list per project."""
+
+# Accepted for old defaults files; generation no longer uses it (the lists live in the repo).
 BUILTIN_APPROVER_LOGINS = ("ironbelly", "clayphi")
 BUILTIN_TRIGGER_LABEL = "issue-watch:trigger"
 BUILTIN_ALLOWED_OWNERS = ("IronbellyOrg",)

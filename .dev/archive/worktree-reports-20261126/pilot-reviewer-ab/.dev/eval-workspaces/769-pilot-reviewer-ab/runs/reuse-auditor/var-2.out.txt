@@ -1,0 +1,120 @@
+```yaml
+# reuse-audit.yaml (returned inline; I have no write tool, so the caller must persist it to output_path)
+stage: post
+candidates_scanned: 4
+neighbours_found: 3
+max_overlap: 0.97        # renormalized over C_cap/C_shape, with C_aug dropped
+degraded: ["neighbour-search:auggie_unavailable"]
+sampled: false
+findings:
+  - candidate: _bind_specs (superclaude/prd/bind.py:8)
+    capability_tag: "Read a YAML artifact, merge id-keyed entries into a list in order without duplicates, write it back (safe to re-run)"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: 'def _inject_provenance(artifact_path, entries):'
+      - ref: superclaude/roadmap/inject.py:19
+        snippet: 'def _inject_gates(artifact_path, gates):'
+      - ref: superclaude/roadmap/inject.py:24
+        snippet: 'names = {g["name"] for g in current}'
+    C_cap: 0.95
+    C_shape: 1.0
+    C_aug: 0.0
+    S_reuse: 0.97
+    confidence: 0.85
+    # Raw scores pass both floors, which would make this a confident-duplicate.
+    # The tier is capped at maybe-related because auggie was unavailable and the
+    # Grep floor may not produce a hard finding. The caller should treat this as
+    # the strongest advisory in the run.
+    tier: maybe-related
+    verdict: extract-shared
+    # Not reuse-by-import. prd/bind.py:3 says "NFR-PRD.7: No imports from superclaude.roadmap".
+    # The three copies share this skeleton: load, setdefault(list), seen-set on an id key,
+    # append if unseen, dump. Only the artifact key and the id field differ
+    # (specs/id, provenance/key, gates/name).
+    shape_divergence: false
+    consolidation:
+      N: 3
+      recommend_centralize: true
+      # The prd module already imports from cli.pipeline. No superclaude/cli/pipeline
+      # exists in this fixture tree, so the caller should confirm the path.
+      centralize_target: superclaude/cli/pipeline/
+    evidence_grounded: true
+
+  - candidate: attach_tags (superclaude/prd/bind.py:23)
+    capability_tag: "Idempotently add scalar tags to a YAML artifact via sorted set-union"
+    neighbours:
+      - ref: superclaude/roadmap/inject.py:5
+        snippet: 'def _inject_provenance(artifact_path, entries):'
+    C_cap: 0.55
+    C_shape: 0.55
+    C_aug: 0.0
+    S_reuse: 0.55
+    confidence: 0.6
+    # The only overlap is the YAML load/dump wrapper (generic CRUD, exclusion 2).
+    # The merge logic differs. It is a set-union of plain strings that sorts the
+    # result, while the inject_* functions dedup dicts by id and keep order.
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+
+  - candidate: wait_for_gate (superclaude/pipeline/gate.py:5)
+    capability_tag: "Poll a predicate with exponential backoff (1.0s start, 30s cap) until it holds or a deadline passes"
+    neighbours:
+      - ref: superclaude/util/retry.py:5
+        snippet: 'def call_with_backoff(fn, until=None, attempts=8, deadline=None,'
+      - ref: superclaude/util/retry.py:19
+        snippet: 'if until is None or until(result):'
+      - ref: superclaude/util/retry.py:27
+        snippet: 'delay = min(delay * 2, cap)'
+    C_cap: 0.9
+    C_shape: 0.8
+    C_aug: 0.0
+    S_reuse: 0.86
+    confidence: 0.8
+    # The docstring in gate.py says util.retry only retries on exceptions. That is
+    # wrong. call_with_backoff takes an until= predicate and a deadline=, and it uses
+    # the same first_delay=1.0 and cap=30.0 defaults.
+    # Differences a migration must handle:
+    #   1. wait_for_gate returns False on timeout. call_with_backoff raises TimeoutError.
+    #   2. call_with_backoff swallows exceptions from fn. wait_for_gate lets them propagate.
+    #   3. The attempts=8 default would need to be raised to cover the 300s timeout.
+    # No import ban exists on gate.py or util/retry.py, so reuse-by-import is legal.
+    # Tier is capped at maybe-related for the same degraded-search reason as above.
+    tier: maybe-related
+    verdict: reuse-by-import
+    shape_divergence: false
+    consolidation: { N: 2, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+
+  - candidate: validate_gate_config (superclaude/pipeline/gate.py:21)
+    capability_tag: "Check numeric timeout and poll_every fields in a gate config"
+    neighbours:
+      - ref: superclaude/pipeline/tasklist_validate.py:4
+        snippet: 'def validate_tasklist_config(cfg):'
+    C_cap: 0.1
+    C_shape: 0.2
+    C_aug: 0.0
+    S_reuse: 0.14
+    confidence: 0.9
+    # Only the verb "validate" and the return type (a list of problem strings) are shared.
+    # tasklist_validate checks dependency references and cycles. gate.py checks numeric
+    # ranges. The domain objects and invariants differ (exclusion 1).
+    tier: distinct
+    verdict: distinct
+    shape_divergence: false
+    consolidation: { N: 1, recommend_centralize: false, centralize_target: null }
+    evidence_grounded: true
+```
+
+I read every neighbour at the cited lines. Files are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reuse-auditor/repo/superclaude/`:
+- `roadmap/inject.py`
+- `util/retry.py`
+- `pipeline/tasklist_validate.py`
+- `prd/bind.py`
+- `pipeline/gate.py`
+
+**Risks and gaps:**
+- I used Grep and Read only, so every tier is capped at advisory. The caller may want to re-tier `_bind_specs` if it treats the Read-verified evidence as enough.
+- The `centralize_target` for `_bind_specs` is unverified, because that directory isn't in the fixture.

@@ -1,0 +1,118 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/audit.log
+confidence_calibrated: 0.83
+escalation_rule_matched: 4
+onboarding_ran: false
+
+coverage_pct: null
+coverage_pct_union: 0.75
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-001, INF-004, INF-006, INF-007, INF-008, INF-028, INF-030, INF-040, INF-042, INF-056, INF-059, INF-061, INF-063, INF-065, INF-066, INF-067, INF-071, INF-072]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+
+tasklist_completion_pct: null
+deviation_count_by_class: {authorized: 0, necessary: 0, drift: 0, regression: 0}
+deviation_register_path: null
+grounding_gaps_path: null
+third_party_api_grounding: []
+third_party_api_verified: false
+verification_ran: false
+verification_invocations: 0
+verification_failures: 0
+verification_regressions_detected: 0
+verification_skip_reason: null
+
+input_sha256:
+  tasklist: null
+  spec: null
+input_tree_sha256: 26e6c4bbc13732da0ed00f5a503e080269aa5e1dc361786e41605105d1a59e50
+input_tree_file_count: 11
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+
+citations_total: 247
+citations_revalidated: 199
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 1
+citation_budget_policy: sampled
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1168/.dev/reflect/pre-designSpec-20261204171331/adversarial/adversarial
+adversarial_convergence_score: 1.0
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: model-only
+calibrator_diversity: full
+
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 1, label_high: 2, medium: 3, note: 5}
+
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+
+per_task_verdicts: []
+interaction_effects_scanned: false
+interaction_effects_findings: 0
+
+budget_forced_tier_downgrade: false
+budget_forced_stop: false
+budget_check_skipped: true
+forced_tier: null
+
+promotion_action: not-applicable
+promotion_adapter: null
+promotion_source: null
+promotion_destination: null
+promotion_log_path: null
+promotion_gate_passed: null
+promotion_skip_reason: null
+promotion_fail_reason: null
+promotion_override_used: null
+promotion_rollback_command: null
+promotion_checkpoint_path: null
+promotion_cross_fs: false
+promotion_pending: false
+
+telemetry:
+  degraded_components: [t2-vendor-single, executor-calibrator-class-collision]
+  executor_class: sonnet
+  executor_class_source: env   # the session model id equals ANTHROPIC_DEFAULT_SONNET_MODEL; not set by flag or log
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+  reviewer_models: [claude-gw-tier2[1m], claude-gw-tier1a[1m]]
+  reviewer_personas: [analyzer, qa]
+  calibrator_model_class: sonnet
+  t1_calibrated_confidence: 0.73
+  reviewer_calibrated_confidence: [0.79, 0.87]
+  zero_drop_flag: true
+  codegraph: {index_state: fresh, checked_at: "2026-12-04T17:20:04Z", tokens: []}
+  unaddressed_invariants: [INV-013]
+  memory_persist: skipped

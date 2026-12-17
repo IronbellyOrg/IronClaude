@@ -1,0 +1,8 @@
+# T3 before the fix (old code, tests added)
+$ uv run pytest tests/skills/iteration_plan/test_rulings.py -k "person_ruling or candidates_ignore" -q
+E   assert (0 == 2)
+E   assert (0 == 2)
+FAILED tests/skills/iteration_plan/test_rulings.py::test_a_person_ruling_for_someone_who_lacks_a_capability_the_card_needs_is_refused
+FAILED tests/skills/iteration_plan/test_rulings.py::test_a_person_ruling_for_someone_with_no_write_access_on_the_repository_is_refused
+================== 2 failed, 3 passed, 53 deselected in 0.76s ==================
+# the refused cases fail because the ruling is accepted (assert 0 == 2); the left-person, no-cards and ignore-person-rulings tests pass on both

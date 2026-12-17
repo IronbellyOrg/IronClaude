@@ -1,0 +1,209 @@
+# Task 9 citations log, 2026-12-16 (issue 1416)
+Lines were counted only at newlines (awk NR, sed -n, grep -n), never with a Unicode-aware splitter. Files checked for U+2028, U+2029 and U+0085 (command: LC_ALL=C.UTF-8 grep -lP '[\x{2028}\x{2029}\x{85}]' <every cited file>): none of the cited files holds them.
+Tools (kept): /tmp/t9chk/cites9.awk and /tmp/t9chk/check9.sh; run from the repository root: awk -f /tmp/t9chk/cites9.awk <ledger> > <ledger>.tsv; bash /tmp/t9chk/check9.sh <ledger>.tsv
+
+## 1. The citations the readers named, found by hand with awk NR (before the edit they pointed at other lines)
+test_worker_contract.py:143 (was :89) =>             "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:i
+test_worker_contract.py:1108 (was :1045) =>     "/sc:post-release",
+test_worker_contract.py:3860 to :3875 (was :3757 to :3772) =>     ( ...     ),; the two rows are the post-release SKILL.md rows marked never-worker:
+   3861:         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
+   3869:         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
+test_worker_contract.py:3863 (was :3760, row R1 of extra-rows.md) =>         "3. **Anchor the scan to the tagged commit.** Read the release
+release-procedure.md:254 (was :250) => A branch cut before the release-prep PR merged carries the old version metadata, and the WARN bullet of Wave 0 of `sc-post-release
+release-procedure.md:260 (was :256) => The command takes an existing release tag (for example `v5.0.0`) and brings the release's external surface up to date: user docs, technical docs, and install and deploy scripts checked by real end-to-
+test_release_procedure.py:350-354 (was :332-336) => 350:def test_step6_names_the_command_output_and_not_the_guides():
+   350: def test_step6_names_the_command_output_and_not_the_guides():
+   351:     step6 = _section("Step 6")
+   352:     assert "docs/testing/vX.Y.Z/" in step6
+   353:     assert "guides" not in step6
+   354:     assert "the WARN bullet of Wave 0" in step6
+CHANGELOG.md:38 and :39 (was :34) =>
+   38: 
+   39: ### New command: /sc:release-prep and the sc-release-prep-protocol skill (issue 1321)
+skill/SKILL.md:98 (blank) and :99 (the first Wave 0 STOP bullet; NOT a helper call: this first reading chose :99 and was wrong, see section 6) =>
+   98:
+   99: - **STOP** if no `<version>` argument is given — the protocol has no target release to w
+skill/SKILL.md:134 length: 1814 characters (1,820 bytes; the first reading wrote 1820 characters, which was the byte count, see section 6); the 10 stretches of 60+ characters tested against tests/skills/test_post_release_*.py: found in none
+tests/commands/test_post_release_command.py:48 =>     return text.split("**Will Not:**", 1)[1]
+N7 design: git ls-remote origin refs/heads/clayphi/release-post-release-update =>
+32fd4688b4709b67b40968cca65bb1b66cd84603	refs/heads/clayphi/release-post-release-update
+N7 design file on that branch (gh api, read only) => .dev/designs/20261210-post-release-update/design.md 84609 bytes
+N7 design file on origin/integration (count of matching paths): 0
+
+## 2. Every path:line citation of the two files after the edit, with the live line (the tsv lists are rebuilt now)
+--- findings-ledger.md: 72 citations ---
+TEXT B1 src/superclaude/core/WORKER-CONTRACT.md:24 => src/superclaude/core/WORKER-CONTRACT.md | - **Never-as-worker list**: `/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/
+TEXT B1 docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:991 => docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md | - The never-as-worker list (`~/.claude/WORK
+TEXT B1 docs/user-guide/orchestrator-mode.md:29 => docs/user-guide/orchestrator-mode.md | - Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/s
+TEXT B1 tests/skills/test_worker_contract.py:143 => tests/skills/test_worker_contract.py |             "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-re
+TEXT B1 tests/skills/test_worker_contract.py:1108 => tests/skills/test_worker_contract.py |     "/sc:post-release",
+TEXT B1 tests/skills/test_worker_contract.py:3860 => tests/skills/test_worker_contract.py |     (
+TEXT B1 tests/skills/test_worker_contract.py:3875 => tests/skills/test_worker_contract.py |     ),
+TEXT B1 tests/skills/test_worker_contract.py:89 => tests/skills/test_worker_contract.py |         [
+TEXT B1 tests/skills/test_worker_contract.py:1045 => tests/skills/test_worker_contract.py |         None,
+TEXT B1 tests/skills/test_worker_contract.py:3757 => tests/skills/test_worker_contract.py |         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+TEXT B1 tests/skills/test_worker_contract.py:3772 => tests/skills/test_worker_contract.py |     (
+TEXT B1 skill/SKILL.md:394 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - Run as a worker. `/sc:post-release` is a person-run command that writes docs and may open a pull request, so it is on t
+TEXT B1 docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md:991 => docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md | - The never-as-worker list (`~/.claude/WORK
+TEXT B1 docs/user-guide/orchestrator-mode.md:29 => docs/user-guide/orchestrator-mode.md | - Some commands are never workers: `/sc:pr-submit`, `/sc:sweep`, `/sc:closeout`, `/sc:coordinator`, `/sc:worktrees`, `/s
+TEXT M1 skill/scripts/resolve.py:149 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_tag(args):
+TEXT M1 skill/scripts/resolve.py:196 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_lineage(args):
+TEXT M1 skill/scripts/resolve.py:375 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_baseline(args):
+TEXT M1 skill/scripts/resolve.py:545 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_stub(args):
+TEXT M1 skill/scripts/resolve.py:595 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_finish(args):
+TEXT M1 skill/SKILL.md:85 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **The helper decides the git questions.** `scripts/resolve.py` in this skill's folder answers them. `<skill base>` is th
+TEXT M1 skill/SKILL.md:99 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **STOP** if no `<version>` argument is given — the protocol has no target release to work from.
+TEXT M1 skill/SKILL.md:98 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 
+TEXT M2 skill/templates/post-release-manifest.json:2 => src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json |   "schema_version": 2, to 5:   "_comment": "Machine-readable record
+TEXT M2 skill/refs/additive-diff.md:9 => src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md | ## Which manifest is a baseline
+TEXT M2 skill/scripts/resolve.py:316 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def _is_complete(data):
+TEXT M3 skill/SKILL.md:171 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ### Stub the two output files (the one write before the consolidated plan)
+TEXT M3 skill/SKILL.md:250 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ### Finish the run
+TEXT M3 scripts/resolve.py:545 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_stub(args):
+TEXT M3 scripts/resolve.py:595 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_finish(args):
+TEXT M4 skill/scripts/resolve.py:121 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def tag_state(version):
+TEXT M4 skill/SKILL.md:96 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | | `TAG_DIFFERS` | STOP before any scan or write, with a named release-integrity finding that gives both commits (`local_co
+TEXT M4 resolve.py:196 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_lineage(args):
+TEXT M5 skill/SKILL.md:401 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **PR target** — open PRs against the repo's own `origin`, with `--base <default-branch>` (the Wave 1 value; a value t
+TEXT M6 docs/developer-guide/release-procedure.md:254 => docs/developer-guide/release-procedure.md | A branch cut before the release-prep PR merged carries the old version metadata, and the WARN bullet of Wave 
+TEXT M6 docs/developer-guide/release-procedure.md:250 => docs/developer-guide/release-procedure.md | git fetch origin
+TEXT M6 docs/developer-guide/release-procedure.md:260 => docs/developer-guide/release-procedure.md | The command takes an existing release tag (for example `v5.0.0`) and brings the release's external surface up
+TEXT M6 docs/developer-guide/release-procedure.md:256 => docs/developer-guide/release-procedure.md | ```text
+TEXT M6 docs/developer-guide/release-procedure.md:350 => docs/developer-guide/release-procedure.md |  to 354: 
+TEXT M6 docs/developer-guide/release-procedure.md:332 => docs/developer-guide/release-procedure.md |  to 336: 
+TEXT M6 skill/SKILL.md:102 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **WARN** (and record as a release-integrity finding) if the resolved tag is not an ancestor of the mainline, or the wor
+TEXT M7 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted agen
+TEXT M8 skill/SKILL.md:115 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Wave 1: Tag / Branch / Release-Artifact Resolution + Run-Mode Detection to 143: 
+TEXT M8 skill/SKILL.md:85 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **The helper decides the git questions.** `scripts/resolve.py` in this skill's folder answers them. `<skill base>` is th
+TEXT M8 tests/skills/test_worker_contract.py:3860 => tests/skills/test_worker_contract.py |     (
+TEXT M8 tests/skills/test_worker_contract.py:3757 => tests/skills/test_worker_contract.py |         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+TEXT M8 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag f
+TEXT M9 skill/scripts/resolve.py:375 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_baseline(args):
+TEXT M9 skill/SKILL.md:129 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ### Two run modes (auto-detect — do not ask) to 143: 
+TEXT N1 skill/SKILL.md:340 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Error handling
+TEXT N2 src/superclaude/commands/post-release.md:46 => src/superclaude/commands/post-release.md | ## STOP rules (checked before Activation) to 48: Print the usage block and stop, with no write, for: no `<ver
+TEXT N2 src/superclaude/commands/post-release.md:82 => src/superclaude/commands/post-release.md | - Fabricate coverage, expected results, or an e2e pass; mark a workstream "done" without evidence. to 86: - Run 
+TEXT N2 src/superclaude/commands/post-release.md:92 => src/superclaude/commands/post-release.md | | `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc
+TEXT N2 tests/commands/test_post_release_command.py:48 => tests/commands/test_post_release_command.py |     return text.split("**Will Not:**", 1)[1]
+TEXT N3 skill/refs/golden-rule-evidence.md:7 => src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md | The whole point of post-release follow-through is that a stranger can trust the ext
+TEXT N3 skill/refs/golden-rule-evidence.md:17 => src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md | 5. **Gaps are first-class deliverables.** The gap list is not a confession of inco
+TEXT N3 skill/refs/golden-rule-evidence.md:25 => src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md | - Bad (guessed): an expected-result line in a user doc with no code citation behin
+TEXT N3 CHANGELOG.md:39 => CHANGELOG.md | ### New command: /sc:release-prep and the sc-release-prep-protocol skill (issue 1321)
+TEXT N3 CHANGELOG.md:34 => CHANGELOG.md | 
+TEXT N4 skill/SKILL.md:63 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Files of this skill
+TEXT N4 skill/SKILL.md:260 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Outputs
+TEXT N4 skill/SKILL.md:269 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## audit.log lifecycle
+TEXT N4 skill/SKILL.md:279 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Machine-readable headers
+TEXT N4 skill/SKILL.md:325 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Return contract
+TEXT N4 skill/SKILL.md:340 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Error handling
+TEXT N5 skill/SKILL.md:101 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Before `audit.log` is open** a stop writes nothing: every STOP of this wave leaves no `audit.log`, no stub and no new
+TEXT N5 skill/SKILL.md:269 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## audit.log lifecycle
+TEXT N5 skill/SKILL.md:286 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - `mcps_available` — the pipe-joined names of the MCP servers whose tools appear in this session's tool list (for examp
+TEXT N6 skill/templates/post-release-manifest.json:2 => src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json |   "schema_version": 2,
+TEXT N6 skill/refs/additive-diff.md:9 => src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md | ## Which manifest is a baseline
+TEXT N6 scripts/resolve.py:316 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def _is_complete(data):
+TEXT N7 skill/scripts/resolve.py:288 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def _tag_key(tag):
+TEXT N7 skill/refs/workstream-playbook.md:91 => src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md | The rule is identical across classes: **start from a clean state, follow the documen
+--- extra-rows.md: 36 citations ---
+TEXT R1 skill/SKILL.md:121 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 1. **Check the lineage.** Call `uv run --no-project python "<skill base>/scripts/resolve.py" lineage <version>`. It reads
+TEXT R1 skill/SKILL.md:125 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 2. **The tag must be local after the fetch.** If `lineage` reports `UNVERIFIED` with `reason=tag-not-local` (the tag is s
+TEXT R1 skill/SKILL.md:126 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working
+TEXT R1 skill/SKILL.md:127 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 4. **Check the version metadata.** Read the version fields of the packaging manifests at the tag (`git show <tag>:<path>`
+TEXT R1 tests/skills/test_worker_contract.py:3863 => tests/skills/test_worker_contract.py |         "3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the cur
+TEXT R1 tests/skills/test_worker_contract.py:3760 => tests/skills/test_worker_contract.py |     ): (
+TEXT R2 skill/scripts/resolve.py:622 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py |     if tag != version:
+TEXT R2 skill/SKILL.md:252 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | When both files are filled, run `uv run --no-project python "<skill base>/scripts/resolve.py" finish <version> --dir <out
+TEXT R3 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag f
+TEXT R3 skill/SKILL.md:104 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Detect previous release tag** (for additive mode): call `uv run --no-project python "<skill base>/scripts/resolve.py"
+TEXT R4 skill/scripts/resolve.py:50 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | PATH_KEYS = ("path", "manifest", "report")
+TEXT R4 skill/SKILL.md:85 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **The helper decides the git questions.** `scripts/resolve.py` in this skill's folder answers them. `<skill base>` is th
+TEXT R5 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag f
+TEXT R5 skill/scripts/resolve.py:375 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_baseline(args):
+TEXT R5 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag f
+TEXT R5 skill/SKILL.md:104 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Detect previous release tag** (for additive mode): call `uv run --no-project python "<skill base>/scripts/resolve.py"
+TEXT R5 skill/refs/additive-diff.md:17 => src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md | 1. **Code diff:** with `<prev_tag>` the published tag (`tag_check=TAG_OK`, or fetched by `lineag
+TEXT R6 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag f
+TEXT R6 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag f
+TEXT R7 skill/scripts/resolve.py:503 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def _write_text(path, text):
+TEXT R7 skill/SKILL.md:173 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | When the RUN header is written, right after this wave, run `uv run --no-project python "<skill base>/scripts/resolve.py" 
+TEXT R7 skill/SKILL.md:252 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | When both files are filled, run `uv run --no-project python "<skill base>/scripts/resolve.py" finish <version> --dir <out
+TEXT R7 skill/SKILL.md:350 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | | A `stub` is refused (`template-missing`, `template-invalid`, `existing-manifest-not-replaceable` or `output-symlink`) |
+TEXT R8 skill/scripts/resolve.py:349 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def _when(text):
+TEXT R8 skill/refs/additive-diff.md:11 => src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md | Only a manifest whose `status` is `complete`, or one that has no `status` key and `schema_versio
+TEXT R9 skill/scripts/resolve.py:524 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py |     if os.path.realpath(absolute) != str(absolute):
+TEXT R9 skill/SKILL.md:173 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | When the RUN header is written, right after this wave, run `uv run --no-project python "<skill base>/scripts/resolve.py" 
+TEXT R10 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+TEXT R10 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+TEXT R11 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+TEXT R11 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+TEXT R12 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+NOFILE R13 findings-ledger.md:33 UNRESOLVED(.dev/issues/1385/findings-ledger.md
+.dev/issues/1388/findings-ledger.md
+.dev/tasks/done/TASK-WF-fixEveryFindingO-20261215-055052/artifacts/findings-ledger.md)
+TEXT R14 tests/docs/test_post_release_docs.py:47 => tests/docs/test_post_release_docs.py |         assert ".dev/issues/1386/" not in text, path.name
+TEXT R15 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+TEXT R15 skill/refs/fan-out-pattern.md:12 => src/superclaude/skills/sc-post-release-protocol/refs/fan-out-pattern.md | - **Profile:** bind each scanner to a read-only agent profile, never to an unrestricted age
+
+## 3. Checks of the rows
+text .dev/issues/1386/ in either file (the docs test bars it; expect 0): 0
+em or en dashes added to either file (expect 0): 0
+id, grade and status cells of every row, task start against now (empty = unchanged):
+  findings-ledger: no difference
+  extra-rows: no difference
+Counts line unchanged: yes
+pipes per row in findings-ledger.md (a 4-column row has 5): 6 pipes: 1 rows; 5 pipes: 15 rows; 7 pipes: 1 rows; 
+rows with a dated Reader check 2026-12-16 line: 5 (expect 6: B1, M1, M7, M8, N2 and the header line counts as Refreshed)
+  B1 1
+  M1 1
+  M7 1
+  M8 1
+  N2 1
+guard marks (expect 3): 3
+
+## 4. Tests
+tests/docs/test_post_release_docs.py .......                             [100%]
+
+============================== 7 passed in 0.30s ===============================
+
+## 5. Notes on the listing of section 2
+- The old numbers (:89, :1045, :3757, :3772, :250, :256, :332 to :336, :34 of CHANGELOG.md) still appear in section 2 because each corrected row keeps the old number as "written as ..." on purpose, so a reader of the old pull request text can find it. The corrected numbers are the ones before "written as", and section 1 shows the live line behind each.
+- NOFILE R13 findings-ledger.md:33 in extra-rows.md is not a citation of this ledger: row R13 names the findings ledgers of two other units (1385 and 1388) by file name and a line number inside them; those two files are outside this task.
+- "expect 6" in section 3 was a miscount in the check text: the dated line is in the five rows B1, M1, M7, M8 and N2, each printed as 1; the header carries the "Refreshed 2026-12-16" paragraph instead.
+- The docs test of section 4 (tests/docs/test_post_release_docs.py) passes, including the test that bars the text of the untracked issue folder in this evidence folder.
+
+## 6. Fix pass after the first review (findings F1.1 and F1.2; section 2 above was written before it)
+F1.1: the M1 row said the per-wave calls start at skill/SKILL.md:99 and that :98 'is now' blank. :99 is a STOP bullet and :98 was blank on 2026-12-15 too. The helper calls, by grep -n 'resolve.py':
+   86: - **Required:** `<version>` (e.g. `v1.4.1`). Resolve its tag with `uv run --no-p
+   104: - **Detect previous release tag** (for additive mode): call `uv run --no-project
+   121: 1. **Check the lineage.** Call `uv run --no-project python "<skill base>/scripts
+   131: Detect the mode from whether a usable earlier manifest exists for this repo. Cal
+   173: When the RUN header is written, right after this wave, run `uv run --no-project 
+   252: When both files are filled, run `uv run --no-project python "<skill base>/script
+   the row now says :86 onward (written as :98, a blank line then as well), and names those six lines.
+   git show 2d7f54a61:src/superclaude/skills/sc-post-release-protocol/SKILL.md | awk 'NR==98' => []
+F2: the M8 row said 1,820 characters; awk length() and wc -c count bytes. Command: uv run --no-project python -I -c (len of line 134 split at \n):
+   chars 1814 bytes 1820
+   the row now says 1,814 characters (1,820 bytes). Other 'characters' counts in the two files: .dev/tasks/done/TASK-WF-review-20261215-062601/artifacts/issue-1386/findings-ledger.md:1 .dev/tasks/done/TASK-WF-review-20261215-062601/artifacts/issue-1386/extra-rows.md:0  (the remaining one is the 2,301-character paragraph of the original M8 text, which names a paragraph that no longer exists).
+Citations of the findings ledger re-listed after the fix (the M1 and M8 lines):
+TEXT M1 skill/scripts/resolve.py:149 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_tag(args):
+TEXT M1 skill/scripts/resolve.py:196 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_lineage(args):
+TEXT M1 skill/scripts/resolve.py:375 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_baseline(args):
+TEXT M1 skill/scripts/resolve.py:545 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_stub(args):
+TEXT M1 skill/scripts/resolve.py:595 => src/superclaude/skills/sc-post-release-protocol/scripts/resolve.py | def cmd_finish(args):
+TEXT M1 skill/SKILL.md:85 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **The helper decides the git questions.** `scripts/resolve.py` in this skill's f
+TEXT M1 skill/SKILL.md:86 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Required:** `<version>` (e.g. `v1.4.1`). Resolve its tag with `uv run --no-pro
+TEXT M1 skill/SKILL.md:98 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 
+TEXT M1 skill/SKILL.md:86 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Required:** `<version>` (e.g. `v1.4.1`). Resolve its tag with `uv run --no-pro
+TEXT M1 skill/SKILL.md:104 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Detect previous release tag** (for additive mode): call `uv run --no-project 
+TEXT M1 skill/SKILL.md:121 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | 1. **Check the lineage.** Call `uv run --no-project python "<skill base>/scripts/
+TEXT M1 skill/SKILL.md:131 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | Detect the mode from whether a usable earlier manifest exists for this repo. Call
+TEXT M1 skill/SKILL.md:173 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | When the RUN header is written, right after this wave, run `uv run --no-project p
+TEXT M1 skill/SKILL.md:252 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | When both files are filled, run `uv run --no-project python "<skill base>/scripts
+TEXT M8 skill/SKILL.md:115 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | ## Wave 1: Tag / Branch / Release-Artifact Resolution + Run-Mode Detection to 143
+TEXT M8 skill/SKILL.md:85 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **The helper decides the git questions.** `scripts/resolve.py` in this skill's f
+TEXT M8 tests/skills/test_worker_contract.py:3860 => tests/skills/test_worker_contract.py |     (
+TEXT M8 tests/skills/test_worker_contract.py:3757 => tests/skills/test_worker_contract.py |         "src/superclaude/skills/sc-implement-protocol/SKILL.md",
+TEXT M8 skill/SKILL.md:134 => src/superclaude/skills/sc-post-release-protocol/SKILL.md | - **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag bel
+docs test: ============================== 7 passed in 1.08s ===============================
+text .dev/issues/1386/ in either file (expect 0): 0
+id, grade and status cells unchanged: yes

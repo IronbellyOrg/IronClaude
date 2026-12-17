@@ -1,0 +1,16 @@
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-1431-1433
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 293 items / 292 deselected / 1 selected
+
+tests/skills/test_release_protocol.py F                                  [100%]
+
+=================================== FAILURES ===================================
+____ test_skill_asks_the_go_in_done_before_the_evidence_post_and_the_closes ____
+tests/skills/test_release_protocol.py:4463: in test_skill_asks_the_go_in_done_before_the_evidence_post_and_the_closes
+    assert "asks the go again" in rows["DONE"]
+E   assert 'asks the go again' in "| `DONE` | wave 6, after the `gh release view` line of wave 4 (if the release is missing, wave 4's `gh release create` line comes first) | waves 2, 3 and 5, and the tag step (`open --kind back` fails with `why=wrong_state` in `DONE`) |"
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_skill_asks_the_go_in_done_before_the_evidence_post_and_the_closes
+====================== 1 failed, 292 deselected in 0.82s =======================

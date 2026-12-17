@@ -1,0 +1,15 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planTheChangeFor-20261216-072340
+plan_path: ./TASK-WF-planTheChangeFor-20261216-072340.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1350-o1/.dev/reflect/pre-planTheChangeFor-20261216073000/REPORT.md
+unresolved: ["reflect ran as an inline Tier 1 pass without the calibrator and evidence-validator agents (degraded_components: calibrator-inline, evidence-validator-inline)"]
+finding_counts: {blocking: 0, label_high: 0, medium: 0, note: 2}
+reviewed_plan_sha256: 39b0b1dc74c44d35ec9397b647889dd83bacd00b64edb0c5a2d31fcbcbfba316

@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: null            # no STOP row may fire: coverage_degraded is a table-wide pre-filter (SKILL 5.3)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: null              # not computed; recording only, the rule table decides
+per_signal_breakdown: {}
+escalation_reason: "coverage_degraded parsed-sparse (inferred 72 > parsed 0) forbids the Tier 1 stop; also S_domains 3 (rule 4) and S_dev_density 0.25 > 0.20 (rule 5); calibrated C of the Tier 1 card 0.73 < 0.85 (rule 6)"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

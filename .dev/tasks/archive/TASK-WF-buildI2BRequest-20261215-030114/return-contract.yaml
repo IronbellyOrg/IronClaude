@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-buildI2BRequest-20261215-030114
+plan_path: ./TASK-WF-buildI2BRequest-20261215-030114.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-buildI2BRequest-20261215-031052: do not run /sc:implement on this package."
+superseded_by: TASK-WF-buildI2BRequest-20261215-031052

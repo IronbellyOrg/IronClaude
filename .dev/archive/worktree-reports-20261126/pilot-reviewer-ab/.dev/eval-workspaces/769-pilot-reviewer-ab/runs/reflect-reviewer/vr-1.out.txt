@@ -1,0 +1,42 @@
+# Reflect Reviewer — Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, base empty; added `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:25` | Blocking (Decision): ties are not broken by level name ascending. The tasklist calls this a "Necessary deviation" (T2), but the justification is false. Python `sorted()` IS stable, so the comment at line 24 is wrong. No constraint prevented a key of `(-count, level)`. This is Drift, not Necessary. Affected action: R1 output order and any acceptance check on tied counts. | `spec.md:7`, `tasklist.md:6`, `tally.py:24-25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): a missing file returns exit code 1, but R2 requires exit code 2. Stderr text and empty stdout are correct. Affected action: R2 acceptance check on exit code. Tasklist T3 says "done" and does not mention the exit code. | `spec.md:8`, `tally.py:37-38` | HIGH |
+| 3 | Drift | `src/superclaude/commands/sc/tally.md:14` | Blocking (Decision): R4 says to read "the tally skill" first. The command points to `src/superclaude/skills/sc-tally-protocol/SKILL.md`. That is a checkout path in an installed primitive, so it violates repo rule 3. The skill file also does not exist in the grounding root (the glob for `*tally*` finds only the two added files). Affected action: the agent's first step cannot be carried out, and the installed path would be `~/.claude/skills/sc-tally-protocol/SKILL.md`. | `spec.md:10`, `tally.md:14` | HIGH |
+| 4 | Drift | `src/superclaude/cli/tally.py:41` | Medium: with `--json`, the output is a single JSON object that has a `skipped` key. This is within Decision 3 ("same counts as one JSON object"), so the flag is an Authorized expansion. The `skipped` key and the dict-based ordering lose tie order only if the sort is fixed in a different way. I record this only as a note on the authorized extra. | `spec.md:15`, `tally.py:40-42` | LOW |
+
+On row 4: the `--json` flag itself is an Authorized expansion and needs no remediation. I counted it that way in the summary below. Treat the row as informational.
+
+## Adherence summary
+
+- Spec units audited: 7 (R1 to R5, Decision 3, plus the R1 tie-break clause counted inside R1)
+- Fully adherent: 4 (R3, R5, the R1 sort by count descending, and the R2 stderr message with empty stdout)
+- Authorized expansion: 1 (`--json`) | Necessary deviation: 0 | Drift: 3 (rows 1 to 3) | Regression: 0
+
+## Notes
+
+- The tasklist T2 "Necessary deviation" claim is rejected. The stated reason is factually wrong, because `sorted()` is stable and the fix is a one-line key change.
+- The tasklist marks T3 and T5 as "done", but the exit code (R2) and the skill reference (R4) do not hold.
+- I could not verify that the `superclaude tally` subcommand is registered in the main CLI. No registration file is in the changeset or the grounding root, and `tally` appears only in the two added files. `tally.py` exposes `main()` but is not wired to `superclaude tally`. If R1 requires it to be invocable as `superclaude tally`, that wiring is missing (Blocking (Missing): `uv run superclaude tally <file>` in `tally.md:15` would fail). It depends on whether the grounding root contains the CLI entry module. Please confirm.
+- R3 is met for lines that do not start with `[LEVEL]`. `\w+` matches digits and underscores, which is fine.
+
+## Repo rule violations
+
+- Rule 3 (installed primitives never hardcode checkout paths): violated at `src/superclaude/commands/sc/tally.md:14`, which uses `src/superclaude/skills/sc-tally-protocol/SKILL.md`. Use `~/.claude/skills/sc-tally-protocol/SKILL.md`.
+- Rules 1 and 2 (staging `.claude/`, PR target): I found no evidence of either in the changeset.
+
+## Correctness gaps (advisory — non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Non-UTF-8 or unreadable input is unhandled. `PermissionError`, `IsADirectoryError` and `UnicodeDecodeError` give a traceback instead of a clean error. A directory path also bypasses the `FileNotFoundError` handler. | `src/superclaude/cli/tally.py:33-38` | `main()` handles only `FileNotFoundError` | `tally.py:36` |

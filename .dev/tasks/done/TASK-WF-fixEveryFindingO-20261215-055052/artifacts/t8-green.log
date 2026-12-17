@@ -1,0 +1,36 @@
+Task 8 (R-09) green log: the fixed scripts/release_prep.py (role-name check added; the temporary one-sided changes of t8-red.log are reverted, script byte-identical to the pre-change backup).
+
+=== uv run pytest tests/release_prep -q -p no:cacheprovider 2>&1 | tail -12 ===
+collected 306 items
+
+tests/release_prep/test_check.py ....................................... [ 12%]
+..............................................................           [ 33%]
+tests/release_prep/test_parity.py ...................................... [ 45%]
+...................................................                      [ 62%]
+tests/release_prep/test_propose.py ..................................... [ 74%]
+.....................................                                    [ 86%]
+tests/release_prep/test_script_rules.py ................................ [ 96%]
+..........                                                               [100%]
+
+============================= 306 passed in 2.47s ==============================
+
+=== uv run pytest tests/release_prep/test_parity.py -q -p no:cacheprovider 2>&1 | tail -3 ===
+...................................................                      [100%]
+
+============================== 89 passed in 1.53s ==============================
+
+=== uv run pytest tests/release_prep tests/cli/test_install_retired_files.py -q -p no:cacheprovider 2>&1 | tail -3 ===
+.....                                                                    [100%]
+
+============================= 343 passed in 6.92s ==============================
+
+=== uv run pytest tests/skills/test_release_prep_protocol.py tests/commands/test_release_prep_command.py -q -p no:cacheprovider --deselect tests/skills/test_release_prep_protocol.py::test_skill_is_at_most_80_lines --deselect tests/skills/test_release_prep_protocol.py::test_the_folder_holds_exactly_one_file 2>&1 | tail -5 ===
+tests/skills/test_release_prep_protocol.py ..................            [ 60%]
+tests/commands/test_release_prep_command.py ............                 [100%]
+
+======================= 30 passed, 2 deselected in 0.10s =======================
+(the 70-line command test also passed; it was not deselected)
+
+=== uv run ruff check / ruff format --check on scripts/release_prep.py and tests/release_prep/test_parity.py ===
+All checks passed!
+2 files already formatted

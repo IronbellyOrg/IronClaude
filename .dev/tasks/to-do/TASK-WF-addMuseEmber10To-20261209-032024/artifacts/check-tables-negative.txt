@@ -1,0 +1,35 @@
+== mutation tests (scratch copies; real files unchanged)
+-- M1 numeric cell in 2a (GPT-6.2 Astra 62 -> 63)
+2a GPT-6.2 Astra intelligence: page '63' vs evidence '62'
+3 GPT-6.2 Astra: differs from the section 2a row
+2 problems
+exit=1
+-- M2 empty stop file (Haiku 4.5 and DeepSeek then lose their exception)
+2b Claude Haiku 4.5 (reasoning): evidence has a v5.0.2 score, so the model belongs in 2a
+2b DeepSeek V4.1 Flash: a 2b model with a score has no 'not found' evidence rows and is not named in the stop file
+2 problems
+exit=1
+-- M3 GPT-5.6 Sol evidence intelligence set to 47.5 (a decimal score) is caught
+2b GPT-5.6 Sol: evidence has a v5.0.2 score, so the model belongs in 2a
+1 problems
+exit=1
+-- M4 duplicate row in 2a
+Kimi K3: appears more than once in 2a
+1 problems
+exit=1
+-- M5 section 3 v4.3.2 row changed (Opus 4.8 input 5.00 -> 5.10)
+3 v4.3.2 Claude Opus 4.8: differs from the section 2b row
+3 v4.3.2 Claude Opus 4.8: differs from the head page scoreboard row
+2 problems
+exit=1
+-- M6 quote blanked in a scratch evidence copy
+evidence: GPT-6.2 Astra cached_input has no quote
+1 problems
+exit=1
+-- M7 Status wording of a no-head-row 2b row: move GPT-6.1 Terra into 2b with Not known yet cells and a wrong Status
+2b GPT-6.1 Terra: evidence has a v5.0.2 score, so the model belongs in 2a
+2b GPT-6.1 Terra: no head row and a v5 value in the evidence
+2b GPT-6.1 Terra: Status 'WRONG' is not the Task 19 wording '**Tier 2b**'
+3 v5.0.2 GPT-6.1 Terra: not in 2a
+4 problems
+exit=1

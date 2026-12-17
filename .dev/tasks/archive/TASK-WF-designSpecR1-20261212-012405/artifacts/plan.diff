@@ -1,0 +1,56 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-designSpecR1-20261211-190727
++slug: TASK-WF-designSpecR1-20261212-012405
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-11"
+@@ -33,7 +33,7 @@
+ 
+ ## Task 1: Pre-flight, run cycle, fold fields, create-time reconcile, engage changes and the guard_status flip
+ 
+-Pre-flight first. Write `./artifacts/preflight.md` (in this package) with the output of read-only commands: `git fetch origin`; `git log origin/integration --oneline -- scripts/set-draft-state.sh src/superclaude/skills/sc-pr-submit-protocol/SKILL.md src/superclaude/pr_submit/merge_guard.py`; `gh issue view 1153 --repo IronbellyOrg/IronClaude --json state,title`, and the same for 956 and 618. Record for each of the three issues landed or open, and for 1153 whether `--read` or the parsed read type changed on `origin/integration`. A not-landed 1153 is not a stop (see Constraints).
++Pre-flight first. Write `./artifacts/preflight.md` (in this package) with the output of read-only commands: `git fetch origin`; `git log origin/integration --oneline -- src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh src/superclaude/skills/sc-pr-submit-protocol/SKILL.md src/superclaude/pr_submit/merge_guard.py`; `gh issue view 1153 --repo IronbellyOrg/IronClaude --json state,title`, and the same for 956 and 618. Record for each of the three issues landed or open, and for 1153 whether `--read` or the parsed read type changed on `origin/integration`. A not-landed 1153 is not a stop (see Constraints).
+ 
+ Edit `src/superclaude/pr_submit/merge_guard.py`, `tests/pr_submit/test_merge_guard.py`, `tests/pr_submit/test_merge_guard_scenarios.py` and `tests/pr_submit/test_merge_guard_protocol.py`. Source sections 4.1, 4.2 and 4.6.
+ 
+@@ -50,7 +50,7 @@
+ Covers: REQ-1047001, REQ-1047003, REQ-1047008, REQ-1047009
+ 
+ Acceptance criteria:
+-- `./artifacts/preflight.md` exists and states landed or open for 1153, 956 and 618, with the command output it came from.
++- `./artifacts/preflight.md` exists, states landed or open for 1153, 956 and 618 with the command output it came from, lists the `git log origin/integration --oneline` output for `src/superclaude/skills/sc-pr-submit-protocol/scripts/set-draft-state.sh`, `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md` and `src/superclaude/pr_submit/merge_guard.py`, and states whether `--read` or the parsed read type changed on `origin/integration`.
+ - `uv run pytest tests/pr_submit/test_merge_guard.py tests/pr_submit/test_merge_guard_scenarios.py tests/pr_submit/test_merge_guard_protocol.py -v` passes, including the two purity tests and the three flipped `guard_status` assertions.
+ - A hand-built event list with a created-draft request and settle folds to phase `held` with `owned_draft`, `run_owned` and `expected_head` set; adding a final ready request and a settle with cause `resume_reconciled` gives `release_cause == "final"` and `ready_calls == 1`.
+ - `engage_decision` with a guard held under `run` returns `NOOP already_held` for caller ids `run`, `fix-1` and `ci-1`, and `REBIND` is still returned for a guard held under another id (old logs).
+@@ -71,7 +71,7 @@
+ 
+ Add `post_ready_outcome(*, auto_merge_armed, head_moved, findings, rounds_left, pending)` (any `None` input gives `pending`; precedence auto_merge_armed, head_moved, findings fixable or capped by `rounds_left`, pending, clean) and `post_ready_decision(*, guard, read, outcome)` with the 10 rows of source section 4.5 (an outcome other than `clean`, including an unknown string, ends in `ENGAGE` with reason `post_ready_<outcome>` and cause `post_ready`; `failed_mutations >= 2` gives `HOLD redraft_failed`).
+ 
+-Add tests, one per condition line of the three decision tables (20 for final release, 7 for checkpoint, 10 for post-ready), plus: each required fact set to `None` in turn giving its `_unknown` reason; each failing value in turn; the `ci_green_sha` corners (empty, different from the expected head, `ci_vacuous` true with no SHA); `ci_vacuous` `None` with a valid `ci_green_sha` releasing; each disclosure field set to `None` with everything else clean making a release; a clean run at the highest round count releasing; a second release with no non-sync push since the last ready holding `redraft_without_progress`; the security stream `pending` and `unobservable` holding; and a test that reads the module source and asserts that `GuardAction.RELEASE` is returned only from `final_release_decision` and the old `release_decision`.
++Add tests, one per condition line of the three decision tables (20 for final release, 7 for checkpoint, 10 for post-ready), plus: each required fact set to `None` in turn giving its `_unknown` reason; each failing value in turn; the `ci_green_sha` corners (empty, different from the expected head, `ci_vacuous` true with no SHA); `ci_vacuous` `None` with a valid `ci_green_sha` releasing; each disclosure field set to `None` with everything else clean making a release; a clean run at the highest round count releasing; a parameterized `post_ready_outcome` test group (overlapping true inputs for each adjacent pair of the five priorities, both `rounds_left` branches (fixable and capped), clean, pending, and each input set to `None`); a second release with no non-sync push since the last ready holding `redraft_without_progress`; the security stream `pending` and `unobservable` holding; and a test that reads the module source and asserts that `GuardAction.RELEASE` is returned only from `final_release_decision` and the old `release_decision`.
+ 
+ Covers: REQ-1047002, REQ-1047004, REQ-1047006, REQ-1047007
+ 
+@@ -80,7 +80,7 @@
+ - `final_release_decision` returns `RELEASE` only when the read is an open, owned, unchanged draft with no foreign toggle, no armed auto-merge, every required fact present and clean, `read.head_sha == guard["expected_head"]` and the CI proof equal to that head (or `ci_vacuous` true); every other input returns the HOLD, SKIP, HALT or NOOP of its row.
+ - A guard with no `expected_head` holds with `expected_head_unknown`, and a disclosure field set to `None` with all else clean makes a release.
+ - `checkpoint_decision` never returns `GuardAction.RELEASE`, and returns `HOLD guard_unsettled` for phase `engage_pending`.
+-- `post_ready_outcome` returns `pending` when any input is `None`, and `post_ready_decision` returns `NOOP clean` for a clean outcome and never returns `RELEASE`.
++- `post_ready_outcome` returns `pending` when any input is `None`; a parameterized test group (overlapping true inputs for each adjacent pair of the five priorities, both `rounds_left` branches, clean, pending) fails when any two adjacent priorities are swapped in the function; `post_ready_decision` returns `NOOP clean` for a clean outcome and never returns `RELEASE`.
+ 
+ ## Task 3: Add the post-ready resume rows, package exports and the run-cycle trigger exclusion
+ 
+@@ -177,7 +177,7 @@
+ Acceptance criteria:
+ - `uv run pytest tests/pr_submit/test_merge_guard_scenarios.py -v` passes.
+ - `./artifacts/ci-fix-bound.md` exists and says bounded (with the symbol) or unverified.
+-- The bound scenario shows at most `1 + push_count` ready calls on each of the three paths and ends with the fake PR a draft.
++- The bound scenario shows at most `1 + push_count` ready calls on each of the two paths (the auggie-fallback path and a CI-fix path), one test node id per path, and ends with the fake PR a draft.
+ - No scenario ends `terminal_clean` while a ready call failed, was unconfirmed, or a started review is unanswered.
+ - The scenario for levels 0 to 2 and `--merge-guard off` records zero calls to `set-draft-state.sh --to` and zero initial trigger comments, and the finalized-log resume scenarios at `--monitor 2` and with the guard off record zero draft and ready calls.
+ - The window scenario with an unreadable timeline never calls the re-draft and never reports clean.

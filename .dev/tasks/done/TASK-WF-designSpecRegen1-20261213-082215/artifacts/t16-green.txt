@@ -1,0 +1,25 @@
+$ uv run pytest tests/skills/test_implement_severity_static.py tests/skills/test_review_severity_mapping.py -q   (unedited)
+tests/skills/test_review_severity_mapping.py ..............              [100%]
+
+============================== 42 passed in 0.19s ==============================
+
+$ uv run pytest tests/skills/test_workflow_remediation.py -q -k "workflow_wording"
+tests/skills/test_workflow_remediation.py .                              [100%]
+
+====================== 1 passed, 257 deselected in 0.31s =======================
+
+$ uv run pytest tests/skills/test_review_severity_rule.py -q   (fails only on the eleven copies until task 17)
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/agents/rf-qa.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/agents/rf-qa-qualitative.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/templates/documents/agent_template_qa.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/templates/documents/skill_template.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/templates/workflow/01_mdtm_template_generic_task.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/templates/workflow/02_mdtm_template_complex_task.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/rules/prompts/automated_qa_workflow_qa_prompt.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/rules/prompts/doc_code_analyst_qa_prompt.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/rules/prompts/documentation_expert_qa_prompt.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/rules/prompts/recruiting_expert_qa_prompt.md]
+FAILED tests/skills/test_review_severity_rule.py::test_c_s1_s3_copied_verbatim[src/superclaude/agents/reflect-reviewer.md]
+======================== 11 failed, 48 passed in 3.05s =========================
+
+(empty above = the severity tests and pragmatic-helper.md are not edited)

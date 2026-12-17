@@ -1,0 +1,8 @@
+input_tree_sha256: ab03f79a87b6de9e77e3692e343707599e547ba43552028f5a0970890e59daf4
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-design-20261212-054814/TASK-WF-design-20261212-054814.md
+    sha256: 74dca151138649087cc9431f44d2e8dfa7fb4b544dcc8909eb10240fdfeb2727
+  - path: .dev/tasks/to-do/TASK-WF-design-20261212-054814/source.md
+    sha256: a2f4721ef7059bc9a662a2128c27d4de70b86b654d6da3866f02c07b8c7ff9a8
+file_count: 2
+note: UC-1 input tree is the tasklist and the spec only. The tasklist is edited by the Wave 4R route that follows this review (on a copy, never in place), so this snapshot describes the plan as reviewed.

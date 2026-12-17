@@ -1,0 +1,356 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/scripts/release.sh b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+index 754e5bc3c..95440a68a 100755
+--- a/src/superclaude/skills/sc-release-protocol/scripts/release.sh
++++ b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+@@ -378,6 +378,60 @@ record_gate() {
+     pass record "commit=${RC_COMMIT:0:8}" "version=$RC_VERSION" "parent=$RC_PARENT"
+ }
+ 
++# unreleased_held <changelog text>: the number of non-blank lines under `## [Unreleased]`, or the
++# word `missing` when that heading is absent.
++unreleased_held() {
++    awk '
++        /^## \[/ { if (found) exit; if (index($0, "## [Unreleased]") == 1) found = 1; next }
++        found && NF { n++ }
++        END { if (!found) print "missing"; else print n + 0 }' <<<"$1"
++}
++
++# source_tag_names <install_retired_data.py text>: the names in SOURCE_TAGS, each led by a space.
++source_tag_names() {
++    local text=$1 inner names=""
++    if [[ "$text" =~ SOURCE_TAGS[[:space:]]*=[[:space:]]*\(([^\)]*)\) ]]; then
++        inner=${BASH_REMATCH[1]}
++        while [[ "$inner" =~ \"([^\"]+)\" ]]; do
++            names+=" ${BASH_REMATCH[1]}"
++            inner=${inner#*"${BASH_REMATCH[0]}"}
++        done
++    fi
++    printf '%s' "$names"
++}
++
++# prep_gate <caller> <yes|no>: the PREP checks, read at the record commit (RC_COMMIT): the newest
++# remote release tag, the changelog [Unreleased] entries, SOURCE_TAGS and the notes file. The first
++# argument names the check in a failed-read line (`before`, `merge` or `tag`); the second says
++# whether the tag-absent leg runs. That leg holds only before the tag exists, so `before` runs it
++# and `merge` and `tag` (in MERGED, before the permanent push) do not. Design line 109: the tag and
++# the public release page are permanent, so a stale changelog, SOURCE_TAGS or notes file stops
++# before the merge and before the tag.
++prep_gate() {
++    local caller=$1 tag_leg=$2 newest show held text names line tag_line
++    if [ "$tag_leg" = yes ]; then
++        tag_line=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail "$caller" why=ls_remote_failed
++        [ -z "$tag_line" ] || prep_stop tag_exists "tag=v$VERSION"
++    fi
++    newest=$(newest_remote_tag) || fail "$caller" why=ls_remote_failed
++    [ -n "$newest" ] || prep_stop tags_none
++    show=$(git show "$RC_COMMIT:CHANGELOG.md" 2>/dev/null) || prep_stop changelog_missing
++    held=$(unreleased_held "$show")
++    [ "$held" != missing ] || prep_stop unreleased_missing
++    [ "$held" = 0 ] || prep_stop unreleased_entries "lines=$held"
++    text=$(git show "$RC_COMMIT:src/superclaude/cli/install_retired_data.py" 2>/dev/null) || prep_stop source_tags_missing
++    names=$(source_tag_names "$text")
++    case "$names " in
++        *" $newest "*) ;;
++        *) prep_stop source_tags_stale "newest=$newest" ;;
++    esac
++    text=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null) || prep_stop notes_missing "file=docs/releases/v$VERSION.md"
++    if line=$(notes_token_line "$text"); then
++        prep_stop notes_template_left "file=docs/releases/v$VERSION.md" "line=$line"
++    fi
++    pass prep "newest_tag=$newest"
++}
++
+ # ancestor_gate: a fresh release tip must be an ancestor of the record commit (NOT_ANCESTOR).
+ ancestor_gate() {
+     local rel_tip
+@@ -395,7 +449,7 @@ ancestor_gate() {
+ # before <version> [--go <sha8>]: the reads that must pass before any write. Only in NO_PR or
+ # PR_OPEN; in MERGED, TAGGED or DONE it prints the skip line and exits 0.
+ cmd_before() {
+-    local head newest show text held inner names line tag_line count=""
++    local head count=""
+     cmd_state
+     case "$ST_WORD" in
+         MERGED | TAGGED | DONE)
+@@ -412,35 +466,7 @@ cmd_before() {
+     record_gate "$head"
+     ancestor_gate
+     # PREP: the tag, the changelog, SOURCE_TAGS and the notes file, all read at the record commit.
+-    tag_line=$(git ls-remote origin "refs/tags/v$VERSION" 2>/dev/null) || fail before why=ls_remote_failed
+-    [ -z "$tag_line" ] || prep_stop tag_exists "tag=v$VERSION"
+-    newest=$(newest_remote_tag) || fail before why=ls_remote_failed
+-    [ -n "$newest" ] || prep_stop tags_none
+-    show=$(git show "$RC_COMMIT:CHANGELOG.md" 2>/dev/null) || prep_stop changelog_missing
+-    held=$(awk '
+-        /^## \[/ { if (found) exit; if (index($0, "## [Unreleased]") == 1) found = 1; next }
+-        found && NF { n++ }
+-        END { if (!found) print "missing"; else print n + 0 }' <<<"$show")
+-    [ "$held" != missing ] || prep_stop unreleased_missing
+-    [ "$held" = 0 ] || prep_stop unreleased_entries "lines=$held"
+-    text=$(git show "$RC_COMMIT:src/superclaude/cli/install_retired_data.py" 2>/dev/null) || prep_stop source_tags_missing
+-    names=""
+-    if [[ "$text" =~ SOURCE_TAGS[[:space:]]*=[[:space:]]*\(([^\)]*)\) ]]; then
+-        inner=${BASH_REMATCH[1]}
+-        while [[ "$inner" =~ \"([^\"]+)\" ]]; do
+-            names+=" ${BASH_REMATCH[1]}"
+-            inner=${inner#*"${BASH_REMATCH[0]}"}
+-        done
+-    fi
+-    case "$names " in
+-        *" $newest "*) ;;
+-        *) prep_stop source_tags_stale "newest=$newest" ;;
+-    esac
+-    text=$(git show "$RC_COMMIT:docs/releases/v$VERSION.md" 2>/dev/null) || prep_stop notes_missing "file=docs/releases/v$VERSION.md"
+-    if line=$(notes_token_line "$text"); then
+-        prep_stop notes_template_left "file=docs/releases/v$VERSION.md" "line=$line"
+-    fi
+-    pass prep "newest_tag=$newest"
++    prep_gate before yes
+     # Information only, never a stop: the open pull requests into staging.
+     if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then
+         count=$(jq -r 'if type == "array" then length else "unknown" end' <<<"$count" 2>/dev/null) || count=unknown
+@@ -617,6 +643,7 @@ cmd_merge() {
+     record_gate "$head"
+     [ "$RC_COMMIT" = "$head" ] || stop select why=head_not_record_commit "pr=$pr" "head=${head:0:8}" "commit=${RC_COMMIT:0:8}"
+     ancestor_gate
++    prep_gate merge no
+     if [ "$review" != APPROVED ]; then
+         stop review why="${review:-none}" "pr=$pr" "head=${head:0:8}" \
+             "msg=this pull request needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run /sc:release $VERSION again"
+@@ -680,6 +707,8 @@ cmd_tag() {
+     shape "$walk" "$c"
+     record_gate "$c"
+     [ "$RC_COMMIT" = "$c" ] || stop record why=head_moved "commit=${RC_COMMIT:0:8}" "merged_head=${c:0:8}"
++    # The tag is permanent: in MERGED the prep legs (all but the tag-absent leg) stop before the tag.
++    [ "$ST_WORD" != MERGED ] || prep_gate tag no
+     checks "$MP_NUM" "$MP_HEAD"
+     # The remote tag is read last, after the record and CI checks (design.md step 5): a tag made by
+     # hand on a merge whose record or CI is bad must not print already_final.
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 1c741d63a..294986e20 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -1934,11 +1934,15 @@ def merge_ready(
+     how: str = "merge",
+     merge_code: int = 0,
+     rows: list | None = None,
++    files: dict[str, str | None] | None = None,
++    tags: tuple[str, ...] = ("v1.2.2",),
+     **kw: object,
+ ) -> str:
+     """An approved release pull request; the fake `gh pr merge` makes the merge on the remote."""
+-    scratch.tag_base("v1.2.2")
+-    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
++    scratch.tag_base(*tags)
++    c = scratch.seed_commit(
++        "candidate", {"feature.txt": "feature\n", **(files or {})}, "feature"
++    )
+     seed = scratch.seed
+     git = f'"$REAL_GIT" -C {seed}'
+     if how == "squash":
+@@ -1989,7 +1993,7 @@ def test_merge_runs_the_one_pinned_command_in_order(scratch: Scratch) -> None:
+     res = run_merge(scratch, c)
+     assert res.code == 0, res.stdout
+     assert [x.split(" ")[1] for x in check_lines(res)] == [
+-        "origin", "state", "record", "ancestor", "review", "checks", "merge", "shape",
++        "origin", "state", "record", "ancestor", "prep", "review", "checks", "merge", "shape",
+     ]  # fmt: skip
+     assert merge_calls(scratch) == [[*PIN, c]]
+     assert res.lines[-1].startswith("CHECK shape pass merge=")
+@@ -2160,10 +2164,17 @@ def test_merge_pinned_command_is_the_only_merge_form_in_the_script() -> None:
+ TITLE = "Fixture release"
+ 
+ 
+-def tag_ready(scratch: Scratch, how: str = "merge") -> tuple[str, str]:
++def tag_ready(
++    scratch: Scratch,
++    how: str = "merge",
++    files: dict[str, str | None] | None = None,
++    tags: tuple[str, ...] = ("v1.2.2",),
++) -> tuple[str, str]:
+     """A release pull request merged on the remote by someone else; returns (head, merge)."""
+-    scratch.tag_base("v1.2.2")
+-    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
++    scratch.tag_base(*tags)
++    c = scratch.seed_commit(
++        "candidate", {"feature.txt": "feature\n", **(files or {})}, "feature"
++    )
+     m = scratch.seed_merge("prod", "candidate", how)
+     scratch.set_prs(merged_prs=[scratch.merged_pr(5, c, m)])
+     return c, m
+@@ -2210,7 +2221,16 @@ def test_tag_creates_compares_pushes_and_proves_in_that_order(scratch: Scratch)
+     )
+     names = [x.split(" ")[1] for x in check_lines(res)]
+     # `state` (MERGED) runs the shape once, `tag` runs it again on the merge commit it found.
+-    assert names == ["origin", "state", "shape", "shape", "record", "checks", "tag"]
++    assert names == [
++        "origin",
++        "state",
++        "shape",
++        "shape",
++        "record",
++        "prep",
++        "checks",
++        "tag",
++    ]
+     assert "CHECK state pass word=MERGED" in res.stdout
+     calls = scratch.git_calls()
+     order = [
+@@ -2238,6 +2258,157 @@ def test_tag_creates_compares_pushes_and_proves_in_that_order(scratch: Scratch)
+     )
+ 
+ 
++# The prep legs are permanent-act guards: `merge` and `tag` (in MERGED) read them too, but never the
++# tag-absent leg, and nothing on the TAGGED and DONE paths.
++PREP_CASES = {
++    "tags_none": ({}, ()),
++    "changelog_missing": ({"CHANGELOG.md": None}, ("v1.2.2",)),
++    "unreleased_missing": (
++        {"CHANGELOG.md": f"# Changelog\n\n## [{VERSION}]\n- fixture\n"},
++        ("v1.2.2",),
++    ),
++    "unreleased_entries": ({"CHANGELOG.md": CHANGELOG_WITH_ENTRIES}, ("v1.2.2",)),
++    "source_tags_missing": (
++        {"src/superclaude/cli/install_retired_data.py": None},
++        ("v1.2.2",),
++    ),
++    "source_tags_stale": ({}, ("v1.2.2", "v1.3.0")),
++    "notes_missing": ({f"docs/releases/v{VERSION}.md": None}, ("v1.2.2",)),
++    "notes_template_left": (
++        {f"docs/releases/v{VERSION}.md": f"# {VERSION}\n\nDate: YYYY-MM-DD\n"},
++        ("v1.2.2",),
++    ),
++}
++
++
++def assert_prep_stopped(res: Result, why: str) -> None:
++    assert res.code == 1, res.stdout
++    assert res.lines[-1].startswith(f"CHECK prep stop code=PREP why={why}"), res.stdout
++    assert not any(x.startswith("CHECK prep pass") for x in res.lines)
++
++
++@pytest.mark.parametrize("why", sorted(PREP_CASES))
++def test_merge_prep_stops_before_the_merge(scratch: Scratch, why: str) -> None:
++    files, tags = PREP_CASES[why]
++    c = merge_ready(scratch, files=files, tags=tags)
++    res = run_merge(scratch, c)
++    assert_prep_stopped(res, why)
++    assert merge_calls(scratch) == []
++    names = [x.split(" ")[1] for x in check_lines(res)]
++    assert names[-2:] == ["ancestor", "prep"]
++
++
++@pytest.mark.parametrize("why", sorted(PREP_CASES))
++def test_tag_prep_stops_in_merged_before_the_tag_and_the_push(
++    scratch: Scratch, why: str
++) -> None:
++    files, tags = PREP_CASES[why]
++    c, _ = tag_ready(scratch, files=files, tags=tags)
++    res = run_tag(scratch, c)
++    assert_prep_stopped(res, why)
++    assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
++    assert remote_peel(scratch) == ""
++
++
++def call_prep_gate(scratch: Scratch, commit: str, caller: str, tag_leg: str) -> Result:
++    """Source the script and call only ``prep_gate`` for a record commit."""
++    scratch.fetch_work()
++    res = subprocess.run(
++        [
++            BASH,
++            "-c",
++            'source "$1"; ROOT=$PWD; VERSION=1.2.3; RC_COMMIT=$2; prep_gate "$3" "$4"',
++            "_",
++            str(RELEASE_SH),
++            commit,
++            caller,
++            tag_leg,
++        ],
++        cwd=scratch.work,
++        env=scratch.env(),
++        text=True,
++        capture_output=True,
++        timeout=60,
++    )
++    return Result(res.stdout, res.stderr, res.returncode)
++
++
++def test_before_the_tag_absent_leg_runs_only_where_the_caller_asks_for_it(
++    scratch: Scratch,
++) -> None:
++    c = prep_case(
++        scratch,
++        {
++            "feature.txt": "feature\n",
++            "src/superclaude/cli/install_retired_data.py": SOURCE_TAGS_FILE.format(
++                '"v1.2.2", "v1.2.3"'
++            ),
++        },
++    )
++    scratch.seed_tag(f"v{VERSION}", c)
++    yes = call_prep_gate(scratch, c, "before", "yes")
++    assert yes.code == 1 and "CHECK prep stop code=PREP why=tag_exists" in yes.stdout
++    no = call_prep_gate(scratch, c, "merge", "no")
++    assert no.code == 0, no.stdout
++    assert no.lines == ["CHECK prep pass newest_tag=v1.2.3"]
++
++
++@pytest.mark.parametrize("caller", ["merge", "tag"])
++def test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller(
++    scratch: Scratch, caller: str
++) -> None:
++    broken = scratch.root / "git-without-tag-listing"
++    broken.write_text(
++        '#!/bin/bash\nfor a in "$@"; do [ "$a" = --tags ] && exit 2; done\n'
++        f'exec "{GIT}" "$@"\n',
++        encoding="utf-8",
++    )
++    broken.chmod(0o755)
++    if caller == "merge":
++        c = merge_ready(scratch)
++        for path in (scratch.git_log, scratch.calls_path, scratch.record_log):
++            path.write_text("", encoding="utf-8")
++        env = scratch.env(
++            FAKE_RECORD_OUT=record_line(c),
++            FAKE_POLL_OUT=poll_line(c),
++            REAL_GIT=str(broken),
++        )
++        res = scratch.release("merge", VERSION, "--go", c[:8], env=env)
++    else:
++        c, _ = tag_ready(scratch)
++        env = scratch.env(
++            FAKE_RECORD_OUT=record_line(c),
++            FAKE_POLL_OUT=poll_line(c),
++            REAL_GIT=str(broken),
++        )
++        res = scratch.release("tag", VERSION, "--go", c[:8], "--title", TITLE, env=env)
++    assert res.code == 1, res.stdout
++    assert res.lines[-1] == f"CHECK {caller} fail why=ls_remote_failed", res.stdout
++    assert not any(x.startswith("CHECK before") for x in res.lines)
++
++
++def test_tag_in_tagged_and_in_done_reads_no_prep(scratch: Scratch) -> None:
++    c, m = tag_ready(scratch)
++    assert run_tag(scratch, c).code == 0
++    tagged = run_tag(
++        scratch, c
++    )  # the tag is on the remote and not in development: TAGGED
++    assert tagged.code == 0, tagged.stdout
++    assert "CHECK state pass word=TAGGED" in tagged.stdout
++    assert not any(x.startswith("CHECK prep") for x in tagged.lines)
++    assert not any("--tags" in call for call in scratch.git_calls())
++    assert not any(
++        call[:1] == ["show"] and "CHANGELOG.md" in " ".join(call)
++        for call in scratch.git_calls()
++    )
++    scratch.seed_merge("trunk", "prod")
++    done = run_tag(scratch, c)  # the tag is in development: DONE
++    assert done.code == 0, done.stdout
++    assert "CHECK state pass word=DONE" in done.stdout
++    assert not any(x.startswith("CHECK prep") for x in done.lines)
++    assert not any("--tags" in call for call in scratch.git_calls())
++
++
+ def test_tag_a_squash_stops_on_the_shape_with_no_tag_call(scratch: Scratch) -> None:
+     c, _ = tag_ready(scratch, "squash")
+     res = run_tag(scratch, c)

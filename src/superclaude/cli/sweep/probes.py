@@ -10,6 +10,7 @@ one allowlisted ``orca-ide`` read verb.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -19,15 +20,23 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import BinaryIO
 
 import yaml
+
+# Moved to the engine, same object; follow-up FU-5 (section 11 of the issue 1210 design) removes this re-export.
+from superclaude.cli.engine.clock import parse_time
 
 from .asks import detect_asks, has_human_reply
 from .models import (
     CONTRACT_FILE,
     END_OF_PATH,
+    RECEIPT_FILE,
+    RECEIPT_KEYS,
+    RUN_CONTRACTS_DIR,
+    SCAN_CAP_REASON,
     SHOW_CAP_REASON,
     TIME_BUDGET_REASON,
     WC4_KEYS,
@@ -107,7 +116,16 @@ ORCA_VERSION_FILE = Path("/opt/Orca/resources/app.asar.unpacked/out/package.json
 OUTPUT_LIMIT = 8 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
 CONTRACT_LIMIT = LEDGER_LIMIT = 1024 * 1024  # proposed (DESIGN 17 open item 19)
 LEDGER_SPLIT = 512 * 1024  # proposed (DESIGN 17 open item 19)
-TRANSCRIPT_TAIL = 256 * 1024  # proposed (DESIGN 17 open item 19)
+# A transcript up to 4 MiB is read whole (was 256 KiB, issue 1142): a current session starts with
+# about 1 MB of fixed records, so a smaller window cut every short session and hid its human reply.
+TRANSCRIPT_TAIL = 4 * 1024 * 1024  # proposed (DESIGN 17 open item 19)
+# A larger transcript is read backward from its end in chunks of this size, stopping at the first
+# chunk that holds a person's reply, at byte 0, or after TRANSCRIPT_SCAN_CAP bytes (issue 1142).
+TRANSCRIPT_CHUNK = 1 * 1024 * 1024  # proposed, to be measured
+TRANSCRIPT_SCAN_CAP = 32 * 1024 * 1024  # proposed, to be measured
+# How far from byte 0 a cut transcript is read to find its first timestamped record (the
+# session start the tail cannot give). A record that does not end inside it stops the search.
+TRANSCRIPT_HEAD = 1024 * 1024
 # Bounds on the Orca worker reads, all in one place (issue 590). The worker list is read in
 # pages of ``WORKER_LIST_PAGE`` (100) workers, at most ``WORKER_LIST_MAX_PAGES`` (50) pages per
 # Run; ``SHOW_THREADS`` (5) threads read the ``worker-show`` replies; ``Budget.__init__`` allows
@@ -133,10 +151,6 @@ _PLACEHOLDERS = {
 }
 _MIB = 1024 * 1024
 _NO_BINDING = "No Run is bound to this terminal."  # captured no-binding sentence
-# The two accepted time forms (DESIGN 7.2): SQLite, or ISO 8601 with seconds.
-_TIME_RE = re.compile(
-    r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|z|[+-]\d{2}:\d{2})?"
-)
 
 
 class GitCallFailed(Exception):
@@ -467,7 +481,17 @@ def _call(budget: Budget, *args: str) -> OrcaResult:
 
 def bind_run(budget: Budget) -> str:
     """``run-current``: the bound Run id, else ``BindingError`` (commands maps it to exit 2)."""
-    result = _call(budget, "orchestration", "run-current")
+    try:
+        result = _call(budget, "orchestration", "run-current")
+    except ValueError:
+        # The allowlist refused the argv before any process started (issue 1324 item b). The ask
+        # path catches only BindingError, so a ValueError here would end `asks relay --check` with
+        # exit 1; say "Orca unavailable" (never "no Run bound") so `_resolve_run` stops and the
+        # check fails open.
+        raise BindingError(
+            "Orca unavailable (orca arguments are not allowed); "
+            "no Run binding could be established: pass --run <id>"
+        ) from None
     if result.kind == "ok" and isinstance(result.data, str):
         return result.data
     if result.kind == "no_binding":
@@ -479,33 +503,6 @@ def bind_run(budget: Budget) -> str:
 
 
 # --- Parsing helpers --------------------------------------------------------------------
-
-
-def parse_time(value: object) -> datetime | None:
-    """Aware UTC ``datetime`` from the two accepted forms (DESIGN 7.2); never raises.
-
-    Accepted: SQLite ``YYYY-MM-DD HH:MM:SS`` (no zone, read as UTC) and ISO 8601 with
-    ``Z`` or an offset. Anything else, including a non-string, is None.
-    """
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if _TIME_RE.fullmatch(text) is None:  # date-only, no seconds or basic format
-        return None
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        if "T" in text:  # a naive ISO form is neither accepted form
-            return None
-        return parsed.replace(tzinfo=timezone.utc)
-    try:
-        return parsed.astimezone(timezone.utc)
-    except (OverflowError, ValueError):
-        return None
 
 
 def _get(obj: object, *path: str) -> object | None:
@@ -573,6 +570,7 @@ def parse_worker_show(
         dispatch=dispatch or "",
         run=run,
         session_join=_text(_get(show, "dispatch", "assigneeHandle")),
+        pane_key=_text(_get(show, "dispatch", "assigneePaneKey")),
         dispatch_started=parse_time(_get(show, "dispatch", "dispatchedAt")),
         dispatch_ended=parse_time(_get(show, "dispatch", "completedAt")),
         dispatch_status=_text(_get(show, "dispatch", "status")),
@@ -836,6 +834,20 @@ def _yaml_top(text: str) -> dict[str, object]:
     return data if isinstance(data, dict) else {}
 
 
+def contract_status(text: str) -> str | None:
+    """The stripped ``worker_status`` of a usable contract, else None.
+
+    Usable means a real mapping whose ``worker_status`` is a non-empty string. Invalid YAML, a
+    non-mapping, or a missing, empty or non-string status gives None. Never raises. The writer
+    (``cli/contract.py``) and the kept-copy reader both use this one helper, so they cannot
+    disagree about what a usable status is.
+    """
+    status = _yaml_top(text).get("worker_status")
+    if not isinstance(status, str):
+        return None
+    return status.strip() or None
+
+
 def _contract_from_text(
     path: Path, text: str, mtime: datetime | None = None
 ) -> ContractRecord:
@@ -888,8 +900,32 @@ def read_contract(path: Path, root: Path | None = None) -> ContractRecord | None
     return _contract(path, root)[0]
 
 
+def _head_start(handle: BinaryIO) -> datetime | None:
+    """Time of the first timestamped record from byte 0, or None.
+
+    Reads whole lines only and at most ``TRANSCRIPT_HEAD`` bytes; the first records of a Claude
+    transcript (``last-prompt``, ``custom-title``) can carry no timestamp, so it reads on.
+    """
+    handle.seek(0)
+    used = 0
+    while used < TRANSCRIPT_HEAD:
+        line = handle.readline(TRANSCRIPT_HEAD - used)
+        if not line.endswith(b"\n"):
+            return None  # a record cut by the limit, or the end of the file
+        used += len(line)
+        record = _json_or_none(line.decode("utf-8", "replace"))
+        ts = parse_time(record.get("timestamp")) if isinstance(record, dict) else None
+        if ts is not None:
+            return ts
+    return None
+
+
 def _tail_from_bytes(
-    path: Path, data: bytes, complete: bool, mtime: datetime
+    path: Path,
+    data: bytes,
+    complete: bool,
+    mtime: datetime,
+    start_ts: datetime | None = None,
 ) -> TranscriptTail:
     stamps: list[datetime] = []
     parsed: list[object] = []
@@ -927,7 +963,56 @@ def _tail_from_bytes(
         project_key=path.parent.name,
         asks=asks,
         ask_coverage_unknown=readable and not complete and not saw_reply,
+        start_ts=start_ts if readable and not complete else None,
     )
+
+
+class _BudgetSpent(Exception):
+    """The sweep's time budget ran out between two chunks of one transcript read."""
+
+
+def _read_backward(
+    handle: BinaryIO, size: int, budget: Budget | None = None
+) -> tuple[bytes, bool]:
+    """The end of a ``size``-byte transcript, read back in chunks to a person's reply.
+
+    Goes back one ``TRANSCRIPT_CHUNK`` at a time and stops at the first chunk that holds a
+    person's reply, at byte 0 (``complete`` True), or after ``TRANSCRIPT_SCAN_CAP`` bytes. The
+    partial line at a chunk's start is carried into the next earlier chunk and never parsed
+    alone, and the first partial line of the data returned is dropped, as a cut read always
+    did. Lines are split with ``str.splitlines`` like ``_tail_from_bytes``, so both agree on
+    every record. Only the new chunk's lines are parsed and asked about each time. A spent
+    ``budget`` (when one is given) ends the read with ``_BudgetSpent`` before the next chunk.
+    """
+    wholes: list[bytes] = []  # whole lines of each chunk read, latest chunk first
+    carry = b""  # the partial first line of the chunks read so far, with its newline
+    pos, used = size, 0
+    while pos > 0 and used < TRANSCRIPT_SCAN_CAP:
+        if budget is not None and budget.spent():
+            raise _BudgetSpent
+        n = min(TRANSCRIPT_CHUNK, pos, TRANSCRIPT_SCAN_CAP - used)
+        pos -= n
+        used += n
+        handle.seek(pos)
+        block = handle.read(n)
+        if pos == 0:  # byte 0 reached: the first line is whole
+            wholes.append(block + carry)
+            return b"".join(reversed(wholes)), True
+        cut = block.find(b"\n")
+        if cut < 0:  # one line spans the chunk: keep carrying it
+            carry = block + carry
+            continue
+        whole = block[cut + 1 :] + carry
+        carry = block[: cut + 1]
+        wholes.append(whole)
+        records = [
+            r
+            for line in whole.decode("utf-8", "replace").splitlines()
+            if line.strip() and isinstance(r := _json_or_none(line), dict)
+        ]
+        if has_human_reply(records):
+            break
+    return b"".join(reversed(wholes)), False
 
 
 def _transcript(
@@ -951,33 +1036,46 @@ def _transcript(
     except OSError:
         return unreadable(epoch, "transcript not readable")
 
-    def read() -> tuple[bytes, bool]:
+    def read() -> tuple[bytes, bool, datetime | None]:
         size = os.stat(path).st_size
         with open(path, "rb") as handle:
             if size > TRANSCRIPT_TAIL:
-                handle.seek(size - TRANSCRIPT_TAIL)
-                data = handle.read(TRANSCRIPT_TAIL)
-                # Drop bytes up to and including the first newline (a partial line).
-                return (data.split(b"\n", 1)[1] if b"\n" in data else b""), False
-            return handle.read(), True
+                data, complete = _read_backward(handle, size, budget)
+                # The session start a cut read cannot give; a read that reached byte 0 has it.
+                return data, complete, (None if complete else _head_start(handle))
+            return handle.read(), True, None
+
+    def budget_stop() -> tuple[TranscriptTail, str]:
+        # Only a given budget raises _BudgetSpent. The reason is the skipped-file row's text.
+        assert budget is not None
+        return unreadable(mtime, _unscanned(budget.budget_reason()) or "")
 
     try:
         result = _stable(path, read, budget)
         reason = None
+    except _BudgetSpent:
+        return budget_stop()
     except ReadFailed as exc:
         reason = str(exc)
         try:  # keep the last read so the row still has data; the reason forces could not determine
             result = read()
+        except _BudgetSpent:  # never raised out of this branch
+            return budget_stop()
         except OSError:
             return unreadable(mtime, "transcript not readable")
     except OSError:
         return unreadable(mtime, "transcript not readable")
-    data, complete = result  # type: ignore[misc]
-    return _tail_from_bytes(path, data, complete, mtime), reason
+    data, complete, start_ts = result  # type: ignore[misc]
+    return _tail_from_bytes(path, data, complete, mtime, start_ts), reason
 
 
 def read_transcript_tail(path: Path, root: Path | None = None) -> TranscriptTail:
-    """The last 256 KiB of a transcript, first partial line dropped (DESIGN 7.1)."""
+    """The end of a transcript, first partial line dropped (DESIGN 7.1).
+
+    A file up to ``TRANSCRIPT_TAIL`` (4 MiB) is read whole. A larger one is read backward from
+    its end in ``TRANSCRIPT_CHUNK`` pieces until a person's reply, byte 0, or
+    ``TRANSCRIPT_SCAN_CAP`` bytes; ``tail_complete`` is True only when byte 0 was reached.
+    """
     return _transcript(path, root)[0]
 
 
@@ -1898,8 +1996,15 @@ def collect(
         else o
         for o in orca_rows
     ]
-    contracts = _read_contracts(orca_rows, paths, started, sources, budget)
-    transcripts = _read_transcripts(paths, sources, budget)
+    contracts = _read_contracts(
+        orca_rows, paths, started, sources, budget, root=root.resolve()
+    )
+    # A worker's own folder is read too when its worktree is gone: it is not in ``paths`` (the
+    # root plus ``worktree ps``), yet its transcript is the one the worker row must join.
+    transcript_paths = tuple(
+        dict.fromkeys((*paths, *_worker_folders(orca_rows, scope)))
+    )
+    transcripts = _read_transcripts(transcript_paths, sources, budget)
     state_dir = Path(
         os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state")
     )
@@ -1915,7 +2020,15 @@ def collect(
     sources.append(SourceCoverage("remote hosts", "unknown", None, None))
 
     orca_rows, contracts, transcripts, tab_map, worktrees, removed = _scope_guard(
-        scope, paths, state, orca_rows, contracts, transcripts, tab_map, worktrees
+        scope,
+        paths,
+        state,
+        orca_rows,
+        contracts,
+        transcripts,
+        tab_map,
+        worktrees,
+        transcript_paths,
     )
     if removed:
         sources.append(
@@ -1944,6 +2057,21 @@ def collect(
     )
 
 
+def _worker_folders(
+    orca_rows: list[OrcaObservation], scope: ProjectScope
+) -> tuple[Path, ...]:
+    """The in-scope worktree folder of each worker row, whether or not it still exists."""
+    folders: list[Path] = []
+    for o in orca_rows:
+        if o.worktree_path is None or not scope.contains(o.worktree_path):
+            continue
+        try:
+            folders.append(Path(o.worktree_path).resolve())
+        except (OSError, RuntimeError):
+            continue
+    return tuple(folders)
+
+
 def _scope_guard(
     scope: ProjectScope,
     paths: tuple[Path, ...],
@@ -1953,6 +2081,7 @@ def _scope_guard(
     transcripts: tuple[TranscriptTail, ...],
     tab_map: tuple[TabMapEntry, ...],
     worktrees: list[WorktreeState],
+    transcript_paths: tuple[Path, ...] | None = None,
 ) -> tuple[
     list[OrcaObservation],
     tuple[ContractRecord, ...],
@@ -1962,7 +2091,10 @@ def _scope_guard(
     int,
 ]:
     """Drop anything still outside the project scope; returns the cleaned data and the removed count."""
-    keys = {_project_key(p) for p in paths}
+    keys = {
+        _project_key(p)
+        for p in (paths if transcript_paths is None else transcript_paths)
+    }
     kept_worktrees = [w for w in worktrees if scope.contains(w.path)]
     kept_transcripts = tuple(t for t in transcripts if t.project_key in keys)
     kept_contracts = tuple(
@@ -2012,19 +2144,140 @@ def _outside_reason(candidate: Path, obs: OrcaObservation) -> str:
     return "outside root"
 
 
+KEPT_REFUSED = "kept copy refused: "
+KEPT_COVERAGE = "read (kept copy)"
+KEPT_COVERAGE_NO_END = "read (kept copy; window check skipped: dispatch_ended absent)"
+KEPT_COVERAGE_NO_START = "read (kept copy; window start unknown)"
+# How long after Orca's ``dispatch_ended`` a coordinator may still keep a copy. The owner stated
+# 24 hours on 2026-12-04; the evidence is ./artifacts/kept-at-slack.md of the plan package
+# (not derived from fixtures: their times are worker report times, never coordinator admit times).
+KEPT_AT_SLACK = timedelta(hours=24)
+
+
+class _KeptRefused(Exception):
+    """A kept copy failed a trust check; ``reason`` is a fixed phrase, never text from a file."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _kept_time(ns: int) -> datetime:
+    """The original file's time (aware UTC) from the receipt's ``source_mtime_ns``."""
+    return datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(
+        microseconds=ns // 1000
+    )
+
+
+def _kept_file(path: Path, budget: Budget | None) -> bytes:
+    """The bytes of one kept file: a regular file, not a symlink, within the size limit."""
+    if os.path.islink(path):
+        raise _KeptRefused("symlink")
+    if not os.path.isfile(path):
+        raise _KeptRefused("not a regular file")
+    if os.stat(path).st_size > CONTRACT_LIMIT:
+        raise _KeptRefused("too large")
+    raw = _stable(path, lambda: path.read_bytes(), budget)
+    assert isinstance(raw, bytes)
+    return raw
+
+
+def _kept_receipt(raw: bytes) -> dict[str, object]:
+    """The receipt as a mapping with every key and the right types, else a refusal."""
+    try:
+        data = yaml.safe_load(raw.decode("utf-8"))
+    except (yaml.YAMLError, RecursionError, ValueError):
+        raise _KeptRefused("receipt not readable") from None
+    if not isinstance(data, dict) or any(key not in data for key in RECEIPT_KEYS):
+        raise _KeptRefused("receipt not readable")
+    texts = ("dispatch_id", "run_id", "source_path", "sha256", "admitted_status")
+    mtime_ns = data["source_mtime_ns"]
+    if (
+        any(not isinstance(data[key], str) for key in texts)
+        or not isinstance(mtime_ns, int)
+        or isinstance(mtime_ns, bool)
+        or not (data["task_id"] is None or isinstance(data["task_id"], str))
+    ):
+        raise _KeptRefused("receipt not readable")
+    if (
+        parse_time(data["kept_at"]) is None
+    ):  # also a YAML date or datetime, not a string
+        raise _KeptRefused("kept_at is not a time")
+    return data
+
+
+def _window_coverage(obs: OrcaObservation, kept_at: datetime) -> str:
+    """The coverage text of an accepted copy, or ``_KeptRefused`` when ``kept_at`` is outside the window.
+
+    Only an absent ``dispatch_ended`` skips the check. With the end known and the start missing,
+    the upper bound is still enforced.
+    """
+    ended, started = obs.dispatch_ended, obs.dispatch_started
+    if ended is None:
+        return KEPT_COVERAGE_NO_END
+    if kept_at > ended + KEPT_AT_SLACK or (started is not None and kept_at < started):
+        raise _KeptRefused("kept_at outside the dispatch window")
+    return KEPT_COVERAGE if started is not None else KEPT_COVERAGE_NO_START
+
+
+def _read_kept(
+    obs: OrcaObservation, root: Path, budget: Budget | None = None
+) -> tuple[ContractRecord, str]:
+    """The kept copy of one dispatch as a ``ContractRecord`` plus its coverage text, or ``_KeptRefused``.
+
+    Read-only. The dispatch id and the Run id come from Orca (``obs``); nothing inside the
+    copy is an id. Every check below must hold, so a wrong, forged or stale copy never counts.
+    """
+    folder = root / RUN_CONTRACTS_DIR / obs.dispatch
+    if os.path.islink(folder) or not os.path.isdir(folder) or not _inside(folder, root):
+        raise _KeptRefused("outside root")
+    copy_path = folder / CONTRACT_FILE
+    copy_bytes = _kept_file(copy_path, budget)
+    receipt = _kept_receipt(_kept_file(folder / RECEIPT_FILE, budget))
+    if hashlib.sha256(copy_bytes).hexdigest() != receipt["sha256"]:
+        raise _KeptRefused("hash mismatch")
+    if receipt["dispatch_id"] != obs.dispatch:
+        raise _KeptRefused("dispatch id mismatch")
+    if receipt["run_id"] != obs.run:
+        raise _KeptRefused("run id mismatch")
+    named = {os.path.normpath(str(c)) for c in _contract_candidates(obs)}
+    if os.path.normpath(str(receipt["source_path"])) not in named:
+        raise _KeptRefused("source path not named in the brief")
+    text = copy_bytes.decode("utf-8", "replace")
+    status = contract_status(text)
+    if status is None:
+        raise _KeptRefused("copy has no usable worker_status")
+    if status != receipt["admitted_status"]:
+        raise _KeptRefused("status differs from admitted status")
+    kept_at = parse_time(receipt["kept_at"])  # a time: _kept_receipt checked it
+    assert kept_at is not None
+    coverage = _window_coverage(obs, kept_at)
+    record = _contract_from_text(
+        copy_path, text, _kept_time(int(str(receipt["source_mtime_ns"])))
+    )
+    return replace(record, kept_dispatch=obs.dispatch), coverage
+
+
 def _read_contracts(
     rows: list[OrcaObservation],
     paths: tuple[Path, ...],
     now: datetime,
     sources: list[SourceCoverage],
     budget: Budget | None = None,
+    root: Path | None = None,
 ) -> tuple[ContractRecord, ...]:
     allowed = tuple(paths)
     loaded: dict[Path, tuple[ContractRecord | None, str | None]] = {}
     records: dict[Path, ContractRecord] = {}
     for obs in rows:
+        name = f"contract {obs.dispatch}"
+        # The rows of this dispatch are held back until the end: an accepted or refused kept
+        # copy replaces them, because ``_source_flags`` would force could not determine on any
+        # unscanned row that stays beside it.
+        held: list[SourceCoverage] = []
+        found = False
+        gone = False
         for candidate in _contract_candidates(obs):
-            name = f"contract {obs.dispatch}"
             try:
                 if candidate not in loaded:
                     if not any(_inside(candidate, base) for base in allowed):
@@ -2038,24 +2291,67 @@ def _read_contracts(
                         loaded[candidate] = _contract(candidate, None, budget)
                 record, reason = loaded[candidate]
                 if reason == "absent":
+                    # Not a source, but a worktree that was removed under an allowed root still
+                    # counts as gone, so its kept copy is looked for.
+                    gone = (
+                        gone or _outside_reason(candidate, obs) == WORKTREE_GONE_REASON
+                    )
                     continue
                 if record is not None and record.mtime is not None:
                     records[candidate] = record
-                    sources.append(
+                    found = True
+                    held.append(
                         SourceCoverage(name, "read", _age(now, record.mtime), None)
                     )
                 else:
-                    sources.append(
+                    gone = gone or reason == WORKTREE_GONE_REASON
+                    held.append(
                         SourceCoverage(
                             name, "unscanned", None, reason or "contract not readable"
                         )
                     )
             except (OSError, ValueError, OverflowError):
                 # A contract that vanished or turned unreadable mid-sweep is one row.
-                sources.append(
+                held.append(
                     SourceCoverage(name, "unscanned", None, "contract not readable")
                 )
+        if not found and gone and root is not None:
+            kept = _kept_outcome(obs, root, now, budget)
+            if kept is not None:
+                copy, row = kept
+                if copy is not None:
+                    records[copy.path] = copy
+                sources.append(row)
+                continue
+        sources.extend(held)
     return tuple(records.values())
+
+
+def _kept_outcome(
+    obs: OrcaObservation, root: Path, now: datetime, budget: Budget | None
+) -> tuple[ContractRecord | None, SourceCoverage] | None:
+    """The kept-copy answer for one dispatch whose worktree is gone, or None when none was kept.
+
+    An accepted copy gives its record and the one ``read (kept copy)`` row; a refused copy gives
+    no record and the one ``unscanned`` row that names the refusal.
+    """
+    name = f"contract {obs.dispatch}"
+    if re.fullmatch(DISPATCH_ID_RE, obs.dispatch) is None:
+        return None  # no id, no folder to look for: the worktree-gone row stands (never join it into a path)
+    if not os.path.lexists(root / RUN_CONTRACTS_DIR / obs.dispatch):
+        return None  # nothing was kept: the worktree-gone row stands, as it always did
+    try:
+        record, coverage = _read_kept(obs, root, budget)
+    except _KeptRefused as refused:
+        return None, SourceCoverage(
+            name, "unscanned", None, KEPT_REFUSED + refused.reason
+        )
+    except (ReadFailed, OSError, ValueError, OverflowError, TypeError):
+        return None, SourceCoverage(
+            name, "unscanned", None, KEPT_REFUSED + "not readable"
+        )
+    assert record.mtime is not None
+    return record, SourceCoverage(name, coverage, _age(now, record.mtime), None)
 
 
 def _read_transcripts(
@@ -2098,10 +2394,39 @@ def _read_transcripts(
         sources.append(SourceCoverage(name, f"{len(files)} files", None, None))
         for file_name in files:
             path = folder / file_name
+            if budget is not None and budget.spent():
+                # Issue 1142 (review of PR 1259): a 4 MiB window makes each read dear, so a spent
+                # time budget stops the reads. The skipped file is an unscanned source, never
+                # dropped silently, and it makes the ask scan incomplete (fails closed).
+                sources.append(
+                    SourceCoverage(
+                        f"transcript {path}",
+                        "unscanned",
+                        None,
+                        _unscanned(budget.budget_reason()),
+                    )
+                )
+                continue
             tail, reason = _transcript(path, folder, budget)
             tails[path] = tail
             if reason is not None:  # only a problem gets its own row
                 sources.append(
                     SourceCoverage(f"transcript {path}", "unscanned", None, reason)
+                )
+            elif not tail.tail_complete and (
+                tail.ask_coverage_unknown or not tail.readable
+            ):
+                # Issue 1142: a file above TRANSCRIPT_TAIL read back to the byte cap with no
+                # person's reply (or, when its last record is larger than the cap, with no
+                # readable record at all) is a named outcome, never silent. The row is named
+                # `claude project ...`, not `transcript ...`, so classify.py adds no unreadable
+                # note, and report.ASK_SOURCE_PREFIXES still makes the ask scan incomplete.
+                sources.append(
+                    SourceCoverage(
+                        f"{name} {file_name}",
+                        "unscanned",
+                        None,
+                        f"{SCAN_CAP_REASON}: {TRANSCRIPT_SCAN_CAP} bytes read without a person's reply",
+                    )
                 )
     return tuple(tails.values())

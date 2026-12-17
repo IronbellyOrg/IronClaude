@@ -67,8 +67,29 @@ CLOSING_WORDS = (
 )
 
 PUSH_STEP = (
-    "5. Push the current feature branch with `git push origin <branch>`, never "
+    "6. Push the current feature branch with `git push origin <branch>`, never "
     "`master` or `main`, and never with `--force` or `--force-with-lease`."
+)
+
+# Issue 1147: the plan gate runs after the commit and before the push, so the gate, the
+# owner's record and Wave 0 of /sc:pr-submit all read one head.
+PLAN_GATE_STEP = (
+    "5. Check the plan packages this branch touches: run `uv run --no-project "
+    "~/.claude/skills/sc-workflow-protocol/scripts/remediate.py gate --root . --issue 302` "
+    "(the project copy `.claude/skills/sc-workflow-protocol/scripts/remediate.py` "
+    "is the second place to look; add `--base origin/<that branch>` only when "
+    "this prompt names the claim's recorded base branch, otherwise leave "
+    "`--base` out). If it exits 1, do not push: the local commit stays and "
+    "publishes nothing. Save its output under `.dev/issues/302/` and list that "
+    "file on the `artifacts:` line, apply the stop definition in "
+    "`~/.claude/skills/sc-workflow-protocol/refs/remediation.md`, go to the "
+    "last step and write outcome `partial`, and end your final message with a "
+    "`DECISION NEEDED:` line that names the open blocker ids and the head sha "
+    "that `git rev-parse HEAD` prints."
+)
+PR_SUBMIT_STEP = (
+    '7. Run `/sc:pr-submit --monitor 3 --head <branch> --title "..." --body "..."` '
+    "through the Skill tool. Never merge."
 )
 
 STEP_ONE = (
@@ -174,6 +195,29 @@ def test_c9_push_step_forbids_force():
     text = _render("full", True)
     assert PUSH_STEP in text.splitlines()
     assert "never with `--force` or `--force-with-lease`" in text
+
+
+def test_1147_plan_gate_step_sits_after_the_commit_and_before_the_push():
+    text = _render("full", True)
+    lines = text.splitlines()
+    assert PLAN_GATE_STEP in lines and PR_SUBMIT_STEP in lines
+    assert text.index("Commit with") < text.index(PLAN_GATE_STEP)
+    assert text.index(PLAN_GATE_STEP) < text.index(PUSH_STEP)
+    assert text.index(PUSH_STEP) < text.index(PR_SUBMIT_STEP)
+    # the stop line names the blocker ids and the head sha; the commit is kept, nothing is pushed
+    assert "do not push: the local commit stays and publishes nothing" in text
+    assert (
+        "`DECISION NEEDED:` line that names the open blocker ids and the head sha"
+        in text
+    )
+
+
+@pytest.mark.parametrize("stage", STAGES)
+def test_1147_worktree_level_prompt_has_no_plan_gate_step(stage):
+    text = _render("worktree", False, stage)
+    assert "remediate.py gate" not in text
+    text = _render("full", False, stage)
+    assert "remediate.py gate" not in text  # only the `submit` block carries the step
 
 
 @pytest.mark.parametrize("stage", STAGES)

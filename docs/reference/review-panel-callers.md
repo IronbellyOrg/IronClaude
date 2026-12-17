@@ -1,6 +1,6 @@
 # Review panel: caller map and entry points
 
-Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree.
+Checked against `origin/integration` at commit `9487f5482a4a7211bed003f362dd3ba42d351b00` on 2026-12-03 (after pull requests 1064, 1067, 1068, 1070, 1072, 1073 and 1110 landed). Every file and line cited below was reread at this commit. Line numbers drift, so every line range below sits beside a section or symbol name; reread the target when they disagree. The cited files were checked again at the `v6.4.0` tag (re-read on 2026-12-15). Since the previous check (the untagged commit 51f0c9a1) only the `ledger.py` line numbers (cited in the shared-layer table) moved, by 5 lines, because of the new review-cap check in `merge_round`.
 
 This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach the shared review helpers in `src/superclaude/cli/review/`, under which conditions, and who decides the verdict. It also explains the different meanings of "ledger" in this repository, the retired command surfaces and two optional review command modules that are named but absent. It documents, and it is checked by one test, `tests/review/test_review_cross_caller.py` (section "Cross-caller test"); it changes no code, skill, prompt, finding model or default engine.
 
@@ -11,7 +11,7 @@ This page shows how four callers (spec-panel, reflect, workflow, cli-eval) reach
 | `__init__.py` | Creates the `review` Click group (`review_group`, lines 14-16), then imports each name in the tuple at lines 19-31 and registers its `command` (lines 32-38). Modules are optional: an absent one is skipped. |
 | `panel_cmd.py`, `panel.py` | `review panel resolve` and `review panel validate` (`resolve_cmd`, `validate_cmd`). `panel.py` loads the panel template and tier file and resolves them into the reviewer list (`resolve`, schema `review-panel-resolution/1`). |
 | `merge_cmd.py` | `review merge`: merges the reviewer reports of one round into the ledger and prints verdict, decision and Reviser brief ids as JSON (`command`, calls `merge_round`, then saves the ledger). |
-| `ledger_cmd.py`, `ledger.py` | `review ledger revise`, `defer`, `verdict` and `capture` (`ledger_cmd.py`). `ledger.py` owns the typed finding rows and statuses (`STATUSES`) and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122, `merge_round`, `apply_revision`). Only the review scripts change a finding's status: `review merge` (`merge_round`) creates rows as `open` (line 223), marks a refound resolved row `regressed` (lines 270-271) and clears an absent `resolved_check` row to `resolved` (lines 290-292); `review ledger revise` (`apply_revision`) moves applied rows to `resolved_check` (line 369); `review ledger defer` marks a row `deferred` (line 388). |
+| `ledger_cmd.py`, `ledger.py` | `review ledger revise`, `defer`, `verdict` and `capture` (`ledger_cmd.py`). `ledger.py` owns the typed finding rows and statuses (`STATUSES`) and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122, `merge_round`, `apply_revision`). Only the review scripts change a finding's status: `review merge` (`merge_round`) creates rows as `open` (line 228), marks a refound resolved row `regressed` (lines 275-276) and clears an absent `resolved_check` row to `resolved` (lines 295-298); `review ledger revise` (`apply_revision`) moves applied rows to `resolved_check` (line 374); `review ledger defer` marks a row `deferred` (line 393). A new ledger holds a cap of 4 reviews (3 fix cycles): `new_ledger` (line 63) defaults `cap_reviews` to 4, `review merge --cap` defaults to 4 (`merge_cmd.py`, used when round 1 creates the ledger), and `merge_round` raises `LedgerError` for a round past the cap (lines 149-153). |
 | `telemetry.py` | A separate `review-telemetry/1` record (`SCHEMA_VERSION`, line 18). It is not another name for the finding ledger. |
 
 Other modules in the same package (`cluster_cmd.py`, `verify_cmd.py`, `manifest_cmd.py`, `safety_cmd.py`, `fixcheck_cmd.py`, `telemetry_cmd.py`) are registered the same way. Reflect's shadow steps, which its panel steps reuse, call `manifest`, `cluster` and `verify-citations` from this list.
@@ -29,7 +29,7 @@ Every row is an instruction that an agent follows, not a Python import: the kern
 
 ## Cross-caller test
 
-`tests/review/test_review_cross_caller.py` checks that the spec-panel and reflect routes reach the same shared review code. Run it with `uv run pytest tests/review/test_review_cross_caller.py -q -rs`. At the checked commit it gives 13 passed and none skipped.
+`tests/review/test_review_cross_caller.py` checks that the spec-panel and reflect routes reach the same shared review code. Run it with `uv run pytest tests/review/test_review_cross_caller.py -q -rs`. At the `v6.4.0` tag it gives 13 passed and none skipped (run on 2026-12-15).
 
 | Leg | What it checks | State |
 |---|---|---|
@@ -60,8 +60,8 @@ The four-row table covers the panel-resolution routes only. Four more files call
 |---|---|---|
 | `src/superclaude/skills/sc-implement-protocol/SKILL.md` | `superclaude review safety-scan <notes file>` | Section "Done", paragraph "Follow-up print (record and print only)", command at line 204. |
 | `src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md` | `superclaude review safety-scan <notes file>` | Section "Completion: fresh FINAL, then archive", paragraph "Follow-up print (record and print only)", command at line 65. |
-| `src/superclaude/agents/rf-qa.md` | `superclaude review fixcheck --file <edited file> ...` | Paragraph "Pre-handback step for the fix agent (L2)", line 399. |
-| `src/superclaude/agents/rf-qa-qualitative.md` | `superclaude review fixcheck --file <edited file> ...` | Same paragraph, line 806. |
+| `src/superclaude/agents/rf-qa.md` | `superclaude review fixcheck --file <edited file> ...` | Paragraph "Pre-handback step for the fix agent (L2)", line 400. |
+| `src/superclaude/agents/rf-qa-qualitative.md` | `superclaude review fixcheck --file <edited file> ...` | Same paragraph, line 807. |
 
 The execution ledger `progress.md` that `/sc:implement` keeps is a different thing from the review ledger `review-ledger/1`.
 
@@ -78,7 +78,7 @@ Four concrete formats, each checked in its own source. They are not interchangea
 | Format | Source | What it holds | Not interchangeable with |
 |---|---|---|---|
 | Runtime finding ledger, schema `review-ledger/1` | `src/superclaude/cli/review/ledger.py` (`SCHEMA`, line 23; `STATUSES`, line 25), `ledger_cmd.py`, `merge_cmd.py` | Review rounds and one row per finding. Row states: `open`, `resolved_check`, `resolved`, `regressed`, `deferred`. Reviser state and the loop decision PASS, REVISE or ESCALATE (`_decision`, lines 119-122). | The experiment answer key below: it holds findings reviewers emitted, not known defects. |
-| Experiment ground-truth defect catalogue | `.dev/research/346-review-loop-experiments/p17/ledger.json` | A `defects` list of known defects, each with `title`, `severity`, `spec_lines`, `quote`, `what_goes_wrong` and `is_fixed_when` (first entry, lines 4-18). It scores whether final specs fix known defects. | A reviewer's findings or any progress record. |
+| Experiment ground-truth defect catalogue | `346Claude-ab-experiment-artifacts:.dev/research/346-review-loop-experiments/p17/ledger.json` | A `defects` list of known defects, each with `title`, `severity`, `spec_lines`, `quote`, `what_goes_wrong` and `is_fixed_when` (first entry, lines 4-18). It scores whether final specs fix known defects. | A reviewer's findings or any progress record. |
 | Recipe Ledger evidence format, `ledger-v1` (experimental code) | `.dev/eval-workspaces/tasklist-review-panel/20261114-recipe-ledger/scaffold/ledgerv1.py` (module docstring, lines 1-59) | One row per assigned item with a verdict OK, PROBLEM or UNSURE. `read` parses the ledger, `check` checks the quotes, `link_demote` links rows to findings. | The typed status store of `review-ledger/1`; it is experiment scaffolding. |
 | Stoprule sealed claim ledger | `src/superclaude/skills/sc-spec-panel-stoprule-protocol/SKILL.md`, section "The ledger" (lines 36-46) | A fenced `stoprule-ledger` block in the report, one JSON object per line: reviewer `claim`, `prior` and `checked` records, plus script records and seals. `scripts/stoprule.py` computes the verdict from it. | `review-ledger/1`, and any hand-written verdict line. |
 
@@ -96,10 +96,10 @@ These command and skill surfaces no longer ship, so do not look for them as revi
 - The roadmap, tasklist and sprint family was removed by PR 632 (commit `af5fb69eb`).
 - PR 633 (commit `ccd724c6b`) added retirement of the installed copies of such files.
 
-The on-disk evidence is `src/superclaude/cli/install_retired_data.py` (generated, source tags v5.0.0 and v6.0.0). It lists, among others:
+The on-disk evidence is `src/superclaude/cli/install_retired_data.py` (generated; its `SOURCE_TAGS` are v5.0.0, v6.0.0 and v6.1.0, and it is regenerated at each release, so its line numbers move). It lists, among others:
 
-- commands: `cli-portify` (line 16), `roadmap` (line 22), `tasklist` (line 25) and `validate-roadmap` (line 27) in `RETIRED_COMMANDS`;
-- skills: `sc-cli-portify-protocol` (line 52), `sc-roadmap-protocol` (line 63), `sc-tasklist-protocol` (line 72) and `roadmap` (line 49) in `RETIRED_SKILLS`.
+- commands: `cli-portify`, `roadmap`, `tasklist` and `validate-roadmap` in `RETIRED_COMMANDS`;
+- skills: `sc-cli-portify-protocol`, `sc-roadmap-protocol`, `sc-tasklist-protocol` and `roadmap` in `RETIRED_SKILLS`.
 
 Ordinary tasklist documents that `/sc:workflow` produces are not retired and stay valid; only the old command and skill surfaces are.
 

@@ -1,0 +1,4 @@
+617e19f2747a439575c5e428d6d5b99f8cdb0387
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md:52 ac=T1.AC3 amiss=n false=n harm=n constraint=n the "read" bullet's explanation still says "the code" where the "not read" bullet says "inputs.py"; loose wording, not false
+A1 r1-1 F1.2 note src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md:52 ac=T1.AC3 amiss=n false=n harm=n constraint=n "handles the file itself" for the brief's "uses the file itself"; same meaning
+A1 r1-1 F1.3 note src/superclaude/skills/sc-iteration-clickup-protocol/refs/return-contract.md:100 ac=T1.AC3 amiss=n false=n harm=n constraint=n the feature-file sentence is a slight reordering of the brief's wording; every fact is backed by iterclick.py:2328-2347 and 2464-2472

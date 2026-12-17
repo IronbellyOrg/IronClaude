@@ -1,0 +1,2 @@
+61f563dd0848d20de2a4ff4916fec46df463aa2c
+A1 r1-1 F1.1 note .dev/issues/1388/findings-ledger.md:15 ac=T18.AC1 amiss=n,false=n,harm=n,constraint=n CR-09 row gave no proof the comparison can fail; FIXED in the row (names test_a_hook_copy_with_a_changed_pattern_does_not_match as the proof, both CR-09 tests pass before and after); F1.2 note: milestone lines in progress.md are slightly out of time order (the 3:40 AM line says it was recorded late and covers earlier work), no change

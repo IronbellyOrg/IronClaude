@@ -1,0 +1,12 @@
+E     'worker-release' is contained here:
+E       estration worker-release --dispatch "$DISPATCH" --json </dev/null >/dev/null 2>&1
+E     ?           ++++++++++++++
+E           rc=$?
+E           case "$rc" in
+E               0) ;;...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/skills/test_closeout_protocol.py::test_settle_script_source_scan
+FAILED tests/skills/test_closeout_protocol.py::test_scripts_hold_none_of_the_forbidden_commands[settle.sh]
+================== 2 failed, 337 passed in 181.95s (0:03:01) ===================

@@ -1,0 +1,88 @@
+{
+ "agent": "rf-analyst",
+ "notes": [],
+ "valid_pairs": 5,
+ "verdict_same": "5/5",
+ "verdict_same_where_ctl_FAIL": "5/5",
+ "found": {
+  "D1": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D2": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D3": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  }
+ },
+ "weakest_control_count": 3,
+ "var_counts": [
+  3,
+  3,
+  3,
+  3,
+  3
+ ],
+ "fp_ctl_max": 2,
+ "fp_var_max": 2,
+ "D1_rule": {
+  "control_5of5": true,
+  "var": "5/5"
+ },
+ "perf": {
+  "wall_s": {
+   "ctl_mean": 62.2,
+   "var_mean": 52.78,
+   "noise_spread": 5.2,
+   "ok": true,
+   "ctl_run_sd": 5.3,
+   "ok_within_run_sd": true
+  },
+  "turns": {
+   "ctl_mean": 3.6,
+   "var_mean": 3.0,
+   "noise_spread": 1.0,
+   "ok": true,
+   "ctl_run_sd": 0.5,
+   "ok_within_run_sd": true
+  },
+  "tool_calls": {
+   "ctl_mean": 8.6,
+   "var_mean": 8.2,
+   "noise_spread": 1.0,
+   "ok": true,
+   "ctl_run_sd": 0.5,
+   "ok_within_run_sd": true
+  }
+ },
+ "tokens": {
+  "startup_tokens": {
+   "ctl_mean": 61770,
+   "var_mean": 50271,
+   "saving": 11499,
+   "saving_pct": 18.6
+  },
+  "cost_units": {
+   "ctl_mean": 113202,
+   "var_mean": 75400,
+   "saving": 37802,
+   "saving_pct": 33.4
+  }
+ },
+ "rules": {
+  "verdict": true,
+  "defects_vs_weakest_control": true,
+  "false_positives": true,
+  "rule_defect": true,
+  "performance": true
+ },
+ "pass": true,
+ "pass_if_perf_judged_by_run_sd": true,
+ "total_cost_units": 1248108
+}

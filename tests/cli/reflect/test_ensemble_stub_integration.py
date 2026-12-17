@@ -23,6 +23,9 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+import yaml
+
 from superclaude.cli.reflect import ensemble as ensemble_mod
 from superclaude.cli.reflect.config import resolve_config
 from superclaude.cli.reflect.contract import derive_verdict, parse_contract
@@ -31,7 +34,7 @@ from superclaude.cli.reflect.ensemble import (
     run_tier2_ensemble,
     stub_model_id,
 )
-from superclaude.cli.reflect.models import Verdict
+from superclaude.cli.reflect.models import ReflectConfig, ReflectResult, Verdict
 from superclaude.cli.swarm.models import WorkerResult
 from superclaude.cli.swarm.transports.stub import StubTransport
 
@@ -95,7 +98,7 @@ def _distinct_stub(slot_index: int) -> StubTransport:
     return StubTransport(model_id=stub_model_id(slot_index))
 
 
-def _config(temp_tasklist: Path, *, reviewers: int = 3) -> object:
+def _config(temp_tasklist: Path, *, reviewers: int = 3) -> ReflectConfig:
     return resolve_config(
         str(temp_tasklist),
         depth="deep",
@@ -105,7 +108,7 @@ def _config(temp_tasklist: Path, *, reviewers: int = 3) -> object:
     )
 
 
-def _run(config, transport_for_slot) -> tuple[dict | None, object]:
+def _run(config, transport_for_slot) -> tuple[dict | None, ReflectResult]:
     """Drive the real ensemble + derive_verdict; return (contract, ReflectResult)."""
     run_tier2_ensemble(
         config,
@@ -169,6 +172,49 @@ def test_i1_positive_witness_real_fanout(temp_tasklist, patch_git) -> None:
     assert result.verdict.exit_code == 0
     # The positive assertion set holds (the NFR-RH2.3 falsifier reference).
     assert _i1_positive_holds(contract) is True
+
+
+@pytest.mark.parametrize("saved_siblings", [False, True])
+def test_ensemble_shared_saved_references(temp_tasklist, patch_git, saved_siblings):
+    """Real inert reflect reduction discovers existing files, never invents them."""
+    config = _config(temp_tasklist)
+    output = Path(config.output_dir) / ensemble_mod.SWARM_SUBRUN_DIR
+    output.mkdir(parents=True)
+    filenames = {
+        "manifest_path": "manifest.json",
+        "state_path": ".swarm-state.json",
+        "event_log_jsonl": "execution-log.jsonl",
+        "event_log_md": "execution-log.md",
+    }
+    if saved_siblings:
+        for filename in filenames.values():
+            (output / filename).write_text("pre-existing saved file\n")
+    prior = (
+        {name: (output / name).read_bytes() for name in filenames.values()}
+        if saved_siblings
+        else {}
+    )
+
+    def no_process(*args, **kwargs):
+        raise AssertionError("inert reflect witness must not launch a process")
+
+    with patch.object(ensemble_mod, "ClaudeProcess", no_process):
+        contract, result = _run(config, _distinct_stub)
+    assert _i1_positive_holds(contract)
+    assert result.verdict is Verdict.PASS
+    saved = yaml.safe_load((output / "return-contract.yaml").read_text())
+    assert saved["caller"]["invocation_label"] == "reflect-ensemble"
+    assert saved["status"] == "success"
+    assert "/sc:adversarial --compare" in saved["recommended_next_command"]
+    for field, filename in filenames.items():
+        expected = str((output / filename).resolve()) if saved_siblings else ""
+        assert saved["artifacts"][field] == expected
+        if saved_siblings:
+            assert (output / filename).read_bytes() == prior[filename]
+        else:
+            assert not (output / filename).exists()
+    assert saved["artifacts"]["done_sentinel"] == ""
+    assert (output / "done.json").is_file()
 
 
 def test_i2_negative_witness_one_reviewer_degrades(temp_tasklist, patch_git) -> None:

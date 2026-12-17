@@ -1,0 +1,53 @@
+persona: refactorer
+model_class: opus
+reviewer: 3
+verdict: PASS
+transcript_note: The reviewer's reply reached the orchestrator cut off in finding R3-4 (notification size cap). Findings R3-1 to R3-3 and the start of R3-4 are recorded; the debate step re-verifies on disk.
+findings:
+  - id: R3-1
+    grade: Medium
+    severity_label: MEDIUM
+    claim: >
+      Task 3 says "Make these five edits and nothing else", which leaves two command-file lines saying the arguments come from the person
+      ("passing the person's arguments unchanged and adding nothing" and "with the arguments the person typed"), which no longer holds when the coordinator runs archive and retire.
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:66
+      - src/superclaude/commands/worktrees.md:49
+      - src/superclaude/commands/worktrees.md:74
+    consequence_if_uncorrected: The command file contradicts itself; no acceptance check depends on these lines.
+    recommendation: Add "(or the coordinator, after the person's yes)" to both lines, or record the gap as accepted.
+  - id: R3-2
+    grade: Medium
+    severity_label: MEDIUM
+    claim: >
+      The routing row for /sc:worktrees in HOW-WE-WORK.md and its mirror still ends "For a person, never a worker." after Task 4; the spec names only the Lessons bullet.
+    evidence:
+      - src/superclaude/core/HOW-WE-WORK.md:304
+      - src/superclaude/core/HOW-WE-WORK.md:365
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:85
+    consequence_if_uncorrected: The guide says person only in one place and allows the coordinator in another; the gap comes from the spec.
+    recommendation: Ask the owner whether to add "or the coordinator after the person's yes" to row 304.
+  - id: R3-3
+    grade: Medium
+    severity_label: LOW
+    claim: >
+      The Cleanup sub-bullet says "the mark names the cause that holds it"; the spec names the two values (`lessons` or `pinned`).
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/TASK-WF-issueCloseoutCoo-20261201-134126.md:40
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:66
+    consequence_if_uncorrected: The told-once-per-change behaviour could drift; no test pins it.
+    recommendation: Write "(`lessons` or `pinned`)".
+  - id: R3-4
+    grade: Medium
+    severity_label: LOW
+    claim: The Not-done sub-bullet drops "in the same turn" from D3 (the copy of the criteria must happen at once, F3).
+    evidence:
+      - .dev/tasks/to-do/TASK-WF-issueCloseoutCoo-20261201-134126/source.md:51
+    consequence_if_uncorrected: The criteria could be copied late.
+    recommendation: Add "in the same turn".
+checks_run:
+  - read the real worktrees.md, HOW-WE-WORK.md and mirror, user guide and the three test files against Tasks 2 to 5, 8, 9
+confidence_self: 0.8
+reviewer_model_self_report: claude opus
+calibration:
+  calibrator_model_class: pending

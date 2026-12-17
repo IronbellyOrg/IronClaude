@@ -1,0 +1,6 @@
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/issue_watch tests/issue_pipeline -q --no-header -p no:cacheprovider
+tests/issue_pipeline/test_steps_check_cli.py ........                    [100%]
+
+============================ 5444 passed in 50.26s =============================
+$ uv run ruff check tests/issue_watch tests/issue_pipeline
+All checks passed!

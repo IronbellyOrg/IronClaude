@@ -1,0 +1,19 @@
+input_tree_sha256: 7796efe4255fc0aee82f5e7be568dccc6c8f87bbc4a866baaf14e980da07538f
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/TASK-WF-runuseSource-20261201-215551.md
+    sha256: 2d0663baf808d879d14d21d926686f86075f7f9053fc9220a2062d92fc97457b
+  - path: .dev/tasks/to-do/TASK-WF-runuseSource-20261201-215551/source.md
+    sha256: 8e87f50c663f75af73f8506efedc6219d1a7ee5bcd4206e7305fcc5c477558bb
+  - path: docs/developer-guide/README.md
+    sha256: 2f987da14dc2301a2f93e555328f208b10f6a17153f65f4ec1dd0464ad786378
+  - path: docs/developer-guide/documentation-index.md
+    sha256: 44cf65d83cf4c4bff89561b7231296965f223d9e685435a60a4dc2aca9c61de3
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 9d7caa4f759d7c3b2af91b87019e402b9f2a35439660139ab39615bae072bf24
+  - path: tests/docs/test_release_procedure.py
+    sha256: 31f486161699d6ccdb4c4360d514bd8986e052e3ff87a3793109d51ab9045024
+  - path: tests/org_rulesets/test_page.py
+    sha256: f3e44cf6c98133d8c054dc14080eba143c0b9e94cb74f63a057d0bf0ad9ef310
+  - path: tests/skills/test_worker_contract.py
+    sha256: 27751ab1b50a5015d56e346147eeb4ee0b2ef626d08913b0d1c73641d9d38a82
+file_count: 8

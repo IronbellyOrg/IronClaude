@@ -1,0 +1,36 @@
+6c6
+< slug: TASK-WF-c1EPlanSourceR2-20261215-204730
+---
+> slug: TASK-WF-c1EPlanSourceR2-20261215-205838
+20c20
+< - Evidence: the two lists `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-a.md` (exit codes and steps; Part 3 entries "D-n" are called list A D-n here) and `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-b.md` (told sentences and `next`; list B D-n), and the verification `iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-clickup-3.md` section 6 (B-1, B-2, Med-1, Med-2, Note-1 to Note-5). Each entry names the code lines it relies on. Before writing a sentence, read the entry and re-read every cited code line in `scripts/`; the lists are leads and may be wrong, the code decides. A sentence the code cannot back is not written.
+---
+> - Evidence: the two lists `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-a.md` (exit codes and steps; Part 3 entries "D-n" are called list A D-n here) and `.dev/brainstorms/20261210-iteration-clickup-skill/c1e-list-b.md` (told sentences and `next`; list B D-n), and the verification `../iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-clickup-3.md` (a read-only sibling checkout; the two lists carry the content a task needs, R2-F2) section 6 (B-1, B-2, Med-1, Med-2, Note-1 to Note-5). Each entry names the code lines it relies on. Before writing a sentence, read the entry and re-read every cited code line in `scripts/`; the lists are leads and may be wrong, the code decides. A sentence the code cannot back is not written.
+48c48
+< - Each of the 13 codes, and each other code an entry of the two lists names, has its told, meaning and steps cells true against the code lines cited above; each told sentence that tells the person to do something works for every cause listed for that code.
+---
+> - Each of the 13 codes, and each other code an entry of the two lists names that is not one of Task 2's 12 codes (R2-F1), has its told, meaning and steps cells true against the code lines cited above; each told sentence that tells the person to do something works for every cause listed for that code.
+52c52
+< - `git diff -- SKILL/scripts` is empty.
+---
+> - `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+72c72
+< - No told or meaning cell contains a phrase of `TOLD_CLAIMS_THE_SKILL_CANNOT_BACK`, an em dash, an en dash or a size number used as a limit; `git diff -- SKILL/scripts` is empty.
+---
+> - No told or meaning cell contains a phrase of `TOLD_CLAIMS_THE_SKILL_CANNOT_BACK`, an em dash, an en dash or a size number used as a limit; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+94c94
+< - Row "A run file or the state folder cannot be read" (line 110): `read` writes no `live/` file when it stops, and a `preview` that stops while it builds its parts (the machine-file check at iterclick.py:2846, or an input missing) writes none of its files, but a `preview` that stops at its digest check (E-CLK-APPROVAL-STALE or E-CLK-STATE-INVALID, iterclick.py:2854-2871) has already written its machine files and owner files (Med-2).
+---
+> - Row "A run file or the state folder cannot be read" (line 110): `read` writes no `live/` file when it stops, and a `preview` that stops before its machine-file loop (an input missing, `texts.md` not complete, or a failure while it builds its parts) writes none of its files; one that stops at the machine-file check (iterclick.py:2845-2847) has written the machine files before the failing one (R1-F1); a `preview` that stops at its digest check (E-CLK-APPROVAL-STALE or E-CLK-STATE-INVALID, iterclick.py:2854-2871) has already written its machine files and owner files (Med-2).
+104c104
+< - No size number is stated as a limit; no em dash or en dash is added; `git diff -- SKILL/scripts` is empty.
+---
+> - No size number is stated as a limit; no em dash or en dash is added; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+115c115
+< - `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/skills/iteration_clickup/test_inputs_contract.py -q` passes; no em dash, no en dash, no size number as a limit; `git diff -- SKILL/scripts` is empty.
+---
+> - `uv run pytest tests/skills/test_iteration_clickup_protocol.py tests/skills/test_iteration_clickup_return_contract.py tests/skills/iteration_clickup/test_inputs_contract.py -q` passes; no em dash, no en dash, no size number as a limit; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).
+136c136
+< - No em dash, en dash or size number as a limit is added; `git diff -- SKILL/scripts` is empty.
+---
+> - No em dash, en dash or size number as a limit is added; `git diff -- src/superclaude/skills/sc-iteration-clickup-protocol/scripts` is empty (R2-F3).

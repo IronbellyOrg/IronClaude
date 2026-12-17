@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-resolveTheInProg-20261207-193011
+plan_path: ./TASK-WF-resolveTheInProg-20261207-193011.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1223/.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207224501/REPORT.md
+unresolved:
+  - 'Plan review verdict FAIL: 2 Blocking (M1 second WORKER-CONTRACT.md conflict hunk has no instruction; M2 completion check passes with markers left or a stale index), 3 Medium, 5 Note. Execution is not authorized until a repaired plan passes review. Routing by the remediation rule: surgical.'
+  - 'First review attempt (.dev/reflect/pre-TASK-WF-resolveTheInProg-20261207-193011-20261207193625) was blocked by the harness denial of a subagent report write and produced no verdict; it is preserved and not used. The second run (20261207224501) wrote all files from the main session.'
+  - 'Reviewer reported that an initial uv run helper created this checkout local .venv and installed its editable package with 27 packages. The local .venv exists; no shared tool update was authorized or performed. Environment preserved, not removed.'
+  - 'Original merge remains in progress with three unmerged paths. No conflict resolution edits, tests, sync-dev, verify-sync, merge commit, push or replacement PR have occurred.'
+  - "SUPERSEDED by TASK-WF-resolveTheInProg-20261207-232448: do not run /sc:implement on this package."
+superseded_by: TASK-WF-resolveTheInProg-20261207-232448

@@ -1,0 +1,46 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/audit.log
+confidence_calibrated: 0.73
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.9231
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: [INF-007, INF-012]
+citations_total: 17
+citations_revalidated: 17
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-771-2/.dev/reflect/pre-designRegen-20261204174225/adversarial/adversarial/
+adversarial_convergence_score: 0.93
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 2, label_high: 0, medium: 5, note: 0}
+regression_present: false
+needs_human_decision: false
+user_decision_required: false
+per_task_verdicts: []
+promotion_action: not-applicable
+degraded_components: [calibrator-class-equals-executor, reviewer-2-model-identity-unconfirmed, adversarial-invariant-INV-001-settled-by-orchestrator-ruling]
+# The adversarial merge status is partial: one HIGH invariant (INV-001, the grade of B2) was settled by an orchestrator ruling at 70 percent confidence after the debate's Round 2 had agreed Medium; if the owner reads B2 as Medium, B1 would drop for the same reason and the verdict would be PASS.

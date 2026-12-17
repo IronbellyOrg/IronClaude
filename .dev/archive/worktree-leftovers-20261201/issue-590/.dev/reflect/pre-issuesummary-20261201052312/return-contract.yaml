@@ -1,0 +1,26 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201052312/REPORT.md
+confidence_calibrated: 0.74
+escalation_rule_matched: null
+coverage_pct: null
+coverage_pct_union: 0.91
+coverage_undefined: false
+coverage_degraded: parsed-sparse
+unmapped_requirements_union: [INF-007]
+input_tree_sha256: 59912c54b8fec1b0a45acd4ea1e7a34b49645efdf908cbd5af0170261a066878
+input_tree_file_count: 2
+input_drift_detected: false
+citations_total: 45
+citations_dropped: 4
+evidence_validator_ran: true
+executor_exclusion_degraded: true
+calibrator_diversity: degraded
+t2_model_class_diversity: degraded
+adversarial_unavailable: false
+merge_method: null
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 1}
+needs_human_decision: false
+remediation_route: none

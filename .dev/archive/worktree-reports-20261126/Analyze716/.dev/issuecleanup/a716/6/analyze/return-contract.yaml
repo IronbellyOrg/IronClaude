@@ -1,0 +1,11 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:analyze src/superclaude --focus architecture --depth quick --unattended --report-dir .dev/issuecleanup/a716/6/analyze'
+report_path: .dev/issuecleanup/a716/6/analyze/analyze-report.md
+artifacts:
+  - .dev/issuecleanup/a716/6/analyze/analyze-report.md
+  - .dev/issuecleanup/a716/6/analyze/handoff/1-analyze.md
+  - .dev/issuecleanup/a716/6/797/findings.md
+  - .dev/issuecleanup/a716/6/798/findings.md
+  - .dev/issuecleanup/a716/6/799/findings.md
+  - .dev/issuecleanup/a716/6/qa.md

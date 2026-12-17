@@ -1,0 +1,172 @@
+{
+ "parsed_count": 5,
+ "parsed_matched": 5,
+ "coverage_pct": 1.0,
+ "inferred_count": 252,
+ "inferred_dropped": 22,
+ "inferred_dropped_reasons": [
+  [
+   "INF-020",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-021",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-022",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-023",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-024",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-025",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-026",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-027",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-028",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-029",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-030",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-031",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-032",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-033",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-034",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-208",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-209",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-210",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-211",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-212",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-223",
+   "overlaps a parsed requirement span"
+  ],
+  [
+   "INF-264",
+   "quote not on cited line"
+  ]
+ ],
+ "total_union": 257,
+ "matched_union": 208,
+ "coverage_pct_union": 0.8093,
+ "unmapped_requirements": [],
+ "unmapped_requirements_union": [
+  "INF-002",
+  "INF-003",
+  "INF-016",
+  "INF-017",
+  "INF-019",
+  "INF-021",
+  "INF-022",
+  "INF-028",
+  "INF-035",
+  "INF-036",
+  "INF-037",
+  "INF-043",
+  "INF-056",
+  "INF-057",
+  "INF-058",
+  "INF-064",
+  "INF-066",
+  "INF-079",
+  "INF-085",
+  "INF-091",
+  "INF-115",
+  "INF-126",
+  "INF-127",
+  "INF-135",
+  "INF-136",
+  "INF-141",
+  "INF-144",
+  "INF-149",
+  "INF-155",
+  "INF-158",
+  "INF-159",
+  "INF-191",
+  "INF-194",
+  "INF-195",
+  "INF-203",
+  "INF-204",
+  "INF-207",
+  "INF-216",
+  "INF-217",
+  "INF-218",
+  "INF-219",
+  "INF-220",
+  "INF-222",
+  "INF-223",
+  "INF-224",
+  "INF-238",
+  "INF-244",
+  "INF-246",
+  "INF-247"
+ ],
+ "coverage_undefined": false,
+ "coverage_degraded": "parsed-sparse",
+ "S_dev_density": 0.1907,
+ "S_scope": 14,
+ "task_ids": [
+  "Task 1",
+  "Task 2",
+  "Task 3",
+  "Task 4",
+  "Task 5",
+  "Task 6",
+  "Task 7",
+  "Task 8",
+  "Task 9",
+  "Task 10",
+  "Task 11",
+  "Task 12",
+  "Task 13",
+  "Task 14"
+ ]
+}

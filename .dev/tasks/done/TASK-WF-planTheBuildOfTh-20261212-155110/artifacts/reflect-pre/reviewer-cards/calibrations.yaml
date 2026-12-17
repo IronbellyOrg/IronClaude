@@ -1,0 +1,38 @@
+# Blind calibration results, saved verbatim from the confidence-calibrator replies (agent pinned to claude-gw-tier1b by its frontmatter; same class as the reviewers, so calibrator_diversity is degraded).
+t1_card:
+  dimensions:
+    citation_grounding: 0.85
+    coverage_completeness: 0.85
+    deviation_classification_clarity: 0.85
+    risk_surface_coverage: 0.65
+    recommendation_actionability: 0.60
+  C: 0.76
+  escalation_recommendation: escalate
+  citations_checked: 31
+  citations_not_resolving: [T1-F5]   # corrected in t1-card.md after this result (line 26 does not name a cut item)
+  one_line_reason: "Plan citations resolve (F5 cites line 26, which is about hyphens and not the design section 9 cut items) and the 18-task edit map matches, but findings name no explicit next action, the risk surface is limited to dependency gaps, and the 0.71 union coverage is below the 0.90 floor, though the two unmapped rows are explained as non-requirements."
+reviewer_1_card:
+  dimensions:
+    citation_grounding: 0.92
+    coverage_completeness: 0.88
+    deviation_classification_clarity: 0.85
+    risk_surface_coverage: 0.80
+    recommendation_actionability: 0.65
+  C: 0.82
+  per_finding: {F1: 0.85, F2: 0.80, F3: 0.75, F4: 0.90, F5: 0.80, F6: 0.50, F7: 0.60}
+  citations_checked: 13
+  citations_not_resolving: []
+  one_line_reason: "The plan, SKILL.md, design and WRITE_VERB_RE citations I checked all resolve and say what the claims say, but most findings state a defect without naming a concrete fix, F7 bundles two other findings with no citations, and F6 is a speculative test-vacuity risk."
+reviewer_2_card:
+  dimensions:
+    citation_grounding: 0.93
+    coverage_completeness: 0.82
+    deviation_classification_clarity: 0.80
+    risk_surface_coverage: 0.78
+    recommendation_actionability: 0.85
+  C: 0.84
+  per_finding: {F1: 0.70, F2: 0.80, F3: 0.75, F4: 0.70, F5: 0.75, F6: 0.60, F7: 0.85, F8: 0.80, F9: 0.65, F10: 0.55, F11: 0.80, F12: 0.60, F13: 0.50}
+  citations_checked: 30
+  citations_not_resolving: []
+  one_line_reason: "Every cited plan, design, SKILL.md and source.md line I read says what the card claims (the pinned Output and Exit lines really are Wave 1 lines 103 and 105), but no finding is graded blocking and none carries a written reason, F13's overstatement claim rests on a coverage matrix I could not see, and the card leaves unchecked whether the plan keeps the other issues' additions to the shared files (plan line 25)."
+calibrator_diversity: degraded

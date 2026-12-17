@@ -132,7 +132,7 @@ Orchestrate parallel brainstorming via:
      - `quick`: 3-5 questions, single batch, ~50000 tokens
      - `standard`: 6-10 questions, 2 batches (clarify → validate), ~200000 tokens
      - `deep`: 10-20 questions, 3 batches (clarify → validate → adversarial probe), ~500000 tokens
-   - Present batch via chat. Wait for user response if `--interactive`; otherwise auto-proceed using best-available context.
+   - Present batch via chat. Wait for user response if `--interactive` (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question and, for a choice, the options); otherwise auto-proceed using best-available context.
    - Apply domain-specific question variations from `refs/socratic-templates.md` §Domain-Questions.
 5. **Synthesize seed brief**: Build `seed-brief.md` with:
 

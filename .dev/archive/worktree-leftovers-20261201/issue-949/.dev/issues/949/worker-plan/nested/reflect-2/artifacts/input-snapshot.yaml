@@ -1,0 +1,7 @@
+input_tree_sha256: 218c5dd184249eb9fcbea9770288d743d0bb0f897e2509bf75ce4ca5492e3c0e
+file_list:
+- path: .dev/tasks/to-do/TASK-WF-designReport-20261130-204955/TASK-WF-designReport-20261130-204955.md
+  sha256: 86d70193c70c6ee45128b3096c3407c5534221e8e26c9eced04fd7788cad2298
+- path: .dev/tasks/to-do/TASK-WF-designReport-20261130-204955/source.md
+  sha256: 95322cc6366a6db9d7e8e9b7845445f9feb31674c3be134409f51b91c2097c3c
+file_count: 2

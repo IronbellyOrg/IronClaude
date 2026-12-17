@@ -1,0 +1,39 @@
+{
+  "python": "/home/coder/workspaces/worktrees/IronClaude/issue-1162/.venv/bin/python3",
+  "source_comparisons": {
+    "src/superclaude/cli/observe/sweepfile.py": {
+      "head_sha256": "78b29380f2d4fd808e70502f47b1e08703c3268cd60340430e5c3c3cf9c481e6",
+      "current_sha256": "78b29380f2d4fd808e70502f47b1e08703c3268cd60340430e5c3c3cf9c481e6",
+      "equal": true
+    },
+    "src/superclaude/cli/sweep/commands.py": {
+      "head_sha256": "3838d9130b71d1371617b02b1ce18c2a117b1bab398566057b2ec879c3db18b2",
+      "current_sha256": "3838d9130b71d1371617b02b1ce18c2a117b1bab398566057b2ec879c3db18b2",
+      "equal": true
+    },
+    "tests/observe/test_sweepfile.py": {
+      "head_sha256": "0b33d91e629edab4292e96dc4a7dc503c8cd50c7a1985a503714c80e96f2f53e",
+      "current_sha256": "0b33d91e629edab4292e96dc4a7dc503c8cd50c7a1985a503714c80e96f2f53e",
+      "equal": true
+    }
+  },
+  "control_without_lock": {
+    "state": "OK",
+    "reason": null,
+    "rows": 1
+  },
+  "held_exclusive_lock": {
+    "state": "UNAVAILABLE",
+    "reason": "busy",
+    "rows": 0
+  },
+  "elapsed_seconds": 0.5018942470196635,
+  "configured_wait_seconds": 0.5,
+  "after_release": {
+    "state": "OK",
+    "reason": null,
+    "rows": 1
+  },
+  "saved_bytes_unchanged": true,
+  "limit": "Demonstrates mechanism, not historical scheduling or original lock duration."
+}

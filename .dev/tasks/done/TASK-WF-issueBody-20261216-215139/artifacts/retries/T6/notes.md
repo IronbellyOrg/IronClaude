@@ -1,0 +1,4 @@
+b506ce374445483d19949486072b349d607eca22
+A1 r1-1 F1.1 note docs/testing/release/rehearsal.md:173 ac=scope n,n,n,n the brief's sentence 'only the parent needs this step because the script adds each row itself' is deliberately not written: file-tests.sh has no item-add and no Project write, so the claim is unsupported (recorded in .dev/issues/1423/progress.md as INV-006); the runbook says to add any further issue named by an UNSET line the same way
+superseded A1 r1-1 F1.2 note docs/testing/release/rehearsal.md:170 ac=scope n,n,n,n <project-number> was used without being defined; it is now defined in the placeholder sentence (fixed after the review)
+A1 r1-1 F1.3 note docs/testing/release/rehearsal.md:34 ac=scope n,n,n,n the Orca step text is exact for the first claim in a fresh clone; with an existing worktree.json record the claim reuses the worktree with a warning (form only, not changed)

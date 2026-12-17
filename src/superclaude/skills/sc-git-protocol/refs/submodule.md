@@ -45,7 +45,7 @@ Line: `submodule update <path>... [--url <path>=<url>]...`. One line authorizes 
 | `pointer-staged` | the index records a different commit for the module than HEAD does (`index_gitlink` differs from `gitlink`), and `submodule update` checks out the index commit. Print `git restore --staged -- <path>` as advice for the person to run, or to commit the pointer first. |
 | `submodule-dirty` | the module has uncommitted changes; deal with them from inside it |
 | `conflict` | the module has a conflict |
-| `detached-new-commits` | HEAD is detached and on no branch, so an update would orphan commits. Stop and ask. Print `git -C <path> switch -c <name>` as the way to keep them. |
+| `detached-new-commits` | HEAD is detached and on no branch, so an update would orphan commits. Stop and ask (end that message with one line that starts exactly `DECISION NEEDED:` followed by the question). Print `git -C <path> switch -c <name>` as the way to keep them. |
 | `submodule-ahead` | the module is ahead of the record; the `submodule commit-pointer` operation records it |
 | `submodule-diverged` | the two commits have diverged; decide by hand |
 | `in-sync` | nothing to do |

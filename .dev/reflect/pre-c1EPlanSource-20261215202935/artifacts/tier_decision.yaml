@@ -1,0 +1,19 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: null
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "S_domains is 4 (skill data, skill docs, tests, design page): rule 4, multi-domain reflection is not done by one reviewer card"
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null
+executor_class_source: unknown
+executor_class_resolved: false
+aliases_resolved: 3 (opus, sonnet, haiku built-ins)
+panel_resolution: "@wonsol anthropic-only resolved 2 reviewers (sonnet, haiku); the third slot has no model after exclusion; N=2 floor met"

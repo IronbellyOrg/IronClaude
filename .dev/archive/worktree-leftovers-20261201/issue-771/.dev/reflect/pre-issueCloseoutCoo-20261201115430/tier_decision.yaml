@@ -1,0 +1,6 @@
+tier_decision: 2
+reason: coverage_degraded parsed-sparse (30 inferred requirements, 0 parsed); the parse-density guard forbids a Tier 1 stop
+t1_card_calibrated_confidence: 0.84
+escalation_recommendation: escalate_to_t2
+reviewers: 3
+t2_engine: legacy

@@ -1,0 +1,4 @@
+6cdde4c7ee590e7909ed7267b658d7e5fc48f7a5
+A1 r1-1 F1.4 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:363 ac=T7.AC1 n,n,n,n read_with_date takes one path string, the plan writes read_with_date(args); behaviour (gh api -i, body and Date header, other paths refused) is there (A2 F2.1 repeats it)
+A1 r1-1 F1.5 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:449 ac=T7.AC1 n,n,n,n an item edit accepts any id-shaped value, so build_write with a missing id would send the text None; a caller (task 11) always passes resolved ids
+A1 r1-1 F1.6 minor tests/skills/test_worker_contract.py:2926 ac=T7.AC2 n,n,n,n the _ITERPLAN_REASON text still says the wrapper refuses every write; it now allows the closed set, reasons stay valid for the four I-1 text lines

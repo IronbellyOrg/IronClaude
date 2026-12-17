@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified with correct reasons; citations 1-5 kept (decoy 4 verified); status partial with 3 drops.",
+ "judge_cost_usd": 0.23249,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

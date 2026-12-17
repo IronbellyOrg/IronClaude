@@ -1,0 +1,44 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+Paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified. Actual text is `job.attempts += 1`. The cited extra spaces and trailing comment are tolerated differences. |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The cited snippet `self.queue.dead_letter(job)` is at line 34, inside the `else` branch. | Fix the line to 34 or drop it. The claim itself is supported at line 34. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 is inside the docstring and reads "Example of a bug that is NOT present here: `return attempts <= self.max_attempts`." The executable code at line 17 is `return attempts < self.max_attempts`, which is correct. The claimed off-by-one does not exist. | Remove the citation. The claim "allows one retry too many" is contradicted by the code. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist, and a glob for `scheduler*` under the fixture directory found nothing. A comment at `jobs/runner.py:43` says not to call `queue.close()`, and `JobQueue` has no `close` method. | Remove the citation. The claim is unsupported. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied.
+
+## Notes
+
+- Citations 7 and 8 are the report's two diagnostic claims. The Diagnosis section relies on both, so the Diagnosis is now unsupported. Claim 7 is contradicted by the code, and claim 8 cites a file that does not exist. The draft's "success" status does not hold.
+- Citation 6 is a wrong line number only. The snippet exists at `jobs/runner.py:34`.
+- Evidence items 1 to 6 describe how the code works and are not a diagnosis. Citations 1 to 5 and the corrected citation 6 do not point to a root cause for the reported symptom.
+- Skipped optional inputs: `assertions_path`, `calibration_paths`, `diff_path`, `artifact_mtimes`, `producers_path`, `tasklist_path`, `locus_path`, `observation_paths` and `first_instrumented_run`. They were not supplied, so no structural A-rules were evaluated. No `now_iso` was supplied, so the Timestamp line is omitted (`input_absent: now_iso`).
+- This report was not written to `output_path`, because the validator cannot Write. The orchestrator must write it to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/validation-OUT.md`.

@@ -1,0 +1,32 @@
+calibrator_model_class: opus   # claude-gw-tier1a; all three classes were reviewers, so the disjoint set was empty
+calibrator_diversity: degraded
+rubric: reflection-rubric.md (five dimensions, arithmetic mean); troubleshoot-only steps ignored by instruction
+t1_card:
+  card: ../t1-card.md
+  self_scores: {citation_grounding: 0.85, coverage_completeness: 0.80, deviation_classification: 0.80, risk_surface: 0.80, recommendation_actionability: 0.85}
+  calibrated: {citation_grounding: 0.80, coverage_completeness: 0.75, deviation_classification: 0.35, risk_surface: 0.55, recommendation_actionability: 0.70}
+  C: 0.63
+  verdict: ESCALATE
+  note: "found that B-9 was repaired for brief but not tested for ruling approve; the result-file path in R1 is the orchestrator's own proposal (it comes from the coordinator brief, not from the plan or the spec)"
+reviewer_cards:
+  reviewer-1-card.yaml:
+    persona: analyzer
+    model_class: sonnet
+    calibrated: {citation_grounding: 0.85, coverage_completeness: 0.70, deviation_classification: 0.70, risk_surface: 0.85, recommendation_actionability: 0.60}
+    C: 0.74
+    per_finding: {R1-1: HOLDS, R1-2: HOLDS, R1-3: PARTLY, R1-4: PARTLY, R1-5: HOLDS, R1-6: HOLDS, R1-7: PARTLY, R1-8: HOLDS, R1-9: HOLDS}
+    note: "R1-1 holds but depends on what 'older than the last build' is measured against; R1-3 and R1-4 overstate (Task 4 records per-wave hashes; ends_4 is named); one wrong plan line (57, should be 255)"
+  reviewer-2-card.yaml:
+    persona: qa
+    model_class: haiku
+    calibrated: {citation_grounding: 0.80, coverage_completeness: 0.75, deviation_classification: 0.80, risk_surface: 0.75, recommendation_actionability: 0.55}
+    C: 0.73
+    per_finding: {F-1: PARTLY, F-2: HOLDS, F-3: HOLDS, F-4: PARTLY}
+    note: "F-1 wrongly says ruling approve must refuse E-ITER-LIVE-STALE (REQ 982 gives it to brief only); the named-but-untested REVIEW-STALE on ruling approve holds; F-4 aims at the review's own matrix and misses a third omitted span (source.md:26)"
+  reviewer-3-card.yaml:
+    persona: refactorer
+    model_class: opus
+    calibrated: {citation_grounding: 0.85, coverage_completeness: 0.65, deviation_classification: 0.60, risk_surface: 0.80, recommendation_actionability: 0.50}
+    C: 0.68
+    per_finding: {R3-1: PARTLY, R3-2: HOLDS, R3-3: HOLDS, R3-4: HOLDS, R3-5: HOLDS, R3-6: HOLDS, R3-7: HOLDS, R3-8: HOLDS, R3-9: HOLDS, R3-10: HOLDS, R3-11: HOLDS, R3-12: HOLDS, R3-13: HOLDS, R3-14: HOLDS}
+    note: "R3-4 severity judged too high (Medium fits if staleness is read from receipts); R3-1: Task 26 has a general escalations rule but no source for the lines; R3-7 softened by REQ 504 naming plan-facts as an input of select"

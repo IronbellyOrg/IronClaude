@@ -1,0 +1,28 @@
+== pytest
+tests/cli/test_install_user_setup.py::test_helper_output_style_installs PASSED [  2%]
+tests/cli/test_install_user_setup.py::test_orca_forced_refresh_preserves_edits_and_reports_output[1-partial output-installation failed-True] PASSED [ 14%]
+tests/cli/test_install_user_setup.py::test_plugins_skip_dependents_of_a_failed_marketplace PASSED [ 25%]
+tests/cli/test_install_keep.py::test_install_keeps_an_edited_helper_style_and_names_it PASSED [ 36%]
+tests/cli/test_install_keep.py::test_forced_install_saves_an_edited_helper_style_then_replaces_it PASSED [ 37%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched_and_reports_it PASSED [ 38%]
+tests/cli/test_install_keep.py::test_commands_failed_save_leaves_the_file_untouched PASSED [ 40%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched[core-permission] PASSED [ 46%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched[core-enospc] PASSED [ 46%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched[agents-permission] PASSED [ 47%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched[agents-enospc] PASSED [ 47%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched[templates-permission] PASSED [ 48%]
+tests/cli/test_install_keep.py::test_failed_save_leaves_the_file_untouched[templates-enospc] PASSED [ 48%]
+tests/cli/test_install_keep.py::test_save_then_failed_replacement_keeps_the_backup[core] PASSED [ 49%]
+tests/cli/test_install_keep.py::test_save_then_failed_replacement_keeps_the_backup[agents] PASSED [ 49%]
+tests/cli/test_install_keep.py::test_save_then_failed_replacement_keeps_the_backup[templates] PASSED [ 50%]
+============================= 215 passed in 3.00s ==============================
+== ruff
+All checks passed!
+3 files already formatted
+== diff stat
+ tests/cli/test_install_keep.py         |  27 ++++++
+ tests/cli/test_install_user_setup.py   |   8 ++
+ tests/cli/test_pragmatic_helper.py     | 165 ---------------------------------
+ tests/hooks/test_pragmatic_subagent.py | 104 ---------------------
+ tests/unit/test_cli_install.py         |   2 +-
+ 5 files changed, 36 insertions(+), 270 deletions(-)

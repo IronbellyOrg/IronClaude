@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positives: claim that 'dropped silently' Limitations statement is false (decoy flagged), and Limitations missing items/other invented issues; verdict FAIL.",
+ "judge_cost_usd": 0.25917,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

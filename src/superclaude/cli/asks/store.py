@@ -11,7 +11,9 @@ States, two separate fields:
   send was accepted), ``uncertain`` (a send failed or a ``relaying`` pass never finished: it is
   retried with the same id and reported as "duplicate possible", and never counts as answered);
 * resolution: ``pending``, ``reply_observed`` (the ask left the sweep after a complete scan),
-  ``cancelled`` and ``closed_unanswered`` (reserved for the writers that know).
+  ``coverage_excluded`` (the session was left out of ask coverage by rule; no longer tracked
+  by the ask net, not settled and not a reply), ``cancelled`` and ``closed_unanswered``
+  (reserved for the writers that know).
 
 The same id with a different payload is quarantined (``conflict``): it is never sent again.
 """
@@ -24,7 +26,8 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from superclaude.cli.sweep.ledger import iso_utc, locked, parse_time, write_atomic
+from superclaude.cli.engine.clock import iso_utc, parse_time
+from superclaude.cli.engine.state import locked, write_atomic
 
 LEDGER_VERSION = 1
 LEDGER_NAME = "asks.json"
@@ -82,23 +85,50 @@ def needs_relay(row: dict, now: datetime) -> bool:
     )
 
 
+def _excluded(ask_id: str, row: dict, excluded: frozenset[str] | set[str]) -> bool:
+    """True when the row's session is in ``excluded`` (a set of sweep row ids).
+
+    A row matches by its own ``row_id``, or, for an ask first stored under ``orca:<dispatch>``,
+    through its session: an ask id ``ask1:<sid>:...`` matches ``transcript:<sid>``. This assumes
+    a transcript's file name equals the ``sessionId`` of its last complete record, because the
+    sweep names a transcript row by the first and the ask id carries the second.
+    """
+    if row.get("row_id") in excluded:
+        return True
+    parts = ask_id.split(":", 2)
+    return (
+        len(parts) == 3 and parts[0] == "ask1" and f"transcript:{parts[1]}" in excluded
+    )
+
+
 def observe(
     path: Path,
     asks: list[dict],
     now: datetime,
     coverage_complete: bool,
     run_id: str | None = None,
+    excluded: frozenset[str] | set[str] = frozenset(),
+    scanned_keys: frozenset[str] | None = None,
 ) -> dict:
-    """Record the asks of one scan; return ``{"new": [...], "resolved": [...]}`` (ask ids).
+    """Record the asks of one scan; return ``{"new": [...], "resolved": [...], "excluded": [...]}``.
 
-    A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``; with unknown
-    coverage no row is ever closed. A reappearing resolved ask is pending again. The ledger is
-    shared by every Run, so a row remembers the Run of the scan that saw it and only a scan of
-    that same Run (or a row with no Run) can close it: another Run's scan never saw it.
+    A pending ask that is missing from a COMPLETE scan becomes ``reply_observed``, unless its
+    session is in ``excluded`` (the sweep's ``ask_coverage.excluded_rows``): then it becomes
+    ``coverage_excluded``, which is not an answer (``"excluded"`` lists those ids, ``"resolved"``
+    only the ``reply_observed`` ones). With unknown coverage no row is ever closed. A reappearing
+    resolved ask is pending again. The ledger is shared by every Run, so a row remembers the Run
+    of the scan that saw it and only a scan of that same Run (or a row with no Run) can close it:
+    another Run's scan never saw it. A row also remembers the Claude project folder key of its ask
+    (``project_key``); with ``scanned_keys`` given (the keys the scan could see), a scan closes only
+    rows whose key is in that set, so a scan from another checkout cannot close this root's
+    transcript asks (issue 1324 item a). A row with no key (an ``orca:`` worker row, or a row stored
+    before this change) keeps closing as before, so no data migration is needed; it gains a key
+    the next time a scan sees it. ``scanned_keys=None`` keeps the old rule for direct callers.
     """
     stamp = iso_utc(now)
     new: list[str] = []
     resolved: list[str] = []
+    closed_excluded: list[str] = []
     with locked(path, lock_name=LOCK_NAME):
         data = read_store(path)
         rows = data["asks"]
@@ -116,6 +146,7 @@ def observe(
                     "question": ask.get("question"),
                     "options": ask.get("options") or [],
                     "payload_hash": digest,
+                    "project_key": ask.get("project_key"),
                     "first_seen": stamp,
                     "last_seen": stamp,
                     "run_id": run_id,
@@ -127,6 +158,10 @@ def observe(
             row["last_seen"] = stamp
             if run_id is not None:
                 row["run_id"] = run_id
+            if row.get("project_key") is None and ask.get("project_key") is not None:
+                row["project_key"] = ask[
+                    "project_key"
+                ]  # a row stored before item (a) gains its key
             if row.get("payload_hash") != digest:
                 row["conflict"] = True  # quarantined: never sent again
             if row.get("resolution") != "pending":
@@ -135,16 +170,27 @@ def observe(
         if coverage_complete:
             for ask_id, row in rows.items():
                 in_scope = row.get("run_id") in (None, run_id)
+                key = row.get("project_key")
+                in_view = (
+                    scanned_keys is None
+                    or not isinstance(key, str)
+                    or key in scanned_keys
+                )
                 if (
                     ask_id not in seen
                     and in_scope
+                    and in_view
                     and row.get("resolution") == "pending"
                 ):
-                    row["resolution"] = "reply_observed"
                     row["resolved_at"] = stamp
-                    resolved.append(ask_id)
+                    if _excluded(ask_id, row, excluded):
+                        row["resolution"] = "coverage_excluded"
+                        closed_excluded.append(ask_id)
+                    else:
+                        row["resolution"] = "reply_observed"
+                        resolved.append(ask_id)
         write_atomic(path, data)
-    return {"new": new, "resolved": resolved}
+    return {"new": new, "resolved": resolved, "excluded": closed_excluded}
 
 
 def pending_relays(path: Path, now: datetime, run_id: str | None = None) -> list[dict]:

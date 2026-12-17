@@ -1,0 +1,5 @@
+{
+  "ironbelly/issue-1399": {
+    "coordinator-ensure-cron-restart": 1
+  }
+}

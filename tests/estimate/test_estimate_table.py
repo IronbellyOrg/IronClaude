@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
 from decimal import Decimal
@@ -21,6 +22,12 @@ REGISTRY = ESTIMATION / "subsystems.json"
 SKILL = REPO_ROOT / "src" / "superclaude" / "skills" / "sc-issue-protocol"
 DEFINITIONS = SKILL / "refs" / "estimate.md"
 SHIPPED = SKILL / "data" / "estimate-table.json"
+# The claim-side reader of the constants block: the oracle for the header policies.
+_LOOKUP_SPEC = importlib.util.spec_from_file_location(
+    "estimate_lookup_table_test", SKILL / "scripts" / "estimate_lookup.py"
+)
+lookup = importlib.util.module_from_spec(_LOOKUP_SPEC)
+_LOOKUP_SPEC.loader.exec_module(lookup)
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 HEADER_FIELDS = {
     "schema_version",
@@ -116,9 +123,9 @@ def test_header_has_exactly_the_listed_fields(built):
     assert header["schema_version"] == "1"
     assert header["source_commit"] == COMMIT
     assert header["adopted_arm"] is None
-    assert header["policies"]["primary_idle_s"] is None
-    assert header["policies"]["clock_end"] is None
-    assert header["policies"]["range_quantiles"] == ["p25", "p50", "p75"]
+    _, owner = lookup.load_constants(str(DEFINITIONS))
+    for key in ("primary_idle_s", "clock_end", "range_quantiles"):
+        assert header["policies"][key] == owner[key]  # KeyError if the block lacks it
     assert header["repositories_covered"] == ["IronbellyOrg/IronClaude"]
     manifest = json.loads((SNAPSHOT / "manifest.json").read_text())
     assert header["snapshot_date"] == manifest["raw_data_captured"]
@@ -145,6 +152,83 @@ def test_adopted_arm_option_is_recorded_in_the_header_and_defaults_to_null(
     assert et.build(SNAPSHOT, COMMIT, DEFINITIONS, "x")["header"]["adopted_arm"] == "x"
     assert et.build(SNAPSHOT, COMMIT, DEFINITIONS)["header"]["adopted_arm"] is None
     assert load(built)["header"]["adopted_arm"] is None
+
+
+def _edited_definitions(tmp_path, change):
+    text = DEFINITIONS.read_bytes().decode("utf-8")
+    changed = change(text)
+    assert changed != text
+    copy = tmp_path / "estimate.md"
+    copy.write_bytes(changed.encode("utf-8"))
+    return copy
+
+
+@needs_snapshot
+def test_header_policies_follow_the_constants_block_of_the_definitions_file(tmp_path):
+    copy = _edited_definitions(
+        tmp_path,
+        lambda t: t.replace('"primary_idle_s": 900', '"primary_idle_s": 300').replace(
+            '"clock_end": "merge"', '"clock_end": "close"'
+        ),
+    )
+    out = tmp_path / "out.json"
+    et.run(SNAPSHOT, COMMIT, out, copy)
+    header = load(out)["header"]
+    assert header["policies"]["primary_idle_s"] == 300
+    assert header["policies"]["clock_end"] == "close"
+    # an owner edit of the block does not change the hash
+    original = DEFINITIONS.read_bytes().decode("utf-8")
+    assert header["definitions_sha256"] == et.definitions_hash(original)
+
+
+@needs_snapshot
+def test_build_copies_an_explicit_null(tmp_path):
+    copy = _edited_definitions(
+        tmp_path, lambda t: t.replace('"clock_end": "merge"', '"clock_end": null')
+    )
+    out = tmp_path / "out.json"
+    et.run(SNAPSHOT, COMMIT, out, copy)
+    assert load(out)["header"]["policies"]["clock_end"] is None
+
+
+def _no_block(text):
+    return text.replace('"estimate_constants"', '"estimate_constantz"')
+
+
+def _two_blocks(text):
+    return text + '\n```json\n{"estimate_constants": {}}\n```\n'
+
+
+def _bad_json(text):
+    return text.replace('"floor": 3,', '"floor": 3 3,')
+
+
+def _no_object(text):
+    return re.sub(
+        r"```json\n.*?\n```",
+        '```json\n{"estimate_constants": 5}\n```',
+        text,
+        count=1,
+        flags=re.S,
+    )
+
+
+def _no_clock_end(text):
+    return text.replace('    "clock_end": "merge",\n', "")
+
+
+@needs_snapshot
+@pytest.mark.parametrize(
+    "change",
+    [_no_block, _two_blocks, _bad_json, _no_object, _no_clock_end],
+)
+def test_build_refuses_a_bad_constants_block_and_writes_nothing(tmp_path, change):
+    copy = _edited_definitions(tmp_path, change)
+    out = tmp_path / "out.json"
+    out.write_bytes(b"kept")
+    with pytest.raises(et.EstimateTableError):
+        et.run(SNAPSHOT, COMMIT, out, copy)
+    assert out.read_bytes() == b"kept"
 
 
 @needs_snapshot

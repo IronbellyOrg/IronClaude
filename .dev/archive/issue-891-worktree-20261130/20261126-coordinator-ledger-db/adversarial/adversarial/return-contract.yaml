@@ -1,0 +1,16 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/adversarial/merged-ledger-design.md
+  convergence_score: 0.95
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/adversarial/adversarial
+  status: partial
+  base_variant: "sonnet:architect"
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-004, category: sufficiency_challenge, assumption: "SQLite flip conditions are not met today", severity: HIGH}
+  notes:
+    - "convergence 0.95 = 18 of 19 diff points agreed after Round 1; Round 2 reached 19 of 19 (A-002 agreed as files first, SQLite later) but the three advocates moved together (INV-012), so 0.95 is reported"
+    - "status partial because one HIGH invariant (INV-004) is accepted, not closed; INV-001..003 were fixed in the design"
+    - "fallback_mode true: no debate-orchestrator agent; steps 1, 3, 4 done inline by the invoking agent; position-bias dual pass not run independently; quantitative scores hand-counted; Round 3 not run (standard depth)"

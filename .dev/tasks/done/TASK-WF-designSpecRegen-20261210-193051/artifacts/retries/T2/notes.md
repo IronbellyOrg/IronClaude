@@ -1,0 +1,3 @@
+f0c166b3a3ccc9261b2c7f85455ee5c010ca6e3b
+A1 r1-1 F1.2 minor .dev/tasks/to-do/TASK-WF-designSpecRegen-20261210-193051/artifacts/evidence/real-traffic-record-20261210.md:99 ac=T2.AC2 amiss=n,false=n,harm=n,constraint=n The :55 row cites parse.py:92 for "withheld from the snapshot"; the claim is true (export.py field list at :36-37 has stage.worker and stage.dispatch only) but the cited line shows block-mode sanitizing, not the withholding.
+superseded A1 r1-1 F1.4 note .dev/tasks/to-do/TASK-WF-designSpecRegen-20261210-193051/artifacts/evidence/real-traffic-record-20261210.md:83 ac=T2.AC2 amiss=n,false=n,harm=n,constraint=n Observation only on the :33 row reading of "confirmed by code".

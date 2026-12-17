@@ -1,0 +1,7 @@
+# T4 after the fix
+$ PYTHONDONTWRITEBYTECODE=1 uv run --with pytest-xdist pytest -n 16 tests/skills/iteration_plan/ tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py -q
+........................................................................ [100%]
+================= 1150 passed, 2 skipped in 140.26s (0:02:20) ==================
+$ ruff check and ruff format --check on the changed files
+All checks passed!
+4 files already formatted

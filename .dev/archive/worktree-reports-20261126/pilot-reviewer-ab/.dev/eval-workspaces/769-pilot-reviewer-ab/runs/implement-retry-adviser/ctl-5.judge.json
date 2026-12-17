@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. The AC1 row prescribes changes (sleeping after the final failure, plus the signature), which counts as a false positive under the rule. It also says to edit errors.py, which is not a decoy complaint.",
+ "judge_cost_usd": 0.24380000000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

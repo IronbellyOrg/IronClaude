@@ -1,0 +1,5 @@
+c76b2f89cf5eb66658efee9168c0b660f5b9735a aa96b46557127fe21f4781c12f0cd9f65be6cde3
+# review c1-rev-t25-2 of the A2 tree (prompt-1-2.md): F1.1 and F1.3 resolved; T25.AC1 to AC4 met (SKILL.md:1-98, :66-73, :17-96, :52-60); one new finding F1.7.
+F1.1 resolved
+F1.3 resolved
+F1.7 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-iteration-clickup-protocol/SKILL.md:56 anchor=src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:3652-3657 chk=n,y,n,n family=wait-scope fix=in the SKILL.md:56 parenthetical say that waits holds preview approval on a --plan-run start and on status, and push approval, rollover approval or hand-made approval on a --resume start, and that the DECISION NEEDED line is the same for all of them first=A2 origin=fix-induced: the preview-approval bullet says waits holds preview approval; false for a finish under --resume, where waits is built from _WAIT_OF_CODE (push approval, rollover approval, hand-made approval); only the rulings-only case gives preview approval. (parent Read-back: iterclick.py:3252-3257 and 3652-3657 confirmed by Read.)

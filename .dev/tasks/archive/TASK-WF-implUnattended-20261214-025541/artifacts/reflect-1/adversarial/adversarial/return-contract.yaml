@@ -1,0 +1,15 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-733/.dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/artifacts/reflect-1/adversarial/adversarial/"
+  status: "partial"                 # convergence blocked by 4 HIGH-severity UNADDRESSED invariants; no Round 3 at depth standard
+  base_variant: "opus:qa"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "The panel gate gives the same answer on every invocation (first run, resume, finished-plan re-run).", severity: HIGH}
+    - {id: INV-008, category: count_divergence, assumption: "Repair 2 only needs a plan input for pre-ledger refusals and --plan-only.", severity: HIGH}
+    - {id: INV-021, category: sufficiency_challenge, assumption: "Task 6's argument-hint edit leaves the commit tests passing.", severity: HIGH}
+    - {id: INV-022, category: sufficiency_challenge, assumption: "Tasks 7-10 text additions leave -k implement green.", severity: HIGH}

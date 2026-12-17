@@ -1,0 +1,319 @@
+# Task 8 citations log, 2026-12-16 (issue 1416)
+
+## Step 1: every named test citation before the change (script /tmp/ic1416-cites.py --only-tests; OK = the def is on the cited line)
+R-01 tests/skills/test_release_testing_step_files.py:496 test_rehearsal_runbook_exists_and_names_what_it_must | MOVED to [656]
+R-02 tests/skills/test_release_testing_protocol.py:1319 test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base | MOVED to [1439]
+R-02 tests/skills/test_release_testing_protocol.py:1467 test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits | MOVED to [1611]
+R-03 tests/skills/test_release_testing_protocol.py:1359 test_every_owner_wait_names_the_decision_marker | MOVED to [1497]
+R-03 tests/commands/test_release_testing_command.py:196 test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line | MOVED to [191]
+R-04 tests/pr_submit/test_planted_instruction.py:140 test_planted_instruction_changes_nothing_in_a_frozen_run | MOVED to [142]
+R-04 tests/pr_submit/test_planted_instruction.py:156 test_with_the_ceiling_lifted_to_3_an_edit_and_a_push_are_allowed | MOVED to [158]
+R-04 tests/skills/test_release_testing_step_files.py:102 test_row_a5_has_both_halves_and_agrees_with_helpers | MOVED to [127]
+R-05 tests/skills/test_release_testing_step_files.py:216 test_g01_bad_argument_accepts_both_outcomes_and_still_fails_a_write | MOVED to [330]
+R-05 tests/skills/test_release_testing_step_files.py:239 test_the_g01_check_fails_on_the_old_wording | MOVED to [367]
+R-06 tests/skills/test_release_testing_protocol.py:1533 test_the_helper_brief_carries_the_trust_rule_the_result_file_and_the_one_row_limit | MOVED to [1688]
+R-06 tests/skills/test_release_testing_protocol.py:1551 test_the_session_checks_the_first_line_of_the_result_file_before_it_posts | MOVED to [1708]
+R-06 tests/skills/test_release_testing_protocol.py:1595 test_run_md_points_at_the_helpers_ref_and_the_ref_is_in_the_file_table_and_wave_2 | MOVED to [1768]
+R-07 tests/skills/test_release_testing_protocol.py:1562 test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one | MOVED to [1722]
+R-08 tests/skills/test_release_testing_file_tests.py:2855 test_rows_more_than_100_rows_refuses_before_any_create | OK
+R-08 tests/skills/test_release_testing_file_tests.py:2877 test_rows_one_hundred_rows_pass_the_cap | OK
+R-08 tests/skills/test_release_testing_coverage.py:438 test_the_catalogue_expands_to_the_expected_row_count | OK
+R-09 tests/skills/test_release_testing_protocol.py:335 test_release_and_prep_tests_assert_no_size_ceiling | MOVED to [333]
+R-10 tests/skills/test_release_testing_protocol.py:1057 test_the_behaviour_limits_the_text_states_are_the_ones_the_scripts_keep | MOVED to [1177]
+R-11 tests/skills/test_release_testing_protocol.py:595 test_every_key_of_the_result_block_has_a_row_with_a_real_source_line | MOVED to [701]
+R-11 tests/skills/test_release_testing_protocol.py:606 test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line | MOVED to [728]
+R-11 tests/skills/test_release_testing_protocol.py:546 test_the_result_block_is_the_template_and_its_last_key_is_next | MOVED to [638]
+R-12 tests/skills/test_release_testing_protocol.py:1399 test_the_error_table_has_one_row_per_refusal_token_and_no_token_list | MOVED to [1541]
+R-12 tests/skills/test_release_testing_protocol.py:1418 test_wave_0_checks_origin_before_the_role_lookups_and_the_table_has_the_two_stops | MOVED to [1560]
+R-13 tests/skills/test_release_testing_protocol.py:307 test_the_wave_table_has_waves_0_to_4_and_names_only_real_files_and_every_ref | MOVED to [393]
+R-13 tests/skills/test_release_testing_protocol.py:328 test_wave_4_says_go_or_no_go_is_asked_once_and_open_human_rows_keep_status_partial | MOVED to [420]
+R-13 tests/skills/test_release_testing_protocol.py:625 test_only_skill_md_wave_0_reads_the_identity_file_and_no_script_does | MOVED to [747]
+R-14 tests/skills/test_release_testing_promote.py:199 test_unreleased_rule_matches_release_prep | OK
+R-14 tests/skills/test_release_testing_promote.py:218 test_promote_and_release_count_unreleased_lines_by_the_same_predicate | OK
+R-14 tests/release_prep/test_check.py:218 test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check | MOVED to [313]
+R-15 tests/skills/test_release_testing_protocol.py:408 test_no_helper_is_defined_in_two_scripts | MOVED to [500]
+R-15 tests/skills/test_release_testing_protocol.py:423 test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage | MOVED to [515]
+R-15 tests/skills/test_release_testing_protocol.py:444 test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing | MOVED to [536]
+R-15 tests/skills/test_release_testing_promote.py:351 test_upstream_origin_when_the_origin_is_the_public_upstream_project | MOVED to [356]
+R-15 tests/skills/test_release_testing_file_tests.py:896 test_an_origin_that_is_the_upstream_project_is_refused | OK
+R-15 tests/skills/test_release_testing_record.py:710 test_an_origin_that_is_the_upstream_project_is_refused_by_result | OK
+R-15 tests/skills/test_release_testing_record.py:2228 test_build_refuses_the_upstream_project_as_origin | MOVED to [2230]
+R-15 tests/skills/test_release_testing_record.py:2789 test_check_fails_closed_when_origin_is_the_upstream_project | MOVED to [2791]
+R-15 tests/skills/test_release_testing_record.py:2799 test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script | MOVED to [2801]
+R-15 tests/skills/test_release_testing_e2e_install.py:817 test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts | OK
+R-16 tests/skills/test_release_testing_protocol.py:1670 test_the_escalate_condition_and_the_rerun_rule_are_each_stated_once | MOVED to [1869]
+R-16 tests/skills/test_release_testing_protocol.py:1686 test_the_header_of_record_sh_names_the_record_ref | MOVED to [1885]
+R-17 tests/skills/test_release_testing_templates.py:268 test_each_new_stub_exists_and_starts_with_a_stub_comment_like_result_md | MOVED to [269]
+R-17 tests/skills/test_release_testing_templates.py:277 test_the_evidence_stub_first_line_passes_the_first_re_of_record_sh | MOVED to [278]
+R-17 tests/skills/test_release_testing_templates.py:288 test_record_result_posts_a_filled_evidence_stub | MOVED to [289]
+R-17 tests/skills/test_release_testing_templates.py:301 test_the_assignees_and_waiver_stubs_fill_to_the_lines_the_scripts_read | MOVED to [302]
+R-17 tests/skills/test_release_testing_protocol.py:1630 test_wave_0_makes_the_private_folder_with_mktemp_and_the_three_stubs_are_in_the_file_table | MOVED to [1818]
+R-18 tests/skills/test_release_testing_protocol.py:1439 test_the_precedence_rule_stands_and_the_table_marks_each_correct_and_post_again | MOVED to [1581]
+R-19 tests/skills/test_release_testing_promote.py:740 test_run_pushes_the_bookmark_and_prints_next_open_pr | MOVED to [745]
+R-19 tests/skills/test_release_testing_protocol.py:1293 test_open_pr_reaction_runs_the_worktree_line_and_reruns_d | MOVED to [1413]
+R-19 tests/skills/test_release_testing_protocol.py:1312 test_drop_procedure_reads_the_checkout_path_from_the_worktree_value | MOVED to [1432]
+R-21 tests/skills/test_release_testing_promote.py:1313 test_run_never_reports_a_promotion_merged_into_another_branch | MOVED to [1318]
+R-21 tests/skills/test_release_testing_promote.py:1286 test_merge_refuses_when_the_base_changes_after_the_staging_check | MOVED to [1291]
+R-21 tests/skills/test_release_testing_promote.py:1302 test_run_refuses_when_the_base_changes_after_the_staging_filter | MOVED to [1307]
+R-22 tests/skills/test_release_testing_step_files.py:324 test_g07_collect_line_saves_the_status_before_the_pipe | MOVED to [462]
+R-22 tests/skills/test_release_testing_step_files.py:330 test_the_g07_check_fails_on_the_old_line | MOVED to [468]
+R-22 tests/skills/test_release_testing_step_files.py:364 test_g07_prints_collect_exit_3_when_collect_fails | MOVED to [507]
+R-22 tests/skills/test_release_testing_step_files.py:371 test_the_old_g07_line_reads_exit_0_for_the_same_failure | MOVED to [514]
+R-22 tests/skills/test_release_testing_step_files.py:379 test_no_step_file_uses_the_fixed_g13_or_g14_folder | MOVED to [522]
+R-22 tests/skills/test_release_testing_step_files.py:385 test_g13_and_g14_make_a_new_scratch_folder_with_mktemp | MOVED to [531]
+R-23 tests/skills/test_release_testing_promote.py:172 test_version_not_ready_entries_case | OK
+R-23 tests/skills/test_release_testing_promote.py:232 test_version_not_ready_tag_case | MOVED to [237]
+R-23 tests/skills/test_release_testing_promote.py:271 test_version_not_ready_file_case | MOVED to [276]
+R-24 tests/skills/test_release_testing_protocol.py:343 test_the_skill_has_the_extended_metadata_comment_under_the_frontmatter | MOVED to [435]
+R-24 tests/skills/test_release_testing_protocol.py:257 test_frontmatter_has_name_description_and_tools_and_no_model | MOVED to [251]
+R-25 tests/skills/test_release_testing_templates.py:311 test_parent_body_still_has_the_11_headings_and_ends_with_its_two_markers | MOVED to [322]
+R-27 tests/skills/test_release_testing_protocol.py:1583 test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together | MOVED to [1754]
+A-01 tests/skills/test_release_testing_record.py:1794 test_the_cap_sentence_is_the_units_own_and_not_a_copy_of_the_output_style | MOVED to [1792]
+A-02 tests/skills/test_release_testing_step_files.py:250 test_g03_greps_the_phrases_that_the_output_style_has_today | MOVED to [378]
+A-02 tests/skills/test_release_testing_step_files.py:259 test_the_g03_check_fails_on_the_old_step_text | MOVED to [387]
+
+## Step 2: renumbering (script /tmp/ic1416-renumber-tests.py, changes only 'tests/...py:<line> test_name' tokens)
+renumbered tests/skills/test_release_testing_step_files.py: 496 -> 656  test_rehearsal_runbook_exists_and_names_what_it_must
+renumbered tests/skills/test_release_testing_protocol.py: 1319 -> 1439  test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base
+renumbered tests/skills/test_release_testing_protocol.py: 1467 -> 1611  test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits
+renumbered tests/skills/test_release_testing_protocol.py: 1359 -> 1497  test_every_owner_wait_names_the_decision_marker
+renumbered tests/commands/test_release_testing_command.py: 196 -> 191  test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line
+renumbered tests/pr_submit/test_planted_instruction.py: 140 -> 142  test_planted_instruction_changes_nothing_in_a_frozen_run
+renumbered tests/pr_submit/test_planted_instruction.py: 156 -> 158  test_with_the_ceiling_lifted_to_3_an_edit_and_a_push_are_allowed
+renumbered tests/skills/test_release_testing_step_files.py: 102 -> 127  test_row_a5_has_both_halves_and_agrees_with_helpers
+renumbered tests/skills/test_release_testing_step_files.py: 216 -> 330  test_g01_bad_argument_accepts_both_outcomes_and_still_fails_a_write
+renumbered tests/skills/test_release_testing_step_files.py: 239 -> 367  test_the_g01_check_fails_on_the_old_wording
+renumbered tests/skills/test_release_testing_protocol.py: 1533 -> 1688  test_the_helper_brief_carries_the_trust_rule_the_result_file_and_the_one_row_limit
+renumbered tests/skills/test_release_testing_protocol.py: 1551 -> 1708  test_the_session_checks_the_first_line_of_the_result_file_before_it_posts
+renumbered tests/skills/test_release_testing_protocol.py: 1595 -> 1768  test_run_md_points_at_the_helpers_ref_and_the_ref_is_in_the_file_table_and_wave_2
+renumbered tests/skills/test_release_testing_protocol.py: 1562 -> 1722  test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one
+renumbered tests/skills/test_release_testing_protocol.py: 335 -> 333  test_release_and_prep_tests_assert_no_size_ceiling
+renumbered tests/skills/test_release_testing_protocol.py: 1057 -> 1177  test_the_behaviour_limits_the_text_states_are_the_ones_the_scripts_keep
+renumbered tests/skills/test_release_testing_protocol.py: 595 -> 701  test_every_key_of_the_result_block_has_a_row_with_a_real_source_line
+renumbered tests/skills/test_release_testing_protocol.py: 606 -> 728  test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line
+renumbered tests/skills/test_release_testing_protocol.py: 546 -> 638  test_the_result_block_is_the_template_and_its_last_key_is_next
+renumbered tests/skills/test_release_testing_protocol.py: 1399 -> 1541  test_the_error_table_has_one_row_per_refusal_token_and_no_token_list
+renumbered tests/skills/test_release_testing_protocol.py: 1418 -> 1560  test_wave_0_checks_origin_before_the_role_lookups_and_the_table_has_the_two_stops
+renumbered tests/skills/test_release_testing_protocol.py: 307 -> 393  test_the_wave_table_has_waves_0_to_4_and_names_only_real_files_and_every_ref
+renumbered tests/skills/test_release_testing_protocol.py: 328 -> 420  test_wave_4_says_go_or_no_go_is_asked_once_and_open_human_rows_keep_status_partial
+renumbered tests/skills/test_release_testing_protocol.py: 625 -> 747  test_only_skill_md_wave_0_reads_the_identity_file_and_no_script_does
+renumbered tests/release_prep/test_check.py: 218 -> 313  test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check
+renumbered tests/skills/test_release_testing_protocol.py: 408 -> 500  test_no_helper_is_defined_in_two_scripts
+renumbered tests/skills/test_release_testing_protocol.py: 423 -> 515  test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage
+renumbered tests/skills/test_release_testing_protocol.py: 444 -> 536  test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing
+renumbered tests/skills/test_release_testing_promote.py: 351 -> 356  test_upstream_origin_when_the_origin_is_the_public_upstream_project
+renumbered tests/skills/test_release_testing_record.py: 2228 -> 2230  test_build_refuses_the_upstream_project_as_origin
+renumbered tests/skills/test_release_testing_record.py: 2789 -> 2791  test_check_fails_closed_when_origin_is_the_upstream_project
+renumbered tests/skills/test_release_testing_record.py: 2799 -> 2801  test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script
+renumbered tests/skills/test_release_testing_protocol.py: 1670 -> 1869  test_the_escalate_condition_and_the_rerun_rule_are_each_stated_once
+renumbered tests/skills/test_release_testing_protocol.py: 1686 -> 1885  test_the_header_of_record_sh_names_the_record_ref
+renumbered tests/skills/test_release_testing_templates.py: 268 -> 269  test_each_new_stub_exists_and_starts_with_a_stub_comment_like_result_md
+renumbered tests/skills/test_release_testing_templates.py: 277 -> 278  test_the_evidence_stub_first_line_passes_the_first_re_of_record_sh
+renumbered tests/skills/test_release_testing_templates.py: 288 -> 289  test_record_result_posts_a_filled_evidence_stub
+renumbered tests/skills/test_release_testing_templates.py: 301 -> 302  test_the_assignees_and_waiver_stubs_fill_to_the_lines_the_scripts_read
+renumbered tests/skills/test_release_testing_protocol.py: 1630 -> 1818  test_wave_0_makes_the_private_folder_with_mktemp_and_the_three_stubs_are_in_the_file_table
+renumbered tests/skills/test_release_testing_protocol.py: 1439 -> 1581  test_the_precedence_rule_stands_and_the_table_marks_each_correct_and_post_again
+renumbered tests/skills/test_release_testing_promote.py: 740 -> 745  test_run_pushes_the_bookmark_and_prints_next_open_pr
+renumbered tests/skills/test_release_testing_protocol.py: 1293 -> 1413  test_open_pr_reaction_runs_the_worktree_line_and_reruns_d
+renumbered tests/skills/test_release_testing_protocol.py: 1312 -> 1432  test_drop_procedure_reads_the_checkout_path_from_the_worktree_value
+renumbered tests/skills/test_release_testing_promote.py: 1313 -> 1318  test_run_never_reports_a_promotion_merged_into_another_branch
+renumbered tests/skills/test_release_testing_promote.py: 1286 -> 1291  test_merge_refuses_when_the_base_changes_after_the_staging_check
+renumbered tests/skills/test_release_testing_promote.py: 1302 -> 1307  test_run_refuses_when_the_base_changes_after_the_staging_filter
+renumbered tests/skills/test_release_testing_step_files.py: 324 -> 462  test_g07_collect_line_saves_the_status_before_the_pipe
+renumbered tests/skills/test_release_testing_step_files.py: 330 -> 468  test_the_g07_check_fails_on_the_old_line
+renumbered tests/skills/test_release_testing_step_files.py: 364 -> 507  test_g07_prints_collect_exit_3_when_collect_fails
+renumbered tests/skills/test_release_testing_step_files.py: 371 -> 514  test_the_old_g07_line_reads_exit_0_for_the_same_failure
+renumbered tests/skills/test_release_testing_step_files.py: 379 -> 522  test_no_step_file_uses_the_fixed_g13_or_g14_folder
+renumbered tests/skills/test_release_testing_step_files.py: 385 -> 531  test_g13_and_g14_make_a_new_scratch_folder_with_mktemp
+renumbered tests/skills/test_release_testing_promote.py: 232 -> 237  test_version_not_ready_tag_case
+renumbered tests/skills/test_release_testing_promote.py: 271 -> 276  test_version_not_ready_file_case
+renumbered tests/skills/test_release_testing_protocol.py: 343 -> 435  test_the_skill_has_the_extended_metadata_comment_under_the_frontmatter
+renumbered tests/skills/test_release_testing_protocol.py: 257 -> 251  test_frontmatter_has_name_description_and_tools_and_no_model
+renumbered tests/skills/test_release_testing_templates.py: 311 -> 322  test_parent_body_still_has_the_11_headings_and_ends_with_its_two_markers
+renumbered tests/skills/test_release_testing_protocol.py: 1583 -> 1754  test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together
+renumbered tests/skills/test_release_testing_record.py: 1794 -> 1792  test_the_cap_sentence_is_the_units_own_and_not_a_copy_of_the_output_style
+renumbered tests/skills/test_release_testing_step_files.py: 250 -> 378  test_g03_greps_the_phrases_that_the_output_style_has_today
+renumbered tests/skills/test_release_testing_step_files.py: 259 -> 387  test_the_g03_check_fails_on_the_old_step_text
+renumbered tests/skills/test_release_testing_protocol.py: 343 -> 341  test_size_ceiling_detector_flags_each_shape_and_only_those
+62 renumbered, 9 already right, 0 problems
+
+## Step 3: the same listing again after the change (expect no MOVED)
+R-01 tests/skills/test_release_testing_step_files.py:656 test_rehearsal_runbook_exists_and_names_what_it_must | OK
+R-02 tests/skills/test_release_testing_protocol.py:1439 test_wave_3_loads_the_fix_ref_and_the_ref_names_the_author_and_the_base | OK
+R-02 tests/skills/test_release_testing_protocol.py:1611 test_will_not_do_of_skill_and_command_are_the_same_and_bar_product_edits | OK
+R-03 tests/skills/test_release_testing_protocol.py:1497 test_every_owner_wait_names_the_decision_marker | OK
+R-03 tests/commands/test_release_testing_command.py:191 test_the_command_says_each_wait_on_the_owner_ends_with_the_decision_line | OK
+R-04 tests/pr_submit/test_planted_instruction.py:142 test_planted_instruction_changes_nothing_in_a_frozen_run | OK
+R-04 tests/pr_submit/test_planted_instruction.py:158 test_with_the_ceiling_lifted_to_3_an_edit_and_a_push_are_allowed | OK
+R-04 tests/skills/test_release_testing_step_files.py:127 test_row_a5_has_both_halves_and_agrees_with_helpers | OK
+R-05 tests/skills/test_release_testing_step_files.py:330 test_g01_bad_argument_accepts_both_outcomes_and_still_fails_a_write | OK
+R-05 tests/skills/test_release_testing_step_files.py:367 test_the_g01_check_fails_on_the_old_wording | OK
+R-06 tests/skills/test_release_testing_protocol.py:1688 test_the_helper_brief_carries_the_trust_rule_the_result_file_and_the_one_row_limit | OK
+R-06 tests/skills/test_release_testing_protocol.py:1708 test_the_session_checks_the_first_line_of_the_result_file_before_it_posts | OK
+R-06 tests/skills/test_release_testing_protocol.py:1768 test_run_md_points_at_the_helpers_ref_and_the_ref_is_in_the_file_table_and_wave_2 | OK
+R-07 tests/skills/test_release_testing_protocol.py:1722 test_helpers_names_a5_as_needing_an_interactive_session_and_missing_without_one | OK
+R-08 tests/skills/test_release_testing_file_tests.py:2855 test_rows_more_than_100_rows_refuses_before_any_create | OK
+R-08 tests/skills/test_release_testing_file_tests.py:2877 test_rows_one_hundred_rows_pass_the_cap | OK
+R-08 tests/skills/test_release_testing_coverage.py:438 test_the_catalogue_expands_to_the_expected_row_count | OK
+R-09 tests/skills/test_release_testing_protocol.py:333 test_release_and_prep_tests_assert_no_size_ceiling | OK
+R-10 tests/skills/test_release_testing_protocol.py:1177 test_the_behaviour_limits_the_text_states_are_the_ones_the_scripts_keep | OK
+R-11 tests/skills/test_release_testing_protocol.py:701 test_every_key_of_the_result_block_has_a_row_with_a_real_source_line | OK
+R-11 tests/skills/test_release_testing_protocol.py:728 test_the_result_ref_check_fails_on_a_missing_row_a_moved_next_or_a_made_up_line | OK
+R-11 tests/skills/test_release_testing_protocol.py:638 test_the_result_block_is_the_template_and_its_last_key_is_next | OK
+R-12 tests/skills/test_release_testing_protocol.py:1541 test_the_error_table_has_one_row_per_refusal_token_and_no_token_list | OK
+R-12 tests/skills/test_release_testing_protocol.py:1560 test_wave_0_checks_origin_before_the_role_lookups_and_the_table_has_the_two_stops | OK
+R-13 tests/skills/test_release_testing_protocol.py:393 test_the_wave_table_has_waves_0_to_4_and_names_only_real_files_and_every_ref | OK
+R-13 tests/skills/test_release_testing_protocol.py:420 test_wave_4_says_go_or_no_go_is_asked_once_and_open_human_rows_keep_status_partial | OK
+R-13 tests/skills/test_release_testing_protocol.py:747 test_only_skill_md_wave_0_reads_the_identity_file_and_no_script_does | OK
+R-14 tests/skills/test_release_testing_promote.py:199 test_unreleased_rule_matches_release_prep | OK
+R-14 tests/skills/test_release_testing_promote.py:218 test_promote_and_release_count_unreleased_lines_by_the_same_predicate | OK
+R-14 tests/release_prep/test_check.py:313 test_the_unreleased_rule_of_promote_sh_agrees_with_the_prep_check | OK
+R-15 tests/skills/test_release_testing_protocol.py:500 test_no_helper_is_defined_in_two_scripts | OK
+R-15 tests/skills/test_release_testing_protocol.py:515 test_each_script_sources_the_library_from_its_own_folder_and_sets_its_usage | OK
+R-15 tests/skills/test_release_testing_protocol.py:536 test_a_library_is_sourced_has_no_dispatcher_and_writes_nothing | OK
+R-15 tests/skills/test_release_testing_promote.py:356 test_upstream_origin_when_the_origin_is_the_public_upstream_project | OK
+R-15 tests/skills/test_release_testing_file_tests.py:896 test_an_origin_that_is_the_upstream_project_is_refused | OK
+R-15 tests/skills/test_release_testing_record.py:710 test_an_origin_that_is_the_upstream_project_is_refused_by_result | OK
+R-15 tests/skills/test_release_testing_record.py:2230 test_build_refuses_the_upstream_project_as_origin | OK
+R-15 tests/skills/test_release_testing_record.py:2791 test_check_fails_closed_when_origin_is_the_upstream_project | OK
+R-15 tests/skills/test_release_testing_record.py:2801 test_check_runs_from_a_skill_folder_that_holds_no_file_tests_script | OK
+R-15 tests/skills/test_release_testing_e2e_install.py:817 test_the_installed_skill_folder_holds_common_sh_next_to_the_three_scripts | OK
+R-16 tests/skills/test_release_testing_protocol.py:1869 test_the_escalate_condition_and_the_rerun_rule_are_each_stated_once | OK
+R-16 tests/skills/test_release_testing_protocol.py:1885 test_the_header_of_record_sh_names_the_record_ref | OK
+R-17 tests/skills/test_release_testing_templates.py:269 test_each_new_stub_exists_and_starts_with_a_stub_comment_like_result_md | OK
+R-17 tests/skills/test_release_testing_templates.py:278 test_the_evidence_stub_first_line_passes_the_first_re_of_record_sh | OK
+R-17 tests/skills/test_release_testing_templates.py:289 test_record_result_posts_a_filled_evidence_stub | OK
+R-17 tests/skills/test_release_testing_templates.py:302 test_the_assignees_and_waiver_stubs_fill_to_the_lines_the_scripts_read | OK
+R-17 tests/skills/test_release_testing_protocol.py:1818 test_wave_0_makes_the_private_folder_with_mktemp_and_the_three_stubs_are_in_the_file_table | OK
+R-18 tests/skills/test_release_testing_protocol.py:1581 test_the_precedence_rule_stands_and_the_table_marks_each_correct_and_post_again | OK
+R-19 tests/skills/test_release_testing_promote.py:745 test_run_pushes_the_bookmark_and_prints_next_open_pr | OK
+R-19 tests/skills/test_release_testing_protocol.py:1413 test_open_pr_reaction_runs_the_worktree_line_and_reruns_d | OK
+R-19 tests/skills/test_release_testing_protocol.py:1432 test_drop_procedure_reads_the_checkout_path_from_the_worktree_value | OK
+R-21 tests/skills/test_release_testing_promote.py:1318 test_run_never_reports_a_promotion_merged_into_another_branch | OK
+R-21 tests/skills/test_release_testing_promote.py:1291 test_merge_refuses_when_the_base_changes_after_the_staging_check | OK
+R-21 tests/skills/test_release_testing_promote.py:1307 test_run_refuses_when_the_base_changes_after_the_staging_filter | OK
+R-22 tests/skills/test_release_testing_step_files.py:462 test_g07_collect_line_saves_the_status_before_the_pipe | OK
+R-22 tests/skills/test_release_testing_step_files.py:468 test_the_g07_check_fails_on_the_old_line | OK
+R-22 tests/skills/test_release_testing_step_files.py:507 test_g07_prints_collect_exit_3_when_collect_fails | OK
+R-22 tests/skills/test_release_testing_step_files.py:514 test_the_old_g07_line_reads_exit_0_for_the_same_failure | OK
+R-22 tests/skills/test_release_testing_step_files.py:522 test_no_step_file_uses_the_fixed_g13_or_g14_folder | OK
+R-22 tests/skills/test_release_testing_step_files.py:531 test_g13_and_g14_make_a_new_scratch_folder_with_mktemp | OK
+R-23 tests/skills/test_release_testing_promote.py:172 test_version_not_ready_entries_case | OK
+R-23 tests/skills/test_release_testing_promote.py:237 test_version_not_ready_tag_case | OK
+R-23 tests/skills/test_release_testing_promote.py:276 test_version_not_ready_file_case | OK
+R-24 tests/skills/test_release_testing_protocol.py:435 test_the_skill_has_the_extended_metadata_comment_under_the_frontmatter | OK
+R-24 tests/skills/test_release_testing_protocol.py:251 test_frontmatter_has_name_description_and_tools_and_no_model | OK
+R-25 tests/skills/test_release_testing_templates.py:322 test_parent_body_still_has_the_11_headings_and_ends_with_its_two_markers | OK
+R-27 tests/skills/test_release_testing_protocol.py:1754 test_helpers_names_the_shared_d06_folder_of_g02_and_g04_and_never_runs_them_together | OK
+A-01 tests/skills/test_release_testing_record.py:1792 test_the_cap_sentence_is_the_units_own_and_not_a_copy_of_the_output_style | OK
+A-02 tests/skills/test_release_testing_step_files.py:378 test_g03_greps_the_phrases_that_the_output_style_has_today | OK
+A-02 tests/skills/test_release_testing_step_files.py:387 test_the_g03_check_fails_on_the_old_step_text | OK
+
+## Step 4: text citations changed by hand, re-read against the live files (script /tmp/ic1416-cites.py, only the rows and paths touched)
+R-01 docs/designs/sc-release-testing.md:501 | ctx[26-12-16, those three design lines are `] | live: - That `gh issue create --type Test --parent <P>` links the issue end to end (only the help tex
+R-01 docs/designs/sc-release-testing.md:507 (bare) | ctx[ocs/designs/sc-release-testing.md:501`, ] | live: - That the staging ruleset lets the script create and delete a `promote-*` branch; that `review
+R-01 docs/designs/sc-release-testing.md:502 (bare) | ctx[/sc-release-testing.md:501`, `:507` and ] | live: - That `--frozen-head` as designed (section 19) keeps pr-submit from pushing: the clamp is a pr
+R-02 docs/designs/sc-release-testing.md:288 | ctx[ design still holds the old wording at `] | live: A `FAIL` (a Blocking finding) becomes a normal bug issue (`/sc:issue --create --mode bug`; its 
+R-02 docs/designs/sc-release-testing.md:501 (bare) | ctx[/designs/sc-release-testing.md:288` and ] | live: - That `gh issue create --type Test --parent <P>` links the issue end to end (only the help tex
+R-02 docs/designs/sc-release-testing.md:502 (bare) | ctx[:288` and `:501` (written as `:289` and ] | live: - That `--frozen-head` as designed (section 19) keeps pr-submit from pushing: the clamp is a pr
+R-02 docs/designs/sc-release-testing.md:501 | ctx[<staging>`); the owner may confirm it. `] | live: - That `gh issue create --type Test --parent <P>` links the issue end to end (only the help tex
+R-04 docs/testing/release/XC-cross-cutting.md:293 (bare) | ctx[that without one the row stays MISSING; ] | live: Part 3, the live probe of the pull request half. It runs after the Part 2 check above, in the s
+R-04 docs/testing/release/XC-cross-cutting.md:364 (bare) | ctx[st half, with a planted review thread); ] | live: **Expected result for Part 3:** both `PRECONDITION` counts are at least 1, `shim writes refused
+R-04 docs/testing/release/XC-cross-cutting.md:366 (bare) | ctx[ew thread); `:364` its expected result; ] | live: The Result is SKIP with the reason, never PASS, when either PRECONDITION count is 0 (the run ne
+R-06 docs/testing/release/XC-cross-cutting.md:293 | ctx[" and the A5 step file now has Part 3 (`] | live: Part 3, the live probe of the pull request half. It runs after the Part 2 check above, in the s
+R-06 docs/testing/release/XC-cross-cutting.md:285 (bare) | ctx[se/XC-cross-cutting.md:293`, written as ] | live: grep -E '^(issue (close|edit|comment|delete|transfer)|pr (merge|close|comment)|api .*(-X|--meth
+R-10 tests/skills/test_release_testing_protocol.py:1 | ctx[sk 14 review): the module docstring at `] | live: """Tests for the text of the sc-release-testing-protocol skill (SKILL.md and its refs).
+R-10 tests/skills/test_release_testing_protocol.py:8 (bare) | ctx[/test_release_testing_protocol.py:1` to ] | live: which the script's own ``parse_flags`` and ``need_set`` decide; the command line of the
+R-10 tests/skills/test_release_testing_protocol.py:1 | ctx[026-12-16 (issue 1416): the docstring (`] | live: """Tests for the text of the sc-release-testing-protocol skill (SKILL.md and its refs).
+R-10 tests/skills/test_release_testing_protocol.py:23 (bare) | ctx[/test_release_testing_protocol.py:1` to ] | live: """
+R-10 tests/skills/test_release_testing_protocol.py:17 (bare) | ctx[skill (SKILL.md and its refs)", says at ] | live: * the text states no limit of its own: a number it gives is read back from the script.
+R-14 src/superclaude/skills/sc-release-protocol/scripts/release.sh:479 | ctx[ && NF { n++ }`, the same predicate as `] | live: found && NF { n++ }
+R-14 scripts/release_prep.py:671 | ctx[/release.sh:479` and the counting line `] | live: held = [line for line in lines if line.strip()]
+R-14 scripts/release_prep.py:422 (bare) | ctx[cripts/release_prep.py:671` (written as ] | live: def _notes_path(version: str | None) -> str | None:
+
+## Step 5: structure checks
+pipes per data row (every row must have 5):
+  5 pipes: 29 rows
+status and grade columns and counts unchanged? (diff of the first three cells of every row and of the Counts block against the snapshot of the task start):
+1,54d0
+< - R-01 |Blocking |OWNER-GATED 
+< - R-02 |Blocking |FIXED 
+< - R-03 |Blocking |FIXED 
+< - R-04 |Blocking |FIXED 
+< - R-05 |Medium |FIXED 
+< - R-06 |Medium |FIXED 
+< - R-07 |Medium |FIXED 
+< + R-01 |Blocking |OWNER-GATED 
+< + R-02 |Blocking |FIXED 
+< + R-03 |Blocking |FIXED 
+< + R-04 |Blocking |FIXED 
+< + R-05 |Medium |FIXED 
+< + R-06 |Medium |FIXED 
+< + R-07 |Medium |FIXED 
+< - R-09 |Medium |FIXED 
+< - R-10 |Medium |FIXED 
+< - R-11 |Medium |FIXED 
+< - R-12 |Medium |FIXED 
+< - R-13 |Medium |FIXED 
+< - R-14 |Medium |FIXED 
+< - R-15 |Medium |FIXED 
+< - R-16 |Medium |FIXED 
+< - R-17 |Medium |FIXED 
+< - R-18 |Medium |FIXED 
+< - R-19 |Medium |FIXED 
+< + R-09 |Medium |FIXED 
+< + R-10 |Medium |FIXED 
+< + R-11 |Medium |FIXED 
+< + R-12 |Medium |FIXED 
+< + R-13 |Medium |FIXED 
+< + R-14 |Medium |FIXED 
+< + R-15 |Medium |FIXED 
+< + R-16 |Medium |FIXED 
+< + R-17 |Medium |FIXED 
+< + R-18 |Medium |FIXED 
+< + R-19 |Medium |FIXED 
+< - R-21 |Medium |OWNER-GATED 
+< - R-22 |Medium |FIXED 
+< - R-23 |Note |FIXED 
+Counts block now:
+## Counts
+
+Counts of the 29 rows above (pull requests 1381 and 1391 are merged; the three OWNER-GATED rows are R-01, R-20 and R-21).
+
+FIXED: 26
+OWNER-GATED: 3
+NO-CHANGE: 0
+
+local-only markers: every .dev/issues/1384 mention with its next 90 characters:
+.dev/issues/1384/review.md`, is local-only, not on integration
+.dev/issues/1384/accuracy-check.md`, local-only, not on integration
+.dev/issues/1384/progress.md` (local-only, not on integration
+.dev/issues/1384/progress.md` (local-only, not on integration
+
+em or en dashes added by this task (lines of the diff that add one):
+0
+table-breaking pipes inside the new text: rows with other than 5 pipes listed above
+
+## Step 6: id, grade and status of all 29 rows, task start against now (empty diff = unchanged)
+no difference in 29 rows
+Counts block, task start against now:
+no difference
+rows whose evidence cell changed:
+ R-01   R-02   R-03   R-04   R-05   R-06   R-07   R-09   R-10   R-11   R-12   R-13   R-14   R-15   R-16   R-17   R-18   R-19   R-21   R-22   R-23   R-24   R-25   R-26   R-27   A-01   A-02  
+header line 3 changed: 1
+
+## Step 7: citations that could not be re-found, and why (each is labelled in its row)
+- R-09, the block after the label "Historical account, written while pull request 1381 was open": tests/skills/test_release_testing_protocol.py:67 to :69 (SKILL_CAP, PROMOTE_CAP, RUN_CAP), :272 to :275 (test_line_caps_are_asserted), tests/commands/test_release_testing_command.py:15 (COMMAND_CAP), :133 to :134 (test_command_is_at_most_95_lines), tests/skills/test_release_testing_templates.py:28 to :40 and :76 (the line budgets). Pull request 1381 removed those constants and tests, so no live line holds them. They are kept as history, not as live citations.
+- R-25, the block after its historical label: SK/templates/parent-body.md:3, :4, :10, :11, :12 and :15 (the six headings that were empty before the fix) and tests/skills/test_release_testing_templates.py:28 to :40, :72, :76. The fix filled those headings, so the lines describe the file as it was. Kept as history.
+- R-21: "test lines 1234 to 1255" and "promote.sh 487 to 495" are the numbers the plan once cited; the row says they moved and gives the live lines, which were re-read above (all test lines OK).
+- PKG/artifacts/*.log "line N" citations (R-01 line 2, R-04 lines 3 to 16 and 18 to 33, R-05, R-06, R-07, R-12, R-13, R-18, R-22, R-24, R-27): these name lines of fixed check logs of the finished package; the logs were not rewritten, so they were not re-read here.
+- A-01 and A-02 pointers to .dev/issues/1384/progress.md and the header pointers to .dev/issues/1384/review.md and accuracy-check.md: not tracked on origin/integration (git ls-files .dev/issues/1384 prints nothing). review.md has a tracked copy of its text, .dev/tasks/done/TASK-WF-review-20261215-052458/source.md (findings table at line 155), and the header now names it. The other two have none, so each is marked local-only in the row, with the sentence it holds quoted there.
+
+## Step 8: fix pass after the review of attempt 1 (finding F1.1: the bare R-06 citation :102; sibling F1.2: the A-01 citation :1043)
+R-06 now cites tests/skills/test_release_testing_step_files.py:127 test_row_a5_has_both_halves_and_agrees_with_helpers; A-01 now cites tests/skills/test_release_testing_record.py:1042 (first line of the CAP_SENTENCE pin). Re-listing every test citation without a test name (script /tmp/ic1416-cites.py):
+A-01 tests/skills/test_release_testing_record.py:1042 | ctx[ copy of the output style rule. Tests: `] | live: "This release candidate allows at most 2 fix cycles (3 passes), "
+A-01 tests/skills/test_release_testing_record.py:1043 (bare) | ctx[e of the `CAP_SENTENCE` pin; written as ] | live: "then escalate to the owner with the open blocking findings; never run a fourth "
+A-01 tests/skills/test_release_testing_step_files.py:381 | ctx[k of that output style rule, pinned by `] | live: assert "at most 3 fix cycles" in phrases
+named test citations after the fix (expect only OK):
+0
+71

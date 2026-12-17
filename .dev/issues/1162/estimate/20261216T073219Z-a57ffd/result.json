@@ -1,0 +1,28 @@
+{
+  "agent_copy": "project",
+  "agent_run_id": "ab72fd89f5dcbdf66",
+  "allowance_state": null,
+  "basis": "estimate job: validated result is not valid: no pieces; agent copy: project, identical to a vetted copy",
+  "check": null,
+  "class_key": null,
+  "entries": [],
+  "headline": {
+    "complexity": "- Complexity: simple (rubric: `refs/claim.md`; remaining verification is in one area and is under 4 hours)",
+    "effort_estimate": "- Effort estimate: 2 hours",
+    "source": "unchanged",
+    "type": "- Type: bug"
+  },
+  "isolation": "guarded",
+  "level": null,
+  "modes": [],
+  "overhead": null,
+  "phase": 3,
+  "predicted_paths": [],
+  "projected_hours": null,
+  "run": "20261216T073219Z-a57ffd",
+  "status": "ok",
+  "step_ratio": null,
+  "thin": null,
+  "total": null,
+  "working_time": null
+}

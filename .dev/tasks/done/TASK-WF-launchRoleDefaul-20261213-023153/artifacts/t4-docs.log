@@ -1,0 +1,11 @@
+$ grep -rn role_opt_in docs/designs src tests
+rc=1 (1 = no match)
+$ grep -n "approval_launch_account_allowed" docs/designs/*.md (the edited places)
+docs/designs/issue-watcher-setup.md:130:| `approval_launch_account_allowed` | no | `true` | A JSON boolean. By default the launch account approves through its role when it holds maintain or admin (sec
+docs/designs/issue-watcher-setup.md:171:3. The launch account (the account the watcher is logged in as, and `owner_account_id` when set) approves through its role when it holds maintain or admin, like
+docs/designs/issue-watcher-setup.md:255:- **The launch account is dropped from the list.** The list file is shared by every host, so it cannot leave out each host's own login. In source mode the watch
+docs/designs/issue-watcher-setup.md:1021:| R19 (this runbook) | An approval is trusted by login only: while the owner and the AI helpers share one login (#722) the watcher cannot tell a person's appro
+docs/designs/issue-watcher.md:147:| `approval_launch_account_allowed` | bool | no | `true` | By default the launch account approves through its role like any role holder; `false` opts out |
+docs/designs/issue-watcher.md:162:**Approver rule (issue 753).** The approvers file is no longer the only list of who can approve. `predicates.verdict(snapshot, actor_id)` is the one membership functi
+docs/designs/issue-watcher.md:997:The approval is the organization issue field `Approved` set to `Yes`, not a label. The watcher reads the issue's field-change events, turns each into a label-style ev
+docs/designs/issue-watcher-zero-setup-coder-handoff.md:62:The launch-level guard is text-only. The launch account approves through its maintain or admin role by default, like any role holder (the conf

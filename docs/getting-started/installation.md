@@ -5,7 +5,7 @@
 ### **Transform Claude Code with commands, agents, skills, and MCP integrations**
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-6.0.0-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-6.4.1-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/Python-3.10+-green?style=for-the-badge" alt="Python">
   <img src="https://img.shields.io/badge/Platform-Linux%20|%20macOS%20|%20Windows-orange?style=for-the-badge" alt="Platform">
 </p>
@@ -70,8 +70,10 @@ registrations.
 Both commands (and `./update.sh`, which runs `superclaude install --force`) also
 remove the commands, skills and agents the release no longer ships, but only
 copies IronClaude can prove it wrote (byte-identical to the file a release
-shipped). Anything you edited or added is kept, and the installer prints the reason
-and the command that removes it. Details: [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships).
+shipped at the `v5.0.0`, `v6.0.0` or `v6.1.0` tag). Anything you edited or added is
+kept, and the installer prints the reason and the command that removes it. A copy
+installed from an untagged build between `v6.1.0` and `v6.4.0` stays when its bytes differ
+from the tagged file, and you delete it by hand. Details: [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships).
 
 The refresh preserves unrelated user hook registrations, refreshes
 framework-owned hooks by command identity, and makes SubagentStart policy
@@ -111,7 +113,7 @@ phase does not start without it.
 
 | Component | Purpose | Check Command |
 |-----------|---------|---------------|
-| **Node.js** | MCP Servers | `node --version` |
+| **Node.js** | MCP servers that run through `npx` (18 or newer; Auggie needs 20 or newer) | `node --version` |
 | **RAM** | Performance | 1GB recommended |
 
 </td>
@@ -304,7 +306,7 @@ From a source checkout, `superclaude` lives in `.venv`. Prefix it with `uv run`
 ### **Step 1: Check Installation**
 
 ```bash
-# Verify the installed version (prints: SuperClaude, version 6.0.0)
+# Verify the installed version (prints: SuperClaude, version 6.4.1)
 superclaude --version
 
 # List what is installed (read-only)
@@ -356,6 +358,21 @@ registered, and only the verbose output shows that line.
 | codegraph user-scope MCP registration | the `codegraph` entry under `mcpServers` in `~/.claude.json` |
 
 </div>
+
+**How much is installed.** The counts below come from real installs on a clean home folder: the `v6.1.0` and `v6.4.0` columns from the run of 15 December 2026 (the record is `docs/testing/v6.4.0/c-e2e-transcript.txt`) and the `v6.4.1` column from the run of 16 December 2026 (the record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). They differ between the tags: `superclaude --version` prints `SuperClaude, version 6.1.0`, `SuperClaude, version 6.4.0` and `SuperClaude, version 6.4.1` respectively.
+
+| Installed by `superclaude install` | tag `v6.1.0` | tag `v6.4.0` | tag `v6.4.1` |
+|---|---|---|---|
+| Core files in `~/.claude/` | 12 | 15 | 15 |
+| Slash commands | 34 | 41 | 42 |
+| Agents | 48 | 45 | 45 |
+| Skills | 26 | 33 | 33 |
+| Hook scripts copied | 18 | 21 | 21 |
+| Template files | 53 | 53 | 53 |
+| Rules | 21 | 21 | 21 |
+| Output styles | 1 | 2 | 2 |
+
+6.4.1 adds one slash command, `/sc:handoff`, and nothing else to this list. 6.4.0 adds the core files `ISSUE-TIERS.md`, `ISSUE-STANDARD.md` and `ISSUE-FULL.md`, the seven commands `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`, seven skills and the output style file `pragmatic-helper.md`. It drops nine agents (see [Upgrading](upgrading.md#commands-skills-and-agents-a-release-no-longer-ships)) and adds six.
 
 **Conversation retention.** Claude Code deletes a saved conversation whose file
 is older than `cleanupPeriodDays` days (30 by default) and exempts no named
@@ -428,12 +445,14 @@ The skill asks you before any live request to the TypeSafe API, and that request
 would use your own `TYPESAFE_API_KEY`. To opt out, set
 `"typesafe@ironclaude": false` under `enabledPlugins` in `~/.claude/settings.json`.
 
-**Ponytail.** `ponytail@ironclaude` is Ponytail v5.3.3 from
+**Ponytail.** `ponytail@ironclaude` is Ponytail v5.4.0 from
 `DietrichGebert/ponytail`, pinned to commit
-`7801d061243d7b753bad0e0b3c057cd250b11755`. It adds the `ponytail-*` skills and
-the `/ponytail` command, and runs in its always-on `lite` mode: the installer
-sets `PONYTAIL_DEFAULT_MODE` to `lite` under `env` in `~/.claude/settings.json`
-unless you already set it. The behaviour below is that of v5.3.3.
+`4b36f09c2754e7663f93afe1ee8b79b684e59356`. It adds the `ponytail-*` skills and
+the `/ponytail` command. It stays installed and enabled, but a new session
+starts with Ponytail off: the installer sets `PONYTAIL_DEFAULT_MODE` to `off`
+under `env` in `~/.claude/settings.json` unless you already set it. You turn
+Ponytail on by hand with `/ponytail lite`, as described below. The behaviour
+below is that of v5.4.0.
 
 Ponytail's hooks run with your permissions, so IronClaude installs it only at
 the pinned commit, through its own marketplace named `ironclaude`. Every
@@ -484,7 +503,12 @@ options (such as `ledger`) again on `ponytail@ironclaude` if you had changed
 them. Later installs do not add `ponytail@ponytail` back. To keep upstream
 Ponytail instead, set `"ponytail@ironclaude": false`.
 
-In `lite`, every session start:
+With the default `off`, a startup, resume or clear session start writes no mode
+flag and sends Claude no Ponytail rules, no codebase map and no statusline note,
+and a subagent start sends no rules either. After you turn Ponytail on, a
+compact in the same project directory sends the rules again, because it re-runs
+the session-start hook at the level you set by hand. When the mode is `lite`,
+whether you turned it on or your settings default it, every session start:
 
 - injects Ponytail's rules at the lite level ("Build what was asked. Name the
   smaller option in one line and let the user pick."). The rules include the
@@ -493,11 +517,11 @@ In `lite`, every session start:
 - appends a short map of the codebase (set `PONYTAIL_MAP=0` to turn the map off);
 - records the mode in `~/.claude/.ponytail-active`.
 
-Every subagent gets the same rules. `PONYTAIL_SUBAGENT_MATCHER`, a
+While the mode is on, every subagent gets the same rules. `PONYTAIL_SUBAGENT_MATCHER`, a
 case-insensitive regular expression on the agent type, limits which subagents
 get them; it is best-effort and injects anyway when the expression is invalid.
 
-If your user settings have no `statusLine`, the first session on the workspace
+If the mode is on and your user settings have no `statusLine`, the first session on the workspace
 gets a one-time note asking Claude to offer to set up Ponytail's statusline
 badge. Ponytail copies `ponytail-statusline.sh` into `~/.claude` and writes
 `~/.claude/.ponytail-statusline-nudged`, so the note is not repeated. The first
@@ -517,9 +541,9 @@ running. The ledger is on by default: set Ponytail's `ledger` option to `false`
 to stop it (in `/config` it is the row titled "Task board"; the value is saved
 under `pluginConfigs` in your settings).
 
-To change the mode for the rest of the session, type `/ponytail off`,
-`/ponytail lite`, `/ponytail full` or `/ponytail ultra`; a message that is
-exactly "stop ponytail" or "normal mode" also turns it off. The level is stored
+To turn Ponytail on for the rest of the session, type `/ponytail lite`,
+`/ponytail full` or `/ponytail ultra`; `/ponytail off`, and a message that is
+exactly "stop ponytail" or "normal mode", turn it off again. The level is stored
 per project directory, so each worktree has its own, and any new session,
 `/clear` or resume in that directory sets it back to the default. Bare
 `/ponytail` reports the level when Ponytail is on, and switches it on at the
@@ -528,6 +552,20 @@ default, set `PONYTAIL_DEFAULT_MODE` under `env` in `~/.claude/settings.json` to
 `off`, `lite`, `full` or `ultra`. The variable overrides Ponytail's own
 `/ponytail default <mode>`, which prints "PONYTAIL DEFAULT SET" but has no
 effect while the variable is set.
+
+The default and the plugin are two separate switches. `PONYTAIL_DEFAULT_MODE`
+only sets the level a new session starts in: with `off` the plugin stays
+installed and enabled, so its `ponytail-*` skills and the `/ponytail` command
+keep working, and IronClaude's change to this default does not touch the band
+and ledger described above. Setting `"ponytail@ironclaude": false` (next
+paragraph) turns off the whole plugin instead.
+
+**Existing workspaces.** The installer adds `PONYTAIL_DEFAULT_MODE` only when it
+is missing, so a workspace that already has `lite` (written by an earlier
+IronClaude release, or set by you) keeps `lite`, and so does any other value you
+set; later installs do not change it. To move such a workspace to the new
+default, first copy `~/.claude/settings.json` to a backup, then set
+`PONYTAIL_DEFAULT_MODE` to `off` under `env`. Nothing does this for you.
 
 To opt out, set `"ponytail@ironclaude": false` under `enabledPlugins` in
 `~/.claude/settings.json`. Do not delete the key: the next install adds it back
@@ -570,6 +608,41 @@ reported by name and installed on a later run.
 > the `claude mcp` commands that register codegraph act on that profile. An
 > empty `CLAUDE_CONFIG_DIR` makes that lookup fail, so the codegraph phase stops
 > and `superclaude install` exits 1.
+
+## Settings the installer fills in
+
+`superclaude install` and `superclaude update` merge the defaults below into `~/.claude/settings.json`. A key is added only when it is absent: a value you already set is never changed. Inside `env`, `enabledPlugins`, `extraKnownMarketplaces` and `modelSettings`, each name is checked on its own. A run that changes the file first copies it to `settings.json.bak.<UTC time>`. On a clean home folder the installer added 27 entries (the 10 top-level keys, 3 `env` names, 4 `modelSettings` models, 8 plugins and 2 marketplaces below). The source of this list is `src/superclaude/cli/user_settings_defaults.json`. This page does not explain what each Claude Code setting does; Claude Code's own documentation does.
+
+| Key | Value the installer adds | Notes |
+|---|---|---|
+| `outputStyle` | `Pragmatic` | The output style the installer copies to `~/.claude/output-styles/`. It also copies `pragmatic-helper.md`, the short version that subagents get. |
+| `model` | `opus[1m]` | |
+| `effortLevel` | `high` | |
+| `alwaysThinkingEnabled` | `true` | |
+| `verbose` | `false` | |
+| `teammateMode` | `auto` | |
+| `agentPushNotifEnabled` | `true` | |
+| `skipDangerousModePermissionPrompt` | `true` | |
+| `skillListingBudgetFraction` | `0.006` | See "Startup size settings" above |
+| `enableArtifact` | `false` | See "Startup size settings" above |
+| `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1` | |
+| `env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | `5000` | |
+| `env.PONYTAIL_DEFAULT_MODE` | `off` | See the Ponytail paragraph above |
+| `modelSettings.gpt-6-astra`, `.gpt-6.1-sol`, `.gpt-6-sol`, `.gpt-5.6-sol` | `{"effortLevel": "xhigh"}` for each model | |
+| `enabledPlugins.frontend-design@claude-plugins-official` | `true` | |
+| `enabledPlugins.playwright@claude-plugins-official` | `false` | Off by default; see the Playwright paragraph above |
+| `enabledPlugins.notion@claude-plugins-official` | `true` | |
+| `enabledPlugins.dropbox@claude-plugins-official` | `true` | |
+| `enabledPlugins.google-cloud-storage@claude-plugins-official` | `true` | |
+| `enabledPlugins.understand-anything@understand-anything` | `true` | |
+| `enabledPlugins.ponytail@ironclaude` | `true` | Pinned; see the Ponytail paragraph above |
+| `enabledPlugins.typesafe@ironclaude` | `true` | Pinned; see the TypeSafe paragraph above |
+| `extraKnownMarketplaces.claude-plugins-official` | GitHub repository `anthropics/claude-plugins-official` | |
+| `extraKnownMarketplaces.understand-anything` | GitHub repository `Lum1104/Understand-Anything` | |
+
+Two things work differently. The `ironclaude` marketplace (the pins for Ponytail and TypeSafe) is not copied into your settings: the installer writes it to `~/.claude/ironclaude-marketplace/` and registers it with `claude plugin marketplace add`. And on a machine whose settings already had the Playwright plugin turned on, the installer turns it off once and records that in `~/.claude/.superclaude-playwright-off`; it does not touch it again.
+
+To keep your own value for any key above, set it in `~/.claude/settings.json`: the installer never changes a key that is present, but it adds a key you deleted back on the next run. `skillListingBudgetFraction` and `enableArtifact` are new in 6.4.0, as is `typesafe@ironclaude`; on a home folder that held a genuine `v6.1.0` install, the 6.4.0 install added exactly those three entries and turned Playwright off (`docs/testing/v6.4.0/c-e2e-transcript.txt`, line 1565).
 
 ---
 
@@ -658,7 +731,7 @@ then delete the owned paths `superclaude install --list` printed; see [Removing 
 
 A plain `superclaude install` keeps framework files you already have and names each kept command, rule, output-style and core file that differs from this version (it still runs the codegraph phase and the cleanup steps); run `superclaude install --force` to refresh them, for example to get the new `~/.claude/CLAUDE.md` and the latest `~/.claude/HOW-WE-WORK.md`. Unlike `superclaude update`, it also installs codegraph and retires old MCP registrations.
 
-> **Warning:** `superclaude install --force` overwrites every file it ships, the same files `superclaude update` overwrites. When a command, rule, output-style, core, agent or template file differs from the shipped one, the installer first saves a copy next to it as `<name>.bak.<UTC time>`. Skill folders (deleted and re-copied) and hook scripts get no copy (see [Saved copies](upgrading.md#saved-copies-of-changed-files)). Copy any file you changed or added inside a skill folder, and any hook script you changed, to a place outside `~/.claude/skills/` before you run either command (for example `cp ~/.claude/skills/<skill-name>/<file> ~/<file>.mine`), then re-apply your changes after the upgrade. After refreshing the files it also runs the codegraph phase and the cleanup steps; if the codegraph phase fails, the command exits 1 even though the files were already refreshed. Fix the cause and run it again.
+> **Warning:** `superclaude install --force` overwrites every file it ships, the same files `superclaude update` overwrites. When a command, rule, output-style, core, agent or template file differs from the shipped one, the installer first saves a copy next to it as `<name>.bak.<UTC time>`. Skill folders (deleted and re-copied) and hook scripts get no copy (see [Saved copies](upgrading.md#saved-copies-of-changed-files)). The `v6.1.0` tag saves copies of commands, rules and output styles only; the saving of core, agent and template files is new in 6.4.0. Copy any file you changed or added inside a skill folder, and any hook script you changed, to a place outside `~/.claude/skills/` before you run either command (for example `cp ~/.claude/skills/<skill-name>/<file> ~/<file>.mine`), then re-apply your changes after the upgrade. After refreshing the files it also runs the codegraph phase and the cleanup steps; if the codegraph phase fails, the command exits 1 even though the files were already refreshed. Fix the cause and run it again.
 
 ---
 

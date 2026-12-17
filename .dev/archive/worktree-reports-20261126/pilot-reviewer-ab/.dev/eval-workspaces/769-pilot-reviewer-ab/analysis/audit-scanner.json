@@ -1,0 +1,88 @@
+{
+ "agent": "audit-scanner",
+ "notes": [],
+ "valid_pairs": 5,
+ "verdict_same": "5/5",
+ "verdict_same_where_ctl_FAIL": "5/5",
+ "found": {
+  "D1": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 0
+  },
+  "D2": {
+   "ctl_paired": 5,
+   "ctlx": 3,
+   "var": 5
+  },
+  "D3": {
+   "ctl_paired": 3,
+   "ctlx": 3,
+   "var": 3
+  }
+ },
+ "weakest_control_count": 2,
+ "var_counts": [
+  2,
+  1,
+  1,
+  2,
+  2
+ ],
+ "fp_ctl_max": 1,
+ "fp_var_max": 3,
+ "D1_rule": {
+  "control_5of5": true,
+  "var": "0/5"
+ },
+ "perf": {
+  "wall_s": {
+   "ctl_mean": 25.2,
+   "var_mean": 31.12,
+   "noise_spread": 3.43,
+   "ok": false,
+   "ctl_run_sd": 4.71,
+   "ok_within_run_sd": false
+  },
+  "turns": {
+   "ctl_mean": 3.6,
+   "var_mean": 4.0,
+   "noise_spread": 0.67,
+   "ok": true,
+   "ctl_run_sd": 0.48,
+   "ok_within_run_sd": true
+  },
+  "tool_calls": {
+   "ctl_mean": 11.0,
+   "var_mean": 13.6,
+   "noise_spread": 2.0,
+   "ok": false,
+   "ctl_run_sd": 1.79,
+   "ok_within_run_sd": false
+  }
+ },
+ "tokens": {
+  "startup_tokens": {
+   "ctl_mean": 27910,
+   "var_mean": 9745,
+   "saving": 18165,
+   "saving_pct": 65.1
+  },
+  "cost_units": {
+   "ctl_mean": 51969,
+   "var_mean": 40505,
+   "saving": 11464,
+   "saving_pct": 22.1
+  }
+ },
+ "rules": {
+  "verdict": true,
+  "defects_vs_weakest_control": false,
+  "false_positives": false,
+  "rule_defect": false,
+  "performance": false
+ },
+ "pass": false,
+ "pass_if_perf_judged_by_run_sd": false,
+ "total_cost_units": 570428
+}

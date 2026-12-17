@@ -1,0 +1,15 @@
+1298|ironbelly|issue-feature-simple.md|ISSUE-STANDARD.md|59|D
+1296|ironbelly|ISSUE-BACKLOG.md|ISSUE-BACKLOG.md|97|A
+1285|ironbelly|ISSUE-BACKLOG.md|ISSUE-BACKLOG.md|97|A
+1282|ironbelly|ISSUE-STANDARD.md|ISSUE-STANDARD.md|97|A
+1281|ironbelly|ISSUE-BACKLOG.md|ISSUE-BACKLOG.md|97|A
+1279|ironbelly|issue-bug-simple.md|ISSUE-BACKLOG.md|47|D
+1278|ironbelly|issue-bug-simple.md|ISSUE-BACKLOG.md|47|D
+1277|ironbelly|issue-bug-simple.md|ISSUE-BACKLOG.md|47|D
+1276|clayphi|issue-feature-simple.md|issue-feature-simple.md|97|A
+1275|swill-ib|issue-bug-simple.md|issue-bug-simple.md|100|A
+1273|clayphi|issue-bug-simple.md|issue-bug-simple.md|100|A
+1272|ironbelly|issue-feature-simple.md|issue-feature-simple.md|98|A
+1271|ironbelly|issue-feature-simple.md|issue-feature-simple.md|95|A
+1270|clayphi|issue-feature-simple.md|none recognisable|29|F
+1269|clayphi|issue-feature-simple.md|none recognisable|18|F

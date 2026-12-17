@@ -1,0 +1,19 @@
+# sc:adversarial Mode A over the two reviewer cards of plan TASK-WF-incrementC1CForT-20261215-043640.
+# Depth standard, convergence threshold 0.80, focus correctness, coverage, deviation-classification.
+# Agent tool available: advocates (Rounds 1 and 2, forced round), fault-finder and merge-executor ran as subagents.
+# convergence_score = 21 of 22 debate points agreed after Round 2. The one unresolved point is C-007
+# (which card handled the brief's stop clause better); both advocates agree on its substance (merged finding M15, a Note).
+# Invariant gate: INV-019 (HIGH) blocked after Round 2.5 and was cleared in the forced round; no HIGH item is left open.
+# Status rule applied: success = all steps complete, post-merge validation PASS (merge-log.md), no critical error.
+# Merged findings: 19 (Blocking 4, Medium 9, Note 6).
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-incrementC1CForT-20261215043934/adversarial/merged-review.md"
+  convergence_score: 0.955
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/iteration-clickup-build-c1/.dev/reflect/pre-incrementC1CForT-20261215043934/adversarial"
+  status: "success"
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 1
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

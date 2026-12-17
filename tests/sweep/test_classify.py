@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import builtins
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -101,6 +102,7 @@ UTC = timezone.utc
 HOUR = timedelta(hours=1)
 MINUTE = timedelta(minutes=1)
 PANE = "tab1+leaf1"  # a tab-map file name (pane key with ":" written as "+")
+PANE_KEY = "tab1:leaf1"  # the same pane as worker-show gives it (``assigneePaneKey``)
 HANDLE = "term-1"  # the third line of the same tab-map file
 
 
@@ -1650,6 +1652,101 @@ def test_path_b_incomplete_tail_has_no_session_start(path_b):
     assert N_TAIL in c.classification.notes
 
 
+def test_path_b_cut_tail_joins_when_the_file_head_gives_the_start_in_the_window(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed")
+    s = replace(
+        tail("S", **S_TAIL, first=at(10, 40), complete=False), start_ts=at(10, 5)
+    )
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_path == s.path
+    assert c.row.person_started is False
+    assert N_JOINED in c.classification.notes
+
+
+def test_path_b_cut_tail_with_a_head_start_after_the_window_does_not_join(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed")
+    s = replace(
+        tail("S", **S_TAIL, first=at(11, 40), complete=False), start_ts=at(11, 30)
+    )
+    result = b_result([d1], [s])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    assert by_id(result)["transcript:S"].row.person_started is None
+
+
+def test_path_b_joins_by_pane_key_when_orca_gave_the_tab_a_new_handle(path_b):
+    # The tab-map file is named by the pane key; its third line holds the newer handle.
+    d1 = pane_row("D1", at(10), at(11), "completed", join="term-old", pane_key=PANE_KEY)
+    s = tail("S", **S_TAIL, first=at(10, 5))
+    result = b_result([d1], [s], (entry("S", pane=PANE, handle="term-new"),))
+    assert set(by_id(result)) == {"orca:D1"}
+    c = by_id(result)["orca:D1"]
+    assert c.row.transcript_path == s.path
+    assert N_JOINED in c.classification.notes
+
+
+def test_path_b_without_a_pane_key_a_changed_handle_joins_nothing(path_b):
+    d1 = pane_row("D1", at(10), at(11), "completed", join="term-old")
+    result = b_result(
+        [d1], [tail("S", **S_TAIL, first=at(10, 5))], (entry("S", handle="term-new"),)
+    )
+    assert by_id(result)["orca:D1"].row.transcript_path is None
+
+
+# ===========================================================================================
+# Ask coverage: a stale transcript the Orca join did not claim is excluded (issue 1285, F1)
+# ===========================================================================================
+
+
+def cut_tail(sid, last, **kw):
+    """A cut tail with no human reply: the probe reports its ask coverage as unknown."""
+    return replace(tail(sid, last, complete=False), ask_coverage_unknown=True, **kw)
+
+
+@pytest.mark.parametrize("entries", [(), (entry("S"),)], ids=["no-tab-map", "tab-map"])
+def test_a_stale_unjoined_cut_tail_is_excluded_from_ask_coverage(path_b, entries):
+    # Last activity 05:00 is before the window start (06:00 under b_result's 12:00 and 6 h).
+    row = by_id(b_result([], [cut_tail("S", at(5))], entries))["transcript:S"].row
+    assert row.ask_coverage_excluded is True
+    assert row.ask_coverage_unknown is False
+
+
+def test_a_fresh_unjoined_cut_tail_stays_unknown_and_is_not_excluded(path_b):
+    row = by_id(b_result([], [cut_tail("S", at(10))], ()))["transcript:S"].row
+    assert row.ask_coverage_unknown is True
+    assert row.ask_coverage_excluded is False
+
+
+def test_a_stale_cut_tail_that_joins_an_orca_worker_stays_unknown_and_not_excluded(
+    path_b,
+):
+    # The worker ran 02:00 to 03:00 and its tab-map file is named by the pane key.
+    d1 = pane_row("D1", at(2), at(3), "completed", pane_key=PANE_KEY)
+    s = cut_tail("S", at(3, 30), start_ts=at(2, 5))
+    result = b_result([d1], [s])
+    assert set(by_id(result)) == {"orca:D1"}  # joined: no transcript row is left over
+    row = by_id(result)["orca:D1"].row
+    assert row.transcript_path == s.path
+    assert row.ask_coverage_unknown is True
+    assert row.ask_coverage_excluded is False
+
+
+def test_a_stale_cut_tail_the_join_matched_by_tab_map_key_but_declined_is_not_excluded(
+    path_b,
+):
+    # Same shape as the test of a head start after the window, every time before 06:00: the
+    # transcript is matched to D1 by its tab-map key, left unjoined (``joins.left``).
+    d1 = pane_row("D1", at(2), at(3), "completed")
+    s = cut_tail("S", at(5, 30), start_ts=at(3, 30))
+    result = b_result([d1], [s])
+    assert_unknown(by_id(result)["orca:D1"], N_MOVED)
+    row = by_id(result)["transcript:S"].row
+    assert row.person_started is None
+    assert row.ask_coverage_unknown is True
+    assert row.ask_coverage_excluded is False
+
+
 def _proven_row(dispatch, start, end, report="d1", **kw):
     """A pane row whose Orca outcome and parsed contract both say it finished."""
     return pane_row(
@@ -2352,3 +2449,176 @@ def test_b5_no_type_is_redeclared_from_superclaude_contracts():
         models and contracts
     )  # both sides found, so an empty intersection means something
     assert models & contracts == set()
+
+
+# --- Issue 954, Task 7: a kept copy belongs to its own row only, and only some copies finish -----------
+
+N_KEPT_CONFLICT = "conflict: kept copy disagrees with the Orca outcome"
+
+
+def kept(status: str | None, dispatch: str = "D1", **kw) -> ContractRecord:
+    path = f"/sweep-root/.dev/run-contracts/{dispatch}/return-contract.yaml"
+    return contract(status, path, kept_dispatch=dispatch, **kw)
+
+
+def settled(outcome: str, dispatch: str = "D1", **kw) -> OrcaObservation:
+    return orca(dispatch, status="completed", outcome=outcome, **kw)
+
+
+def test_kept_succeeded_with_orca_succeeded_is_finished_with_the_kept_copy_evidence(
+    now,
+):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("succeeded")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "parsed kept copy" in cls.evidence
+    assert "Orca outcome succeeded" in cls.evidence
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_kept_partial_with_orca_succeeded_is_finished_with_the_partial_note(now):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("partial")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert N_PARTIAL in cls.notes
+
+
+def test_kept_partial_with_orca_partial_is_a_conflict_row(now):
+    cls = classify(
+        row(orca=settled("partial"), contract=kept("partial")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_kept_failed_with_orca_failed_is_not_finished_and_not_a_conflict(now):
+    cls = classify(row(orca=settled("failed"), contract=kept("failed")), make_ctx(now))
+
+    assert cls.class_name != FINISHED
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_a_kept_blocked_copy_with_orca_failed_waits_by_rule_1_and_is_not_finished(now):
+    cls = classify(row(orca=settled("failed"), contract=kept("blocked")), make_ctx(now))
+
+    assert (cls.class_name, cls.rule) == (WAITING, "blocked_contract")
+    assert N_KEPT_CONFLICT not in cls.notes
+
+
+def test_a_kept_blocked_copy_with_orca_succeeded_is_a_conflict_row(now):
+    cls = classify(
+        row(orca=settled("succeeded"), contract=kept("blocked")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_orca_failed_with_a_kept_succeeded_copy_is_could_not_determine_with_the_note(
+    now,
+):
+    # No commit-refused exemption applies to a kept copy (stricter than contract_problems).
+    cls = classify(
+        row(
+            orca=settled(
+                "failed", body_text="worker_status: succeeded; commit not made"
+            ),
+            contract=kept("succeeded"),
+        ),
+        make_ctx(now),
+    )
+
+    assert (cls.class_name, cls.rule) == (UNKNOWN, "fallback")
+    assert N_KEPT_CONFLICT in cls.notes
+
+
+def test_an_orca_settled_row_with_no_contract_is_not_finished(now):
+    cls = classify(row(orca=settled("succeeded")), make_ctx(now))
+
+    assert cls.class_name != FINISHED
+    assert N_NO_CONTRACT in cls.notes
+
+
+def test_an_original_failed_contract_with_orca_failed_is_still_finished(now):
+    cls = classify(
+        row(orca=settled("failed"), contract=contract("failed")), make_ctx(now)
+    )
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "parsed contract" in cls.evidence
+    assert "kept copy" not in cls.evidence
+
+
+def test_a_kept_copy_of_another_dispatch_never_finishes_a_row(now):
+    # _rule_finished compares the dispatch itself, whatever way the copy was attached.
+    cls = classify(
+        row(orca=settled("succeeded", "D1"), contract=kept("succeeded", "D9")),
+        make_ctx(now),
+    )
+
+    assert cls.class_name != FINISHED
+
+
+def test_a_guard_refused_row_with_no_contract_is_finished_by_the_guard_rule(now):
+    guarded = settled(
+        "failed", body_text="guard refused: no admitted contract\nmore text"
+    )
+
+    cls = classify(row(orca=guarded), make_ctx(now))
+
+    assert (cls.class_name, cls.rule) == (FINISHED, "finished")
+    assert "guard refused:" in cls.evidence
+    assert "kept copy" not in cls.evidence
+
+
+def test_two_rows_in_one_worktree_each_attach_only_their_own_kept_copy(now):
+    rows = (
+        settled("succeeded", "D1", worktree_path="/gone/wt"),
+        settled("succeeded", "D2", worktree_path="/gone/wt"),
+    )
+    copies = (kept("succeeded", "D1"), kept("succeeded", "D2"))
+
+    for order in (copies, copies[::-1]):
+        result = run(sweep_input(now, orca_rows=rows, contracts=order), make_ctx(now))
+
+        by = by_id(result)
+        assert by["orca:D1"].row.contract.kept_dispatch == "D1"
+        assert by["orca:D2"].row.contract.kept_dispatch == "D2"
+        assert by["orca:D1"].classification.class_name == FINISHED
+        assert by["orca:D2"].classification.class_name == FINISHED
+
+
+def test_a_row_with_no_copy_of_its_own_attaches_none_of_the_other_copies(now):
+    # Another dispatch's copy sits under the sweep root, which is also this row's worktree.
+    lone = settled("succeeded", "D1", worktree_path="/sweep-root")
+    other = kept("succeeded", "D2")
+
+    result = run(sweep_input(now, orca_rows=(lone,), contracts=(other,)), make_ctx(now))
+
+    only = by_id(result)["orca:D1"]
+    assert only.row.contract is None
+    assert only.classification.class_name != FINISHED
+    assert N_NO_CONTRACT in only.classification.notes
+
+
+def test_a_row_in_the_sweep_root_keeps_its_own_original_beside_other_copies(now):
+    lone = settled("succeeded", "D1", worktree_path="/sweep-root")
+    original = contract(
+        "succeeded", "/sweep-root/.dev/reports/run/return-contract.yaml"
+    )
+    other = kept("succeeded", "D2")
+
+    result = run(
+        sweep_input(now, orca_rows=(lone,), contracts=(other, original)),
+        make_ctx(now),
+    )
+
+    only = by_id(result)["orca:D1"]
+    assert only.row.contract is original
+    assert only.classification.class_name == FINISHED
+    assert "parsed contract" in only.classification.evidence

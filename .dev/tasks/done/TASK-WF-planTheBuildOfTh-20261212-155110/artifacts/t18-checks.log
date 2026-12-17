@@ -1,0 +1,36 @@
+## rg last check
+CHANGELOG.md:7:### Breaking: /sc:post-release no longer writes hand-test guides
+CHANGELOG.md:9:- Workstreams D and E (the human-run test guides for users and for system operators) are no longer written, and the two guide templates are removed. Release-testing owns the pre-tag test set now. Guide folders writt
+docs/developer-guide/release-procedure.md:201:The command takes an existing release tag (for example `v5.0.0`) and brings the release's external surface up to date: user docs, technical docs, install and deploy scripts checked by 
+tests/skills/test_post_release_base_branch.py:159:    # Workstreams D and E (the hand-test guides) are deleted from the skill and the command.
+## changed (tracked) vs merge-base
+CHANGELOG.md
+docs/user-guide/commands.md
+plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+src/superclaude/commands/post-release.md
+src/superclaude/core/HOW-WE-WORK.md
+src/superclaude/skills/sc-post-release-protocol/SKILL.md
+src/superclaude/skills/sc-post-release-protocol/refs/additive-diff.md
+src/superclaude/skills/sc-post-release-protocol/refs/golden-rule-evidence.md
+src/superclaude/skills/sc-post-release-protocol/refs/workstream-playbook.md
+src/superclaude/skills/sc-post-release-protocol/templates/post-release-manifest.json
+src/superclaude/skills/sc-post-release-protocol/templates/post-release-report.md
+src/superclaude/skills/sc-post-release-protocol/templates/sysop-test-guide.md
+src/superclaude/skills/sc-post-release-protocol/templates/user-test-guide.md
+tests/recommend/fixtures/routing_refresh_cases.json
+tests/skills/test_post_release_base_branch.py
+tests/unit/test_cli_install.py
+## untracked outside .dev
+## staged .claude count
+0
+## stray byproducts
+!! .pytest_cache/
+!! .ruff_cache/
+!! src/superclaude/__pycache__/
+All checks passed!
+1 file already formatted
+
+============================== 17 passed in 0.09s ==============================
+CHANGELOG.md:7:### Breaking: /sc:post-release no longer writes hand-test guides
+CHANGELOG.md:9:- Workstreams D and E (the human-run test guides for users and fo
+docs/developer-guide/release-procedure.md:201:The command takes an existing rele

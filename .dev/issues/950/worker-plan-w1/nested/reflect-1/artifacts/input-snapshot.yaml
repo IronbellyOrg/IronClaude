@@ -1,0 +1,31 @@
+input_tree_sha256: 22ea319781a0080d9053870108d8abadd3ab810ff5fa9a6c14423520adf48ad6
+file_list:
+  - path: .dev/issues/950/worker-design/design-report.md
+    sha256: c1c23669f154f7a4ef4dbf3caf395f2cdbb78c2c226567dc123f1f70c5c8e5cc
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/TASK-WF-planWorkPackageW-20261201-045225.md
+    sha256: 9a27bea56e088a8783d925c061fcffa69602afc56d414ebfd96f241093fe1177
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/artifacts/baseline.log
+    sha256: 22297688afcc859483c33310164908b8517dbacb622aa6b9d47a5504a6dfcc7c
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/artifacts/codegraph-grounding.md
+    sha256: 521af1d4dcc760385e101e3ed398c615bf14fdeeef320fc0970293646c71746d
+  - path: .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-045225/source.md
+    sha256: da9d349d869c6253ff967af119ddeda71a866ebd376507dadf676fc083fbbaa2
+  - path: src/superclaude/cli/install_hooks.py
+    sha256: 79cd7bc951238f5f21ad1ecffd9ca26424ef19edf4dcd1f50c3ca1069f2f791c
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: dfc6b296b87bce5917a997e8a55ce17439465a7589ea91d6c4efece368285a5e
+  - path: src/superclaude/hooks/hooks.json
+    sha256: b6d06cfff050c583706db71b27c59962a8e65e8b8fc5eeba863538ad4e0d981c
+  - path: src/superclaude/hooks/scripts/launch-level-guard.sh
+    sha256: d9d61c8a7c5e1873eab53d1b1d511ecb8880529294aec8ddffa03bb57a31e394
+  - path: tests/cli/eval/test_hook_adapter.py
+    sha256: b48a94568a76b88e5405f462e14b85f707263be6932b8a4ad820b98a0fd03452
+  - path: tests/cli/test_install_hooks.py
+    sha256: 6dd4163f3c15cc493d3d3be3e601390d66fa750e587b5dd6c2aff78b1f906555
+  - path: tests/cli/test_verify_sync_hooks.py
+    sha256: 6e05c37ef07dee3960cb60307e18cc335e4139818765963dd57371b558af0efb
+  - path: tests/hooks/test_launch_level_guard.py
+    sha256: 28b1d7c9b9669ef907bb7efcc6abaa35d4d5fa53f31e8a81091dfece62028412
+  - path: tests/hooks/test_launch_level_guard_registration.py
+    sha256: f5ffe66fe2acf309b22800ea4b253ebff12ef6a470e4ded2bb8ff482d94046b3
+file_count: 14

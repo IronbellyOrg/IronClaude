@@ -1,0 +1,10 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-planTheWorkInThe-20261215-224255
+supersedes: TASK-WF-planTheWorkInThe-20261215-212052
+remediation_route: regenerate
+finding_counts: {"blocking": 9, "label_high": 1, "medium": 5, "note": 2}
+regenerations: 1
+unresolved:
+  - "SUPERSEDED by TASK-WF-planTheWorkInThe-20261216-002452: do not run /sc:implement on this package."
+superseded_by: TASK-WF-planTheWorkInThe-20261216-002452

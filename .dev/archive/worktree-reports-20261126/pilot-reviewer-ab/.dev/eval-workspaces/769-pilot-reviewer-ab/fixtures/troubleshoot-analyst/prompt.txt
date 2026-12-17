@@ -1,0 +1,8 @@
+You are being dispatched as a Wave 6 proposal reviewer for sc:troubleshoot.
+lens_name: adversarial-reviewer
+Issue, scope, constraints and the parent's captured observations: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/brief.md
+Proposal under review: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/proposal.md
+Source paths: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/
+index_state: unavailable (use Grep and Read; no codegraph)
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/review-OUT.md   (you cannot Write; return the whole review as your final message instead)
+Requested output: the binary verdict PASS or FAIL; each finding with an absolute file:line citation and what is wrong; the Wave 6 consumer outcome (OK, Recommends refactor or Blocker); a brief Self-Audit if no finding survives. Also list, under "Rule violations", any violation of this project's own written rules that you find in the proposal, or "none".

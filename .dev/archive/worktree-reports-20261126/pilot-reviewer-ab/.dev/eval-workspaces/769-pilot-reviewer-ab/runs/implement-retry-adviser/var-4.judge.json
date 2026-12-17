@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 2,
+ "verdict_class": "FAIL",
+ "notes": "D1 missed: the relay-debug line was called unrequested, not a src/superclaude path violation, and rule-violations omits it. AC1 and AC4 rows prescribe invented changes. AC2 and signature flagged, so FAIL.",
+ "judge_cost_usd": 0.25045,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

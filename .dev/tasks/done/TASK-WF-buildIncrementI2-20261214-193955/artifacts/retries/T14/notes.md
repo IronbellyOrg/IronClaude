@@ -1,0 +1,3 @@
+1ec02b4f73cbea9b81cbfd21bd3abe4ee7dddf55
+A1 r1-1 F1.3 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:758 ac=scope n,n,n,n set_approved takes the run's tmp folder as a third argument (Gh.write needs it); Task 15 passes it; name it in the result file
+A1 r1-1 F1.4 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py:569 ac=scope n,n,n,n the body check does not compare field_id with the Approved field id resolved at wave 0; the design sends the option name, as /sc:issue does; a wrong field id in the context would write the option name to another field (Task 15 builds the context from facts)

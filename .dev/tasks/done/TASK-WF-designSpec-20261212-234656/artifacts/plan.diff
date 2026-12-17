@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: deep
+-slug: TASK-WF-designSpec-20261212-232055
++slug: TASK-WF-designSpec-20261212-234656
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-12"
+@@ -215,12 +215,12 @@
+ 
+ Depends on: Task 11
+ 
+-Create `./artifacts/orca-identity-check.md` in this package (design spec section 8.1, tier 4, and section 12, limit 4). It records, with the date, the host and the Orca version (`orca-ide --version` if the CLI answers): the output of `orca-ide orchestration run-current` run from `/` and from the checkout, once with the identity variables set as they are in this session and once under `env -u ORCA_TERMINAL_HANDLE -u ORCA_AGENT_SESSION_ID -u ORCA_CLI_CWD`; and one `engine tick` run without identity (`uv run superclaude engine tick --root <checkout>` under that environment, with a Run ledger present) showing that the sweep took the ledger fallback. `ORCA_CLI_CWD` is unset because the installed Orca CLI reads it before its own working folder. The four `run-current` calls are read-only. The `engine tick` is not: it takes the tick lock, writes engine state under the state folder, publishes a report and `latest.json` and trims history under the checkout's gitignored `.dev/sweeps/` (`src/superclaude/cli/sweep/module.py:107-128`). Run it with `XDG_STATE_HOME` set to a temporary folder so no engine state lands in the real state folder, and say in the file which folders it wrote to. If the environment refuses to run the Orca CLI, the file says so, with the refusal text, and marks the comparison as not run.
++Create `./artifacts/orca-identity-check.md` in this package (design spec section 8.1, tier 4, and section 12, limit 4). It records, with the date, the host and the Orca version (`orca-ide --version` if the CLI answers): the output of `orca-ide orchestration run-current` run from `/` and from the checkout, once with the identity variables set as they are in this session and once under `env -u ORCA_TERMINAL_HANDLE -u ORCA_AGENT_SESSION_ID -u ORCA_CLI_CWD`; and one `engine tick` run without identity (`uv run superclaude engine tick --root <checkout>` under that environment) showing that the sweep took the ledger fallback. `ORCA_CLI_CWD` is unset because the installed Orca CLI reads it before its own working folder. The four `run-current` calls are read-only. The `engine tick` is not: it takes the tick lock, writes engine state under the state folder, publishes a report and `latest.json` and trims history under the checkout's gitignored `.dev/sweeps/` (`src/superclaude/cli/sweep/module.py:107-128`). Run it with `XDG_STATE_HOME` set to a temporary folder so no engine state lands in the real state folder, and with `SUPERCLAUDE_RUN_LEDGER` set to a Run ledger file written for the check (F1: `ledger_path` reads that variable before `XDG_STATE_HOME`, `src/superclaude/cli/sweep/ledger.py:366-372`, so a temporary `XDG_STATE_HOME` alone leaves the tick with no ledger and ends in the "no ledger" error); say in the file which folders it wrote to and which ledger file it used. If the environment refuses to run the Orca CLI, the file says so, with the refusal text, and marks the comparison as not run.
+ 
+ Acceptance criteria:
+ - The file exists and holds, for each of the four `run-current` runs, either the command output (with Run ids shortened to their first 8 characters) or the exact reason it could not be run.
+ - The file states in one line whether the two runs with identity matched from `/` and from the checkout, or that this was not established.
+-- The file records the identity-free tick result, or why it could not be run, names the folders that tick wrote to, and contains no secret or token.
++- The file records the identity-free tick result, or why it could not be run, names the folders that tick wrote to and the ledger file it used (F1), and contains no secret or token.
+ 
+ ## Phase 6: A detector for new working-folder sites
+ 

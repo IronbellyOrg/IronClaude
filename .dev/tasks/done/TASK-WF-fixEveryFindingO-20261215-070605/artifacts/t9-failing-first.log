@@ -1,0 +1,19 @@
+## new tests against the SKILL.md before Task 9
+FAILED tests/skills/test_release_protocol.py::test_skill_pins_the_go_sentence_and_the_decision_needed_line
+FAILED tests/skills/test_release_protocol.py::test_skill_review_hand_offs_and_the_result_block_end_with_a_decision_needed_line
+FAILED tests/skills/test_release_protocol.py::test_skill_relayed_go_counts_only_when_it_quotes_the_person_and_names_this_scope
+FAILED tests/skills/test_release_protocol.py::test_skill_names_the_source_of_the_short_description_and_shows_it_in_the_go
+FAILED tests/skills/test_release_protocol.py::test_skill_title_line_reads_the_short_description_from_the_notes_title
+FAILED tests/skills/test_release_protocol.py::test_skill_reads_the_ci_checks_before_the_merge_back_merge
+FAILED tests/skills/test_release_protocol.py::test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close
+FAILED tests/skills/test_release_protocol.py::test_skill_wave_six_typed_lines_run_in_order_and_a_refused_post_stops_before_any_close
+====================== 8 failed, 253 deselected in 2.17s =======================
+## mutation: the read-back line removed from SKILL.md
+E   ValueError: substring not found
+E   ValueError: 'issue view' is not in list
+E   assert 4 == (4 - 1)
+E    +  where 4 = len(['gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>', 'gh api repos/IronbellyOrg/Ir...ed (tag vX.Y.Z)"', 'gh issue close <parent> --repo IronbellyOrg/IronClaude --comment "Released as vX.Y.Z: <tag link>"'])
+E    +  and   4 = len(['gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>', 'gh api repos/IronbellyOrg/Ir...ed (tag vX.Y.Z)"', 'gh issue close <parent> --repo IronbellyOrg/IronClaude --comment "Released as vX.Y.Z: <tag link>"'])
+E    +    where ['gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>', 'gh api repos/IronbellyOrg/Ir...ed (tag vX.Y.Z)"', 'gh issue close <parent> --repo IronbellyOrg/IronClaude --comment "Released as vX.Y.Z: <tag link>"'] = wave6_lines()
+FAILED tests/skills/test_release_protocol.py::test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close
+FAILED tests/skills/test_release_protocol.py::test_skill_wave_six_typed_lines_run_in_order_and_a_refused_post_stops_before_any_close

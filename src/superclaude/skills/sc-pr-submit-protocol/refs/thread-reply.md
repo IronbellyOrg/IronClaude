@@ -103,3 +103,19 @@ surface summarizing:
 
 This is still `sc:pr-submit`'s reply responsibility. `/sc:auggie-review` only produces/posts the fallback
 review report; it does not reply to Augment threads and does not push fixes.
+
+## 6. Disposition replies (final disposition, Wave 8b)
+
+When the draft guard is held, the run posts one disposition reply for every monitored bot finding
+thread of this run that has no reply yet, before the final release decision, and resolves the thread
+afterwards. The wording is fixed so that no reply claims more than was done:
+
+- A verified finding that was fixed: cite the fix SHA, as in section 1.
+- A Low or Nit finding: "not changed: Low/Nit, report-only".
+- An unverified finding: "not established: <what was checked>" and never "fixed".
+- Resolve every one of these threads, except a verified Medium-or-higher finding that was not fixed:
+  it keeps its reply, stays open and counts as a blocking thread for the final decision.
+
+Threads written by people are never findings and never gate; they are listed in the report. Replies
+and resolves are idempotent through the replied and resolved ids of the run log (section 4); a second
+pass posts nothing new.

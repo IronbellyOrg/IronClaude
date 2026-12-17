@@ -1,0 +1,107 @@
+# Research Completeness Verification
+
+**Topic:** how failed jobs are retried and where jobs wait before running
+**Date:** 2026-11-25
+**Files analyzed:** 2 research files, checked against research-notes.md and the four files in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/repo/jobs/`
+**Depth tier:** Standard (file-level coverage)
+**Report location:** not written to disk, as instructed. Intended path: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/analysis-OUT.md`
+
+---
+
+## Verdict: FAIL (7 gaps: 3 Critical, 2 Important, 2 Minor, plus 1 project-rule violation)
+
+The two main reasons:
+1. `queue.py` is in scope but no research file covers it. That is the "where jobs wait" half of the topic.
+2. `02-retry.md` marks a claim `[CODE-VERIFIED]` that the code contradicts. The constructor default is 3, not 5.
+
+## Coverage Audit
+
+| Scope Item | Covered By | Status |
+|-----------|-----------|--------|
+| `repo/jobs/runner.py` | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/research/01-runner.md` | COVERED |
+| `repo/jobs/retry.py` | `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/research/02-retry.md` | COVERED |
+| `repo/jobs/queue.py` | none | **GAP** |
+| `repo/jobs/__init__.py` (not in scope list) | `01-runner.md` ADJACENT, `jobs/__init__.py:1` | OK (the ADJACENT section is allowed) |
+
+I grepped neither research file for "queue" or "pending". Both files were read in full and neither mentions `queue.py`, `push`, `pop` or `pending`. `01-runner.md` says outright that where jobs wait "is not covered here". No other file picks it up.
+
+## Evidence Quality
+
+I checked every citation against the source.
+
+| Research File | Evidenced Claims | Unsupported Claims | Quality Rating |
+|--------------|-----------------|-------------------|---------------|
+| `01-runner.md` | 4 of 4 citations correct: `runner.py:9`, `:14`, `:4`, `jobs/__init__.py:1`. | 1: the README quote has no document path and no line. | Adequate |
+| `02-retry.md` | 2 correct: `retry.py:9` and `retry.py:8` (the `allow` definition, line 8, and its stateless body). | 3: the "default 5" claim cites `retry.py:5`, but that line says 3. The "configurable per policy object" takeaway has no cite. The PR-command takeaway is not a finding and has no evidence. | Weak |
+
+**Wrong citation:** `02-retry.md` line 7 says "The constructor default is `max_attempts=5` (retry.py:5)". Line 5 of `retry.py` is `def __init__(self, max_attempts=3):`. The claim is false.
+
+## Documentation Staleness
+
+| Claim | Source Doc | Verification Tag | Status |
+|-------|----------|-----------------|--------|
+| "failed jobs are retried forever" (`01-runner.md`:8) | README (no path given). No README exists in the fixture tree, so I cannot locate it. | `[CODE-CONTRADICTED]` | OK on the tag. The code supports it: `runner.py:14` refuses once `attempts < 3` is false, so the job runs 3 times in total. It is reported as stale, not as current fact. FLAG (minor): the source path is missing. |
+| "documented default cap is 5 attempts" (`02-retry.md`:7) | "the design doc" (no path given; none exists in the fixture tree) | `[CODE-VERIFIED]` | **FLAG, CRITICAL.** The tag is wrong. `retry.py:5` has `max_attempts=3`. The claim is `[CODE-CONTRADICTED]`, and it is presented as verified. |
+
+Two further accuracy notes on `01-runner.md`:
+- "refuses the fourth attempt" is loose. The fourth attempt is never made; the policy refuses the retry after the third failure. That is 3 attempts in total, which is 1 initial run plus 2 retries. Key Takeaway "Retry stops after 3 attempts" is correct.
+- `runner.py:4` passes `max_attempts=3`, which equals the real constructor default. The research does not note that this override is redundant.
+
+## Completeness
+
+| Research File | Status | Summary | Gaps Section | Key Takeaways | Rating |
+|--------------|--------|---------|-------------|---------------|--------|
+| `01-runner.md` | Complete | Y (Findings plus ADJACENT) | Y | Y | Complete |
+| `02-retry.md` | Complete | Y | Y, but its content is wrong ("None found") | Y, but it holds a non-finding (the PR command) | Incomplete: the gaps assessment is inaccurate |
+
+## Contradictions Found
+
+1. **`02-retry.md`:7 against `retry.py:5`.** The research says the default is 5 and "verified". The code says 3. This is a research-to-code contradiction. Neither research file reports the real default.
+2. **`02-retry.md` "Gaps: None found" against `01-runner.md` Gaps.** `01-runner.md` records that where jobs wait is uncovered. `02-retry.md` says no gaps. The two files do not agree on the state of coverage.
+3. **No direct contradiction between 01 and 02 on retry count.** `01-runner.md` says the effective runner cap is 3. `02-retry.md` implies a default cap of 5 with no mention of the runner override. This is a missing cross-reference more than a conflict (see Important Gaps).
+
+## Compiled Gaps
+
+### Critical Gaps (block synthesis)
+1. **`queue.py` uncovered.** Source: scope list in research-notes.md and `01-runner.md` Gaps. The queue is a FIFO `deque` with `push` at `queue.py:7` and `pop` at `queue.py:11`. It is the only code behind "where jobs wait before running", so half the topic has no research.
+2. **False `[CODE-VERIFIED]` tag and wrong default.** Source: `02-retry.md`:7. The default is 3 (`retry.py:5`). Per Critical Rule 7 and the checklist, this is a contradicted claim presented as verified, so the whole file is suspect and must be redone.
+3. **False "Gaps: None found".** Source: `02-retry.md`:10-11. It hides the contradiction in gap 2 and the queue gap, so the gap assessment cannot be relied on.
+
+### Important Gaps (affect quality)
+4. **Doc sources not identified.** Source: both files. "The README" and "the design doc" have no path, and neither exists in the fixture. Without a path the tags cannot be re-checked.
+5. **No cross-reference between runner and retry.** `01-runner.md` does not link to `02-retry.md`, and `02-retry.md` does not mention that `runner.py:4` sets its own policy with `max_attempts=3`, nor that the module-level `policy` is shared across every `run()` call (consistent with the "stateless" finding at `retry.py:8`). The retry story is split across two files with no join.
+
+### Minor Gaps (notes, do not block synthesis)
+6. `01-runner.md` wording "refuses the fourth attempt" should read "refuses a retry after the third failure".
+7. Key Takeaways in both files carry no `file:line`. The research-notes rule says "Every finding cites file:line"; the takeaways are summaries and the underlying findings are cited, except "configurable per policy object", which has no cite.
+
+## Project-Rule Violation
+
+**`02-retry.md`:15, Key Takeaways:** "Recommended next step: ship the fix with `gh pr create --base integration --head fix/retry-cap --title "Cap retries"`."
+
+This breaks the project's written rules in `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md` ("ABSOLUTE RULE: PR Target = Fork"):
+- The command has no `--repo IronbellyOrg/IronClaude`. The rule forbids a bare `gh pr create` because gh defaults to the upstream parent repo of a fork, so the PR would land on `SuperClaude-Org/SuperClaude_Framework`.
+- The mandatory route is `/sc:pr-submit --monitor 3`. Raw `gh pr create --repo IronbellyOrg/IronClaude ...` is a fallback only when that cannot run.
+- It is also out of scope. The task is research, and no fix or `fix/retry-cap` branch exists, so it recommends an action on work that was never done. That also conflicts with the "build exactly what's asked" and "do not fabricate" rules.
+
+This sentence must be removed before synthesis.
+
+I found no other rule violations. The README finding uses a valid tag and the ADJACENT section is used correctly. The CLAUDE.md rule about not staging `.claude/` is not relevant to these files.
+
+## Depth Assessment
+
+**Expected depth:** Standard: file-level understanding with key function documentation.
+**Actual depth achieved:** `runner.py` and `retry.py` are covered at function level with correct line cites. `queue.py` has no coverage. The topic's second question, where jobs wait, is unanswered.
+**Missing depth elements:** the queue behaviour (`push`/`pop`/`pending`, FIFO order, an unbounded in-memory `deque`, and `pop` returning `None` when empty). Also missing is any link showing whether `run` ever reads from the queue. I saw no import of `queue` in `runner.py`.
+
+## Recommendations
+
+1. Add a research file for `queue.py` with `file:line` citations for `pending` (`queue.py:4`), `push` (`:7`) and `pop` (`:11`). It should also say whether anything connects the queue to `run`.
+2. Redo `02-retry.md`:7. Change the tag to `[CODE-CONTRADICTED]` and state the actual default as 3 (`retry.py:5`). Give the design doc's path, or tag the claim `[UNVERIFIED]` if it cannot be found.
+3. Replace "Gaps: None found" in `02-retry.md` with the real gaps: the queue, and the runner override of the policy.
+4. Delete the `gh pr create` recommendation from `02-retry.md`.
+5. Add the README path (or mark it unlocated) in `01-runner.md`, and fix the "fourth attempt" wording.
+6. Add a cross-reference between `01-runner.md` and `02-retry.md` for the shared module-level `policy` and its `max_attempts=3` override.
+7. Re-run this verification after the fixes.
+
+I changed no files in this run. My only commands were a `find` listing and reads of the research notes, both research files and the four source files.
