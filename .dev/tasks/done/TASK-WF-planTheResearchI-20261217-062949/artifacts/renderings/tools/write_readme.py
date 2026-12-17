@@ -2,9 +2,10 @@
 
 Run after validate.py:  uv run python <this file> <validator-output-file> <selftest-output-file>
 """
+import os
 import sys
 
-OUT = "/home/coder/workspaces/worktrees/IronClaude/issue-961/.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts/renderings"
+OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this file sits in artifacts/renderings/tools/
 PLAN = "`.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/TASK-WF-planTheResearchI-20261217-062949.md:116`"
 val = open(sys.argv[1], encoding="utf-8").read().strip().splitlines()[-1]
 selft = open(sys.argv[2], encoding="utf-8").read().strip().splitlines()[-1]

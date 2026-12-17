@@ -7,8 +7,8 @@ import os
 import re
 import subprocess
 
-ROOT = "/home/coder/workspaces/worktrees/IronClaude/issue-961"
-ART = f"{ROOT}/.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949/artifacts"
+ART = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # this file sits in artifacts/measurements-tools/
+ROOT = subprocess.run(["git", "-C", ART, "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
 BASE = "acc38359bd2cfb771bddab09a445ef3c9061fb70"
 MARKER = "<!-- TEMPLATE TEXT BEGINS BELOW THIS LINE -->\n"
 VF = {"variant-a": "variant-a-minimal.md", "variant-b": "variant-b-size-aware.md", "variant-c": "variant-c-reviewer-first.md"}

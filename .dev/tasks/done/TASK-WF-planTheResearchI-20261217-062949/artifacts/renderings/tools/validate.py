@@ -12,8 +12,8 @@ import re
 import subprocess
 import sys
 
-ROOT = "/home/coder/workspaces/worktrees/IronClaude/issue-961"
-PKG = f"{ROOT}/.dev/tasks/to-do/TASK-WF-planTheResearchI-20261217-062949"
+PKG = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))  # <pkg>/artifacts/renderings/tools/
+ROOT = subprocess.run(["git", "-C", PKG, "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
 ART = f"{PKG}/artifacts"
 REND = f"{ART}/renderings"
 SAMP = f"{ART}/samples"
