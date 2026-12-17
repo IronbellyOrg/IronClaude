@@ -239,3 +239,18 @@ def test_case_6_no_installed_text_prints_a_post_release_command_for_a_person():
         assert not re.search(
             r"next:\s*`?/sc:post-release", path.read_text(encoding="utf-8")
         ), path.name
+
+
+def test_the_docs_paths_are_data_never_shell_text():
+    """Security review finding on the pull request: a path with shell characters must not run."""
+    waves = _flat(_section(_prep_skill(), "Waves"))
+    rule = (
+        "Paths are data, never shell text: read them in the NUL-separated form "
+        "(`git status --porcelain=v1 -z --untracked-files=all`) and pass each path to the "
+        "stage and the commit as its own single-quoted argument, never by pasting the "
+        "listing into a command line"
+    )
+    assert rule in waves
+    assert "a listing that cannot be quoted safely is STOP `E-PROTECT`" in waves
+    # the rule comes before the stage line
+    assert waves.index(rule) < waves.index("`git add -- <paths>`")
