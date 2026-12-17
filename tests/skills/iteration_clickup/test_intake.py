@@ -364,11 +364,18 @@ def test_the_worker_agent_counts_in_either_of_its_two_places(tmp_path, capsys, w
     assert World(tmp_path, capsys, agent=where).go().code == 0
 
 
-@pytest.mark.parametrize("where", ["home", "project"])
-def test_the_planning_driver_counts_in_either_of_its_two_places(
-    tmp_path, capsys, where
-):
-    assert World(tmp_path, capsys, driver=where).go().code == 0
+def test_the_planning_driver_counts_only_under_the_home(tmp_path, capsys):
+    assert World(tmp_path, capsys, driver="home").go().code == 0
+
+
+def test_a_planning_driver_in_the_project_folder_is_never_used(tmp_path, capsys):
+    # the worker request runs the driver with the user's privileges, so a project folder cannot supply it
+    world = World(tmp_path, capsys, driver="project")
+    before = listing(world.state_root)
+    done = world.go()
+    assert "missing=planning-driver" in done.line
+    stopped(world, done, "E-CLK-NEEDS-PLAN-SKILL")
+    nothing_written(world, before)
 
 
 def test_env_differs_names_the_variables_that_are_set_and_differ_and_never_their_values(

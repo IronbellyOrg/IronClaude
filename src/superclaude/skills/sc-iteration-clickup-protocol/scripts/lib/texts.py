@@ -570,24 +570,23 @@ _STEP = re.compile(r"S[0-9]")
 _CAUSE = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
-def find_driver(config, home=None, project_root=None):
+def find_driver(config, home=None):
     """The planning driver that ``config["planning_scripts"]`` names, or None when it is not installed.
 
-    Looked for under ``<home>/.claude/skills/`` first and ``<project_root>/.claude/skills/`` second, never under a
-    source tree. ``home`` defaults to the user's home folder and ``project_root`` to the folder the session runs in.
+    Looked for only under ``<home>/.claude/skills/`` (``home`` defaults to the user's home folder). A driver inside the
+    project folder is never used: the worker request runs the driver with the user's privileges, and a project folder
+    can be written by anyone who can send a change to it.
     """
     relative = config["planning_scripts"]
     if not team_file.RE_SCRIPTS.fullmatch(relative):
         raise ValueError("planning_scripts is not the shape the team file allows")
-    roots = (
-        Path(home) if home is not None else Path.home(),
-        Path(project_root) if project_root is not None else Path(os.getcwd()),
+    candidate = (
+        (Path(home) if home is not None else Path.home())
+        / ".claude"
+        / "skills"
+        / relative
     )
-    for root in roots:
-        candidate = root / ".claude" / "skills" / relative
-        if candidate.is_file():
-            return candidate
-    return None
+    return candidate if candidate.is_file() else None
 
 
 WORKER_FORM_FLAGS = (
@@ -691,7 +690,6 @@ def worker_step(
     config,
     runner=subprocess.run,
     home=None,
-    project_root=None,
 ):
     """Run the planning skill's ``worker`` verb once; return ``{"ok": bool, "cause": str}``.
 
@@ -705,7 +703,7 @@ def worker_step(
     function starts no worker: the session does.
     """
     tail = _worker_args(mode, step, run_dir, worker_id, files)
-    driver = find_driver(config, home, project_root)
+    driver = find_driver(config, home)
     if driver is None:
         return {"ok": False, "cause": CAUSE_DRIVER_MISSING}
     argv = [*RUNNER_PREFIX, str(driver), WORKER_VERB, *tail]

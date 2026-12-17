@@ -1279,7 +1279,7 @@ def _needs_plan_skill(config, ctx):
         for root in (ctx.project_root, ctx.home)
     ):
         raise _Stop("E-CLK-NEEDS-PLAN-SKILL", missing="worker-agent")
-    driver = texts.find_driver(config, ctx.home, ctx.project_root)
+    driver = texts.find_driver(config, ctx.home)
     if driver is None:
         raise _Stop("E-CLK-NEEDS-PLAN-SKILL", missing="planning-driver")
     if not texts.driver_speaks_worker_form(driver):
@@ -2535,7 +2535,6 @@ def _texts_prepare(ctx):
         config,
         runner=_worker_runner(ctx),
         home=ctx.home,
-        project_root=ctx.project_root,
     )
     if not done["ok"]:
         raise _stalled(done["cause"])
@@ -2649,7 +2648,6 @@ def _texts_check(ctx):
             config,
             runner=_worker_runner(ctx),
             home=ctx.home,
-            project_root=ctx.project_root,
         )
     cause = ended["cause"]
     if cause == _INSTALL_CHANGED:
@@ -3305,7 +3303,6 @@ def _cleanup(ctx, config):
             config,
             runner=_worker_runner(ctx),
             home=ctx.home,
-            project_root=ctx.project_root,
         )
     except Exception:
         return "driver-failed"

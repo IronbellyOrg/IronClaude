@@ -614,7 +614,6 @@ def step(folders, mode, runner, worker_id="clickup-text-1", **kwargs):
         CONFIG,
         runner=runner,
         home=kwargs.pop("home", folders["home"]),
-        project_root=kwargs.pop("project_root", folders["project"]),
         **kwargs,
     )
 
@@ -711,39 +710,31 @@ def test_a_refusing_driver_gives_ok_false_with_its_cause_and_starts_no_worker(
     assert step(folders, "prepare", runner) == {"ok": False, "cause": cause}
 
 
-def test_the_driver_is_found_under_the_project_root_when_none_is_under_the_home(
+def test_the_driver_is_found_only_under_the_home_and_never_under_the_project_folder(
     folders, tmp_path
 ):
-    other = tmp_path / "project2"
-    target = other / ".claude" / "skills" / "fake-plan" / "scripts" / "driver.py"
-    target.parent.mkdir(parents=True)
-    target.write_text(DRIVER, encoding="utf-8")
-    empty_home = tmp_path / "empty-home"
-    empty_home.mkdir()
-    runner = InProcessRunner()
-    assert (
-        step(folders, "end", runner, home=empty_home, project_root=other)["ok"] is True
-    )
-    assert runner.calls[0][0][4] == str(target)
-    runner = InProcessRunner()
-    assert step(folders, "end", runner)["ok"] is True
-    assert runner.calls[0][0][4] == str(folders["driver"])
-    both = InProcessRunner()
+    # a driver that a project folder holds is never run: the worker request runs it with the user's privileges
     project_scripts = (
         folders["project"] / ".claude" / "skills" / "fake-plan" / "scripts"
     )
     project_scripts.mkdir(parents=True)
     (project_scripts / "driver.py").write_text(DRIVER, encoding="utf-8")
-    assert step(folders, "end", both)["ok"] is True
-    assert both.calls[0][0][4] == str(folders["driver"]), "the home is looked at first"
-
-
-def test_an_empty_home_and_project_root_report_the_driver_missing(folders, tmp_path):
-    empty_home, empty_project = tmp_path / "eh", tmp_path / "ep"
+    empty_home = tmp_path / "empty-home"
     empty_home.mkdir()
-    empty_project.mkdir()
     runner = InProcessRunner()
-    got = step(folders, "prepare", runner, home=empty_home, project_root=empty_project)
+    got = step(folders, "end", runner, home=empty_home)
+    assert got == {"ok": False, "cause": "driver-missing"}
+    assert runner.calls == [], "nothing under the project folder is started"
+    runner = InProcessRunner()
+    assert step(folders, "end", runner)["ok"] is True
+    assert runner.calls[0][0][4] == str(folders["driver"])
+
+
+def test_an_empty_home_reports_the_driver_missing(folders, tmp_path):
+    empty_home = tmp_path / "eh"
+    empty_home.mkdir()
+    runner = InProcessRunner()
+    got = step(folders, "prepare", runner, home=empty_home)
     assert got == {"ok": False, "cause": "driver-missing"}
     assert runner.calls == []
 
@@ -801,7 +792,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "end",
@@ -812,7 +802,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "prepare",
@@ -823,7 +812,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "end",
@@ -834,7 +822,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "prepare",
@@ -845,7 +832,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "prepare",
@@ -856,7 +842,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "end",
@@ -867,7 +852,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             {"planning_scripts": "../x.py"},
             runner,
             folders["home"],
-            folders["project"],
         ),
         lambda: texts.worker_step(
             "end",
@@ -878,7 +862,6 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
             CONFIG,
             runner,
             folders["home"],
-            folders["project"],
         ),
     ]
     for call in cases:

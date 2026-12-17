@@ -300,3 +300,16 @@ Checks after the work (all on the branch with the changes):
 - No path under `.claude/` is staged.
 
 Not done, and why: the driver messages `scripts/iterclick.py` line 3594 ("the finding is in part 4 of the preview") and a code comment at line 2747 still say "part 4"; the driver is not changed by this order. The design page line 198 ("Nothing below exists yet ...") is false now and is reported, not changed.
+
+## 13. Codex security finding (fix 5, after the cap)
+
+Codex posted a security finding at 06:06 UTC on head `f1fae4705` (P2, "Reject project-local planning drivers", on `scripts/lib/texts.py`): when the installed planning driver is missing, `find_driver` fell back to `<project>/.claude/skills/sc-iteration-plan-protocol/scripts/iterplan.py`, so a repository contributor could add that file and the worker request would run it with the user's privileges. Fixed by dropping the fallback: `find_driver` looks only under `<home>/.claude/skills/...`, `worker_step` lost its `project_root` argument, and a missing home driver gives `E-CLK-NEEDS-PLAN-SKILL` (`missing=planning-driver`). Tests: `test_a_planning_driver_in_the_project_folder_is_never_used` (test_intake.py) and `test_the_driver_is_found_only_under_the_home_and_never_under_the_project_folder` (test_texts.py); the first one fails on the old source (checked by reverting the source patch), 2007 ClickUp tests passed, ruff and `make verify-sync` clean. The agent-file lookup in `_needs_plan_skill` (project then home) is unchanged: an agent file is read, never run.
+
+This is fix cycle 5 of the pull request, over Clay's limit of 3. It was ordered by the coordinator because a security finding blocks; no re-review was requested after it and no new cycle was started.
+
+## 14. Open after the cap
+
+- The fix of section 13 has had no review by Codex or Augment (none was requested, by order). Codex's security review marker for head `f1fae4705` was never observed in the run before that finding, and none exists for the fix head.
+- The planning skill's `worker` verb still lacks the request form (`--step`, `--caller-run`, `--caller-base`, `--caller-config`, `--cleanup`), so `texts` stops with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`) against the real planning driver until the planning pull request (1429) changes it.
+- Driver messages `iterclick.py` ("part 4 of the preview", message and a comment) and design page line 198 are stale (section 12.3).
+- Nothing else is known to be open: no unresolved review thread other than the Codex thread of section 13, which is replied to and resolved with the fix push, and CI was green on `f1fae4705`.
