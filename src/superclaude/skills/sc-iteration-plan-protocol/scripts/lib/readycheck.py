@@ -338,18 +338,39 @@ def check(run: state.Run, cfg: dict, facts: dict, g: ReadOnly, now: datetime) ->
             .get("stories", {})
             .items()
         }
-    stories = sorted({r["story key"] for r in rows}, key=keymod.parse_key)
+    # A plan built again after an apply holds no `approved` row for an issue that is approved now, so the stories this run
+    # approved are also read from the journal: its `approved` action, whatever plan is current, and the issue from keys.tsv.
+    last = journal.last_rows(run)
+    mine_before = {
+        last[a]["story key"] for a in ever if last[a].get("kind") == "approved"
+    }
+    issues = {r["key"]: r for r in tables.read(run.p("keys.tsv"))}
+    stories = sorted(
+        {r["story key"] for r in rows} | (mine_before & set(issues)),
+        key=keymod.parse_key,
+    )
     reasons = _start_left_reasons(run)
     skipped, left = [], []
     for key in stories:
         mine = [r for r in rows if r["story key"] == key]
         approved = next((r for r in mine if r["kind"] == "approved"), None)
-        if approved is None:
+        where = None  # (repository, issue number) of a story this run approved
+        if approved is not None and approved["action id"] in ever:
+            where = (approved["repository"], int(approved["issue"]))
+        elif approved is None and key in mine_before:
+            where = (issues[key]["repo"], int(issues[key]["number"]))
+        if where is not None:
+            login = (people.get(owners.get(key, "")) or {}).get("login", "")
+            ev = read_story(g, cfg, facts, where[0], where[1], login)
+            word = judge(ev)
+            if word:
+                skipped.append((key, word))
+        elif approved is None:
             why = (
                 "; ".join(reasons.get(key, [])) or "the plan has no approved row for it"
             )
             left.append((key, why))
-        elif approved["action id"] not in ever:
+        else:
             st = final.get(approved["action id"]) or "not run"
             why = (
                 "the approval line left out approved"
@@ -357,14 +378,6 @@ def check(run: state.Run, cfg: dict, facts: dict, g: ReadOnly, now: datetime) ->
                 else f"its approved row is {st}, so this run did not approve it"
             )
             left.append((key, why))
-        else:
-            login = (people.get(owners.get(key, "")) or {}).get("login", "")
-            ev = read_story(
-                g, cfg, facts, approved["repository"], int(approved["issue"]), login
-            )
-            word = judge(ev)
-            if word:
-                skipped.append((key, word))
     lines = [
         f"# Ready check, run {run.id}",
         "",

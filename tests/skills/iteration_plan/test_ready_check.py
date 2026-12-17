@@ -7,7 +7,7 @@ import json
 import re
 
 import pytest
-from lib import readycheck, state
+from lib import readycheck, state, tables
 
 from .test_apply import (  # noqa: F401  (pytest fixtures and helpers of the apply tests)
     go,
@@ -169,6 +169,33 @@ def test_a_story_approved_by_an_earlier_apply_is_still_checked_after_a_repeat_ap
     go(capsys, planned)
     code, line = verb(capsys, planned, "apply", "--approved", "A1")
     assert code == 0, line  # the repeat apply notes the approved row `already-correct`
+    MUTATIONS["unassigned"](world, planned)
+    code, line = check(capsys, planned)
+    assert code == 1 and "E-ITER-WATCH-NOT-READY" in line and "checked=2" in line, line
+    skipped = sections(planned)[SECTIONS[0]]
+    assert len(skipped) == 1 and skipped[0].startswith("- WEB-12: unassigned:"), skipped
+
+
+def test_a_story_this_run_approved_is_still_checked_after_the_write_plan_is_built_again(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    assert (
+        run_live(planned, capsys)[0] == 1
+    )  # the apply moved things: the drift is found
+    mp = planned.p("plan", "map.json")
+    mp.write_text(json.dumps({**json.loads(mp.read_text()), "rebuilt": True}))
+    assert run_live(planned, capsys)[0] == 0  # a rebuilt map answers it
+    code, line = verb(capsys, planned, "plan-writes")
+    assert code == 0 and "approved_rows=0" in line, line
+    assert (
+        "approved"
+        not in {  # the rebuilt plan holds no approved row for an issue that is approved
+            r["kind"] for r in tables.read(planned.p("apply-plan.tsv"))
+        }
+    )
+    code, line = check(capsys, planned)  # paired control: both stories ready
+    assert code == 0 and "checked=2" in line and "left_to_a_person=0" in line, line
     MUTATIONS["unassigned"](world, planned)
     code, line = check(capsys, planned)
     assert code == 1 and "E-ITER-WATCH-NOT-READY" in line and "checked=2" in line, line
