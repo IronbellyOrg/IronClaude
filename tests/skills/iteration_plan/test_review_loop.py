@@ -896,6 +896,8 @@ def merge(box, n, target="plan"):
             f"qa=qa/{target}-r{n}.md",
             "--out",
             f"qa/{target}-r{n}-merged.md",
+            "--cap",
+            "3",
         ],
     )
 

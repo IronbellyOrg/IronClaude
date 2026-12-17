@@ -10,7 +10,7 @@ Per round:
 2. From round 2: `superclaude review ledger revise --ledger <ledger> --old qa/candidate-<target>-r<n-1>.md --new qa/candidate-<target>-r<n>.md --fixmap qa/<target>-fixmap-<n>.md`.
 3. Start one `iterplan-worker` on the prompt, then `worker --wave <4|9> --end-check --root <checkout>`. A replacement reviewer is a second worker id on the same round stub: the replacement start of `refs/cards.md`, or `prepare qa` run again for the same round (with `--rebuild` once a worker had started the stub).
 4. `check qa --target <target>`: judges the report.
-5. From the run folder: `superclaude review merge --ledger <ledger> --doc qa/candidate-<target>-r<n>.md --round <n> --report qa=qa/<target>-r<n>.md --out qa/<target>-r<n>-merged.md`, then `superclaude review ledger verdict --ledger <ledger>`, which prints a `decision` of PASS, REVISE or ESCALATE (a REVISE or ESCALATE leaves a non-zero exit, which is the answer, not a failure).
+5. From the run folder: `superclaude review merge --ledger <ledger> --doc qa/candidate-<target>-r<n>.md --round <n> --report qa=qa/<target>-r<n>.md --out qa/<target>-r<n>-merged.md --cap 3` (the cap matters only in round 1, which creates the ledger), then `superclaude review ledger verdict --ledger <ledger>`, which prints a `decision` of PASS, REVISE or ESCALATE (a REVISE or ESCALATE leaves a non-zero exit, which is the answer, not a failure).
 
 After a verdict that is not PASS, repair the cause with a ruling that names the ledger row (`<target>:<ledger id>`) or by rebuilding an earlier wave, then run the next round. A change of a team file key that feeds the loop, or of the facts it stands on, starts a new ledger. At the cap with a strict row still open, only a new loop helps.
 
