@@ -401,7 +401,7 @@ def pr_link(pr: dict, repo: str, number: int, pattern: str | None) -> str | None
     """`closes` when the pull request's title or body closes the issue by a closing word, `names` when either text or its head
     branch names it, else None. The number match is exact: 12 never matches 123."""
     text = f"{pr.get('title') or ''}\n{pr.get('body') or ''}"
-    refs = rf"(?:#|{re.escape(repo)}#)"
+    refs = rf"(?:#|{re.escape(repo)}#|https://github\.com/{re.escape(repo)}/issues/)"
     if re.search(rf"(?i)\b{CLOSING_WORDS}:?\s+{refs}{number}(?!\d)", text):
         return "closes"
     if re.search(rf"(?<![\w/]){refs}{number}(?!\d)", text, re.IGNORECASE):

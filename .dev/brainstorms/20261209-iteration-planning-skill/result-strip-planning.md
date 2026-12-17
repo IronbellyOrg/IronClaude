@@ -730,3 +730,56 @@ Found by the readers in lines this round touched, but not written or changed by 
 ### 11.3 Pushed
 
 Pushed: commit 93b42b8d4d27347fc3d3de02ae937558e059b57f on `origin clayphi/iteration-plan-build-i2` (normal push, no force; `git ls-remote origin clayphi/iteration-plan-build-i2` showed that hash right after the push). It holds fix round 2: the skill, command, user guide and design page changes, this file, `fix-round-2-source.md` and `.dev/tasks` (the two archived plan packages and the open one). Nothing under `.claude/` was staged. No pull request was opened. A later commit on the same branch holds only the ledger and archive step of this round's package and the Status lines of this file.
+
+## 12. PR
+
+### 12.1 The pull request and its final state
+
+- **Pull request 1429**: https://github.com/IronbellyOrg/IronClaude/pull/1429, "feat(iteration-plan): the iteration planning skill, waves 0 to 7, stripped to the exemplar shape". Base `integration`, head `clayphi/iteration-plan-build-i2`. It was opened with `/sc:pr-submit --monitor 3` (4 review rounds at most, merge guard `draft`), as a draft, and the returned URL names `IronbellyOrg/IronClaude`. The body links issue 1359 as "Related issue" and does not use Closes or Fixes. It says the pull request replaces the draft-era pull request 1326.
+- **Pull request 1326 was not touched**: no comment, no close, no merge. Nothing was merged.
+- **State when this section was written**: OPEN, still a draft, `mergeable`. All 5 checks pass on the head `c2da67d5ea9a6185d4cbd9816cda060491b8eb5e` (Lint, Plugin, Sync and Dependency Checks; Test on Python 3.10; the two swarm lanes; the Doctor check). The merge guard did not mark it ready: **held**, reason `threads_blocking` (one verified review thread is left open, see 12.4). To mark it ready by hand after looking at that thread: `gh pr ready 1429 --repo IronbellyOrg/IronClaude`.
+- The commit that holds this section sits on top of `c2da67d5e` and changes only this file; no reviewer looked at it, and its own CI run is not part of the state above.
+
+### 12.2 Before the pull request
+
+- `origin/integration` was merged into the branch (it was 307 commits ahead). Seven files conflicted (`CHANGELOG.md`, `docs/user-guide/agents.md`, `docs/user-guide/commands.md`, `src/superclaude/core/WORKER-CONTRACT.md`, `tests/core/test_how_we_work_routing_table.py`, `tests/recommend/test_routing_refresh.py`, `tests/skills/test_worker_contract.py`); both sides were kept, no driver logic was touched. Merge commit `b9f12be12`.
+- Integration moved the default review cap of the shared review engine from 3 to 4, and two driver tests failed because the skill is designed for 3. The review ref and the test helper now pass `--cap 3` (commit `92129ce63`); no driver code changed. This is a decision, not a fix of a bug: if the owner wants 4 rounds, change the ref, the helper and design D16 together.
+
+### 12.3 The review loop of `/sc:pr-submit`
+
+| Round | Head reviewed | Found | What was done |
+|---|---|---|---|
+| 0 | `92129ce63` | CI failed (3 causes); Augment 2 Medium; Codex 1 High and 1 Medium (security) | the CI causes and the Codex High finding fixed in `6fbb145ac`; the 2 Augment findings not established; the security finding left open |
+| 1 | `6fbb145ac` | Codex 2 Medium (apply history of the other rows, `ready-check` after a repeat apply); Augment 1 Medium (the release check of the worker) | all three fixed in `95041aa29` |
+| 2 | `95041aa29` | Codex 1 Medium (a pull request that names an issue by its full URL) | fixed in `c2da67d5e` |
+| 3 | `c2da67d5e` | nothing new: only the three threads already judged | CI green; final decision held |
+
+What each fix was (every one has a test, and the tests of rounds 1 and 2 fail on the code before the fix):
+
+- **CI, three causes, none in the driver**: (1) `pytest --fixtures`, a step of the lint job, crashed because the test fixtures `live_box`, `world` and `planned` were imported into several test modules, so each was registered more than once with the same sort key; they are now registered once in `tests/skills/iteration_plan/conftest.py`. The verify-sync hook tests failed only because that step stopped the job before the sync step. (2) `test_a_move_ruling_to_an_iteration_...` took the newest live read with an unsorted `glob()[-1]`, so it depended on the file system's listing order; it now uses `live.reads_in_order`. (3) The release-testing catalogue did not list the four new shipped names (`cmd:iteration-plan`, `skill:sc-iteration-plan-protocol`, `agent:iterplan-worker`, `hook:iterplan-worker-guard.sh`); they are now in row G07 of `templates/catalogue.md` and its step file `docs/testing/release/G07-issue-pipeline.md`.
+- **Codex High, `apply.py`**: after a repeat apply wrote `drift` or `already-correct` over a `verified` row, a third `apply --approved` wrote the approval again over a person's removal, or reported false drift. `journal.ever_verified` and `journal.ever_settled` (any row of the journal) now decide it, in `_approve`, `approved_here` and the settled-row check of every other action; `ready-check` uses `ever_verified` too.
+- **Augment, G07 step file**: the worker was spawned by the release check with a task that forbade the first Read its contract needs; the entry is now a read-only check of the installed agent file.
+- **Codex Medium, `snapshot.py`**: `pr_link` now also reads `https://github.com/<repo>/issues/<n>`, keeping the repository check and the exact-number check.
+
+### 12.4 Not changed, and why
+
+- **Codex security finding, `apply.py:63` (thread left open, replied to)**: the approval is bound to the plan hash and a live projection that holds no title, body or comment, so an edit made by an issue author between the approver's reading and the Approved write is not seen. The code reading is right, but the design page never promised this protection (it is not a regression); a fix needs an issue-content digest or edit times taken at plan time, stored, compared before the write, and written into the design, the refs and the tests. That is a design decision for the owner, left open on purpose. It is the one thread that holds the merge guard.
+- **Augment, `iterplan-worker-guard.sh:353` and `gh.py:607` (replied "not established", resolved)**: both are latent hardening gaps. The first needs a directory in a worker's input list, which no caller produces and the shell-less worker cannot register; the second needs a hard link with a driver-chosen file name planted by someone who can already write there. Each would be a small follow-up (refuse a directory in `register_worker`, refuse a link count above 1 in `validate_write`). No follow-up issue was filed: that is a GitHub write the order did not allow.
+
+### 12.5 Driver code changed in this pull request
+
+The order of the strip said the driver does not change; the order of this job said to fix every verified finding. So four driver files changed in the fix commits, each for a verified finding with a test: `scripts/lib/journal.py` (new `ever_in`, `ever_verified`, `ever_settled`), `scripts/lib/apply.py`, `scripts/lib/readycheck.py` and `scripts/lib/snapshot.py` (one pattern). The hook, the worker agent, the data files and the templates did not change.
+
+### 12.6 Checks run
+
+- Before the pull request: `make sync-dev`, `make verify-sync`, `make lint-architecture`, `make lint`, ruff format on the changed files, the eight-name import, the skill, protocol, return-contract, worker-contract, turn-end-marker, command, hook, user guide and design tests: all pass (3149 passed, 3 skipped on the main set; 768 passed, 2 skipped on the install, agent and core set).
+- After round 0: the whole suite as CI runs it (`pytest -n 16`, 42052 passed; the 3 failures are tests that need this machine's real `claude` binary, `ruff` inside the throwaway environment and a `git add` of an ignored file, none of them touched by this work). After round 1 the same run: 42054 passed and 5 environment-only failures. After round 2: `tests/skills`, `tests/hooks`, `tests/commands`, `tests/core`, `tests/docs`, `tests/recommend`: 16428 passed, 1 environment-only failure. `make lint` and `make verify-sync` pass after every round. CI on the final head: all 5 checks pass.
+
+### 12.7 Deviations from `/sc:pr-submit` as written
+
+- The plan gate of Wave 0 passed (no refusal); the gate lists `TASK-WF-buildI2DRequest-20261215-165542` as unreviewed, which is not this work.
+- `/sc:troubleshoot-protocol` was loaded for the three CI causes of round 0 but not run through its waves: the causes were already shown by a local reproduction (the sort crash, the file listing order) and by the failing test's own message (the catalogue), and a read-only evidence validator checked each later finding by tracing the code. This is a deviation from "dispatch every verified finding to troubleshoot".
+- The `/sc:impact-protocol` warnings (before a fix and at the test gate) were skipped; they are advisory.
+- The first Codex review finished a few seconds after the 600 second wait ended; its findings were taken from the next snapshot, and the run log still holds a `reviewer_incomplete` line for that round.
+- The CI wait of the last head ran 641 seconds, a little over the default 600, because the Python 3.10 job needs about 11 minutes.
+- The PR body was passed with `--body-file` (a file in `/tmp`).

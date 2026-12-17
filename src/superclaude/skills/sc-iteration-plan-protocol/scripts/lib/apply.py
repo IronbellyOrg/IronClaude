@@ -349,6 +349,12 @@ class Applier:
         self.prior = dict(
             self.states
         )  # what earlier runs left: a row they verified is never written again
+        self.ever_verified = journal.ever_verified(
+            run
+        )  # an approval once verified stays known, whatever a later repeat run noted
+        self.ever_settled = journal.ever_settled(
+            run
+        )  # the same for every row: one an earlier run settled is never written again
         self.settled: set = (
             set()
         )  # actions an interrupted run left open and this run settled by reading
@@ -372,6 +378,10 @@ class Applier:
             },
         )
         self.states[row["action id"]] = st
+        if st == "verified":
+            self.ever_verified.add(row["action id"])
+        if st in ("verified", "already-correct"):
+            self.ever_settled.add(row["action id"])
         if st != "intent":
             self.counts[st] = self.counts.get(st, 0) + 1
             log(
@@ -432,13 +442,8 @@ class Applier:
         if d == "already-correct":
             return self.note(row, "already-correct", before=cur, after=cur)
         if (
-            d == "write"
-            and self.prior.get(row["action id"])
-            in (
-                "verified",
-                "already-correct",
-            )
-        ):  # a row an earlier run settled is not written again, whatever the value is now
+            d == "write" and row["action id"] in self.ever_settled
+        ):  # a row an earlier run settled is not written again, whatever the value is now (and whatever a later run noted)
             return self.note(
                 row,
                 "drift",
@@ -475,7 +480,7 @@ class Applier:
         option = (self.cfg.get("release") or {}).get("approved_option", "")
         value = live.approved_value(issue, self._approved_field())
         if (
-            self.prior.get(row["action id"]) == "verified"
+            row["action id"] in self.ever_verified
         ):  # a repeat run reads it again, never trusts it
             if value == option:
                 return self.note(row, "already-correct", before=value, after=value)
@@ -691,12 +696,10 @@ class Applier:
         return False
 
     def approved_here(self, row: dict) -> bool:
-        """The journal holds this story's own `approved` action as `verified`: a watcher piece may be read again and never written."""
+        """The journal holds this story's own `approved` action as `verified` in any of its rows: a watcher piece may be read again and never written."""
         done = self.approved_ids.get(row["story key"])
         return (
-            bool(done)
-            and row["kind"] in WATCHER_PIECES
-            and self.states.get(done) == "verified"
+            bool(done) and row["kind"] in WATCHER_PIECES and done in self.ever_verified
         )
 
     def approved_since_planning(self, row: dict, issue: dict) -> str:

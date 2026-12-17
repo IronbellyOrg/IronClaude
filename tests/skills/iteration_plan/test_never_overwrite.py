@@ -34,7 +34,7 @@ from .test_apply import (  # noqa: E402,F401
     verb,
     web_issue,
 )
-from .test_ongoing_live import live_box, run_live, world, write_cards  # noqa: E402,F401
+from .test_ongoing_live import run_live, world, write_cards  # noqa: E402,F401
 
 LABEL = "issue-watch:trigger"
 

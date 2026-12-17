@@ -7,17 +7,17 @@ import pytest
 from lib import closeout, intake, render, state  # noqa: E402
 
 from .snapworld import issue
-from .test_ongoing_live import live_box as live_run  # noqa: E402,F401
-from .test_ongoing_live import world  # noqa: E402,F401
+from .test_ongoing_live import build_live_box, world  # noqa: E402,F401
 
 EM, EN = chr(0x2014), chr(0x2013)
 
 
 @pytest.fixture
-def live_box(live_run):  # noqa: F811
+def live_box(world, tmp_path, monkeypatch, capsys):  # noqa: F811
     """The live-read run, with the unbuilt-wave lines of the record that a real intake writes."""
-    intake.ensure_unbuilt_lines(live_run)
-    return live_run
+    run = build_live_box(world, tmp_path, monkeypatch, capsys)
+    intake.ensure_unbuilt_lines(run)
+    return run
 
 
 def status(run, capsys, *extra):

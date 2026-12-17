@@ -43,24 +43,47 @@ def append(run: state.Run, row: dict, now: datetime | None = None) -> dict:
     return out
 
 
+def _each_row(run: state.Run):
+    """Every complete row of the file in order, as text; a journal without the `action id` and `state` columns gives none."""
+    p = run.p(NAME)
+    if not p.is_file():
+        return
+    lines = p.read_text(encoding="utf-8").splitlines()
+    head = lines[0].split("\t") if lines else []
+    if "action id" not in head or "state" not in head:
+        return
+    for ln in lines[1:]:
+        cells = ln.split("\t")
+        if len(cells) >= len(head):
+            yield dict(zip(head, cells))
+
+
 def last_rows(run: state.Run) -> dict[str, dict]:
     """The last row of each action id (the columns the file holds, as text), in the order the actions first appear.
 
     The reader needs only the `action id` and `state` columns, so a journal with fewer columns than the schema is read too."""
-    p = run.p(NAME)
-    if not p.is_file():
-        return {}
-    lines = p.read_text(encoding="utf-8").splitlines()
-    head = lines[0].split("\t") if lines else []
-    if "action id" not in head or "state" not in head:
-        return {}
     last: dict[str, dict] = {}
-    for ln in lines[1:]:
-        cells = ln.split("\t")
-        if len(cells) >= len(head):
-            row = dict(zip(head, cells))
-            last[row["action id"]] = row
+    for row in _each_row(run):
+        last[row["action id"]] = row
     return last
+
+
+def ever_in(run: state.Run, states: tuple[str, ...]) -> set[str]:
+    """The action ids that any row of the journal holds in one of `states`.
+
+    A later `already-correct` or `drift` row (a repeat run that read the value again) does not take that back: an action that was once
+    settled stays known as settled, whatever the rows after it say."""
+    return {r["action id"] for r in _each_row(run) if r["state"] in states}
+
+
+def ever_verified(run: state.Run) -> set[str]:
+    """The action ids that any row of the journal holds as `verified` (an approval this skill wrote, for instance)."""
+    return ever_in(run, ("verified",))
+
+
+def ever_settled(run: state.Run) -> set[str]:
+    """The action ids that any row of the journal holds as `verified` or `already-correct`: an earlier run settled them."""
+    return ever_in(run, ("verified", "already-correct"))
 
 
 def last_states(run: state.Run) -> dict[str, str]:

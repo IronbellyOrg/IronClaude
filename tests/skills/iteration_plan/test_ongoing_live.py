@@ -134,6 +134,24 @@ def test_pull_requests_name_or_close_an_issue_by_exact_number_or_head_branch(
     )
 
 
+def test_a_full_issue_url_names_or_closes_an_issue_of_its_own_repository_by_exact_number(
+    world, tmp_path, monkeypatch, capsys
+):
+    world.pulls["sample-org/web"] = [
+        pr(45, "Fix", "Fixes https://github.com/sample-org/web/issues/13"),
+        pr(46, "Other repository", "Closes https://github.com/other-org/web/issues/12"),
+        pr(47, "Context", "see https://github.com/sample-org/web/issues/123 first"),
+    ]
+    world.branches["sample-org/web"] = []
+    run = make_run(tmp_path, world, monkeypatch, with_pattern)
+    rows = run_ongoing(capsys, run)
+    assert rows["WEB-13"]["pull_requests"] == "closes:45"
+    assert rows["WEB-123"]["pull_requests"] == "names:47"  # 47 names 123, never 12
+    assert (
+        rows["WEB-12"]["pull_requests"] == ""
+    )  # another repository's issue 12 is not this one
+
+
 def test_rows_equal_the_open_in_scope_issues_with_the_fixed_columns(
     world, tmp_path, monkeypatch, capsys
 ):
@@ -150,11 +168,6 @@ def test_rows_equal_the_open_in_scope_issues_with_the_fixed_columns(
 import json  # noqa: E402
 
 TRIGGER = "issue-watch:trigger"  # the label of the fixture config's release block
-
-
-@pytest.fixture
-def live_box(world, tmp_path, monkeypatch, capsys):
-    return build_live_box(world, tmp_path, monkeypatch, capsys)
 
 
 def build_live_box(world, tmp_path, monkeypatch, capsys):
@@ -646,9 +659,9 @@ def test_a_move_ruling_to_an_iteration_puts_its_key_in_the_live_read_and_one_to_
     rows = facts_rows(live_box)
     assert sorted(rows) == ["WEB-12", "WEB-123", "WEB-13"]
     assert rows["WEB-123"]["board_value"] == "Iteration 3"
-    stamp_file = [
-        f for f in live_box.p("live").glob("*.tsv") if f.name != "plan-facts.tsv"
-    ][-1]
+    # the newest read: the glob order of a folder is the file system's, not the time's
+    newest = live.reads_in_order(live_box)[-1]
+    stamp_file = newest.with_suffix(".tsv")
     full = {r["key"]: r for r in tables.read(stamp_file, "live-read.tsv")}
     assert (
         full["WEB-123"]["watcher"] == "no"

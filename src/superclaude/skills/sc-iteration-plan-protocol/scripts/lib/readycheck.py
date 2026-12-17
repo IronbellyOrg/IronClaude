@@ -1,6 +1,7 @@
 """Wave 11, `ready-check` (design section 11.1, "the watcher's judgment reproduced"): read only.
 
-For each story whose `approved` action this run's journal holds as `verified`, the issue, its events, its comments, its Project item and its
+For each story whose `approved` action this run's journal ever held as `verified` (a repeat apply that noted `already-correct` after it does not
+take that back), the issue, its events, its comments, its Project item and its
 blockers are read live, and the watcher's checks of one candidate are repeated in the order of the design's table. A story the watcher would skip is
 reported with the watcher's own skip word; one the claim would refuse for an open blocker (or a blocker read that failed) with this skill's word
 `blocked`. A story with no `approved` action that this run verified is listed as "start left to a person" and is never a failure.
@@ -326,6 +327,7 @@ def check(run: state.Run, cfg: dict, facts: dict, g: ReadOnly, now: datetime) ->
         else []
     )
     final = journal.last_states(run)
+    ever = journal.ever_verified(run)
     people = {p["id"]: p for p in cfg["people"]}
     owners = {}
     mp = run.p("plan", "map.json")
@@ -347,7 +349,7 @@ def check(run: state.Run, cfg: dict, facts: dict, g: ReadOnly, now: datetime) ->
                 "; ".join(reasons.get(key, [])) or "the plan has no approved row for it"
             )
             left.append((key, why))
-        elif final.get(approved["action id"]) != "verified":
+        elif approved["action id"] not in ever:
             st = final.get(approved["action id"]) or "not run"
             why = (
                 "the approval line left out approved"

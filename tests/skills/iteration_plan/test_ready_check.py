@@ -11,12 +11,9 @@ from lib import readycheck, state
 
 from .test_apply import (  # noqa: F401  (pytest fixtures and helpers of the apply tests)
     go,
-    live_box,
-    planned,
     run_live,
     verb,
     web_issue,
-    world,
     write_calls,
     write_cards,
 )
@@ -164,6 +161,19 @@ def test_a_story_the_watcher_would_skip_is_listed_with_its_word_beside_a_ready_s
     assert ("Repair (the watcher's setup guide)" in text) == (
         word in ("events_incomplete", "approval_before_trigger")
     )
+
+
+def test_a_story_approved_by_an_earlier_apply_is_still_checked_after_a_repeat_apply(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    code, line = verb(capsys, planned, "apply", "--approved", "A1")
+    assert code == 0, line  # the repeat apply notes the approved row `already-correct`
+    MUTATIONS["unassigned"](world, planned)
+    code, line = check(capsys, planned)
+    assert code == 1 and "E-ITER-WATCH-NOT-READY" in line and "checked=2" in line, line
+    skipped = sections(planned)[SECTIONS[0]]
+    assert len(skipped) == 1 and skipped[0].startswith("- WEB-12: unassigned:"), skipped
 
 
 def test_a_story_left_unapproved_on_purpose_is_listed_and_the_exit_is_0(
