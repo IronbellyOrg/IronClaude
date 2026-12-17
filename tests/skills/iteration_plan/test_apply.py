@@ -2025,6 +2025,20 @@ def test_the_exit_code_of_each_state_combination(run, states, problems, code, er
     assert got[0] == code and got[1] == error
 
 
+def test_the_verdict_counts_only_the_actions_of_the_plan_this_run_applies(run):
+    # a rebuilt map gives the actions new ids; the journal keeps the failed and drifted actions of the earlier plan as history
+    for action, st in (
+        ("a-old1", "failed"),
+        ("a-old2", "drift"),
+        ("a-new", "verified"),
+    ):
+        journal.append(run, row(action, st), NOW)
+    assert applymod.verdict(run, [], {"a-new"})[:2] == (0, "")
+    assert applymod.verdict(run, [], {"a-new", "a-old1"})[1] == "E-ITER-WRITE-FAILED"
+    assert applymod.verdict(run, [], {"a-new", "a-old2"})[1] == "E-ITER-WRITE-DRIFT"
+    assert applymod.verdict(run, [])[1] == "E-ITER-WRITE-FAILED"  # no plan given: all
+
+
 @pytest.mark.parametrize(
     "world", [{"assignees": ["lou-sample", "max-sample"]}], indirect=True
 )

@@ -684,7 +684,7 @@ def fact(key, state="open", board_value="Iteration 3"):
     }
 
 
-def facts_world(box, facts_rows=None):
+def facts_world(box, facts_rows=None, milestones=None):
     """WEB-1 and WEB-2, both on the board in the target iteration (first snapshot); returns {key: (in_out, reason)} of a rebuild."""
     box.p("plan").mkdir(exist_ok=True)
     krow = lambda k, n: {  # noqa: E731
@@ -725,6 +725,20 @@ def facts_world(box, facts_rows=None):
         "Status: complete\n\n" + card_text("WEB-1") + card_text("WEB-2"),
         encoding="utf-8",
     )
+    if milestones is not None:  # the first snapshot's milestone of each key
+        tables.write(
+            box.p("issues.tsv"),
+            [
+                {
+                    **dict.fromkeys(tables.schema("issues.tsv")["columns"], ""),
+                    "key": k,
+                    "title": f"T {k}",
+                    "state": "open",
+                    "milestone": milestones.get(k, ""),
+                }
+                for k in ("WEB-1", "WEB-2")
+            ],
+        )
     if facts_rows is not None:
         box.p("live").mkdir(exist_ok=True)
         tables.write(box.p("live", "plan-facts.tsv"), facts_rows)
@@ -758,6 +772,18 @@ def test_a_live_row_means_no_iteration_when_the_item_has_none_or_is_off_the_boar
     for value in (live.NO_ITERATION, live.NOT_ON_BOARD):
         rows = facts_world(box, [fact("WEB-1", board_value=value)])
         assert rows["WEB-1"][0] == "in", value
+
+
+def test_a_rebuild_reads_the_live_milestone_and_drops_an_issue_that_gained_a_release(
+    box,
+):
+    gained = {**fact("WEB-1", board_value=live.NO_ITERATION), "milestone": "v2"}
+    rows = facts_world(box, [gained], milestones={})
+    assert rows["WEB-1"] == ("out", "release-milestone")
+    assert rows["WEB-2"][0] == "in"  # no plan-facts row: the first snapshot stands
+    # the live read also lets an issue that lost its milestone back in
+    lost = {**fact("WEB-1", board_value=live.NO_ITERATION), "milestone": ""}
+    assert facts_world(box, [lost], milestones={"WEB-1": "v2"})["WEB-1"][0] == "in"
 
 
 def test_the_live_write_keeps_the_projection_row_of_a_key_that_left_the_plan(box):
