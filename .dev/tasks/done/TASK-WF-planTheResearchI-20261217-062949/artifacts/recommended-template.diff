@@ -1,0 +1,59 @@
+diff --git .github/PULL_REQUEST_TEMPLATE.md .github/PULL_REQUEST_TEMPLATE.md
+index 67c3f6699..69dc1624f 100644
+--- .github/PULL_REQUEST_TEMPLATE.md
++++ .github/PULL_REQUEST_TEMPLATE.md
+@@ -1,18 +1,37 @@
+ # Pull Request
+ 
+-## Summary
++## Scope in one line
+ 
+-<!-- Briefly explain the purpose of this PR -->
++<!-- What this PR changes and why, in one line -->
+ 
+-## Changes
++## Look at first
+ 
+-<!-- List the major changes -->
+--
++<!-- The file or area a reviewer should open first, and why -->
++
++## Changed areas
++
++<!-- One row per area, meaning the first folder of a path, with the files or directories touched -->
++| Area | Files or directories | What changed |
++|---|---|---|
++| | | |
++
++## Verification
++
++<!-- One row per check. Result is `ran`, `not run` or `not applicable`. A ran row needs evidence, and a not run or not applicable row needs a reason. Label each claim VERIFIED, INFERRED or UNVERIFIED, and write "not known: <what was checked>" for what you could not find out. -->
++| Check | Result | Label | Evidence or reason |
++|---|---|---|---|
++| | | | |
+ 
+ ## Related Issues
+ 
+-<!-- Include related issue numbers, if any -->
++<!-- Include related issue numbers, if any: Closes #N only when this PR finishes the issue, Refs #N when work remains -->
+ Closes #
++Refs #
++
++## Changes
++
++<!-- List the major changes -->
++-
+ 
+ ## Skill, command or agent changes (not available yet)
+ 
+@@ -59,10 +78,6 @@ Not applicable: this PR does not change a skill, command or agent.
+ - [ ] Add comments to complex logic.
+ - [ ] Properly document API changes.
+ 
+-## Testing Methods
+-
+-<!-- How to verify this PR works -->
+-
+ ## Screenshots (if applicable)
+ 
+ <!-- Attach screenshots if there are UI changes -->
