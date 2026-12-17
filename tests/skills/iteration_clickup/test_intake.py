@@ -146,7 +146,11 @@ class World:
         root = {"project": self.runner.project_root, "home": self.runner.home}[where]
         path = root / ".claude" / folder / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("made up\n", encoding="utf-8")
+        # a made-up driver names the request form of the worker verb, as the real planning driver must
+        made_up = "# --step --caller-run --caller-base --caller-config --cleanup\n"
+        path.write_text(
+            made_up if folder == "skills" else "made up\n", encoding="utf-8"
+        )
 
     def go(self, *extra, config=True):
         argv = ["intake", "--plan-run", str(self.plan_run), "--iteration", ITERATION_ID]
@@ -819,6 +823,44 @@ def test_a_ruling_from_the_approver_binds_the_key_and_the_run_goes_on(tmp_path, 
         "chat",
     )
     assert world.only_run().parent.parent.name == OWN_KEY
+
+
+def test_words_that_hold_the_token_are_refused_and_never_reach_a_file(tmp_path, capsys):
+    world = World(tmp_path, capsys)
+    other = {
+        "id": "other-id",
+        "title": "Iteration 4",
+        "start": "2026-11-02",
+        "end": "2026-11-13",
+    }
+    state.iteration_key(world.state_root, other, "sample")
+    before = listing(world.state_root)
+    done = world.go(
+        "--ruling", f"iteration-key {ITERATION_ID} {OWN_KEY}", "--source", f"yes {TOKEN}",
+        "--by", "ceri", "--channel", "chat", "--at", "2026-12-11T10:00:00Z",
+        "--previous", "none",
+    )  # fmt: skip
+    stopped(world, done, "E-CLK-APPROVAL-REFUSED")
+    assert TOKEN not in done.out + done.err
+    assert listing(world.state_root) == before and world.run_dirs() == []
+    for path in tmp_path.rglob("*"):
+        if path.is_file() and path != world.team_path:
+            assert TOKEN.encode() not in path.read_bytes(), path
+
+
+def test_a_planning_driver_without_the_worker_form_is_needs_plan_skill(
+    tmp_path, capsys
+):
+    world = World(tmp_path, capsys)
+    driver = world.runner.home / ".claude" / "skills" / world.team["planning_scripts"]
+    driver.write_text(
+        "# a worker verb with other flags: --run --wave\n", encoding="utf-8"
+    )
+    before = listing(world.state_root)
+    done = world.go()
+    assert "missing=worker-form" in done.line
+    stopped(world, done, "E-CLK-NEEDS-PLAN-SKILL")
+    nothing_written(world, before)
 
 
 # ---------------------------------------------------------------- the locks

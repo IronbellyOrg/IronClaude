@@ -890,6 +890,29 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
     )
 
 
+def test_a_driver_speaks_the_worker_form_only_when_it_names_every_flag_of_the_request(
+    tmp_path,
+):
+    flags = " ".join(texts.WORKER_FORM_FLAGS)
+    good = tmp_path / "good.py"
+    good.write_text(f"# {flags}\n", encoding="utf-8")
+    assert texts.driver_speaks_worker_form(good) is True
+    for flag in texts.WORKER_FORM_FLAGS:
+        short = tmp_path / "short.py"
+        short.write_text(f"# {flags.replace(flag, '')}\n", encoding="utf-8")
+        assert texts.driver_speaks_worker_form(short) is False, flag
+    assert texts.driver_speaks_worker_form(tmp_path / "missing.py") is False
+
+
+def test_the_real_planning_driver_does_not_yet_speak_the_worker_form():
+    """The planning skill's worker verb takes ``--run`` and ``--wave`` and runs in a planning run folder, so a request
+    in the form of this module is refused with a usage error. Setup therefore stops with the planning-skill refusal.
+    When the planning skill gains the request form, this check turns true: update the test then."""
+    real = SKILL.parent / "sc-iteration-plan-protocol" / "scripts" / "iterplan.py"
+    assert real.is_file()
+    assert texts.driver_speaks_worker_form(real) is False
+
+
 def test_texts_py_names_no_planning_agent_guard_or_pointer_folder_and_no_token_variable():
     source = TEXTS_PY.read_text(encoding="utf-8")
     assert not re.search(r"iterplan|pointer", source)

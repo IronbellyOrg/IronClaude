@@ -590,6 +590,28 @@ def find_driver(config, home=None, project_root=None):
     return None
 
 
+WORKER_FORM_FLAGS = (
+    ARG_STEP,
+    ARG_CALLER_RUN,
+    ARG_CALLER_BASE,
+    ARG_CALLER_CONFIG,
+    ARG_CLEANUP,
+)
+
+
+def driver_speaks_worker_form(driver):
+    """True when the driver's source names every flag of the request this module makes (``WORKER_FORM_FLAGS``).
+
+    A driver whose ``worker`` verb takes other flags (the planning skill's takes ``--run`` and ``--wave`` and runs in a
+    planning run folder) would refuse every request with a usage error, so setup stops before a run starts. This reads
+    the file and starts nothing."""
+    try:
+        source = Path(driver).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return all(flag in source for flag in WORKER_FORM_FLAGS)
+
+
 def _absolute(value, what):
     text = os.fspath(value)
     if not os.path.isabs(text) or "\n" in text or "\x00" in text:

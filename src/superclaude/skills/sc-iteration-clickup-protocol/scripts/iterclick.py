@@ -805,7 +805,14 @@ def _as_stop(error, verb):
 
 
 def _prepare(ctx):
-    """Attach a verb that names its run folder, and take ``run.lock`` when no verb of this invocation holds it."""
+    """Attach a verb that names its run folder, and take ``run.lock`` when no verb of this invocation holds it.
+
+    First, refuse typed words that hold the ClickUp token: ``--source`` and ``--ruling`` are written to the run record,
+    the journal and ``iterations.jsonl`` as given, so the token must never get that far."""
+    for name in ("source", "ruling"):
+        typed = getattr(ctx.args, name, None)
+        if isinstance(typed, str) and clickup_api.holds_token(typed):
+            raise _Stop("E-CLK-APPROVAL-REFUSED")
     run = getattr(ctx.args, "run", None)
     if run is None:
         return
@@ -1272,8 +1279,11 @@ def _needs_plan_skill(config, ctx):
         for root in (ctx.project_root, ctx.home)
     ):
         raise _Stop("E-CLK-NEEDS-PLAN-SKILL", missing="worker-agent")
-    if texts.find_driver(config, ctx.home, ctx.project_root) is None:
+    driver = texts.find_driver(config, ctx.home, ctx.project_root)
+    if driver is None:
         raise _Stop("E-CLK-NEEDS-PLAN-SKILL", missing="planning-driver")
+    if not texts.driver_speaks_worker_form(driver):
+        raise _Stop("E-CLK-NEEDS-PLAN-SKILL", missing="worker-form")
 
 
 def _ruling(args, config):
@@ -1534,11 +1544,20 @@ def _task_row(task, task_id, how):
     ``closed`` is the rule of design 8 (``rollover.is_closed``), whichever listing or read returned the task."""
     status = task.get("status") if isinstance(task.get("status"), dict) else {}
     text = _description(task)
+    # The hand-made link rule also reads custom field values (``rollover._linked``), so their links are kept as well;
+    # only the links are kept, never the field text.
+    searched = [text] + [
+        s
+        for field in task.get("custom_fields") or []
+        if isinstance(field, dict)
+        for s in rollover._strings(field.get("value"))
+    ]
     links = []
-    for owner, repo, number in _ISSUE_LINK.findall(text):
-        ref = f"{owner}/{repo}#{number}"
-        if ref not in links:
-            links.append(ref)
+    for part in searched:
+        for owner, repo, number in _ISSUE_LINK.findall(part):
+            ref = f"{owner}/{repo}#{number}"
+            if ref not in links:
+                links.append(ref)
     line = next(
         (
             ln.strip()

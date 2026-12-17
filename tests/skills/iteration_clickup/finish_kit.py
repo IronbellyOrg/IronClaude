@@ -36,6 +36,7 @@ api = load_lib("clickup_api")
 DRIVER_PATH = "fake-plan/scripts/driver.py"
 # The planning skill's worker verb, as a fake: it records what it was called with and answers ok.
 DRIVER = f"""
+# the request form of the worker verb: --step --caller-run --caller-base --caller-config --cleanup
 import json, os, sys
 argv = sys.argv[1:]
 mode = "cleanup" if "--cleanup" in argv else "end" if "--end-check" in argv else "prepare"

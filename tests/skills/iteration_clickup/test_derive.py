@@ -83,6 +83,22 @@ def snapshot_row(task, how="listed"):
     return iterclick._task_row(task, str(task["id"]), how)
 
 
+def test_a_link_held_only_by_a_custom_field_survives_the_snapshot_and_reaches_the_handmade_rule():
+    url = f"https://github.com/{WEB}/issues/12"
+    row = snapshot_row(
+        ctask(
+            "task0100",
+            markdown_description="no link here",
+            custom_fields=[{"value": f"see {url}"}],
+        )
+    )
+    assert row["issue_links"] == [f"{WEB}#12"]
+    assert "see " not in json.dumps(row)  # the field text is never kept, only the link
+    live = iterclick._live_task(row)
+    rollover = load_lib("rollover")
+    assert rollover._linked(live, [{"ref": f"{WEB}#12", "url": url}]) == [f"{WEB}#12"]
+
+
 def github_ok(repo=WEB, state_word="open", reason=None):
     return {
         "read": "ok",

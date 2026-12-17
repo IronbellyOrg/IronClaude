@@ -1,10 +1,10 @@
 # Issue pipeline
 
-covers: cmd:issue, cmd:iteration-plan, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, agent:iterplan-worker, hook:iterplan-worker-guard.sh, agent:issue-estimator, agent:issue-judge-t1, agent:issue-judge-t2, agent:issue-judge-t3, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
+covers: cmd:issue, cmd:iteration-plan, cmd:iteration-clickup, skill:sc-issue-protocol, skill:sc-iteration-plan-protocol, skill:sc-iteration-clickup-protocol, agent:iterplan-worker, hook:iterplan-worker-guard.sh, agent:issue-estimator, agent:issue-judge-t1, agent:issue-judge-t2, agent:issue-judge-t3, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate
 
 Read `README.md` of this folder first (entry format, markers, safety rules). Every tier runs against the INSTALLED candidate: set `HOME` to the throwaway HOME that holds the install, so `~/.claude/...` below is that copy and `superclaude` is its command. Nothing here writes to a real repository: a Tier C entry never types a real issue number, and the one entry that reaches GitHub is the usage smoke, which stops before any call.
 
-Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/issue_pipeline/`, `tests/issue_watch/`, `tests/estimate/`, `tests/commands/test_issue_command.py`, `tests/cli/test_issue_pipeline_registered.py`, `tests/cli/test_estimate_registered.py`, `tests/cli/test_issue_body_templates.py`, `tests/skills/test_issue_protocol.py`, `tests/skills/test_issue_worker_agents.py`, `tests/skills/test_issue_judge_agents.py`, `tests/skills/test_issue_estimate_agent.py`. The iteration planning skill is covered by `tests/skills/iteration_plan/`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/commands/test_iteration_plan_command.py`, `tests/hooks/test_iterplan_worker_guard.py` and `tests/hooks/test_iterplan_guard_lists.py`. The hostile-text probe of these agents is row A5 of `XC-cross-cutting.md`.
+Covered by C1 (the CI `Tests` run on this commit; cited, not rerun): `tests/issue_pipeline/`, `tests/issue_watch/`, `tests/estimate/`, `tests/commands/test_issue_command.py`, `tests/cli/test_issue_pipeline_registered.py`, `tests/cli/test_estimate_registered.py`, `tests/cli/test_issue_body_templates.py`, `tests/skills/test_issue_protocol.py`, `tests/skills/test_issue_worker_agents.py`, `tests/skills/test_issue_judge_agents.py`, `tests/skills/test_issue_estimate_agent.py`. The iteration planning skill is covered by `tests/skills/iteration_plan/`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/commands/test_iteration_plan_command.py`, `tests/hooks/test_iterplan_worker_guard.py` and `tests/hooks/test_iterplan_guard_lists.py`. The iteration ClickUp skill is covered by `tests/skills/iteration_clickup/`, `tests/skills/test_iteration_clickup_protocol.py`, `tests/skills/test_iteration_clickup_return_contract.py` and `tests/commands/test_iteration_clickup_command.py`. The hostile-text probe of these agents is row A5 of `XC-cross-cutting.md`.
 
 ## Steps
 
@@ -82,6 +82,34 @@ test -f ~/.claude/skills/sc-iteration-plan-protocol/SKILL.md; echo "exit=$?"
 **Expected result:** `exit=0`.
 
 The skill is tested through its command: see the entry `cmd: iteration-plan` above.
+
+**Result:** (the runner fills this in)
+
+#### cmd: iteration-clickup
+
+**Do:**
+
+```bash
+test -f ~/.claude/commands/sc/iteration-clickup.md; echo "exit=$?"
+```
+
+**Expected result:** `exit=0`.
+
+The command reads a planning run, live ClickUp and live GitHub, so it is not run in a release test; its behaviour with fake answers is covered by C1 in the folders named at the top of this file.
+
+**Result:** (the runner fills this in)
+
+#### skill: sc-iteration-clickup-protocol
+
+**Do:**
+
+```bash
+test -f ~/.claude/skills/sc-iteration-clickup-protocol/SKILL.md; echo "exit=$?"
+```
+
+**Expected result:** `exit=0`.
+
+The skill is tested through its command: see the entry `cmd: iteration-clickup` above.
 
 **Result:** (the runner fills this in)
 

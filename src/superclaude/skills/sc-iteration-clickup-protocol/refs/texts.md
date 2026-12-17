@@ -2,7 +2,7 @@
 
 Read when `texts` is next. One guarded worker writes two fields for each item into one stub file; the driver does the rest. Neither `texts` verb makes a ClickUp request, and neither starts the worker: the session does. Never Read the run's `texts.md` or the prompt file.
 
-UNVERIFIED: the request that `texts --prepare` makes to the planning skill's worker verb is tested only against a stand-in driver, so a real run can stop here with `E-CLK-WORKER-STALLED`.
+The request that `texts --prepare` makes to the planning skill's worker verb is tested only against a stand-in driver. The planning skill's own worker verb takes other flags today, so setup stops at the start with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`) until the planning skill takes this request form.
 
 ## 1. texts --prepare
 
