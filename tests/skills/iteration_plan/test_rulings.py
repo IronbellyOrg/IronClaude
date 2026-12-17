@@ -17,7 +17,7 @@ SKILL = (
     / "sc-iteration-plan-protocol"
 )
 sys.path.insert(0, str(SKILL / "scripts"))
-from lib import brief, qa, review, rulings, state, tables  # noqa: E402
+from lib import brief, qa, review, rulings, state, tables, workers  # noqa: E402
 
 from .test_brief import brief_box  # noqa: E402,F401
 from .test_ongoing_live import world  # noqa: E402,F401
@@ -574,8 +574,8 @@ def test_driver_ruling_list_filters_by_kind_and_the_plan_hash_moves(driven, caps
 
 
 # ---------------------------------------------------------------- a person ruling is checked against the people who can write the story
-def _stories(run, needs="org-admin"):
-    """Cards for WEB-12 (needs the capability `needs`) and WEB-13 (needs nothing), with the keys and manifest the selection reads."""
+def _stories(run, needs="org-admin", size="S"):
+    """Cards for WEB-12 (needs the capability `needs`, of size `size`) and WEB-13 (needs nothing), with the keys and manifest the selection reads."""
     krow = lambda k, n: {  # noqa: E731
         "key": k,
         "repo": "sample-org/web",
@@ -598,7 +598,9 @@ def _stories(run, needs="org-admin"):
     )
     (run.path / "cards").mkdir()
     (run.path / "cards" / "batch-01.md").write_text(
-        "Status: complete\n\n" + card_text("WEB-12", needs=needs) + card_text("WEB-13"),
+        "Status: complete\n\n"
+        + card_text("WEB-12", needs=needs, size=size)
+        + card_text("WEB-13"),
         encoding="utf-8",
     )
 
@@ -672,6 +674,93 @@ def test_a_person_ruling_for_a_person_who_left_is_refused_beside_an_active_one(
     _refused_for_the_candidates(code, lines, driven, "lou", "not an active person")
     code, lines, _ = _person(capsys, driven, "kim", "WEB-13")
     assert code == 0 and "id=R1" in lines[0], lines
+
+
+def test_a_person_ruling_for_a_light_person_on_a_story_outside_the_light_profile_is_refused(
+    driven, capsys
+):
+    _stories(
+        driven, needs="none", size="L"
+    )  # lou is `light`; the light sizes are XS and S
+    code, lines, _ = _person(capsys, driven, "lou")
+    _refused_for_the_candidates(
+        code,
+        lines,
+        driven,
+        "is not a candidate for WEB-12",
+        "outside the light profile",
+    )
+    code, lines, _ = _person(capsys, driven, "kim")  # the paired case: kim is not light
+    assert code == 0 and "id=R1" in lines[0], lines
+
+
+def test_a_person_ruling_for_a_light_person_on_a_story_inside_the_light_profile_is_accepted(
+    driven, capsys
+):
+    _stories(driven, needs="none", size="S")
+    code, lines, _ = _person(capsys, driven, "lou")
+    assert code == 0 and "id=R1" in lines[0], lines
+
+
+STUB_CARD = "\n".join(
+    f"{k}: {{{{RF_PLACEHOLDER:{k}}}}}"
+    for k in (
+        "theme",
+        "still-relevant",
+        "size",
+        "architecture-change",
+        "hard-depends-on",
+        "gate",
+        "priority-proposal",
+        "iteration-fit",
+        "needs",
+        "open-questions",
+    )
+)
+
+
+def test_a_person_ruling_is_accepted_while_the_card_file_is_still_an_unfilled_stub(
+    driven, capsys
+):
+    _stories(driven)
+    # the file as `prepare` writes it: first line `Status: incomplete`, every field a fill marker
+    stub = "Status: incomplete\n\n" + "".join(
+        f"## {k}\n{STUB_CARD}\n\n" for k in ("WEB-12", "WEB-13")
+    )
+    (driven.path / "cards" / "batch-01.md").write_text(stub, encoding="utf-8")
+    code, lines, _ = _person(capsys, driven, "lou")  # a stub's `needs` is no capability
+    assert code == 0 and "id=R1" in lines[0], lines
+
+
+def test_a_card_file_still_marked_incomplete_is_not_judged_even_with_no_marker_left(
+    driven, capsys
+):
+    _stories(driven)  # lou lacks org-admin, which the card of WEB-12 needs
+    card = driven.path / "cards" / "batch-01.md"
+    card.write_text(
+        card.read_text(encoding="utf-8").replace(
+            "Status: complete", workers.STUB_FIRST_LINE, 1
+        ),
+        encoding="utf-8",
+    )
+    code, lines, _ = _person(capsys, driven, "lou")
+    assert code == 0 and "id=R1" in lines[0], lines
+
+
+def test_a_filled_card_file_is_still_judged_beside_an_unfilled_one(driven, capsys):
+    _stories(driven)
+    (driven.path / "cards" / "batch-01.md").write_text(
+        "Status: incomplete\n\n## WEB-12\n" + STUB_CARD + "\n", encoding="utf-8"
+    )
+    (driven.path / "cards" / "batch-02.md").write_text(
+        "Status: complete\n\n" + card_text("WEB-13"), encoding="utf-8"
+    )
+    _edit_team(driven, lambda t: t["people"][1]["access"].update({"WEB": "read"}))
+    # the control: the filled file is judged as before the change, so this passes on the old code and on the new
+    code, lines, _ = _person(capsys, driven, "lou", "WEB-13")  # lou cannot write
+    _refused_for_the_candidates(
+        code, lines, driven, "is not a candidate for WEB-13", "no write access on WEB"
+    )
 
 
 def test_a_person_ruling_is_not_checked_against_candidates_before_the_cards_exist(

@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import cards, rulings, snapshot, state, tables, themes
+from . import cards, rulings, snapshot, state, tables, themes, workers
 from . import keys as keymod
 
 SKILL_BASE = Path(__file__).resolve().parents[2]
@@ -160,14 +160,36 @@ def writer_candidates(run: state.Run, cfg: dict, facts: dict) -> tuple:
         return {}, {}
     inp = load_inputs(run, cfg, facts)
     inp = replace(inp, rulings=[r for r in inp.rulings if r["kind"] != "person"])
+    from . import assignment  # here: assignment imports this module
+
+    helper = assignment.Inputs(
+        sel=inp, selected=[], shared_scope=set(), assignees={}
+    )  # the shape mapcheck.map_13 builds to ask assignment's own candidate test
+    people = {p["id"]: p for p in inp.cfg["people"]}
+    # A batch file the workers have not filled yet still holds fill markers, or its first line `Status: incomplete`: its cards read
+    # `{{RF_PLACEHOLDER:needs}}` and the like, so no person could be judged against them. Those stories do not exist yet.
+    unfilled: set = set()
+    for f in sorted(run.p("cards").glob("batch-*.md")):
+        text = f.read_text(encoding="utf-8")
+        if (
+            workers.FILL.search(text)
+            or text.split("\n", 1)[0] == workers.STUB_FIRST_LINE
+        ):
+            unfilled |= set(cards.parse_cards(text))
     ok_by_key: dict = {}
     why_by_key: dict = {}
     for key in inp.cards:
-        if not KEY.fullmatch(key):
+        if not KEY.fullmatch(key) or key in unfilled:
             continue
         ok, why = writers(inp, key)
+        why_of = dict(line.split(": ", 1) for line in why)
+        # assignment also keeps a light person to the light profile
+        for pid in list(ok):
+            if not assignment.is_candidate(helper, people[pid], key):
+                ok.remove(pid)
+                why_of[pid] = "outside the light profile"
         ok_by_key[key] = ok
-        why_by_key[key] = dict(line.split(": ", 1) for line in why)
+        why_by_key[key] = why_of
     return ok_by_key, why_by_key
 
 

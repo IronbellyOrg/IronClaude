@@ -377,6 +377,53 @@ def test_a_ruling_answers_a_drift_that_was_reported_before(world, live_box, caps
     assert code == 0 and "drift=0" in line, line
 
 
+def _note_ruling(box, rid, key):
+    tables.append(
+        box.p("rulings.tsv"),
+        {
+            "id": rid,
+            "time": "t",
+            "kind": "note",
+            "key": key,
+            "before": "",
+            "value": "x",
+            "reason": "r",
+            "source": "s",
+            "by": "kim",
+            "supersedes": "",
+        },
+    )
+
+
+def test_a_ruling_for_another_story_does_not_answer_the_drift_of_this_one(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    _note_ruling(live_box, "R1", "WEB-13")  # a ruling, but about another story
+    code, line = run_live(live_box, capsys)
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line, line
+    recorded = json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
+    assert recorded and all(
+        d.startswith("WEB-12") and "not yet answered" in d for d in recorded
+    ), recorded
+    # the ruling that names the story answers it, also when it is a card ruling of one of its fields
+    _note_ruling(live_box, "R2", "WEB-12:size")
+    code, line = run_live(live_box, capsys)
+    assert code == 0 and "drift=0" in line, line
+
+
+def test_the_refusal_of_an_unanswered_drift_says_what_answers_it(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    code, line = run_live(live_box, capsys, "--require-fresh")
+    assert code == 4 and "E-ITER-LIVE-STALE" in line, line
+    assert "a rebuild of the map that changes the file" in line, line
+    assert "a ruling for a story of the drift" in line, line
+
+
 def test_a_second_drift_of_another_story_does_not_hide_the_first_one(
     world, live_box, capsys
 ):

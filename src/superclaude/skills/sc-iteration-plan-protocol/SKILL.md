@@ -130,8 +130,8 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 | `E-ITER-ROUTE-MISSING` | A handoff needs a route and has none | Not raised in this version |
 | `E-ITER-HAND-EDIT` | A hand edit inside a fenced handoff body | Not raised in this version |
 | `E-ITER-HAND-EDIT-UNVERIFIED` | A published copy could not be read to verify hand edits | Not raised in this version |
-| `E-ITER-LIVE-DRIFT` | `live` finds a value that differs from the earlier read, or the newest read found drift that no rebuild of the map and no ruling has answered | Not a stop; rebuild from the wave the drift touches |
-| `E-ITER-LIVE-STALE` | There is no live read, or the map or the rulings changed after it, or the newest read found drift that nothing has answered, or the write plan is missing or no longer what `plan-writes` made | Stop; rebuild the map or add a ruling for the drift, then run `live` and `plan-writes` again |
+| `E-ITER-LIVE-DRIFT` | `live` finds a value that differs from the earlier read, or the newest read found drift that nothing has answered: only a rebuild of the map that changes the file (the same bytes do not, and neither does putting GitHub back to the value the plan was built on) or a ruling for a story of the drift answers it | Not a stop; rebuild from the wave the drift touches |
+| `E-ITER-LIVE-STALE` | There is no live read, or the map or the rulings changed after it, or the newest read found drift that nothing has answered (a rebuild of the map that changes the file, or a ruling for a story of the drift, answers it), or the write plan is missing or no longer what `plan-writes` made | Stop; answer the drift with a rebuild of the map that changes the file, or a ruling for a story of the drift, then run `live` and `plan-writes` again |
 | `E-ITER-REVIEW-STALE` | The plan review has not run, has not passed, or went stale | Stop |
 | `E-ITER-NOT-APPROVER` | The person recording the approval is not the approver | Stop |
 | `E-ITER-APPROVAL-REFUSED` | The approval line is not the exact line | Stop |

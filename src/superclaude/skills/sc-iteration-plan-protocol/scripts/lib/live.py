@@ -383,6 +383,7 @@ def write(
                 "opened_since_snapshot": result["new_issues"],
                 "drift": drift_lines,
                 "plan_digest": _digest(run),
+                "rulings_seen": sorted(r["id"] for r in rulings.read_all(run)),
             },
             indent=2,
             sort_keys=True,
@@ -428,15 +429,27 @@ UNANSWERED = "; not yet answered by a rebuild of the map or a ruling"
 
 
 def unanswered_drift(run: state.Run) -> list:
-    """The drift lines the newest live read recorded, while the map and the rulings are still what they were when it was made: the plan
-    was built on the old data and nothing has answered the drift. A change of the map or of the rulings clears it."""
+    """The drift lines the newest live read recorded that nothing has answered: the plan was built on the old data. A change of the map
+    answers all of them; a ruling added since the read answers only the lines of the stories it names by its key (the part before a colon,
+    so a `WEB-12:size` card ruling names WEB-12). A read made before `rulings_seen` was recorded keeps the older rule: any change of the
+    rulings answers all of them."""
     reads = reads_in_order(run)
     if not reads:
         return []
     last = json.loads(reads[-1].read_text(encoding="utf-8"))
-    return (
-        list(last.get("drift") or []) if last.get("plan_digest") == _digest(run) else []
-    )
+    lines = list(last.get("drift") or [])
+    then, now = last.get("plan_digest") or {}, _digest(run)
+    if then.get("map") != now["map"]:
+        return []
+    if then.get("rulings") == now["rulings"]:
+        return lines
+    seen = last.get("rulings_seen")
+    if seen is None:
+        return []
+    named = {
+        r["key"].partition(":")[0] for r in rulings.read_all(run) if r["id"] not in seen
+    }
+    return [ln for ln in lines if _what(ln)[0] not in named]
 
 
 def _what(line: str) -> tuple:
@@ -471,6 +484,6 @@ def stale_reason(run: state.Run) -> str | None:
     if last.get("drift"):
         return (
             f"the last live read found drift ({last['drift'][0]}) and the map and the rulings are unchanged since: "
-            "rebuild the map or add a ruling, then run live again"
+            "answer it with a rebuild of the map that changes the file, or a ruling for a story of the drift, then run live again"
         )
     return None
