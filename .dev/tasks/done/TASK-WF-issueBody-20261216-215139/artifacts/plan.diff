@@ -1,0 +1,52 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueBody-20261216-214655
++slug: TASK-WF-issueBody-20261216-215139
+ version: "1"
+ priority: High
+ created_date: "2026-12-16"
+@@ -54,7 +54,7 @@
+ 
+ Depends on: Task 2
+ 
+-In `record.sh`, change `compute_build` (line 789, the jq call at line 812) so `ROWSR` (the rows with their parsed results), `CARRY_JSON` and `WAIVERS` reach `jq` through files under `$WORK` and not through `--argjson rows`, `--argjson carry` and `--argjson w`. Keep the `FINAL_JQ` program (heredoc at line 502) unchanged by rebinding at the start of the program text passed to jq (for example `($rows[0]) as $rows | ($carry[0]) as $carry | ($w[0]) as $w | ` before `$FINAL_JQ`), so its variable names and logic do not move. Look at the other `jq` calls of `cmd_build` (line 821, `--arg warns`, `--arg cap`) and decide each on its size: `WARNS` grows with the number of warning lines, so read it from a file as well if it can reach the limit, and leave `CAP_SENTENCE` (a fixed sentence) alone.
++In `record.sh`, change `compute_build` (line 789, the jq call at line 812) so `ROWSR` (the rows with their parsed results), `CARRY_JSON` and `WAIVERS` reach `jq` through files under `$WORK` and not through `--argjson rows`, `--argjson carry` and `--argjson w`. Keep `"$FINAL_JQ"` as the only jq program argument at its call, because `tests/skills/test_release_testing_record.py:3041` counts that exact string once in `record.sh`. Put the three rebinding lines `($rows[0]) as $rows | ($carry[0]) as $carry | ($w[0]) as $w |` in the `FINAL_JQ` variable itself (for example at the top of its heredoc at line 502, ending with `|` because the heredoc starts with `def lastw`), so its variable names and logic do not move and the count stays 1. Look at the other `jq` calls of `cmd_build` (line 821, `--arg warns`, `--arg cap`) and decide each on its size: `WARNS` grows with the number of warning lines, so read it from a file as well if it can reach the limit, and leave `CAP_SENTENCE` (a fixed sentence) alone.
+ 
+ First write the tests, then show them failing, then make the change. Add to `tests/skills/test_release_testing_record.py`: a test that makes the parsed results of one row larger than 131,072 bytes together (for example one result comment with several thousand `FINDING Note` lines, each valid under `parse_result` at line 484 of `record.sh`) and a test that posts several thousand valid `WAIVE` comments on the parent so `WAIVERS` is larger than 131,072 bytes. Both assert that `run_build` no longer stops with `REFUSE gh_failed: jq failed while computing the statuses` and that the report is complete. Record the failing run on the unfixed script in `./artifacts/task3-fail-before.txt`.
+ 
+@@ -70,7 +70,7 @@
+ 
+ Depends on: Task 1
+ 
+-In `src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh`, change `cmd_propose` (line 370, the jq call at line 407) so the catalogue rows and the human-row list (`$rows`, `$humans`) reach `jq` through files and not through `--argjson rows` and `--argjson humans`; keep the existing `--slurpfile team` and `--arg key`, the `PROPOSE_JQ` program (line 306) and the failure path that sets `TEAM_STATE=invalid` with the reason `the team file could not be read for the proposal` (lines 408 to 410). `file-tests.sh` has its own `WORK` only after `make_work`, so use a file under `$WORK` when it exists and a `<(printf '%s' ...)` process substitution when it does not; check `cmd_propose` to see which applies.
++In `src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh`, change `cmd_propose` (line 370, the jq call at line 407) so the catalogue rows and the human-row list (`$rows`, `$humans`) reach `jq` through files and not through `--argjson rows` and `--argjson humans`; keep the existing `--slurpfile team` and `--arg key`, the `PROPOSE_JQ` logic (line 306), which gains only a rebinding of `$rows[0]` and `$humans[0]` at the start of the program because `--slurpfile` wraps each value in a one-element array (as `$team[0] as $t` at line 316 already does), and the failure path that sets `TEAM_STATE=invalid` with the reason `the team file could not be read for the proposal` (lines 408 to 410). `cmd_propose` has no `make_work`, so the two files come from `<(printf '%s' ...)` process substitution.
+ 
+ In `src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh`, change `append_row` (line 367, jq call at line 375) so the combined acceptance criteria text `$crit` (the part of a row that grows with the number of steps in its step file) is read with `--rawfile` from a file or process substitution and not with `--arg crit`; leave the other short `--arg` values (id, check, steps, covers, paths, safety, complexity, priority, runner, tiers, tests, login, human) as they are. `append_row` is called only by `expand_rows` (line 387), which `build_rows` of `record.sh` and `cmd_rows` (line 849) of `file-tests.sh` call, so both are covered by one change.
+ 
+@@ -94,7 +94,6 @@
+ - `./artifacts/argv-audit.md` lists every `--arg` and `--argjson` use of the four scripts with a decision, and no row says "grows" next to "kept".
+ - The static test fails when `--argjson subs "$SUBS"` is put back into `record.sh` (show it once by a temporary copy of the script text in the test, not by editing the real script) and passes on the repaired scripts.
+ - `uv run pytest tests/skills/test_release_testing_record.py tests/skills/test_release_testing_file_tests.py tests/skills/test_release_testing_protocol.py -q` passes.
+-- `make lint`, `uv run pytest -q`, `make sync-dev` and `make verify-sync` each pass; if the full suite fails for a reason the change cannot cause, the same failures are shown on a clean `origin/integration` checkout.
+ 
+ ## Phase 4: Fix the rehearsal runbook
+ 
+@@ -135,11 +134,12 @@
+ In `tests/skills/test_release_testing_step_files.py` extend `rehearsal_problems` (line 613) and the damage list of `test_the_rehearsal_check_names_each_damage` (line 697):
+ 
+ - Add the new required strings of Task 6 and Task 7 to the checks, one problem line per missing string, so each removed sentence fails.
+-- Extend `REPO_NAMED` (line 593) by exactly one alternative, `github\.com/<scratch-owner>/<scratch-repo>/`, so that the `gh project item-add` line (which names its repository in the `--url` value and takes `--owner`, not `--repo`) is accepted while any other `gh` line without a repository is still rejected; add a damage case that removes the URL from that line and expects `does not name its repository`.
++- Leave `REPO_NAMED` (line 593) unchanged. Add an anchored `re.match` allowance for the `gh project item-add ... --url https://github.com/<scratch-owner>/<scratch-repo>/issues/` line beside the existing anchored match at lines 638 to 640 (that line names its repository in the `--url` value and takes `--owner`, not `--repo`), so any other `gh` line without a repository is still rejected. Add a damage case that removes the URL from that line and expects `does not name its repository`, and one that adds another `gh` line carrying only that URL and expects the same problem.
+ - Add tests that tie the new sentences to the code: `worktree_same_repo` is defined in `src/superclaude/pr_submit/fsm.py`; `W-ORCA-LIST-FAILED` is in `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`; the catalogue ids of `templates/catalogue.md` are exactly the group rows `G01` to `G18` plus `C1`, `B1`, `U1`, `U2`, `U3`, `A1` to `A6`, `P1`, `R1`, and the runbook's proven list is `C1` and `R1` only, so a new or removed catalogue row fails the test until the runbook is updated.
+ - Add one damage case per addition (package step, Orca registration, Project step, rows the seed cannot prove, paginated probe) that removes or reverts the added text in a copy and expects its problem line, and a case that restores the unpaginated `--jq 'length'` probe and expects the pagination problem.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_release_testing_step_files.py -v` passes, and each of the five new damage cases fails the check on the damaged copy and passes on the real runbook.
+-- The existing damage cases and the existing checks (writing rules, repository names, same-block variables) still pass without being loosened, except for the one narrow `REPO_NAMED` alternative.
++- The existing damage cases and the existing checks (writing rules, repository names, same-block variables) still pass without being loosened, except for the one anchored `gh project item-add` allowance.
+ - A reader who deletes any one of the five added runbook sentences gets a failing test that names it.
++- `make lint`, `uv run pytest -q`, `make sync-dev` and `make verify-sync` each pass; if the full suite fails for a reason the change cannot cause, the same failures are shown on a clean `origin/integration` checkout.

@@ -372,10 +372,12 @@ append_row() {
     fi
     crit=$(criteria_text <<<"$R_ENTRIES")
     [ -n "$crit" ] || crit="- [ ] The step file has no step of this tier for the row: say so in the RESULT note."
+    # The criteria text grows with the steps of the row, more than one command-line argument
+    # can carry (131072 bytes on Linux), so jq reads it from a file (no newline added).
     ROWS_JSON=$(jq -c --arg id "$R_ID" --arg check "$R_CHECK" --arg steps "$R_STEPS" \
         --arg covers "$R_COVERS" --arg paths "$R_PATHS" --arg safety "$R_SAFETY" \
         --arg cx "$R_CX" --arg prio "$R_PRIO" --arg runner "$R_RUNNER" --arg tiers "$R_TIERS" \
-        --arg tests "$R_TESTS" --arg crit "$crit" --arg login "$login" --arg human "$R_HUMAN" \
+        --arg tests "$R_TESTS" --rawfile crit <(printf '%s' "$crit") --arg login "$login" --arg human "$R_HUMAN" \
         '. + [{id: $id, check: $check, steps: $steps, covers: $covers, paths: $paths,
                safety: $safety, complexity: $cx, priority: $prio, runner: $runner, tiers: $tiers,
                tests: $tests, criteria: $crit, login: $login, human: $human}]' \

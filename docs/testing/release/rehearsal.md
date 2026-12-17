@@ -31,11 +31,12 @@ The same section lists two more: that the staging ruleset lets the script create
 - The label `enhancement` in the scratch repository (GitHub creates it by default).
 - The settings pass of `file-tests.sh` sets Complexity, Priority, Status and the Project Iteration on every issue, and a setting that fails prints `UNSET` and stops the run. So the organization needs the issue fields `Complexity` and `Priority`, and a Project linked to the scratch repository with a `Status` field and an `Iteration` field. If any is missing the run stops at the first `UNSET`: write that down as a finding, then add the missing piece and run again.
 - Orca installed and running on the machine (`/sc:issue --claim` stops with `E-ORCA-REQUIRED` without it), `gh` signed in as the person, and `jq`.
+- The Python package `superclaude` installed on that machine must be current. Update it from your checkout before you start: `pipx install --force <real-checkout>`, then read the installed version with `pipx list --short`. An old package (6.1.0 in the first rehearsal) has no `worktree_same_repo`, the check in `src/superclaude/pr_submit/fsm.py` that tells whether a worktree belongs to the same repository, and `/sc:pr-submit --worktree` then stops with nothing created, not with `pr_head_mismatch` or `worktree_invalid`.
 - The skill under test installed on that machine: `~/.claude/skills/sc-release-testing-protocol/SKILL.md` exists.
 
 ## Commands, in order
 
-Every `gh` command names its repository. `<scratch-owner>/<scratch-repo>` is the scratch repository you choose; `<real-checkout>` is the folder of your checkout of `IronbellyOrg/IronClaude`; `<approver-login>` is the second account. A shell variable set in one command is empty in the next, so each block below sets what it uses, and a value that has to cross from one block to the next is written as an angle-bracket placeholder: copy the printed value into it.
+Every `gh` command names its repository. `<scratch-owner>/<scratch-repo>` is the scratch repository you choose; `<real-checkout>` is the folder of your checkout of `IronbellyOrg/IronClaude`; `<approver-login>` is the second account; `<project-number>` is the number of the Project linked to the scratch repository. A shell variable set in one command is empty in the next, so each block below sets what it uses, and a value that has to cross from one block to the next is written as an angle-bracket placeholder: copy the printed value into it.
 
 ### 1. Real repository: the staging branch and its rule (the owner)
 
@@ -73,7 +74,9 @@ If the account has to accept an invitation, accept it before going on. Link a Pr
 
 ### 3. Scratch repository: the first commit on `integration`
 
-The seed is small on purpose: the version files the promotion check reads (`pyproject.toml`, `src/superclaude/__init__.py`, `CHANGELOG.md` with an empty `## [Unreleased]`), the roles file, the step files the rows read, a CODEOWNERS file, and a workflow named `Tests` (the script waits for a check run of that workflow on the pull request).
+The seed is a small stub on purpose, enough for the promotion path and not a product (the next paragraph says what that leaves unproven). It holds the version files the promotion check reads (`pyproject.toml`, `src/superclaude/__init__.py`, `CHANGELOG.md` with an empty `## [Unreleased]`), the roles file, the step files the rows read, a CODEOWNERS file, and a workflow named `Tests` (the script waits for a check run of that workflow on the pull request).
+
+Because the seed is a stub, it can prove only two rows of the catalogue (`src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md`): `C1` (the workflow named `Tests` runs and passes) and `R1` (the review of the promotion pull request). It cannot prove any other row: the group rows `G01` to `G18` and their Tier C rows `G01C` to `G15C` and `G17C` (`G16` and `G18` have no Tier C step), `B1` (the seed has no docs/releases/v0.0.1.md and no installable product), `U1` to `U3`, `A1` to `A6` and `P1`. The seed holds no product code, no `tests/` folder, no `plugins/` folder and no `docs/testing/v5.0.0` guides, so those rows end `FAIL`, `SKIP` or `MISSING`, the record verdict is `FAIL` and the decision is `NO-GO`. The rehearsal proves the promotion path, the filing of the rows and the record script, not the product.
 
 ```bash
 SEED=$(mktemp -d /tmp/rt-rehearsal.XXXXXX)
@@ -142,7 +145,17 @@ ls ~/.claude/skills/sc-release-testing-protocol/SKILL.md
 TZ=America/Chicago date '+%Y-%m-%d %H:%M:%S %Z'
 ```
 
-The `origin` line must show the scratch repository. The skill reads `origin` and nothing else, so a clone whose `origin` is the real repository would run against the real repository: check that line before going on. Open Claude Code in `<scratch-clone>` and type:
+The `origin` line must show the scratch repository. The skill reads `origin` and nothing else, so a clone whose `origin` is the real repository would run against the real repository: check that line before going on.
+
+Register the clone in Orca before the session starts:
+
+```bash
+orca repo add --path <scratch-clone> --kind git --json
+```
+
+Without this, `/sc:issue --claim` stops at its worktree step with `W-ORCA-LIST-FAILED` (a code of `src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py`): no worktree is created and the handoff is written with the outcome `failed`. If that has already happened, register the clone, settle the failed handoff and run the claim again.
+
+Open Claude Code in `<scratch-clone>` and type:
 
 ```text
 /sc:release-testing --commit <X>
@@ -153,6 +166,13 @@ Write down the time of each wave start and stop in US Central. Get the time with
 ### 7. What to do at each stop of the session
 
 - **The assignee question (Wave 1).** Answer with the approver account for the parent and any account with write access for the rows, or `Unassigned`.
+- **`file-tests.sh open` stops with `UNSET parent Status Backlog: issue is not in the Project`.** A Project made from a template has no workflow that adds new issues to it, so the parent issue is not in the Project and its Status cannot be set. Add the parent issue by hand (`<P>` is the parent number the `PARENT` line printed), then tell the session to run `open` again:
+
+```bash
+gh project item-add <project-number> --owner <scratch-owner> --url https://github.com/<scratch-owner>/<scratch-repo>/issues/<P>
+```
+
+If a later `UNSET` line gives the same reason for another issue, add that issue the same way.
 - **`NEXT open_pr`.** The session runs the `/sc:pr-submit --monitor 3 --frozen-head --worktree <tmp> ...` line that `promote.sh` printed. Do not change the line. Watch whether pr-submit opens the pull request or halts with `pr_head_mismatch` (this is R-19). Then the session runs `promote.sh run` again.
 - **`WAITING needs_approval pr=<n>`.** Check that the review decision is still open, then approve as the second account in a shell signed in as the approver, never in the session:
 
@@ -171,12 +191,12 @@ Expected: the first prints `REVIEW_REQUIRED` and base `staging`; the last prints
 Run these in the scratch clone. The first needs the parent number `<P>` and a row issue number `<row>` from the session's output.
 
 ```bash
-gh api repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues --jq 'length'
+gh api --paginate repos/<scratch-owner>/<scratch-repo>/issues/<P>/sub_issues --jq '.[].number' | wc -l
 gh api repos/<scratch-owner>/<scratch-repo>/issues/<row> --jq '.type.name'
 gh api repos/<scratch-owner>/<scratch-repo>/issues/<row> --jq '.parent_issue_url'
 ```
 
-Expected: the first prints the number of rows filed (more than 0), the second prints `Test`, the third prints the URL of the parent `<P>`. This is fact 1: `gh issue create --parent` links the issue.
+The API returns 30 items per page, so the first command counts every page (`--paginate`) and prints one number per sub-issue to `wc -l`; the older form with `--jq 'length'` printed 30 for 47 filed rows. Expected: the first prints the number of rows filed (more than 0, and all of them, also above 30), the second prints `Test`, the third prints the URL of the parent `<P>`. This is fact 1: `gh issue create --parent` links the issue.
 
 For fact 3 (can `/sc:issue --claim` start from staging), type in the session `/sc:issue --claim <row>` for one row issue, then:
 
