@@ -3,7 +3,7 @@
 Directed by Clay, 16 Dec 2026. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/skills-strip-to-exemplar.md
 Worktree: iteration-plan-build-i2. Branch: clayphi/iteration-plan-build-i2. Base commit: 0d18af13c.
 
-Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built, checked and pushed (section 10.5). No pull request was opened.
+Status: the strip is built and checked (three reader rounds, tests and lint run) and pushed as commit 22ae7e9ddba285d543bb3fae5dcaf66ff4707dff; the managed ledger of the build is not closed (section 7). Fix round 1, after the independent check, is in section 10: built, checked and pushed (section 10.5). Fix round 2, after the second independent check, is in section 11: built and checked, its push is recorded in section 11.3 after it happens. No pull request was opened.
 
 ## 1. Template from evidence
 
@@ -595,3 +595,134 @@ The fresh reader of design page lines 35 to 50 and 135 to 155 (round 1 of the re
 ### 10.5 Pushed
 
 Pushed: commit fae570f2b83821fdb5dc525ae144d08eeb1df0d6 on `origin clayphi/iteration-plan-build-i2` (normal push, no force; `git ls-remote origin clayphi/iteration-plan-build-i2` showed that hash right after the push). It holds fix round 1: the skill, command, user guide, design page, data and test changes, this file, `fix-round-1-source.md` and `.dev/tasks`. Nothing under `.claude/` was staged. No pull request was opened. A later commit on the same branch holds only the ledger and archive step of this round's package and this section.
+
+## 11. Fix round 2
+
+Order of Clay (via the coordinator), 16 Dec 2026: fix cycle 2 of at most 3, after the second independent check failed with 2 Blocking findings. Brief: /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/briefs/strip-planning-fix-round3.md. The check: /home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-strip-planning-2.md (section 7). Base of this round: commit 4cf7e6969 (the branch head after fix round 1). Status: the changes in 11.1 were listed before any of them was made; 11.2 records what was done and checked, and the push is recorded in 11.3 after it happens.
+
+### 11.1 Changes (written before any edit; each line: where, what, and the code that makes it true)
+
+Blocking:
+- B-3, `docs/designs/sc-iteration-plan.md`, eight lines, each rewritten or cut so that it says only what the two stripped tests do now (nothing is added):
+  - `:279` names `check_no_literals`, which no longer exists: say that a test in `tests/skills/test_iteration_plan_protocol.py` enforces the no-literal rule (`test_no_literal_of_the_deny_list_in_the_skill_folder`).
+  - `:571` says the protocol test applies the coordinator's `check_templates_stub_first` and has a "three-header rule" UNVERIFIED sentence: say what the three template tests check (class A: first line `Status: incomplete`, a fill marker, no marker of another class; class P: no stray `@@` and every name filled by a script; class B: no Status line and every `{{NAME}}` filled by a script) and cut the UNVERIFIED sentence.
+  - `:828` (R12) says "One ref per built wave" is checked: cut that clause; the test checks the `SKILL.md` file table against the folder both ways and that every ref named in the prose exists.
+  - `:830` (R14) says the command test checks usage stops: cut "Usage stops" and "command test" (the command test checks the usage block, the Options table, the examples and the STOP rules section only); `test_config.py` stays for the wave 0 config refusals.
+  - `:852` says "static checks with paired negatives (break one thing in a copy, the check must raise)": no test does that now; say static checks of the folder and the command.
+  - `:854` says "every example is a built form": the command test checks that each example is a command line that uses only Usage flags.
+  - `:855` is rewritten to the ten tests of the protocol test (frontmatter and headings; the nine result keys; the file table both ways; the error table against `data/error-codes.json` by code only; no source path, wide dash, Orca command, write verb, deny-listed name or literal; the three template classes; the worker agent file and its guard), without the function names `check_layout`, `check_file_table`, `check_error_codes`, `check_result_block`, `check_skill_md`, `check_templates_*`, without the layout check (the twelve refs and the absence of `refs/files.md` and `refs/errors.md`) and without the paired negatives.
+  - `:1195` says the protocol test compares "files, codes, waves, keys": no test compares waves; cut "waves".
+- B-4 (code: `state.install_hashes` and `check_install` hash the installed scripts, data, templates, the agent copy, the guard script and the team file, compare them at the start and the end of each worker wave and, on a difference, write `state["stopped"]`; every later verb refuses with `E-ITER-OVERWRITE-REFUSED` (`state.py:663-723`, `workers.py:256-263` and `500-509`); only an accepted `intake --run --amend` moves the team file's hash (`state.reset_config_baseline`); a run that is stopped, or closed by `status --final`, cannot be resumed or taken over (`state.hold` and `refuse_if_stopped`, `state.py:179-192` and `716-723`; `iterplan.py:393-399`)). One clause each:
+  - `SKILL.md:124`, the `E-ITER-OVERWRITE-REFUSED` row: add "or the team file" to the scenario, and say in the behavior that a changed team file (not taken in with `intake --run --amend`) or installed file marks the run stopped for good.
+  - the command's `--amend-config` cell: add that without it a team file edit found at the start or end of a worker wave stops the run for good.
+  - the command's `--resume` cell: add that a stopped or closed run is not continued or taken over.
+  - the user guide rows for `--resume` and `--amend-config`: the same two clauses.
+
+Medium:
+- M-10, the `waiting` sentence of `SKILL.md:43`, `refs/cards.md:7`, `refs/themes.md:6`, `refs/links.md:7`: call it again later when `why=changing`; when `why=deadline` the worker did not write and must be replaced (`state.quiet_status`, `state.py:747-762`; `iterplan.py:1089-1100`; the third label `reset` means the worker flipped the status itself and the quiet time restarts, so a later call is right).
+- M-11, `SKILL.md:130-132` and `:140`, the four codes that nothing in this version raises (`E-ITER-ROUTE-MISSING`, `E-ITER-HAND-EDIT`, `E-ITER-HAND-EDIT-UNVERIFIED`, `E-ITER-KIND-NOT-APPROVED`): the behavior cell says "Not raised in this version" the way the data's `when` text does, so the cell no longer reads as a live rule.
+- M-12, `refs/return-contract.md`: one sentence that every run that has not stopped ends `partial` in this version, because waves 8 and 12 are not built and each is listed in `escalations` (`closeout.py:250-256`, `outcome_of` at `:260`), and that the `next` text "install a later increment of the skill, then resume this run" (`closeout.py:60`) cannot be followed once `status --final` has closed the run.
+- M-13, the command's Will Not bullet and the same bullet of `SKILL.md` (the Boundaries test needs them equal): add that two sessions that give no `--session` share one lock (`iterplan.py:240-242`: `--session`, else `ITERPLAN_SESSION`, else the word `session`).
+- M-14, `refs/apply.md:3`: `ready-check` judges a story only when its `approved` row last ended `verified`; after a repeat of `apply --approved` that row reads `already-correct` and the story is left to a person (`apply.py:478-481`, `readycheck.py:350-357`), so run `ready-check` after the run that verified the rows.
+- M-16, `refs/review.md:15`: at the cap with a strict row still open, only a new loop helps (`qa.py:120-140`: `check_cap` refuses whatever the rulings; the way on is a changed team file key or a change found by `live`).
+
+Not in scope, not touched: M-15, the old driver hazards D-1 to D-5 (the coordinator reports them to Clay), the design page's old false statements (10.4 stays as it is), `refs/intake.md:12` (it already says `--amend` takes in a changed team file; the brief names no change there), the driver, the data files and the driver tests.
+
+Expected counts: the prose files change by a few words each; the design page keeps 1244 lines or loses a few; no test is added or removed.
+
+### 11.2 Result of the changes
+
+#### What was done, item by item
+
+Every item of 11.1 is done as listed there. Where the code was read first, the line is named.
+
+| Item | Where | What changed | Code read first |
+|---|---|---|---|
+| B-3 | `docs/designs/sc-iteration-plan.md` lines 279, 571, 828, 830, 852, 854, 855, 1195 | Eight lines rewritten or cut, 8 insertions and 8 deletions, no line moved. The no-literal rule names no function (`:279`); the template sentence says what the three template tests check and the UNVERIFIED sentence is cut (`:571`); "One ref per built wave" is cut (`:828`); "Usage stops" and "command test" are cut (`:830`); "paired negatives" is replaced by "static checks of the skill folder and the command" (`:852`); the examples are "a command line that uses only Usage flags" (`:854`); the protocol test line lists what the ten tests check, with no function names, no layout check and no paired negatives, and with the git or gh write verb check limited to `SKILL.md` and the refs (`:855`); "waves" is cut from "files, codes, waves, keys" (`:1195`). Nothing else of the page changed. | `tests/skills/test_iteration_plan_protocol.py` (ten tests) and `tests/commands/test_iteration_plan_command.py` (nine tests) |
+| B-4 | `SKILL.md:124`, the command `--resume` and `--amend-config` cells, the user guide rows for the two flags | The `E-ITER-OVERWRITE-REFUSED` row names the team file and says an installed file change or an unamended team file edit marks the run stopped for good; the `--resume` cells say a stopped or closed run is not continued or taken over; the `--amend-config` cells say that without it a team file edit found at the start or end of a worker wave stops the run for good | `state.py:179-192`, `:687-723`; `workers.py:256-263`, `:500-509`; `iterplan.py:390-400` |
+| M-10 | `SKILL.md:43`, `refs/cards.md:7`, `refs/themes.md:6`, `refs/links.md:7` | The `waiting` sentence says to call again when `why=changing` or a worker flipped the status itself, and to replace the worker when `why=deadline` | `state.py:747-762`; `iterplan.py:1089-1100`; `cards.py:437-443` |
+| M-11 | `SKILL.md:130-132`, `:140` | The Behavior cells of `E-ITER-ROUTE-MISSING`, `E-ITER-HAND-EDIT`, `E-ITER-HAND-EDIT-UNVERIFIED` and `E-ITER-KIND-NOT-APPROVED` read "Not raised in this version" | `data/error-codes.json` `when` text of the four codes |
+| M-12 | `refs/return-contract.md:5` | One sentence: every run that has not stopped ends `partial` in this version because waves 8 and 12 are not built; their `next` text cannot be followed once `status --final` has closed the run | `closeout.py:60`, `:250-256`, `:260` |
+| M-13 | the command Will Not bullet and the same bullet of `SKILL.md` | "two sessions that give no `--session` share one lock", `--status` carve-out kept; the two bullets are equal | `iterplan.py:240-242`, `:390-400` |
+| M-14 | `refs/apply.md:3` | `ready-check` judges stories whose `approved` row last ended `verified`; after a repeat of `apply --approved` the row reads `already-correct` and the story is left to a person; run `ready-check` after the run that verified the rows | `apply.py:477-481`; `readycheck.py:350-357` |
+| M-16 | `refs/review.md:15` | One sentence: at the cap with a strict row still open, only a new loop helps | `qa.py:120-140` |
+
+Not touched, as the brief says: M-15, the driver hazards D-1 to D-5, the old false statements of the design page (10.4 stays as it is), `refs/intake.md`, the driver, the data files and the driver tests.
+
+#### Counts before and after (base 4cf7e6969 against the working tree)
+
+The prose files grow by a few clauses, as the order asks (one clause or sentence each); the design page loses 716 bytes. No size number is a limit.
+
+| File | Lines before | Lines after | Bytes before | Bytes after |
+|---|---|---|---|---|
+| `SKILL.md` | 164 | 164 | 15252 | 15605 |
+| `refs/cards.md` | 17 | 17 | 1758 | 1889 |
+| `refs/themes.md` | 8 | 8 | 894 | 1025 |
+| `refs/links.md` | 11 | 11 | 1015 | 1146 |
+| `refs/return-contract.md` | 25 | 25 | 1956 | 2242 |
+| `refs/apply.md` | 12 | 12 | 1247 | 1416 |
+| `refs/review.md` | 19 | 19 | 2509 | 2573 |
+| `src/superclaude/commands/iteration-plan.md` | 99 | 99 | 5807 | 6014 |
+| `docs/user-guide/commands.md` | 1527 | 1527 | 105415 | 105568 |
+| `docs/designs/sc-iteration-plan.md` | 1244 | 1244 | 313330 | 312614 |
+
+#### Test and lint output (logs in `.dev/tasks/to-do/TASK-WF-fixRound2Source-20261216-235309/artifacts/t7-*.log`; after the package is archived the same folder is under `.dev/tasks/done/`)
+
+| Command | Result |
+|---|---|
+| `make sync-dev` | exit 0 |
+| `make verify-sync` | exit 0 |
+| `make lint-architecture` | exit 0 |
+| `uv run ruff check` and `uv run ruff format --check` on the two test files | exit 0 and exit 0 |
+| the import of the eight names (`DENY_BRANCHES`, `DENY_NAMES`, `LITERAL_PATTERNS`, `_files`, `_frontmatter`, `_rel`, `_section`, `_table_rows`) from `tests/skills/test_iteration_plan_protocol.py` | exit 0 |
+| `uv run pytest tests/skills/iteration_plan tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/commands/test_iteration_plan_command.py tests/hooks/test_iterplan_worker_guard.py tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py tests/docs` | exit 0: 2794 passed, 3 skipped |
+| `uv run pytest tests/unit/test_cli_install.py tests/cli/test_install_user_setup.py tests/cli/test_install_retired_files.py tests/agents tests/skills/test_primitive_dual_surface_lookup.py tests/core` | exit 0: 760 passed, 2 skipped |
+
+Failures: none, so there is no failure to compare with the base commit. No test is added or removed this round. The 3 + 2 skipped tests were not examined.
+
+The same eight commands were run again after the last edit of this round (the deletion of the `:571` sentence of the design page, which followed the first review of Task 8 and the round 3 reader), and the logs `t8-*.log` in the same folder are from that run (they were first written after the two design page fixes of round 1 and overwritten by the later run): all exit 0, with 2794 passed, 3 skipped and 760 passed, 2 skipped.
+
+#### Fresh readers (three rounds)
+
+Round 1: ten fresh readers ran in parallel with no edit notes: one for each of `SKILL.md`, `refs/cards.md`, `refs/themes.md`, `refs/links.md`, `refs/return-contract.md`, `refs/apply.md`, `refs/review.md`, the command, the user guide section and the changed lines of the design page. Reports: `.dev/tasks/to-do/TASK-WF-fixRound2Source-20261216-235309/artifacts/t8-round-1/` (after the package is archived, the same folder is under `.dev/tasks/done/`). Round 2: one fresh reader on the eight design page lines, after the two fixes below (`t8-round-2/`). Round 3: one fresh reader on the same lines, after the Task 8 review made the `:571` sentence go (`t8-round-3/`). The plan has no comparer: the plan review took it out, because the order lists readers only.
+
+Readers with no finding in round 1: `SKILL.md`, `cards.md`, `themes.md`, `links.md`, `apply.md`, `review.md` and the command.
+
+| Round | Reader | Id | Sentence (start) | Held | What changed or what is left |
+|---|---|---|---|---|---|
+| 1 | `return-contract.md` | R1 Note | "Anything unfinished in a run that has not stopped is listed in `escalations`" (`:5`) | yes: only the first unfinished built wave is listed (`closeout.py:225-238`) | left, a Note on a sentence this round did not change |
+| 1 | user guide | R1 Medium | "It is on `master` after the `v6.1.0` tag" (`commands.md:465`) | yes: the command is on this branch only until it is merged | left on purpose, as in fix round 1 (10.3); this round did not touch it |
+| 1 | design page | R1 Blocking | "Only the checker verb flips it (`--complete <file>`) ..." (`:571`) | yes: no `--complete` flag exists; the check verbs flip the first line themselves | fixed in the Task 8 fix pass: the whole sentence is deleted (deleting is allowed on the design page; line 571 is one of the eight B-3 lines). My first reading was to leave it as an old statement about the driver; the Task 8 review held that this was not supported, because the line was rewritten by this round and the item was Blocking |
+| 1 | design page | R2 Blocking | "after the checker and `iterplan quiet <file>` both exit 0" (`:571`) | yes: the check verb measures the quiet time itself | fixed, the same deletion as R1 |
+| 1 | design page | R3 Medium | "Only the checker verb flips it" (`:571`) | yes: `status --final` also flips `record.md` | fixed, the same deletion as R1 |
+| 1 | design page | R4 Medium | "a test in `tests/skills/test_iteration_plan_protocol.py` enforces it" (`:279`) | yes: the test checks the deny-listed names and the literal patterns, not every kind of name the rule lists | fixed: the sentence now says the test "checks the deny-listed names and the literal patterns" |
+| 1 | design page | R5 Medium | the R15 row names `test_iteration_plan_return_contract.py` by bare name (`:831`) | yes: the file is in `tests/skills/`, not `tests/skills/iteration_plan/` | left: not one of the eight lines this round changed; listed below |
+| 1 | design page | R6 Note | "as `tests/skills/test_issue_estimate_agent.py` checks for the estimator" (`:855`) | yes: that test checks no `onFailure` | fixed: the clause is deleted |
+| 2 | design page | R1 Blocking and R2 Medium | the same sentence of `:571` (found again: it was still in the line when this reader ran) | yes | fixed by the same deletion, after the Task 8 review (above) |
+| 3 | design page | R1 Medium | "Files listed by bare name live in `tests/skills/iteration_plan/`" (`:852`) | yes: `test_handoffs.py`, named at `:872`, exists nowhere under `tests/` | left: the bare name is in `:872`, which this round did not change; listed below |
+| 3 | design page | R2 Note | "fixtures are scrubbed recorded responses in `fixtures/recorded/`" (`:852`) | yes: `iteration4-shape.json` is a generated shape, not a recording | left: old sentence, a Note; listed below |
+
+Round 3 (one reader, the same eight lines, after the deletion of the `:571` sentence) found no Blocking item and agreed with every other sentence of the eight lines against the two test files. The third round is the last one allowed.
+
+#### Design page statements found false and left (for Clay)
+
+Found by the readers in lines this round touched, but not written or changed by this round, and outside the order ("the design page's old false statements"; 10.4 stays as it is):
+- `:831` the R15 row names `test_iteration_plan_return_contract.py` as a bare name, which line 850 says lives in `tests/skills/iteration_plan/`; the file is in `tests/skills/`.
+- `:852` and `:872` "Files listed by bare name live in `tests/skills/iteration_plan/`", while `test_handoffs.py` (`:872`) does not exist anywhere under `tests/` (it belongs to the unbuilt handoff wave; 10.4 lists it already).
+- `:852` "fixtures are scrubbed recorded responses in `fixtures/recorded/`": `iteration4-shape.json` there is a generated shape of the board, not a recording.
+
+#### Not verified
+
+- The readers read, they did not run the driver; no end to end run of the driver with the shorter prose was made, and no live GitHub or ClickUp call.
+- The full test suite (all of `tests/`) was not run; the sets above are the brief's list plus the install, agent, dual-surface and core tests. The 3 + 2 skipped tests were not examined.
+- The code line citations of 11.1 were read by the plan reviewers and by the task reviewers, not by a separate pass over the whole driver.
+- M-15 and the driver hazards D-1 to D-5 were not looked at (the order excludes them).
+
+#### Deviations from the order and the plan
+
+- The plan review ran as one reviewer (Tier 1), as in fix round 1. It found 2 Blocking findings (F1: the `waiting` criterion left out the case where a worker flipped the status itself; F2: a sweep of the design page that the source does not list) and 2 Medium findings (Task 7 dependencies; a comparer in Task 8). The surgical route repaired the two blockers on a copy (archived package `TASK-WF-fixRound2Source-20261216-234211`), the re-review found both resolved, then the one Medium pass repaired F3 and F4 (archived package `TASK-WF-fixRound2Source-20261216-235026`), and the final review found no Blocking item and one Medium item that was not repaired: Task 8's stop rule does not say that a logged item in an unchanged file does not count. This file says it above.
+- Task 8 needed a second attempt: its first review held that the Blocking item of round 2 (the `--complete` sentence of `:571`) was on a line this round rewrote and was not an old statement to leave. The sentence was deleted, round 3 ran, and the second review is recorded in the ledger. The three rounds are the cap.
+- Task 6 needed one fix pass: its first review found that line 855 listed the git or gh write verb check with the folder-wide checks, while the test applies it to `SKILL.md` and the refs only. The re-review marked it resolved.
+- The `waiting` clause in the refs reads "call it again later when `why=changing` or a worker flipped the status itself, and replace the worker when `why=deadline`", a little longer than the plan's short form; it says the same.
+- The comparer of the first rounds was not run, because the repaired plan drops it.
+- The first round of the whole strip left its package `TASK-WF-resultStripPlann-20261216-195929` open; it is not part of this order.

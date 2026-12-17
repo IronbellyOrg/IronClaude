@@ -31,9 +31,9 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 |---|---|---|---|
 | `--config` | a path | the install default team file | names the team file |
 | `--iteration` | a title in quotes | the first iteration that starts after today | names the target iteration by its exact title |
-| `--resume` | a run id | none | continues that run at its first unfinished or stale wave |
+| `--resume` | a run id | none | continues that run at its first unfinished or stale wave; a stopped or closed run is not continued or taken over |
 | `--take-over` | nothing | off | moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote |
-| `--amend-config` | nothing | off | takes in an edited team file; a change to a key the run cannot take in is refused |
+| `--amend-config` | nothing | off | takes in an edited team file (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused |
 | `--refresh` | nothing | off | not built in this version |
 | `--status` | a run id | none | writes a status report of the run and prints its result block |
 
@@ -72,7 +72,7 @@ A run folder with a record, the plan files, the review ledgers and `approval-bri
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
 - Start a worker for a wave whose preflight refused.
 - Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
-- Run as a worker, or work on another session's run without `--take-over` (`--status` alone needs no run lock).
+- Run as a worker, or work on another session's run without `--take-over` (two sessions that give no `--session` share one lock; `--status` alone needs no run lock).
 
 ## Activation
 

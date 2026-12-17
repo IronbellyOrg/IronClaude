@@ -484,9 +484,9 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 |------|-------|---------|--------------|
 | `--config` | a path | the install default team file | Names the team file, in the start form only. |
 | `--iteration` | a title in quotes | the first iteration that starts after today | Names the target iteration by its exact title, in the start form only. |
-| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave, never with `--config`. |
+| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave, never with `--config`; a stopped or closed run is not continued or taken over. |
 | `--take-over` | nothing | off | Moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote, with `--resume`. |
-| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume`; a change to a key the run cannot take in is refused. |
+| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume` (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused. |
 | `--refresh` | nothing | off | Is not built in this version, and goes with `--resume`. |
 | `--status` | a run id | none | Writes a status report of the run and prints its result block. |
 

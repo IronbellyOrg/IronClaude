@@ -4,7 +4,7 @@ One worker writes the judgment cards of one batch of issues. The driver does all
 
 1. `prepare --root <checkout>`: makes the batches, a stub and a prompt for each, and registers one worker for each batch.
 2. Run the worker loop below with wave number 2.
-3. `check cards`: judges every batch file. A file that is still changing waits out its quiet time: the call exits 1 and prints `waiting`, so call it again later.
+3. `check cards`: judges every batch file. A file that is still changing waits out its quiet time: the call exits 1 and prints `waiting` with a `why`: call it again later when `why=changing` or a worker flipped the status itself, and replace the worker when `why=deadline` (it wrote nothing).
 
 Repair a failed check by `prepare --rebuild` and start the new workers with the worker loop. After a lost session, `worker --take-over` also abandons every worker still started and puts its stub back to what the driver wrote; it starts nothing: restart those jobs with the replacement command of step 3 of the loop. Never edit a stub.
 

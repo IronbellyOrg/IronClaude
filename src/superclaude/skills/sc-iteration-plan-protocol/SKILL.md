@@ -40,7 +40,7 @@ A driver call is always `uv run --no-project python "<skill base>/scripts/iterpl
 ## Rules
 
 - A person runs this skill, or a coordinator on the person's recorded authorization. The command stops a session started as a worker. There is no `--unattended` mode.
-- Run every step as `uv run --no-project python "<skill base>/scripts/iterplan.py" <verb> --run <run dir> --session <id>`. A verb prints one line `ITERPLAN <verb> <status> key=value ...` and exits 0 when it is done, 1 when a check failed or a file is still waiting out its quiet time (`waiting`: call the verb again later), and 5 when it needs a person (a wait: it adds one line that starts exactly `DECISION NEEDED:`, and the message ends with that line unchanged; the refs of waves 0, 4, 9, 10 and 11 name the waits); the exit code of an error code is in `data/error-codes.json`.
+- Run every step as `uv run --no-project python "<skill base>/scripts/iterplan.py" <verb> --run <run dir> --session <id>`. A verb prints one line `ITERPLAN <verb> <status> key=value ...` and exits 0 when it is done, 1 when a check failed or a file is still waiting out its quiet time (`waiting`: call the verb again later when `why=changing` or a worker flipped the status itself; with `why=deadline` the worker wrote nothing and must be replaced), and 5 when it needs a person (a wait: it adds one line that starts exactly `DECISION NEEDED:`, and the message ends with that line unchanged; the refs of waves 0, 4, 9, 10 and 11 name the waits); the exit code of an error code is in `data/error-codes.json`.
 - Scripts decide; workers only judge. `Task` starts the `iterplan-worker` agent and nothing else. Each worker fills the stub file the driver wrote with `Edit`; the next stage reads only that file, never the worker's reply.
 - Start a worker with `subagent_type: iterplan-worker`, no `model` parameter, and the one-line prompt `Read <run dir>/prompts/<worker id>.md`. Start all the workers of a wave together. Never fill a stub yourself. A job the wave's end check rejects gets one replacement worker (`refs/cards.md`); a second failure of the same stub ends the call with `E-ITER-WORKER-STALLED`.
 - Every run file that a worker fills in place starts as a stub (first line `Status: incomplete`); only a checker verb flips it to `Status: complete`.
@@ -121,15 +121,15 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 | `E-ITER-GH-READ` | A GitHub read still failed after its retries | Stop; some reads are recorded as `unknown` instead |
 | `E-ITER-RULING-INVALID` | A ruling breaks its rule | Stop |
 | `E-ITER-SNAPSHOT-COUNT` | The snapshot count does not match, or a verb finds no snapshot | Check failed; run `pull` again |
-| `E-ITER-OVERWRITE-REFUSED` | A run file changed outside its writer during a worker wave, a stub would be overwritten, or an installed file changed | Stop; a changed installed file marks the run stopped, so reinstall and start a new run |
+| `E-ITER-OVERWRITE-REFUSED` | A run file changed outside its writer during a worker wave, a stub would be overwritten, or an installed file or the team file changed | Stop; a changed installed file, or a team file edit not taken in with `intake --run --amend`, marks the run stopped for good, so start a new run (reinstall first if a skill file changed) |
 | `E-ITER-WORKER-STALLED` | A replacement worker also failed, the worker preflight refused, or no `HOME` is set | Stop |
 | `E-ITER-CYCLE` | The dependency lines have a cycle | Not a stop; fix the input and rerun |
 | `E-ITER-THEME-TOO-LARGE` | A theme holds more issues than the slice size | Not a stop; split it and rebuild |
 | `E-ITER-REVIEW-CAP` | A review is at its cap, or a strict review row is unresolved | Wait for the approver |
 | `E-ITER-NO-OWNER` | A story has no candidate owner | Not a stop; fix the input and rerun |
-| `E-ITER-ROUTE-MISSING` | A handoff needs a route and has none | Not a stop; fix the input and rerun |
-| `E-ITER-HAND-EDIT` | A hand edit inside a fenced handoff body | Stop |
-| `E-ITER-HAND-EDIT-UNVERIFIED` | A published copy could not be read to verify hand edits | Stop |
+| `E-ITER-ROUTE-MISSING` | A handoff needs a route and has none | Not raised in this version |
+| `E-ITER-HAND-EDIT` | A hand edit inside a fenced handoff body | Not raised in this version |
+| `E-ITER-HAND-EDIT-UNVERIFIED` | A published copy could not be read to verify hand edits | Not raised in this version |
 | `E-ITER-LIVE-DRIFT` | `live` finds a value that differs from the earlier read | Not a stop; rebuild from the wave the drift touches |
 | `E-ITER-LIVE-STALE` | There is no live read, or the map or the rulings changed after it, or the write plan is missing or no longer what `plan-writes` made | Stop; run `live` and `plan-writes` again |
 | `E-ITER-REVIEW-STALE` | The plan review has not run, has not passed, or went stale | Stop |
@@ -137,7 +137,7 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 | `E-ITER-APPROVAL-REFUSED` | The approval line is not the exact line | Stop |
 | `E-ITER-APPROVAL-STALE` | The approval or `approval-brief.md` no longer matches the plan | Stop; read the brief again |
 | `E-ITER-NOT-APPROVED` | No approval row exists for the id given to `apply --approved` | Stop |
-| `E-ITER-KIND-NOT-APPROVED` | The plan holds a write kind this version does not run | Stop |
+| `E-ITER-KIND-NOT-APPROVED` | The plan holds a write kind this version does not run | Not raised in this version |
 | `E-ITER-WRITE-FAILED` | A write, a read-back or the count rule failed | Not a stop; the outcome is `partial` |
 | `E-ITER-WRITE-DRIFT` | A value changed since planning | Not a stop; the outcome is `partial` |
 | `E-ITER-WATCH-NOT-READY` | `ready-check` lists a story the watcher would skip | Not a stop; the outcome is `partial` |
@@ -161,4 +161,4 @@ The same codes, with their wave, cause, effect and exit, are in `data/error-code
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
 - Start a worker for a wave whose preflight refused.
 - Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
-- Run as a worker, or work on another session's run without `--take-over` (`--status` alone needs no run lock).
+- Run as a worker, or work on another session's run without `--take-over` (two sessions that give no `--session` share one lock; `--status` alone needs no run lock).

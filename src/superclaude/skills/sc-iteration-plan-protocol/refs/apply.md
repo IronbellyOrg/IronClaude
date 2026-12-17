@@ -1,6 +1,6 @@
 # Wave 11: Apply to the board
 
-`apply` writes the approved rows of `apply-plan.tsv` to GitHub and reads each one back; `ready-check` then asks, for each story whose `approved` row ended `verified`, whether the watcher would start it.
+`apply` writes the approved rows of `apply-plan.tsv` to GitHub and reads each one back; `ready-check` then asks, for each story whose `approved` row last ended `verified`, whether the watcher would start it. After a repeat of `apply --approved` that row reads `already-correct` and the story is left to a person, so run `ready-check` after the run that verified the rows.
 
 Order, each verb with `--run <run dir>`:
 
