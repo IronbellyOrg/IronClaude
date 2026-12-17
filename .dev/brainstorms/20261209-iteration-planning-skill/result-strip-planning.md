@@ -783,3 +783,64 @@ The order of the strip said the driver does not change; the order of this job sa
 - The first Codex review finished a few seconds after the 600 second wait ended; its findings were taken from the next snapshot, and the run log still holds a `reviewer_incomplete` line for that round.
 - The CI wait of the last head ran 641 seconds, a little over the default 600, because the Python 3.10 job needs about 11 minutes.
 - The PR body was passed with `--body-file` (a file in `/tmp`).
+
+## 13. Driver fixes
+
+Order (Clay, relayed by the coordinator): fix four defects of the driver, each with a test that fails on the old code, and three text items; then an addendum (a false line in the routing guide, and the flags the real planning worker takes). Work was done on this branch with `/sc:workflow` (quick depth) and `/sc:implement`. The source brief is `.dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-source.md`.
+
+### 13.1 Plan and package
+
+- Plan 1 (`.dev/tasks/archive/TASK-WF-driverFixesSourc-20261217-035445/`): 7 tasks, one per item. Its review (reflect, Tier 1, confidence 0.81, 67 citations all checked) found one blocking gap: the source's closing checks were in no task. The plan was repaired on a copy (surgical route, one fix cycle) and replaced.
+- Plan 2 (`.dev/tasks/done/TASK-WF-driverFixesSourc-20261217-040213/`): the repaired plan, which `/sc:implement` ran and archived after a fresh final review (`FINAL: pass`). The first repair added a "run the checks" task; the workflow rules forbid a verification-only task, so that copy was thrown away and the checks went into the plan's Constraints as one bullet.
+- The one Medium finding of the plan review (Task 4 dropped an earlier unanswered drift when a later `live` found a different drift) could not be repaired through the Medium pass (the finding id was not readable by the script). It was built into Task 4 instead (see D-4).
+
+### 13.2 The four driver defects
+
+Which could be reproduced: all four. D-1 had been read in the code only; D-2, D-3 and D-4 had been found by readers only and never run. Every new test was run on the code before the fix and failed; the logs are in the package `artifacts/` folder (`T1-before.log` to `T4-before.log`, and the after logs).
+
+| Item | Reproduced on old code | Fix | New test |
+|---|---|---|---|
+| D-1 `status` stops a worker wave | Yes: the end check raised `E-ITER-OVERWRITE-REFUSED` with the file `status/20261212T060000Z.md` listed as new | `status` added to `DRIVER_OWN_DIRS` in `scripts/lib/workers.py` | `test_a_status_call_between_the_wave_start_and_its_end_check_does_not_stop_the_wave` (`test_worker_preflight.py`). It writes a complete team file into the run before the wave starts, because `status` refuses an incomplete one |
+| D-2 rebuild after one replacement stalls | Yes, at the `reset_wave` level (`E-ITER-WORKER-STALLED`), so no test through `prepare merge --rebuild` was needed | `reset_wave` also sets the `replaced` rows of the wave to `abandoned` (rows stay in `workers.tsv`) | `test_a_rebuilt_wave_forgets_the_replacements_of_its_earlier_build` |
+| D-3 `ruling add` never checks candidates | Yes for two of the three refused cases: a person who lacks a capability the card needs, and a person with no write access on the repository, were accepted. The third case, a person who left, is already refused by the older "not an active person" check, so that test passes before and after (it is the paired case) | New `writer_candidates` in `scripts/lib/selection.py` (ignores `person` rulings, empty before cards exist); `ruling_context(run, cfg=None, facts=None)` fills `candidates` and `candidate_why`; `_ruling_add` passes them; the message now ends with the reason, for example `(lacks org-admin)`. Same code `E-ITER-RULING-INVALID`; `data/error-codes.json` unchanged | five tests in `test_rulings.py` (missing capability, no write access, a person who left, no cards yet, earlier person rulings ignored) |
+| D-4 a second `live` is clean after drift | Yes: the second `live` exited 0 | `live.unanswered_drift` and `live.with_unanswered` carry an earlier drift into the next read until the map or the rulings change; `stale_reason` refuses with the first drift line named; the projection is still written only when its bytes change. One addition beyond the plan text: earlier lines are also carried when the new read has drift for other stories (the story key decides), so a first drift is not hidden by a second one | three tests in `test_ongoing_live.py` |
+
+Existing tests that had to change (D-4 only, listed in `artifacts/T4-existing-tests-changed.md`): `test_a_live_read_that_matches_the_last_one_after_a_drift_is_clean` asserted the defect itself and was replaced by the new tests; `test_brief.py::test_a_left_alone_row_needs_its_section_in_the_brief` relied on a clean second `live` after a drift and now changes `plan/map.json` by one byte between the two (a rebuild answers the drift). Also the stop table of `SKILL.md` (rows `E-ITER-LIVE-DRIFT` and `E-ITER-LIVE-STALE`) and the `--require-fresh` help text were made true for the new rule.
+
+### 13.3 The three text items
+
+- M-17 (`docs/designs/sc-iteration-plan.md`): "; command test" dropped from the R17 row (line 833) and "with paired negatives" dropped from the coordinator line (line 844). One check of the plan could not hold: the plan said a search of the page for "paired negatives" finds nothing, but lines 143 and 858 of the page contain the words in other true statements, and the same task says to change nothing else and exactly two lines. The reviewer and three advisers agreed no edit meets all of it; the run halted and was completed on the coordinator's relayed chat confirmation ("Yes, accept Task 5 as done on the two edits already made; record the page-wide search as a wording slip in the plan"). The slip is recorded in `artifacts/T5-wording-slip.md` of the package and in the ledger. The coordinator's message did not quote Clay's own words, so the provenance is the coordinator's chat message on Clay's standing order.
+- M-18: the `--resume` cell now reads "a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over" in `src/superclaude/commands/iteration-plan.md` and `docs/user-guide/commands.md`; no file holds the old words.
+- M-19: "(the config loader gives each field a default when it is absent)" added to the Will Not bullet in `SKILL.md` and in the command, word for word equal.
+
+### 13.4 Addendum 1: the routing guide line
+
+The file named in the order, `docs/HOW-WE-WORK.md`, does not exist in this checkout; the line is in `src/superclaude/core/HOW-WE-WORK.md` (line 305, the `/sc:iteration-plan` row), copied byte for byte to `plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md`. It said "This version writes nothing to GitHub; the board write, the handoff files, the publication and the refresh are not built yet." It now says nothing is written until the approver's recorded approval line, and then wave 11 (`apply --approved`) adds each approved story to the project board and sets its Iteration, Pipeline and Status, adds the trigger label, changes the assignees the plan names and sets Approved last, reading each write back, with `ready-check` listing the stories the watcher would skip; the handoff files, the publication and the refresh stay "not built yet". The level table in `core/CLAUDE.md` is unaffected.
+
+### 13.5 Addendum 2: the flags of the real planning worker command (for the ClickUp side)
+
+The ClickUp skill (`sc-iteration-clickup-protocol`, branch `clayphi/iteration-clickup-build-c1`, `scripts/lib/texts.py` lines 555 to 660) builds this call: `uv run --no-project python <planning driver> worker --step S<n> --id <worker> --prompt <absolute file> --stub <absolute file> --input <absolute file> (repeated) --root <absolute folder> --caller-run <dir> --caller-base <...> --caller-config <...>`, then `worker --step S<n> --end-check --caller-run <dir>` and `worker --cleanup --caller-run <dir>`. The real planning driver (`scripts/iterplan.py`, function `_worker_args`, lines 790 to 830) takes only:
+
+| Form | Flags |
+|---|---|
+| start a worker | `worker --run <run folder> --wave <2, 3, 4 or 9> --id <worker id> --prompt <file> --stub <file> [--stub ...] [--input <file> ...] [--root <checkout>] [--session <id>]` (`--session` falls back to the environment variable `ITERPLAN_SESSION`) |
+| end a wave | `worker --run <run folder> --wave <n> --end-check [--session <id>]` |
+| take over a run | `worker --run <run folder> --take-over [--session <id>]` (no `--wave`) |
+
+- Not accepted by the real command: `--step`, `--caller-run`, `--caller-base`, `--caller-config` and `--cleanup`. `--run` and a numeric `--wave` (2, 3, 4 or 9) are required and the ClickUp call has neither.
+- The prompt, stub and input files must be inside the planning run folder (`lib/workers.py` `_rel` refuses a path outside it with `E-ITER-RUN-NOT-FOUND`); an absolute path is accepted only when it is inside that folder. At least one `--stub` is required, each stub must already exist with the first line `Status: incomplete`, and a replacement worker needs a new prompt file name.
+- The verb works only inside a planning run: it needs the run lock held by the session, `config.lock.json`, and a wave start record.
+- The ClickUp skill's own check (`driver_speaks_worker_form`, `texts.py`) already refuses this driver at setup for the same reason. So the planning worker cannot serve ClickUp texts as it is; either the ClickUp side needs its own worker driver, or the planning side must add a separate worker form (not done here; outside this order).
+- The planning driver's other verbs that start workers are `prepare`, `prepare merge` and `prepare qa --target <target>`, each with `--run`, `--session`, `--rebuild` and `--root`; `prepare place` is not built.
+
+### 13.6 Checks run
+
+`make sync-dev`, `make verify-sync` (in sync), `make lint-architecture` (0 errors, 5 warnings as before), `make lint` (all checks passed), `uv run ruff format --check` on the nine changed Python files (formatted), the whole `tests/skills/iteration_plan/` folder with the protocol and return-contract tests (1150 passed, 2 skipped), the command and docs tests, and the whole suite as CI runs it (`pytest -n 16 --ignore=tests/cli/test_verify_sync_hooks.py`): 42066 passed, 3 failed. The three failures are the known ones that this work did not cause: two need `ruff` inside a throwaway environment (`tests/cli/eval/test_claude_process_adapter.py`) and one runs `git add` of an ignored file (`tests/skills/test_issue_orca_worktree.py`). The suite was run before the routing guide edit; after it, the tests that read the guide and the recommend skill passed (532 passed), and `make verify-sync` was run again.
+
+### 13.7 Deviations
+
+- Every per-task review ran as a fresh read-only subagent, which was handed the saved review prompt as a file copy under `/tmp` (outside the retries folder it may not read) instead of as pasted text; the saved prompt in the package is the same text.
+- The plan's `source.md` was copied with `cp` (byte-identical) instead of the Write tool.
+- The ledger Ruling line uses the em dashes that the ledger grammar requires; no other file of this change has a wide dash.
+- The advisers of the halted Task 5 ran on one model family (no second family is reachable on this machine, which the protocol allows and records as a fallback); the first two answers failed the citation check and a critique adviser's answer passed.
+- The routing guide edit (13.4) was committed together with the rest so that the branch needs one push, not two.

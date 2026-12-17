@@ -830,7 +830,7 @@ R1 to R24 are the IronClaude skill rules collected in `ic-skill-rules-and-models
 | R14 input contract | Wave 0 config refusals | `test_config.py` |
 | R15 return contract | The nine-key block, printed last | `test_iteration_plan_return_contract.py` |
 | R16 `--unattended` contract | Not applicable: no `--unattended` mode | `tests/skills/test_worker_contract.py` |
-| R17 never a worker | On the never-as-worker list (D3) | `test_worker_contract.py`; command test |
+| R17 never a worker | On the never-as-worker list (D3) | `test_worker_contract.py` |
 | R18 `DECISION NEEDED:` | Each of the four waits ends with it | `tests/skills/test_turn_end_marker.py` (scans all skills) |
 | R19 stub-first | Class A templates | protocol test |
 | R20 codes both ways | 38 codes in two places: the `SKILL.md` table and `data/error-codes.json`, compared both ways by code | protocol test |
@@ -841,7 +841,7 @@ R1 to R24 are the IronClaude skill rules collected in `ic-skill-rules-and-models
 
 **What is copied from the model skills.**
 
-- `sc-coordinator-protocol`, the structure: thin command, Activation, then STOP rules; `SKILL.md` with a file table and a wave table (the coordinator's has Wave, Name, Ref, Commands, Template, Ends when; this skill's has Wave, Name, Ref); refs read only at their wave; stub-first templates; prefixed codes; a result block printed last; `DECISION NEEDED:` on waits; static tests with paired negatives. Not copied: its unbuilt waves and its Orca table.
+- `sc-coordinator-protocol`, the structure: thin command, Activation, then STOP rules; `SKILL.md` with a file table and a wave table (the coordinator's has Wave, Name, Ref, Commands, Template, Ends when; this skill's has Wave, Name, Ref); refs read only at their wave; stub-first templates; prefixed codes; a result block printed last; `DECISION NEEDED:` on waits; static tests. Not copied: its unbuilt waves and its Orca table.
 - `sc-closeout-protocol`, the split of work: scripts decide statuses from tables, the model judges only in bounded files (here the stubs an `iterplan-worker` fills), and scripts write only after a read. Also its closed status words, one output line per step and its Error handling table in `SKILL.md`.
 - `sc-issue-protocol`: Python scripts run as `uv run --no-project python "<skill base>/scripts/..."` (its `SKILL.md` line 102) and `Task` in `allowed-tools`. Its claim stops on an open blocked-by link, hence the story blocker check and DV2.
 

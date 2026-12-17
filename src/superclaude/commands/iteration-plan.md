@@ -31,7 +31,7 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
 |---|---|---|---|
 | `--config` | a path | the install default team file | names the team file |
 | `--iteration` | a title in quotes | the first iteration that starts after today | names the target iteration by its exact title |
-| `--resume` | a run id | none | continues that run at its first unfinished or stale wave; a stopped or closed run is not continued or taken over |
+| `--resume` | a run id | none | continues that run at its first unfinished or stale wave; a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over |
 | `--take-over` | nothing | off | moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote |
 | `--amend-config` | nothing | off | takes in an edited team file (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused |
 | `--refresh` | nothing | off | not built in this version |
@@ -71,7 +71,7 @@ A run folder with a record, the plan files, the review ledgers and `approval-bri
 - Edit a worker's stub, a script, a hook or the team file.
 - Approve a plan or answer a wait in the person's place, or set `Approved` other than through `apply --approved`.
 - Start a worker for a wave whose preflight refused.
-- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill`.
+- Name a person, repository, organization or branch in any file of the skill, or fix the name of another skill or command: the publish and ClickUp skills come only from the config fields `publish_skill` and `clickup_skill` (the config loader gives each field a default when it is absent).
 - Run as a worker, or work on another session's run without `--take-over` (two sessions that give no `--session` share one lock; `--status` alone needs no run lock).
 
 ## Activation

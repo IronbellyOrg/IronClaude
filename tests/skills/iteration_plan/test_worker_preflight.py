@@ -422,6 +422,35 @@ def test_a_stub_still_holding_a_marker_is_replaced_once_then_the_wave_stalls(
     assert code == 4 and "E-ITER-WORKER-STALLED" in line
 
 
+def test_a_rebuilt_wave_forgets_the_replacements_of_its_earlier_build(box, capsys):
+    box.start(capsys)
+    (box.pointer_dir() / f"{box.run.id}-w1.binding").write_text("A1\n")
+    marker = STUB.replace("{{RF_PLACEHOLDER:fit}}", "small")  # one marker is left
+    box.write("cards/batch-01.md", marker)
+    box.guard_log("w1")
+    code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
+    assert code == 1 and "a fill marker is left" in line
+    assert box.start(capsys, wid="w1b", prompt="prompts/p1b.md")[0] == 0
+    # `prepare ... --rebuild` resets the wave and the driver writes the stub again
+    workers.reset_wave(box.run, 2, box.home)
+    box.write("cards/batch-01.md", STUB)
+    box.write("prompts/p1c.md", "prompt three\n")
+    code, line = box.start(capsys, wid="w1c", prompt="prompts/p1c.md")
+    assert code == 0, line
+    states = {
+        (r["worker_id"], r["state"]) for r in tables.read(box.run.p("workers.tsv"))
+    }
+    assert states == {("w1", "abandoned"), ("w1b", "abandoned"), ("w1c", "started")}
+    # the rebuilt wave starts over: its first failure is replaced once, as for any first failure
+    box.write("cards/batch-01.md", marker)
+    box.guard_log("w1c")
+    code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
+    assert code == 1 and "a fill marker is left" in line
+    box.write("prompts/p1d.md", "prompt four\n")
+    code, line = box.start(capsys, wid="w1d", prompt="prompts/p1d.md")
+    assert code == 0, line
+
+
 def test_a_worker_whose_calls_left_no_guard_log_line_fails(box, capsys):
     box.start(capsys)
     box.write("cards/batch-01.md", FILLED)
@@ -452,6 +481,27 @@ def test_a_foreign_change_or_a_new_file_stops_the_wave_and_the_file_is_restored(
     box.write("notes.md", "a new file\n")
     code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
     assert code == 4 and "notes.md" in line and box.run.p("notes.md").exists()
+
+
+def test_a_status_call_between_the_wave_start_and_its_end_check_does_not_stop_the_wave(
+    box, capsys
+):
+    # the status verb reads a complete team file; write it before the wave starts so the wave snapshot holds it
+    box.run.p("config.lock.json").write_text(
+        (Path(__file__).parent / "fixtures" / "team-sample.json").read_text()
+    )
+    assert box.start(capsys)[0] == 0
+    box.write("cards/batch-01.md", FILLED)
+    box.guard_log()
+    code, line = box.drive(capsys, "status")
+    assert code == 0, line
+    written = sorted(p.name for p in box.run.p("status").glob("*.md"))
+    assert written  # the status verb wrote its report into the run folder
+    code, line = box.drive(capsys, "worker", "--end-check", "--wave", "2")
+    assert (
+        code == 0 and "filled=1" in line and "E-ITER-OVERWRITE-REFUSED" not in line
+    ), line
+    assert sorted(p.name for p in box.run.p("status").glob("*.md")) == written
 
 
 def test_a_changed_install_folder_stops_the_run(box, capsys, tmp_path, monkeypatch):

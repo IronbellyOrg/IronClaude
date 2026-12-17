@@ -382,6 +382,9 @@ def test_a_left_alone_row_needs_its_section_in_the_brief(left_box, capsys, monke
     assert (
         left_box.drive(capsys, "live")[0] == 1
     )  # someone was assigned on GitHub since the last read: drift
+    # the drift stays reported until the map is rebuilt or a ruling is added: a rebuild changes the map file (here by one byte)
+    map_file = left_box.run.p("plan", "map.json")
+    map_file.write_text(map_file.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     left_box.refresh(capsys)
     review_round(
         left_box, capsys, [], rebuild=True

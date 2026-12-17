@@ -163,7 +163,11 @@ def _check_value(
             _bad(f"person: {value!r} is not an active person")
         cands = ctx.get("candidates", {}).get(key)
         if cands is not None and value not in cands:
-            _bad(f"person: {value!r} is not a candidate for {key}")
+            why = ctx.get("candidate_why", {}).get(key, {}).get(value)
+            _bad(
+                f"person: {value!r} is not a candidate for {key}"
+                + (f" ({why})" if why else "")
+            )
     elif kind == "theme-owner":
         if not key.strip():
             _bad("theme-owner: the key must name a theme")

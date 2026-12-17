@@ -1,0 +1,8 @@
+# T2 after the fix
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/skills/iteration_plan/test_worker_preflight.py tests/skills/iteration_plan/test_review_loop.py -q
+...................................                                      [100%]
+
+============================= 104 passed in 8.16s ==============================
+$ ruff check and ruff format --check on the two changed files
+All checks passed!
+2 files already formatted

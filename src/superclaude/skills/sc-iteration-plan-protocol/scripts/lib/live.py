@@ -413,16 +413,46 @@ def reads_in_order(run: state.Run) -> list:
     )
 
 
+UNANSWERED = "; not yet answered by a rebuild of the map or a ruling"
+
+
+def unanswered_drift(run: state.Run) -> list:
+    """The drift lines the newest live read recorded, while the map and the rulings are still what they were when it was made: the plan
+    was built on the old data and nothing has answered the drift. A change of the map or of the rulings clears it."""
+    reads = reads_in_order(run)
+    if not reads:
+        return []
+    last = json.loads(reads[-1].read_text(encoding="utf-8"))
+    return (
+        list(last.get("drift") or []) if last.get("plan_digest") == _digest(run) else []
+    )
+
+
+def with_unanswered(lines: list, earlier: list) -> list:
+    """`lines` (the drift of this read) followed by the earlier unanswered lines of every story this read found no drift line for, each
+    marked as not yet answered. The projection was rewritten by the earlier read, so this read alone cannot see them."""
+    seen = {ln.split(":", 1)[0] for ln in lines}
+    return lines + [
+        ln if ln.endswith(UNANSWERED) else ln + UNANSWERED
+        for ln in earlier
+        if ln.split(":", 1)[0] not in seen
+    ]
+
+
 def stale_reason(run: state.Run) -> str | None:
-    """`E-ITER-LIVE-STALE`: the newest live read is missing, or the map or the rulings changed after it."""
+    """`E-ITER-LIVE-STALE`: the newest live read is missing, the map or the rulings changed after it, or it found drift that no rebuild
+    of the map and no ruling has answered."""
     reads = reads_in_order(run)
     if not reads:
         return "there is no live read: run live first"
     last = json.loads(reads[-1].read_text(encoding="utf-8"))
     now = _digest(run)
     changed = [k for k in now if last.get("plan_digest", {}).get(k) != now[k]]
-    return (
-        f"{', '.join(changed)} changed after the last live read: run live again"
-        if changed
-        else None
-    )
+    if changed:
+        return f"{', '.join(changed)} changed after the last live read: run live again"
+    if last.get("drift"):
+        return (
+            f"the last live read found drift ({last['drift'][0]}) and the map and the rulings are unchanged since: "
+            "rebuild the map or add a ruling, then run live again"
+        )
+    return None

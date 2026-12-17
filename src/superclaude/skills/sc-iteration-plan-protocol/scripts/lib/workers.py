@@ -40,7 +40,8 @@ NEEDED_TOOLS = ("jq", "realpath", "find", "timeout")
 FILL = re.compile(r"\{\{RF_PLACEHOLDER:[^{}]*\}\}|<!-- fill -->")
 # run-folder paths the driver or the guard writes during a wave: never counted as foreign
 DRIVER_OWN = ("record.md", "state.json", "run.lock", "workers.tsv")
-DRIVER_OWN_DIRS = ("receipts", "guard", "backup", "tmp")
+# `status` is listed because the status verb writes status/<stamp>.md at any time, also inside a wave
+DRIVER_OWN_DIRS = ("receipts", "guard", "backup", "tmp", "status")
 STUB_FIRST_LINE = "Status: incomplete"
 
 
@@ -216,7 +217,7 @@ def preflight(
 # ---------------------------------------------------------------- the wave start
 def _compared_files(run: state.Run) -> dict[str, str]:
     """{relative path: sha256} of every run-folder file the driver or an earlier stage wrote, minus the files recorded as the
-    driver's own writes during a wave (record.md, state.json, receipts, workers.tsv, the guard logs, backups, the lock)."""
+    driver's own writes during a wave (record.md, state.json, receipts, workers.tsv, the guard logs, backups, the status reports, the lock)."""
     out: dict[str, str] = {}
     for f in sorted(run.path.rglob("*")):
         if not f.is_file() or f.name.startswith(".tmp-"):
@@ -619,11 +620,12 @@ def abandon_started(run: state.Run, home: str | os.PathLike | None = None) -> li
 def reset_wave(
     run: state.Run, wave: int, home: str | os.PathLike | None = None
 ) -> None:
-    """A rebuilt wave starts over: its started workers are abandoned, its pointers and bindings removed and its start record dropped,
-    so the next `start_wave` records the rewritten stubs. Rows stay in workers.tsv, so a worker id is never reused."""
+    """A rebuilt wave starts over: its started, filled and replaced workers are abandoned (a stub of the rebuilt wave may be replaced
+    once again, as for a first failure), its pointers and bindings removed and its start record dropped, so the next `start_wave`
+    records the rewritten stubs. Rows stay in workers.tsv, so a worker id is never reused."""
     rows = _workers(run)
     for r in rows:
-        if r["wave"] == str(wave) and r["state"] in ("started", "filled"):
+        if r["wave"] == str(wave) and r["state"] in ("started", "filled", "replaced"):
             r["state"] = "abandoned"
     if rows:
         _save_workers(run, rows)

@@ -325,15 +325,71 @@ def test_a_drifted_iteration_a_closed_issue_and_a_new_issue_are_live_drift(
     )
 
 
-def test_a_live_read_that_matches_the_last_one_after_a_drift_is_clean(
+def test_a_drift_nobody_answered_is_reported_again_by_the_next_live_and_refuses_a_fresh_check(
     world, live_box, capsys
 ):
     world.board[0] = item(12, "sample-org/web", "Iteration 5")
     assert run_live(live_box, capsys)[0] == 1
-    code, line = run_live(
-        live_box, capsys
-    )  # nothing moved since the read that saw the drift
-    assert code == 0 and "changed=no" in line
+    # nothing moved since the read that saw the drift, but the map was built on the old data and no ruling answered it
+    code, line = run_live(live_box, capsys)
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line and "changed=no" in line, line
+    recorded = json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
+    assert (
+        recorded
+        and recorded[0].startswith("WEB-12: board_value was Iteration 3")
+        and all(d.startswith("WEB-12") and "not yet answered" in d for d in recorded)
+    )
+    code, line = run_live(live_box, capsys, "--require-fresh")
+    assert code == 4 and "E-ITER-LIVE-STALE" in line and "WEB-12" in line, (
+        line
+    )  # the later verbs refuse it too
+    assert (
+        run_live(live_box, capsys)[0] == 1
+    )  # a third read still carries it: the chain goes on
+    # a rebuilt map answers it: the next live is judged against the rewritten projection
+    live_box.p("plan", "map.json").write_text("{}\n")
+    code, line = run_live(live_box, capsys)
+    assert code == 0 and "drift=0" in line, line
+    assert run_live(live_box, capsys, "--require-fresh")[0] == 0
+
+
+def test_a_ruling_answers_a_drift_that_was_reported_before(world, live_box, capsys):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    assert run_live(live_box, capsys)[0] == 1
+    tables.append(
+        live_box.p("rulings.tsv"),
+        {
+            "id": "R1",
+            "time": "t",
+            "kind": "note",
+            "key": "WEB-12",
+            "before": "",
+            "value": "x",
+            "reason": "r",
+            "source": "s",
+            "by": "kim",
+            "supersedes": "",
+        },
+    )
+    assert run_live(live_box, capsys, "--require-fresh")[0] == 4  # the read is older
+    code, line = run_live(live_box, capsys)
+    assert code == 0 and "drift=0" in line, line
+
+
+def test_a_second_drift_of_another_story_does_not_hide_the_first_one(
+    world, live_box, capsys
+):
+    world.board[0] = item(12, "sample-org/web", "Iteration 5")
+    assert run_live(live_box, capsys)[0] == 1
+    world.board[2] = item(13, "sample-org/web", "Iteration 6")
+    code, line = run_live(live_box, capsys)
+    assert code == 1 and "E-ITER-LIVE-DRIFT" in line, line
+    recorded = json.loads(live.reads_in_order(live_box)[-1].read_text())["drift"]
+    stories = [d.split(":")[0] for d in recorded]
+    assert stories[0] == "WEB-13" and stories[-1] == "WEB-12", recorded
+    assert stories.count("WEB-12") == 2  # the two earlier lines are carried once each
+    assert "not yet answered" in recorded[-1] and "not yet answered" not in recorded[0]
 
 
 def test_the_watcher_fields_the_trigger_time_the_approved_value_and_each_owners_trigger_count(

@@ -1,0 +1,8 @@
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-17T04:04:31Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+projectPath: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbols not in the diff (Grep of src/ and tests/, call sites read): ruling_context is called at scripts/iterplan.py (in _ruling_add, in the diff) and at tests/skills/iteration_plan/test_map.py:854 with the run only (still valid: cfg and facts default to None). The `_check_value` person branch in scripts/lib/rulings.py is reached only through rulings.add, which _ruling_add and tests/skills/iteration_plan/test_rulings.py call. writer_candidates is new; it calls load_inputs and writers in selection.py unchanged. The whole folder tests/skills/iteration_plan/ passes (1103 passed, 2 skipped).

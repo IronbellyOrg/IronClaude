@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import cards, rulings, snapshot, state, tables, themes
@@ -146,6 +146,29 @@ def writers(inp: Inputs, key: str) -> tuple:
         else:
             ok.append(p["id"])
     return ok, why
+
+
+def writer_candidates(run: state.Run, cfg: dict, facts: dict) -> tuple:
+    """({story key: person ids that pass the candidate filter}, {story key: {person id: why the person does not pass}}) for every card
+    of the run, as selection would compute them with no `person` ruling in force. The two maps are empty while the keys, the manifest
+    or the cards are not there yet, so nothing is judged before the cards exist."""
+    if (
+        not run.p("manifest.tsv").is_file()
+        or not run.p("keys.tsv").is_file()
+        or not list(run.p("cards").glob("batch-*.md"))
+    ):
+        return {}, {}
+    inp = load_inputs(run, cfg, facts)
+    inp = replace(inp, rulings=[r for r in inp.rulings if r["kind"] != "person"])
+    ok_by_key: dict = {}
+    why_by_key: dict = {}
+    for key in inp.cards:
+        if not KEY.fullmatch(key):
+            continue
+        ok, why = writers(inp, key)
+        ok_by_key[key] = ok
+        why_by_key[key] = dict(line.split(": ", 1) for line in why)
+    return ok_by_key, why_by_key
 
 
 def first_rules(inp: Inputs, row: dict) -> tuple:
