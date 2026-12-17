@@ -149,18 +149,24 @@ def test_a_byte_identical_project_copy_passes_and_a_differing_one_stops(box):
     stops(box, "differs from the user-level file")
 
 
-def test_a_project_copy_equal_to_the_shipped_source_passes_in_a_checkout_of_this_project(
-    box,
-):
+def test_a_project_copy_that_matches_only_a_copy_inside_the_checkout_stops(box):
+    # a contributor can commit a project copy and a source copy with the same bytes: neither is a trust anchor, only the
+    # installed user-level agent is
     shipped = box.root / "src" / ("super" + "claude") / "agents"
     shipped.mkdir(parents=True)
     shutil.copy(AGENT_SRC, shipped / "iterplan-worker.md")
-    box.user_agent.write_text(
-        box.user_agent.read_text() + "\nuser edit\n"
-    )  # the user-level file differs
     project = box.root / ".claude" / "agents" / "iterplan-worker.md"
     project.parent.mkdir(parents=True)
     shutil.copy(AGENT_SRC, project)
+    box.user_agent.write_text(
+        box.user_agent.read_text() + "\nuser edit\n"
+    )  # the installed file differs
+    stops(box, "differs from the user-level file")
+    box.user_agent.unlink()  # no installed file: the two checkout copies do not stand in for it
+    stops(box, "not installed as a user-level agent")
+    shutil.copy(
+        AGENT_SRC, box.user_agent
+    )  # paired control: equal to the installed file passes before and after
     assert pre(box)["copy"] == "project"
 
 
