@@ -17,7 +17,7 @@ After `/sc:release-prep X.Y.Z` merged the release data and `/sc:release-testing`
 2. It opens the release pull request through `/sc:pr-submit --monitor 3 --frozen-head`, shows the owner one go prompt, and stops at the review hand-off when nobody approved: the owner merges by hand in GitHub and runs the same command again.
 3. After the go, a script makes the one pinned merge (when the pull request is approved) and the annotated tag. Then the skill publishes the GitHub release from the merge commit, opens and settles the merge-back, posts the evidence on the parent issue and closes it.
 
-Only a person may run it, and a go relayed by the orchestrator counts only when it quotes the person's own go text word for word and names this scope (the version and the sha8), the same rule as the skill: `/sc:release` is never a worker. It prints one fixed result block last, also after a stop; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete`.
+Only a person may run it, and a go relayed by the orchestrator counts only when it quotes the person's own go text word for word and names this scope (the version and the sha8), the same rule as the skill: `/sc:release` is never a worker. It prints one fixed result block after everything else, also after a stop, and only the one `DECISION NEEDED:` line of an owner hand-off follows it as the last line of the chat message; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete`.
 
 ## Triggers
 
@@ -49,7 +49,7 @@ Print the usage block and stop, with no result block and no write, for: no `<X.Y
 
 ## Outputs
 
-One YAML result block, printed last and also after a stop (a usage stop prints only the usage). It holds the status, the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and its peel, the GitHub release, the merge-back and one next step. The status is one of four words:
+One YAML result block, printed after everything else the run prints and also after a stop (a usage stop prints only the usage); only the one `DECISION NEEDED:` line of an owner hand-off follows it, as the last line of the chat message. It holds the status, the stop code, the record commit and parent issue, the release pull request, the merge commit and its two parents, the tag and its peel, the GitHub release, the merge-back and one next step. The status is one of four words:
 
 - `complete`: the release is settled and the parent issue is closed.
 - `partial`: permanent work is done and a recovery is left, for example the owner declined the tag after a valid merge.

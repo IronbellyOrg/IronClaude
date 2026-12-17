@@ -5,6 +5,7 @@ findings M2, M3 and N6). The baseline, stub and finish cases run `scripts/resolv
 real git repositories; they are added with the script.
 """
 
+import importlib.util
 import json
 import re
 import subprocess
@@ -511,6 +512,41 @@ def test_stub_leaves_an_earlier_incomplete_stub_replaceable(tmp_path):
     _stub(repos, "v1.1.0", "out")
     word, fields = _stub(repos, "v1.1.0", "out")
     assert word == "CREATED" and fields["mode"] == "fresh"
+
+
+@pytest.mark.parametrize("pair", [False, True], ids=["inplace", "beside"])
+def test_finish_writes_the_report_before_the_manifest_becomes_complete(
+    tmp_path, monkeypatch, pair
+):
+    # The manifest is what makes a run a baseline, so it must be written last, after the report
+    # already says `Status: complete`. Only a comment in the script says so; this observes it.
+    repos = make_repos(tmp_path)
+    rel = ".dev/releases/v1.0.0"
+    _stub(repos, "v1.0.0", rel)
+    if pair:  # a finished manifest exists, so the second stub writes the `.new` pair
+        _finish(repos, "v1.0.0", rel)
+        _stub(repos, "v1.0.0", rel)
+    suffix = ".new" if pair else ""
+    out = repos.work / rel
+    spec = importlib.util.spec_from_file_location("resolve_write_order", SCRIPT)
+    resolver = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(resolver)
+    original = resolver._write_text
+    writes = []
+
+    def recording(path, text):
+        report = (out / (_REPORT_NAME + suffix)).read_text(encoding="utf-8")
+        writes.append((path.name, report.splitlines()[0]))
+        original(path, text)
+
+    monkeypatch.setattr(resolver, "_write_text", recording)
+    resolver.cmd_finish(["v1.0.0", "--dir", str(out), "--lineage", "passed"])
+    assert [name for name, _ in writes] == [
+        _REPORT_NAME + suffix,
+        _MANIFEST_NAME + suffix,
+    ]
+    # when the manifest is written, the report on disk already says complete
+    assert writes[1][1] == "Status: complete"
 
 
 @pytest.mark.parametrize(

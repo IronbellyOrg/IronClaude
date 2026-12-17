@@ -28,12 +28,12 @@ src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:239
 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:243
 src/superclaude/skills/sc-release-testing-protocol/scripts/common.sh:249
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:172
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:512
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:614
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:647
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:515
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:617
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:650
-src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:812
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:653
 src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:815
+src/superclaude/skills/sc-release-testing-protocol/scripts/file-tests.sh:818
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:245
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:246
 src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:261

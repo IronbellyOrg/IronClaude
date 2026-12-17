@@ -498,9 +498,12 @@ JQEOF
 
 # The statuses, the coverage, the findings and the verdict (D6.4 to D6.7). Inputs: $H (the live
 # head), $rows (id, group, safety, paths, issue, results), $carry ({id: true when older evidence
-# still holds}) and $w (the valid waivers for $H). Prints one JSON object.
+# still holds}) and $w (the valid waivers for $H). Prints one JSON object. The three are given
+# with --slurpfile (they can be larger than one command-line argument), so each arrives as a
+# one-element array, which the first line unwraps.
 read -r -d '' FINAL_JQ <<'JQEOF' || true
-def lastw($id): [ $w | to_entries[] | select(.value.ids | any(. == $id)) | .key ] | .[-1];
+($rows[0]) as $rows | ($carry[0]) as $carry | ($w[0]) as $w
+| def lastw($id): [ $w | to_entries[] | select(.value.ids | any(. == $id)) | .key ] | .[-1];
 ([ $w[].ids[] ] | unique) as $named
 | ($rows | map(
       . as $r
@@ -653,8 +656,11 @@ read_waivers() {
 # the number of the issue found by the row marker (null: never filed), then the owner extras.
 build_rows() {
     expand_rows
-    ROWSX=$(jq -c --argjson subs "$SUBS" --arg p "$P" '
-        ($subs | map(. as $s | ($s.body | split("\n") | map(rtrimstr("\r"))) as $ls
+    # SUBS grows with the catalogue (about 150 KB for 47 rows), more than one command-line
+    # argument can carry (131072 bytes on Linux), so jq reads it from a file.
+    printf '%s' "$SUBS" >"$WORK/subs.json"
+    ROWSX=$(jq -c --slurpfile subs "$WORK/subs.json" --arg p "$P" '
+        ($subs[0] | map(. as $s | ($s.body | split("\n") | map(rtrimstr("\r"))) as $ls
             | $ls[] | capture("^<!-- sc:release-testing row=(?<id>[A-Z][0-9A-Za-z]*) parent=(?<pp>[0-9]+) -->$")?
             | select(.pp == $p)
             | {id, number: $s.number,
@@ -809,8 +815,14 @@ compute_build() {
     read_results
     read_waivers
     compute_carry
-    F=$(jq -n -c --arg H "$HEAD_SHA" --argjson rows "$ROWSR" --argjson carry "$CARRY_JSON" --argjson w "$WAIVERS" \
-        "$FINAL_JQ") || refuse gh_failed "jq failed while computing the statuses"
+    # The rows with their results, the carry decisions and the waivers grow with the catalogue
+    # and the comments, more than one command-line argument can carry (131072 bytes on Linux),
+    # so jq reads them from files.
+    printf '%s' "$ROWSR" >"$WORK/rows.json"
+    printf '%s' "$CARRY_JSON" >"$WORK/carry.json"
+    printf '%s' "$WAIVERS" >"$WORK/waivers.json"
+    F=$(jq -n -c --arg H "$HEAD_SHA" --slurpfile rows "$WORK/rows.json" --slurpfile carry "$WORK/carry.json" \
+        --slurpfile w "$WORK/waivers.json" "$FINAL_JQ") || refuse gh_failed "jq failed while computing the statuses"
 }
 
 cmd_build() {

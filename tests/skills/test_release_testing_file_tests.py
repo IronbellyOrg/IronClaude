@@ -3147,3 +3147,128 @@ def test_rows_reuses_the_read_back_and_the_settings_call_of_open() -> None:
     assert text.count("--json issueType,labels,body") == 1
     assert text.count('uv run --no-project python "$PREPARE"') == 1
     assert text.count("$(gh issue create --repo") == 2
+
+
+# -- values larger than one command-line argument can carry ----------------------------------
+
+# Linux refuses one command-line argument above 131072 bytes, so a jq call that is given the
+# catalogue rows, the human-row list or the criteria text of a row as one --arg/--argjson stops
+# with "Argument list too long". These tests give each real parser a value above that size.
+ARG_LIMIT = 131072
+
+
+def write_catalogue(skill: Path, *, pad: int, rows: int = 6) -> int:
+    """A catalogue of ``rows`` cross-cutting rows whose names carry ``pad`` filler characters;
+    returns the size of the catalogue text in bytes."""
+    lines = [
+        "| id | name | covers | steps | paths | safety | complexity |\n",
+        "|---|---|---|---|---|---|---|\n",
+    ]
+    filler = f" {'z' * pad}" if pad else ""
+    for k in range(1, rows + 1):
+        lines.append(
+            f"| C{k} | Check {k}{filler} | | {STEP_DIR}/XC-cross-cutting.md | ** "
+            "| no | Simple |\n"
+        )
+    text = "".join(lines)
+    (skill / "templates" / "catalogue.md").write_text(text, encoding="utf-8")
+    return len(text.encode("utf-8"))
+
+
+def propose_with(repo: ScratchRepo, skill: Path) -> Result:
+    return repo.run(
+        skill / "scripts" / "file-tests.sh",
+        "propose",
+        "--commit",
+        repo.x,
+        *repo.roles.args(),
+    )
+
+
+def test_propose_prints_the_same_assign_lines_for_rows_larger_than_one_argument(
+    repo: ScratchRepo, skill: Path
+) -> None:
+    # collaborators are stubbed only in case the proposal falls back to listing them
+    repo.gh.on(r"^api repos/acme/widgets/collaborators", stdout=COLLABORATORS)
+    write_team(
+        repo,
+        team(
+            [person("kim", role="approver"), person("lou")],
+            areas=[{"id": "checks", "owner": "lou", "title_words": ["check"]}],
+        ),
+    )
+    small_size = write_catalogue(skill, pad=0)
+    small = propose_with(repo, skill)
+    assert small.code == 0, (small.stdout, small.stderr)
+    assert assigns(small)["C6"] == ("lou-login", "area checks")
+    big_size = write_catalogue(skill, pad=40_000)
+    assert small_size < ARG_LIMIT < big_size
+    big = propose_with(repo, skill)
+    assert big.code == 0, (big.stdout[-600:], big.stderr[-600:])
+    assert any(line.startswith("TEAM ok ") for line in big.lines), big.lines
+    assert assigns(big) == assigns(small)
+
+
+def long_step_file(entries: int) -> str:
+    """A Tier A step file with ``entries`` steps, each as long as the criteria text allows
+    (200 characters of title and 300 of expected result)."""
+    steps = [
+        f"#### Step {k:03d} {'t' * 180}\n**Expected result:** {'e' * 290}\n"
+        for k in range(entries)
+    ]
+    return "covers: cmd:help\n\n### Tier A\n" + "\n".join(steps)
+
+
+def test_rows_files_a_row_whose_criteria_are_larger_than_one_argument(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    # A real parent accepts at most 65536 characters of body, so a row this long could not be
+    # filed on GitHub; the script itself puts no limit on it, and the limit of one argument
+    # would stop it first. 300 steps give about 150 KB of criteria text.
+    rows = [("G01", "Routing", "cmd:help", "G01-a.md", "src/a/**", "no", "Medium")]
+    x, _ = setup_rows(
+        repo,
+        skill,
+        rows=rows,
+        steps={"G01-a.md": long_step_file(300)},
+        table={"G01": "lou-login"},
+        ids=["G01"],
+    )
+    res = run_rows(repo, skill, x)
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+    assert res.lines[0] == "FILED G01 #101"
+    body = create_bodies(repo)["G01"]
+    checkboxes = [line for line in body.splitlines() if line.startswith("- [ ] Step ")]
+    assert len(checkboxes) == 300
+    assert "- [ ] Step 299 " in checkboxes[-1]
+    assert sum(len(c.encode("utf-8")) for c in checkboxes) > ARG_LIMIT
+
+
+def test_rows_a_jq_failure_reading_the_criteria_is_still_a_refusal(
+    repo: ScratchRepo, prep: FakePrepare, skill: Path
+) -> None:
+    x, _ = setup_rows(repo, skill)
+    wrapper = repo.bin_dir / "jq"
+    wrapper.write_text(
+        '#!/bin/bash\nfor a in "$@"; do [ "$a" = --rawfile ] && exit 3; done\n'
+        f'exec "{JQ}" "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+    res = run_rows(repo, skill, x)
+    assert res.code == 1, (res.stdout, res.stderr)
+    assert res.line == "REFUSE gh_failed: jq failed while expanding the catalogue"
+    assert creates(repo) == []
+
+
+def test_the_human_row_list_cannot_reach_one_argument_so_its_transport_is_pinned() -> (
+    None
+):
+    # $humans holds only ids of rows whose step file is all [PERSON] steps, so no real
+    # catalogue makes it larger than one argument; the script text pins how it is passed.
+    text = FILE_TESTS.read_text(encoding="utf-8")
+    assert "--argjson rows" not in text and "--argjson humans" not in text
+    assert "--slurpfile rows" in text and "--slurpfile humans" in text
+    assert "--arg crit" not in (SKILL_DIR / "scripts" / "common.sh").read_text(
+        encoding="utf-8"
+    )
