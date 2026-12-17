@@ -774,6 +774,45 @@ def test_a_live_row_means_no_iteration_when_the_item_has_none_or_is_off_the_boar
         assert rows["WEB-1"][0] == "in", value
 
 
+def test_a_rebuild_reads_the_live_pull_request_authors_and_drops_an_issue_with_outside_work(
+    box,
+):
+    # no assignee: the only evidence is a pull request that the first snapshot did not hold, written by someone outside the team
+    taken = {
+        **fact("WEB-1", board_value=live.NO_ITERATION),
+        "pull_requests": "closes:5",
+        "pr_authors": "someone-outside",
+        "picked_up": "yes",
+        "evidence": "pull-request",
+    }
+    rows = facts_world(box, [taken])
+    assert rows["WEB-1"] == ("out", "held-outside-team")
+    assert rows["WEB-2"][0] == "in"  # no plan-facts row: the first snapshot stands
+    # the same pull request written by a person of the team does not hold the issue
+    inside = {**taken, "pr_authors": iterplan_config(box)["people"][0]["login"]}
+    assert facts_world(box, [inside])["WEB-1"][0] == "in"
+
+
+def test_a_rebuild_takes_the_hard_blockers_of_a_key_from_the_last_live_read(box):
+    facts_world(box, [])
+    tables.write(
+        box.p("blocked-by.tsv"),
+        [
+            {"key": "WEB-1", "blocker": "WEB-3", "blocker_state": "open"},
+            {"key": "WEB-2", "blocker": "WEB-3", "blocker_state": "open"},
+        ],
+    )
+    assert selection.open_blocker_pairs(box) == [("WEB-1", "WEB-3"), ("WEB-2", "WEB-3")]
+    box.p("live").mkdir(exist_ok=True)
+    gained = {**fact("WEB-1"), "open_blockers": "WEB-2"}
+    unread = {**fact("WEB-2"), "blocker_read": "unknown"}
+    tables.write(box.p("live", "plan-facts.tsv"), [gained, unread])
+    # WEB-1: the live read replaces the snapshot's blockers; WEB-2: its blockers were not read live, so the snapshot's stay
+    assert selection.open_blocker_pairs(box) == [("WEB-2", "WEB-3"), ("WEB-1", "WEB-2")]
+    tables.write(box.p("live", "plan-facts.tsv"), [fact("WEB-1")])
+    assert selection.open_blocker_pairs(box) == [("WEB-2", "WEB-3")]  # none left open
+
+
 def test_a_rebuild_reads_the_live_assignees_and_drops_an_issue_taken_up_outside_the_team(
     box,
 ):

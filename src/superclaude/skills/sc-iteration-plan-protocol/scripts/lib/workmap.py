@@ -659,9 +659,8 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             r["condition"],
             r["evidence"],
         )
-    for r in _read(run, "blocked-by.tsv"):
-        if r["blocker"] and r["blocker_state"] == "open":
-            add(r["key"], r["blocker"], "hard", evidence="live blocked-by link")
+    for key, blocker in selection.open_blocker_pairs(run):
+        add(key, blocker, "hard", evidence="live blocked-by link")
     for r in sel.rulings:
         if r["kind"] == "dependency" and KEY.fullmatch(r["value"].strip()):
             add(r["key"], r["value"].strip(), "hard", evidence=f"ruling {r['id']}")

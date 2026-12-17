@@ -322,13 +322,19 @@ def apply_card_rulings(card_map: dict, rows: list) -> None:
 def pull_authors(run: state.Run, ongoing: dict) -> dict:
     """key -> logins of the authors of the pull requests named in `ongoing.tsv`, read from the current snapshot (none without one)."""
     snap = snapshot.load_current(run)
+    return pull_authors_of(snap["pulls.json"] if snap else {}, ongoing)
+
+
+def pull_authors_of(pulls_by_repo: dict, ongoing: dict) -> dict:
+    """key -> logins of the authors of the pull requests named in `ongoing` (rows with a `pull_requests` column), looked up in
+    `pulls_by_repo` (repository key -> pull request payloads)."""
     out: dict = {}
     for key, og in ongoing.items():
         numbers = {
             int(m)
             for m in re.findall(r"(?:closes|names):(\d+)", og.get("pull_requests", ""))
         }
-        pulls = snap["pulls.json"].get(keymod.parse_key(key)[0], []) if snap else []
+        pulls = pulls_by_repo.get(keymod.parse_key(key)[0], [])
         authors = sorted(
             {
                 (pr.get("user") or {}).get("login")
@@ -340,6 +346,24 @@ def pull_authors(run: state.Run, ongoing: dict) -> dict:
         if authors:
             out[key] = authors
     return out
+
+
+def open_blocker_pairs(run: state.Run) -> list:
+    """(key, open blocker) of every blocked-by link of the plan: the last live read (`live/plan-facts.tsv`) for each key it read the
+    blockers of, else the first snapshot (`blocked-by.tsv`). The selection and the map both read their hard blockers here."""
+    live_rows = {
+        r["key"]: r
+        for r in _read(run, "live", "plan-facts.tsv")
+        if r["blocker_read"] == "ok"
+    }
+    pairs = [
+        (r["key"], r["blocker"])
+        for r in _read(run, "blocked-by.tsv")
+        if r["blocker"] and r["blocker_state"] == "open" and r["key"] not in live_rows
+    ]
+    for key, r in live_rows.items():
+        pairs += [(key, b) for b in r["open_blockers"].split(",") if b]
+    return pairs
 
 
 def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
@@ -364,6 +388,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
 
     issues = {r["key"]: r for r in _read(run, "issues.tsv")}
     ongoing = {r["key"]: r for r in _read(run, "ongoing.tsv")}
+    authors = pull_authors(run, ongoing)
     for r in _read(run, "live", "plan-facts.tsv"):
         if r["board_value"] in (live.NOT_ON_BOARD, live.NO_ITERATION):
             board.pop(r["key"], None)
@@ -385,6 +410,11 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
             "picked_up": "picked-up" if r["picked_up"] == "yes" else "none",
             "evidence": r["evidence"],
         }
+        live_authors = [a for a in r["pr_authors"].split(",") if a]
+        if live_authors:  # the live read names the authors of its own pull requests, which the first snapshot may not hold
+            authors[r["key"]] = live_authors
+        else:
+            authors.pop(r["key"], None)
     rows = [{**r, "state": state_of.get(r["key"], r["state"])} for r in rows]
     children: dict = {}
     for p in _read(run, "parents.tsv"):
@@ -411,11 +441,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         for r in _read(run, "plan", "link-dependencies.tsv")
         if r["kind"] == "hard"
     ]
-    hard += [
-        (r["key"], r["blocker"])
-        for r in _read(run, "blocked-by.tsv")
-        if r["blocker"] and r["blocker_state"] == "open"
-    ]
+    hard += open_blocker_pairs(run)
     hard += [
         (r["key"], r["value"].strip())
         for r in all_rulings
@@ -429,7 +455,7 @@ def load_inputs(run: state.Run, cfg: dict, facts: dict) -> Inputs:
         children=children,
         cards=card_map,
         ongoing=ongoing,
-        authors=pull_authors(run, ongoing),
+        authors=authors,
         rulings=all_rulings,
         ending=(facts.get("ending_iteration") or {}).get("title"),
         target=(facts.get("iteration") or {}).get("title"),

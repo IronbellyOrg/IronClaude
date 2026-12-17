@@ -1,7 +1,7 @@
 """Wave 10, `live` (REQ 7.5, design 8): the read-only live check.
 
 `live` makes one fresh read of GitHub in memory (the same read as `pull`, then `ongoing` and `carryover` on it), keeps the plan projection
-`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests, carry, picked-up: no stamps), and writes the full
+`live/plan-facts.tsv` (state, assignees, board value, milestone, open blockers, pull requests and their authors, carry, picked-up: no stamps), and writes the full
 read `live/<stamp>.tsv` and `.json` (never a wave input). It rewrites the projection only when its bytes change. A difference from what the
 plan was built on is drift (`E-ITER-LIVE-DRIFT`). Every call it makes is a read: the gh wrapper refuses a write, and the tests scan the calls.
 """
@@ -25,6 +25,7 @@ FACT_COLUMNS = [
     "open_blockers",
     "blocker_read",
     "pull_requests",
+    "pr_authors",
     "carry",
     "picked_up",
     "evidence",
@@ -59,9 +60,16 @@ def planned_keys(run: state.Run, cfg: dict, issue_rows: list) -> list:
 
 
 def projection(
-    keys: list, issues: dict, board: dict, blocked: list, ongoing: dict, carry: set
+    keys: list,
+    issues: dict,
+    board: dict,
+    blocked: list,
+    ongoing: dict,
+    carry: set,
+    authors: dict | None = None,
 ) -> list:
-    """One row per key: the values the plan stands on. The same function reads the snapshot and the fresh read, so they compare."""
+    """One row per key: the values the plan stands on. The same function reads the snapshot and the fresh read, so they compare.
+    `authors` is key -> logins of the authors of the pull requests of `ongoing` (`selection.pull_authors_of`)."""
     open_by: dict = {}
     unknown: set = set()
     for b in blocked:
@@ -89,6 +97,7 @@ def projection(
                 else "",
                 "blocker_read": "unknown" if k in unknown else "ok",
                 "pull_requests": og.get("pull_requests", ""),
+                "pr_authors": ",".join((authors or {}).get(k, [])),
                 "carry": "yes" if k in carry else "no",
                 "picked_up": "yes" if og.get("picked_up") == "picked-up" else "no",
                 "evidence": og.get("evidence", ""),
@@ -119,6 +128,7 @@ def snapshot_projection(run: state.Run, keys: list) -> list:
         blocked,
         by_key("ongoing.tsv"),
         set(by_key("carryover.tsv")),
+        selection.pull_authors(run, by_key("ongoing.tsv")),
     )
 
 
@@ -246,7 +256,8 @@ def read(run: state.Run, cfg: dict, facts: dict, g: ghmod.Gh, stamp: str) -> dic
     in_scope = {r["key"] for r in cfg["repositories"] if r["in_scope"]}
     keys = planned_keys(run, cfg, out["issues"])
     moved = selection.iteration_moves(rulings.read_effective(run), cfg)
-    rows = projection(keys, issues, board, out["blocked_by"], ongoing, carry)
+    authors = selection.pull_authors_of(out["json"]["pulls.json"], ongoing)
+    rows = projection(keys, issues, board, out["blocked_by"], ongoing, carry, authors)
     known_before = (
         {r["key"] for r in tables.read(run.p("keys.tsv"))}
         if run.p("keys.tsv").is_file()
