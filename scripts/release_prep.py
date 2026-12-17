@@ -591,7 +591,9 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
                 **fields,
             ), None
         # HEAD holds the prep: development moving on is harmless unless it changed the
-        # changelog, because a new line would then sit under [Unreleased] after the merge.
+        # changelog, because a new line would then sit under [Unreleased] after the merge. Such
+        # a line fails unreleased_empty, and entries_kept (read at the new branch point) owes it
+        # in the release section, so the recovery moves it there.
         moved = _changelog_moved(dev)
         if moved is None:
             return _git_failed("the branch point read", version, base), None
@@ -600,7 +602,8 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
                 "not_from_development",
                 f"{dev} changed CHANGELOG.md after this branch was made; merge {dev} into "
                 "the prep branch by hand (never a rebase), fix the changelog conflict so "
-                "the new lines stay under [Unreleased], then run prep again",
+                f"the new lines are in the [{version}] section, not under [Unreleased], "
+                "then run prep again",
                 **fields,
             ), None
     pyproject, changelog = _read("pyproject.toml"), _read("CHANGELOG.md")

@@ -232,6 +232,10 @@ def test_a_development_tip_that_changed_the_changelog_is_refused_with_the_merge_
     assert code == 1 and " token=not_from_development " in last
     assert "merge" in text and "by hand" in text and "never a rebase" in text
     assert re.search(r"changelog", text, re.I)
+    # A line left under [Unreleased] fails unreleased_empty, and after the merge entries_kept owes
+    # it in the release section: the text must send the new lines to the release section.
+    assert "[6.2.0] section" in text and "not under [Unreleased]" in text
+    assert "stay under [Unreleased]" not in text
 
 
 def test_without_a_prep_commit_a_development_tip_behind_head_is_refused_as_before(
