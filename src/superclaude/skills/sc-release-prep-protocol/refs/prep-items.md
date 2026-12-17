@@ -30,7 +30,7 @@ Already final when the tuple `SOURCE_TAGS` in `src/superclaude/cli/install_retir
 
 ## Part 2: the nine legs of the check
 
-`check` prints one line `CHECK <leg> pass|fail <detail>` for each leg, in this order, and its last line names the first failing leg as `leg=`. Repair that leg as below, then run `check` again; the printed lines show whether another leg still fails. "Not repairable by an edit" means STOP `E-CHECK` at once, naming the leg: nothing this skill may write changes the result.
+`check` prints one line `CHECK <leg> pass|fail <detail>` for each leg, in this order, and its last line names the first failing leg as `leg=`. Repair that leg as below, then run `check` again; the printed lines show whether another leg still fails. "Not repairable by an edit" means STOP `E-CHECK` at once, naming the leg: nothing this skill may write changes the result. With `--docs`, a failing leg is never repaired by prep: it stops with `E-PROTECT`, naming the leg and the report path of the docs update.
 
 ### `version_format`
 
@@ -66,4 +66,4 @@ Proves: `docs/releases/vX.Y.Z.md` exists and holds no template token. Above the 
 
 ### `scope`
 
-Proves: every path in the index (every path the merge changed, in the pull request form) is one of the four fixed prep paths, `docs/releases/vX.Y.Z.md`, or a file under `.dev/tasks/`. The first other path fails it, named in the detail. Not repairable by an edit: that path is not one of the five and is not this skill's, so the skill does not unstage or delete it. STOP `E-CHECK` naming the path; the owner decides what to do with it. Staged task files pass the leg and are not a failure: the detail says how many there are and that they must stay out of the prep commit, which is why the pathspec form of the commit line is used (the rule is in Wave 2 of `SKILL.md`).
+Proves: every path in the index (every path the merge changed, in the pull request form) is one of the four fixed prep paths, `docs/releases/vX.Y.Z.md`, or a file under `.dev/tasks/`. The first other path fails it, named in the detail. Two more readings are added to that rule: the staged paths of the `--docs` check (a task file or a path outside the protected folders passes; a staged prep path or a path inside a protected folder fails), and, in the pull request form, the paths a docs commit of the pull request changed (whoever else changed them too, unless they are inside a protected folder). Not repairable by an edit: that path is not one of the five and is not this skill's, so the skill does not unstage or delete it. STOP `E-CHECK` naming the path; the owner decides what to do with it. Staged task files pass the leg and are not a failure: the detail says how many there are and that they must stay out of the prep commit, which is why the pathspec form of the commit line is used (the rule is in Wave 2 of `SKILL.md`).

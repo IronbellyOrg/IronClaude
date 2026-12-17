@@ -1,0 +1,8 @@
+# Q6 extras of attempt 2 (raw output)
+All checks passed!
+--- pytest
+..............................................                           [ 73%]
+tests/skills/test_post_release_resolve.py .............................. [ 93%]
+.........                                                                [100%]
+
+============================= 147 passed in 20.84s =============================

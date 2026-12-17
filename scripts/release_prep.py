@@ -10,13 +10,27 @@ standard library only (Python 3.10 has no TOML reader), so version lines are rea
 
 Usage:
   uv run --no-project python scripts/release_prep.py propose [X.Y.Z] [--pr N]
-  uv run --no-project python scripts/release_prep.py check X.Y.Z [--base REF | --pr N]
+  uv run --no-project python scripts/release_prep.py check X.Y.Z [--base REF [--docs] | --pr N]
 
 Every call ends with one line, the only line a caller reads:
 ``RELEASE_PREP <WORD> [version=X.Y.Z] [base=<branch>] [pr=<n>] [commit=<40hex>]
-[state=committed] [token=<t>|leg=<l>] next: <text>``. Exit 0 for PROPOSED, PREP_IN_PROGRESS, PREP_PR_OPEN,
-PREP_PR_MERGED, CHECKED_OK and PREP_MERGED; exit 1 for REFUSED and CHECK_FAILED; exit 2 for a
-usage error.
+[state=committed|synced] [token=<t>|leg=<l>] next: <text>``. Exit 0 for PROPOSED,
+PREP_IN_PROGRESS, PREP_PR_OPEN, PREP_PR_MERGED, CHECKED_OK and PREP_MERGED; exit 1 for REFUSED
+and CHECK_FAILED; exit 2 for a usage error.
+
+``state=committed`` means HEAD holds the prep and the docs commit (title ``docs(release): sync
+the docs of X.Y.Z``) does not exist yet; ``propose`` then prints a ``protect:`` line above its
+last line, the paths and folders the docs update must leave as they are. ``state=synced`` means
+the docs commit exists. With a version typed, the leftovers of an interrupted docs update
+outside the protected folders are not dirty until the docs commit exists.
+
+``check --docs`` is the check before the docs commit (it cannot be used with ``--pr``). It reads
+the carried changelog lines at the branch point of HEAD, never at the moving development tip,
+and its scope leg accepts staged task files and staged paths outside the protected folders; a
+staged prep path or a staged path in a protected folder fails. After the merge, ``check --pr``
+also accepts the paths that a docs commit of the pull request changed (the pull request's own
+commits are read between the two parents of the merge commit), unless they are in a protected
+folder.
 """
 
 from __future__ import annotations
@@ -71,6 +85,19 @@ PREP_PATHS = (
     "src/superclaude/__init__.py",
     "CHANGELOG.md",
     "src/superclaude/cli/install_retired_data.py",
+)
+# The docs update of a release is committed apart, with this title (and the version after it).
+DOCS_TITLE_PREFIX = "docs(release): sync the docs of "
+# Folders the docs update must not change: product code, tests, CI, the plugin mirror, scripts, the
+# shared install runner and the release-test step files, and the work-files folder.
+PROTECTED_DIRS = (
+    "src/",
+    "tests/",
+    ".github/",
+    "plugins/",
+    "scripts/",
+    "docs/testing/release/",
+    ".dev/",
 )
 _PYPROJECT_VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.M)
 _HEADING_VERSION = re.compile(r"^## \[([0-9]+\.[0-9]+\.[0-9]+)\]", re.M)
@@ -431,27 +458,32 @@ def _status_paths(status: str):
             yield line[:2] == "??", path
 
 
-def _dirty(status: str, version: str | None = None) -> str | None:
+def _docs_ok(path: str) -> bool:
+    """True when the docs update may change the path: it is in none of the protected folders."""
+    return not path.startswith(PROTECTED_DIRS)
+
+
+def _dirty(status: str, version: str | None = None, resume: bool = False) -> str | None:
     """The first path with changes other than prep work, or None. Allowed: the four fixed
     prep paths, the notes page of the requested version, any path under .dev/tasks/ in any
     state (task packages are always staged), and untracked files under .dev/ (the
-    work-files folder). Every other tracked change is dirty, and so is every untracked
-    file outside .dev/."""
+    work-files folder). With ``resume`` (HEAD holds the prep and the docs commit does not
+    exist yet, so a docs update was interrupted) a path outside the protected folders passes
+    too. Every other tracked change is dirty, and so is every untracked file outside .dev/."""
     for untracked, path in _status_paths(status):
         if path in PREP_PATHS or path == _notes_path(version):
             continue
         if path.startswith(".dev/tasks/") or (untracked and path.startswith(".dev/")):
             continue
+        if resume and _docs_ok(path):
+            continue
         return path
     return None
 
 
-def _committed(status: str, version: str) -> bool:
-    """True when HEAD already holds the prep (the version in pyproject.toml, in the
-    changelog and as the notes page) and no status line touches a prep path."""
-    prep = {*PREP_PATHS, _notes_path(version)}
-    if any(path in prep for _, path in _status_paths(status)):
-        return False
+def _head_holds_prep(version: str) -> bool:
+    """True when HEAD holds the prep: the version in pyproject.toml, its changelog heading
+    and its notes page."""
     pyproject = _PYPROJECT_VERSION.search(_show("HEAD", "pyproject.toml") or "")
     return bool(
         pyproject
@@ -459,6 +491,40 @@ def _committed(status: str, version: str) -> bool:
         and f"## [{version}]" in (_show("HEAD", "CHANGELOG.md") or "")
         and _show("HEAD", _notes_path(version)) is not None
     )
+
+
+def _committed(status: str, version: str) -> bool:
+    """True when HEAD already holds the prep and no status line touches a prep path."""
+    prep = {*PREP_PATHS, _notes_path(version)}
+    if any(path in prep for _, path in _status_paths(status)):
+        return False
+    return _head_holds_prep(version)
+
+
+def _docs_commit(base: str, version: str) -> bool | None:
+    """True when a first-parent commit between the development ref and HEAD has the title of
+    the docs commit of this version; None when the read failed. Only the commits not on the
+    development tip count, so a docs commit of a dropped candidate can not make it true."""
+    code, out = _run(
+        ["git", "log", "--first-parent", "--format=%s", f"origin/{base}..HEAD"]
+    )
+    if code != 0:
+        return None
+    return DOCS_TITLE_PREFIX + version in (line.strip() for line in out.splitlines())
+
+
+def _changelog_moved(dev: str) -> bool | None:
+    """True when the development ref changed CHANGELOG.md since the branch point of HEAD (a
+    new line would then sit under [Unreleased] after the merge); None when a read failed."""
+    code, point = _run(["git", "merge-base", dev, "HEAD"])
+    if code != 0 or not point.strip():
+        return None
+    code, out = _run(
+        ["git", "diff", "--name-only", point.strip(), dev, "--", "CHANGELOG.md"]
+    )
+    if code != 0:
+        return None
+    return "CHANGELOG.md" in out.split()
 
 
 def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
@@ -500,7 +566,14 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
     code, status = _run(["git", "status", "--porcelain"])
     if code != 0:
         return _git_failed("git status", version, base), None
-    other = _dirty(status, version)
+    # Read once, before the dirty rule: whether HEAD holds the prep of the typed version and
+    # whether its docs commit exists. A resume (prep held, no docs commit yet) lets the
+    # leftovers of an interrupted docs update pass.
+    holds = version is not None and _head_holds_prep(version)
+    docs = _docs_commit(base, version) if holds else False
+    if docs is None:
+        return _git_failed("git log", version, base), None
+    other = _dirty(status, version, resume=holds and not docs)
     if other:
         return refuse(
             "dirty",
@@ -511,11 +584,25 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
     if from_dev is None:
         return _git_failed("the ancestry read", version, base), None
     if not from_dev:
-        return refuse(
-            "not_from_development",
-            f"HEAD does not contain {dev}; make the prep branch from the development tip",
-            **fields,
-        ), None
+        if not holds:
+            return refuse(
+                "not_from_development",
+                f"HEAD does not contain {dev}; make the prep branch from the development tip",
+                **fields,
+            ), None
+        # HEAD holds the prep: development moving on is harmless unless it changed the
+        # changelog, because a new line would then sit under [Unreleased] after the merge.
+        moved = _changelog_moved(dev)
+        if moved is None:
+            return _git_failed("the branch point read", version, base), None
+        if moved:
+            return refuse(
+                "not_from_development",
+                f"{dev} changed CHANGELOG.md after this branch was made; merge {dev} into "
+                "the prep branch by hand (never a rebase), fix the changelog conflict so "
+                "the new lines stay under [Unreleased], then run prep again",
+                **fields,
+            ), None
     pyproject, changelog = _read("pyproject.toml"), _read("CHANGELOG.md")
     current = _PYPROJECT_VERSION.search(pyproject or "")
     in_tree = None
@@ -536,6 +623,11 @@ def _tree_step(ctx: dict, version: str | None) -> tuple[int | None, str | None]:
             **fields,
         ), None
     ctx["committed"] = in_tree is not None and _committed(status, in_tree)
+    if ctx["committed"] and version is None:
+        docs = _docs_commit(base, in_tree)  # a proposal run reads it only now
+        if docs is None:
+            return _git_failed("git log", version, base), None
+    ctx["synced"] = bool(ctx["committed"] and docs)
     return None, in_tree
 
 
@@ -609,12 +701,30 @@ def cmd_propose(args: argparse.Namespace) -> int:
     if code is not None:
         return code
     if in_tree is not None:
+        state, text = (
+            None,
+            f"run check {in_tree} --base origin/{base} when the page's items are done",
+        )
+        if ctx["committed"]:
+            state = "synced" if ctx["synced"] else "committed"
+            text = (
+                "the pull request comes next"
+                if ctx["synced"]
+                else "the docs update comes next"
+            )
+        if state == "committed":
+            # The paths the docs update must leave as they are: the five prep paths, then the
+            # folders of product code, tests, CI, mirror, scripts, release-test steps and work files.
+            print(
+                "protect: "
+                + ",".join((*PREP_PATHS, _notes_path(in_tree), *PROTECTED_DIRS))
+            )
         return emit(
             "PREP_IN_PROGRESS",
-            f"run check {in_tree} --base origin/{base} when the page's items are done",
+            text,
             version=in_tree,
             base=base,
-            state="committed" if ctx["committed"] else None,
+            state=state,
         )
     if version is not None:
         return emit(
@@ -702,6 +812,8 @@ def _leg_section_ok(ctx: dict) -> tuple[bool, str]:
 
 
 def _leg_entries_kept(ctx: dict) -> tuple[bool, str]:
+    if ctx["point_failed"]:
+        return False, "the branch point could not be read"
     before = _section(ctx["base_text"], "Unreleased")
     if before is None:
         return False, f"[Unreleased] could not be read at {ctx['label']}"
@@ -804,18 +916,63 @@ def _leg_notes(ctx: dict) -> tuple[bool, str]:
 
 def _leg_scope(ctx: dict) -> tuple[bool, str]:
     """Every path in the index (or changed by the merge commit) is a prep path, the notes
-    page of this version, or a task file (task packages are always staged)."""
+    page of this version, or a task file (task packages are always staged).
+
+    With ``--docs`` the index holds the docs commit, not the prep: a task file or a path
+    outside the protected folders passes; a prep path fails (the docs commit must not change
+    it) and so does a path in a protected folder. After the merge (``--pr``) a path that a
+    docs commit of the pull request changed also passes, whoever else changed it too, unless
+    it is in a protected folder; a path no docs commit changed fails as before."""
     paths, where = ctx["paths"], ctx["where"]
     if paths is None:
         return False, f"the paths {where} could not be read, so the scope is not shown"
+    changed = ctx["docs_paths"]
+    if changed is None:
+        return (
+            False,
+            "the commits of the pull request could not be read, so the scope is not shown",
+        )
     notes = _notes_path(ctx["version"])
     tasks = [path for path in paths if path.startswith(".dev/tasks/")]
+    docs = []
     for path in paths:
-        if path not in PREP_PATHS and path != notes and path not in tasks:
+        if path in tasks:
+            continue
+        prep = path in PREP_PATHS or path == notes
+        if ctx["docs"]:
+            if prep:
+                return (
+                    False,
+                    f"{path} is {where} but the docs commit must not change it",
+                )
+            if not _docs_ok(path):
+                return (
+                    False,
+                    f"{path} is {where} in a protected folder; the docs update must not "
+                    "change it",
+                )
+            docs.append(path)
+        elif prep:
+            continue
+        elif path in changed and _docs_ok(path):
+            docs.append(path)
+        elif path in changed:
+            return (
+                False,
+                f"{path} is {where} and a docs commit changed it, but it is in a protected "
+                "folder",
+            )
+        else:
             return False, f"{path} is {where} but is not a prep path"
-    detail = f"{len(paths) - len(tasks)} prep path(s) {where}"
+    if ctx["docs"]:
+        detail = f"{len(docs)} docs path(s) {where}"
+    else:
+        detail = f"{len(paths) - len(tasks) - len(docs)} prep path(s) {where}"
+        if docs:
+            detail += f"; {len(docs)} docs path(s) {where}"
     if tasks and ctx["pr"] is None:
-        detail += f"; {len(tasks)} task path(s) are staged and must stay out of the prep commit"
+        commit = "docs" if ctx["docs"] else "prep"
+        detail += f"; {len(tasks)} task path(s) are staged and must stay out of the {commit} commit"
     elif tasks:
         detail += f"; {len(tasks)} task path(s) also {where}"
     return True, detail
@@ -832,6 +989,29 @@ LEGS = [
     ("notes", _leg_notes),
     ("scope", _leg_scope),
 ]
+
+
+def _docs_paths(commit: str, version: str) -> set[str] | None:
+    """The paths the docs commits of a merged pull request changed (the empty set when it has
+    none); None when a read failed. The pull request's own commits are the ones the merge
+    brought in: the second parent, minus the first parent's history."""
+    code, listed = _run(
+        ["git", "log", "--no-merges", "--format=%H%x09%s", f"{commit}^1..{commit}^2"]
+    )
+    if code != 0:
+        return None
+    found: set[str] = set()
+    for line in listed.splitlines():
+        sha, _, subject = line.partition("\t")
+        if subject.strip() != DOCS_TITLE_PREFIX + version:
+            continue
+        code, names = _run(
+            ["git", "diff", "--name-only", "--no-renames", f"{sha}^", sha]
+        )
+        if code != 0:
+            return None
+        found.update(names.splitlines())
+    return found
 
 
 def _merge_commit(ctx: dict, number: int) -> tuple[int | None, str | None]:
@@ -893,6 +1073,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         tags=_tags(),
         commit=None,
         ref=args.base or f"origin/{ctx['base']}",
+        docs=args.docs,
+        docs_paths=set(),
+        point_failed=False,
     )
     ctx["label"] = ctx["ref"]
     ctx["get"] = _read
@@ -907,7 +1090,17 @@ def cmd_check(args: argparse.Namespace) -> int:
         ctx["label"] = (
             "the first parent of the merge commit"  # the sha is shown on a pass only
         )
-    ctx["base_text"] = _show(ctx["ref"], "CHANGELOG.md")
+        ctx["docs_paths"] = _docs_paths(ctx["commit"], version)
+    if args.docs:
+        # The docs update runs after the prep commit, while development may move on: the
+        # carried lines are read at the branch point, never at the moving tip.
+        code, point = _run(["git", "merge-base", f"origin/{ctx['base']}", "HEAD"])
+        ctx["point_failed"] = code != 0 or not point.strip()
+        ctx["label"] = "the branch point"
+        ctx["ref"] = point.strip()
+    ctx["base_text"] = (
+        None if ctx["point_failed"] else _show(ctx["ref"], "CHANGELOG.md")
+    )
     # The scope leg: the index before the commit, the paths the merge changed after it.
     if args.pr is not None:
         diff = ["git", "diff", "--name-only", "--no-renames", ctx["ref"], ctx["commit"]]
@@ -991,7 +1184,17 @@ def main(argv: list[str] | None = None) -> int:
     where.add_argument(
         "--pr", type=int, help="the merged prep PR; legs read its merge commit"
     )
+    check.add_argument(
+        "--docs",
+        action="store_true",
+        help="the check before the docs commit: carried lines are read at the branch point, "
+        "and the staged paths must be docs paths or task files",
+    )
     args = parser.parse_args(argv)
+    if args.cmd == "check" and args.docs and args.pr is not None:
+        parser.error(
+            "--docs reads the index before the docs commit, so it cannot be used with --pr"
+        )
     return cmd_propose(args) if args.cmd == "propose" else cmd_check(args)
 
 

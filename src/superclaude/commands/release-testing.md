@@ -16,7 +16,7 @@ Running `/sc:release-testing` is the owner's "promote now". On the repository th
 - **Promotes.** Puts one development commit on the staging branch through a pull request pinned to that commit, after the checks of the skill pass.
 - **Files and runs.** Opens one candidate parent issue and one issue per catalogue test, runs the tests, and posts each result as evidence on its issue.
 - **Fixes.** Turns each Blocking failure into a bug issue and a fix pull request into staging, and reruns the rows the fix touches, at most 2 fix cycles.
-- **Records.** Builds the Release Candidate Record and its verdict, asks the owner for go or no-go in chat, posts it, and runs the one check that `/sc:release` runs.
+- **Records.** Builds the Release Candidate Record and its verdict, asks the owner for go or no-go in chat (with the read-only list of files changed since the docs update), posts it, and runs the one check that `/sc:release` runs.
 
 The open candidate parent issue is the only lock and the only state, so running the command again resumes an interrupted run. The one question asked before anything is filed is who each issue is assigned to. `/sc:release-testing` is for a person or the orchestrator, never a worker: it opens issues, merges pull requests and asks the owner.
 
@@ -60,6 +60,7 @@ One fixed result block, printed last and also after a stop (a stop of the skill,
 - Read GitHub before every write; rerun safely after an interruption.
 - Ask the owner who each issue is assigned to, once, and go or no-go once.
 - Run the `agent` and `live` rows, grade each finding by its consequence, post each result with its commands and exit codes.
+- Run `DOCS_DRIFT` once before go or no-go and show its list.
 - Print the result block last, also after a stop; on a wait, only the `DECISION NEEDED:` line follows it.
 
 **Will Not:**
@@ -70,6 +71,7 @@ One fixed result block, printed last and also after a stop (a stop of the skill,
 - Set the watcher's trigger label, `Approved` or Pipeline on a test issue.
 - Edit product source in the owner's checkout: a fix is authored by an agent in its own worktree.
 - Start a fourth pass on one candidate, or write to the Coder repo.
+- Run a docs update, or print a command for a person to run one.
 - Show or post a secret.
 
 ## Activation
@@ -88,3 +90,4 @@ The full behavioral specification is in `~/.claude/skills/sc-release-testing-pro
 | `/sc:release-prep` | Prepares the version, changelog and release notes on the development branch before this command runs |
 | `/sc:pr-submit` | Opens each pull request this command needs and fixes its review findings |
 | `/sc:closeout` | Settles the bug issue of a fix after its pull request merged |
+| `/sc:post-release` | Runs its read-only `drift` route at the go decision; this command never runs the docs update |

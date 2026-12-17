@@ -66,6 +66,9 @@ def test_the_stop_codes_of_the_error_table_equal_those_in_the_text():
         "E-COMMIT",
         "E-SUBMIT",
         "E-BAD-ARGS",
+        "E-SYNC",
+        "E-PROTECT",
+        "E-DOCS-COMMIT",
     }
     assert elsewhere == in_table  # the text uses every code of the table and no other
 

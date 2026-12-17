@@ -1,0 +1,3 @@
+05fb4fe1f2fa6cda3402e0387d80fe7bd4da1118
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-release-prep-protocol/refs/prep-items.md:33 ac=scope n,y,n,n The ref says a failing --docs leg stops with E-PROTECT, but Wave 1 also runs the --docs check (on a rerun with docs staged) and there a failed leg is STOP E-CHECK; the sentence holds for the Wave 2 docs check only. Nothing in the acceptance criteria rests on it; the sentence is the one the design asks for.
+A1 r1-1 F1.2 note src/superclaude/skills/sc-release-prep-protocol/SKILL.md:110 ac=T9.AC2 n,n,n,n Three edits beyond the change list (the Will Do bullet gains the DOCS_SYNC clause, the command repeats it, the frontmatter description names the docs update); consistent with the new step.

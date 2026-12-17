@@ -65,6 +65,28 @@ def test_manifest_template_workstreams_are_still_only_a_b_c():
         assert not [key for key in row if "guide" in key], row
 
 
+def test_manifest_template_holds_the_anchor_keys_and_stays_schema_two():
+    data = _template()
+    assert data["schema_version"] == 2
+    for key in ("anchor_kind", "anchor_commit", "since"):
+        assert key in data, key
+    assert data["anchor_commit"] is None and data["since"] is None
+    assert "note" in data["workstreams"]["C_install_deploy"]["e2e"]
+    comment = data["_comment"]
+    for word in ("anchor_kind", "anchor_commit", "since"):
+        assert word in comment, word
+
+
+def test_report_template_names_the_anchor_the_tag_need_and_the_install_owner():
+    text = _REPORT.read_text(encoding="utf-8")
+    assert "**Version / anchor:**" in text
+    assert "**Version / tag:**" not in text
+    assert "diff base: the stored anchor, `--since`, or the tag" in text
+    assert "**Needs the tag:**" in text
+    assert "n-a: proof owned by release testing (anchor route)" in text
+    assert "Nothing to run: the caller commits these edits" in text
+
+
 def test_report_template_first_line_is_the_run_status():
     first = _REPORT.read_text(encoding="utf-8").splitlines()[0]
     assert first == "Status: incomplete"
@@ -557,6 +579,7 @@ def test_finish_writes_the_report_before_the_manifest_becomes_complete(
     ],
 )
 def test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for(tmp_path, existing):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     _put_raw(repos, "out", existing)
     word, fields = _stub(repos, "v1.1.0", "out")
@@ -566,6 +589,7 @@ def test_stub_refuses_to_replace_a_manifest_it_cannot_vouch_for(tmp_path, existi
 
 
 def test_stub_refuses_when_a_template_is_missing(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     word, fields = _stub(repos, "v1.1.0", "out", templates=repos.work / "no-templates")
     assert word == "REFUSED" and fields["reason"] == "template-missing"
@@ -575,6 +599,7 @@ def test_stub_refuses_when_a_template_is_missing(tmp_path):
 def test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken(
     tmp_path,
 ):
+    """Regression guard: the earlier finish refusals kept unchanged."""
     repos = make_repos(tmp_path)
     word, fields = _finish(repos, "v1.1.0", "none-here")
     assert word == "REFUSED" and fields["reason"] == "manifest-missing"
@@ -596,6 +621,7 @@ def test_finish_refuses_a_manifest_that_is_missing_for_another_version_or_broken
 
 
 def test_finish_refuses_a_manifest_whose_tag_differs_from_the_version(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     # PR 1389 review: `baseline` orders releases by the manifest tag, so a manifest finished for
     # one version under another tag would be taken as that other release.
     repos = make_repos(tmp_path)
@@ -644,6 +670,7 @@ def test_a_planted_symlink_at_the_old_temp_name_is_never_written_through(
 
 
 def test_stub_and_finish_refuse_an_output_folder_reached_through_a_symlink(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     (repos.work / "real").mkdir()
     (repos.work / "link").symlink_to(repos.work / "real")
@@ -656,6 +683,7 @@ def test_stub_and_finish_refuse_an_output_folder_reached_through_a_symlink(tmp_p
 
 
 def test_stub_refuses_a_manifest_or_report_that_is_itself_a_symlink(tmp_path):
+    """Regression guard: an earlier refusal kept unchanged."""
     repos = make_repos(tmp_path)
     other = tmp_path / "other"
     other.mkdir()
@@ -729,7 +757,7 @@ def test_finish_with_an_unknown_lineage_is_a_usage_error(tmp_path):
 
 # A value is plain text or a shell-quoted word (a folder name with spaces is printed quoted).
 _LINE = re.compile(
-    r"^RESOLVE (tag|lineage|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
+    r"^RESOLVE (tag|lineage|anchor|baseline|stub|finish) [A-Z_]+( [a-z_]+=(?:[^\s']|'[^']*')*)*$"
 )
 
 
@@ -754,6 +782,20 @@ _SHAPE_CASES = [
     pytest.param(None, ("tag", "bad..name"), "TAG_BAD_NAME", id="tag-bad-name"),
     pytest.param(_prep_tag, ("lineage", "v1.1.0"), "PASSED", id="lineage-passed"),
     pytest.param(None, ("lineage", "v9.9.9"), "TAG_MISSING", id="lineage-missing"),
+    # Regression guards: the two `anchor` cases below already hold on the code before this task
+    # (the subcommand came in the task before); they keep its lines in the one documented shape.
+    pytest.param(
+        None,
+        ("anchor", "v1.1.0", "--commit", "no-such-ref"),
+        "ANCHOR_BAD_REF",
+        id="anchor-bad-ref-regression-guard",
+    ),
+    pytest.param(
+        None,
+        ("anchor", "v1.1.0", "--commit", "HEAD"),
+        "ANCHOR_VERSION_UNKNOWN",
+        id="anchor-version-unknown-regression-guard",
+    ),
     pytest.param(None, ("baseline", "v1.1.0"), "NONE", id="baseline-none"),
     pytest.param(
         _prep_finished,
@@ -762,6 +804,12 @@ _SHAPE_CASES = [
         id="baseline-found",
     ),
     pytest.param(None, _STUB, "CREATED", id="stub-created"),
+    pytest.param(
+        None,
+        (*_STUB, "--anchor", "a" * 40, "--since", "b" * 40),
+        "CREATED",
+        id="stub-created-anchor",
+    ),
     pytest.param(
         None,
         ("stub", "v1.1.0", "--dir", "o", "--templates", "nowhere"),

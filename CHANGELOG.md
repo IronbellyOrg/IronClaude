@@ -4,6 +4,13 @@ All notable changes to IronClaude are documented in this file.
 
 ## [Unreleased]
 
+### Changed: release prep runs the docs update before the merge, with no tag needed
+
+- `/sc:release-prep` (with the version typed) now makes the docs update itself, so the release docs and install scripts are current before the merge and no tag is needed. After the prep commit it runs `/sc:post-release` through its `DOCS_SYNC` setting, checks that the five prep files are byte for byte unchanged, and makes a second commit `docs(release): sync the docs of X.Y.Z`; the prep pull request carries both commits. It never prints a command for you to run for the docs. (This answers GitHub issue 1374 of the fork, "Release-prep should nest post-release so the release docs are updated before the merge, with no tag needed".)
+- `/sc:post-release` gains a before-tag run: `--anchor <commit>` anchors the scan on a commit instead of a tag (it runs no install and commits nothing), `--since <commit>` sets where the delta starts, and `--protect <paths>` makes the listed files and folders read-only for the run. A new read-only `drift` route, `/sc:post-release drift --manifest <path> --head <ref>`, lists the files changed since the docs update. The plain run after a tag stays as the repair and keeps the anchor an earlier run stored.
+- `/sc:release-testing` shows that drift list when it asks for go or no-go (a prompt, not a gate), and a fix pull request edits the doc it affects. A finished `/sc:release` run now ends with `next: none` and no longer names the post-release command.
+- `scripts/release_prep.py` gains `check --docs`, the state `synced` and the `protect:` line, and the release-prep skill and command gain the stop codes `E-SYNC`, `E-PROTECT` and `E-DOCS-COMMIT`.
+
 ## [6.4.1] - 2026-12-16
 
 Patch release. Read the [6.4.1 release notes](docs/releases/v6.4.1.md).

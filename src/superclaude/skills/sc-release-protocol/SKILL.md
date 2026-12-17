@@ -51,7 +51,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
    gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned" --comment "left open when vX.Y.Z was released (tag vX.Y.Z)"
    gh issue close <parent> --repo IronbellyOrg/IronClaude --comment "Released as vX.Y.Z: <tag link>"
    ```
-   After the post, read the parent issue again (the second `gh issue view` line) and confirm the evidence marker is there before any close; if it is not, stop, say so and close nothing. Close the open row issues first, the parent last. Print the filled `<skill base>/templates/result.md` as the result block, also after a stop; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete` (see Return contract). When the run needs the owner (the go prompt or a REVIEW hand-off), the result block comes first and one `DECISION NEEDED:` line follows it as the last line of the chat message; the go prompt keeps its own last line. This skill does not run post-release.
+   After the post, read the parent issue again (the second `gh issue view` line) and confirm the evidence marker is there before any close; if it is not, stop, say so and close nothing. Close the open row issues first, the parent last. Print the filled `<skill base>/templates/result.md` as the result block, also after a stop; its `next` is `none` only when the status is `complete` (see Return contract). When the run needs the owner (the go prompt or a REVIEW hand-off), the result block comes first and one `DECISION NEEDED:` line follows it as the last line of the chat message; the go prompt keeps its own last line. This skill does not run post-release.
 
 ## The go
 
@@ -116,12 +116,12 @@ The go is the only consent for the permanent acts it lists, and the run never wa
 
 The result block is printed after everything else the run prints, also after a stop or a failed read; the one exception is the `DECISION NEEDED:` line of an owner hand-off, which follows it as the last line of the chat message. Its `status` is one of four words; the key set of `templates/result.md` is fixed, and no key holds a reason: the reason goes in `next`.
 
-- `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: /sc:post-release vX.Y.Z`.
+- `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: none`.
 - `partial`: the run ended with permanent work done and a recovery left, never by a stop code: the owner declined the tag after a valid merge, or a step after the tag failed or is left for the owner. `stop:` is `null` and `next:` says what is left. With no tag the parent issue stays open, `candidate_open` of release-testing refuses the next candidate until the owner drops it or a later run tags it, and a later tag is possible only while staging has not moved (once it moves `state` prints `NO_PR`; the merge-back still runs while it is outstanding, because `open --kind back` finds the untagged release merge by its version).
 - `stopped`: a stop code ended the run before the next write, so `stop:` holds the code and `next:` holds the `why=` token and what to do; or a failed read or an unanswered go ended it, so `stop:` is `null` and the reason in `next:`.
 - `checked`: `--check` ended the run after wave 1; `stop:` is `null` and nothing was written.
 
-`next` is the post-release line only when the status is `complete`; for every other status it says what is left or why the run ended.
+`next` is `none` only when the status is `complete`; for every other status it says what is left or why the run ended.
 
 ## Result keys
 
@@ -134,7 +134,7 @@ Every key of the block has one source, and a key whose read did not run in this 
 - `release_pr` (`release_pr.number` and `release_pr.head`): `pr=` and `head=` of the `state` line.
 - `last_good_pin` and `merge_commit.first_parent`: `git rev-parse <merge>^1`, the release branch tip before the merge.
 - `merge_commit`: the merge commit of the release pull request, with the keys below.
-- `merge_commit.sha`: the full 40 characters of `git rev-parse <merge>`, because the hand-off to post-release reads it; every other sha key keeps 8.
+- `merge_commit.sha`: the full 40 characters of `git rev-parse <merge>`, because the whole commit id is the one exact name of the merge; every other sha key keeps 8.
 - `merge_commit.second_parent`: `git rev-parse <merge>^2`.
 - `shape`: the last `CHECK shape` line of `release.sh`.
 - `tag` (`tag.name`, `tag.kind` and `tag.peel`): the `CHECK tag pass` line of `release.sh` (`name=`, `kind=`, `peel=`).

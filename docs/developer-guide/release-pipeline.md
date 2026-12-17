@@ -1,8 +1,8 @@
 # Branch Roles and the Release Pipeline
 
-This page is the model behind a release: the three branch roles, the four commands that carry a release from preparation to the post-release scan, which script owns each decision, and where a change must be made in several places at once. It is for an engineer who maintains these parts. The operator steps are in [Release Procedure](release-procedure.md), and the rulesets and the staging run sheet are in [Branch Protection](branch-protection.md); this page does not repeat them.
+This page is the model behind a release: the three branch roles, the three commands that carry a release from preparation to the tag (the docs update runs inside release prep), which script owns each decision, and where a change must be made in several places at once. It is for an engineer who maintains these parts. The operator steps are in [Release Procedure](release-procedure.md), and the rulesets and the staging run sheet are in [Branch Protection](branch-protection.md); this page does not repeat them.
 
-Every line reference is to tag `v6.4.0` (commit `f06c16c61`). Anything this page could not read from the tag is marked `[UNVERIFIED]`.
+Every line reference is to tag `v6.4.0` (commit `f06c16c61`). Anything this page could not read from the tag is marked `[UNVERIFIED]`. The parts that add the docs update to release prep are newer than that tag and carry no line references.
 
 ## Status at the tag: built and not built
 
@@ -67,30 +67,36 @@ The hooks never read the file (comment at `tests/identity/test_github_files_and_
 
 ```text
 /sc:release-prep X.Y.Z
-   release data on the development branch (version, changelog, notes, retire data)
-   one prep PR, merged by a person                     -> next: /sc:release-testing --commit <sha>
+   release data on the development branch (version, changelog, notes, retire data)  -> commit 1
+   docs update, run by release prep before its pull request (user docs, technical docs,
+   install and deploy scripts); the five prep files stay byte for byte unchanged      -> commit 2
+   one prep PR with both commits, merged by a person   -> next: /sc:release-testing --commit <sha>
 /sc:release-testing [--commit <sha>]
    promote one development commit to staging (pinned PR, merge commit)
    file one parent issue and one issue per catalogue row, run, record, fix loop
-   owner says go or no-go; the record is posted        -> next: /sc:release X.Y.Z
+   a fix edits the doc it affects in its own pull request
+   owner says go or no-go, with the drift list (files changed since the docs update);
+   the record is posted                                -> next: /sc:release X.Y.Z
 /sc:release X.Y.Z
    release PR staging -> release (frozen head), one go, pinned merge, annotated tag,
    GitHub release, merge-back PR release -> development, evidence on the parent issue
-                                                        -> next: /sc:post-release vX.Y.Z
-/sc:post-release vX.Y.Z   (separate protocol; scans the tag)
+   no docs step                                         -> next: none
 ```
 
-`/sc:release-prep`, `/sc:release-testing` and `/sc:release` are for a person or an orchestrator relaying the person's go, never a worker (`release-prep.md:16`, `release-testing.md:21`, `release.md:20`). Each ends by printing the command that comes next (`release_prep.py:960-965`; `sc-release-testing-protocol/SKILL.md:73`; `sc-release-protocol/SKILL.md:51`).
+`/sc:post-release vX.Y.Z` is a separate protocol and has no place in the chain above: it stays only as the repair after a tag, for a release prepped without the docs update or for docs that drifted.
+
+`/sc:release-prep`, `/sc:release-testing` and `/sc:release` are for a person or an orchestrator relaying the person's go, never a worker (`release-prep.md:16`, `release-testing.md:21`, `release.md:20`). Release prep and release testing each end by printing the command that comes next (`release_prep.py:960-965`; `sc-release-testing-protocol/SKILL.md:73`); `/sc:release` ends with `next: none`.
 
 ### Stage 1: `/sc:release-prep`
 
-`scripts/release_prep.py` is the only reader of prep state. It has two subcommands, `propose [X.Y.Z] [--pr N]` and `check X.Y.Z [--base REF | --pr N]`, and prints one last line `RELEASE_PREP <WORD> ... next: <text>` (`scripts/release_prep.py:11-19,973-995`).
+`scripts/release_prep.py` is the only reader of prep state. It has two subcommands, `propose [X.Y.Z] [--pr N]` and `check X.Y.Z [--base REF [--docs] | --pr N]`, and prints one last line `RELEASE_PREP <WORD> ... next: <text>` (`scripts/release_prep.py:11-19,973-995`).
 
 - Words: exit 0 for `PROPOSED`, `PREP_IN_PROGRESS`, `PREP_PR_OPEN`, `PREP_PR_MERGED`, `CHECKED_OK`, `PREP_MERGED`; exit 1 for `REFUSED` and `CHECK_FAILED`; exit 2 for a usage error (`release_prep.py:17-19,32-39`).
 - Read-only by construction: `_allowed` lets through only a fixed set of git verbs, `gh pr list` and `gh pr view` with `--repo`, and the retire-data generator with `--check` (`release_prep.py:40-57,113-133`). The one write is `git fetch origin`. A test scans the source for write verbs (`tests/release_prep/test_script_rules.py:160-220`).
-- Nine legs in `check`, in this order: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes`, `scope` (`release_prep.py:824-834`). `scope` allows only the prep paths: `pyproject.toml`, `src/superclaude/__init__.py`, `CHANGELOG.md`, `src/superclaude/cli/install_retired_data.py` and the notes page of that version, plus task files under `.dev/tasks/` (`release_prep.py:69-74,805-821`).
+- Nine legs in `check`, in this order: `version_format`, `version_files`, `unreleased_empty`, `section_ok`, `entries_kept`, `tag_absent`, `source_tags`, `notes`, `scope` (`release_prep.py:824-834`). `scope` allows only the prep paths: `pyproject.toml`, `src/superclaude/__init__.py`, `CHANGELOG.md`, `src/superclaude/cli/install_retired_data.py` and the notes page of that version, plus task files under `.dev/tasks/` (`release_prep.py:69-74,805-821`). With `--docs` it reads the staged docs paths instead and fails a staged prep path or a path in a protected folder; after the merge it also accepts the paths a docs commit of the pull request changed.
 - With `--pr N` the legs read the merge commit of the merged prep PR, and a prep PR merged by squash or rebase is refused because it has one parent (`release_prep.py:837-883`).
-- The prep PR goes through `/sc:pr-submit --monitor 3` and never with a frozen head, because review fixes are wanted on it (`sc-release-prep-protocol/SKILL.md:16`). The skill edits five paths and stops at the person's merge (lines 15, 28).
+- The prep PR goes through `/sc:pr-submit --monitor 3` and never with a frozen head, because review fixes are wanted on it (`sc-release-prep-protocol/SKILL.md:16`). The skill edits five paths, runs the docs update and stops at the person's merge (lines 15, 28).
+- The docs update is the skill's own step, run through its `DOCS_SYNC` setting after the prep commit. The skill reads back only `status` and `report_path`, checks that the five prep files are byte for byte unchanged, stages what the update wrote, runs `check X.Y.Z --base origin/<development> --docs` and makes the second commit `docs(release): sync the docs of X.Y.Z`. A failure is a named stop (`E-SYNC`, `E-PROTECT` or `E-DOCS-COMMIT`) and nothing is pushed. The script prints the `protect:` line the update must leave alone, and says `state=committed` before the docs commit and `state=synced` after it.
 
 Defect at the tag: `release-prep.md:14` says "eight named legs"; the script has nine (`release_prep.py:4,824-834`). Recorded, not edited here.
 
@@ -113,6 +119,7 @@ Points a maintainer must know:
 - `check` prints exactly one line: `RECORD ok commit=<sha> version=X.Y.Z parent=<n>` (exit 0) or `RECORD refuse why=<none|head_moved|not_go|unreadable>` (exit 1). It reads only the newest record comment of the parent's author, refuses an edited comment, and requires the live staging head to equal the recorded commit (`record.sh:152-169`). Every new push to staging therefore voids the go.
 - The catalogue has 31 rows: G01 to G18, C1, B1, U1 to U3, A1 to A6, P1, R1 (`SKILL.md:19`). The design document is `docs/designs/sc-release-testing.md`; it has no status line, and its section 10 (line 343) still describes the post-release split as future work, although `sc-post-release-protocol` now has three workstreams (`docs/designs/sc-release-testing.md:343-350`).
 - Every pull request this stage opens goes through `/sc:pr-submit --monitor 3`; the promotion PR adds `--frozen-head` because its head must stay exactly `X` (`SKILL.md:32`).
+- Before the go question the skill runs the read-only drift list through its `DOCS_DRIFT` setting and shows the files changed since the docs update. It is a prompt for the owner, not a gate, and it never changes the verdict. A fix agent edits the doc a fix affects inside the fix pull request (`refs/fix.md`); nothing checks that it did.
 
 ### Stage 3: `/sc:release`
 
@@ -134,6 +141,7 @@ Points a maintainer must know:
 |---|---|---|
 | A role value | `.github/rulesets/protect-<value>.json`, the three workflow lists, every `identity-floor` line, both hook version stamps, the pre-push hook sha256 pin | `tests/identity/`, `tests/cli/test_install_hooks.py` (see `branch-protection.md:75`) |
 | The prep paths or the notes-token rule | `release_prep.py`, `release.sh` `before`, the prep skill's stage line | `tests/release_prep/test_parity.py:3-14` |
+| The folders the docs update must leave alone, or the title of the docs commit | `PROTECTED_DIRS` and `DOCS_TITLE_PREFIX` in `release_prep.py` (the skill reads the folders from the script's `protect:` line and types no list), the prep skill's docs commit line | `tests/release_prep/test_docs_sync.py`, `tests/skills/test_release_prep_runs_post_release.py` |
 | The release record template (`templates/record.md`) | `record.sh` `check` (it demands the exact template, keys and order) | `tests/skills/test_release_testing_record.py`, `tests/skills/test_release_testing_templates.py` (both name the record template; what each asserts was not read, `[UNVERIFIED]`) |
 | The number of staging parity items | the count printed in `branch-protection.md` (`PARITY_OK items=21`) | `tests/identity/test_staging_parity.py:45-46` asserts 21 items and the last line |
 | The text of `docs/developer-guide/release-procedure.md` | the commands the skills run | `tests/docs/test_release_procedure.py` (what it asserts was not read, `[UNVERIFIED]`) |

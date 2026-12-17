@@ -5073,6 +5073,18 @@ WRITE_VERB_CLASSIFICATION = {
         "git commit",
         '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`',
     ): ("never-worker", _RELEASE_PREP_REASON),
+    # The docs stage line and the docs commit line (issue 1374): the second commit of prep, made
+    # only in a person's own session after the docs update and its --docs check.
+    (
+        _RELEASE_PREP_SKILL,
+        "git add",
+        "- Stage what the docs update wrote with `git add -- <paths>`, where `<paths>` are the paths that `git status --porcelain --untracked-files=all` lists, except those under `.dev/`",
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- and commit with `git commit -m "docs(release): sync the docs of X.Y.Z" -- <paths>`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
     # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
     # writer functions (the one pinned merge, the tag push, the temporary checkout).
     (

@@ -1,0 +1,13 @@
+# red run, Task 3 fix pass: the replaced-anchor case on the presence-only condition
+
+=================================== FAILURES ===================================
+_____ test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor _____
+tests/skills/test_post_release_anchor.py:356: in test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor
+    assert word == "REFUSED" and fields["reason"] == "manifest-anchor-dropped"
+E   AssertionError: assert ('DONE' == 'REFUSED'
+E     
+E     - REFUSED
+E     + DONE)
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_anchor.py::test_finish_refuses_a_tag_route_pair_that_replaced_the_stored_anchor
+================== 1 failed, 1 passed, 31 deselected in 0.87s ==================

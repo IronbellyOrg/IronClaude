@@ -150,9 +150,18 @@ def pinned_lines() -> list[tuple[str, str]]:
 
 def pin_problems(skill_text: str, pins: list[tuple[str, str]]) -> list[str]:
     """What differs between the typed bullets of the skill and the pinned strings."""
-    if [verb for verb, _ in pins] != ["git add", "git commit", "git commit"]:
-        return [f"the pins are not stage, commit, pathspec commit: {pins}"]
-    stage, commit, pathspec = (line for _, line in pins)
+    if [verb for verb, _ in pins] != [
+        "git add",
+        "git commit",
+        "git commit",
+        "git add",
+        "git commit",
+    ]:
+        return [
+            "the pins are not stage, commit, pathspec commit, docs stage, docs commit: "
+            f"{pins}"
+        ]
+    stage, commit, pathspec, docs_stage, docs_commit = (line for _, line in pins)
     lines = [ln.strip() for ln in skill_text.splitlines()]
     problems = [
         f"{name} bullet is not in the skill"
@@ -160,6 +169,8 @@ def pin_problems(skill_text: str, pins: list[tuple[str, str]]) -> list[str]:
             ("stage", stage),
             ("commit", commit),
             ("pathspec commit", pathspec),
+            ("docs stage", docs_stage),
+            ("docs commit", docs_commit),
         )
         if bullet not in lines
     ]
@@ -173,10 +184,16 @@ def pin_problems(skill_text: str, pins: list[tuple[str, str]]) -> list[str]:
         problems.append(
             "the first git commit line of the skill is not the pinned commit bullet"
         )
-    if not problems and not lines.index(stage) < lines.index(commit) < lines.index(
-        pathspec
+    if not problems and not (
+        lines.index(stage)
+        < lines.index(commit)
+        < lines.index(pathspec)
+        < lines.index(docs_stage)
+        < lines.index(docs_commit)
     ):
-        problems.append("the stage, commit and pathspec bullets are out of order")
+        problems.append(
+            "the stage, commit, pathspec, docs stage and docs commit bullets are out of order"
+        )
     return problems
 
 
@@ -184,8 +201,7 @@ def test_the_stage_commit_and_pathspec_bullets_equal_the_pinned_strings():
     pins, skill = pinned_lines(), read(SKILL)
     assert pin_problems(skill, pins) == []
     # the guard must see a changed bullet: change each one in a copy of the skill
-    stage, commit, pathspec = (line for _, line in pins)
-    for bullet in (stage, commit, pathspec):
+    for _, bullet in pins:
         changed = skill.replace(bullet[2:], bullet[2:] + " --no-verify")
         assert changed != skill
         assert pin_problems(changed, pins), bullet
@@ -199,6 +215,12 @@ def test_the_stage_commit_and_pathspec_bullets_equal_the_pinned_strings():
 SCENARIOS = {
     "no script line": (r"printed no line", "E-NO-LINE"),
     "refused commit": (r"^The commit exits", "E-COMMIT"),
+    "refused docs commit": (r"^The docs commit exits", "E-DOCS-COMMIT"),
+    "a docs update that did not finish": (r"^The docs update did not finish", "E-SYNC"),
+    "a docs update that changed a protected file": (
+        r"^The docs update changed a file prep owns",
+        "E-PROTECT",
+    ),
     "pr-submit not starting": (r"^pr-submit does not start", "E-SUBMIT"),
     "a failed leg after two repairs": (r"after 2 repairs", "E-CHECK"),
     "bad arguments": (r"^Bad arguments", "E-BAD-ARGS"),
@@ -277,7 +299,9 @@ def test_the_rerun_sentences_agree_with_the_script(run):
     assert "give its `version=` and `pr=` values" in wave1
 
 
-def test_the_skill_routes_a_committed_prep_to_wave_3(run):
+def test_the_skill_routes_a_committed_prep_to_the_docs_update_and_a_synced_one_to_wave_3(
+    run,
+):
     world = run.world
     changelog = "## [Unreleased]\n\n## [6.2.0] - x\n- a\n"
     world.working["pyproject.toml"] = 'version = "6.2.0"\n'
@@ -294,17 +318,31 @@ def test_the_skill_routes_a_committed_prep_to_wave_3(run):
     )
     wave1 = flat(wave_line(1))
     assert (
-        "`PREP_IN_PROGRESS` with `state=committed` (the prep commit already exists): "
-        "run the check of Wave 2 first; a failed leg is STOP `E-CHECK` (the commit "
-        "exists and this skill never amends it), and a pass goes to Wave 3 without "
-        "a second commit"
+        "`PREP_IN_PROGRESS` with `state=committed` (the prep commit exists and the "
+        "docs commit does not) and with `state=synced` (both exist): run the check "
+        "first"
     ) in wave1
+    assert "a failed leg is STOP `E-CHECK`" in wave1
+    assert (
+        "a pass with `state=committed` goes to the docs update of Wave 2, without a "
+        "second prep commit"
+    ) in wave1
+    assert (
+        "a pass with `state=synced` goes to Wave 3, with no second docs update" in wave1
+    )
+    table = section(read(SKILL), "Error handling")
     row = next(
         ln
-        for ln in section(read(SKILL), "Error handling").splitlines()
+        for ln in table.splitlines()
         if ln.startswith("| `PREP_IN_PROGRESS` with `state=committed`")
     )
-    assert "run the check" in row and "Wave 3" in row and "`E-CHECK`" in row
+    assert "run the check" in row and "docs update" in row and "`E-CHECK`" in row
+    synced = next(
+        ln
+        for ln in table.splitlines()
+        if ln.startswith("| `PREP_IN_PROGRESS` with `state=synced`")
+    )
+    assert "Not a stop" in synced and "Wave 3" in synced
 
 
 def test_the_scope_leg_decides_the_pathspec_commit(run):
@@ -416,3 +454,36 @@ def test_the_page_tells_a_by_hand_reader_the_path_limited_commit():
     paragraph = flat(after_fence.split("\n7. ", 1)[0])
     assert "run `git diff --cached --name-only` first" in paragraph
     assert f'`git commit -m "chore(release): prepare X.Y.Z" -- {paths}`' in paragraph
+
+
+# -- the docs update (issue 1374) --------------------------------------------------------------
+
+
+def _error_row(start: str) -> str:
+    return next(
+        ln
+        for ln in section(read(SKILL), "Error handling").splitlines()
+        if ln.startswith(start)
+    )
+
+
+def test_the_commit_row_says_no_prep_commit_exists_and_the_submit_row_says_both_commits_stay():
+    assert "no prep commit exists, so a rerun starts at Wave 2" in _error_row(
+        "| The commit exits"
+    )
+    assert "both commits stay" in _error_row("| pr-submit does not start")
+
+
+def test_the_ref_scope_paragraph_names_the_docs_check_and_the_docs_commit_paths():
+    scope = flat(section(read(REF), "`scope`", "###"))
+    assert "the staged paths of the `--docs` check" in scope
+    assert "the paths a docs commit of the pull request changed" in scope
+    assert "Not repairable by an edit" in scope
+
+
+def test_the_ref_says_a_failing_docs_check_is_never_repaired_by_prep():
+    part2 = flat(section(read(REF), "Part 2: the nine legs of the check"))
+    assert (
+        "With `--docs`, a failing leg is never repaired by prep: it stops with "
+        "`E-PROTECT`"
+    ) in part2

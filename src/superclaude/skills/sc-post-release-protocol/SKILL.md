@@ -1,8 +1,8 @@
 ---
 name: sc:post-release-protocol
-description: "Post-release follow-through protocol backing the /sc:post-release command. Synchronizes and creates a shipped version's entire EXTERNAL SURFACE — user docs, technical docs and install/deploy scripts (validated by real end-to-end runs) — so a freshly tagged release is fully documented and installable by a brand-new user. Invoked ONLY by /sc:post-release (e.g. /sc:post-release v1.4.1)."
+description: "Post-release follow-through protocol backing the /sc:post-release command. Synchronizes and creates a version's entire EXTERNAL SURFACE: user docs, technical docs and install/deploy scripts (validated by real end-to-end runs after the tag), so a release is fully documented and installable by a brand-new user. Runs before the tag, anchored on a commit (release prep starts it), or after the tag as a repair. Invoked ONLY by /sc:post-release (e.g. /sc:post-release v1.4.1)."
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Task, Skill
-argument-hint: "<version> — an existing release tag (e.g. v1.4.1). Optional: --output <dir>"
+argument-hint: "<version> (e.g. v1.4.1): an existing tag, unless --anchor <commit> is given. Optional: --output <dir>, --since <commit>, --protect <paths>. Or: drift --manifest <path> --head <ref>"
 ---
 
 <!-- Extended metadata (for documentation, not parsed):
@@ -32,13 +32,14 @@ actions are confirmed first (see Boundaries + Guardrails).
 Activation conditions:
 
 - User runs `/sc:post-release <version>` in Claude Code (primary invocation surface).
-- Any flags (`--output <dir>`) are passed through from the command.
+- `/sc:release-prep` runs `/sc:post-release <version> --anchor <commit> ...` itself, before the tag.
+- Any flags (`--output <dir>`, `--anchor <commit>`, `--since <commit>`, `--protect <paths>`) and the `drift` form are passed through from the command.
 
 Do NOT invoke this skill directly. Use the `/sc:post-release` command.
 
 ## Purpose & Identity
 
-The release step tags the version and merges the release back into the default branch. This protocol is the **follow-through**: it brings the release's *external surface* — everything a user, operator, or sysop touches — into agreement with what actually shipped, and creates whatever is missing.
+Release prep runs this protocol before the tag, anchored on a commit; after the tag it is the repair run. It is the **follow-through**: it brings the release's *external surface* (everything a user, operator, or sysop touches) into agreement with what actually ships, and creates whatever is missing.
 
 Concretely it drives three workstreams:
 
@@ -55,6 +56,7 @@ A release is not done when the tag lands. It's done when a stranger can find the
 Three design choices make this reliable rather than theatrical:
 
 1. **Scan before you write, from the real code — never from memory, and from the *right* code.** Every claim about a feature, a flag, an expected result, or an install step is derived from source, `--help` output, or a real run. Docs written from memory are how staleness enters. Just as important: derive the surface from **the version's tagged commit, not whatever happens to be in the working tree.** A working tree can be ahead of (or behind) the release you're documenting; testing `<version>` against the wrong tree silently mis-targets the whole run. When the tree and tag diverge, that divergence is itself a finding worth surfacing.
+   The version's anchor is its tag or, before the tag exists, the `--anchor` commit: the surface comes from that commit and never from the working tree.
 2. **Fan out to go deep, consolidate before you touch anything.** Read-only scanner agents build the inventory in parallel; a consolidator produces the coverage matrix and gap list; only then do writer agents create files. This keeps any one agent from having to hold the whole surface in context, and it gates all file creation behind a reviewed plan.
 3. **Evidence and honesty are the whole point** (the release "golden rule"). A documented gap or a script that genuinely doesn't work *yet* is a **correct** outcome — report it. Never fabricate coverage, expected results, or an e2e pass. See `refs/golden-rule-evidence.md`; it governs every workstream and overrides any pressure to look complete.
 
@@ -66,9 +68,9 @@ Paths are relative to `<skill base>` (the folder that holds this `SKILL.md`; Wav
 
 | File | What it is | Loaded or used when |
 |---|---|---|
-| `scripts/resolve.py` | The helper: tag identity, lineage, the baseline manifest, and the stub and finish of the two output files. It is run, never read into context. | Called from Wave 0 on, as `uv run --no-project python "<skill base>/scripts/resolve.py" <subcommand>` |
+| `scripts/resolve.py` | The helper: tag identity, lineage, the `anchor` commit check, the baseline manifest, the stub and finish of the two output files, and the read-only `drift` list. It is run, never read into context. | Called from Wave 0 on, as `uv run --no-project python "<skill base>/scripts/resolve.py" <subcommand>` |
 | `templates/post-release-report.md` | Report template; its first line is the run status | Copied by `stub` at the end of Wave 2, filled in Wave 5 |
-| `templates/post-release-manifest.json` | Manifest template (schema 2: `status`, `lineage`) | Copied by `stub` at the end of Wave 2, filled in Wave 5 |
+| `templates/post-release-manifest.json` | Manifest template (schema 2: `status`, `lineage`, `anchor_kind`, `anchor_commit`, `since`) | Copied by `stub` at the end of Wave 2, filled in Wave 5 |
 | `refs/golden-rule-evidence.md` | The honesty discipline that governs every workstream | Wave 0, once, up front; read again in Wave 5 for the honesty check |
 | `refs/fan-out-pattern.md` | The scanner, consolidator and writer team, and the read-only scanner rules | Wave 3, before the first scan |
 | `refs/workstream-playbook.md` | Per-workstream scan partitions, gap criteria and acceptance; `#workstream-c` for install classification | Waves 2, 3 and 4, for each workstream you run |
@@ -78,7 +80,9 @@ Paths are relative to `<skill base>` (the folder that holds this `SKILL.md`; Wav
 
 ## Wave 0: Prerequisites & Inputs
 
-**Entry criteria:** the `/sc:post-release` command has invoked this skill with a `<version>` argument (and optional `--output <dir>`).
+**Entry criteria:** the `/sc:post-release` command has invoked this skill with a `<version>` argument (and optional `--output <dir>`, `--anchor <commit>`, `--since <commit>`, `--protect <paths>`), or with the `drift` form.
+
+**Which route.** The first word `drift` is the Drift route (the section after Wave 5): it has no waves. `--anchor <commit>` is the anchor route: the release is not tagged yet and the scan is anchored on that commit. Neither is the tag route, the one the rest of this skill describes unless it says otherwise. `--since <commit>` and `--protect <paths>` apply to the anchor route and the tag route; in `--protect`, a path ending in `/` is a folder.
 
 **Resolve inputs:**
 
@@ -90,18 +94,28 @@ Paths are relative to `<skill base>` (the folder that holds this `SKILL.md`; Wav
 | `TAG_OK` | Continue: local and origin name the same commit. |
 | `TAG_ORIGIN_ONLY` | Continue: Wave 1 fetches that one tag, by itself. |
 | `TAG_LOCAL_UNVERIFIED` | Continue, but origin could not be reached, so the tag is checked against the local copy only: record the lineage as unverified. |
-| `TAG_MISSING` | STOP and say: "No tag `<version>` found locally or on origin (tags are matched by exact name, with the leading `v`). The release step creates the tag and merges it back; run this after it." A partial name never counts: when the line carries `similar`, list those longer names that merely start with `<version>` and never pick one. |
+| `TAG_MISSING` | STOP and say: "No tag `<version>` found locally or on origin (tags are matched by exact name, with the leading `v`). A tag run needs the tag. A release that is not tagged yet is started by release prep, which passes `--anchor`." A partial name never counts: when the line carries `similar`, list those longer names that merely start with `<version>` and never pick one. |
 | `TAG_LOCAL_ONLY` | STOP with "tag exists only locally": origin answered and lacks it. |
 | `TAG_UNREACHABLE` | STOP with "tag not found locally and origin could not be reached". |
 | `TAG_DIFFERS` | STOP before any scan or write, with a named release-integrity finding that gives both commits (`local_commit` and `origin_commit`): the local tag is not the published tag, so a scan would document the wrong code. The run and its agents never retarget, move or delete the tag; which commit is right is the owner's decision. |
 | `TAG_BAD_NAME` | STOP: `<version>` is not a valid tag name. |
 
+- **Anchor route:** instead of `tag <version>`, call `uv run --no-project python "<skill base>/scripts/resolve.py" anchor <version> --commit <anchor>` and act on its word:
+
+| Word | What the run does |
+|---|---|
+| `ANCHOR_OK` | Continue: the commit is real and holds this version; the line carries `commit=`, `version=` and `lineage=` (`passed`, `failed` or `unverified`, with `reason=` when unverified). |
+| `ANCHOR_BAD_REF` | STOP: the value is not a commit. |
+| `ANCHOR_WRONG_VERSION` | STOP: the commit holds another version; give `found=`. |
+| `ANCHOR_VERSION_UNKNOWN` | Continue and record a release-integrity finding: nothing but the caller ties the commit to this release. |
+
 - **STOP** if no `<version>` argument is given — the protocol has no target release to work from.
 - **STOP** if the helper cannot run: `uv` is not installed, or `scripts/resolve.py` is missing, or it prints no `RESOLVE` line. Say which. Tag identity, lineage, the baseline and the stub are never decided by hand instead.
 - **Before `audit.log` is open** a stop writes nothing: every STOP of this wave leaves no `audit.log`, no stub and no new directory, and is stated in chat only. Once `audit.log` is open (the end of this wave), a stop appends the final aborted line (see "audit.log lifecycle").
 - **WARN** (and record as a release-integrity finding) if the resolved tag is not an ancestor of the mainline, or the working tree's version metadata disagrees with the tag — then continue, anchored to the tag.
+- **WARN** on the anchor route (and record as a release-integrity finding) if the `anchor` line says `lineage=failed` or `ANCHOR_VERSION_UNKNOWN`, or the working tree's version metadata disagrees with the anchor commit's, then continue, anchored to the commit.
 - **WARN** if the output-directory convention is ambiguous — confirm, else use the default and state where artifacts landed.
-- **Detect previous release tag** (for additive mode): call `uv run --no-project python "<skill base>/scripts/resolve.py" baseline <version> --output <output-dir>` (Wave 1 calls it again with the default branch). Among prior manifests that name a `tag` it takes the highest tag strictly below `<version>`, compared as version numbers (never as text, never by file time, never by a manifest's `version` field); only a manifest whose `status` is `complete` can be a baseline (`refs/additive-diff.md`, "Which manifest is a baseline"). `FOUND tag=<t> path=<p>`: read that manifest as the baseline state and record its tag as `<prev_tag>`; the diff uses `<prev_tag>..<this_tag>`; the `tag_check=` word on that line says whether that tag can be used as the diff base, and Wave 1 acts on it. `NONE`: there is no baseline and the run is ground-up.
+- **Detect previous release tag** (for additive mode): call `uv run --no-project python "<skill base>/scripts/resolve.py" baseline <version> --output <output-dir>` (Wave 1 calls it again with the default branch). Among prior manifests that name a `tag` it takes the highest tag strictly below `<version>`, compared as version numbers (never as text, never by file time, never by a manifest's `version` field); only a manifest whose `status` is `complete` can be a baseline (`refs/additive-diff.md`, "Which manifest is a baseline"). `FOUND tag=<t> path=<p>`: read that manifest as the baseline state and record its tag as `<prev_tag>`; the diff uses `<prev_base>..<this_ref>` (`<prev_base>` is the diff base of Wave 1; `<this_ref>` is this release's tag, or its anchor commit before the tag); the line also carries `anchor_commit=` and `anchor_check=` when that manifest stores an anchor; the `tag_check=` word on that line says whether that tag can be used as the diff base, and Wave 1 acts on it. `NONE`: there is no baseline and the run is ground-up.
 - **Locate release artifacts** for this version: PRD/TDD/spec under the discovered release directory (commonly `.dev/releases/current/<version>/` or `.dev/releases/complete/<version>/`), plus `CHANGELOG.md` and `RELEASES.md` if present. Release dirs may be **tag-fuzzy** — a dir named `v1.3` for tag `v1.3.0`, or `v1-MVP` for the first GA — and may all live under `current/` (no `complete/`). If no per-version dir maps to the tag, treat `CHANGELOG.md` + `RELEASES.md` (and the version's section within them) as the release-intent source rather than assuming there is none.
 
 **Golden-rule honesty discipline:** acknowledge up front (load `refs/golden-rule-evidence.md` once) that this protocol never fabricates coverage, expected results, or an e2e pass; a documented gap is a correct outcome.
@@ -126,14 +140,18 @@ Work through these steps in order. Each is a separate decision, and the script a
 3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working tree, which can be ahead of or behind the release: `git show <tag>:<path>`, `git ls-tree <tag>`, or a checkout of the tag in a temporary directory (`git worktree add`, or `git archive`). Remove such a checkout with `git worktree remove` after the scan. It comes after the two steps above because only `lineage` fetches a tag that exists only on origin.
 4. **Check the version metadata.** Read the version fields of the packaging manifests at the tag (`git show <tag>:<path>`) and in the working tree, and compare them with `<version>`. A disagreement is a release-integrity finding, reported before proceeding; the run goes on from the tag.
 
+**Anchor route.** Steps 1 to 4 change as follows. Step 1 is the `lineage=` of the `anchor` line of Wave 0 (`passed`, `failed` or `unverified`, with its `reason=`): do not call `lineage`, because nothing is fetched by tag. Step 2 does not apply. Step 3 reads the code at the anchor commit, never in the working tree: `git show <anchor>:<path>` and `git ls-tree <anchor>`, with no checkout of any kind on this route. Step 4 is already done by `anchor`.
+
 ### Two run modes (auto-detect — do not ask)
 
 Detect the mode from whether a usable earlier manifest exists for this repo. Call `uv run --no-project python "<skill base>/scripts/resolve.py" baseline <version> --output <output-dir> --default-branch <default-branch>`, with the `default_branch=` of step 1 (add `--also <release-dir>` for each discovered release directory, which can hold a manifest too). It searches `.dev/releases/**`, `docs/testing/**`, the output directory and each `--also` directory for `post-release-manifest.json`, skips a manifest that names no tag, is broken or is `incomplete`, and counts what it skipped (`skipped_incomplete`, `skipped_no_tag`, `skipped_bad_json`, `skipped_unordered`). Its answer replaces the one from Wave 0: `behind` is known now, and an `--also` directory can add a manifest the first call could not see.
 
 - **Ground-up (first run)** — `NONE`: no complete manifest names a tag below `<version>`. Treat the whole external surface as needing a from-scratch pass across all three workstreams.
-- **Additive (subsequent runs)** — `FOUND`: a complete manifest names a tag below `<version>`. Judge the baseline tag first, the way the release tag is judged: the line carries `tag_check=` with a tag word, and the run acts on it. `TAG_OK`: the local baseline tag is the published tag; go on. `TAG_ORIGIN_ONLY`: only origin has it (a `git clone --no-tags` checkout has the manifest but not the tag), so call `uv run --no-project python "<skill base>/scripts/resolve.py" lineage <prev_tag>` before the diff; it fetches that one tag by itself, never with `--tags`, and the tag is local when its line carries a `tag_commit=` other than `-` (ignore that line's `PASSED`, `FAILED` or `UNVERIFIED` word, which is about `<prev_tag>` and is never recorded as this release's lineage). `TAG_DIFFERS`: the local baseline tag is not the published tag, so a diff from it can omit or misattribute changes: report a release-integrity finding that gives both commits (`local_commit` and `origin_commit` on the line); the run never moves, retargets or deletes the tag. `TAG_LOCAL_UNVERIFIED`: origin could not be reached, so the local baseline tag cannot be shown to be the published tag (it may have been moved) and is not used. When the baseline tag is not usable (`TAG_DIFFERS`, `TAG_LOCAL_UNVERIFIED`, any other `TAG_*` word, or a fetch that left no local tag), the run is ground-up, `<prev_tag>` is recorded as none, and the report header says the baseline tag from `path=` was not usable, with that word and any `fetch_error=`. Otherwise compute the delta between that baseline tag and this one and do **incremental** updates only. Do **not** rewrite unchanged docs/scripts. The additive procedure — how to diff code + release PRD/TDD, map the delta to workstreams, and reconcile the manifest — is in `refs/additive-diff.md`.
+- **Additive (subsequent runs)** (`FOUND`): a complete manifest names a tag below `<version>`. Judge the baseline tag first, the way the release tag is judged: the line carries `tag_check=` with a tag word, and the run acts on it. `TAG_OK`: the local baseline tag is the published tag; go on. `TAG_ORIGIN_ONLY`: only origin has it (a `git clone --no-tags` checkout has the manifest but not the tag), so call `uv run --no-project python "<skill base>/scripts/resolve.py" lineage <prev_tag>` before the diff; it fetches that one tag by itself, never with `--tags`, and the tag is local when its line carries a `tag_commit=` other than `-` (ignore that line's `PASSED`, `FAILED` or `UNVERIFIED` word, which is about `<prev_tag>` and is never recorded as this release's lineage). `TAG_DIFFERS`: the local baseline tag is not the published tag, so a diff from it can omit or misattribute changes: report a release-integrity finding that gives both commits (`local_commit` and `origin_commit` on the line); the run never moves, retargets or deletes the tag. `TAG_LOCAL_UNVERIFIED`: origin could not be reached, so the local baseline tag cannot be shown to be the published tag (it may have been moved) and is not used. When the baseline tag is not usable (`TAG_DIFFERS`, `TAG_LOCAL_UNVERIFIED`, any other `TAG_*` word, or a fetch that left no local tag) and neither `--since` nor a stored anchor whose line says `anchor_check=OBJECT_OK` gives another base (see "The diff base" below), the run is ground-up, `<prev_tag>` is recorded as none, and the report header says the baseline tag from `path=` was not usable, with that word and any `fetch_error=`. Otherwise compute the delta from the diff base to this release's ref and do **incremental** updates only. Do **not** rewrite unchanged docs/scripts. The additive procedure (how to diff code + release PRD/TDD, map the delta to workstreams, and reconcile the manifest) is in `refs/additive-diff.md`.
 
 `behind=<n>` is how many commits `refs/remotes/origin/<default-branch>` has that this checkout's `HEAD` lacks. When it is more than 0, newer manifests may exist on the default branch that this checkout cannot see (typical when the run starts from an old branch): say so in the report header. `behind=unknown` means the count could not be made: say that instead. State the detected mode and the evidence for it (the `path=` of the manifest, or `NONE` with its `reason=` → ground-up) in the report's header, with the skipped counts. When in genuine doubt, prefer ground-up for a workstream (a full pass is safe; a skipped delta is a silent gap).
+
+**The diff base.** It is, in order: `--since` when given; else the baseline's stored `anchor_commit` when its line says `anchor_check=OBJECT_OK`; else the baseline tag when the line's tag word (`tag_check`) says it can be used; else the run is ground-up. A stored anchor whose object is missing (`anchor_check=OBJECT_MISSING`: a hand rebase or a squash can orphan one) makes that workstream ground-up, never a diff from the tag, because the tag's tree already holds every release-testing fix and a diff from it would skip what merged between the old anchor and the tag. The baseline manifest's own `updated` and `created` paths and its output folder are left out of the delta, so the previous sync's own edits are not new delta every release. The ordering key stays the manifest's `tag` field (the anchor route writes it as `<version>`), never its `version` field.
 
 **Output:** resolved tag + default branch (resolved live, with its source) + chosen run-mode (ground-up vs additive) + located release artifacts + the lineage result (`passed`, `failed` or `unverified`).
 
@@ -172,6 +190,8 @@ Record the chosen class and the evidence in the manifest and report.
 
 When the RUN header is written, right after this wave, run `uv run --no-project python "<skill base>/scripts/resolve.py" stub <version> --dir <output-dir> --templates "<skill base>/templates"`. It creates `post-release-report.md` and `post-release-manifest.json` from the templates, with the version and tag filled in and the run status `incomplete` (`Status: incomplete` as the report's first line, `"status": "incomplete"` in the manifest). A run that stops half way therefore leaves a stub that is never a baseline. If a complete manifest for this version already exists in the output directory (a rerun), the script writes the pair as `post-release-manifest.json.new` and `post-release-report.md.new` instead (`mode=beside`) and leaves the finished pair untouched until `finish` in Wave 5. A `REFUSED` word (`template-missing`, `template-invalid`, `existing-manifest-not-replaceable` or `output-symlink`) stops the run with its `reason`; `output-symlink` means the output directory is reached through a symbolic link anywhere in its path (pass the real path instead), or a manifest or report in it is one, and the script writes nothing there. The stub is the one named exception to "no file is written before the consolidated plan".
 
+On the anchor route the call also passes `--anchor <anchor>` and, when one was given, `--since <commit>`: the manifest then records `anchor_kind: commit`, `anchor_commit` and `since`, and keeps `tag` equal to `<version>` although no tag exists yet. On the tag route, a stub written beside a finished same-version manifest carries that manifest's stored `anchor_commit` into the new pair, so a repair run never destroys the anchor.
+
 **Output:** discovery-glob coverage across A/B/C surfaces + the classified install-surface class + the stub pair (or the `.new` pair of a rerun).
 
 **Exit criteria:** the four install-surface classes have been considered and one chosen with stated evidence; every surface either located or honestly recorded as absent; the stub pair exists with status `incomplete`.
@@ -205,6 +225,8 @@ Every workstream uses the same team shape, described fully in `refs/fan-out-patt
 2. **Consolidator** — dedups the scanner inventories into one coverage matrix (feature × doc/guide/script) and an explicit gap list. This is the gate: nothing gets created until the plan is consolidated.
 3. **Writers/creators** — each takes a consolidated, approved item and updates or creates one artifact. For large/creation-heavy workstreams, route the writers through an itemized tasklist + execution loop (the project's, if it has one) rather than free-handing them.
 
+**Protected paths.** The `--protect` paths are given to every scanner and writer as read-only: a change one of them needs is a gap entry (workstream, path, why, remedy), never an edit. A path ending in `/` is a folder and covers every path under it. On the anchor route the writers edit the caller's working tree and make no worktree (see `refs/fan-out-pattern.md`).
+
 **Output:** a three-workstream (A-C) plan + a consolidated coverage matrix + an explicit gap list.
 
 **Exit criteria:** the per-workstream one-shot-vs-decompose decisions are made, scanners have fanned out read-only, and the consolidator has produced a single coverage matrix + gap list that gates all file creation.
@@ -229,6 +251,10 @@ Each follows the same shape — **scan → consolidate (coverage matrix + gap li
 
 Run the install path to green on the classified target (from Wave 2); capture the transcript. Honestly report a red result — a real install failure with the failure point + transcript is a valid outcome, never mark C done on a failed or un-attempted install.
 
+### Workstream C on the anchor route
+
+On the anchor route workstream C runs no install and no VM. It edits install assets and quickstart text that the delta or the scan shows wrong, outside the protected paths (so never the shared install runner or the release-test step files, which sit in a protected folder: a change they need is a gap). The report says: "install proof owned by release testing, rows U1 to U3 and A1 to A4, which run on the commit that holds these edits". The manifest note that `stub` writes says: "install proof owned by release testing, rows U1 to U3 and A1 to A4, on the commit that holds these edits". `c_e2e_result` is `not-applicable` (the four values are unchanged) and the manifest `e2e` block says `ran: false` with that note, so the result is never presented as a pass and never a silent `not-applicable`. For this route that statement replaces the green run above, and a change that was not re-run to green is handed to release testing's install rows instead.
+
 **Output:** updated + newly-created user docs (A), technical docs (B), install/deploy scripts (C); Workstream C real-install e2e evidence captured (or an honest RED account).
 
 **Exit criteria:** each workstream's existing artifacts updated, gaps created, Workstream C e2e run to green (or honestly RED), per-workstream verification gate passed.
@@ -247,13 +273,27 @@ Before the report is written, run the golden-rule honesty check (`refs/golden-ru
 
 Fill `post-release-report.md` and `post-release-manifest.json` in place (the stub pair, or the `.new` pair when the stub said `mode=beside`). What each holds is listed under "Outputs"; the headers, the return contract and the error table are skill-wide sections after the waves. The RESULT header is the first HTML-comment block of the report, below its status line.
 
+On the anchor route the report names the exact commit scanned in its `Version / anchor` line and fills the `Needs the tag:` line with what this run could not prove before a tag exists: the install by tag name from GitHub, the tag's place on the release branch and the GitHub release page. The suggested next step says nothing is left to run, because the caller commits these edits.
+
 ### Finish the run
 
-When both files are filled, run `uv run --no-project python "<skill base>/scripts/resolve.py" finish <version> --dir <output-dir> --lineage <passed|failed|unverified>`, with the lineage result of Wave 1 (a run whose tag word was `TAG_LOCAL_UNVERIFIED` is `unverified`). It is the last write of the run: it checks that the manifest is valid JSON for this version and names this version as its tag, sets `status` to `complete` and `lineage` to the given value, replaces the report's first line with `Status: complete`, and moves a `.new` pair over the final names (no file is deleted). The manifest is `complete` also when the return contract says `partial`, because the run finished and recorded every result it could, red ones included. A `REFUSED` word (`manifest-missing`, `manifest-invalid`, `manifest-other-version`, `manifest-other-tag`, `output-symlink` or `report-missing`) leaves the pair `incomplete`: fix what its `reason` names and run `finish` again; until it succeeds, report the run as `failed`, never `success`.
+When both files are filled, run `uv run --no-project python "<skill base>/scripts/resolve.py" finish <version> --dir <output-dir> --lineage <passed|failed|unverified>`, with the lineage result of Wave 1 (a run whose tag word was `TAG_LOCAL_UNVERIFIED` is `unverified`). It is the last write of the run: it checks that the manifest is valid JSON for this version and names this version as its tag, sets `status` to `complete` and `lineage` to the given value, replaces the report's first line with `Status: complete`, and moves a `.new` pair over the final names (no file is deleted). The manifest is `complete` also when the return contract says `partial`, because the run finished and recorded every result it could, red ones included. A `REFUSED` word (`manifest-missing`, `manifest-invalid`, `manifest-other-version`, `manifest-other-tag`, `manifest-anchor-dropped`, `manifest-anchor-invalid`, `output-symlink` or `report-missing`) leaves the pair `incomplete`: fix what its `reason` names and run `finish` again; until it succeeds, report the run as `failed`, never `success`.
+
+`manifest-anchor-dropped` means a tag-route rerun's pair lost, or changed, the `anchor_commit` of the finished manifest beside it; `manifest-anchor-invalid` means an anchored pair whose `anchor_commit` is not 40 hex characters. An anchor-route manifest still names `<version>` as its `tag`, so it finishes like any other.
 
 **Output:** `post-release-report.md` + `post-release-manifest.json` written; golden-rule honesty check passed; RUN/RESULT headers emitted at the right wave boundaries; 8 return-contract fields emitted (plus the convention-only `duration_sec` in the RESULT header).
 
 **Exit criteria:** report + manifest written, `finish` printed `DONE` (both files say `complete`), golden-rule honesty check passed (no fabricated coverage/results/e2e pass), RESULT header emitted as the final chat message + final audit.log line + first block of the report, and all 8 return-contract fields populated (the RESULT header additionally carries `duration_sec` as a convention-only field; see "Machine-readable headers").
+
+---
+
+## Drift route
+
+**Entry:** the first word of the call is `drift`, with `--manifest <path>` and `--head <ref>`.
+
+Run only `uv run --no-project python "<skill base>/scripts/resolve.py" drift --manifest <path> --head <ref>` and print its lines as they are: one summary line, then one `PATH` line for every path that changed between the docs commit (the commit that added the manifest) and the head. Then add one plain sentence: the list is a prompt for the owner, not a gate; it cannot name exactly which documented surface a changed path touches, and it lists a fix that carried its doc edit exactly like one that did not.
+
+There is no wave, no agent, no write, no `audit.log` and no RUN or RESULT block. A `DRIFT_UNKNOWN` line is printed as it is; this route never stops a caller.
 
 ---
 
@@ -264,7 +304,7 @@ When both files are filled, run `uv run --no-project python "<skill base>/script
 - **`post-release-manifest.json`** — the machine-readable record the *next* run diffs against: version, tag, previous tag, run mode, install-surface class, per-workstream files touched/created, feature inventory, and coverage checklist. Use `templates/post-release-manifest.json`.
 - **The report and manifest** land in a discoverable location, default `docs/testing/<version>/` (fall back to `.dev/releases/current/<version>/` if the repo keeps release artifacts under `.dev/`) so the pair travels together.
 
-Confirm the exact output directory with the user if the repo's convention is ambiguous; otherwise use the default and state where things went.
+Confirm the exact output directory with the user if the repo's convention is ambiguous; otherwise use the default and state where things went. On the anchor route the default is the same folder, and the report names the exact commit scanned.
 
 ## audit.log lifecycle
 
@@ -292,6 +332,9 @@ This protocol emits two HTML-comment header blocks (style follows `sc-auggie-rev
 <!-- SC:POST-RELEASE:RUN
 version: {{version}}
 previous_tag: {{previous_tag|none}}
+anchor_kind: {{commit|tag}}
+anchor_commit: {{sha|none}}
+since: {{sha|none}}
 run_mode: {{ground-up|additive}}
 install_surface_class: {{vm-e2e|local-deploy|package|no-install-surface}}
 output_dir: {{abs-output-dir}}
@@ -343,7 +386,13 @@ On completion, report these fields (and emit the RESULT header above) for a call
 |---|---|---|
 | No `<version>` argument | STOP with a clear message | none |
 | The helper cannot run (`uv` is not installed, or `scripts/resolve.py` is missing, or it prints no `RESOLVE` line) | STOP and say which; tag identity, lineage, the baseline and the stub are never decided by hand | install `uv` or reinstall the skill, then run the command again |
-| `<version>` not tagged (`TAG_MISSING`) | STOP (no tag locally or on origin); run it after the release step | none |
+| `<version>` not tagged (`TAG_MISSING`) | STOP (no tag locally or on origin); a tag run needs the tag. A release that is not tagged yet is started by release prep, which passes `--anchor` | none |
+| The `--anchor` value is not a commit (`ANCHOR_BAD_REF`) | STOP; nothing is written | run again with a commit |
+| The anchor commit holds another version (`ANCHOR_WRONG_VERSION`) | STOP; nothing is written; give `found=` | run again with the commit of this version |
+| The anchor commit holds no version metadata (`ANCHOR_VERSION_UNKNOWN`), or its `lineage=` is `failed` | WARN, record as a release-integrity finding, continue anchored to the commit | report the defect |
+| The baseline's stored anchor object is missing (`anchor_check=OBJECT_MISSING`) | that workstream runs ground-up, never as a diff from the tag | none |
+| A protected path needs a change | record a gap entry (workstream, path, why, remedy), never an edit | the caller decides |
+| A `drift` list cannot be computed (`DRIFT_UNKNOWN`) | print the line as it is; the route never stops a caller | none |
 | Only longer names start with `<version>` (a partial match) | STOP, list the `similar` names, never pick one | run again with the exact tag |
 | The tag name is not a valid tag name (`TAG_BAD_NAME`) | STOP: `<version>` is not a valid tag name | run again with the exact tag |
 | The tag is local and origin did not answer (`TAG_LOCAL_UNVERIFIED`) | go on with the local tag; record the lineage as `unverified`, never as passed | run again when origin answers, for a verified result |
@@ -357,7 +406,7 @@ On completion, report these fields (and emit the RESULT header above) for a call
 | `audit.log` cannot be opened for append (the output directory is not writable) | STOP in Wave 0; nothing is written and the reason is stated in chat only | choose another output directory |
 | The output directory is unclear | WARN and ask the user to confirm; otherwise use the default and say where the artifacts landed | the default `docs/testing/<version>/` |
 | An interrupted run leaves a stub | the stub is `incomplete` and never a baseline; `baseline` counts it in `skipped_incomplete`, and the next run of the same version replaces it | run the command again |
-| `finish` is refused | the pair stays `incomplete`; fix what the `reason` names, run `finish` again, and report the run as `failed` until it succeeds | none |
+| `finish` is refused | the pair stays `incomplete`; fix what the `reason` names (`manifest-anchor-dropped` and `manifest-anchor-invalid` included), run `finish` again, and report the run as `failed` until it succeeds | none |
 | A discovery surface is absent (no deploy assets) | Record as a finding; propose the artifact where useful | honest "none", never fabricate |
 | Workstream C e2e cannot reach green | Report RED with the failure point + transcript; do NOT mark C done | valid honest outcome |
 | A fan-out scanner/subagent fails | Retry once, then proceed with the remaining scanners; note reduced coverage | narrow the partition |
@@ -381,7 +430,7 @@ On completion, report these fields (and emit the RESULT header above) for a call
 
 **Will:**
 
-- Scan the real code **at the release tag**, fan out read-only scanners, consolidate a coverage matrix + gap list, then update/create the external-surface artifacts (A to C).
+- Scan the real code **at the release tag** or, before the tag, at the `--anchor` commit, fan out read-only scanners, consolidate a coverage matrix + gap list, then update/create the external-surface artifacts (A to C).
 - Run the new-user install/deploy path to green on the classified target and capture the transcript as evidence.
 - Report gaps, stale docs, and RED installs honestly, and write a manifest that makes the next release additive.
 
@@ -391,6 +440,8 @@ On completion, report these fields (and emit the RESULT header above) for a call
 - Write source/docs/scripts before the consolidated-plan gate (the two stub output files of Wave 2 are the one named exception), or let a read-only scanner mutate the repo.
 - Commit, push, open a PR, provision a VM, or run installs against a shared/real target without confirmation (or standing authorization).
 - Stage a host repo's machine-generated / sync-output directories, retarget a PR at anything other than the repo's own `origin`, or write secrets into any artifact.
+- Print a command for a person to run it: its callers start it themselves.
+- Commit, push or open a pull request on the anchor route: the caller's own commit and pull request carry the edits.
 - Run as a worker. `/sc:post-release` is a person-run command that writes docs and may open a pull request, so it is on the never-as-worker list (`~/.claude/WORKER-CONTRACT.md`) and has no `--unattended` mode. That list cannot guard a governed work agent's brief or a command that another command calls; the supported caller is a person's own session, directly or through a command that person ran.
 
 ---
@@ -398,6 +449,7 @@ On completion, report these fields (and emit the RESULT header above) for a call
 ## Guardrails
 
 - **Branch discipline** — work on a feature branch off the default branch resolved in Wave 1; never commit directly to that branch. Commit/push only when the user asks.
+- **Anchor route working tree** (the anchor route only): on the anchor route the edits stay in the caller's working tree on the caller's branch; this protocol makes no branch, no worktree and no commit of its own.
 - **PR target** — open PRs against the repo's own `origin`, with `--base <default-branch>` (the Wave 1 value; a value that came from the offline fallback is never used as a PR base: ask the user) and its contribution conventions. Also name the target repository explicitly on every pull request command, set from the `origin` remote, because in a fork the default can be the parent; if the host repo names a PR command, use it. **Never retarget a PR at anything other than `origin`** (a fork's upstream, or any other repo) without explicit user authorization in the same session. A wrong PR target is a high-cost mistake — especially when a plausible sibling repo exists in the same org, which is exactly when a hardcoded owner/name would misfire. Resolve the target from `git remote -v` at runtime, never from memory.
 - **Never stage machine-generated / sync-output dirs** — respect whatever the host repo marks as generated or vendored (check its `.gitignore` and docs) and don't `git add` those paths. Note the convention varies: some repos gitignore such dirs, others commit them — follow the host repo's actual practice, don't assume.
 - **No secrets, ever** — deploy creds/tokens live only on the target host. Never write them into docs, scripts, transcripts, or the manifest. Scrub any that appear in an e2e transcript before saving it.

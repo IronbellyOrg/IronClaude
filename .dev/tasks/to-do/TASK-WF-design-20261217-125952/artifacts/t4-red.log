@@ -1,0 +1,177 @@
+# T4 red run: start code fcc80bf3, new tests only, no source edit
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0 -- /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release/.venv/bin/python
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1374-prep-runs-post-release
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collecting ... collected 52 items / 33 deselected / 19 selected
+
+tests/skills/test_post_release_anchor.py::test_drift_lists_what_reached_the_head_after_the_docs_commit_grouped FAILED [  5%]
+tests/skills/test_post_release_anchor.py::test_drift_with_nothing_after_the_docs_commit_is_ok_with_zero_paths FAILED [ 10%]
+tests/skills/test_post_release_anchor.py::test_drift_says_unknown_when_a_later_commit_removed_the_manifest FAILED [ 15%]
+tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_manifest_that_is_not_json FAILED [ 21%]
+tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_manifest_that_stores_no_anchor FAILED [ 26%]
+tests/skills/test_post_release_anchor.py::test_drift_says_unknown_when_no_commit_added_the_manifest FAILED [ 31%]
+tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_an_anchor_outside_the_history_of_the_head FAILED [ 36%]
+tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_head_that_is_not_a_commit FAILED [ 42%]
+tests/skills/test_post_release_anchor.py::test_drift_keeps_renames_and_deletions FAILED [ 47%]
+tests/skills/test_post_release_anchor.py::test_drift_prints_every_path_of_a_long_list FAILED [ 52%]
+tests/skills/test_post_release_anchor.py::test_drift_groups_in_the_order_that_never_hides_an_executable_under_docs FAILED [ 57%]
+tests/skills/test_post_release_anchor.py::test_drift_reports_a_manifest_that_a_later_commit_edited_as_changed FAILED [ 63%]
+tests/skills/test_post_release_anchor.py::test_drift_writes_nothing FAILED [ 68%]
+tests/skills/test_post_release_anchor.py::test_drift_with_a_wrong_argument_list_is_a_usage_error[args0] PASSED [ 73%]
+tests/skills/test_post_release_anchor.py::test_drift_with_a_wrong_argument_list_is_a_usage_error[args1] PASSED [ 78%]
+tests/skills/test_post_release_anchor.py::test_drift_with_a_wrong_argument_list_is_a_usage_error[args2] PASSED [ 84%]
+tests/skills/test_post_release_anchor.py::test_drift_with_a_wrong_argument_list_is_a_usage_error[args3] PASSED [ 89%]
+tests/skills/test_post_release_anchor.py::test_drift_with_a_wrong_argument_list_is_a_usage_error[args4] PASSED [ 94%]
+tests/skills/test_post_release_anchor.py::test_drift_with_a_wrong_argument_list_is_a_usage_error[args5] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____ test_drift_lists_what_reached_the_head_after_the_docs_commit_grouped _____
+tests/skills/test_post_release_anchor.py:470: in test_drift_lists_what_reached_the_head_after_the_docs_commit_grouped
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+_____ test_drift_with_nothing_after_the_docs_commit_is_ok_with_zero_paths ______
+tests/skills/test_post_release_anchor.py:490: in test_drift_with_nothing_after_the_docs_commit_is_ok_with_zero_paths
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+_______ test_drift_says_unknown_when_a_later_commit_removed_the_manifest _______
+tests/skills/test_post_release_anchor.py:505: in test_drift_says_unknown_when_a_later_commit_removed_the_manifest
+    fields = _unknown(repos)
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+___________ test_drift_says_unknown_for_a_manifest_that_is_not_json ____________
+tests/skills/test_post_release_anchor.py:513: in test_drift_says_unknown_for_a_manifest_that_is_not_json
+    fields = _unknown(repos)
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+_________ test_drift_says_unknown_for_a_manifest_that_stores_no_anchor _________
+tests/skills/test_post_release_anchor.py:521: in test_drift_says_unknown_for_a_manifest_that_stores_no_anchor
+    assert _unknown(repos)["reason"] == "no-anchor"
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+__________ test_drift_says_unknown_when_no_commit_added_the_manifest ___________
+tests/skills/test_post_release_anchor.py:536: in test_drift_says_unknown_when_no_commit_added_the_manifest
+    assert _unknown(repos)["reason"] == "no-docs-commit"
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+____ test_drift_says_unknown_for_an_anchor_outside_the_history_of_the_head _____
+tests/skills/test_post_release_anchor.py:548: in test_drift_says_unknown_for_an_anchor_outside_the_history_of_the_head
+    assert _unknown(repos)["reason"] == "unrelated-history"
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+___________ test_drift_says_unknown_for_a_head_that_is_not_a_commit ____________
+tests/skills/test_post_release_anchor.py:553: in test_drift_says_unknown_for_a_head_that_is_not_a_commit
+    assert _unknown(repos, head="no-such-ref")["reason"] == "head-unreadable"
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+____________________ test_drift_keeps_renames_and_deletions ____________________
+tests/skills/test_post_release_anchor.py:561: in test_drift_keeps_renames_and_deletions
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+_________________ test_drift_prints_every_path_of_a_long_list __________________
+tests/skills/test_post_release_anchor.py:573: in test_drift_prints_every_path_of_a_long_list
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+___ test_drift_groups_in_the_order_that_never_hides_an_executable_under_docs ___
+tests/skills/test_post_release_anchor.py:596: in test_drift_groups_in_the_order_that_never_hides_an_executable_under_docs
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+_____ test_drift_reports_a_manifest_that_a_later_commit_edited_as_changed ______
+tests/skills/test_post_release_anchor.py:605: in test_drift_reports_a_manifest_that_a_later_commit_edited_as_changed
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+__________________________ test_drift_writes_nothing ___________________________
+tests/skills/test_post_release_anchor.py:616: in test_drift_writes_nothing
+    word, fields, paths = _drift(repos)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_anchor.py::test_drift_lists_what_reached_the_head_after_the_docs_commit_grouped - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_with_nothing_after_the_docs_commit_is_ok_with_zero_paths - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_when_a_later_commit_removed_the_manifest - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_manifest_that_is_not_json - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_manifest_that_stores_no_anchor - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_when_no_commit_added_the_manifest - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_an_anchor_outside_the_history_of_the_head - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_head_that_is_not_a_commit - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_keeps_renames_and_deletions - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_prints_every_path_of_a_long_list - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_groups_in_the_order_that_never_hides_an_executable_under_docs - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_reports_a_manifest_that_a_later_commit_edited_as_changed - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_writes_nothing - AssertionError: []
+assert 2 == 0
+================= 13 failed, 6 passed, 33 deselected in 3.31s ==================
+
+# T4 red run 2: two path tests added after the first run, run on the start code (resolve.py restored to start fcc80bf31bd95b134be612cd82a92e2b7f6c6019 for this run only)
+tests/skills/test_post_release_anchor.py:620: in test_drift_says_unknown_for_a_manifest_path_outside_the_repository
+    assert _unknown(repos, manifest=value)["reason"] == "manifest-missing"
+tests/skills/test_post_release_anchor.py:496: in _unknown
+    word, fields, paths = _drift(repos, **kwargs)
+tests/skills/test_post_release_anchor.py:456: in _drift
+    assert code == 0, lines
+E   AssertionError: []
+E   assert 2 == 0
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_anchor.py::test_drift_takes_the_manifest_as_a_dot_slash_or_an_absolute_path - AssertionError: []
+assert 2 == 0
+FAILED tests/skills/test_post_release_anchor.py::test_drift_says_unknown_for_a_manifest_path_outside_the_repository - AssertionError: []
+assert 2 == 0
+======================= 2 failed, 52 deselected in 0.99s =======================

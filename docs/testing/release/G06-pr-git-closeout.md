@@ -263,7 +263,7 @@ The command would otherwise run the cleanup script of the current checkout, whic
 /sc:post-release
 ```
 
-**Expected result:** the command loads its protocol skill and stops because no `<version>` is given; nothing is scanned or written, and `git status` prints nothing.
+**Expected result:** the command loads its protocol skill and stops because no `<version>` is given (a `drift` call takes none); the usage block names the before-tag form (`--anchor`) and the `drift` form. Nothing is scanned or written, and `git status` prints nothing.
 
 **Result:** (the runner fills this in)
 
