@@ -1,0 +1,12 @@
+== pytest
+tests/commands/test_release_command.py ..................                [100%]
+
+======================== 311 passed in 86.75s (0:01:26) ========================
+== make lint
+uv run ruff check .
+All checks passed!
+== make sync-dev
+   Output styles: 2 files
+== make verify-sync
+
+✅ All components in sync.
