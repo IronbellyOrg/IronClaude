@@ -1915,6 +1915,20 @@ def test_an_approval_removed_between_runs_is_still_not_written_on_a_third_run(
         assert len(write_calls(world)) == n  # the person's removal is never overridden
 
 
+def test_an_iteration_cleared_between_runs_is_still_not_written_on_a_third_run(
+    world, planned, capsys
+):
+    go(capsys, planned)
+    assert final_of(planned, "WEB-12", "iteration") == "verified"
+    set_iteration(world, 12, "")  # someone took the Iteration off
+    n = len(iteration_edits(world))
+    for _ in range(2):  # the repeat run and the one after it
+        code, line = verb(capsys, planned, "apply", "--approved", "A1")
+        assert code == 1 and "1 drifted" in line, line
+        assert final_of(planned, "WEB-12", "iteration") == "drift"
+        assert len(iteration_edits(world)) == n  # the person's change is never undone
+
+
 def test_three_approved_runs_with_nothing_changed_never_report_drift(
     world, planned, capsys
 ):

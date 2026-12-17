@@ -352,6 +352,9 @@ class Applier:
         self.ever_verified = journal.ever_verified(
             run
         )  # an approval once verified stays known, whatever a later repeat run noted
+        self.ever_settled = journal.ever_settled(
+            run
+        )  # the same for every row: one an earlier run settled is never written again
         self.settled: set = (
             set()
         )  # actions an interrupted run left open and this run settled by reading
@@ -377,6 +380,8 @@ class Applier:
         self.states[row["action id"]] = st
         if st == "verified":
             self.ever_verified.add(row["action id"])
+        if st in ("verified", "already-correct"):
+            self.ever_settled.add(row["action id"])
         if st != "intent":
             self.counts[st] = self.counts.get(st, 0) + 1
             log(
@@ -437,13 +442,8 @@ class Applier:
         if d == "already-correct":
             return self.note(row, "already-correct", before=cur, after=cur)
         if (
-            d == "write"
-            and self.prior.get(row["action id"])
-            in (
-                "verified",
-                "already-correct",
-            )
-        ):  # a row an earlier run settled is not written again, whatever the value is now
+            d == "write" and row["action id"] in self.ever_settled
+        ):  # a row an earlier run settled is not written again, whatever the value is now (and whatever a later run noted)
             return self.note(
                 row,
                 "drift",

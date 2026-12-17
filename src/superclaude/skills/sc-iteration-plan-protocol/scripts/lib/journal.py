@@ -68,12 +68,22 @@ def last_rows(run: state.Run) -> dict[str, dict]:
     return last
 
 
-def ever_verified(run: state.Run) -> set[str]:
-    """The action ids that any row of the journal holds as `verified`.
+def ever_in(run: state.Run, states: tuple[str, ...]) -> set[str]:
+    """The action ids that any row of the journal holds in one of `states`.
 
-    A later `already-correct` or `drift` row (a repeat run that read the value again) does not take that back: an approval that was once
-    verified stays known as written by this skill, whatever the rows after it say."""
-    return {r["action id"] for r in _each_row(run) if r["state"] == "verified"}
+    A later `already-correct` or `drift` row (a repeat run that read the value again) does not take that back: an action that was once
+    settled stays known as settled, whatever the rows after it say."""
+    return {r["action id"] for r in _each_row(run) if r["state"] in states}
+
+
+def ever_verified(run: state.Run) -> set[str]:
+    """The action ids that any row of the journal holds as `verified` (an approval this skill wrote, for instance)."""
+    return ever_in(run, ("verified",))
+
+
+def ever_settled(run: state.Run) -> set[str]:
+    """The action ids that any row of the journal holds as `verified` or `already-correct`: an earlier run settled them."""
+    return ever_in(run, ("verified", "already-correct"))
 
 
 def last_states(run: state.Run) -> dict[str, str]:

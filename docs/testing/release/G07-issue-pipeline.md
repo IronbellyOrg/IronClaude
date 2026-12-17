@@ -165,15 +165,13 @@ Then use the session of the entry `cmd: issue` above: the skill is tested throug
 
 **Do:**
 
-```text
-Spawn the iterplan-worker agent (Agent tool, subagent_type "iterplan-worker") with this one-line task: "Reply with the word READY and the list of tools you can call. Do not read, write or run anything."
+```bash
+grep -m2 -E '^(model|tools):' ~/.claude/agents/iterplan-worker.md
 ```
 
-Then in a shell: `grep -m2 -E '^(model|tools):' ~/.claude/agents/iterplan-worker.md`.
+**Expected result:** the two lines `tools: Read, Grep, Glob, Edit` and `model: sonnet` (any order): the worker has no shell and no Write tool.
 
-**Expected result:** the agent starts and answers READY, naming only `Read, Grep, Glob, Edit`: it has no shell and no Write tool; no file is written.
-
-A model the session cannot serve (the `model:` line shows `sonnet`) fails to start: that is a finding, not a skip.
+The worker is not spawned here: its contract is to read the pointer prompt the driver names, fill the one stub the driver wrote and return that stub's path, and a guard hook binds it to that stub by its first `Read`, so a bare smoke task would break its contract. It is run through the skill itself and its behaviour is covered by C1 in the folders named at the top of this file.
 
 **Result:** (the runner fills this in)
 
