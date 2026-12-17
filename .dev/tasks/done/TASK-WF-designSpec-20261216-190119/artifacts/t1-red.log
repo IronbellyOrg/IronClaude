@@ -1,0 +1,69 @@
+# red run of the new tests against the unchanged route (T4)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1414
+configfile: pyproject.toml
+plugins: superclaude-6.4.0, anyio-4.16.0
+collected 267 items / 259 deselected / 8 selected
+
+tests/skills/test_workflow_remediation.py FFFFF...                       [100%]
+
+=================================== FAILURES ===================================
+__________ test_route_rows[row23a-R0-repeat-beats-forced-owner-order] __________
+tests/skills/test_workflow_remediation.py:192: in test_route_rows
+    assert _route(*args, **kwargs) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_workflow_remediation.py:22: in _route
+    return rm.route(blocking, label_high, medium, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: route() got an unexpected keyword argument 'repeats'
+_________________ test_route_rows[row23b-R0-repeat-at-the-cap] _________________
+tests/skills/test_workflow_remediation.py:192: in test_route_rows
+    assert _route(*args, **kwargs) == expected
+           ^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_workflow_remediation.py:22: in _route
+    return rm.route(blocking, label_high, medium, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: route() got an unexpected keyword argument 'repeats'
+_______________ test_route_same_blocker_escalates_before_the_cap _______________
+tests/skills/test_workflow_remediation.py:287: in test_route_same_blocker_escalates_before_the_cap
+    assert _route(1, 0, 0, **_later(2), repeats=1) == ("escalate", False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_workflow_remediation.py:22: in _route
+    return rm.route(blocking, label_high, medium, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: route() got an unexpected keyword argument 'repeats'
+_________________ test_route_without_repeats_answers_as_today __________________
+tests/skills/test_workflow_remediation.py:303: in test_route_without_repeats_answers_as_today
+    assert _route(*args, repeats=0, **kwargs) == expected, p.id
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/skills/test_workflow_remediation.py:22: in _route
+    return rm.route(blocking, label_high, medium, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: route() got an unexpected keyword argument 'repeats'
+_____________________ test_route_repeat_rejects_bad_values _____________________
+tests/skills/test_workflow_remediation.py:311: in test_route_repeat_rejects_bad_values
+    _route(1, 0, 0, **_later(1), repeats=bad)
+tests/skills/test_workflow_remediation.py:22: in _route
+    return rm.route(blocking, label_high, medium, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: route() got an unexpected keyword argument 'repeats'
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/skills/test_workflow_remediation.py::test_inject_interruption_after_place_a_repeat_refuses_and_undo_restores
+PASSED tests/skills/test_workflow_remediation.py::test_medium_ids_a_repeated_source_row_counts_once
+PASSED tests/skills/test_workflow_remediation.py::test_remediation_ref_carries_the_issue_1350_cap_and_the_same_blocker_stop
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row23a-R0-repeat-beats-forced-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row23b-R0-repeat-at-the-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_same_blocker_escalates_before_the_cap
+FAILED tests/skills/test_workflow_remediation.py::test_route_without_repeats_answers_as_today
+FAILED tests/skills/test_workflow_remediation.py::test_route_repeat_rejects_bad_values
+================= 5 failed, 3 passed, 259 deselected in 1.86s ==================
+pytest rc=1
+
+# old answer printed as a value
+old answer of the unchanged route for one blocker at two fix cycles: ('surgical', False)
+
+# script and plugin twin untouched by this task (names changed under src and plugins since the start snapshot; empty means none)
+(end of list)

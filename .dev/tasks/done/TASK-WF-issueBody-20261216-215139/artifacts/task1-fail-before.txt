@@ -1,0 +1,34 @@
+# Task 1: new tests on the UNFIXED scripts (before Task 2), 2026-12-16T21:58:19Z
+# command: uv run pytest tests/skills/test_release_testing_record.py -k 'padded or larger_than_one_argument' -q -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.1
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-record-sh-rehearsal-gaps
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.4.1
+collected 422 items / 419 deselected / 3 selected
+
+tests/skills/test_release_testing_record.py .FF                          [100%]
+
+=================================== FAILURES ===================================
+_______ test_build_accepts_row_bodies_larger_than_one_argument_can_carry _______
+tests/skills/test_release_testing_record.py:3060: in test_build_accepts_row_bodies_larger_than_one_argument_can_carry
+    assert res.code == 0, (res.stdout[-600:], res.stderr[-600:])
+E   AssertionError: ('REFUSE gh_failed: jq failed while matching the rows to their issues
+E     ', '/tmp/pytest-of-coder/pytest-1929/test_build_accepts_row_bodies_0/skill-copy/scripts/record.sh: line 669: /usr/bin/jq: Argument list too long
+E     ')
+E   assert 1 == 0
+E    +  where 1 = Result(stdout='REFUSE gh_failed: jq failed while matching the rows to their issues\n', stderr='/tmp/pytest-of-coder/py...test_build_accepts_row_bodies_0/skill-copy/scripts/record.sh: line 669: /usr/bin/jq: Argument list too long\n', code=1).code
+_______ test_post_accepts_row_bodies_larger_than_one_argument_can_carry ________
+tests/skills/test_release_testing_record.py:3072: in test_post_accepts_row_bodies_larger_than_one_argument_can_carry
+    assert res.code == 0, (
+E   AssertionError: ('REFUSE gh_failed: jq failed while matching the rows to their issues
+E     ', '/tmp/pytest-of-coder/pytest-1929/test_post_accepts_row_bodies_l0/skill-copy/scripts/record.sh: line 669: /usr/bin/jq: Argument list too long
+E     ', 'comment calls: []')
+E   assert 1 == 0
+E    +  where 1 = Result(stdout='REFUSE gh_failed: jq failed while matching the rows to their issues\n', stderr='/tmp/pytest-of-coder/py...test_post_accepts_row_bodies_l0/skill-copy/scripts/record.sh: line 669: /usr/bin/jq: Argument list too long\n', code=1).code
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_record.py::test_build_accepts_row_bodies_larger_than_one_argument_can_carry
+FAILED tests/skills/test_release_testing_record.py::test_post_accepts_row_bodies_larger_than_one_argument_can_carry
+================= 2 failed, 1 passed, 419 deselected in 2.81s ==================
+rc=1

@@ -171,6 +171,19 @@ _ROWS = [
         ("surgical", False),
         id="row22-R9-old-finished-package-regens-3",
     ),
+    # issue 1414: row R0, a blocker that repeats one of the re-review before escalates
+    pytest.param(
+        (1, 0, 0),
+        _later(1, forced="surgical", owner_order=True, repeats=1),
+        ("escalate", False),
+        id="row23a-R0-repeat-beats-forced-owner-order",
+    ),
+    pytest.param(
+        (1, 0, 0),
+        _later(3, repeats=1),
+        ("escalate", False),
+        id="row23b-R0-repeat-at-the-cap",
+    ),
 ]
 
 
@@ -181,7 +194,7 @@ def test_route_rows(args, kwargs, expected):
 
 def test_route_rows_cover_every_rule_row():
     rows = {p.id.split("-")[1] for p in _ROWS}
-    assert {"R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"} <= rows
+    assert {"R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"} <= rows
 
 
 # Facts the old route tests asserted that are still true under rows R1 to R9: each keeps an
@@ -265,6 +278,41 @@ _KEPT_FACTS = [
 @pytest.mark.parametrize("args,kwargs,expected", _KEPT_FACTS)
 def test_route_kept_facts_of_the_old_tests(args, kwargs, expected):
     assert _route(*args, **kwargs) == expected
+
+
+def test_route_same_blocker_escalates_before_the_cap():
+    # issue 1414: the same state, two answers. One blocker after two fix cycles is a third
+    # repair today (row R9); a blocker that repeats one of the re-review before escalates (R0).
+    assert _route(1, 0, 0, **_later(2)) == ("surgical", False)
+    assert _route(1, 0, 0, **_later(2), repeats=1) == ("escalate", False)
+
+
+def test_route_without_repeats_answers_as_today():
+    """An explicit repeats=0 changes no answer of the truth tables.
+
+    The two R0 params already carry repeats in their kwargs: a second repeats keyword would
+    raise TypeError, and a dict override would send row23a to row R3 (("surgical", True)).
+    They are skipped here and pinned by test_route_rows.
+    """
+    params = [*_ROWS, *_KEPT_FACTS]
+    checked = 0
+    for p in params:
+        args, kwargs, expected = p.values
+        if "repeats" in kwargs:
+            continue
+        assert _route(*args, repeats=0, **kwargs) == expected, p.id
+        checked += 1
+    assert checked == len(params) - 2
+
+
+def test_route_repeat_rejects_bad_values():
+    for bad in (-1, True, 1.5):
+        with pytest.raises(ValueError):
+            _route(1, 0, 0, **_later(1), repeats=bad)
+    with pytest.raises(ValueError):  # a first review has no repeat
+        _route(1, 0, 0, **F, repeats=1)
+    with pytest.raises(ValueError):  # a repeat is an open blocker: repeats <= blocking
+        _route(1, 0, 0, **_later(1), repeats=2)
 
 
 @pytest.mark.parametrize(
@@ -2578,6 +2626,9 @@ def test_remediation_ref_route_usage_lines_name_the_package_and_the_cycle_count(
         "--fix-cycles <n> [--owner-order] [--forced none|surgical|regenerate]"
     ) in ref
     assert (
+        "[--forced none|surgical|regenerate] [--review <REPORT.md>]\nREM medium-ids"
+    ) in ref
+    assert (
         "REM medium-ids --package <dir> --review <REPORT.md> [--review <REPORT.md> ...]"
     ) in ref
     assert (
@@ -2611,8 +2662,8 @@ def test_remediation_ref_rows_match_route():
     ref_sec = _ref().split("## 1. The routing rule", 1)[1].split("## 2.", 1)[0]
     in_ref = set(re.findall(r"^\| (R\d+) \|", ref_sec, re.M))
     in_code = set(re.findall(r"#\s*(R\d+)\b", inspect.getsource(rm.route)))
-    assert in_ref == in_code == {f"R{n}" for n in range(1, 10)}
-    assert len(re.findall(r"^\| R\d+ \|", ref_sec, re.M)) == 9  # each id once
+    assert in_ref == in_code == {f"R{n}" for n in range(0, 10)}
+    assert len(re.findall(r"^\| R\d+ \|", ref_sec, re.M)) == 10  # each id once
 
 
 def test_remediation_ref_states_the_routing_rule_after_issue_1319():
@@ -2706,6 +2757,14 @@ def test_skill_wave_4r_names_regeneration_only_after_the_first_review_and_the_me
         "blocker is open the Medium count comes from `remediate.py medium-ids`"
     ) in skill
     assert (
+        "The route call for the re-review of a placed surgical package that carries no "
+        "`reviewed_plan_sha256` also passes `--review <its REPORT.md>`: `route` checks "
+        "the re-reviewer's `repeat_of` links and, in the narrow state (a surgical "
+        "package and a surgical parent, no digest, below the cap, blockers open), "
+        "answers `escalate` when the same blocker is open or regressed in two "
+        "re-reviews in a row."
+    ) in skill
+    assert (
         "only for a package that `place` (surgical or medium) or `mark` (regenerate) "
         "wrote"
     ) in skill
@@ -2754,7 +2813,12 @@ def test_remediation_ref_carries_the_issue_1350_cap_and_the_same_blocker_stop():
         assert old not in ref, old
     squashed = _squash(ref)
     assert "keep the stop in place if it runs into the same block or twice" in squashed
-    assert "applied by the run and not by `route`" in squashed
+    # issue 1414: the script applies the stop, no longer the run
+    assert "applied by the run and not by `route`" not in squashed
+    assert (
+        "`route --review` checks the links and answers `escalate` (row R0), so the "
+        "script applies this stop"
+    ) in squashed
     assert "never put to the owner first" in squashed
     assert "`review: N of 4`" in ref
 
@@ -2767,8 +2831,8 @@ def test_remediation_ref_holds_the_stop_definition_once():
     sec = sec.split("\n", 1)[0]
     assert (
         "When the plan gate (`REM gate --root .`) refuses, or `route` prints "
-        "`escalate` (blocking findings still open after 3 fix cycles) or the same "
-        "blocker returns twice"
+        "`escalate` (blocking findings still open after 3 fix cycles, or the same "
+        "blocker returned twice)"
     ) in sec
     assert "regeneration cap" not in sec
     assert "does not push and does not run `/sc:pr-submit`" in sec
@@ -2912,3 +2976,684 @@ def test_remediate_script_plugin_twin_is_byte_equal():
         _REPO / "plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py"
     )
     assert twin.is_file() and twin.read_bytes() == _SCRIPT.read_bytes()
+
+
+# ---------------------------------------------------------------- issue 1414: links
+# Rules V3 to V9 of the current review (``_check_current_card``) and the link pattern.
+
+
+def _card(lines, fence="findings-v1"):
+    """A review report that ends in ``## Findings block`` and one fenced block."""
+    block = "".join(f"{x}\n" for x in lines)
+    return f"# Review\n\nVerdict: FAIL\n\n## Findings block\n\n```{fence}\n{block}```\n"
+
+
+_FIRST_LINE = 8  # the report line of the first block line of ``_card``
+
+
+def _fl(fid, blocking=True, **extra):
+    """A findings-v1 finding line."""
+    return json.dumps(
+        {
+            "id": fid,
+            "severity": "MAJOR",
+            "blocking": blocking,
+            "category": "other",
+            "anchor": f"anchor of {fid}",
+            "refs": [],
+            "claim": f"claim of {fid}",
+            **extra,
+        }
+    )
+
+
+def _pl(ident, status="open", **extra):
+    """A prior line of a re-review."""
+    return json.dumps({"prior": ident, "status": status, **extra})
+
+
+_BEFORE = _card([_fl("F1"), _fl("F2", False)])  # the review before
+
+
+def _check(review, before=_BEFORE, *, blocking=1, cycles=2):
+    return rm._check_current_card(
+        review,
+        before,
+        blocking=blocking,
+        cycles=cycles,
+        review_label="REVIEW.md",
+        prior_label="PRIOR.md",
+    )
+
+
+def _refused_card(review, prefix, code="E-REMEDIATE-REPEAT", **kw):
+    with pytest.raises(rm.RemediateError) as exc:
+        _check(review, **kw)
+    assert exc.value.code == code
+    assert exc.value.msg.startswith(prefix), exc.value.msg
+
+
+def test_repeat_id_pattern_matches_findings_py():
+    from superclaude.cli.review import findings
+
+    core = findings._ID.pattern.removeprefix("^").removesuffix("$")
+    assert rm._LINK_RE.pattern == r"^([1-9][0-9]{0,2}):(" + core + r")\Z"
+    assert rm._LINK_RE.match("2:F1") and not rm._LINK_RE.match("2:F1\n")
+
+
+def test_repeat_whole_token_and_clean_fence_helpers():
+    assert rm._whole_token("see F1, (F1) and F2", "F1")
+    # an id character on either side (a dot and a hyphen are id characters) is no token
+    assert not rm._whole_token("see F10 and xF1 and F1-b and F1.", "F1")
+    assert rm._fence_problem(_card([_fl("F1")])) is None
+    assert rm._fence_problem("no block at all\n") is None
+
+
+def test_repeat_link_to_the_same_report_is_refused():
+    # V3 runs before V4: a text without a block is refused as the review before
+    same = "# Review\n\nno block\n"
+    _refused_card(
+        same,
+        "the review under routing is the review before (PRIOR.md)",
+        before=same,
+    )
+
+
+def test_repeat_review_needs_a_findings_v1_block():
+    unclosed = f"## Findings block\n\n```findings-v1\n{_fl('F1')}\n"
+    for text in (
+        "# Review\n\nno block\n",
+        _card([_fl("F1")], fence="findings-v2"),
+        unclosed,
+    ):
+        _refused_card(
+            text,
+            "REVIEW.md has no findings-v1 block: a re-review must end with one",
+        )
+
+
+def test_repeat_review_unclosed_fence_after_a_closed_block_is_refused():
+    closed = _card([_fl("F1")])
+    opener = closed.count("\n") + 2  # one blank line, then the opening line
+    for tail in (
+        f"\n```findings-v1\n{_fl('F9')}\n",
+        f"\n  ~~~findings-v1\n{_fl('F9')}\n  ~~~\n",
+    ):
+        _refused_card(
+            closed + tail,
+            f"REVIEW.md line {opener}: findings fence not closed or after the last block",
+        )
+
+
+def test_repeat_review_bad_json_line_is_refused():
+    bad = _FIRST_LINE + 1
+    for junk in ("not json", "[1, 2]", "42"):
+        _refused_card(
+            _card([_fl("F1"), junk]), f"REVIEW.md line {bad}: not a JSON object"
+        )
+    _refused_card(
+        _card([_fl("F1"), _fl("F1", False)]), "REVIEW.md: duplicate finding id F1"
+    )
+
+
+def test_repeat_blank_line_inside_the_current_block_is_not_refused():
+    finds, priors = _check(_card([_fl("F1"), "", _pl("F9"), "", _fl("F3", False)]))
+    assert [o["id"] for _, o in finds] == ["F1", "F3"]
+    assert [o["prior"] for _, o in priors] == ["F9"]
+
+
+def test_repeat_blocking_count_must_match_the_card():
+    review = _card([_fl("F1"), _fl("F3", False)])
+    for wrong, expected in ((0, 1), (2, 1)):
+        _refused_card(
+            review,
+            f"--blocking {wrong} differs from the {expected} blocking finding(s) in "
+            f"REVIEW.md; expected {expected}",
+            code="E-REMEDIATE-ARGS",
+            blocking=wrong,
+        )
+
+
+def test_repeat_link_malformed_value_is_refused():
+    for value in (
+        "F4",
+        17,
+        "",
+        "2:",
+        "0:F4",
+        "02:F4",
+        "2:" + "A" * 17,
+        ["2:F1"],
+        "2:F1\n",
+    ):
+        _refused_card(
+            _card([_fl("F3", repeat_of=value)]),
+            'F3: repeat_of must be "<n>:<id>", got',
+        )
+
+
+def test_repeat_link_that_skips_a_review_is_refused():
+    # F1 exists in review 1, but at two cycles a link names only cycle 2
+    _refused_card(
+        _card([_fl("F3", repeat_of="1:F1")]),
+        "F3: repeat_of 1:F1 names review cycle 1; expected 2: a link names only the "
+        "review immediately before",
+    )
+
+
+def test_repeat_link_on_a_non_blocking_finding_is_refused():
+    _refused_card(
+        _card([_fl("F4"), _fl("F3", False, repeat_of="2:F1")]),
+        "F3: repeat_of on a non-blocking finding",
+    )
+
+
+def test_repeat_link_on_a_prior_line_is_refused():
+    _refused_card(
+        _card([_fl("F4"), _pl("F1", repeat_of="2:F1")]),
+        "prior line F1: repeat_of is not allowed on a prior line",
+    )
+
+
+def test_repeat_link_duplicate_is_refused():
+    _refused_card(
+        _card([_fl("F3", repeat_of="2:F1"), _fl("F4", repeat_of="2:F1")]),
+        "repeat_of 2:F1 is used by F3 and F4: one blocker, one line",
+        blocking=2,
+    )
+
+
+def test_repeat_a_card_breaking_two_rules_shows_the_earlier_one():
+    # V5 (bad JSON) before V6 (count), V6 before V7 (link grammar), V7 before V9 (duplicate)
+    _refused_card(_card([_fl("F1"), "junk"]), "REVIEW.md line", blocking=5)
+    _refused_card(
+        _card([_fl("F3", repeat_of="x")]),
+        "--blocking 3 differs",
+        code="E-REMEDIATE-ARGS",
+        blocking=3,
+    )
+    _refused_card(
+        _card([_fl("F3", repeat_of="x"), _fl("F4", repeat_of="x")]),
+        'F3: repeat_of must be "<n>:<id>"',
+        blocking=2,
+    )
+    _refused_card(
+        _card([_fl("F3", False, repeat_of="2:F1"), _fl("F4", repeat_of="2:F1")]),
+        "F3: repeat_of on a non-blocking finding",
+    )
+
+
+def test_repeat_valid_card_passes_all_current_report_rules():
+    finds, priors = _check(
+        _card([_fl("F3", repeat_of="2:F1"), _fl("F4", False), _pl("F1"), _pl("F2")])
+    )
+    assert len(finds) == 2 and len(priors) == 2
+
+
+# ----------------------------------------------------- issue 1414: counting (repeat_count)
+# The worked example: review 1 is a prose table (blocker B1, no block); review 2 restates it as
+# F1 with a link; review 3 restates it as F2 with a link to F1.
+_R1 = "# Review 1\n\n| 1 | B1 | Blocking (Decision) |\n"
+_R2 = _card([_fl("F1", repeat_of="1:B1"), _pl("B1")])
+_R3 = _card([_fl("F2", repeat_of="2:F1"), _pl("F1")])
+
+
+def _count(review, before, parent=_R1, *, blocking=1, cycles=2):
+    return rm.repeat_count(
+        review,
+        before,
+        cycles,
+        parent,
+        blocking=blocking,
+        review_label="REVIEW.md",
+        prior_label="PRIOR.md",
+    )
+
+
+def _refused_count(review, before, prefix, parent=_R1, **kw):
+    with pytest.raises(rm.RemediateError) as exc:
+        _count(review, before, parent, **kw)
+    assert exc.value.code == "E-REMEDIATE-REPEAT"
+    assert exc.value.msg.startswith(prefix), exc.value.msg
+
+
+def test_repeat_count_consecutive_reviews_counts_one():
+    assert _count(_R3, _R2) == (1, ["F2"])
+    # the same chain, but review 3's blocker has no link: a new blocker, no repeat
+    assert _count(_card([_fl("F2"), _pl("F1", "resolved")]), _R2) == (0, [])
+
+
+def test_repeat_count_regressed_counts_like_open():
+    before = _card([_fl("F1", repeat_of="1:B1"), _pl("B1", "regressed")])
+    review = _card([_fl("F2", repeat_of="2:F1"), _pl("F1", "regressed")])
+    assert _count(review, before) == (1, ["F2"])
+
+
+def test_repeat_count_first_reopen_counts_zero():
+    # the review before is a first review: no link of its own, so nothing to count
+    firsts = (
+        _card([_fl("F1")]),
+        _card([_v2_line("F1", "MAJOR", True, "a quote")], fence="findings-v2"),
+        "# Review 2\n\n| 1 | F1 | Blocking (Decision) |\n",
+    )
+    for before in firsts:
+        assert _count(_R3, before) == (0, [])
+
+
+def test_repeat_count_resolved_blocker_is_no_repeat():
+    review = _card([_fl("F2", False), _pl("F1", "resolved")])
+    assert _count(review, _R2, blocking=0) == (0, [])
+
+
+def test_repeat_count_stray_link_on_a_first_review_is_ignored():
+    # a first review that carries a link nobody asked for: it names no open prior line
+    before = _card([_fl("F1", repeat_of="1:B0")])
+    assert _count(_R3, before) == (0, [])
+
+
+def test_repeat_count_unchecked_review_2_link_counts_zero():
+    # review 2's own link is checked here, because it may never have been checked before
+    non_blocker = _card([_fl("B1", False)])
+    absent = _card([_fl("Z9")])
+    wrong_n = _card([_fl("F1", repeat_of="2:B1"), _pl("B1")])
+    for before, parent in (
+        (
+            _R2,
+            non_blocker,
+        ),  # the target of review 2's link is not a blocker of review 1
+        (_R2, absent),  # review 1 holds no such id
+        (wrong_n, _R1),  # review 2's link names the wrong cycle
+        (_R2, None),  # no review 1 at all
+    ):
+        assert _count(_R3, before, parent) == (0, [])
+    # a block-less review 1 that holds the id as a whole token still counts
+    assert _count(_R3, _R2, "text with B1 in it") == (1, ["F2"])
+
+
+def test_repeat_link_to_an_ambiguous_target_counts_zero():
+    twice = _card([_fl("F1", repeat_of="1:B1"), _fl("F1", repeat_of="1:B1"), _pl("B1")])
+    assert _count(_R3, twice) == (0, [])
+
+
+def test_repeat_review_before_damaged_counts_zero_not_refused():
+    line = _fl("F1", repeat_of="1:B1")
+    for before in (
+        _card([line, "not json", _pl("B1")]),
+        f"## Findings block\n\n```findings-v1\n{line}\n{_pl('B1')}\n",
+        _card([line, line, _pl("B1")]),
+        # a valid closed block followed by an unclosed one: the earlier block is not read
+        _card([line, _pl("B1")]) + f"\n```findings-v1\n{line}\n",
+    ):
+        assert _count(_R3, before) == (0, [])
+
+
+def test_repeat_prior_line_with_a_bad_status_is_refused():
+    bad = _FIRST_LINE + 1
+    for prior in (_pl("F1", "OPEN"), json.dumps({"prior": "F1"})):
+        _refused_count(
+            _card([_fl("F2", repeat_of="2:F1"), prior]),
+            _R2,
+            f"REVIEW.md line {bad}: prior line needs a prior id and status",
+        )
+
+
+def test_repeat_link_missing_for_an_open_prior_is_refused():
+    _refused_count(
+        _card([_fl("F2"), _pl("F1")]),
+        _R2,
+        "prior line F1 is open but no blocking finding carries repeat_of F1",
+    )
+
+
+def test_repeat_link_without_open_prior_is_refused():
+    msg = "F2: repeat_of F1 has no open or regressed prior line"
+    _refused_count(
+        _card([_fl("F2", repeat_of="2:F1"), _pl("F1", "resolved")]), _R2, msg
+    )
+    _refused_count(_card([_fl("F2", repeat_of="2:F1")]), _R2, msg)
+
+
+def test_repeat_prior_status_coverage_is_refused():
+    cover = "prior lines must cover the blocking findings of the review before exactly once: "
+    _refused_count(_card([_fl("F2")]), _R2, cover + "missing prior line F1")
+    _refused_count(
+        _card([_fl("F2"), _pl("F1", "resolved"), _pl("F1", "resolved")]),
+        _R2,
+        cover + "duplicate prior line F1",
+    )
+    _refused_count(
+        _card([_fl("F2"), _pl("F1", "resolved"), _pl("Q7", "resolved")]),
+        _R2,
+        "prior line Q7 names nothing in the review before (PRIOR.md)",
+    )
+    # the omitted-status escape: a prior line without a status is not a way to skip the link
+    _refused_count(
+        _card([_fl("F2"), json.dumps({"prior": "F1"})]),
+        _R2,
+        "REVIEW.md line",
+    )
+
+
+def test_repeat_block_less_review_before_skips_coverage():
+    before = "# Review 2\n\n| 1 | F1 | Blocking (Decision) |\n"
+    assert _count(_card([_fl("F2")]), before) == (0, [])
+    _refused_count(
+        _card([_fl("F2"), _pl("Q7", "resolved")]),
+        before,
+        "prior line Q7 names nothing in the review before (PRIOR.md)",
+    )
+    _refused_count(
+        _card([_fl("F2"), _pl("F1", "resolved"), _pl("F1", "resolved")]),
+        before,
+        "prior lines must cover the blocking findings of the review before exactly once: ",
+    )
+
+
+def test_repeat_link_unknown_target_is_refused():
+    # an id that occurs nowhere in the older report is a typo: refused, as a link target ...
+    _refused_count(
+        _card([_fl("F2", repeat_of="2:Q9"), _pl("Q9"), _pl("F1", "resolved")]),
+        _R2,
+        "F2: repeat_of Q9 names no finding of the review before (PRIOR.md); "
+        "a link names only the review immediately before",
+    )
+
+
+def test_repeat_link_to_a_non_blocker_counts_zero_not_refused():
+    # ... while an id the older block marks non-blocking counts 0 and is not refused (the pair)
+    before = _card([_fl("F1", repeat_of="1:B1"), _fl("F3", False), _pl("B1")])
+    review = _card([_fl("F2", repeat_of="2:F3"), _pl("F1", "resolved"), _pl("F3")])
+    assert _count(review, before) == (0, [])
+    # ... as does an extra prior line naming a non-blocking finding
+    review = _card([_fl("F2", False), _pl("F1", "resolved"), _pl("F3", "resolved")])
+    assert _count(review, before, blocking=0) == (0, [])
+
+
+def test_repeat_shared_finding_and_prior_id_still_counts_one():
+    # review 2 keeps the prior id B1 on its restated finding: a finding and a prior line share it
+    before = _card([_fl("B1", repeat_of="1:B1"), _pl("B1")])
+    review = _card([_fl("F2", repeat_of="2:B1"), _pl("B1")])
+    assert _count(review, before) == (1, ["F2"])
+
+
+def test_repeat_blank_line_in_review_2_still_counts_one():
+    before = _card([_fl("F1", repeat_of="1:B1"), "", _pl("B1"), ""])
+    assert _count(_R3, before) == (1, ["F2"])
+
+
+def test_repeat_older_card_block_and_grades_disagree_counts_zero():
+    # review 2's block says F1 is not blocking, its table says it is: the block decides, no refusal
+    before = "# Review 2\n\n| 1 | F1 | Blocking (Decision) |\n\n" + _card(
+        [_fl("F1", False, repeat_of="1:B1"), _pl("B1")]
+    )
+    assert _count(_R3, before) == (0, [])
+
+
+# ------------------------------------------------- issue 1414: the narrow state (cases a to i)
+
+
+def _chain(root, routes, *, digest_at=()):
+    """A loop start followed by one placed package per route; returns the packages, head last.
+
+    Every package but the head is archived (as a repaired package is) and every one is
+    ``superseded_by`` the next. ``digest_at`` lists the indexes that carry the digest.
+    """
+    pkgs = []
+    n = len(routes) + 1
+    for i in range(n):
+        extra = (f"reviewed_plan_sha256: {_DIGEST}",) if i in digest_at else ()
+        state = "to-do" if i == n - 1 else "archive"
+        nxt = i + 2 if i < n - 1 else None
+        if i == 0:
+            pkgs.append(
+                _loop_start(root, 1, state=state, superseded_by=nxt, extra=extra)
+            )
+        else:
+            pkgs.append(
+                _link(
+                    root,
+                    i + 1,
+                    i,
+                    routes[i - 1],
+                    state=state,
+                    superseded_by=nxt,
+                    extra=extra,
+                )
+            )
+    return pkgs
+
+
+def _narrow(root, pkgs, blocking=1):
+    head, tasks = pkgs[-1], root / ".dev/tasks"
+    return rm._narrow_state(tasks, head, blocking, rm._chain_cycles(tasks, head))
+
+
+def test_repeat_narrow_state_boundaries(mkroot):
+    # a: surgical head, surgical parent, 2 cycles, a blocker: narrow, the parent is returned
+    root = mkroot()
+    pkgs = _chain(root, ["surgical", "surgical"])
+    assert _narrow(root, pkgs) == pkgs[1]
+    # g: no blocker open
+    assert _narrow(root, pkgs, blocking=0) is None
+    # f: the cap (3 cycles) is below the narrow state; route R1 decides there
+    root = mkroot()
+    pkgs = _chain(root, ["surgical", "surgical", "surgical"])
+    assert rm._chain_cycles(root / ".dev/tasks", pkgs[-1]) == 3
+    assert _narrow(root, pkgs) is None
+    # b: a regenerate parent (2 cycles through a regeneration); c: a medium parent (1 cycle)
+    for route, cycles in (("regenerate", 2), ("medium", 1)):
+        root = mkroot()
+        pkgs = _chain(root, [route, "surgical"])
+        assert rm._chain_cycles(root / ".dev/tasks", pkgs[-1]) == cycles
+        assert _narrow(root, pkgs) is None
+    # d: a surgical parent that carries the digest: the head derives one cycle
+    root = mkroot()
+    pkgs = _chain(root, ["surgical", "surgical"], digest_at=(1,))
+    assert rm._chain_cycles(root / ".dev/tasks", pkgs[-1]) == 1
+    assert _narrow(root, pkgs) is None
+    # e: one cycle, the parent is the loop start
+    root = mkroot()
+    pkgs = _chain(root, ["surgical"])
+    assert _narrow(root, pkgs) is None
+    # i: the first package of a --revise loop (the loop start carries the digest)
+    root = mkroot()
+    pkgs = _chain(root, ["surgical"], digest_at=(0,))
+    assert _narrow(root, pkgs) is None
+    # h: fresh, Medium, surgical, surgical (cycles 0, 0, 1, 2): narrow at the last package
+    root = mkroot()
+    pkgs = _chain(root, ["medium", "surgical", "surgical"])
+    assert rm._chain_cycles(root / ".dev/tasks", pkgs[-1]) == 2
+    assert _narrow(root, pkgs) == pkgs[2]
+    # a surgical head with no supersedes line has no parent: None, not a TypeError
+    root = mkroot()
+    head = _mkpkg(root, _rid(2), _contract("remediation_route: surgical"))
+    assert rm._narrow_state(root / ".dev/tasks", head, 1, 1) is None
+
+
+# ------------------------------------------------------- issue 1414: the CLI with --review
+
+
+def _with_reviews(pkg, before_text, parent_text=None):
+    """Write the review before to ``pkg`` and, when given, the one before it to its parent.
+
+    ``_mkpkg`` makes no ``artifacts/`` folder, so the folders are made here.
+    """
+    (pkg / "artifacts").mkdir(exist_ok=True)
+    (pkg / "artifacts/prior-findings.md").write_text(before_text)
+    if parent_text is not None:
+        contract = (pkg / "return-contract.yaml").read_text()
+        pid = re.search(r"^supersedes: (\S+)$", contract, re.M).group(1)
+        parent = next(
+            p
+            for state in ("archive", "to-do")
+            if (p := pkg.parent.parent / state / pid).exists()
+        )
+        (parent / "artifacts").mkdir(exist_ok=True)
+        (parent / "artifacts/prior-findings.md").write_text(parent_text)
+
+
+def _two_surgical(root):
+    """The chain of section 4.4: loop start, surgical, surgical; reviews 1 and 2 on disk."""
+    head = _chain(root, ["surgical", "surgical"])[-1]
+    _with_reviews(head, _R2, _R1)
+    return head
+
+
+def _card_file(root, text):
+    path = root / "REVIEW.md"
+    path.write_text(text)
+    return path
+
+
+def test_cli_route_same_blocker_escalates_with_review(croot):
+    head = _two_surgical(croot)
+    card = _card_file(croot, _R3)
+    p = _route_cli(head, 1, "--review", str(card), cycles=2)
+    assert _printed(p) == {"route": "escalate", "forced": False}
+    # the second surgical package is a narrow state: the same call without --review is refused
+    _refused(_route_cli(head, 1, cycles=2), "E-REMEDIATE-ARGS")
+
+
+def test_cli_route_review_without_repeat_answers_as_today(croot):
+    head = _two_surgical(croot)
+    new_blocker = _card_file(croot, _card([_fl("F2"), _pl("F1", "resolved")]))
+    assert _printed(_route_cli(head, 1, "--review", str(new_blocker), cycles=2)) == {
+        "route": "surgical",
+        "forced": False,
+    }
+    no_blocker = _card_file(croot, _card([_pl("F1", "resolved")]))
+    assert _printed(_route_cli(head, 0, "--review", str(no_blocker), cycles=2)) == {
+        "route": "none",
+        "forced": False,
+    }
+
+
+def test_cli_route_repeat_review_refused_outside_a_surgical_re_review(mkroot):
+    cases = (
+        ("fresh", [], 0),
+        ("regenerate", ["regenerate"], 1),
+        ("medium", ["medium"], 0),
+        ("digest", ["surgical"], 0),
+    )
+    for name, routes, cycles in cases:
+        root = mkroot()
+        if name == "fresh":
+            head = _mkpkg(root, _rid(1))
+        else:
+            head = _chain(root, routes, digest_at=(1,) if name == "digest" else ())[-1]
+        card = _card_file(root, _R3)
+        _refused(
+            _route_cli(head, 1, "--review", str(card), cycles=cycles),
+            "E-REMEDIATE-ARGS",
+        )
+
+
+def test_cli_route_repeat_narrow_state_boundaries(mkroot):
+    # (name, routes, digest at, blocking, is the review required?) for the cases a to i
+    cases = (
+        ("a", ["surgical", "surgical"], (), 1, True),
+        ("b", ["regenerate", "surgical"], (), 1, False),
+        ("c", ["medium", "surgical"], (), 1, False),
+        ("d", ["surgical", "surgical"], (1,), 1, False),
+        ("e", ["surgical"], (), 1, False),
+        ("f", ["surgical", "surgical", "surgical"], (), 1, False),
+        ("g", ["surgical", "surgical"], (), 0, False),
+        ("h", ["medium", "surgical", "surgical"], (), 1, True),
+        ("i", ["surgical"], (0,), 1, False),
+    )
+    for name, routes, digest_at, blocking, required in cases:
+        root = mkroot()
+        head = _chain(root, routes, digest_at=digest_at)[-1]
+        cycles = rm._chain_cycles(root / ".dev/tasks", head)
+        p = _route_cli(head, blocking, cycles=cycles)
+        if required:
+            _refused(p, "E-REMEDIATE-ARGS")
+        else:
+            assert "route" in _printed(p), name
+    # the cap still answers R1 and the call without --review is today's call
+    root = mkroot()
+    head = _chain(root, ["surgical", "surgical", "surgical"])[-1]
+    assert _printed(_route_cli(head, 1, cycles=3)) == {
+        "route": "escalate",
+        "forced": False,
+    }
+
+
+def test_cli_route_repeat_refusal_is_coded_not_a_traceback(croot):
+    head = _two_surgical(croot)
+    unknown = _card_file(
+        croot, _card([_fl("F2", repeat_of="2:Q9"), _pl("Q9"), _pl("F1", "resolved")])
+    )
+    _refused(
+        _route_cli(head, 1, "--review", str(unknown), cycles=2), "E-REMEDIATE-REPEAT"
+    )
+    # a byte that is not valid UTF-8 cannot raise an uncaught UnicodeDecodeError
+    junk = croot / "JUNK.md"
+    junk.write_bytes(b"\xff\xfe not a report \x80\n")
+    _refused(_route_cli(head, 1, "--review", str(junk), cycles=2), "E-REMEDIATE-REPEAT")
+    # a missing file and a missing review before are coded source refusals
+    _refused(
+        _route_cli(head, 1, "--review", str(croot / "NOPE.md"), cycles=2),
+        "E-REMEDIATE-SOURCE",
+    )
+    (head / "artifacts/prior-findings.md").unlink()
+    _refused(
+        _route_cli(head, 1, "--review", str(unknown), cycles=2), "E-REMEDIATE-SOURCE"
+    )
+
+
+def test_cli_route_repeat_at_the_cap_skips_link_checks(croot):
+    head = _chain(croot, ["surgical", "surgical", "surgical"])[-1]
+    garbage = _card_file(croot, "this is not a review at all\n")
+    p = _route_cli(head, 1, "--review", str(garbage), cycles=3)
+    assert _printed(p) == {"route": "escalate", "forced": False}
+
+
+def test_cli_route_repeat_writes_nothing(croot):
+    head = _two_surgical(croot)
+    card = _card_file(croot, _R3)
+    bad = croot / "BAD.md"
+    bad.write_text("nothing\n")
+    before = _snapshot(croot)
+    assert _printed(_route_cli(head, 1, "--review", str(card), cycles=2))["route"] == (
+        "escalate"
+    )
+    _refused(_route_cli(head, 1, "--review", str(bad), cycles=2), "E-REMEDIATE-REPEAT")
+    assert _snapshot(croot) == before
+
+
+# ------------------------------------------------------ issue 1414: the protocol text
+
+
+def test_remediation_ref_same_blocker_stop_is_script_applied():
+    # the old sentence that made the stop a hand-applied step is gone from both copies
+    twin_dir = _REPO / "plugins/superclaude/skills/sc-workflow-protocol"
+    for root in (_SKILL_DIR, twin_dir):
+        for path in sorted(p for p in root.rglob("*") if p.is_file()):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            assert "script cannot ma" not in text, path
+    # no sentence about the same-blocker stop says the run applies it by hand or on its own
+    for text in (_ref(), _skill()):
+        for sentence in re.split(r"(?<=[.;:])\s", _squash(text)):
+            if "same blocker" in sentence or "same block" in sentence:
+                for hand in (
+                    "applied by the run",
+                    "by hand",
+                    "separately from `route`",
+                ):
+                    assert hand not in sentence, sentence
+    sec2 = _between(_ref(), "## 2. The surgical route", "## 2a.")
+    assert "so the script applies this stop" in sec2
+    assert "the earliest stop is the routing of review 3" in sec2
+    assert "The stop applies in the narrow state" in sec2
+    sec6 = _between(_ref(), "## 6. Cap, verdict and `mark`", "## 7.")
+    assert (
+        "or the same blocker open or regressed in two re-reviews in a row in the narrow state, row R0"
+        in sec6
+    )
+    sec4 = _between(_ref(), "## 4. The re-review brief", "## 5.")
+    assert "`repeat_of`" in sec4 and "`E-REMEDIATE-REPEAT`" in sec4
+    assert (
+        "run the re-review once more with identical inputs and the refusal text appended"
+    ) in sec4
+    assert "re-runs `route` once with no new review" in sec4

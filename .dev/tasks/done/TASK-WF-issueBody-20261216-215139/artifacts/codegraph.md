@@ -1,0 +1,2 @@
+codegraph run state (Wave 0 step 9): index_state=fresh access=mcp checked_at=2026-12-16T21:57:35Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/fix-record-sh-rehearsal-gaps projectPath=/home/coder/workspaces/worktrees/IronClaude/fix-record-sh-rehearsal-gaps
+graph:no-shell-symbols: the index holds no shell-script symbols (record.sh, common.sh, file-tests.sh); Grep and Read are the floor for them. Python test files are indexed.

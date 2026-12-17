@@ -19,6 +19,12 @@ All notable changes to IronClaude are documented in this file.
 - The worker agent can only `Read`, `Grep`, `Glob` and `Edit`, and a new `PreToolUse` guard (`iterplan-worker-guard.sh`) confines its `Edit` to the one stub file the driver wrote for it. The driver refuses to start a wave when the guard cannot run.
 - The command is added to the never-as-worker list of the worker contract and to the "Other commands" table of the routing guide. Tests: `tests/commands/test_iteration_plan_command.py`, `tests/skills/test_iteration_plan_protocol.py`, `tests/skills/test_iteration_plan_return_contract.py`, `tests/skills/iteration_plan/` (including an offline replay of an Iteration-4-shaped run and an opt-in live smoke test) and the guard tests in `tests/hooks/`.
 
+### Changed: Ponytail is off by default (issue 1252)
+
+- The shipped user settings now set `PONYTAIL_DEFAULT_MODE` to `off` instead of `lite`. `ponytail@ironclaude` stays enabled at its pin (v5.4.0), so its `/ponytail` command and `ponytail-*` skills stay installed. With the default `off`, a startup, resume or clear session start sends no Ponytail rules, and a subagent start sends none until you turn Ponytail on with `/ponytail <level>` in that project directory; after that, a compact sends the rules again.
+- To use Ponytail, type `/ponytail lite` (or `/ponytail full` or `/ponytail ultra`) in a session. Setting `"ponytail@ironclaude": false` still turns off the whole plugin; the default only sets the level a new session starts in.
+- Existing workspaces keep the value they have, `lite` included: the installer adds `PONYTAIL_DEFAULT_MODE` only when it is missing. To move to `off`, back up `~/.claude/settings.json` and set the value yourself; the steps are in the "Existing workspaces" paragraph of the Ponytail section in [docs/getting-started/installation.md](docs/getting-started/installation.md).
+
 ## [6.4.1] - 2026-12-16
 
 Patch release. Read the [6.4.1 release notes](docs/releases/v6.4.1.md).

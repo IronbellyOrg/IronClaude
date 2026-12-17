@@ -1,0 +1,37 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-issueBody-20261216-203255
++slug: TASK-WF-issueBody-20261216-214655
+ version: "1"
+ priority: High
+ created_date: "2026-12-16"
+@@ -47,7 +47,7 @@
+ 
+ Acceptance criteria:
+ - `record.sh` no longer contains `--argjson subs`; the sub-issue data is read from a file.
+-- The two tests of Task 1 pass, and the refusal line `REFUSE gh_failed: jq failed while matching the rows to their issues` is still reachable: an existing test or a new small one proves it for a sub-issue list that is not valid JSON.
++- The two tests of Task 1 pass, and the refusal line `REFUSE gh_failed: jq failed while matching the rows to their issues` is still reachable: a new test puts a `jq` wrapper in `repo.bin_dir` (first on PATH) that fails only the call that binds `subs`, and asserts that line and exit code 1. A non-JSON sub-issue list cannot prove it, because `read_subs` refuses that first with `the sub-issue list of #P is not JSON`.
+ - Every existing build and post test in `tests/skills/test_release_testing_record.py` still passes, including the test that pins `text.count("compute_build\n") == 2` (no new bare `compute_build` line is added).
+ 
+ ## Task 3: Pass rows, carry decisions and waivers to the final jq through files, with tests that enlarge each
+@@ -62,7 +62,7 @@
+ - `record.sh` no longer contains `--argjson rows`, `--argjson carry` or `--argjson w`; the three values are read from files.
+ - The two new tests fail on the script as it was before this task (output in `./artifacts/task3-fail-before.txt`) and pass after it; if `parse_result` or the waiver parser truncates a value so that the data cannot reach 131,072 bytes, the task says so in `./artifacts/task3-fail-before.txt` and keeps a test that pins the file-based transport by reading `record.sh`.
+ - `cmd_build` and `cmd_post` print the same report and record as before for the existing fixtures (all existing build and post tests pass without edits).
+-- The refusal `REFUSE gh_failed: jq failed while computing the statuses` is still printed when the final jq fails.
++- The refusal `REFUSE gh_failed: jq failed while computing the statuses` is still printed when the final jq fails: a new test uses a `jq` wrapper in `repo.bin_dir` that fails only the final computation call (the one that receives the rows, carry and waiver files, not the earlier `--slurpfile` calls) and asserts that line and exit code 1.
+ 
+ ## Phase 3: Repair the other scripts and prove nothing is left
+ 
+@@ -94,6 +94,7 @@
+ - `./artifacts/argv-audit.md` lists every `--arg` and `--argjson` use of the four scripts with a decision, and no row says "grows" next to "kept".
+ - The static test fails when `--argjson subs "$SUBS"` is put back into `record.sh` (show it once by a temporary copy of the script text in the test, not by editing the real script) and passes on the repaired scripts.
+ - `uv run pytest tests/skills/test_release_testing_record.py tests/skills/test_release_testing_file_tests.py tests/skills/test_release_testing_protocol.py -q` passes.
++- `make lint`, `uv run pytest -q`, `make sync-dev` and `make verify-sync` each pass; if the full suite fails for a reason the change cannot cause, the same failures are shown on a clean `origin/integration` checkout.
+ 
+ ## Phase 4: Fix the rehearsal runbook
+ 

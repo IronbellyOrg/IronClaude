@@ -4415,3 +4415,26 @@ def test_skill_check_route_ends_at_wave_one_with_status_checked_and_writes_nothi
     wave1 = text[text.index("1. **State.**") : text.index("2. **Open the pull request")]
     assert "With `--check` stop here" in wave1
     assert "`status: checked`" in wave1 and "write nothing" in wave1
+
+
+def test_the_return_contract_and_will_do_name_the_decision_line_as_the_only_thing_after_the_block() -> (
+    None
+):
+    # The hand-offs print the block and then one `DECISION NEEDED:` line, so a text that says
+    # the block is printed "last" would contradict them (issue 1416, from Augment's Low finding).
+    contract = skill_section("Return contract").split("\n\n")[1]
+    assert contract.startswith("The result block is printed ")
+    assert "after everything else the run prints" in contract
+    assert "the `DECISION NEEDED:` line of an owner hand-off" in contract
+    assert "follows it as the last line of the chat message" in contract
+    assert "printed last" not in contract
+    bullet = next(
+        x
+        for x in skill_section("Will Do").splitlines()
+        if x.startswith("- Print the filled result block")
+    )
+    assert "after everything else the run prints" in bullet
+    assert (
+        "only the one `DECISION NEEDED:` line of an owner hand-off follows it" in bullet
+    )
+    assert "block last" not in bullet

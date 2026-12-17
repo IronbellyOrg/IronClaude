@@ -1,0 +1,34 @@
+# Task 5 proof, 2026-12-16 (issue 1416)
+command used in each copy: cd <copy> && uv run --project <repo root> pytest --rootdir <copy> -p no:cacheprovider <node> -q
+## Real repository
+
+tests/skills/test_post_release_manifest.py ..                            [100%]
+
+============================== 2 passed in 0.51s ===============================
+
+## unmutated copy /tmp/ic1416-t5.VeZJvGrN (expect 2 passed)
+2 passed in 0.54s
+rc=0
+
+## mutation in /tmp/ic1416-t5.YhClMbVR: in cmd_finish swap the report write and the manifest write (manifest first)
+replaced one block
+629a630
+>     _write_text(manifest_path, _dump(data))
+634d634
+<     _write_text(manifest_path, _dump(data))
+(expect both modes fail)
+E         At index 0 diff: 'post-release-manifest.json' != 'post-release-report.md'
+E         Use -v to get more diff
+tests/skills/test_post_release_manifest.py:544: AssertionError
+RESOLVE finish DONE version=v1.0.0 lineage=passed mode=inplace manifest=/tmp/pytest-of-coder/pytest-1289/test_finish_writes_the_report_0/work/.dev/releases/v1.0.0/post-release-manifest.json report=/tm
+        resolver.cmd_finish(["v1.0.0", "--dir", str(out), "--lineage", "passed"])
+E       AssertionError: assert ['post-releas...eport.md.new'] == ['post-releas...est.json.new']
+E         
+E         At index 0 diff: 'post-release-manifest.json.new' != 'post-release-report.md.new'
+E         Use -v to get more diff
+tests/skills/test_post_release_manifest.py:544: AssertionError
+RESOLVE finish DONE version=v1.0.0 lineage=passed mode=beside manifest=/tmp/pytest-of-coder/pytest-1289/test_finish_writes_the_report_1/work/.dev/releases/v1.0.0/post-release-manifest.json report=/tmp
+FAILED tests/skills/test_post_release_manifest.py::test_finish_writes_the_report_before_the_manifest_becomes_complete[inplace]
+FAILED tests/skills/test_post_release_manifest.py::test_finish_writes_the_report_before_the_manifest_becomes_complete[beside]
+2 failed in 0.45s
+rc=1

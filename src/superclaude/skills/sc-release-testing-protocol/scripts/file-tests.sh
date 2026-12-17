@@ -313,7 +313,7 @@ def share: (.value.share | if type == "number" and . > 0 then . else 1 end);
 def okname: type == "string" and test("\\A[A-Za-z0-9][A-Za-z0-9-]*\\z");
 def withtag($kind; $v): if ($v | type) == "string" and ($v | test("\\A[A-Za-z0-9._-]+\\z"))
     then $kind + " " + $v else $kind end;
-$team[0] as $t
+$team[0] as $t | ($rows[0]) as $rows | ($humans[0]) as $humans
 | [ $t.people | to_entries[]
     | select(.value.status == "active"
              and (((.value.access? // {})[$key]?) == "write")
@@ -404,7 +404,10 @@ cmd_propose() {
         rows=$(catalogue_rows) || { printf '%s\n' "$rows"; exit 1; }
         humans=$(human_rows "$rows")
         key=$(jq -r --arg repo "$R" "$REPO_ENTRY_JQ"' | .[0].key' "$TEAM_PATH")
-        proposal=$(jq -r -n --slurpfile team "$TEAM_PATH" --argjson rows "$rows" --argjson humans "$humans" --arg key "$key" "$PROPOSE_JQ" 2>/dev/null) || {
+        # The rows grow with the catalogue, more than one command-line argument can carry
+        # (131072 bytes on Linux), so jq reads them (and the human-row list) from files.
+        proposal=$(jq -r -n --slurpfile team "$TEAM_PATH" --slurpfile rows <(printf '%s' "$rows") \
+            --slurpfile humans <(printf '%s' "$humans") --arg key "$key" "$PROPOSE_JQ" 2>/dev/null) || {
             TEAM_STATE=invalid
             TEAM_WHY="the team file could not be read for the proposal"
         }

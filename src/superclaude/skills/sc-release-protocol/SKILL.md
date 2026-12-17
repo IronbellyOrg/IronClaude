@@ -114,7 +114,7 @@ The go is the only consent for the permanent acts it lists, and the run never wa
 
 ## Return contract
 
-The result block is printed last, also after a stop or a failed read. Its `status` is one of four words; the key set of `templates/result.md` is fixed, and no key holds a reason: the reason goes in `next`.
+The result block is printed after everything else the run prints, also after a stop or a failed read; the one exception is the `DECISION NEEDED:` line of an owner hand-off, which follows it as the last line of the chat message. Its `status` is one of four words; the key set of `templates/result.md` is fixed, and no key holds a reason: the reason goes in `next`.
 
 - `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: /sc:post-release vX.Y.Z`.
 - `partial`: the run ended with permanent work done and a recovery left, never by a stop code: the owner declined the tag after a valid merge, or a step after the tag failed or is left for the owner. `stop:` is `null` and `next:` says what is left. With no tag the parent issue stays open, `candidate_open` of release-testing refuses the next candidate until the owner drops it or a later run tags it, and a later tag is possible only while staging has not moved (once it moves `state` prints `NO_PR`; the merge-back still runs while it is outstanding, because `open --kind back` finds the untagged release merge by its version).
@@ -177,7 +177,7 @@ A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) or a failed type
 - Print one go prompt and accept only its exact reply, or a relayed reply that quotes it.
 - Make every permanent write through `release.sh` or the one typed merge-back merge, after reads that prove it.
 - Publish the release from the merge commit, open and settle the merge-back, post the evidence on the parent issue and close it.
-- Print the filled result block last, with the status `complete`, `partial`, `stopped` or `checked`, and the reason in `next` whenever the status is not `complete`.
+- Print the filled result block after everything else the run prints, with the status `complete`, `partial`, `stopped` or `checked`, and the reason in `next` whenever the status is not `complete`; only the one `DECISION NEEDED:` line of an owner hand-off follows it.
 
 ## Will Not
 

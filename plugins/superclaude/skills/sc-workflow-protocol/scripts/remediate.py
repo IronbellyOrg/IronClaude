@@ -4,7 +4,7 @@
 Subcommands (all but ``route`` take ``--root <checkout>``; failures print
 ``E-REMEDIATE-*`` (or the helper's ``E-ARCHIVE-*``) on stderr and exit 1):
 
-  route      print the remediation route as JSON
+  route      print the remediation route as JSON (reads `--review` and the package's prior-findings.md when given)
   reserve    pick a new package id and create the empty leaf in to-do/
   prepare    private copy of the old plan + source under /tmp
   archive    move a superseded package to archive/ and mark its contract
@@ -77,6 +77,8 @@ class RemediateError(Exception):
 # whatever the counts, for at most MAX_FIX_CYCLES cycles (a regeneration counts as one).
 # Once no blocker is open, a plan with Medium findings gets one Medium-only pass (the
 # ``medium`` route); that pass and its one final review sit outside the cap (issue 1319).
+# Row R0 stops earlier: a blocker that is open or regressed in two reviews in a row
+# (``repeats`` above 0) escalates at once, before the cap (issue 1414).
 
 
 def route(
@@ -89,20 +91,24 @@ def route(
     medium_pass_used=False,
     forced=None,
     owner_order=False,
+    repeats=0,
 ):
-    """Return (route, forced). Rows R1 to R9, first match wins.
+    """Return (route, forced). Rows R0 to R9, first match wins.
 
     ``first_review`` is true when the package under review has no ``remediation_route``;
     ``fix_cycles`` counts the blocker fix cycles already run in this loop and
     ``medium_pass_used`` is true once a Medium pass was placed. A row that changes a forced
     route prints ``forced`` false. An explicit owner order (``owner_order`` with ``forced``)
-    keeps a forced route; the script cannot verify an order.
+    keeps a forced route; the script cannot verify an order. ``repeats`` counts the blocking
+    findings of this review that repeat a blocker open or regressed in the review before;
+    it is at most ``blocking``.
     """
     for name, v in (
         ("blocking", blocking),
         ("label_high", label_high),
         ("medium", medium),
         ("fix_cycles", fix_cycles),
+        ("repeats", repeats),
     ):
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
             raise ValueError(f"{name} must be a non-negative integer, got {v!r}")
@@ -119,6 +125,14 @@ def route(
         raise ValueError(f"forced must be one of {FORCED_ROUTES}, got {forced!r}")
     if first_review and (fix_cycles > 0 or medium_pass_used):
         raise ValueError("a first review has no fix cycle and no Medium pass behind it")
+    if first_review and repeats > 0:
+        raise ValueError("a first review has no repeat")
+    if repeats > blocking:
+        raise ValueError(
+            f"a repeat is an open blocker: repeats <= blocking, got {repeats} > {blocking}"
+        )
+    if blocking > 0 and repeats > 0:  # R0
+        return "escalate", False
     if blocking and fix_cycles >= MAX_FIX_CYCLES:  # R1
         return "escalate", False
     if forced == "regenerate" and not first_review:  # R2
@@ -174,6 +188,43 @@ def _cmd_route(args):
             f"--fix-cycles {args.fix_cycles} differs from the {cycles} fix cycle(s) "
             f"counted from the supersedes chain of {pkg.name}",
         )
+    review = args.review
+    if review is not None:
+        if not _surgical_open(pkg):
+            _fail(
+                "E-REMEDIATE-ARGS",
+                "--review is only for the re-review of a placed surgical package",
+            )
+        if os.path.islink(review) or not Path(review).is_file():  # V1
+            _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
+    repeats = 0
+    parent = _narrow_state(tasks, pkg, args.blocking, cycles)
+    if parent is not None:
+        if review is None:
+            _fail(
+                "E-REMEDIATE-ARGS",
+                "--review is required for the re-review of a second surgical package "
+                "in a row",
+            )
+        before = pkg / "artifacts" / "prior-findings.md"  # the review before
+        if os.path.islink(before) or not before.is_file():  # V2
+            _fail(
+                "E-REMEDIATE-SOURCE",
+                f"{before} is missing: the review before cannot be read",
+            )
+        grand = parent / "artifacts" / "prior-findings.md"  # the review before that
+        grand_text = None
+        if not os.path.islink(grand) and grand.is_file():
+            grand_text = grand.read_text(encoding="utf-8", errors="replace")
+        repeats, _ = repeat_count(
+            Path(review).read_text(encoding="utf-8", errors="replace"),
+            before.read_text(encoding="utf-8", errors="replace"),
+            cycles,
+            grand_text,
+            blocking=args.blocking,
+            review_label=str(review),
+            prior_label=str(before),
+        )
     try:
         r, forced = route(
             args.blocking,
@@ -184,6 +235,7 @@ def _cmd_route(args):
             medium_pass_used=used,
             forced=args.forced,
             owner_order=args.owner_order,
+            repeats=repeats,
         )
     except ValueError as exc:  # main catches only RemediateError and OSError
         _fail("E-REMEDIATE-CONTRACT", f"inconsistent package state: {exc}")
@@ -819,6 +871,31 @@ def _chain_cycles(tasks, pkg):
             )
 
 
+def _surgical_open(directory):
+    """True for a surgical package of a loop that carries no ``reviewed_plan_sha256``."""
+    contract = Path(directory) / "return-contract.yaml"
+    lines = _contract_lines(contract)
+    return _read_contract_key(contract, "remediation_route") == "surgical" and not (
+        lines and _key_idx(lines, "reviewed_plan_sha256")
+    )
+
+
+def _narrow_state(tasks, pkg, blocking, cycles):
+    """The parent package folder when the call can repeat a blocker, else ``None``.
+
+    The narrow state: the head and its parent are both open surgical packages, the head is
+    below the fix-cycle cap and at least one blocker is open. ``_chain_cycles`` already ran, so
+    a missing ancestor was refused there; a head with no ``supersedes`` line has no parent.
+    """
+    if blocking < 1 or cycles >= MAX_FIX_CYCLES or not _surgical_open(pkg):
+        return None
+    ancestor = _supersedes(Path(pkg) / "return-contract.yaml")
+    if ancestor is None:
+        return None
+    parent = _ancestor_dir(tasks, ancestor)
+    return parent if parent is not None and _surgical_open(parent) else None
+
+
 # ---------------------------------------------------------------------- mark
 def mark(
     package,
@@ -1099,6 +1176,292 @@ def _medium_rows(text):
             continue
         rows.append((fid, key, str(obj.get("category", "")), textual))
     return rows, bad
+
+
+# ------------------------------------------------------------- same-blocker links
+# ``repeat_of`` of a blocking finding line is ``"<n>:<id>"``: review cycle ``n`` and the id of
+# a blocker of the review before. The id part copies ``superclaude.cli.review.findings._ID``
+# by value (this script is standard library only and never imports it); a test pins the copy.
+# ``\Z`` and not ``$``: ``$`` would also accept a trailing newline.
+_LINK_RE = re.compile(r"^([1-9][0-9]{0,2}):([A-Za-z0-9][A-Za-z0-9._-]{0,15})\Z")
+# a line that opens a findings fence, in every form the shared reader accepts
+# (``findings.py`` ``_FENCE``: up to 3 spaces of indent, 3 or more backticks or tildes)
+_FENCE_OPEN_RE = re.compile(r"^\s{0,3}(?:`{3,}|~{3,})\s*findings-v[12]\s*$")
+
+
+def _whole_token(text, ident):
+    """True when ``ident`` occurs in ``text`` with no id character on either side."""
+    return (
+        re.search(
+            r"(?<![A-Za-z0-9._-])" + re.escape(ident) + r"(?![A-Za-z0-9._-])", text
+        )
+        is not None
+    )
+
+
+def _fence_problem(text):
+    """The first line that opens a findings fence ``_FENCE_RE`` did not read as a block.
+
+    ``_FENCE_RE`` needs a closing fence and reads the last closed block, so a truncated card
+    could be read from an earlier block. Every opening line of a findings fence (any form the
+    shared reader accepts) must be the first line of a matched block; one that is not has no
+    close, is a tilde or indented form, or follows the last block. ``None`` when none.
+    """
+    starts = {text.count("\n", 0, m.start()) + 1 for m in _FENCE_RE.finditer(text)}
+    for n, line in enumerate(text.split("\n"), 1):
+        if _FENCE_OPEN_RE.match(line) and n not in starts:
+            return n
+    return None
+
+
+def _card(text):
+    """``(fence, finds, priors, bad)`` of the last findings block of a report, else ``None``.
+
+    ``fence`` is ``findings-v1`` or ``findings-v2``; ``finds`` are the ``(line, object)`` pairs
+    of finding lines (a ``severity`` key), ``priors`` those of prior lines (a ``prior`` key);
+    ``bad`` lists the line numbers that are not a JSON object. Blank lines are skipped, as the
+    shared reader and ``_medium_rows`` skip them. Line numbers count from 1 in the report.
+    """
+    blocks = list(_FENCE_RE.finditer(text))
+    if not blocks:
+        return None
+    last = blocks[-1]
+    first = text.count("\n", 0, last.start(2)) + 1
+    finds, priors, bad = [], [], []
+    for i, line in enumerate(last.group(2).split("\n")):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            obj = None
+        if not isinstance(obj, dict):
+            bad.append(first + i)
+        elif "severity" in obj:
+            finds.append((first + i, obj))
+        elif "prior" in obj:
+            priors.append((first + i, obj))
+    return last.group(1), finds, priors, bad
+
+
+def _check_current_card(
+    review_text, prior_text, *, blocking, cycles, review_label, prior_label
+):
+    """Rules V3 to V9 on the review under routing; returns its ``(finds, priors)``.
+
+    The first failing rule raises ``RemediateError`` (``E-REMEDIATE-REPEAT``; V6 is
+    ``E-REMEDIATE-ARGS``); a card that breaks two rules shows the earlier one.
+    """
+
+    def refuse(msg):
+        _fail("E-REMEDIATE-REPEAT", msg)
+
+    if review_text == prior_text:  # V3
+        refuse(f"the review under routing is the review before ({prior_label})")
+    card = _card(review_text)  # V4
+    if card is None or card[0] != "findings-v1":
+        refuse(
+            f"{review_label} has no findings-v1 block: a re-review must end with one"
+        )
+    _, finds, priors, bad = card
+    n = _fence_problem(review_text)
+    if n is not None:
+        refuse(
+            f"{review_label} line {n}: findings fence not closed or after the last block"
+        )
+    if bad:  # V5
+        refuse(f"{review_label} line {bad[0]}: not a JSON object")
+    seen = set()
+    for _, obj in finds:
+        key = repr(obj.get("id"))
+        if key in seen:
+            refuse(f"{review_label}: duplicate finding id {obj.get('id')}")
+        seen.add(key)
+    k = sum(1 for _, obj in finds if obj.get("blocking") is True)  # V6
+    if blocking != k:
+        _fail(
+            "E-REMEDIATE-ARGS",
+            f"--blocking {blocking} differs from the {k} blocking finding(s) in "
+            f"{review_label}; expected {k}",
+        )
+    for _, obj in finds:  # V7
+        if "repeat_of" not in obj:
+            continue
+        value = obj["repeat_of"]
+        m = _LINK_RE.match(value) if isinstance(value, str) else None
+        if m is None:
+            refuse(f'{obj.get("id")}: repeat_of must be "<n>:<id>", got {value!r}')
+        if int(m.group(1)) != cycles:
+            refuse(
+                f"{obj.get('id')}: repeat_of {value} names review cycle {m.group(1)}; "
+                f"expected {cycles}: a link names only the review immediately before"
+            )
+    for _, obj in sorted(finds + priors, key=lambda x: x[0]):  # V8
+        if "repeat_of" not in obj:
+            continue
+        if "prior" in obj and "severity" not in obj:
+            refuse(
+                f"prior line {obj['prior']}: repeat_of is not allowed on a prior line"
+            )
+        if obj.get("blocking") is not True:
+            refuse(f"{obj.get('id')}: repeat_of on a non-blocking finding")
+    users = {}
+    for _, obj in finds:  # V9
+        if "repeat_of" in obj:
+            if obj["repeat_of"] in users:
+                refuse(
+                    f"repeat_of {obj['repeat_of']} is used by {users[obj['repeat_of']]} "
+                    f"and {obj.get('id')}: one blocker, one line"
+                )
+            users[obj["repeat_of"]] = obj.get("id")
+    return finds, priors
+
+
+_PRIOR_STATUSES = ("resolved", "open", "regressed")
+
+
+def _structured(text):
+    """``(ids, priors)`` of an older review that has a usable findings block, else ``None``.
+
+    Usable: a block whose every non-blank line is a JSON object and whose finding ids are
+    unique strings (a ``findings-v2`` block qualifies), with no findings fence left unclosed
+    or after it (``_fence_problem``), so a truncated card is never read from an earlier
+    block. ``ids`` maps each finding id to its object; ``priors`` are the ``(line, object)``
+    pairs of its prior lines.
+    """
+    card = _card(text) if text is not None else None
+    if card is None or card[3] or _fence_problem(text) is not None:
+        return None
+    ids = {}
+    for _, obj in card[1]:
+        ident = obj.get("id")
+        if not isinstance(ident, str) or ident in ids:
+            return None
+        ids[ident] = obj
+    return ids, card[2]
+
+
+def _kind_in(struct, text, ident):
+    """How the older review holds ``ident``: ``blocking`` (a blocking finding of its block),
+    ``other`` (any other trace: a non-blocking finding, or a whole token of its text) or
+    ``absent`` (nowhere). A defect of an older report is never refused, only an absent id."""
+    if struct is not None and ident in struct[0]:
+        return "blocking" if struct[0][ident].get("blocking") is True else "other"
+    return "other" if _whole_token(text, ident) else "absent"
+
+
+def repeat_count(
+    review_text,
+    prior_text,
+    cycles,
+    parent_prior_text,
+    *,
+    blocking,
+    review_label,
+    prior_label,
+):
+    """``(repeats, ids)``: the blocking findings of the review under routing that repeat a blocker
+    of the review before, which itself repeated one of the review before that.
+
+    Pure: texts in, no file access. ``cycles`` is the fix-cycle count of the head package and
+    ``parent_prior_text`` the review before the parent's (``None`` when absent). It refuses
+    only a defect of the current report or of the call (rules V3 to V13); a defect of an older
+    report makes a link count 0.
+    """
+    finds, priors = _check_current_card(
+        review_text,
+        prior_text,
+        blocking=blocking,
+        cycles=cycles,
+        review_label=review_label,
+        prior_label=prior_label,
+    )
+
+    def refuse(msg):
+        _fail("E-REMEDIATE-REPEAT", msg)
+
+    for n, obj in priors:  # V10: the prior lines the shared checker would accept
+        pid = obj.get("prior")
+        if (
+            not isinstance(pid, str)
+            or not pid
+            or obj.get("status") not in _PRIOR_STATUSES
+        ):
+            refuse(
+                f"{review_label} line {n}: prior line needs a prior id and status "
+                "resolved, open or regressed"
+            )
+    links = [
+        (obj.get("id"), obj["repeat_of"].split(":", 1)[1])
+        for _, obj in finds
+        if "repeat_of" in obj
+    ]
+    linked = {x for _, x in links}
+    standing = {}
+    for _, obj in priors:
+        if obj["status"] != "resolved":
+            standing[obj["prior"]] = obj["status"]
+            if obj["prior"] not in linked:
+                refuse(
+                    f"prior line {obj['prior']} is {obj['status']} but no blocking "
+                    f"finding carries repeat_of {obj['prior']}"
+                )
+    for fid, x in links:
+        if x not in standing:
+            refuse(f"{fid}: repeat_of {x} has no open or regressed prior line")
+    before = _structured(prior_text)
+    cover = "prior lines must cover the blocking findings of the review before exactly once: "
+    named = set()  # V11: duplicate and missing prior lines
+    for _, obj in priors:
+        if obj["prior"] in named:
+            refuse(f"{cover}duplicate prior line {obj['prior']}")
+        named.add(obj["prior"])
+    if before is not None:
+        for ident, obj in before[0].items():
+            if obj.get("blocking") is True and ident not in named:
+                refuse(f"{cover}missing prior line {ident}")
+    for fid, x in links:  # V12: a target the older report holds nowhere is a typo
+        if _kind_in(before, prior_text, x) == "absent":
+            refuse(
+                f"{fid}: repeat_of {x} names no finding of the review before "
+                f"({prior_label}); a link names only the review immediately before"
+            )
+    for (
+        _,
+        obj,
+    ) in priors:  # V11: an extra prior line, refused only when it names nothing
+        if _kind_in(before, prior_text, obj["prior"]) == "absent":
+            refuse(
+                f"prior line {obj['prior']} names nothing in the review before ({prior_label})"
+            )
+    # V13 is a counting condition: a target that the older block marks non-blocking, or that
+    # it lacks, counts 0 and is never refused
+    if before is None:
+        return 0, []
+    parent = _structured(parent_prior_text)
+    ids = []
+    for fid, x in links:
+        target = before[0].get(x)
+        if target is None or target.get("blocking") is not True:
+            continue
+        own = target.get("repeat_of")
+        m = _LINK_RE.match(own) if isinstance(own, str) else None
+        if m is None or int(m.group(1)) != cycles - 1 or parent_prior_text is None:
+            continue
+        y = m.group(2)
+        if not any(
+            p.get("prior") == y and p.get("status") in ("open", "regressed")
+            for _, p in before[1]
+        ):
+            continue
+        if parent is not None:
+            held = parent[0].get(y)
+            if held is None or held.get("blocking") is not True:
+                continue
+        elif not _whole_token(parent_prior_text, y):
+            continue
+        ids.append(fid)
+    return len(ids), ids
 
 
 def medium_ids(package, reviews):
@@ -1710,6 +2073,12 @@ def main(argv=None):
         "--owner-order",
         action="store_true",
         help="the run's order is an explicit owner order: lets --forced beat the more-than-six rule",
+    )
+    r.add_argument(
+        "--review",
+        default=None,
+        help="the re-review report under routing (findings-v1); its repeat_of links are "
+        "checked against the package's artifacts/prior-findings.md, the review before",
     )
 
     s = add("reserve", _cmd_reserve)

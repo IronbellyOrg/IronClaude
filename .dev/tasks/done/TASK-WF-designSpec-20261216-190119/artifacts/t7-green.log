@@ -1,0 +1,19 @@
+......................................................                   [ 92%]
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================= 323 passed in 8.95s ==============================
+rc=0
+All checks passed!
+# src and plugins changes since the Task 7 start (names only)
+plugins/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+# deletions in the script since the start (must be 0)
+145	0	src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+# callers of the unchanged helpers
+780:def _ancestor_dir(tasks, ancestor):
+789:def _supersedes(contract):
+819:        ancestor = _supersedes(contract)
+828:        cur = _ancestor_dir(tasks, ancestor)
+1288:def repeat_count(
+1434:        ancestor = _supersedes(contract)
+1443:        cur = _ancestor_dir(tasks, ancestor)
