@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-issueSummary-20261217-150558
+plan_path: ./TASK-WF-issueSummary-20261217-150558.md
+source_path: ./source.md
+source_origin: .dev/issues/1252/issue-summary.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success   # re-review of the repaired plan (scope: changed lines plus prior blocker B1: resolved); the first full review was partial (one citation dropped)
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/archive/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/REPORT.md
+unresolved:
+  - "Follow-up candidate (Medium, not repaired): ./artifacts/re-review-1.md F1: Task 4 line 'stops with that requirement open' does not say whether Tasks 5 and 6 proceed with hedged wording; the hedge path in Task 5 reconciles it."
+  - "Follow-up candidate (Medium, not repaired): first review M1: installation guide lines 517-524 (first-session statusline note) likely go stale with the off default and are in no task's change list."
+supersedes: TASK-WF-issueSummary-20261217-142855
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 3}
+fix_cycles: 1
+reviewed_plan_sha256: 9ea8bf69b2568ffaa6816d80fad3cb3a9fc0b60aaf9034d18c9c3ccfe29f50aa

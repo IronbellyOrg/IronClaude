@@ -448,9 +448,11 @@ would use your own `TYPESAFE_API_KEY`. To opt out, set
 **Ponytail.** `ponytail@ironclaude` is Ponytail v5.4.0 from
 `DietrichGebert/ponytail`, pinned to commit
 `4b36f09c2754e7663f93afe1ee8b79b684e59356`. It adds the `ponytail-*` skills and
-the `/ponytail` command, and runs in its always-on `lite` mode: the installer
-sets `PONYTAIL_DEFAULT_MODE` to `lite` under `env` in `~/.claude/settings.json`
-unless you already set it. The behaviour below is that of v5.4.0.
+the `/ponytail` command. It stays installed and enabled, but a new session
+starts with Ponytail off: the installer sets `PONYTAIL_DEFAULT_MODE` to `off`
+under `env` in `~/.claude/settings.json` unless you already set it. You turn
+Ponytail on by hand with `/ponytail lite`, as described below. The behaviour
+below is that of v5.4.0.
 
 Ponytail's hooks run with your permissions, so IronClaude installs it only at
 the pinned commit, through its own marketplace named `ironclaude`. Every
@@ -501,7 +503,12 @@ options (such as `ledger`) again on `ponytail@ironclaude` if you had changed
 them. Later installs do not add `ponytail@ponytail` back. To keep upstream
 Ponytail instead, set `"ponytail@ironclaude": false`.
 
-In `lite`, every session start:
+With the default `off`, a startup, resume or clear session start writes no mode
+flag and sends Claude no Ponytail rules, no codebase map and no statusline note,
+and a subagent start sends no rules either. After you turn Ponytail on, a
+compact in the same project directory sends the rules again, because it re-runs
+the session-start hook at the level you set by hand. When the mode is `lite`,
+whether you turned it on or your settings default it, every session start:
 
 - injects Ponytail's rules at the lite level ("Build what was asked. Name the
   smaller option in one line and let the user pick."). The rules include the
@@ -510,11 +517,11 @@ In `lite`, every session start:
 - appends a short map of the codebase (set `PONYTAIL_MAP=0` to turn the map off);
 - records the mode in `~/.claude/.ponytail-active`.
 
-Every subagent gets the same rules. `PONYTAIL_SUBAGENT_MATCHER`, a
+While the mode is on, every subagent gets the same rules. `PONYTAIL_SUBAGENT_MATCHER`, a
 case-insensitive regular expression on the agent type, limits which subagents
 get them; it is best-effort and injects anyway when the expression is invalid.
 
-If your user settings have no `statusLine`, the first session on the workspace
+If the mode is on and your user settings have no `statusLine`, the first session on the workspace
 gets a one-time note asking Claude to offer to set up Ponytail's statusline
 badge. Ponytail copies `ponytail-statusline.sh` into `~/.claude` and writes
 `~/.claude/.ponytail-statusline-nudged`, so the note is not repeated. The first
@@ -534,9 +541,9 @@ running. The ledger is on by default: set Ponytail's `ledger` option to `false`
 to stop it (in `/config` it is the row titled "Task board"; the value is saved
 under `pluginConfigs` in your settings).
 
-To change the mode for the rest of the session, type `/ponytail off`,
-`/ponytail lite`, `/ponytail full` or `/ponytail ultra`; a message that is
-exactly "stop ponytail" or "normal mode" also turns it off. The level is stored
+To turn Ponytail on for the rest of the session, type `/ponytail lite`,
+`/ponytail full` or `/ponytail ultra`; `/ponytail off`, and a message that is
+exactly "stop ponytail" or "normal mode", turn it off again. The level is stored
 per project directory, so each worktree has its own, and any new session,
 `/clear` or resume in that directory sets it back to the default. Bare
 `/ponytail` reports the level when Ponytail is on, and switches it on at the
@@ -545,6 +552,20 @@ default, set `PONYTAIL_DEFAULT_MODE` under `env` in `~/.claude/settings.json` to
 `off`, `lite`, `full` or `ultra`. The variable overrides Ponytail's own
 `/ponytail default <mode>`, which prints "PONYTAIL DEFAULT SET" but has no
 effect while the variable is set.
+
+The default and the plugin are two separate switches. `PONYTAIL_DEFAULT_MODE`
+only sets the level a new session starts in: with `off` the plugin stays
+installed and enabled, so its `ponytail-*` skills and the `/ponytail` command
+keep working, and IronClaude's change to this default does not touch the band
+and ledger described above. Setting `"ponytail@ironclaude": false` (next
+paragraph) turns off the whole plugin instead.
+
+**Existing workspaces.** The installer adds `PONYTAIL_DEFAULT_MODE` only when it
+is missing, so a workspace that already has `lite` (written by an earlier
+IronClaude release, or set by you) keeps `lite`, and so does any other value you
+set; later installs do not change it. To move such a workspace to the new
+default, first copy `~/.claude/settings.json` to a backup, then set
+`PONYTAIL_DEFAULT_MODE` to `off` under `env`. Nothing does this for you.
 
 To opt out, set `"ponytail@ironclaude": false` under `enabledPlugins` in
 `~/.claude/settings.json`. Do not delete the key: the next install adds it back
@@ -606,7 +627,7 @@ reported by name and installed on a later run.
 | `enableArtifact` | `false` | See "Startup size settings" above |
 | `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` | `1` | |
 | `env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` | `5000` | |
-| `env.PONYTAIL_DEFAULT_MODE` | `lite` | See the Ponytail paragraph above |
+| `env.PONYTAIL_DEFAULT_MODE` | `off` | See the Ponytail paragraph above |
 | `modelSettings.gpt-6-astra`, `.gpt-6.1-sol`, `.gpt-6-sol`, `.gpt-5.6-sol` | `{"effortLevel": "xhigh"}` for each model | |
 | `enabledPlugins.frontend-design@claude-plugins-official` | `true` | |
 | `enabledPlugins.playwright@claude-plugins-official` | `false` | Off by default; see the Playwright paragraph above |

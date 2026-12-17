@@ -1,0 +1,31 @@
+# Return contract written by sc:adversarial-protocol (Mode A), 2026-12-17.
+# Judge/orchestrator model class: opus. Advocates, fault-finder and merge executor: sonnet.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/adversarial/adversarial/merged-verdict.yaml"
+  convergence_score: 0.857
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/issue-1252/.dev/tasks/to-do/TASK-WF-issueSummary-20261217-142855/artifacts/reflect-pre-1/adversarial/adversarial"
+  status: "partial"  # merge and validation passed; convergence status is BLOCKED_BY_INVARIANTS (3 HIGH unaddressed) and no Round 3 runs at depth standard
+  base_variant: "reviewer-1-card"  # reviewer-1-card.yaml, persona analyzer, header model_class sonnet
+  unresolved_conflicts: 2  # S-002 (explicit verdict field), C-005 (card identity metadata): advocates split
+  fallback_mode: true  # SendMessage to the Round 1 advocates was refused by the launch-level guard; Round 2 used fresh sonnet advocates per side
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:
+    - id: "INV-001"
+      category: "sufficiency_challenge"
+      assumption: "Clause (iii) of the advocates' agreed blocking rule ('with no one-clause fix inside the plan') can fail; it cannot for any finding with a stated fix, and it was applied to the plan with the fix already added"
+      severity: "HIGH"
+    - id: "INV-002"
+      category: "interaction_effects"
+      assumption: "Edits both advocates call 'required before execution' can carry blocking=false; a PASS would leave them with no path to be applied"
+      severity: "HIGH"
+    - id: "INV-003"
+      category: "collection_boundaries"
+      assumption: "A task-wide stop clause ('all three sections not checked') closes the zero-evidence path; the gap is per requirement, so REQ-1252005 alone can end with zero evidence while plan line 67 still claims it"
+      severity: "HIGH"
+  # Context for the caller (not part of the schema):
+  # merged verdict: FAIL. Effective blocking findings: reviewer-1-card F2 (flag false judged wrong) and
+  # reviewer-2-card F2 (flag true upheld), the same gap: plan line 75 lets Task 4 end with every section
+  # 'not checked' while plan line 67 claims REQ-1252004/005. Advocates agreed on PASS; the judge ruled
+  # against that consensus at 70% confidence because of the three HIGH items above.
+  # MEDIUM warnings (non-blocking): INV-004, INV-005, INV-006, INV-007, INV-008, INV-011, INV-013 (see invariant-probe.md).

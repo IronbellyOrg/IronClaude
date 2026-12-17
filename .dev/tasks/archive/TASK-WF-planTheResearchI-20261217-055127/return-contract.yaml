@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-planTheResearchI-20261217-055127
+plan_path: ./TASK-WF-planTheResearchI-20261217-055127.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-planTheResearchI-20261217-062949: do not run /sc:implement on this package."
+superseded_by: TASK-WF-planTheResearchI-20261217-062949

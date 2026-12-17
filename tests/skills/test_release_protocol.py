@@ -2378,11 +2378,113 @@ def test_open_branch_checked_out_elsewhere(scratch: Scratch) -> None:
     scratch.git(scratch.work, "checkout", "-q", "candidate")
     res = run_open(scratch)
     assert res.code == 1
+    # The stop line names the checkout that holds the branch (here the main work tree).
     assert (
-        res.lines[-1]
-        == "CHECK open fail why=branch_checked_out_elsewhere head=candidate"
+        res.lines[-1] == "CHECK open fail why=branch_checked_out_elsewhere "
+        f"head=candidate folder={scratch.work.resolve()}"
     )
     assert not folder_of(scratch, "release").exists()
+
+
+def leftover_back_checkout(
+    scratch: Scratch, version: str = "1.2.2", name: str | None = None, parent=None
+) -> Path:
+    """A checkout of the release branch that an earlier run left behind (worktree add)."""
+    scratch.fetch_work()
+    base = (parent or scratch.tmp).resolve()
+    folder = base / (name or f"ironclaude-release-back-{version}")
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    scratch.git(scratch.work, "worktree", "add", "-q", str(folder), "prod")
+    return folder
+
+
+def test_open_back_removes_an_older_releases_own_clean_checkout_that_holds_the_branch(
+    scratch: Scratch,
+) -> None:
+    # Issue 1431: the folder name carries the version, so a finished release's checkout was
+    # never found by the next release and `open` stopped on the held branch.
+    tagged_state(scratch)
+    old = leftover_back_checkout(scratch)
+    res = run_open(scratch, "back")
+    assert res.code == 1, res.stdout
+    assert "NEXT open_pr" in res.lines
+    assert not old.exists() and str(old) not in worktree_heads(scratch)
+    assert folder_of(scratch, "back").is_dir()
+    assert any(call[:2] == ["worktree", "remove"] for call in scratch.git_calls())
+    assert_open_only_wrote_its_own_checkout(scratch)
+
+
+def test_open_back_keeps_and_names_an_older_dirty_checkout(scratch: Scratch) -> None:
+    tagged_state(scratch)
+    old = leftover_back_checkout(scratch)
+    (old / "scratch-note.txt").write_text("uncommitted\n", encoding="utf-8")
+    res = run_open(scratch, "back")
+    assert res.code == 1
+    assert res.lines[-1] == f"CHECK open fail why=checkout_failed folder={old}"
+    assert (old / "scratch-note.txt").exists()  # never removed with --force
+    assert_open_only_wrote_its_own_checkout(scratch)
+
+
+def test_open_back_names_a_holder_that_is_not_its_own_and_removes_nothing(
+    scratch: Scratch,
+) -> None:
+    tagged_state(scratch)
+    foreign = leftover_back_checkout(scratch, name="held-by-someone-else")
+    res = run_open(scratch, "back")
+    assert res.code == 1
+    assert res.lines[-1] == (
+        f"CHECK open fail why=branch_checked_out_elsewhere head=prod folder={foreign}"
+    )
+    assert foreign.is_dir()
+    assert not any(call[:2] == ["worktree", "remove"] for call in scratch.git_calls())
+    assert_open_only_wrote_its_own_checkout(scratch)
+
+
+def test_open_back_treats_a_prefixed_folder_outside_the_temp_root_as_not_its_own(
+    scratch: Scratch,
+) -> None:
+    # The parent folder is half of the ownership rule: the prefix alone is not enough.
+    tagged_state(scratch)
+    elsewhere = leftover_back_checkout(
+        scratch,
+        parent=scratch.tmp / "other-place",
+        name="ironclaude-release-back-1.2.2",
+    )
+    res = run_open(scratch, "back")
+    assert res.code == 1
+    assert res.lines[-1] == (
+        f"CHECK open fail why=branch_checked_out_elsewhere head=prod folder={elsewhere}"
+    )
+    assert elsewhere.is_dir()
+    assert not any(call[:2] == ["worktree", "remove"] for call in scratch.git_calls())
+    assert_open_only_wrote_its_own_checkout(scratch)
+
+
+def test_open_back_stops_while_the_caller_stands_in_the_older_checkout(
+    scratch: Scratch,
+) -> None:
+    tagged_state(scratch)
+    old = leftover_back_checkout(scratch)
+    res = run_open(scratch, "back", cwd=old)
+    assert res.code == 1
+    assert res.lines[-1].startswith(f"CHECK open fail why=inside_checkout folder={old}")
+    assert old.is_dir()
+    assert not any(call[:2] == ["worktree", "remove"] for call in scratch.git_calls())
+    assert_open_only_wrote_its_own_checkout(scratch)
+
+
+def test_open_back_skip_removes_this_versions_own_leftover_checkout(
+    scratch: Scratch,
+) -> None:
+    tag_ready(scratch)
+    scratch.seed_merge("trunk", "prod")  # the merge-back is already done
+    old = leftover_back_checkout(scratch, version=VERSION)
+    assert old == folder_of(scratch, "back")
+    res = run_open(scratch, "back")
+    assert res.code == 0, res.stdout
+    assert res.lines[-1] == "CHECK open skip why=merge_back_done"
+    assert not old.exists() and str(old) not in worktree_heads(scratch)
+    assert_open_only_wrote_its_own_checkout(scratch)
 
 
 def test_open_checkout_failed_on_a_dirty_leftover(scratch: Scratch) -> None:
@@ -4326,6 +4428,57 @@ def test_skill_reads_the_ci_checks_before_the_merge_back_merge() -> None:
     assert poll in wave5
     assert wave5.index(poll) < wave5.index("gh pr merge <m>")
     assert "stop `CHECKS` unless" in wave5 and "`clean`" in wave5 and "head" in wave5
+
+
+def test_skill_wave_5_runs_open_again_after_pr_submit_and_names_the_folder_key() -> (
+    None
+):
+    # Issue 1431: wave 5 said only "same two commands as wave 2", so the model never ran the
+    # second `open` that removes the merge-back checkout, and the next release stopped on it.
+    wave5 = wave_text("5. **Merge-back**", "6. **Report.**")
+    assert "change back to the project folder" in wave5
+    again = "run `release.sh open X.Y.Z --kind back` again before the merge"
+    assert again in wave5
+    assert "also when the merge-back pull request is already open" in wave5
+    assert wave5.index("change back to the project folder") < wave5.index(
+        "gh pr merge <m>"
+    )
+    # The stop line of a held branch names the holder, and `open` removes its own older leftover.
+    row = next(
+        x
+        for x in skill_section("Failed reads").splitlines()
+        if "`branch_checked_out_elsewhere`" in x
+    )
+    assert "`folder=`" in row and "older leftover" in row
+    # The usual holder is the project folder itself, which is moved off the branch, not removed;
+    # a dirty leftover of the script's own stops `checkout_failed` and is cleared by hand.
+    assert "switch the project folder" in row and "uncommitted changes" in row
+
+
+def test_skill_asks_the_go_in_done_before_the_evidence_post_and_the_closes() -> None:
+    # Issue 1433: in `DONE` the run goes straight to wave 6; two real runs closed three issues
+    # without asking, one reading the earlier go as still valid and one calling closes "not permanent".
+    text = skill_text()
+    table = text[text.index("## Resume") : text.index("## Waves")]
+    rows = {
+        m.group(1): m.group(0)
+        for m in re.finditer(r"^\| `([A-Z_]+)` \|.*$", table, re.M)
+    }
+    assert "asks the go again" in rows["DONE"]
+    assert "closes nothing without it" in rows["DONE"]
+    wave6 = wave_text("6. **Report.**", "## The go")
+    # A normal run also reads `DONE` at the end of wave 5; only a run that started in `DONE` asks again.
+    ask = wave6.index("When the run started in `DONE`")
+    first_write = min(
+        wave6.index("gh issue comment <parent>"), wave6.index("gh issue close")
+    )
+    assert ask < first_write
+    assert "close nothing" in wave6[ask:first_write]
+    assert "already has it" in wave6[ask:first_write]
+    assert "On `TAGGED` or `DONE` the go" in skill_section("The go")
+    declined = skill_section("Declined or unanswered go")
+    assert "`DONE`" in declined and "no issue is closed" in declined
+    assert "a run that started in `DONE`" in declined
 
 
 def test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close() -> (
