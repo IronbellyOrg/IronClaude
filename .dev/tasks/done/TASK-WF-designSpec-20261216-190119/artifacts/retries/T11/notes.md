@@ -1,0 +1,3 @@
+d5234291eee7475023d5fec3dc9db26d8aa941ab
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-workflow-protocol/refs/remediation.md:122 ac=T11.AC1 chk=n,n,n,n the worker stop definition uses the plan's replacement text and ties the same-blocker stop to what route prints, but does not itself name the narrow state
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-workflow-protocol/refs/remediation.md:101 ac=scope chk=n,n,n,n the Repeat links bullet gives the required and forbidden cases of V8 and V10 but not the V11 coverage rule (prior lines cover the blocking ids of the review before exactly once); the plan asks for V8, V10 and V11 in one sentence

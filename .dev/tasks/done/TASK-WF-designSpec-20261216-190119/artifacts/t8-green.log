@@ -1,0 +1,18 @@
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.4.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1414
+configfile: pyproject.toml
+plugins: superclaude-6.4.0, anyio-4.16.0
+collected 324 items
+
+tests/skills/test_workflow_remediation.py .............................. [  9%]
+........................................................................ [ 31%]
+........................................................................ [ 53%]
+........................................................................ [ 75%]
+.......................................................                  [ 92%]
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================= 324 passed in 8.63s ==============================
+rc=0
+# deletions in the script since the Task 8 start (numstat: added, deleted, file; deleted must be 0)
+25	0	src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py

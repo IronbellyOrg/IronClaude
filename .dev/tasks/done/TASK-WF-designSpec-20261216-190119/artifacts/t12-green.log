@@ -1,0 +1,13 @@
+tests/commands/test_workflow_command.py .......................          [100%]
+
+============================= 332 passed in 7.77s ==============================
+rc=0
+# line 26 of both copies
+review_verdict: FAIL                          # written by `mark` when blockers stay open after the last cycle or the same blocker repeats (row R0); absent otherwise
+review_verdict: FAIL                          # written by `mark` when blockers stay open after the last cycle or the same blocker repeats (row R0); absent otherwise
+# old wording left (count)
+src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md:0
+plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md:0
+# numstat since the Task 12 start
+1	1	plugins/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
+1	1	src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md
