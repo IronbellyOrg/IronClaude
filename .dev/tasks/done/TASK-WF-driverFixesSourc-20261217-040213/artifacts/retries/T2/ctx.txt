@@ -1,0 +1,8 @@
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-17T04:04:31Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+projectPath: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+call codegraph only when index_state: fresh, never to widen scope
+Dependents of the changed symbol reset_wave not in the diff (Grep, call sites read): src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py lines 945, 1131, 1283 and 1964 call workers.reset_wave when a wave is rebuilt; none of them reads a worker row afterwards. The readers of the state "replaced" are workers.py register_worker (line 372) and failed_jobs_stall (line 594), both in the diff's file.

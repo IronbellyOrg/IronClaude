@@ -1,0 +1,148 @@
+cbfb15f282a182702a0fc62c2b1bf0590494550b
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index f27f8263e..c75e8614d 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -60,3 +60,10 @@ Rows added after the second review of Task 7:
+ |---|---|---|---|---|---|
+ | SKILL.md `<run-id>` Term row (line 37) | `iterplan.py:2394-2399`, `iterplan.py:411-415` | "the `run=` value that every verb prints" | the `apply --approved` line uses `run=` for the count of rows it ran (`got["run"]`), so `setdefault("run", ...)` does not give the run name there; the name is the last part of `dir=` | the Term row says so | no |
+ | SKILL.md, intake.md, command and guide `dir=` sentences | `iterplan.py:411-415` | "every verb ... next to `run=`" | `dir=` is added only when the verb has a run, and is appended after the verb's own values | the sentences say "every verb that has a run prints the absolute run folder as `dir=`" | no |
++
++## Section cards.md line 7, argument-hint (Task 9)
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| cards.md line 7 | `data/thresholds.json` (`quiet_seconds`: 90), `tests/skills/iteration_plan/test_state.py::test_quiet_timing_comes_from_thresholds_json` | "(`quiet`, 90 seconds)" | the data key is `quiet_seconds` | "(`quiet_seconds` of `data/thresholds.json`, 90 seconds)" | no |
++| command `argument-hint` (line 9) | the Options table of the same file | lacked `--take-over`, `--amend-config`, `--refresh` | the Usage block and the Options table name all seven flags | the hint lists all seven; `check_options` pins it with a negative per flag | no |
+diff --git a/src/superclaude/commands/iteration-plan.md b/src/superclaude/commands/iteration-plan.md
+index efd6e985a..185876c23 100644
+--- a/src/superclaude/commands/iteration-plan.md
++++ b/src/superclaude/commands/iteration-plan.md
+@@ -6,7 +6,7 @@ category: workflow
+ complexity: advanced
+ mcp-servers: []
+ personas: [architect]
+-argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> | --status <run-id>"
++argument-hint: "[--config <path>] [--iteration \"<title>\"] | --resume <run-id> [--take-over] [--amend-config] [--refresh] | --status <run-id>"
+ ---
+ 
+ # /sc:iteration-plan: Plan the Next Iteration
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+index 16033563c..8e126afb6 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+@@ -4,7 +4,7 @@ One worker writes the judgment cards of one batch of issues. The driver does all
+ 
+ 1. `prepare --root <checkout>`: reads every open in-scope issue and its comments, then writes `inputs/<key>.md`, one stub `cards/batch-NN.md` per batch, one prompt `prompts/card-NN.md` per batch and `manifest.tsv`. It runs the guard preflight first and registers one worker per batch. A failed preflight starts no worker and stops with `E-ITER-WORKER-STALLED` (exit 4), naming its cause: the guard script absent or not executable, `jq` absent, an agent copy that differs or has the wrong tools or no hook. The prompt of a card worker is built from `templates/prompts/prompt-card.md`; the 21 card fields are the `card_fields` list of `data/vocabulary.json`. The driver writes the allowed words of the closed-list fields into the prompt, and takes the areas and capability tags from the team file.
+ 2. Run the worker loop below with wave number 2.
+-3. `check cards`: judges every batch file against the card fields and the closed lists of `data/vocabulary.json`. When every file passes and has been unchanged for the quiet time (`quiet`, 90 seconds), the checker flips its first line to `Status: complete`. The worker never does.
++3. `check cards`: judges every batch file against the card fields and the closed lists of `data/vocabulary.json`. When every file passes and has been unchanged for the quiet time (`quiet_seconds` of `data/thresholds.json`, 90 seconds), the checker flips its first line to `Status: complete`. The worker never does.
+ 
+ A failed check prints its problems. Repair by `prepare --rebuild` (it backs up what a worker started and starts new workers) or by `worker --take-over` after a lost session, never by editing a stub.
+ 
+diff --git a/tests/commands/test_iteration_plan_command.py b/tests/commands/test_iteration_plan_command.py
+index 1216d23d6..5e6ee0aa8 100644
+--- a/tests/commands/test_iteration_plan_command.py
++++ b/tests/commands/test_iteration_plan_command.py
+@@ -158,6 +158,10 @@ def check_options(text: str) -> None:
+     usage = _usage_flags(text)
+     assert not usage - set(flags), f"dropped from Options: {sorted(usage - set(flags))}"
+     assert not set(flags) - usage, f"not in Usage: {sorted(set(flags) - usage)}"
++    hint = re.search(r"^argument-hint: (.*)$", text, re.M)
++    assert hint, "the command has no argument-hint"
++    missing = [flag for flag in flags if flag not in hint.group(1)]
++    assert not missing, f"argument-hint does not list: {missing}"
+     resume = next(row for row in rows if row[0] == "`--resume`")
+     assert _default_run_root() in resume[4], (
+         "the --resume row does not name the default run root"
+@@ -238,6 +242,14 @@ def check_text_rules(text: str) -> None:
+     assert not re.search(r"(?<![\w.-])\d{5}(?![\w.-])", text), "a run of five digits"
+ 
+ 
++@pytest.mark.parametrize("flag", sorted(USAGE_FLAGS))
++def test_a_flag_dropped_from_the_argument_hint_fails(flag):
++    hint = re.search(r"^argument-hint: (.*)$", _command(), re.M).group(0)
++    broken = _command().replace(hint, hint.replace(flag, "--removed"), 1)
++    with pytest.raises(AssertionError, match="argument-hint does not list"):
++        check_options(broken)
++
++
+ # -- positive tests -----------------------------------------------------------------
+ 
+ 
+@@ -344,7 +356,10 @@ def test_a_wave_or_unattended_flag_fails_the_usage_check(flag):
+ 
+ def test_a_dropped_flag_fails_the_usage_check():
+     with pytest.raises(AssertionError, match="seven flags"):
+-        check_usage(_command().replace(" [--amend-config]", "", 1))
++        head, tail = _command().split(
++            "## Usage", 1
++        )  # the first match is in the argument-hint
++        check_usage(head + "## Usage" + tail.replace(" [--amend-config]", "", 1))
+ 
+ 
+ def _in_options(old: str, new: str) -> str:
+diff --git a/tests/skills/iteration_plan/test_approved_guard.py b/tests/skills/iteration_plan/test_approved_guard.py
+index bd0f12c88..21f3c7319 100644
+--- a/tests/skills/iteration_plan/test_approved_guard.py
++++ b/tests/skills/iteration_plan/test_approved_guard.py
+@@ -130,10 +130,10 @@ PLANT = f"gh api -X POST repos/o/r/issues/1/{TEXT} --input x.json"
+         "scripts/lib/render.py",  # a second write in a script
+         "templates/build/status.md",  # in a template
+         "refs/approve.md",  # in a ref
+-        "SKILL.md",  # in the router
++        "SKILL.md",  # in the skill file
+     ],
+ )
+-def test_a_second_write_planted_in_a_script_a_template_a_ref_or_the_router_fails_the_scan(
++def test_a_second_write_planted_in_a_script_a_template_a_ref_or_the_skill_file_fails_the_scan(
+     copy_of_skill, rel
+ ):
+     p = copy_of_skill / rel
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index e1e201ee7..e7e5ea847 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -127,7 +127,7 @@ def _waves(skill: Path) -> list[dict[str, str]]:
+     return rows
+ 
+ 
+-# -- the checkers: layout and size ------------------------------------------------
++# -- the checkers: layout, files, waves, error codes and rule tables -------------
+ 
+ 
+ def check_layout(skill: Path) -> None:
+@@ -642,7 +642,7 @@ def check_skill_calls(skill: Path) -> None:
+ 
+ 
+ def check_no_fixed_names(skill: Path) -> None:
+-    """No ref or the router fixes a skill or command other than /sc:iteration-plan: the publish and ClickUp skills come from the config."""
++    """No ref or the skill file fixes a skill or command other than /sc:iteration-plan: the publish and ClickUp skills come from the config."""
+     for path in _prose(skill):
+         body = path.read_text(encoding="utf-8")
+         hit = FIXED_COMMAND_RE.search(body)
+@@ -925,13 +925,13 @@ def test_an_unbuilt_ref_that_is_not_declared_as_scaffolding_fails(copy: Path) ->
+         check_layout(copy)
+ 
+ 
+-def test_a_changed_tool_list_fails_the_router_check(copy: Path) -> None:
++def test_a_changed_tool_list_fails_the_skill_file_check(copy: Path) -> None:
+     _edit(copy / "SKILL.md", "Task, Skill", "Task")
+     with pytest.raises(AssertionError):
+         check_skill_md(copy)
+ 
+ 
+-def test_an_activation_heading_in_the_router_fails(copy: Path) -> None:
++def test_an_activation_heading_in_the_skill_file_fails(copy: Path) -> None:
+     _append(copy / "SKILL.md", "\n## Activation")
+     with pytest.raises(AssertionError, match="Activation"):
+         check_skill_md(copy)
+@@ -1171,7 +1171,7 @@ def test_a_third_skill_call_fails(copy: Path) -> None:
+         check_skill_calls(copy)
+ 
+ 
+-def test_a_skill_call_in_the_router_fails(copy: Path) -> None:
++def test_a_skill_call_in_the_skill_file_fails(copy: Path) -> None:
+     _append(copy / "SKILL.md", "- Call Skill first.")
+     with pytest.raises(AssertionError, match="Skill tool appears"):
+         check_skill_calls(copy)

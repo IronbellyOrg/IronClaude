@@ -1,0 +1,156 @@
+fa96118caaa691fa57c0eaea6b94505b62d38f25
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index 21ada8e69..84df3b1e0 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -29,3 +29,17 @@ Code read: `scripts/lib/selection.py` (`effective_access` and `writers` 113 to 1
+ | select.md rulings sentence (line 39), `answer` | `selection.py` (whole file), `rulings.py:44, 203, 216`, `vocabulary.json` (`ruling_kinds_by_wave` lists `answer` under wave 5) | `answer` was listed among the rulings `select` reads | no code of `select` reads an `answer` ruling's value; the answers it uses are the card's open-question lines (`selection.py:101`); the data lists the kind under wave 5 so it marks the wave stale | the sentence says an `answer` ruling marks this wave stale but `select` reads no value from it | no |
+ | select.md, N3 item "rule 5 ignores partners placed by rule 5" | `assignment.py:205-225` | the sentence is in `refs/assign.md` (the `same-owner` row), not in `select.md`; select rule 5 is `carried-over` and has no partner text | `assign` follows any placed partner, so a partner placed by `same-owner` itself also pulls its own partner; the loop repeats until nothing changes | no change in select.md (the item is not in this file); the assign.md sentence is corrected in Task 6 | no |
+ | select.md, N3 item "not set / values already set" (line 39 end) | `writeplan.py:483-509` (`move_rows`) | "one of the two writes over a set value; the other is a ruled `assignee-remove`" | `move_rows` is "the one Iteration write the plan makes over a set value"; the `assignee-remove` rows are the other (`writeplan.py:303`); a story's Status accepts empty or `Backlog` as not set (`writeplan.py:409`) but that is the `approved` write, not the `move` row | checked, the sentence was right; the Status Backlog wording belongs to `refs/apply.md` line 9 and is corrected in Task 6 | no |
++
++## Section assign.md N3 items and apply.md line 9 (Task 6)
++
++Code read: `scripts/lib/assignment.py` (`excluded_by` 74 to 90, `fits_light` 93 to 100, the placement loop with rule 5 at 205 to 226), `scripts/lib/rulings.py` and `data/vocabulary.json` (`ruling_kinds_approver_only`, `ruling_kinds_approver_or_cited`, `light_exclude_tags`), `scripts/lib/writeplan.py` (line 409, `writable=("", "Backlog")`), `refs/approve.md` lines 8 and 21 (the same rule in words).
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| assign.md light profile (line 16) | `assignment.py:74-100`, `config.py` (light_profile.exclude), `vocabulary.json` `light_exclude_tags` | "The exclusions are" nine tags, as if they always apply | `fits_light` tests only the tags in the profile's own `exclude` list (`assignment.py:100`); the nine tags are the ones the list can name, and a tag outside the five named rules is read as a capability the card needs (`assignment.py:85-90`) | the sentence says the profile's `exclude` list decides, that an empty list excludes nothing, names the nine tags the list can name and says any other listed tag is read as a capability tag | no |
++| assign.md light profile ceiling (line 18) | `assignment.py` `over_ceiling` | "a ruling is the approver's own act and is not stopped by it" | the ceiling is skipped for a ruling; the code does not test who recorded it | "a ruling is not stopped by the ceiling" | no |
++| assign.md rule 1 row (line 26) and split row `person-ruling` | `rulings.py`, `vocabulary.json` | "the approver's person ruling" | `person` is approver or cited source | rule 1 and the split row say a `person` ruling, recorded by the approver or by the session with a cited source | no |
++| assign.md rule 5 row (line 30) | `assignment.py:216-226` | the partner is "placed by rules 1 to 4", "repeated until nothing changes" | the loop follows any placed partner, including one placed by `same-owner` itself, so the sentence contradicted itself | the row says "placed (by rules 1 to 4, or by this rule for another partner)" | no |
++| assign.md Rulings section (line 59) | `vocabulary.json` | "Both are approver rulings" | `person` is approver or cited source; `theme-owner` is approver only | the section says each | no |
++| apply.md line 9 | `writeplan.py:409`, `refs/approve.md` lines 8 and 21 | "not set" | not set means empty, and for the Status empty or `Backlog` | the sentence says so | no |
++| assign.md line 18 (earlier "approver's own act") | same as the ceiling row | see the ceiling row | see the ceiling row | corrected with the ceiling row | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+index 35f6f044e..badc11317 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+@@ -6,7 +6,7 @@ Built. `apply` writes the approved rows of `apply-plan.tsv` to GitHub and reads
+ 
+ - Only `apply --approved <approval id>` writes to GitHub, only rows of `apply-plan.tsv`, and only the eight kinds this build runs: `board-add`, `iteration`, `assignee-remove`, `assignee-add`, `trigger-label`, `pipeline`, `status`, `approved`. A plan with a blocked-by kind is refused (`E-ITER-KIND-NOT-APPROVED`).
+ - `apply` does not run `live` itself. The session runs `live`, then `plan-writes`, then `apply`; `apply` refuses with `E-ITER-LIVE-STALE` unless the newest live read is later than the approval and the write plan is current. Each row is read again just before its write, so an issue that closed or changed since is `skipped-closed` or `drift`. A repeat of `apply --approved` needs no new `live`.
+-- A row is never written over a value that is already set: the value a write row expects to find is "not set". Two rulings are the only exceptions: a `move` ruling (its `iteration` row) and an `assignee-remove` ruling (one login).
++- A row is never written over a value that is already set: the value a write row expects to find is "not set" (empty; for the Status, empty or `Backlog`). Two rulings are the only exceptions: a `move` ruling (its `iteration` row) and an `assignee-remove` ruling (one login).
+ - `approved` is written only by the guarded function, only from the writer's account, last for its story, and only when every earlier row of the story is `verified`, `already-correct` or a left-alone row that blocks nothing.
+ - Text from GitHub reaches the apply log, the `detail` column of the journal, `restricted-writes.md` and `ready-check.md` only through `render.untrusted_title`. The machine columns of the journal (the observed and desired values) keep their real text and hold no tab or line break.
+ 
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+index de5630aef..06028e4d8 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md
+@@ -13,9 +13,9 @@ A candidate owner for a story is a person who:
+ 
+ ## The light profile
+ 
+-A light person only gets a story the profile allows: the story's size is one of the profile sizes, its gate is none, and none of the profile's exclusions applies. The exclusions are: architecture-change (the card names an architecture change), dependency (a hard prerequisite is still open), shared-scope (the story sits in a same-owner or merge-scope pair), permission (its gate is a permission gate), owned-by-other (its area has another owner), and any other tag a team declares, which excludes a story whose card needs that capability.
++A light person only gets a story the profile allows: the story's size is one of the profile sizes, its gate is none, and none of the exclusions that the profile's `exclude` list names applies; a profile with an empty list excludes nothing. The list can name these tags: architecture-change (the card names an architecture change), dependency (a hard prerequisite is still open), shared-scope (the story sits in a same-owner or merge-scope pair), permission (its gate is a permission gate), owned-by-other (its area has another owner), and the capability tags design-shaping, security, ruleset and worker-contract. Any other tag the list names is read as a capability tag too. A capability tag excludes a story whose card needs that capability.
+ 
+-The ceiling for a light person is the lower of the profile's maximum share of the selected stories (in percent, rounded down) and its maximum number of stories when one is set. Rules 6 and 7 stop at the ceiling, with two exceptions. A ruling (a person ruling or a theme-owner ruling) is the approver's own act and is not stopped by it. And a story whose theme owner cannot take it goes to the lowest ratio among the candidates still under the ceiling; when every candidate is at the ceiling, the lowest ratio among all of them takes it, because every story needs an owner.
++The ceiling for a light person is the lower of the profile's maximum share of the selected stories (in percent, rounded down) and its maximum number of stories when one is set. Rules 6 and 7 stop at the ceiling, with two exceptions. A ruling (a person ruling or a theme-owner ruling) is not stopped by the ceiling. And a story whose theme owner cannot take it goes to the lowest ratio among the candidates still under the ceiling; when every candidate is at the ceiling, the lowest ratio among all of them takes it, because every story needs an owner.
+ 
+ ## The seven rules
+ 
+@@ -23,11 +23,11 @@ The first rule that gives the story an owner wins. The rules are the closed list
+ 
+ | # | Rule | Gives the story to |
+ |---|---|---|
+-| 1 | `person-ruling` | the person the approver's person ruling names, when that person is a candidate |
++| 1 | `person-ruling` | the person a `person` ruling names (recorded by the approver, or by the session with a cited source), when that person is a candidate |
+ | 2 | `picked-up` | the candidate whose login is in the evidence that the work was picked up (`ongoing.tsv`): the issue's assignees, the authors of the pull requests that close or name it, and the text before the first slash of a matching branch name |
+ | 3 | `area-owner` | the owner of the story's area (the card names the area, the config names its owner), when that person is a candidate |
+ | 4 | `github-assignee` | the first candidate who is already assigned to the issue on GitHub |
+-| 5 | `same-owner` | the owner of the partner story of a same-owner pair of wave 4, once that partner is placed by rules 1 to 4, when that person is a candidate; repeated until nothing changes |
++| 5 | `same-owner` | the owner of the partner story of a same-owner pair of wave 4, once that partner is placed (by rules 1 to 4, or by this rule for another partner), when that person is a candidate; repeated until nothing changes |
+ | 6 | `theme-owner` | the owner of the story's theme (themes are taken largest first; a theme-owner ruling names an active person, otherwise the owner is proposed as described below); a story whose theme owner is not a candidate goes to a candidate by the lowest ratio (see the light profile for the ceiling) and is recorded as a split story |
+ | 7 | `light-rule` | a light person, moved from the stories that rule 6 placed with someone else and that this person may take: whole themes first, then the theme whose largest story is smaller, then the theme with fewer stories, then by theme name; a group moves only when the person stays within the ceiling, and a person is never padded up to it |
+ 
+@@ -43,7 +43,7 @@ A story whose owner is not its theme's owner is a split story, and its row recor
+ 
+ | Split rule | When |
+ |---|---|
+-| `person-ruling` | the approver's person ruling gave it to someone else |
++| `person-ruling` | a `person` ruling gave it to someone else |
+ | `picked-up` | picked-up work gave it to someone else |
+ | `area-owner` | its area owner took it |
+ | `github-assignee` | a candidate already assigned on GitHub took it |
+@@ -56,7 +56,7 @@ The verb prints stories, themes, split stories, access-not-verified pairs and st
+ 
+ ## Rulings that change it
+ 
+-`person` (one story, one owner) and `theme-owner` (one theme, one owner), recorded with `ruling add` and the approver's own words. Both are approver rulings. A `person` ruling names a person of the config who holds access.
++`person` (one story, one owner) is recorded with `ruling add` by the approver, or by the session with a cited source. `theme-owner` (one theme, one owner) is recorded by the approver only, with the approver's own words. A `person` ruling names a person of the config who holds access.
+ 
+ ## Ends when
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index c5bf56c54..1d44d2b4f 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -454,6 +454,20 @@ def check_map_table(skill: Path) -> None:
+     _ids_both_ways(ids, defined, "map check")
+ 
+ 
++# One key phrase per condition of `assign` that the slug comparison below cannot see: who may record a `person` ruling, how the
++# same-owner rule follows a placed partner, and that a ruling is not stopped by the light ceiling.
++ASSIGN_PHRASES = [
++    "a `person` ruling names (recorded by the approver, or by the session with a cited source)",
++    "(by rules 1 to 4, or by this rule for another partner)",
++    "`person` (one story, one owner) is recorded with `ruling add` by the approver, or by the session with a cited source",
++    "`theme-owner` (one theme, one owner) is recorded by the approver only",
++    "a `person` ruling gave it to someone else",
++    "is not stopped by the ceiling",
++    "none of the exclusions that the profile's `exclude` list names applies",
++    "Any other tag the list names is read as a capability tag too",
++]
++
++
+ def check_assign_rules(skill: Path) -> None:
+     ref = (skill / "refs" / "assign.md").read_text(encoding="utf-8")
+     rows = [
+@@ -464,6 +478,11 @@ def check_assign_rules(skill: Path) -> None:
+     assert [s[0] for s in slugs] == _vocab(skill)["assign_rules"], (
+         "the assign rules of the ref are not assign_rules of the data, in order"
+     )
++    for phrase in ASSIGN_PHRASES:
++        assert phrase in ref, f"assign.md no longer states `{phrase}`"
++    light = _section(ref, "## The light profile")
++    for tag in _vocab(skill)["light_exclude_tags"]:
++        assert tag in light, f"the light profile no longer names the exclusion `{tag}`"
+ 
+ 
+ def check_split_rules(skill: Path) -> None:
+@@ -1379,6 +1398,34 @@ def test_a_renamed_assign_slug_fails_the_assign_check(copy: Path) -> None:
+         check_assign_rules(copy)
+ 
+ 
++@pytest.mark.parametrize("phrase", ASSIGN_PHRASES)
++def test_a_dropped_assign_condition_fails_the_assign_check(
++    copy: Path, phrase: str
++) -> None:
++    _edit(copy / "refs" / "assign.md", phrase, "")
++    with pytest.raises(AssertionError, match="assign.md no longer states"):
++        check_assign_rules(copy)
++
++
++@pytest.mark.parametrize(
++    "tag",
++    ["architecture-change", "owned-by-other", "design-shaping", "worker-contract"],
++)
++def test_a_light_profile_exclusion_dropped_from_the_ref_fails_the_assign_check(
++    copy: Path, tag: str
++) -> None:
++    path = copy / "refs" / "assign.md"
++    text = path.read_text(encoding="utf-8")
++    start = text.index("## The light profile")
++    end = text.index("## The seven rules")
++    path.write_text(
++        text[:start] + text[start:end].replace(tag, "removed") + text[end:],
++        encoding="utf-8",
++    )
++    with pytest.raises(AssertionError, match="the light profile no longer names"):
++        check_assign_rules(copy)
++
++
+ def test_a_dropped_assign_rule_fails_the_assign_check(copy: Path) -> None:
+     _drop_row(copy / "refs" / "assign.md", "7")
+     with pytest.raises(AssertionError, match="assign_rules"):

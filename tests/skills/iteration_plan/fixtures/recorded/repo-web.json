@@ -1,0 +1,4 @@
+{"_provenance": "Shape of the GitHub repository read (gh api repos/<owner>/<name>) recorded 2026-12-12 and scrubbed: names, ids and URLs replaced by sample values; no token, no login of a real person.",
+ "id": 1001, "node_id": "R_web", "name": "web", "full_name": "sample-org/web", "private": true, "fork": false,
+ "default_branch": "trunk", "owner": {"login": "sample-org", "type": "Organization"},
+ "permissions": {"admin": false, "maintain": false, "push": true, "triage": true, "pull": true}}

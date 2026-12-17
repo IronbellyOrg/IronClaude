@@ -1,0 +1,25 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-resultStripClick-20261216-200450
++slug: TASK-WF-resultStripClick-20261216-201033
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-16"
+@@ -111,11 +111,11 @@
+ 
+ Depends on: Task 6
+ 
+-Edit `tests/skills/test_iteration_clickup_protocol.py` (R22). Remove: `check_headings` exact-order form (replace it by a check that `## Error handling`, `## Will Do` and `## Will Not Do` are present as the closeout test does) and the `HEADINGS` list; `check_steps_refs`; `check_lead_sentence` and `LEAD_OPENING`; `check_not_built` and `NOT_BUILT_REFS`, `NOT_BUILT_WORDS`; the refs/errors.md half of `check_error_codes` (keep the matrix against data both ways, no duplicate code, and no code outside the table in prose or templates); `check_codes_named_in_tests`; their positive tests; and every copy-and-break test that mutates SKILL.md or a ref: the tests for headings, name and tools, the file table, steps, the lead sentence, the not-built refs, the matrix and the error table (from `test_a_long_skill_md_and_long_refs_are_not_a_failure` through `test_a_code_no_test_file_names_fails`, except the negatives of the kept checkers listed next, which stay: R22 removes only the tests of a removed checker) (R2:M1). Keep the checkers and tests for name and tools, the files table equals the folder, template rows, class A, class P, class B and their copy-and-break tests on templates, no literals, no orca command, no wide dash or write verb, source tree path, owner files never read, script imports, token name, planning names and git ignore, with their negatives. Retarget every kept negative that edits `refs/read.md` or `refs/derive.md` (Task 2 deletes both) to `refs/intake.md` (B1). Remove imports and helpers left unused (`_steps_of`, `_prose` only if unused, `check_templates_stub_first` import only if unused) so ruff is clean.
++Edit `tests/skills/test_iteration_clickup_protocol.py` (R22). Remove: `check_headings` exact-order form (replace it by a check that `## Error handling`, `## Will Do` and `## Will Not Do` are present as the closeout test does) and the `HEADINGS` list; `check_steps_refs`; `check_lead_sentence` and `LEAD_OPENING`; `check_not_built` and `NOT_BUILT_REFS`, `NOT_BUILT_WORDS`; the refs/errors.md half of `check_error_codes` (keep the matrix against data both ways, no duplicate code, and no code outside the table in prose or templates); `check_codes_named_in_tests`; their positive tests; and every copy-and-break test that mutates SKILL.md or a ref: the tests for headings, name and tools, the file table, steps, the lead sentence, the not-built refs, the matrix and the error table (from `test_a_long_skill_md_and_long_refs_are_not_a_failure` through `test_a_code_no_test_file_names_fails`, except the negatives of the kept checkers listed next, which stay: R22 removes only the tests of a removed checker), and also `test_a_file_named_only_in_the_run_file_table_is_not_a_skill_file`, which edits `refs/files.md` that Task 2 deletes (F1) (R2:M1). Keep the checkers and tests for name and tools, the files table equals the folder, template rows, class A, class P, class B and their copy-and-break tests on templates, no literals, no orca command, no wide dash or write verb, source tree path, owner files never read, script imports, token name, planning names and git ignore, with their negatives, except that the negatives of the name and tools, files table and template rows checkers (they edit SKILL.md) are removed (F2). Retarget every kept negative that edits `refs/read.md` or `refs/derive.md` (Task 2 deletes both) to `refs/intake.md` (B1). Remove imports and helpers left unused (`_steps_of`, `_prose` only if unused, `check_templates_stub_first` import only if unused) so ruff is clean.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_iteration_clickup_protocol.py -q` passes, and `uv run ruff check tests/skills/test_iteration_clickup_protocol.py` and `uv run ruff format --check` on it pass with the repo's pinned ruff.
+-- The file contains no test that copies SKILL.md or a ref and edits a sentence (the negatives retargeted to `refs/intake.md` stay), and no check of a `refs/` file's cells against `data/error-codes.json`.
++- The file contains no test of a removed or structure checker that copies SKILL.md or a ref and edits a sentence (the negatives of the kept scanner and template checkers stay, those on `refs/read.md` or `refs/derive.md` retargeted to `refs/intake.md`) (F2), and no check of a `refs/` file's cells against `data/error-codes.json`.
+ - The test file still imports `DENY_BRANCHES`, `DENY_NAMES`, `_files`, `_frontmatter`, `_rel`, `_section`, `_table_rows` from `tests/skills/test_iteration_plan_protocol.py` only for what it uses, and `tests/skills/test_iteration_plan_protocol.py` is not changed.
+ 
+ ## Task 9: Reduce tests/commands/test_iteration_clickup_command.py

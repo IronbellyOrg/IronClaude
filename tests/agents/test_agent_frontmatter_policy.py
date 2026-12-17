@@ -265,6 +265,7 @@ _BODY_SHA256 = {
     "issue-judge-t1": "c6a345d61c5d2aeb2dbb74103dbc6e871adff466a060061f42ec25e35b5a3588",
     "issue-judge-t2": "e7dee4d6be870d2c66e8fa45a72cbc739415e84c69b7e618a6f0a3b7d3962a9d",
     "issue-judge-t3": "e4a0b69b6ea5977f9e149f933be46e51a3af55dee5788fb0a4e645386e273ce4",
+    "iterplan-worker": "00a8022ddd263516b45d4d7544d5079107ed23c0d7aa8d94527e646e5c5f83ff",
     "issue-worker-t1": "630da100a5d174b2dffd8970a7328adddc07f3fd41274ee2ed2629bb39babc10",
     "issue-worker-t2": "156a63725e914ea125ad6bab669702fcee850631225f3b1b095df340d8edfb90",
     "issue-worker-t3": "62adc5064594d37c733bcc96347c43cf8f4d46667af36bd88cdfdc503b554f80",

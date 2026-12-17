@@ -1,0 +1,200 @@
+5a561bcf596ae217c70f084db03bc877996dd21d
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index 84df3b1e0..3acce9884 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -43,3 +43,13 @@ Code read: `scripts/lib/assignment.py` (`excluded_by` 74 to 90, `fits_light` 93
+ | assign.md Rulings section (line 59) | `vocabulary.json` | "Both are approver rulings" | `person` is approver or cited source; `theme-owner` is approver only | the section says each | no |
+ | apply.md line 9 | `writeplan.py:409`, `refs/approve.md` lines 8 and 21 | "not set" | not set means empty, and for the Status empty or `Backlog` | the sentence says so | no |
+ | assign.md line 18 (earlier "approver's own act") | same as the ceiling row | see the ceiling row | see the ceiling row | corrected with the ceiling row | no |
++
++## Section run folder rows (Task 7)
++
++Code read: `scripts/lib/config.py` (`DEFAULT_RUN_ROOT`, line 21), `scripts/lib/intake.py` (`write_new_run`, line 633), `scripts/lib/state.py` (`create_run`, `open_run`), `scripts/iterplan.py` (the `dir=` value added to every line of a verb with a run), the command's usage stop for `--resume` with `--config`.
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| SKILL.md Inputs rows `--resume` and `--status`; Term `<run dir>` | `config.py:21`, `intake.py:633`, `state.py` | "find the run folder"; the default run root was written nowhere | the run folder is `<run root>/<run-id>`, the run root is the team file's `run_root` or `DEFAULT_RUN_ROOT`; every verb prints `dir=<absolute path>` | the rows and the Term name the default run root, the `--config` refusal with `--resume` and the `dir=` value | no |
++| intake.md line 20 | same | "`--resume <run-id>` finds the run folder" | same | the sentence names the folder form, the default run root and `dir=` | no |
++| command Options `--resume` row; user guide `--resume` row | same | the folder is created under the team file's `run_root` | same, with the default when the file names none | both rows name the default run root | no |
+diff --git a/docs/user-guide/commands.md b/docs/user-guide/commands.md
+index d30991dfc..958ca0e0f 100644
+--- a/docs/user-guide/commands.md
++++ b/docs/user-guide/commands.md
+@@ -484,7 +484,7 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
+ |------|-------|---------|--------------|
+ | `--config` | a path | the install default team file | Names the team file. Start form only; refused with `--resume` |
+ | `--iteration` | a title in quotes | the next iteration by start date | Names the target iteration. Start form only |
+-| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file; no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
++| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave. Refused with `--config`. The run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`); no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
+ | `--take-over` | nothing | off | Moves the run lock to this session. Needs `--resume` |
+ | `--amend-config` | nothing | off | Loads an edited team file into the run. Needs `--resume` |
+ | `--refresh` | nothing | off | Not built in this version. Needs `--resume` |
+diff --git a/src/superclaude/commands/iteration-plan.md b/src/superclaude/commands/iteration-plan.md
+index a4a32f754..76b9bf241 100644
+--- a/src/superclaude/commands/iteration-plan.md
++++ b/src/superclaude/commands/iteration-plan.md
+@@ -33,7 +33,7 @@ Explicit only: a person types `/sc:iteration-plan`, or a coordinator session sta
+ |---|---|---|---|---|
+ | `--config` | a path | the install default team file | names the team file | start form only; refused with `--resume` |
+ | `--iteration` | a title in quotes | the next iteration by start date | names the target iteration | start form only |
+-| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config`; the run id is the name of the run folder, which a start creates under the `run_root` of its team file; no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
++| `--resume` | a run id | none | continues that run at its first unfinished or stale wave | refused with `--config`; the run id is the name of the run folder, which a start creates under the `run_root` of its team file, or under `~/.local/state/superclaude/iteration-plan/runs` when the file names none (the folder is `<run root>/<run-id>`); no rule is stated for finding, from the run id alone, a run started with a team file whose `run_root` differs; an unknown run id is `E-ITER-RUN-NOT-FOUND` |
+ | `--take-over` | nothing | off | moves the run lock to this session | needs `--resume` |
+ | `--amend-config` | nothing | off | loads an edited team file into the run | needs `--resume` |
+ | `--refresh` | nothing | off | not built in this version | needs `--resume` |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md b/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+index ed2af0369..c29eba688 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md
+@@ -25,15 +25,15 @@ The command forms and the first driver call of each. A driver call is always `uv
+ | Command form | First driver call | Detail |
+ |---|---|---|
+ | `/sc:iteration-plan [--config <path>] [--iteration "<title>"]` | `intake [--config <path>] [--iteration "<title>"]`: it makes the run folder | `refs/intake.md` |
+-| `--resume <run-id>` | find the run folder, then `status --run <run dir>`: it prints where the run resumes | `refs/intake.md`, then the ref of that wave |
++| `--resume <run-id>` | find the run folder (`<run root>/<run-id>`, the default run root `~/.local/state/superclaude/iteration-plan/runs` when the team file names none; `--config` is refused with `--resume`), then `status --run <run dir>`: it prints where the run resumes | `refs/intake.md`, then the ref of that wave |
+ | `--resume <run-id> --take-over` | `worker --take-over --run <run dir>`: puts the unfinished jobs back to their stubs and moves the run lock to this session | `refs/cards.md` |
+ | `--resume <run-id> --amend-config` | `intake --run <run dir> --amend`: takes in an edited team file | `refs/intake.md` |
+-| `--status <run-id>` | `status --run <run dir>` | `refs/return-contract.md` |
++| `--status <run-id>` | `status --run <run dir>` (the run folder is found as for `--resume`) | `refs/return-contract.md` |
+ | `--resume <run-id> --refresh` | not built in this version | `refs/refresh.md` |
+ 
+ | Term | Meaning |
+ |---|---|
+-| `<run dir>` | The absolute path of the run folder, with `~` already expanded: the worker guard refuses any path that starts with `~`, so a worker prompt that names one has every worker refused. The folder is `<run root>/<run-id>`, where the run root is the `run_root` of the team file the run was started with (the config loader's default when the file names none). This skill states no way to find, from a run id alone, a run that was started with a team file whose `run_root` differs from the default team file's. |
++| `<run dir>` | The absolute path of the run folder, with `~` already expanded: the worker guard refuses any path that starts with `~`, so a worker prompt that names one has every worker refused. The folder is `<run root>/<run-id>`, where the run root is the `run_root` of the team file the run was started with, or the default run root `~/.local/state/superclaude/iteration-plan/runs` (`DEFAULT_RUN_ROOT` of the config loader) when the file names none. Every verb that has a run prints this folder as `dir=<absolute path>` next to `run=` (a path with a space or a quote is printed in double quotes), so a worker prompt never has to build the path. This skill states no way to find, from a run id alone, a run that was started with a team file whose `run_root` differs from the default team file's. |
+ | `<run-id>` | The name of the run folder: the `run=` value that every verb prints. The command takes it after `--resume` and `--status`; the driver takes the folder in `--run`. |
+ | `--session <id>` | The id of this session: the value given, else the environment variable `ITERPLAN_SESSION`, else the word `session`. It names the holder of the run lock; it is not the run id. |
+ | `<checkout>` | The git checkout this session works in. `--root <checkout>` tells the driver where to look for the project copy of the agent (in a checkout of this project also the shipped copy); the guard is always the one in the user's own hooks folder. It defaults to the current folder. |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+index f9a77e56e..5e206dbd6 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md
+@@ -17,7 +17,7 @@ Print the result line to the person: iteration, repositories, watcher-ready repo
+ 
+ - A role that resolved nowhere exits 5 with one `DECISION NEEDED:` line naming the repository and the role. The answer is an approver ruling: `ruling add --kind branch-role --key <repository>:<role> --value <branch> --reason <text> --source <the approver's words> --by <person id>`, then `intake --run <run dir>` again.
+ - The team file changed during a run: `intake --run <run dir> --amend`. It records one `config-change` ruling per changed key and marks only the waves those keys feed as stale. A change to a repository key the run cannot take in is `E-ITER-CONFIG-INVALID`.
+-- `--resume <run-id>` finds the run folder; an unknown id is `E-ITER-RUN-NOT-FOUND`. A second session adds `worker --take-over`.
++- `--resume <run-id>` finds the run folder `<run root>/<run-id>`: the run root is the `run_root` of the team file, or `~/.local/state/superclaude/iteration-plan/runs` when the file names none, and `--config` is refused with `--resume`. An unknown id is `E-ITER-RUN-NOT-FOUND`. Every verb prints the absolute run folder as `dir=` next to `run=`; use that value as `<run dir>`. A second session adds `worker --take-over`.
+ 
+ ## Ends when
+ 
+diff --git a/tests/commands/test_iteration_plan_command.py b/tests/commands/test_iteration_plan_command.py
+index 4f16b318e..45d23e6e2 100644
+--- a/tests/commands/test_iteration_plan_command.py
++++ b/tests/commands/test_iteration_plan_command.py
+@@ -132,6 +132,18 @@ def _option_rows(text: str) -> tuple[list[str], list[list[str]]]:
+     return cells[0], cells[2:]
+ 
+ 
++CONFIG_PY = (
++    ROOT / "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/config.py"
++)
++
++
++def _default_run_root() -> str:
++    """The default run root, read from the config loader's constant so the rows cannot drift from the code."""
++    found = re.search(r'^DEFAULT_RUN_ROOT = "([^"]+)"', CONFIG_PY.read_text(), re.M)
++    assert found, "config.py holds no DEFAULT_RUN_ROOT"
++    return found.group(1)
++
++
+ def check_options(text: str) -> None:
+     header, rows = _option_rows(text)
+     assert header == OPTIONS_HEADER, f"the Options header is {header}"
+@@ -146,6 +158,10 @@ def check_options(text: str) -> None:
+     usage = _usage_flags(text)
+     assert not usage - set(flags), f"dropped from Options: {sorted(usage - set(flags))}"
+     assert not set(flags) - usage, f"not in Usage: {sorted(set(flags) - usage)}"
++    resume = next(row for row in rows if row[0] == "`--resume`")
++    assert _default_run_root() in resume[4], (
++        "the --resume row does not name the default run root"
++    )
+ 
+ 
+ def check_examples(text: str) -> None:
+@@ -391,6 +407,13 @@ def _row(flag: str) -> str:
+             _in_options("| `--iteration` |", "| --iteration |"),
+             "flag cell",
+         ),
++        (
++            "the default run root dropped from the --resume row",
++            _in_options(
++                "~/.local/state/superclaude/iteration-plan/runs", "the default"
++            ),
++            "default run root",
++        ),
+     ],
+ )
+ def test_a_broken_options_table_fails(why, broken, match):
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index 1d44d2b4f..e4692a321 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -518,6 +518,14 @@ def check_loop_pointers(skill: Path) -> None:
+         )
+ 
+ 
++def _default_run_root(skill: Path) -> str:
++    """The default run root, read from the config loader's constant so the text cannot drift from the code."""
++    code = (skill / "scripts" / "lib" / "config.py").read_text(encoding="utf-8")
++    found = re.search(r'^DEFAULT_RUN_ROOT = "([^"]+)"', code, re.M)
++    assert found, "config.py holds no DEFAULT_RUN_ROOT"
++    return found.group(1)
++
++
+ def check_terms_defined(skill: Path) -> None:
+     rows = _table_rows(_section(_skill_md(skill), "## Inputs"))
+     assert ["Term", "Meaning"] in rows, "## Inputs holds no Term table"
+@@ -527,8 +535,17 @@ def check_terms_defined(skill: Path) -> None:
+             f"the Term table does not define {term}"
+         )
+     run_dir = terms["<run dir>"][1]
+-    assert "absolute path" in run_dir and "~" in run_dir, (
+-        "the <run dir> row does not say it is an absolute path with ~ expanded"
++    assert (
++        run_dir.startswith("The absolute path of the run folder") and "~" in run_dir
++    ), "the <run dir> row does not say it is an absolute path with ~ expanded"
++    root = _default_run_root(skill)
++    assert root in run_dir, "the <run dir> row does not name the default run root"
++    assert "`dir=<absolute path>`" in run_dir, "the <run dir> row does not name dir="
++    resume = next(c for c in rows if c[0] == "`--resume <run-id>`")
++    assert root in resume[1], "the --resume row does not name the default run root"
++    status = next(c for c in rows if c[0] == "`--status <run-id>`")
++    assert "found as for `--resume`" in status[1], (
++        "the --status row does not say the run folder is found as for --resume"
+     )
+ 
+ 
+@@ -1505,6 +1522,31 @@ def test_a_run_dir_row_that_is_not_an_absolute_path_fails_the_term_check(
+         check_terms_defined(copy)
+ 
+ 
++@pytest.mark.parametrize(
++    ("first_cell", "match"),
++    [
++        ("| `<run dir>` |", "the <run dir> row does not name the default run root"),
++        (
++            "| `--resume <run-id>` |",
++            "the --resume row does not name the default run root",
++        ),
++    ],
++)
++def test_the_default_run_root_dropped_from_a_run_folder_row_fails_the_term_check(
++    copy: Path, first_cell: str, match: str
++) -> None:
++    root = _default_run_root(copy)
++    row = next(
++        ln
++        for ln in (copy / "SKILL.md").read_text(encoding="utf-8").splitlines()
++        if ln.startswith(first_cell)
++    )
++    assert root in row
++    _edit(copy / "SKILL.md", row, row.replace(root, "the default run root"))
++    with pytest.raises(AssertionError, match=match):
++        check_terms_defined(copy)
++
++
+ def test_a_changed_status_option_fails_the_copied_value_check(copy: Path) -> None:
+     path = copy / "refs" / "approve.md"
+     row = _row_of(path, "backlog")

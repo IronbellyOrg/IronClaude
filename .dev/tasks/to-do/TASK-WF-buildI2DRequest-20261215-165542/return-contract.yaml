@@ -1,0 +1,14 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildI2DRequest-20261215-165542
+plan_path: ./TASK-WF-buildI2DRequest-20261215-165542.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/build-i2d-request.md
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: ./artifacts/reflect/REPORT.md
+handoff_requested: none
+handoff_status: skipped
+unresolved:
+  - "plan review used the shortened form: one reflect-reviewer, no calibration or debate; verdict PASS, 0 blocking, 11 medium, 8 note (medium findings applied by the executor while running the tasks, not by editing the plan)"

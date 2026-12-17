@@ -1,0 +1,9 @@
+# Re-review (review 5, the second extra round Clay allowed): plan TASK-WF-buildIncrementI2-20261214-193955
+
+Verdict: PASS. 0 blocking findings, 1 Medium (follow-up candidate, not repaired). Scope: the changed lines plus the two prior blockers R4-F1 and R4-F2. One fresh read-only reviewer (opus). Shortened form as before: no calibration agent, no debate, no separate evidence-validator.
+
+- R4-F1 resolved: Task 17 asserts the result block at three points (right after `apply --approved`: "wave 11 has not ended" plus the two not-built items; after `ready-check`: "wave 13 has not ended" plus the two; the block `status --final` writes: exactly the two not-built items, `outcome: partial`, `wave: 13`, `next` equal to NEXT_UNBUILT). The reviewer read `lib/closeout.py` (lines 43, 75-82, 126-164, 192, 365-382), `lib/state.py` (lines 391-450, 595-603, 857-869) and `iterplan.py` lines 2410-2419 and found each point matches the code.
+- R4-F2 resolved: `ready-check.md` has two sections; only "Would be skipped by the watcher" is escalated and read by the exit code; the writer's own stories (ceri, 60 of 129, `fixtures/recorded/iteration4-shape.json` line 37, `replay_data.py` line 81) sit under "Start left to a person" and not in the block.
+- Medium R5-F1 (Task 15, plan line 211): "restricted and held-back stories are escalations" uses "held back" in a different sense than Task 16; say "restricted stories and approved rows refused at apply". Nothing rests on it: Task 15's tests only check "listed and the exit is 0" and only Task 17 builds escalations.
+
+Reviewer confidence 0.85. Not checked by the reviewer: `STOP_REASON` for waves 11 and 13 (only changes the bracketed reason text); that `qa.plan_stale` does not read `record.md` (the orchestrator read `qa.py` lines 62 to 81: it compares only the plan-writes receipt inputs, `apply-plan.tsv` and the newest live read, so `close` does not make wave 11 stale).

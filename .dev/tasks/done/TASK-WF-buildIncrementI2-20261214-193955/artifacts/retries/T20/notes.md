@@ -1,0 +1,3 @@
+e4403bbba21fb88a27fd0a52a8fac3f98b77bccb
+A1 r1-1 F1.1 minor tests/skills/iteration_plan/test_untrusted_sites.py:599 ac=T20.AC1 n,n,n,n only the gh error line and the label refusal are shown to reach an output; the planted title, login, label name and option name could be absent from every output and neutral() would still pass (Medium, follow-up candidate)
+A1 r1-1 N1.2 minor tests/skills/iteration_plan/test_untrusted_sites.py:514 ac=T20.AC1 n,n,n,n the layers defend each other: removing the neutral helper in apply.py alone or in journal.append alone leaves the behaviour test green; both removed fails it (checked by mutation)

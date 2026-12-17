@@ -1,0 +1,37 @@
+{
+  "id": "parent0001",
+  "name": "Example parent task",
+  "status": {"status": "in progress", "type": "custom"},
+  "date_closed": null,
+  "creator": {"id": 9000001, "username": "Test User"},
+  "assignees": [{"id": 9000002, "username": "Second Person"}],
+  "parent": null,
+  "top_level_parent": null,
+  "markdown_description": "Parent task with a closed and an archived subtask.",
+  "url": "https://app.clickup.com/t/parent0001",
+  "list": {"id": "list0001"},
+  "custom_fields": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Department",
+      "type": "drop_down",
+      "value": "00000000-0000-4000-8000-000000000002"
+    }
+  ],
+  "subtasks": [
+    {
+      "id": "sub0001",
+      "name": "Example closed subtask",
+      "status": {"status": "closed", "type": "closed"},
+      "date_closed": "1796000000000",
+      "parent": "parent0001"
+    },
+    {
+      "id": "sub0002",
+      "name": "Example archived subtask",
+      "status": {"status": "complete", "type": "done"},
+      "date_closed": "1796000060000",
+      "parent": "parent0001"
+    }
+  ]
+}

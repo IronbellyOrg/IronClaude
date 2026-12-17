@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 102 items
+
+tests/skills/iteration_plan/test_review_loop.py ........................ [ 23%]
+.................................                                        [ 55%]
+tests/skills/iteration_plan/test_external_blockers.py ...........        [ 66%]
+tests/skills/iteration_plan/test_blocked_by_read.py .........            [ 75%]
+tests/skills/iteration_plan/test_untrusted_sites.py .................... [ 95%]
+.....                                                                    [100%]
+
+============================= 102 passed in 8.99s ==============================

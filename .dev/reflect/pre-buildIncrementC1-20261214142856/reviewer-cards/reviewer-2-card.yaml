@@ -1,0 +1,41 @@
+# Reviewer 2 card (qa lens, haiku class). Saved by the orchestrator from the reviewer's messages (received in three parts).
+reviewer_model_self_report: claude-gw-tier2[1m] (read-only; no command run)
+reviewer_verdict: FAIL (seven blocking findings)
+
+## Findings
+
+### F1 [Blocking (Decision)]: The plan replaces a required working worker interface with a fake interface.
+Where: Tasks 11, 18 and 21, governed by the plan's Constraints.
+Evidence: the plan says the required planning-side change "is not made here" and tests against "a fake planning driver"; `design-spec.md:1221` says "C-1 starts only after the planning increment that carries this change is merged"; `iterplan.py:787-827` accepts `--wave`, not the proposed caller and step arguments, and lines 846-847 require that wave.
+Consequence: the fake can pass every planned worker test while the shipped text step cannot call the real driver.
+Fix: restore the prerequisite gate; keep the work blocked until the planning-side interface is merged, then verify against it in a temporary home folder. Do not implement the planning-side change in this scope.
+
+### F2 [Blocking (Decision)]: Task 23 changes a required failing API-facts check into a passing exception list.
+Where: Task 23.
+Evidence: the exception table of five unverified read pairs; `design-spec.md:1271` requires the test to fail "while any fact a built verb uses is UNVERIFIED"; the C-1 row (`design-spec.md:1337`) requires the earlier probe to have recorded the reads this increment uses.
+Consequence: the plan can declare the facts check green without the evidence the design requires.
+Fix: preserve the failing gate and identify the missing read evidence as a blocked prerequisite; a fixture-only exception needs explicit scope approval.
+
+### F3 [Blocking (Missing)]: No acceptance check runs the complete preview flow on output produced by the real planning skill.
+Where: Tasks 6 and 22.
+Evidence: Task 6 tests only the intake check and plan projection against a planning-generated folder and permits a written explanation instead; Task 22 runs the preview flow on a built fixture and fake driver; `design-spec.md:1337` acceptance condition 5 requires "C-1 runs on fixtures, and on a real planning run once the planning skill's I-1 produces one."
+Consequence: the integration acceptance is missing.
+Fix: add an acceptance case that feeds planning-generated output through the complete read-only flow, including the real supported worker interface, with fake outside-service reads; state that this acceptance remains blocked until its prerequisites exist.
+
+### F4 [Blocking (Decision)]: Task 22 permits skipping the required comparison against the real preview files.
+Where: Task 22 acceptance ("passes against the real files or ... states why it could not run").
+Evidence: `design-spec.md:1337` acceptance condition 1 requires "the opt-in case passes against the real files."
+Consequence: the task can pass without verifying the real-file comparison the request includes.
+Fix: keep the ordinary suite skip, but require an observed passing comparison for increment acceptance; if the files are unavailable, record the reason and leave that acceptance blocked.
+
+### F5 [Blocking (Decision)]: Task 1 pins incorrect counts for wait and finding codes.
+Where: Task 1 ("three waits and four findings"). Evidence: `design-spec.md:797` "Two codes are waits"; line 798 names three general finding codes and two more treated as findings inside a planning-run start. Consequence: an exact expected value used by the test is wrong. Fix: use the exact code classifications from the design, keeping the different treatment of ambiguity during a start and a resume. (Same defect as reviewer 1's F3.)
+
+### F6 [Blocking (Decision)]: Task 19 expects digest changes to stay isolated although every approval kind includes the shared preview.
+Where: Task 19 ("a changed ruling changes the digest of the changed file only"). Evidence: `design-spec.md:698-700` includes `preview.md` in all three approval kinds; line 723 requires hashing "preview.md for every run kind" outside its block. Consequence: the planned isolation assertion would reject the required digest recipe. Fix: assert changes by the actual file bindings; add a case where changing the shared preview changes every non-empty affected digest, and one where a kind-specific owner file changes only that kind's digest.
+
+### F7 [Blocking (Missing)]: No task delivers the read-only drift tests.
+Where: Tasks 16, 19 and 23; Constraints. Evidence: the plan defers only "the write cases of `test_drift.py`" but never creates that file; `design-spec.md:1268` requires missing and inaccessible mapped items not to be recreated automatically. Consequence: nothing tests that the preview avoids replacement creates. Fix: assign the read-only drift tests to a task: missing and inaccessible items keep their mapping entries and produce neither replacement creates nor old-item change rows.
+
+## Checked
+Read all 30 tasks, the Constraints, the source request and design sections 3 to 18. Confirmed task coverage for replay counts, the rollover example, the no-write recorder, exact item templates and the report-only approval wording; registration items 1 to 10 have task coverage subject to F7; the plan preserves the earlier client and probe helpers and carries the two write-half follow-ups as notes. Ran no commands.

@@ -31,6 +31,8 @@ _OTHER_COMMANDS = {
     "sc:graph",
     "sc:impact",
     "sc:issue",
+    "sc:iteration-clickup",
+    "sc:iteration-plan",
     "sc:release",
     "sc:release-prep",
     "sc:release-testing",

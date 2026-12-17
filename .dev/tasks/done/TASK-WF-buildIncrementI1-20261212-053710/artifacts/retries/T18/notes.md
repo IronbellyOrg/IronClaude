@@ -1,0 +1,11 @@
+84cfae32198394a925cc31c4890abd0ed491fd39
+A1 r1-1 F3.1 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:393 ac=scope n,n,n,n after-state edges have no target, so a second world-state wait on the same story is dropped by the dedupe key
+A1 r1-1 F4.1 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/iterplan.py:878 ac=scope n,n,n,n a wave 7 cycle exits 1 without the E-ITER-CYCLE code that error-codes.json lists
+A1 r1-1 F5.1 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py:177 ac=scope n,n,n,n the overview table has no Task column (design 9 says feature, task, theme and story)
+A1 r1-1 F6.1 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:392 ac=scope n,n,n,n WAVE_INPUTS[7] omits fields.tsv, blocked-by.tsv, carryover.tsv, keys.tsv, ongoing.tsv and plan/buckets.md that the loader reads
+A1 r1-1 F7.1 note tests/skills/iteration_plan/test_map.py:251 ac=T18.AC1 n,n,n,n every verb test patches workmap.load_inputs, so the real loader is never run by a test; one test name contradicts its assertion
+A2 r2-1 F3.3 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:319 ac=scope n,n,n,n the unblocked count adds one per edge, so a hard and a partial edge to the same dependent count twice; no test sits on the min_stories boundary
+A2 r2-2 F4.2 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:390 ac=scope n,n,n,n a partial-only story gets an after-previous-lane-story start line; REQ 5.6 says it never gets a whole-story launch check
+A3 r3-1 F5.1 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py:208 ac=scope n,n,n,n the overview table has no Task column (design line 568 says feature, task, theme and story)
+A3 r3-1 F5.2 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/planrecord.py:19 ac=scope n,n,n,n fill rescans substituted free text, so a literal {{NAME}} in card text makes build map fail loudly
+A3 r3-1 F5.3 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workmap.py:407 ac=scope n,n,n,n consumer-unknown: ref raises StopIteration for a marked key whose prefix is not a configured repository

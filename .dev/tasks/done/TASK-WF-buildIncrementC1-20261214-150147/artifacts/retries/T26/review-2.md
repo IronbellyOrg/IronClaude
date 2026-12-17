@@ -1,0 +1,6 @@
+2084c3ab240a63d5443c1ad47fe5b662e7b91e4f bff60390ad545f79f98dc44be1b09ea8c30b7e81
+# review c1-rev-t26-2 of the fixed tree (prompt-1-2.md): F1.4 and F1.6 resolved; T26.AC1 to AC4 met (static; orchestrator run in extras-2.log).
+F1.4 resolved
+F1.6 resolved
+F1.10 sev=blocking trigger=B2 ac=scope at=src/superclaude/skills/sc-iteration-clickup-protocol/refs/read.md:3 anchor=src/superclaude/skills/sc-iteration-clickup-protocol/scripts/iterclick.py:650 chk=n,y,n,n family=narrow-claim fix=say like the other run verbs, or name status as the one exception first=A2 origin=fix-induced: read.md:3 (text added by the fix) says the verb records the step in state.json and record.md like every verb; status does not: READ_ONLY = (status,) with the comment no record line, no state.json entry (iterclick.py:649-650); return-contract.md:17 already says so. (parent Read-back: iterclick.py:646-650 read; the sentence first appears in the tree written by the in-place fix.)
+F1.11 sev=minor trigger=none ac=scope at=src/superclaude/skills/sc-iteration-clickup-protocol/refs/derive.md:7 chk=n,n,n,n family=narrow-claim first=A2 origin=fix-induced: no file of this step is written is true of the derive files; the driver still writes state.json, record.md and result.md on that stop; read with derive.md:35 it is not misleading.

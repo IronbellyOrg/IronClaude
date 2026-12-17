@@ -1,0 +1,6 @@
+## pytest tests/skills/iteration_plan
+.......................                                                  [100%]
+
+============================= 485 passed in 13.65s =============================
+## ruff
+All checks passed!

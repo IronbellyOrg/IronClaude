@@ -1,0 +1,42 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-resultStripPlann-20261216-195102
++slug: TASK-WF-resultStripPlann-20261216-195929
+ version: "1"
+ priority: High
+ created_date: "2026-12-16"
+@@ -72,7 +72,7 @@
+ Delete `src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md`, `refs/publish.md`, `refs/refresh.md` and `refs/dependencies.md` (removals R14 and R15 of `./source.md` section 2). The dependency line grammar stays where the worker reads it, `templates/prompts/prompt-merge.md`.
+ 
+ Acceptance criteria:
+-- The four files do not exist and `grep -rn "refs/\(handoffs\|publish\|refresh\|dependencies\)" src docs/user-guide` finds nothing; `docs/designs/sc-iteration-plan.md` is handled in Task 8.
++- The four files do not exist.
+ - No file of `src/superclaude/skills/sc-iteration-plan-protocol/scripts/`, `data/` or `templates/` changed.
+ 
+ ## Task 5: Rewrite the refs of waves 0 to 4
+@@ -86,6 +86,7 @@
+ - `refs/cards.md` still has a heading `The worker loop` and `refs/themes.md`, `refs/links.md` still point to it by that title.
+ - No ref of this task describes a driver function, a check list, an exit code per verb, a file-name list of what a verb writes, or a table that copies `data/vocabulary.json`.
+ - Every `E-ITER-` token in these files is a code of `data/error-codes.json`.
++- `grep -rn "refs/\(handoffs\|publish\|refresh\|dependencies\)" src docs/user-guide` finds nothing (`SKILL.md` from Task 1 and `refs/themes.md` from this task are both rewritten); `docs/designs/sc-iteration-plan.md` is handled in Task 8. (F1)
+ 
+ ## Task 6: Rewrite the refs of waves 5 to 7
+ 
+@@ -153,11 +154,12 @@
+ 
+ Depends on: Task 3, Task 8, Task 9, Task 10
+ 
+-Run `make sync-dev`, `make verify-sync`, `make lint-architecture`, the repo's pinned ruff (`uv run ruff check` and `uv run ruff format --check` on the changed Python files), `uv run pytest tests/skills/iteration_plan tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/commands/test_iteration_plan_command.py tests/hooks/test_iterplan_worker_guard.py -q` and any user guide and design test the repo has; save each output as a log under `./artifacts/` (`t11-<name>.log`). Compare each failure with the base commit `0d18af13c` (run the same test on a clean checkout of that commit) and say whether it fails there too. Fill sections 3 (before and after line and table-row counts per file, from `git diff --stat` and `wc -l`), 4 (tests removed and why) and 6 (the output) of `.dev/brainstorms/20261209-iteration-planning-skill/result-strip-planning.md`.
++First delete `dependencies.md`, `handoffs.md`, `publish.md` and `refresh.md` from the local `.claude/skills/sc-iteration-plan-protocol/refs/` copy (that copy is gitignored sync output and `make sync-dev` never deletes; nothing under `.claude/` is staged or committed) (F2). Run `make sync-dev`, `make verify-sync`, `make lint-architecture`, the repo's pinned ruff (`uv run ruff check` and `uv run ruff format --check` on the changed Python files), `uv run pytest tests/skills/iteration_plan tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/commands/test_iteration_plan_command.py tests/hooks/test_iterplan_worker_guard.py -q` and any user guide and design test the repo has; save each output as a log under `./artifacts/` (`t11-<name>.log`). Compare each failure with the base commit `0d18af13c` (run the same test on a clean checkout of that commit) and say whether it fails there too. Fill sections 3 (before and after line and table-row counts per file, from `git diff --stat` and `wc -l`), 4 (tests removed and why) and 6 (the output) of `.dev/brainstorms/20261209-iteration-planning-skill/result-strip-planning.md`.
+ 
+ Acceptance criteria:
+ - Sections 3, 4 and 6 of the result file have no placeholder left, name every failure with whether it also fails on the base commit, and quote the exit status of each command.
+ - The logs exist under `./artifacts/` and the result file names them.
++- `dependencies.md`, `handoffs.md`, `publish.md` and `refresh.md` are absent from the local `.claude/skills/sc-iteration-plan-protocol/refs/` copy before `make verify-sync` is run. (F2)
+ 
+ ## Task 12: Run the fresh-reader rounds and fix what holds
+ 

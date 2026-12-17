@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-driverFixesSourc-20261217-040213
+plan_path: ./TASK-WF-driverFixesSourc-20261217-040213.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/driver-fixes-source.md
+strategy: systematic
+depth: quick
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/reflect/pre-driverFixesPlan-20261217035819/rereview-1.md
+unresolved:
+  - "Medium finding F2 of the first review (Task 4 drops an earlier unanswered drift when a later live finds a different drift of its own) was not repaired: remediate.py medium-ids could not read the id from /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/reflect/pre-driverFixesPlan-20261217035819/REPORT.md. It is a follow-up candidate for the implementer of Task 4."
+supersedes: TASK-WF-driverFixesSourc-20261217-035445
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 1, "note": 2}
+fix_cycles: 1
+reviewed_plan_sha256: 67787b17fda353ec2884437467a64ba31691cf85035956a964742ef48b91c30c

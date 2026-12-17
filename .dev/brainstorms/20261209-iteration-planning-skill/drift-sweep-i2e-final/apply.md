@@ -1,0 +1,19 @@
+## Final read: apply.md
+
+<!-- closed -->
+
+Text: `src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md` (short name `apply`). Starting sha256 (after edit 18 of the earlier sections): e392191b5eaa5b7d6cf16f4a462adcabd9fba20685c9e9da68034cb4c7a8f58d.
+
+Code read (whole functions): `scripts/lib/readycheck.py` (`judge`, `read_story`, `check`, `_start_left_reasons`, `_approval_left_out_approved`), `scripts/iterplan.py` (`_ready_check`, `Ctx.config`), `scripts/lib/state.py` (`ends_11`), `scripts/lib/apply.py` (`filtered`), `scripts/lib/config.py` (`_bool`, the `writes` block of `validate`).
+
+Carried leads:
+- Lead 1 (line 3 and the same wording elsewhere: "every story this run approved"): HOLDS. `check` (`readycheck.py:344-365`) takes `final = journal.last_states(run)` (the journal's last state across runs, not this run's) and judges a story only when the state of its `approved` row is `verified` (`readycheck.py:350-358`); any other state, or no state, or no `approved` row, goes to the left-to-a-person list. `judge` (`readycheck.py:146-194`) also fails a story with an open blocker or an unreadable blocker list (check 9, word `blocked`). `_ready_check` (`iterplan.py:2423-2442`) has the same "this run approved" in its docstring only. Text said: `ready-check` "asks whether the watcher would start every story this run approved" (line 3) and "lists each approved story the watcher would skip" (line 20). A `verified` row an earlier run journaled counts, a story this run approved with `already-correct` does not. Changed: line 3 and the first sentence of Order step 5 say "each story whose `approved` row last ended `verified` in the journal"; line 3 says that a story with any other state is not judged (see Order step 5). Order step 5 already stated the blocker case and the other states (edit before this round).
+- Lead 2 (`state.ends_11` treats only `False` as switched off, `apply.filtered` any falsy value): DOES NOT HOLD as a text matter. `config.validate` reads each `writes` value through `_bool` (`config.py:199-202`), which refuses anything that is not a bool (`config.py:477-486`), and `Ctx.config` (`iterplan.py:190-204`) validates `config.lock.json` before `apply` runs, so for `apply` a `writes` value is `true` or `false` and falsy equals `False`. `ends_11` reads the raw lock file (`state.py:889-893`) and would see a non-boolean only in a lock file edited by hand, which `apply` refuses (`E-ITER-CONFIG-INVALID`). No text change.
+
+Events in order:
+- edit 19 (sha256 64cb9fb82822ecb73ac462ae4aedddd997a9372aeb4fdafad61ec40c8b30d071): lead 1 (line 3 and the first sentence of Order step 5). No pinned sentence changed; two new unpinned sentences are in `/tmp/i2e/pins-apply.md`.
+- final read 1: file sha256 64cb9fb82822ecb73ac462ae4aedddd997a9372aeb4fdafad61ec40c8b30d071, reported 0 (A=0, O=0, N=4), held 0, changed: nothing. Report: `drift-sweep-i2e-reads/final-apply-read-1.md`; prompt: `artifacts/reader-prompts/final-apply-read-1.md`. Notes not changed (wording only, no condition a reader acts on): whitespace folding also strips both ends (`snapshot.py:57`); the quoted drift detail is the start of the real one (`apply.py:447`); "a few short tries" is 6 tries of 0.5 seconds (`apply.py:312-315`); "wave 12 (publication and messages)" is a wave description.
+
+LAST READ: final read 1, 0 disagreements that hold. The read came after the last edit (edit 19) and the file is unchanged since (sha256 64cb9fb82822ecb73ac462ae4aedddd997a9372aeb4fdafad61ec40c8b30d071).
+
+LEFT: none. Open code questions: the two recorded in the earlier `apply.md` section stay as they were ((a) board read failure in the count rule is not caught, exit 3; (b) an unreadable Approved field settles an interrupted `approved` row as `drift`); no new one. The reader did not check whether a bare `ValueError` inside `config.validate` could reach `Ctx.config` as `E-ITER-RUN-NOT-FOUND`; the text does not say anything about it.

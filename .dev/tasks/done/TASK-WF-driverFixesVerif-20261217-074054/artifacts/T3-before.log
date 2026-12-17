@@ -1,0 +1,13 @@
+E     
+E     None.
+E   assert '0 differences' not in '2 stories r...on.\n\nNone.'
+E     
+E     '0 differences' is contained here:
+E       2 stories read now; 0 differences from what the plan stands on.
+E     ?                     +++++++++++++
+E       
+E       None.
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_the_status_report_counts_a_drift_that_nothing_has_answered
+================== 1 failed, 1 passed, 33 deselected in 0.50s ==================
+rc=0

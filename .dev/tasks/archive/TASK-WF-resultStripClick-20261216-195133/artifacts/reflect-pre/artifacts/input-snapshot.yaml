@@ -1,0 +1,7 @@
+input_tree_sha256: e79be88e8b22402fbffccbc11778fdbd280865ad0abbbf53ea84be30834ee8a5
+file_list:
+  - path: source.md
+    sha256: 9f7691f1e20a9630ee2d5eafbd29ae4b89e353ca8ed59f563e3f7283f6f87bb8
+  - path: TASK-WF-resultStripClick-20261216-195133.md
+    sha256: 0338995ad9dc26323ce6c1bbb749ab25d3ecb9a1f34c19b83644c6176219a7f4
+file_count: 2

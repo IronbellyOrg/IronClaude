@@ -1,0 +1,19 @@
+# T4 before the fix (live.py and iterplan.py as at the start of the task, the new tests added)
+$ uv run pytest tests/skills/iteration_plan/test_ongoing_live.py -k "nobody_answered or ruling_answers_a_drift or second_drift_of_another" -q
+E   AssertionError: ITERPLAN live ok drift=0 keys=2 watchers=2 blockers_unknown=0 changed=no run=iteration-4-20261212-0600 dir=/tmp/pytest-of-coder/pytest-2039/test_a_drift_nobody_answered_i0/runs/ite
+E   assert (0 == 1)
+E   assert 0 == 1
+E   AssertionError: ['WEB-13: board_value was Iteration 3 and is Iteration 6', 'WEB-13: carry was yes and is no']
+E   assert ('WEB-13' == 'WEB-13'
+E     
+E       WEB-13 and 'WEB-13' == 'WEB-12'
+E     
+E     - WEB-12
+E     ?      ^
+E     + WEB-13
+E     ?      ^)
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_a_drift_nobody_answered_is_reported_again_by_the_next_live_and_refuses_a_fresh_check
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_a_ruling_answers_a_drift_that_was_reported_before
+FAILED tests/skills/iteration_plan/test_ongoing_live.py::test_a_second_drift_of_another_story_does_not_hide_the_first_one
+======================= 3 failed, 23 deselected in 0.60s =======================
+# the second live exits 0 (assert 0 == 1): the drift is gone after the first read rewrote the projection

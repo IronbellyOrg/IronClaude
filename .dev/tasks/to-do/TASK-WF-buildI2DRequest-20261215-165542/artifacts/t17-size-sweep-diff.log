@@ -1,0 +1,9 @@
+# added lines (git diff HEAD) of the skill, the command, the design copies and the two protocol tests that hold a size word or number near a limit word
+1:+- **The cap.** At most 3 rounds per ledger: a first review plus 2 fix cycles. No fourth: `prepare qa` refuses (`E-ITER-REVIEW-CAP`) once the ledger holds 3 rounds or its verdict is ESCALATE (whether or not a row is still blocking), and the session waits wit
+6:+- **Waves 4 and 9 (and 10 and 11 while a Missing, Safety, Data-loss or unreadable ledger row is not `resolved`):** `E-ITER-REVIEW-CAP` (5, wait: the ledger holds 3 rounds, or its verdict is ESCALATE (whether or not a row is still blocking); section 10).
+8:+- **The cap.** At most 3 rounds per ledger: a first review plus 2 fix cycles. No fourth: `prepare qa` refuses (`E-ITER-REVIEW-CAP`) once the ledger holds 3 rounds or its verdict is ESCALATE (whether or not a row is still blocking), and the session waits wit
+13:+- **Waves 4 and 9 (and 10 and 11 while a Missing, Safety, Data-loss or unreadable ledger row is not `resolved`):** `E-ITER-REVIEW-CAP` (5, wait: the ledger holds 3 rounds, or its verdict is ESCALATE (whether or not a row is still blocking); section 10).
+75:+| `E-ITER-REVIEW-CAP` | 4, 9, 10, 11 | the ledger holds 3 rounds or ended ESCALATE (`prepare qa`), or a safety, data-loss, missing-requirement or unreadable row is unresolved (`brief`, `ruling approve`, `apply --approved`) | wait for the approver (an unres
+153:+The ceiling for a light person is the lower of the profile's maximum share of the selected stories (in percent, rounded down) and its maximum number of stories (the config requires both). Rules 6 and 7 stop at the ceiling, with two exceptions. A ruling (a
+402:+    "and its maximum number of stories (the config requires both)",
+rc=0

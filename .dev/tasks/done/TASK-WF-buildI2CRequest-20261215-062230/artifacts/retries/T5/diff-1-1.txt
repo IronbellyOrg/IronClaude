@@ -1,0 +1,125 @@
+2afe4b414a2dff80c568796b395140992490b129
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index 1839ba709..81f31492f 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -16,3 +16,15 @@ Code read: `scripts/lib/mapcheck.py` (`map_13` 270 to 285, `map_23` 483 to 504,
+ | map.md MAP-23 (row 48) | `mapcheck.py:483-504` | known kind, reason, source, known author; approver-only kinds carry quoted words | an approver-only kind must be recorded by the approver and the quoted words must be found in the ruling's source (`r["by"] != approver`, `RE_QUOTE.search(r["source"])`, `mapcheck.py:497-499`) | row says it is recorded by the approver and its source carries the approver's quoted words | no |
+ | map.md MAP-25 (row 50) | `mapcheck.py:517-579` | ids unique, merged task named by one host and not also a task, each person and feature has a task or host, every story in its own person's task, merge matches the host's list and has a ruling | also raised: a task whose person has no story of their own (`:538`), a task id that is not `<feature>-<person>` (`:540`), a merge across people (`:542-544`), the stories of the tasks differing from the stories of the plan or a story whose task is not a live task (`:545-547`) | row names those four conditions, including the live-task condition | no |
+ | map.md MAP-26 (row 51) | `mapcheck.py:581-616` | each theme once, configured feature or other, closed reasons, listed theme stays unless a ruling moved it, `none` only in other, story feature equals theme feature | also raised: a listed theme not moved by a ruling must carry the reason `listed`, and a theme in `other` must have the reason `none` or `approver-choice` (`:596-606`) | row names both conditions | no |
++
++## Section select.md rule 16, rulings sentence, N3 items (Task 5)
++
++Code read: `scripts/lib/selection.py` (`effective_access`, `writers` 108 to 150; the rules 15 and 16 loop 228 to 262; the ruling reads at 75 to 90, 158 to 165, 291 to 295 and 368 to 382), `data/vocabulary.json` (`ruling_kinds_approver_only`, `ruling_kinds_approver_or_cited`, `ruling_kinds_session`, `ruling_kinds_by_wave`).
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| select.md rule 16 (row 28) | `selection.py:244-259` | one of the hard prerequisites "is open and is out of the plan" | a prerequisite counts only when it is a row of the selection that is out and is not closed; a prerequisite that is no selection row, or is closed, is skipped (`prereq not in result`, `state_of == "closed"`) | the row says so, and keeps the owner-added and carried-over exception | no |
++| select.md guarantees, last bullet (line 35) | `selection.py:244-259` | "an issue whose open prerequisite is out" | same condition as rule 16 | the bullet repeats the corrected condition | no |
++| select.md rulings sentence (line 39) | `selection.py:131, 158-165, 291-295, 382`, `vocabulary.json` | the approver can record include, exclude, move, umbrella-real-work, gate, dependency, card and answer; `person` omitted | `include` and `move` are approver only; `exclude`, `umbrella-real-work`, `gate`, `card`, `answer` and `person` are approver or cited source; `dependency` is a session ruling; rule 15 reads `person` (`writers`, `selection.py:131`) | the sentence names each kind with who may record it and says rule 15 reads `person` | no |
++| select.md, N3 item "rule 5 ignores partners placed by rule 5" | none in this file | the sentence is in `refs/assign.md` (the `same-owner` row), not in `select.md` | not applicable here | handled in the assign.md section (Task 6) | no |
++| select.md, N3 item "not set omits Status Backlog" | none in this file | `select.md` has no "not set" wording; the sentence is in `refs/apply.md` line 9 | not applicable here | handled in Task 6 | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+index fc74a2f96..f428294d8 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md
+@@ -25,18 +25,18 @@ Rules 1 to 14 look at one issue alone, in this order. Rules 15 and 16 run afterw
+ | 13 | The card's size is L or XL and a question of the card has the answer issue-owner-decides. | `question-too-large` (out) |
+ | 14 | None of the above matched: the issue goes in by the card's iteration-fit (ready, needs-dependency or needs-decision). | `ready`, `after-dependency` or `answered-in-work` (in) |
+ | 15 | The issue is in and no person passes the candidate filter: active, write access to the issue's repository (the stricter of the config and the live read) and every capability the card needs. A person ruling leaves only the person it names. | `no-writer` (out) |
+-| 16 | The issue is in and one of its hard prerequisites is open and is out of the plan. Exception: an issue that is in as owner-added or carried-over stays in, and its detail says it starts after the prerequisite. | `behind-left-out` (out) |
++| 16 | The issue is in and one of its hard prerequisites is a row of the selection that is out and is not closed (a prerequisite that is no selection row, or is closed, never puts a story out). Exception: an issue that is in as owner-added or carried-over stays in, and its detail says it starts after the prerequisite. | `behind-left-out` (out) |
+ 
+ What the verb guarantees:
+ 
+ - In plus out equals all: every issue of `keys.tsv` that is open and in scope has exactly one row.
+ - No closed issue is in, and a second pass changes nothing.
+ - An issue with no person who can own it (write access to its repository and the capabilities its card needs) is out with `no-writer`.
+-- An issue whose open prerequisite is out is out with `behind-left-out`. The exception is an issue the owner added or that carried over: it stays in, and the plan tells its owner to start it after the prerequisite.
++- An issue whose hard prerequisite is a selection row that is out (and not closed) is out with `behind-left-out`. The exception is an issue the owner added or that carried over: it stays in, and the plan tells its owner to start it after the prerequisite.
+ 
+ ## Rulings that change it
+ 
+-The approver can record `include`, `exclude`, `move`, `umbrella-real-work`, `gate`, `dependency`, `card` and `answer` rulings with `ruling add`, each with the person's own words. `select` reads them on the next run. A `move` ruling to an iteration takes the story out of the plan and writes the Iteration of that one issue at `apply`, by hand (one of the two writes over a set value; the other is a ruled `assignee-remove`).
++`select` reads the rulings recorded with `ruling add`, on the next run: `include` and `move` (the approver only, with the approver's own words); `exclude`, `umbrella-real-work`, `gate`, `card`, `answer` and `person` (the approver, or the session with a cited source); and `dependency` (the session). A `person` ruling is read by rule 15, where it leaves only the person it names. A `move` ruling to an iteration takes the story out of the plan and writes the Iteration of that one issue at `apply`, by hand (one of the two writes over a set value; the other is a ruled `assignee-remove`).
+ 
+ ## Ends when
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index d0bb1c343..e1b3b7b06 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -335,6 +335,24 @@ def _vocab(skill: Path) -> dict:
+     return json.loads((skill / "data" / "vocabulary.json").read_text(encoding="utf-8"))
+ 
+ 
++# One key phrase per condition the code of a selection rule enforces, and per ruling kind the sentence under
++# "Rulings that change it" names with who may record it. The rule numbers and reason words below cannot see a changed condition.
++SELECT_CONDITIONS = {
++    "15": ["A person ruling leaves only the person it names"],
++    "16": [
++        "a row of the selection that is out and is not closed",
++        "a prerequisite that is no selection row, or is closed, never puts a story out",
++        "owner-added or carried-over",
++    ],
++}
++SELECT_RULING_PHRASES = [
++    "`include` and `move` (the approver only",
++    "`exclude`, `umbrella-real-work`, `gate`, `card`, `answer` and `person` (the approver, or the session with a cited source)",
++    "`dependency` (the session)",
++    "A `person` ruling is read by rule 15",
++]
++
++
+ def check_select_rules(skill: Path) -> None:
+     ref = (skill / "refs" / "select.md").read_text(encoding="utf-8")
+     rows = [
+@@ -343,6 +361,17 @@ def check_select_rules(skill: Path) -> None:
+     nums = [int(c[0]) for c in rows]
+     assert nums == list(range(1, 17)), f"the rule numbers are {nums}, not 1 to 16"
+     assert all(len(c) == 3 and all(c) for c in rows), "a malformed selection row"
++    said = {c[0]: c[1] for c in rows}
++    for num, phrases in SELECT_CONDITIONS.items():
++        for phrase in phrases:
++            assert phrase in said[num], (
++                f"rule {num}: the row no longer states `{phrase}`"
++            )
++    rulings_text = _section(ref, "## Rulings that change it")
++    for phrase in SELECT_RULING_PHRASES:
++        assert phrase in rulings_text, (
++            f"the ruling sentence no longer states `{phrase}`"
++        )
+     code = (skill / "scripts" / "lib" / "selection.py").read_text(encoding="utf-8")
+     _ids_both_ways(
+         nums, {int(n) for n in re.findall(r"#\s*(\d+)\b", code)}, "selection rule"
+@@ -1243,6 +1272,30 @@ def test_a_selection_rule_dropped_from_the_ref_fails_the_rule_check(copy: Path)
+         check_select_rules(copy)
+ 
+ 
++@pytest.mark.parametrize(
++    "num,phrase",
++    [(n, p) for n, ps in SELECT_CONDITIONS.items() for p in ps],
++)
++def test_a_condition_dropped_from_a_selection_row_fails_the_rule_check(
++    copy: Path, num: str, phrase: str
++) -> None:
++    path = copy / "refs" / "select.md"
++    row = _row_of(path, num)
++    assert phrase in row, (num, phrase)
++    _edit(path, row, row.replace(phrase, "", 1))
++    with pytest.raises(AssertionError, match=f"rule {num}: the row no longer states"):
++        check_select_rules(copy)
++
++
++@pytest.mark.parametrize("phrase", SELECT_RULING_PHRASES)
++def test_a_ruling_dropped_from_the_selection_ruling_sentence_fails_the_rule_check(
++    copy: Path, phrase: str
++) -> None:
++    _edit(copy / "refs" / "select.md", phrase, "")
++    with pytest.raises(AssertionError, match="the ruling sentence no longer states"):
++        check_select_rules(copy)
++
++
+ def test_a_reason_word_changed_in_the_ref_fails_the_rule_check(copy: Path) -> None:
+     path = copy / "refs" / "select.md"
+     row = _row_of(path, "16")

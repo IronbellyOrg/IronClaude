@@ -1,0 +1,3 @@
+13c3bd3deac4109f6a4c35d1ef755f971c4de7f1
+A1 r1-1 F1.3 minor src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/apply.py:182 ac=scope n,n,n,n the dry run has two words beyond the five named (would leave: changed since planning (drift); would skip: kind not run); record them in refs/apply.md in Task 23
+A2 r2-1 F2.1 minor tests/skills/iteration_plan/test_apply.py:245 ac=scope n,n,n,n the closed-issue dry-run test asserts 'would write' (always in the Counts section) and its name says restricted row, which it does not test; the restricted path is covered when Task 11 adds the executor tests
