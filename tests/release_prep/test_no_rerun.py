@@ -50,3 +50,10 @@ def test_a_failing_merge_check_does_not_send_a_person_back_to_prep(world, call):
     text = _next(last)
     assert "fix on a fresh branch from the development tip" in text
     assert "/sc:release-prep" not in text and "--pr <the fix PR number>" not in text
+
+
+def test_a_failing_merge_check_says_how_release_testing_checks_the_fix(world, call):
+    """Augment medium: the recovery path must name the way the repaired merge is checked."""
+    prep(world, **{"docs/releases/v6.2.0.md": "# X.Y.Z\n"})
+    _, last, _ = call("check", "6.2.0", "--pr", "7")
+    assert "with --commit set to the merge commit of the fix PR" in _next(last)

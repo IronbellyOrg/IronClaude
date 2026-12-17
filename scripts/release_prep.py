@@ -1143,7 +1143,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             "CHECK_FAILED",
             "fix on a fresh branch from the development tip, open the fix PR with "
             "/sc:pr-submit --monitor 3 and merge it; release testing checks the merged "
-            "result again",
+            "result again when run with --commit set to the merge commit of the fix PR",
             **fields,
             leg=failed,
         )

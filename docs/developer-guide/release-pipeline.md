@@ -85,7 +85,7 @@ The hooks never read the file (comment at `tests/identity/test_github_files_and_
 
 `/sc:post-release vX.Y.Z` is a separate protocol and has no place in the chain above: it stays only as the repair after a tag, for a release prepped without the docs update or for docs that drifted.
 
-`/sc:release-prep`, `/sc:release-testing` and `/sc:release` are for a person or an orchestrator relaying the person's go, never a worker (`release-prep.md:16`, `release-testing.md:21`, `release.md:20`). Release prep and release testing each end by printing the command that comes next (`release_prep.py:960-965`; `sc-release-testing-protocol/SKILL.md:73`); `/sc:release` ends with `next: none`.
+`/sc:release-prep`, `/sc:release-testing` and `/sc:release` are for a person or an orchestrator relaying the person's go, never a worker (`release-prep.md:16`, `release-testing.md:21`, `release.md:20`). Release prep ends at its open pull request and prints no command; release testing ends by printing the command that comes next (`sc-release-testing-protocol/SKILL.md`, the `RECORD ok` row); `/sc:release` ends with `next: none`.
 
 ### Stage 1: `/sc:release-prep`
 

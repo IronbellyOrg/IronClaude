@@ -1,0 +1,6 @@
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_round_1_release_testing_step_0_can_check_a_repair_merge
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_round_1_repository_text_is_data_on_the_docs_update_route
+========================= 2 failed, 19 passed in 1.26s =========================
+FAILED tests/skills/test_release_prep_runs_post_release.py::test_round_1_augment_the_pipeline_overview_says_prep_prints_no_next_command
+FAILED tests/release_prep/test_no_rerun.py::test_a_failing_merge_check_says_how_release_testing_checks_the_fix
+========================= 2 failed, 25 passed in 1.63s =========================

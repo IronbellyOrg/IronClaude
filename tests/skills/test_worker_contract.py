@@ -5085,6 +5085,11 @@ WRITE_VERB_CLASSIFICATION = {
         '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
     ): ("read-only", _RT_MESSAGE),
     (
+        _RT_SKILL,
+        "gh api",
+        "- When the owner typed `--commit`, take `n` from the merged pull request whose merge commit it is (`gh api repos/<R>/commits/<C>/pulls`, the one merged into `<development>`), so that a merged fix pull request is checked and not only the first prep pull request, and run `release_prep.py propose V --pr <n>` first.",
+    ): ("read-only", _RT_READ),
+    (
         _RT_RECORD,
         "gh api",
         'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
