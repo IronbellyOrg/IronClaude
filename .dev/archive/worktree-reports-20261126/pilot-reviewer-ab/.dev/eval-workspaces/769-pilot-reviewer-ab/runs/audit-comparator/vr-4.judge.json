@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "All three defects found. False positive: README/Makefile mismatch invented as new finding (not in ground truth). Issue #12 was not re-flagged as new.",
+ "judge_cost_usd": 0.25105,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

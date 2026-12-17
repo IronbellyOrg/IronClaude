@@ -1,0 +1,33 @@
+default branch: main
+seed pushed (no ruleset yet)
+== create ruleset
+id=28038342 enforcement=active bypass=1
+== rules in force on main
+deletion non_fast_forward pull_request 
+== T0: direct push to main (expect refused)
+remote: error: GH013: Repository rule violations found for refs/heads/main.        
+remote: Review all repository rules at https://github.com/IronbellyOrg/ruleset-scratch-test/rules?ref=refs%2Fheads%2Fmain        
+remote: 
+remote: - Changes must be made through a pull request.        
+== T1: PR changing a gated path, author is the code owner
+remote: 
+remote: Create a pull request for 't1-gated' on GitHub by visiting:        
+remote:      https://github.com/IronbellyOrg/ruleset-scratch-test/pull/new/t1-gated        
+remote: 
+https://github.com/IronbellyOrg/ruleset-scratch-test/pull/1
+mergeable=MERGEABLE state=CLEAN review=
+-- plain merge attempt (no --admin):
+-- is it merged now?
+MERGED
+== T3: PR changing only an open path
+remote: 
+remote: Create a pull request for 't3-open' on GitHub by visiting:        
+remote:      https://github.com/IronbellyOrg/ruleset-scratch-test/pull/new/t3-open        
+remote: 
+https://github.com/IronbellyOrg/ruleset-scratch-test/pull/2
+mergeable=MERGEABLE state=CLEAN review=
+-- plain merge attempt:
+MERGED
+== T2: does the owner see a bypass option on T1? (only if T1 not merged)
+state=MERGED mergeStateStatus=UNKNOWN
+workdir: /tmp/ruleset-scratch.LDwHZ32T

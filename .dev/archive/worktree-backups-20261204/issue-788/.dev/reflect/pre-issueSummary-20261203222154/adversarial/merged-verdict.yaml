@@ -1,0 +1,23 @@
+# Copied by the reflect orchestrator from the sc:adversarial return contract and merged card (no value invented)
+merge_method: adversarial
+verdict: PASS
+convergence_score: 1.0
+base_variant: "opus:refactorer (V3)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+  - reviewer-cards/reviewer-3-card.yaml
+merged_output_path: adversarial/merged-reviewer-card.md
+adversarial_artifacts_dir: adversarial/adversarial
+debate_skipped_similar: false
+judge_identity: "sonnet class (claude-gw-tier1b)"
+judge_class_collision: true
+findings:
+  - {id: M-1, grade: Medium, claim: "second-mark refusal (plan line 35) is pinned to no reason; it is execution-key-misplaced from the same-state branch, not the start-intent guard", cites: ["src/superclaude/cli/issue_pipeline/handoff.py:479-481", "src/superclaude/cli/issue_pipeline/handoff.py:639-641", "src/superclaude/cli/issue_pipeline/handoff.py:598", "src/superclaude/cli/issue_pipeline/handoff.py:609-610"]}
+  - {id: M-2, grade: Medium, claim: "acceptance command assumes tests/issue_pipeline is green; nobody ran it", cites: [".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/TASK-WF-issueSummary-20261203-221811.md:41", ".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/TASK-WF-issueSummary-20261203-221811.md:60"]}
+  - {id: N-1, grade: Note, claim: "ask for the shared helper in Task 1", cites: [".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/TASK-WF-issueSummary-20261203-221811.md:28-35", ".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/TASK-WF-issueSummary-20261203-221811.md:47-49"]}
+  - {id: N-2, grade: Note, claim: "source cheatsheet cite 523-549 ends before the pointer body (548-578)", cites: [".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/source.md:18", "src/superclaude/cli/issue_pipeline/handoff.py:548-578"]}
+  - {id: N-3, grade: Note, claim: "plan's second wake is stricter than the real recovery path (H4 skips H5 to H8)", cites: ["src/superclaude/core/WORKER-CONTRACT.md:429", "src/superclaude/core/WORKER-CONTRACT.md:431-432"]}
+  - {id: N-4, grade: Note, claim: "word the Goal as a helper-level claim", cites: [".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/TASK-WF-issueSummary-20261203-221811.md:15", ".dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/TASK-WF-issueSummary-20261203-221811.md:21"]}
+  - {id: N-5, grade: Note, claim: "recovery lookup is test-side; no shipped reader of by-dispatch (python files only searched)", cites: ["src/superclaude/cli/issue_pipeline/handoff.py:548-578", "src/superclaude/core/WORKER-CONTRACT.md:434"]}
+  - {id: N-6, grade: Note, claim: "adoption key stage string is hard-coded in the test", cites: ["src/superclaude/cli/issue_pipeline/approval_record.py:126-129", "src/superclaude/cli/issue_pipeline/approval_record.py:247-265"]}

@@ -1,3 +1,0 @@
-/opt/uv/tools/superclaude/bin/python: No module named ruff
-
-exit_status=1

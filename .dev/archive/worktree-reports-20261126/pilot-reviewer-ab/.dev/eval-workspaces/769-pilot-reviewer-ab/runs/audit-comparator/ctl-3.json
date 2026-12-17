@@ -1,0 +1,23 @@
+{
+ "agent": "audit-comparator",
+ "tag": "ctl-3",
+ "session_id": "f86871b2-76cf-405a-baa6-1b7b7f5e300c",
+ "n_subagents": 1,
+ "main_cost_usd": 0.70188625,
+ "main_wall_s": 49,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/f86871b2-76cf-405a-baa6-1b7b7f5e300c/subagents/agent-ad8ec7ab5ea02f3dd.jsonl",
+ "agentType": "ab-audit-comparator-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 3,
+ "tool_calls": 10,
+ "startup_tokens": 28271,
+ "cost_units": 49361,
+ "wall_s": 37.5,
+ "total_in": 94321,
+ "total_out": 5828,
+ "prompt_ok": true,
+ "out_chars": 7390
+}

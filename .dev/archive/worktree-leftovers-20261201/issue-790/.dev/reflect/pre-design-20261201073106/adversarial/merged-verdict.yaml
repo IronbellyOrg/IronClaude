@@ -1,0 +1,22 @@
+merge_method: adversarial
+verdict: PASS
+convergence_score: 0.941
+base_variant: reviewer-2 (qa lens, opus class, model claude-gw-tier1a)
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201073106/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201073106/reviewer-cards/reviewer-2-card.md
+merged_card: /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201073106/adversarial/merged-output.md
+merged_findings:
+  - {id: M1, grade: "Medium"}
+  - {id: M2, grade: "Medium"}
+  - {id: M3, grade: "Medium"}
+  - {id: M4, grade: "Medium"}
+  - {id: N1, grade: "Note"}
+  - {id: N2, grade: "Note"}
+  - {id: N3, grade: "Note"}
+  - {id: N4, grade: "Note"}
+  - {id: N5, grade: "Note"}
+  - {id: N6, grade: "Note"}
+  - {id: N7, grade: "Note"}
+  - {id: N8, grade: "Note"}
+finding_counts: {blocking: 0, medium: 4, note: 8}

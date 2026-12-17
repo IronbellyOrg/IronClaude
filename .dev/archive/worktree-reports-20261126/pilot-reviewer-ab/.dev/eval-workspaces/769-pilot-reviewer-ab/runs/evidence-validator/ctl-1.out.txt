@@ -1,0 +1,45 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+## Verified citations
+
+All paths are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified (only whitespace and a trailing comment differ from `job.attempts += 1`) |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The cited snippet `self.queue.dead_letter(job)` is at line 34, in the else branch of the retry decision. | Fix the line number to 34 if the claim is kept. The claim text, "jobs that exhaust retries are moved to the dead-letter list", fits line 34. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 is a docstring example: "Example of a bug that is NOT present here: `return attempts <= self.max_attempts`". The executable line 17 is `return attempts < self.max_attempts`, which is correct. The claimed off-by-one does not exist. | Remove the citation and the claim. The cited code is not there. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist in the fixture repo. | Remove the citation. A comment at `jobs/runner.py:43` says `stop()` must NOT call `queue.close()`. `JobQueue` has no `close` method. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None. The draft has no command citations.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied, so this run is citation-only.
+
+## Notes
+
+- The report's `Diagnosis` section rests only on dropped citations. Claim 7 is the off-by-one and claim 8 is the scheduler close. Both are unsupported, and claim 7 is contradicted by the real code. The evidence that survives (items 1-5) shows only the batch, retry and requeue mechanics. It does not show why jobs are retried forever or why the dead-letter list stays empty. The Diagnosis should not ship as written.
+- The draft status `success` is not supported. At least one citation was dropped, so I suggest `partial`.
+- Citation 6 is a stale line number, so the report-writer can repair it. Citations 7 and 8 describe things that are not in the code, so they should be dropped, not repaired.
+- I skipped assertions A1-A10 because `assertions_path` was absent. I recorded no other optional inputs, because none were supplied.
+- `now_iso` was not supplied, so I left out the Timestamp line.
+- I wrote no files. The orchestrator should Write this report to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/validation-OUT.md`.

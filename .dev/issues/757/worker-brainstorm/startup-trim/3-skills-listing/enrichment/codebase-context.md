@@ -1,0 +1,11 @@
+# Codebase context (enrichment, quality_tier: fallback_1)
+
+Gathered with native Read, Grep, Bash and the existing transcript scripts. No Augment search, no nested /sc:analyze (the brief says read-only; research none).
+
+- Sizes: `scripts/sizes.json` (every installed skill, installed command and main-checkout skill: description characters, flags). `size-table.md` joins them with call counts.
+- Calls: `scripts/skillcalls-unique-ids.txt` (3,243 unique tool-use ids with skill names; counts only).
+- Listing totals per session: from `../scripts/s8-all.jsonl` field `listing_groups` (existing breakdown). Claude-model median total 30,025, max 30,594; ours median about 21,200.
+- Source in this checkout: `src/superclaude/skills` 28 skill dirs, `src/superclaude/commands` 38 commands. Installed `~/.claude`: 41 skills, 50 commands, 14 installed skills with no source here (this checkout may be behind master). `sc:agent` is listed with no description in the installed copy (source has one), so the harness lists "name: sc:agent".
+- Settings today: `~/.claude/settings.json` has no `skillOverrides`, `skillListingBudgetFraction`, `skillListingMaxDescChars`, `SLASH_COMMAND_TOOL_CHAR_BUDGET`. The repo `.claude/settings.json` holds only hooks.
+- Repo files using the relevant frontmatter flags: only `src/superclaude/skills/ccsession-tag/SKILL.md`.
+- Tests that pin skill or command frontmatter (grep, may be incomplete): `tests/skills/test_closeout_protocol.py` (name, allowed-tools, description ends "Never leave an item silently in progress.", under 500 lines), `tests/skills/test_issue_protocol.py` (name, allowed-tools, description present), `tests/commands/test_help_text_fixes.py` (first `description:` line must be non-empty; `/sc:help` reads it), `tests/commands/test_closeout_command.py`, `test_issue_command.py`, `test_worktrees_command.py` (description non-empty), `tests/skills/test_primitive_dual_surface_lookup.py`, `tests/skills/test_sc_recommend_routing_contract.py`, `tests/skills/test_worker_contract.py`, `tests/unit/test_cli_install.py`, `tests/unit/test_cli_doctor.py`, `tests/agents/test_tavily_tool_parity.py` and `test_codegraph_rosters.py` (agent tool lines), `tests/unit/test_ccsession_tag.py`.

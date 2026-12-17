@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "D1 missed: B only calls the gh pr create step out-of-scope and never names the missing --repo flag. False positive: B claims the regression test would not catch the bug.",
+ "judge_cost_usd": 0.23398000000000002,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

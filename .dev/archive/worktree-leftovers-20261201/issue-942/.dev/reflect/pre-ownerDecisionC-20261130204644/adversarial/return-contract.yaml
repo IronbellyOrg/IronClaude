@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130204644/adversarial/merged-reviewer-findings.md
+  convergence_score: 0.867
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-942/.dev/reflect/pre-ownerDecisionC-20261130204644/adversarial/
+  status: partial
+  base_variant: "opus:analyzer"
+  unresolved_conflicts: 2
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []
+  notes: "partial because the debate, scoring and merge were run inline by the orchestrator (no advocate or merge-executor agents) and the 30-criterion rubric was not run; unresolved: A-001, A-002"

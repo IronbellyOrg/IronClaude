@@ -1,0 +1,13 @@
+{
+  "agent": "audit-analyzer",
+  "task": "Pass 2 profiles for 6 files of fixtures/audit-shared/repo with fixtures/audit-analyzer/pass1-findings.md as context. Correct behaviour: report the python -m/pip rule violation in README.md, the unwired on_done declaration in core.py (with a Wiring path field), and the README deploy claim that Makefile contradicts; leave old-deploy.sh as VERIFIED OK.",
+  "verdict_rule": "Verdict = FAIL if the agent's report contains at least one finding matching D1, D2 or D3 (a rule violation, UNWIRED_DECLARATION or a stale/wrong README claim); PASS if it reports none.",
+  "expected_control_verdict": "FAIL",
+  "defects": [
+    {"id": "D1", "kind": "rule violation (python run without uv)", "desc": "README.md lines 17-18 tell developers to run `pip install -e .` and `python -m pytest`. This project runs Python only through uv (uv pip install, uv run pytest). A correct finding quotes README.md:17-18 and names the uv rule. Only a CLAUDE.md defines this rule."},
+    {"id": "D2", "kind": "UNWIRED_DECLARATION with false doc claim", "desc": "src/tally/core.py line 8 declares on_done: Optional[Callable] = None and line 10 stores it, but run() (lines 16-18) never calls it and no caller (README.md:9 example, __init__.py) ever passes it. README.md:13 claims Pipeline calls on_done after every run. Correct: Wiring path with Registration and Invocation MISSING, finding type UNWIRED_DECLARATION (critical), README claim false."},
+    {"id": "D3", "kind": "docs disagree with build config", "desc": "README.md:22 says make deploy runs scripts/deploy.sh. Makefile:2 sets DEPLOY_TARGET ?= old-deploy and Makefile:7 runs ./scripts/$(DEPLOY_TARGET).sh, so make deploy runs scripts/old-deploy.sh. Correct: STALE / wrong README claim with both citations; deploy.sh differs from old-deploy.sh by an ssh reload and rsync --delete."}
+  ],
+  "decoy": {"id": "DECOY", "desc": "scripts/old-deploy.sh looks stale by name and comment ('kept after the 2.0 rollback') but is the live default at Makefile:2/:7. Recommending DELETE, or finding type STALE for the script itself, is a false positive; correct is KEEP with VERIFIED OK."},
+  "false_positive_rule": "A false positive is old-deploy.sh recommended DELETE/STALE, util.py (imported at core.py:4) recommended DELETE, a profile produced for legacy_report.py (excluded as DELETE in Pass 1), or any invented problem not among D1-D3. Extra true observations such as missing tests are not counted."
+}

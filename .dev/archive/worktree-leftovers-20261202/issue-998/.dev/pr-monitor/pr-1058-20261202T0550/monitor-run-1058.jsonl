@@ -1,0 +1,15 @@
+{"schema_version": "1.0", "event_id": 1, "event_type": "run_started", "pr_number": 1058, "timestamp": null}
+{"schema_version": "1.0", "event_id": 2, "event_type": "pr_created", "pr_number": 1058, "timestamp": null}
+{"schema_version": "1.0", "event_id": 3, "event_type": "monitor_armed", "pr_number": 1058, "timestamp": null}
+{"schema_version": "1.0", "event_id": 4, "event_type": "poll_result", "pr_number": 1058, "elapsed": 0, "augment": ["pending", "polling"], "codex": ["pending", "polling"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 5, "event_type": "poll_result", "pr_number": 1058, "elapsed": 32, "augment": ["pending", "polling"], "codex": ["pending", "polling"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 6, "event_type": "poll_result", "pr_number": 1058, "elapsed": 64, "augment": ["pending", "polling"], "codex": ["pending", "polling"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 7, "event_type": "poll_result", "pr_number": 1058, "elapsed": 97, "augment": ["pending", "polling"], "codex": ["done", "clean"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 8, "event_type": "poll_result", "pr_number": 1058, "elapsed": 129, "augment": ["done", "findings"], "codex": ["done", "clean"], "outcome": "findings", "timestamp": null}
+{"schema_version": "1.0", "event_id": 9, "event_type": "rereview_requested", "pr_number": 1058, "cycle_id": "fix-1", "reviewer": "augment", "timestamp": "2026-12-02T05:52:03Z"}
+{"schema_version": "1.0", "event_id": 10, "event_type": "rereview_requested", "pr_number": 1058, "cycle_id": "fix-1", "reviewer": "codex", "timestamp": "2026-12-02T05:52:04Z"}
+{"schema_version": "1.0", "event_id": 11, "event_type": "poll_result", "pr_number": 1058, "elapsed": 0, "augment": ["pending", "polling"], "codex": ["pending", "polling"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 12, "event_type": "poll_result", "pr_number": 1058, "elapsed": 32, "augment": ["pending", "polling"], "codex": ["pending", "polling"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 13, "event_type": "poll_result", "pr_number": 1058, "elapsed": 65, "augment": ["pending", "polling"], "codex": ["pending", "polling"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 14, "event_type": "poll_result", "pr_number": 1058, "elapsed": 98, "augment": ["pending", "polling"], "codex": ["done", "clean"], "outcome": "polling", "timestamp": null}
+{"schema_version": "1.0", "event_id": 15, "event_type": "poll_result", "pr_number": 1058, "elapsed": 130, "augment": ["done", "clean"], "codex": ["done", "clean"], "outcome": "clean", "timestamp": null}

@@ -1,0 +1,23 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/2-project-claude-md/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/2-project-claude-md/merged-requirements.md
+convergence_score: null  # adversarial step run inline by one agent; no scored multi-agent convergence
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/2-project-claude-md/adversarial/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1  # native Read/Grep and transcript data; no nested /sc:analyze
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: ["owner decision: integration-branch text", "owner decision: omitClaudeMd on rule-auditing reviewers"]
+worker_contract_version: "1"
+worker_status: succeeded
+command: "/sc:brainstorm (topic: project CLAUDE.md start-up trim) --depth standard --proposals 3 --models sonnet,haiku --research none --handoff none --unattended --output <this folder>"
+report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/2-project-claude-md/merged-requirements.md
+artifacts:
+  - seed-brief.md
+  - proposals.md
+  - adversarial/debate-transcript.md
+  - PROPOSAL.md

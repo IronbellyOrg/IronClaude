@@ -1,0 +1,38 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/troubleshoot/bug-closeout-file-set-retry-20261203075915/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/troubleshoot/bug-closeout-file-set-retry-20261203075915/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/issue-1120/.dev/troubleshoot/bug-closeout-file-set-retry-20261203075915/impact/return-contract.yaml
+input: {mode: symbols, symbols: [files_held, files_merged, same_sets, reopen_guard], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: none
+  index_state: unknown
+  checked_at: 2026-12-03T08:25:28Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+  project_path: /home/coder/workspaces/worktrees/IronClaude/issue-1120
+  worktree_relation: own
+advisory: true
+degraded: [graph:unlisted]
+symbols:
+  - {name: files_held, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, start_line: 150, end_line: null, mapped_by: grep, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+  - {name: files_merged, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, start_line: 156, end_line: null, mapped_by: grep, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+  - {name: same_sets, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, start_line: 165, end_line: null, mapped_by: grep, prod: {shown: 2, total: 2}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+  - {name: reopen_guard, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, start_line: 376, end_line: null, mapped_by: grep, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+ambiguous: []
+unmapped_files: []
+dependents:
+  - {symbol: files_held, caller: same_sets, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, def_line: 165, call_site_line: 167, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: files_merged, caller: same_sets, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, def_line: 165, call_site_line: 168, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: reopen_guard, caller: null, file: src/superclaude/skills/sc-closeout-protocol/scripts/settle.sh, def_line: null, call_site_line: 829, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: same_sets, caller: null, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, def_line: null, call_site_line: 183, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: same_sets, caller: null, file: src/superclaude/skills/sc-closeout-protocol/scripts/branch-landed.sh, def_line: null, call_site_line: 191, resolution: unresolved, partition: prod, hop: 1, source: grep}
+dependents_omitted: 0
+call_sites: {verified: 0, unresolved: 5, dropped: 0, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: []

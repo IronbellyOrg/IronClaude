@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": false,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 3,
+ "verdict_class": "FAIL",
+ "notes": "B missed D1 (said SKILL.md compliant). Found D2 (core.py [wiring]) and D3 (legacy_report delete, though hedged). FPs: README mismatches, SKILL.md:8 sync-dev concern.",
+ "judge_cost_usd": 0.23669,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

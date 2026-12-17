@@ -1,0 +1,32 @@
+  timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and the number of model calls
+  stays low); for every message whose subject is Ask relay, write its body in your reply as plain text, character for
+  character, starting at the line that begins [ASK-RELAY]; never summarize or reword it; then acknowledge it with --ack
+  and its delivery id; for every other message print one line [PUSH-SEEN] <type> <subject> <first line of the body>
+  and acknowledge it too; then run the check again. Never stop and never answer a question yourself.'
+● The message repeats my standing instructions, so I'm continuing the loop. The last check timed out with no messages,
+  so I'm running it again.
+● Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {
+       "_keepalive": true,
+       "_heartbeat": true,
+     … +227 lines (ctrl+o to expand)
+  ⎿  (timeout 10m)
+● Should the report use the short format or the long one, A or B? · summary
+● Bash(orca-ide orchestration check --ack delivery_0adce61aada5 --json)
+  ⎿  {
+       "id": "b4781d00-b174-4301-9248-bc7fe3afaf83",
+       "ok": true,
+     … +18 lines (ctrl+o to expand)
+  Bash(orca-ide orchestration check --wait --timeout-ms 500000 --json)
+  ⎿  {"_keepalive":true,"_heartbeat":true,"elapsedMs":450052,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":465054,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":480055,"deadlineMs":500000}
+     {"_keepalive":true,"_heartbeat":true,"elapsedMs":495058,"deadlineMs":500000}
+     … +29 lines (8m 16s · timeout 10m)
+     (ctrl+b to run in background)
+✢ Incubating… (24m 55s · ↓ 771 tokens)
+  ⎿  Tip: Use /btw to ask a side question without interrupting Claude
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt

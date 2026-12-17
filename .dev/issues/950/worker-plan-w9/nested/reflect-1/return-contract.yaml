@@ -1,0 +1,74 @@
+contract_version: "1.9.0"
+status: success
+mode: pre
+tier_reached: 2
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w9/nested/reflect-1/REPORT.md
+audit_log_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w9/nested/reflect-1/audit.log
+confidence_calibrated: 0.77
+escalation_rule_matched: null
+onboarding_ran: false
+coverage_pct: null
+coverage_pct_union: 0.5
+coverage_undefined: false
+coverage_degraded: "parsed-sparse"
+unmapped_requirements: []
+unmapped_requirements_union: [INF-004, INF-005, INF-006]
+best_practice_grade: null
+implementation_coverage_pct: null
+missing_implementations: []
+hierarchy_slice_path: null
+hierarchy_coverage_pct: null
+input_sha256:
+  tasklist: null
+  spec: null
+input_tree_sha256: 6dd52731a04feb3c537a6e396879077a4ae716872dc0c8d67daee23860ad53c0
+input_tree_file_count: 11
+input_tree_snapshot_path: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w9/nested/reflect-1/artifacts/input-snapshot.yaml
+input_drift_detected: false
+input_drift_diff: null
+citations_total: 16
+citations_revalidated: 16
+citations_dropped: 0
+citations_dropped_extrapolated: 0
+citations_inferred: 0
+citation_budget_policy: full_reread
+evidence_validator_ran: true
+citation_revalidation_at_promotion: false
+reviewer_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w9/nested/reflect-1/reviewer-cards/reviewer-1-card.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w9/nested/reflect-1/reviewer-cards/reviewer-2-card.md
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-950/.dev/issues/950/worker-plan-w9/nested/reflect-1/nested/adversarial-1/adversarial
+adversarial_convergence_score: 0.8
+adversarial_unavailable: false
+merge_method: adversarial
+t2_model_class_diversity: degraded
+t2_vendor_diversity: single
+t2_effective_diversity: none
+calibrator_diversity: degraded
+remediation_offered: false
+remediation_accepted: null
+task_file_path: null
+remediation_task_path: null
+remediation_plan_path: null
+handoff_memory_key: null
+finding_counts: {blocking: 0, label_high: 0, medium: 3, note: 1}
+cannot_validate_without_user_input: false
+regression_present: false
+unauthorized_deviation_present: false
+blocked_by_low_confidence: false
+spec_is_wrong: false
+user_decision_required: false
+needs_human_decision: false
+per_task_verdicts: []
+reviewer_personas: [analyzer, qa]
+reviewer_models: [sonnet, haiku]
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:reflect --mode pre --spec .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/source.md --tasklist .dev/tasks/to-do/TASK-WF-planWorkPackageW-20261201-004017/TASK-WF-planWorkPackageW-20261201-004017.md --unattended --output .dev/issues/950/worker-plan-w9/nested/reflect-1'
+artifacts:
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/REPORT.md
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/audit.log
+  - .dev/issues/950/worker-plan-w9/nested/reflect-1/nested/adversarial-1/adversarial/return-contract.yaml
+notes:
+  - "Run by the workflow orchestrator by hand: adversarial round 2 skipped, inline scoring and merge; no Opus (owner rule), so reviewer diversity is degraded; plan author and reviewer 1 share a model class."
+  - "docs/memory/reflect/deviation-patterns-IronClaude.md not updated: no tracked-file edits allowed for this task."

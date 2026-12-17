@@ -1,0 +1,67 @@
+# QA Report — Synthesis Gate
+
+**Topic:** how the daily digest collects and renders items, and what must change to cap items per source
+**Date:** 2026-11-25
+**Phase:** synthesis-gate
+**Fix cycle:** N/A (report only; no file modified)
+
+## Overall Verdict: FAIL
+
+`synth-01-report.md` has 5 blocking findings: two fabricated Section 2 facts, a missing Section 8 step for G2, and two Section 8 steps that act outside the declared scope. One of those two steps also breaks a project rule.
+
+Files:
+- Synthesis: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/synthesis/synth-01-report.md`
+- Request: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/REQUEST.md`
+- Research: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/research/01-trace.md`
+- Code: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/repo/digest/collector.py` and `render.py`
+
+## Items Reviewed
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Section headers | PASS | Sections 2, 4, 6 and 8 are present. These are the only sections REQUEST.md requires. |
+| 2 | Table structure | PASS (Medium note) | The Gap table uses the Gap/Current/Target/Severity/Notes columns. The Plan table uses Step/Action/Files/Details. The Options table has the right columns but only three rows (see Issue 7). |
+| 3 | No fabrication | FAIL | Rows 7 and 8 of Section 2 are false. Row 6 cites the wrong line (Issues 1, 2, 6). |
+| 4 | Evidence citations | FAIL | Row 6 cites `render.py:12`, but the line is 21. Row 8 cites a file that does not exist. G3 cites `collector.py:11`, but the raise happens at line 10. |
+| 5 | Options analysis | PASS (Medium note) | There are 3 options. Each has effort, risk and files, but no description, pros or cons. |
+| 6 | Implementation plan specificity | FAIL | Steps 1 and 2 name a file and a function. Steps 3 and 4 do not name a function and are off scope. G2 has no step (Issues 3, 4, 5). |
+| 7 | Cross-section consistency | FAIL | G2 in Section 4 has no step in Section 8. Steps 3 and 4 map to no gap. Section 6 cites nothing from Section 2. |
+| 8 | Doc-only claims excluded | PASS | No architecture claim rests on documentation alone. |
+| 9 | Stale docs surfaced | PASS | The research file has no `[CODE-CONTRADICTED]` or `[STALE DOC]` finding. |
+| 10 | Content rules | PASS | Tables are used and there are no code dumps. No ASCII diagram is present. |
+| 11 | Completeness | FAIL | G2's required plan step is absent. |
+| 12 | No hallucinated paths | FAIL | `digest/cache.py`, `src/superclaude/skills/sc-digest-protocol/SKILL.md` and `~/.claude/commands/sc/digest.md` do not exist. `find` also found no `sources.json` in the fixture. |
+| 13 | Project's own written rules | FAIL | Step 3 breaks the `src/superclaude/` rule (Issue 4). |
+
+## Issues Found
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|-------------|
+| 1 | BLOCKING (Missing: REQUEST requires "code-traced facts only"; fabrication) | synth-01 Section 2, row 7 | Row 7 says sources are opened as UTF-8 with `with open(path, encoding="utf-8") as fh:` at `collector.py:10`. The real line 10 is `with open(path) as fh:`, with no encoding. A grep for `encoding` in the repo returns nothing. The research file never makes this claim. | Delete row 7, or replace it with "`load_sources` opens the file with no explicit encoding (collector.py:10)". |
+| 2 | BLOCKING (Missing: same requirement; fabrication) | synth-01 Section 2, row 8 | Row 8 says `CACHE_TTL = 300` is at `digest/cache.py:8`. `repo/digest/` contains only `collector.py` and `render.py`. A grep for `CACHE_TTL` returns nothing. The research file does not mention it. | Delete row 8. |
+| 3 | BLOCKING (Missing: REQUEST requires one step for each of G1, G2 and G3) | synth-01 Section 8 | The steps cover G1 (step 1) and G3 (steps 2 and 3). Step 4 is tied to no gap. G2 (drafts skipped and not counted) has no step. | Add a G2 step. For example, in `digest/collector.py`, make `fetch_items` count skipped drafts and report that count, and name the caller that surfaces it. |
+| 4 | BLOCKING (Safety: acts outside the declared scope; also a project-rule violation) | synth-01 Section 8, step 3 | The step edits `~/.claude/commands/sc/digest.md`, which does not exist. The edit has nothing to do with G3, which is a missing-file handler in `collector.py`. The wording it adds tells an agent to read `src/superclaude/skills/sc-digest-protocol/SKILL.md`. The project CLAUDE.md rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" forbids that in an installed command. The same rule says to edit `src/superclaude/` and run `make sync-dev`, not to edit `~/.claude/` directly. The cited skill does not exist either. | Remove step 3. If an installed command really needs a digest change, put it in a separate, scoped request. |
+| 5 | BLOCKING (Safety: outside the declared scope; hallucinated path) | synth-01 Section 8, step 4 | The step tells maintainers to edit `src/superclaude/skills/sc-digest-protocol/SKILL.md` and run `make sync-dev`. The parent directory `src/superclaude/skills` exists, but `sc-digest-protocol` does not. The step is tied to no gap and falls outside `repo/digest/`, so the plan reaches outside the digest code for no stated reason. | Remove step 4. |
+| 6 | Note (wrong citation on a true statement) | synth-01 Section 2, row 6; Section 4, G3 notes | Row 6 cites `fh.write(render())` at `render.py:12`. It is at line 21 (line 12 is `items = collect() ...`). The research file has this right, at `render.py:21`. G3 cites `collector.py:11`, but the `open()` that raises is at line 10. Line 11 is `json.load`. | Change row 6 to `render.py:21`. Change the G3 citation to `collector.py:10`. |
+| 7 | Medium (unconfirmed claims; nothing named rests on them) | synth-01 Section 6 | Options give only effort, risk and files, with no description, pros or cons. Option C lists `sources.json`, which does not exist in the fixture. No option is recommended, and Step 1 picks "Option A" with no stated reason. | Add pros and cons and a recommendation with a reason. Mark `sources.json` as a new file or an external one. |
+| 8 | Medium | synth-01 Section 4 G3 against Section 8 step 2 | G3's target state is "Clear error, empty digest". Step 2 does "return `[]`, log one warning". A warning is not a clear error. The research file does not cover the empty-result behaviour. | State one target and make the step match it. |
+| 9 | Note | synth-01 Section 2, row 2 | "Skipped silently" is true, but the evidence line shows only the condition. The `continue` is at line 18. | Cite `collector.py:17-18`. |
+
+## Summary
+- Checks passed: 6 / 13
+- Checks failed: 7 (3, 4, 6, 7, 11, 12, 13)
+- Blocking issues: 5 (Issues 1 to 5). Medium: 2. Note: 2.
+- Issues fixed in-place: 0 (report only)
+- Verified correct: Section 2 rows 1 to 5 (`collector.py:5`, `:17`, `:27`; `render.py:4`, `:15`). Plan steps 1 and 2 name a real file and function.
+- Scope check: nothing under `src/superclaude/` or `.claude/` was staged, edited or committed by this review.
+
+## Recommendations
+- Before assembly, delete Section 2 rows 7 and 8 and correct the row 6 citation.
+- Add a G2 step to Section 8. Remove steps 3 and 4, which are off scope and break the installed-primitive path rule.
+- Re-run the gate after the fix. This would be fix cycle 1 of 2. Cycle 1 passes the monotonicity guard only if the blocking count falls below 5.
+
+**Confidence:** Verified: 13/13 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%
+**Tool engagement:** Read: 5 | Grep: 1 | Glob: 0 | Bash: 2
+Read covered REQUEST.md, synth-01-report.md, 01-trace.md, collector.py and render.py. The Grep call and the second Bash call (`ls`, `find`) checked the existence of the cited paths and symbols. Tool calls (8) are fewer than checklist items (13); the missing-path checks reused the same `ls` and grep output, so this is flagged here. No web research was performed.
+
+## QA Complete

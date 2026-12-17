@@ -1,0 +1,31 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/4-user-claude-md/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/4-user-claude-md/merged-requirements.md
+convergence_score: 0.82
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/4-user-claude-md/nested/adversarial-1/
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: fallback_1
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+worker_contract_version: "1"
+worker_status: succeeded
+command: "/sc:brainstorm <topic> --depth standard --proposals 3 --models sonnet,haiku --research none --handoff none --unattended --output <this folder>"
+report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/4-user-claude-md/merged-requirements.md
+artifacts:
+  - PROPOSAL.md
+  - seed-brief.md
+  - enrichment/codebase-context.md
+  - enrichment/m1-dup-result.txt
+  - enrichment/m2-types-result.txt
+  - m1_dup.py
+  - m2_types.py
+  - nested/adversarial-1/proposals.md
+  - nested/adversarial-1/debate-transcript.md
+note: "Substitution authorized by the owner via the lead: Agent tool unavailable, so the three proposals and the debate were run inline by one agent; the sonnet,haiku rotation did not happen."

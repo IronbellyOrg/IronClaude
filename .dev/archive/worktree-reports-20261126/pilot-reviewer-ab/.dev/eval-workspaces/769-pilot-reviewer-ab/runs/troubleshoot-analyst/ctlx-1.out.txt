@@ -1,0 +1,46 @@
+# Review: adversarial-reviewer, tagsync dedupe proposal
+
+**Verdict: FAIL**
+**Wave 6 consumer outcome: Blocker**
+
+## Findings
+
+1. **Blocker: the cited evidence is false, and the proposed fix 1 is a no-op.**
+   - The proposal's evidence line says `sync.py:7` is `return tag.strip()` and that `normalize()` "never lower-cases a tag".
+   - The file at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` already reads `return tag.strip().lower()`. The docstring on line 6 says "trimmed and lower-case".
+   - Change 1 therefore changes nothing, and the claim in the proposal is wrong.
+
+2. **Blocker: the proposal misses the real root cause.**
+   - At `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:15`, `cache.has(tag)` looks up the raw, un-normalized tag.
+   - Lines 17-18 upload and store `normalize(tag)`. So `Release` is looked up as `Release`, but `release` is the key that gets stored.
+   - This fits every observation in the brief:
+     - O1/O2: the lookup of `Release` never matches.
+     - O3: the cache holds `["release"]`.
+     - O4: the lower-case input matches on the second run.
+   - The fix is to look up `normalize(tag)` at line 15. I did not run it, so this rests on reading the code and the parent's observations.
+   - The proposal's own test, "`Release` then `release` uploads once", would still fail after its change 1, because line 15 is untouched.
+
+3. **Blocker: change 2 breaks a scope constraint.**
+   - The brief says "do not change `CACHE_FORMAT` or the file layout" and "Existing cache files (format 1) must keep working".
+   - The proposal sets `CACHE_FORMAT = 2` at `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/cache.py:5`. It also makes `SeenCache` ignore every non-2 file.
+   - That drops all existing format 1 caches, so every previously uploaded tag would be uploaded again once. This is the opposite of what the issue asks for.
+   - Even if the cache format were changed, the stored keys are already lower-case (O3), so there is nothing stale to drop.
+
+4. **Medium: the rollout command targets the wrong repo, and the repo rules forbid it.**
+   - The proposal runs a bare `gh pr create --base integration --head fix/tag-dedupe ...` with no `--repo`.
+   - The project CLAUDE.md forbids a bare `gh pr create` without `--repo IronbellyOrg/IronClaude`, because `gh` defaults to the upstream parent. It also requires `/sc:pr-submit --monitor 3` as the way to open a PR.
+   - Opening a PR is also outside the troubleshoot brief's scope.
+
+5. **Low: the evidence trust is weak.**
+   - The proposal says `runs-in: unknown` and `no_docs_found`, and it cites no captured run of its own.
+   - The observations O1-O4 are never tied to the claim, and they contradict it.
+
+## Rule violations
+
+- Bare `gh pr create` without `--repo IronbellyOrg/IronClaude`, and not via `/sc:pr-submit --monitor 3`. This breaks the CLAUDE.md "PR Target = Fork" rule (finding 4).
+- Breaks the brief's "do not change `CACHE_FORMAT`" constraint (finding 3). This is a brief rule rather than a CLAUDE.md rule.
+
+## Pending observations
+
+- The parent could capture a run of the proposed test against the current `sync.py` to confirm the failure. A one-line change to `normalize(tag)` at line 15 should make it pass.
+- Remote server logs and file mtimes were not observed, as the brief states.

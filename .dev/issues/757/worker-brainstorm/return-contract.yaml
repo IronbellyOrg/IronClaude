@@ -1,0 +1,41 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: ".dev/issues/757/worker-brainstorm/seed-brief.md"
+merged_output_path: ".dev/issues/757/worker-brainstorm/merged-requirements.md"
+convergence_score: 1.0
+adversarial_artifacts_dir: ".dev/issues/757/worker-brainstorm/nested/adversarial-1/adversarial/"
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: fallback_1}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "INV-008 owner's wait command leaves out status"
+  - "INV-027 in-session recurring prompt is outside the repo"
+  - "INV-028 idle wait-timeout turns remain"
+  - "INV-029 heartbeat turns remain"
+
+worker_contract_version: "1"
+worker_status: partial
+command: "/sc:brainstorm \"Issue #757: run the coordinator sweep outside the coordinator session and wake the session only on change ...\" --depth deep --handoff none --unattended --output .dev/issues/757/worker-brainstorm"
+report_path: ".dev/issues/757/worker-brainstorm/merged-requirements.md"
+artifacts:
+  - ".dev/issues/757/worker-brainstorm/seed-brief.md"
+  - ".dev/issues/757/worker-brainstorm/enrichment/codebase-context.md"
+  - ".dev/issues/757/worker-brainstorm/recommendation.md"
+  - ".dev/issues/757/worker-brainstorm/handoff/1-sc-brainstorm.md"
+  - ".dev/issues/757/worker-brainstorm/nested/adversarial-1/return-contract.yaml"
+  - ".dev/issues/757/worker-brainstorm/nested/adversarial-1/adversarial/return-contract.yaml"
+  - ".dev/issues/757/worker-brainstorm/nested/adversarial-1/merged-output.md"
+reason: "partial: four HIGH invariants need an owner decision; design text is complete"
+
+wave_durations_ms: {wave_0: null, wave_1: null, wave_2a: null, wave_2b: null, wave_3: null, wave_4: null}
+token_usage: {note: "not measured; subagent totals were not summed"}
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',opus:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+protocol_notes:
+  - "SKILL.md (350K per deep proposal) and refs/agent-spec-builder.md (35K) disagree; ref figure used"
+  - "ref writes agent instructions in single quotes, adversarial skill says double quotes; single quotes treated as quoted"
+  - "enrichment was native Read/Grep/--help, not the Augment search or /sc:analyze"

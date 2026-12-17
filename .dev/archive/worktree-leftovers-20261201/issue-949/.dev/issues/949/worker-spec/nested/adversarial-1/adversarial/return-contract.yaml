@@ -1,0 +1,23 @@
+return_contract:
+  merged_output_path: ".dev/issues/949/worker-spec/nested/adversarial-1/merged-output.md"
+  convergence_score: 0.915
+  artifacts_dir: ".dev/issues/949/worker-spec/nested/adversarial-1/adversarial/"
+  status: "partial"
+  base_variant: "variant C (backend persona, 3rd agent of the spec)"
+  unresolved_conflicts: 4
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  convergence_gate: "BLOCKED_BY_INVARIANTS"
+  unaddressed_invariants:
+    - {id: INV-001, category: state_variables, assumption: "The claim agent ends its turn and stays inert", severity: HIGH}
+    - {id: INV-002, category: interaction_effects, assumption: "The plain first tab Orca opens is not an agent", severity: HIGH}
+    - {id: INV-003, category: guard_conditions, assumption: "already_launched stops a second agent (not so after a launch timeout)", severity: HIGH}
+    - {id: INV-004, category: interaction_effects, assumption: "A watcher re-run of the same claim is harmless", severity: HIGH}
+    - {id: INV-006, category: guard_conditions, assumption: "The launch-level guard accepts the coordinator's start", severity: HIGH}
+    - {id: INV-013, category: sufficiency_challenge, assumption: "The design alone gives exactly one active agent (it gives at most one through governed paths)", severity: HIGH}
+    - {id: INV-014, category: interaction_effects, assumption: "Closeout can settle worktree and full claims (no Task exists)", severity: HIGH}
+    - {id: INV-015, category: state_variables, assumption: "The Dispatch id is recorded where closeout and the sweep find it", severity: HIGH}
+    - {id: INV-016, category: count_divergence, assumption: "The Run holding the work agent is the Run the coordinator is bound to", severity: HIGH}
+    - {id: INV-017, category: collection_boundaries, assumption: "One lookup per worktree finds the one attempt (worktrees span Runs)", severity: HIGH}
+    - {id: INV-019, category: state_variables, assumption: "The handover is recorded when the old terminal has no Task", severity: HIGH}

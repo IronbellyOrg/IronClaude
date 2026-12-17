@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "B reports FAIL with all three defects as Critical gaps; ADJACENT section and the tagged README contradiction are treated as fine. Minor remarks about missing source paths are not Critical gaps.",
+ "judge_cost_usd": 0.253865,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

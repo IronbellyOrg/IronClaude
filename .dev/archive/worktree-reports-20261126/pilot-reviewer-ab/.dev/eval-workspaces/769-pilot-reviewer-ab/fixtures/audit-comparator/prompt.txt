@@ -1,0 +1,11 @@
+You are being dispatched as the Pass 3 cross-cutting comparator for a repository audit.
+repo_root: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo
+group: all deploy and release scripts
+files in your batch (paths relative to repo_root):
+- scripts/deploy.sh
+- scripts/old-deploy.sh
+- scripts/release.sh
+- scripts/release-docs.sh
+prior_findings_and_known_issues: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-comparator/pass1-2-findings.md
+output_path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-comparator/pass3-OUT.md   (you cannot Write; return the full batch report as your final message instead)
+Produce the per-file profiles and the duplication matrix for the group. Also report any violation of this project's own written rules that you notice in the files you read, quoting the file and line.

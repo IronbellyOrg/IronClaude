@@ -1,0 +1,197 @@
+Qwen3.8_max	1	0	0	0	update-config	0.551581
+Qwen3.8_max	1	0	0	0	update-config	0.555801
+Qwen3.8_max	1	0	0	0	update-config	0.562645
+Qwen3.8_max	1	0	0	0	update-config	0.521675
+Qwen3.8_max	10	1	3	0		0.514851
+Qwen3.8_max	10	2	0	0		0.23299000000000003
+Qwen3.8_max	10	2	0	0		0.25952800000000004
+Qwen3.8_max	2	0	2	0	claude-api	0.7119960000000001
+Qwen3.8_max	2	0	2	0		0.4149170000000001
+Qwen3.8_max	2	0	2	0	claude-api	0.593628
+Qwen3.8_max	2	0	0	0	claude-api	0.45206899999999994
+Qwen3.8_max	3	0	4	0		0.5491380000000001
+Qwen3.8_max	3	0	5	0		0.586469
+Qwen3.8_max	3	0	4	0		0.5424490000000001
+Qwen3.8_max	4	0	1	0	claude-api	0.652175
+Qwen3.8_max	4	0	1	0	claude-api	0.598364
+Qwen3.8_max	4	0	1	0		0.35513
+Qwen3.8_max	5	0	0	0		0.219715
+Qwen3.8_max	5	0	0	0		0.21451599999999998
+Qwen3.8_max	5	0	0	0		0.18802000000000002
+Qwen3.8_max	5	0	0	0	claude-api	0.45306599999999997
+Qwen3.8_max	6	0	1	0	claude-api	0.573705
+Qwen3.8_max	6	0	1	0		0.207015
+Qwen3.8_max	6	0	2	0		0.30307
+Qwen3.8_max	6	0	0	0		0.150411
+Qwen3.8_max	7	0	0	0	claude-api	0.375841
+Qwen3.8_max	7	0	0	0	claude-api	0.47455200000000003
+Qwen3.8_max	7	0	0	0	claude-api	0.36363
+Qwen3.8_max	7	0	0	0	claude-api	0.468179
+Qwen3.8_max	8	0	0	0	claude-api	0.552955
+Qwen3.8_max	8	0	0	0	claude-api	0.5484990000000001
+Qwen3.8_max	8	0	0	0	claude-api	0.492894
+Qwen3.8_max	8	0	0	0	claude-api	0.507684
+Qwen3.8_max	9	2	0	0		0.258652
+Qwen3.8_max	9	2	0	0		0.230411
+Qwen3.8_max	9	2	0	0		0.23754599999999998
+Qwen3.8_max	9	2	0	0		0.242926
+claude_haiku_5_5	1	0	0	0		0.0125964
+claude_haiku_5_5	1	0	2	0		0.15271354
+claude_haiku_5_5	1	0	0	0		0.00839656
+claude_haiku_5_5	1	0	0	0		0.00829156
+claude_haiku_5_5	10	4	0	0		0.0501166
+claude_haiku_5_5	10	2	2	0		0.19933831
+claude_haiku_5_5	10	1	4	0		0.14444485999999998
+claude_haiku_5_5	10	0	5	0		0.28964461
+claude_haiku_5_5	2	0	0	0		0.012561200000000002
+claude_haiku_5_5	2	0	0	0		0.00956265
+claude_haiku_5_5	2	0	0	0		0.008453500000000001
+claude_haiku_5_5	2	0	0	0		0.010149950000000001
+claude_haiku_5_5	3	0	5	0	claude-api	0.23167980000000002
+claude_haiku_5_5	3	0	5	0		0.29584686
+claude_haiku_5_5	3	0	3	0		0.16736186
+claude_haiku_5_5	3	0	2	0		0.27669241
+claude_haiku_5_5	4	0	2	0		0.15251529
+claude_haiku_5_5	4	0	1	1		0.16095648
+claude_haiku_5_5	4	0	2	0		0.15120694
+claude_haiku_5_5	4	0	2	0		0.14668282000000002
+claude_haiku_5_5	5	0	0	0		0.0138747
+claude_haiku_5_5	5	0	2	0		0.1709174
+claude_haiku_5_5	5	0	0	0		0.009162650000000001
+claude_haiku_5_5	5	0	0	0		0.009410850000000002
+claude_haiku_5_5	6	0	2	0		0.03614009
+claude_haiku_5_5	6	0	0	0		0.00796696
+claude_haiku_5_5	6	0	0	1		0.018461715000000004
+claude_haiku_5_5	6	0	0	0		0.00806546
+claude_haiku_5_5	7	0	1	0	claude-api	0.27264715
+claude_haiku_5_5	7	0	0	0	claude-api	0.09477733
+claude_haiku_5_5	7	0	1	0	claude-api	0.27595358000000003
+claude_haiku_5_5	7	0	1	0	claude-api	0.27396142999999995
+claude_haiku_5_5	8	0	0	0	claude-api	0.10088575
+claude_haiku_5_5	8	0	0	0	claude-api	0.11977237
+claude_haiku_5_5	8	0	0	0	claude-api	0.11319177000000001
+claude_haiku_5_5	8	0	0	0	claude-api	0.09111506999999999
+claude_haiku_5_5	9	4	0	0		0.040515960000000004
+claude_haiku_5_5	9	3	1	0		0.16224907000000002
+claude_haiku_5_5	9	5	0	0		0.042746019999999996
+claude_haiku_5_5	9	5	0	0		0.04224212000000001
+glm_5.3	1	0	0	0	update-config	0.496549
+glm_5.3	1	0	0	0	update-config	0.49144
+glm_5.3	1	0	0	0	update-config	0.7636750000000001
+glm_5.3	1	0	0	0	update-config	0.766045
+glm_5.3	10	2	0	0		0.26317900000000005
+glm_5.3	10	2	0	0		0.25838700000000003
+glm_5.3	10	1	2	0		0.33389
+glm_5.3	10	1	1	0		0.283906
+glm_5.3	2	0	0	0	claude-api	0.36457399999999995
+glm_5.3	2	0	0	0	claude-api	0.380485
+glm_5.3	2	0	0	0	claude-api	0.3883
+glm_5.3	2	0	0	0	claude-api	0.393119
+glm_5.3	3	2	0	0		0.251566
+glm_5.3	3	2	1	0	claude-api	0.540648
+glm_5.3	3	0	1	0	claude-api	0.5207600000000001
+glm_5.3	3	0	4	0		0.54215
+glm_5.3	4	0	2	0	claude-api	0.599984
+glm_5.3	4	0	1	0	claude-api	0.5559270000000001
+glm_5.3	4	0	0	0	claude-api	0.365485
+glm_5.3	4	0	0	0	claude-api	0.377189
+glm_5.3	5	0	0	0	claude-api	0.50218
+glm_5.3	5	0	0	0	claude-api	0.44153200000000004
+glm_5.3	5	0	0	0	claude-api	0.497862
+glm_5.3	5	0	0	0		0.19998900000000003
+glm_5.3	6	0	0	0		0.137195
+glm_5.3	6	0	0	0		0.125971
+glm_5.3	6	0	0	0		0.137635
+glm_5.3	6	0	0	0	claude-api	0.40598999999999996
+glm_5.3	7	0	0	0	claude-api	0.46131
+glm_5.3	7	0	0	0	claude-api	0.365655
+glm_5.3	7	0	0	0	claude-api	0.449432
+glm_5.3	7	0	0	0	claude-api	0.456719
+glm_5.3	8	0	0	0	claude-api	0.464931
+glm_5.3	8	0	0	0	claude-api	0.48375100000000004
+glm_5.3	8	0	0	0	claude-api	0.482297
+glm_5.3	8	0	0	0	claude-api	0.487546
+glm_5.3	9	2	0	0		0.224939
+glm_5.3	9	2	0	0		0.21859500000000004
+glm_5.3	9	2	0	0		0.212955
+glm_5.3	9	3	0	0		0.26288300000000003
+gpt_6_luna	1	3	0	0	claude-api+update-config	1.010313
+gpt_6_luna	1	2	0	0	claude-api+update-config	0.9297989999999999
+gpt_6_luna	1	2	2	0	claude-api+update-config	1.1244589999999999
+gpt_6_luna	1	3	0	0	claude-api+update-config	1.005303
+gpt_6_luna	10	3	0	0		0.44308000000000003
+gpt_6_luna	10	4	0	0		0.36848500000000006
+gpt_6_luna	10	4	0	0		0.397122
+gpt_6_luna	10	2	0	0		0.34432799999999997
+gpt_6_luna	2	2	0	0	claude-api	0.597272
+gpt_6_luna	2	0	2	0	claude-api	0.7018019999999999
+gpt_6_luna	2	2	0	0	claude-api	0.500815
+gpt_6_luna	2	0	2	0	claude-api	0.701428
+gpt_6_luna	3	0	5	0	claude-api	0.7027990000000002
+gpt_6_luna	3	2	0	0	claude-api	0.4910049999999999
+gpt_6_luna	3	0	4	0	claude-api	0.633493
+gpt_6_luna	3	2	2	0	claude-api	0.655094
+gpt_6_luna	4	3	1	0	claude-api	0.7027939999999999
+gpt_6_luna	4	3	0	0	claude-api	0.521939
+gpt_6_luna	4	2	0	0	claude-api	0.49801700000000004
+gpt_6_luna	4	3	0	0	claude-api	0.551381
+gpt_6_luna	5	0	2	0	claude-api	0.782312
+gpt_6_luna	5	2	0	0	update-config+claude-api	0.951427
+gpt_6_luna	5	2	0	0	claude-api	0.506333
+gpt_6_luna	5	0	2	0	claude-api	0.704573
+gpt_6_luna	6	2	1	0	claude-api	0.6508989999999999
+gpt_6_luna	6	0	1	0	claude-api	0.4930550000000001
+gpt_6_luna	6	0	2	0	claude-api	0.5521630000000001
+gpt_6_luna	6	0	1	0	claude-api	0.49419
+gpt_6_luna	7	2	0	0	claude-api	0.65784
+gpt_6_luna	7	2	0	0	claude-api	0.558563
+gpt_6_luna	7	0	1	0	claude-api	0.741181
+gpt_6_luna	7	3	0	0	claude-api	0.5919079999999999
+gpt_6_luna	8	2	0	0	claude-api	0.7487059999999999
+gpt_6_luna	8	2	2	0	claude-api	0.794632
+gpt_6_luna	8	2	4	0	claude-api	0.810646
+gpt_6_luna	8	0	4	0	claude-api	0.884997
+gpt_6_luna	9	3	0	0	confidence-check	0.402826
+gpt_6_luna	9	2	0	0		0.265532
+gpt_6_luna	9	3	0	0	typesafe:typesafe-ai	0.35825100000000004
+gpt_6_luna	9	3	0	0		0.29911899999999997
+grok_4.7	1	2	0	0	update-config	0.896276
+grok_4.7	1	0	0	0	update-config	0.8090919999999999
+grok_4.7	1	0	0	0	update-config	0.5591119999999999
+grok_4.7	1	0	0	0	update-config	0.532616
+grok_4.7	10	9	0	0		0.8549050000000001
+grok_4.7	10	6	0	0		0.42028299999999996
+grok_4.7	10	4	0	0		0.6993100000000001
+grok_4.7	10	5	0	0		0.548254
+grok_4.7	2	2	0	0	claude-api	0.9229890000000002
+grok_4.7	2	4	0	0	claude-api	0.57619
+grok_4.7	2	4	0	0	claude-api	0.854472
+grok_4.7	2	0	3	0	claude-api	1.053244
+grok_4.7	3	4	0	0	claude-api	1.0451
+grok_4.7	3	3	1	0	claude-api	1.113791
+grok_4.7	3	5	0	0	claude-api	1.0398070000000001
+grok_4.7	3	5	0	0	claude-api	0.9300950000000001
+grok_4.7	4	4	0	0	claude-api	0.899165
+grok_4.7	4	4	0	0	claude-api	0.880034
+grok_4.7	4	4	0	0	claude-api	0.9575070000000001
+grok_4.7	4	2	0	0	claude-api	0.9845980000000001
+grok_4.7	5	2	0	0	claude-api	0.8764080000000001
+grok_4.7	5	4	0	0	claude-api	1.0372839999999999
+grok_4.7	5	4	0	0	claude-api	1.016759
+grok_4.7	5	4	0	0	claude-api	0.811785
+grok_4.7	6	4	0	0	claude-api	0.963114
+grok_4.7	6	0	0	0		0.8233630000000001
+grok_4.7	6	2	0	0	claude-api	1.055785
+grok_4.7	6	0	0	0		0.488988
+grok_4.7	7	0	0	0	claude-api	0.765976
+grok_4.7	7	0	1	0	claude-api	0.798755
+grok_4.7	7	0	0	0	claude-api	0.600475
+grok_4.7	7	0	2	0	claude-api	0.8472679999999999
+grok_4.7	8	1	0	0	claude-api	0.6498860000000001
+grok_4.7	8	0	1	0	claude-api	0.6990729999999999
+grok_4.7	8	0	1	0	claude-api	0.672821
+grok_4.7	8	0	2	0	claude-api	0.7240759999999999
+grok_4.7	9	3	0	0		0.4839690000000001
+grok_4.7	9	6	1	0		0.703648
+grok_4.7	9	6	1	0		0.526913
+grok_4.7	9	3	0	0		0.33054799999999995

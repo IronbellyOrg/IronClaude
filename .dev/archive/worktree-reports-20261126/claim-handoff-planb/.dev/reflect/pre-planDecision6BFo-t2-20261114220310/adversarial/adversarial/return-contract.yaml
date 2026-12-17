@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/claim-handoff-b/.dev/reflect/pre-planDecision6BFo-t2-20261114220310/adversarial/adversarial/merged-findings.md"
+  convergence_score: 0.53
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/claim-handoff-b/.dev/reflect/pre-planDecision6BFo-t2-20261114220310/adversarial/adversarial/"
+  status: "partial"
+  base_variant: "variant-3 (opus:refactorer)"
+  unresolved_conflicts: 1
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []
+  notes: "fallback: advocate agents and merge-executor not dispatched; orchestrator adjudicated each point against the repo. Unresolved: M5 (Decision 3 text unavailable)."

@@ -1,0 +1,11 @@
+worker_contract_version: "1"
+worker_status: succeeded
+command: "/sc:design .dev/issues/816/worker-spec/merged-requirements.md --type architecture --format spec --unattended --report-dir .dev/issues/816/worker-spec-design"
+report_path: .dev/issues/816/worker-spec-design/design-report.md
+artifacts:
+  - .dev/issues/816/worker-spec-design/review/citation-review.md
+  - .dev/issues/816/worker-spec-design/handoff/2-design.md
+# Not part of the worker fields (informational):
+grounding: "index_state: fresh (checked_at 2026-12-01T09:29:25Z); codegraph tools used: codegraph_status, codegraph_callers, codegraph_impact, codegraph_node (symbolsOnly)"
+independent_review: "2 reviews by a fresh evidence-validator agent: review 1 FAIL (2 blocking, 8 notes, all fixed), review 2 PASS"
+approval_state: "proposal only; no owner question answered; no existing architecture changed; no code written"

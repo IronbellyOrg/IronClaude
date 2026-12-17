@@ -1,0 +1,277 @@
+{
+ "quote_check_failures": [],
+ "tasks_found": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "total": 27,
+ "matched": 23,
+ "coverage_pct_union": 0.8519,
+ "rows": [
+  {
+   "id": "INF-001",
+   "line": 7,
+   "ratio": 0.9375,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-002",
+   "line": 9,
+   "ratio": 0.7826,
+   "best_task": 1,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ]
+  },
+  {
+   "id": "INF-003",
+   "line": 10,
+   "ratio": 1.0,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-004",
+   "line": 11,
+   "ratio": 0.8571,
+   "best_task": 3,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ]
+  },
+  {
+   "id": "INF-005",
+   "line": 12,
+   "ratio": 1.0,
+   "best_task": 3,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ]
+  },
+  {
+   "id": "INF-006",
+   "line": 13,
+   "ratio": 1.0,
+   "best_task": 4,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ]
+  },
+  {
+   "id": "INF-007",
+   "line": 14,
+   "ratio": 0.7143,
+   "best_task": 5,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ]
+  },
+  {
+   "id": "INF-008",
+   "line": 16,
+   "ratio": 0.7,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-009",
+   "line": 20,
+   "ratio": 1.0,
+   "best_task": 1,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ]
+  },
+  {
+   "id": "INF-010",
+   "line": 20,
+   "ratio": 0.5,
+   "best_task": 1,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-011",
+   "line": 20,
+   "ratio": 1.0,
+   "best_task": 1,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ]
+  },
+  {
+   "id": "INF-012",
+   "line": 20,
+   "ratio": 0.4444,
+   "best_task": 2,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-013",
+   "line": 57,
+   "ratio": 0.9412,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-014",
+   "line": 58,
+   "ratio": 1.0,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-015",
+   "line": 59,
+   "ratio": 1.0,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-016",
+   "line": 60,
+   "ratio": 0.9375,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-017",
+   "line": 62,
+   "ratio": 0.8,
+   "best_task": 3,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 3"
+   ]
+  },
+  {
+   "id": "INF-018",
+   "line": 64,
+   "ratio": 0.75,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-019",
+   "line": 68,
+   "ratio": 1.0,
+   "best_task": 4,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ]
+  },
+  {
+   "id": "INF-020",
+   "line": 73,
+   "ratio": 0.8333,
+   "best_task": 4,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 4"
+   ]
+  },
+  {
+   "id": "INF-021",
+   "line": 84,
+   "ratio": 0.6364,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-022",
+   "line": 88,
+   "ratio": 0.8667,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-023",
+   "line": 89,
+   "ratio": 0.4667,
+   "best_task": 1,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-024",
+   "line": 90,
+   "ratio": 0.75,
+   "best_task": 2,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 2"
+   ]
+  },
+  {
+   "id": "INF-025",
+   "line": 91,
+   "ratio": 0.5417,
+   "best_task": 2,
+   "match_method": "none",
+   "matched_task_ids": []
+  },
+  {
+   "id": "INF-026",
+   "line": 92,
+   "ratio": 0.7857,
+   "best_task": 5,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 5"
+   ]
+  },
+  {
+   "id": "INF-027",
+   "line": 93,
+   "ratio": 0.8182,
+   "best_task": 1,
+   "match_method": "containment",
+   "matched_task_ids": [
+    "Task 1"
+   ]
+  }
+ ]
+}

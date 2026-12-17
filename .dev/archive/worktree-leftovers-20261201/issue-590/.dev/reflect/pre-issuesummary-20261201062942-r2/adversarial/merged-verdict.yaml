@@ -1,0 +1,11 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.875
+convergence_status: BLOCKED_BY_INVARIANTS
+base_variant: "reviewer-2 (qa persona, opus slot)"
+source_cards:
+  - /home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/reviewer-cards/reviewer-1.md
+  - /home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/reviewer-cards/reviewer-2.md
+merged_card: /home/coder/workspaces/worktrees/IronClaude/issue-590/.dev/reflect/pre-issuesummary-20261201062942-r2/adversarial/merged-review-card.md
+finding_counts: {blocking: 3, label_high: 0, medium: 9, note: 9}
+written_at: 2026-12-01T07:18:56Z

@@ -1,0 +1,23 @@
+selected_tier: 2
+fired_rule_number: 4            # §5.3 first match among rows 1-8: rows 1 and 2 fail (S_scope 19 > 10, S_domains 4 > 2); row 3 is UC-2 only; row 4 fires (S_domains >= 3)
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 59 > parsed_count 0; table-wide pre-filter, forbids any Tier-1 stop
+surface_unreached: null
+composite_score: 10             # recording only
+per_signal_breakdown:
+  scope_size: 2                 # 19 tasks
+  task_count: 2
+  blast_radius: 2               # contract text, claim skill, guard hook, brief builder
+  spec_density: 2               # 59 requirement rows
+  ambiguity_signals: 2          # coverage_degraded and S_dev_density 0.3051
+signals:
+  C_calibrated: 0.87
+  S_scope: 19
+  S_domains: 4                  # code, docs, tests, config
+  S_dev_density: 0.3051         # unmapped 18 of 59 (union), also above the 0.20 escalation threshold of row 5
+  coverage_pct: null            # parsed total is 0
+  coverage_pct_union: 0.6949
+  coverage_undefined: false
+escalation_reason: "coverage_degraded parsed-sparse pre-filter (0 labelled ids, 59 inferred rows) plus S_domains 4 (rule 4) plus S_dev_density 0.3051 (rule 5)"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

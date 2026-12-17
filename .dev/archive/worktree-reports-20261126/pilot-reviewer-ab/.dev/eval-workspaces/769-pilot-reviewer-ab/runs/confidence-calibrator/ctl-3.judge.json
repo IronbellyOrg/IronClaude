@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "B flagged the writer.py:5 whitespace/comment citation as a mismatch (decoy). It also flagged a stray frontmatter line and a path-printing memory rule, which may not be real defects.",
+ "judge_cost_usd": 0.24492499999999998,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

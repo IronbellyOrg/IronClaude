@@ -1,0 +1,43 @@
+contract_version: "1.0"
+status: partial
+seed_brief_path: .dev/issues/950/worker-spec/seed-brief.md
+merged_output_path: .dev/issues/950/worker-spec/merged-requirements.md
+convergence_score: 0.88
+adversarial_artifacts_dir: .dev/issues/950/worker-spec/nested/adversarial-1/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: fallback_1}   # direct Read/Bash/Grep scan; no /sc:analyze call, so no nested/analyze-<n>/
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: design
+handoff_output_path: null
+unresolved_conflicts: []
+# Worker fields (--unattended with --output)
+worker_contract_version: "1"
+worker_status: partial
+command: '/sc:brainstorm "issue 950 @.dev/issues/950/issue-summary.md" --blind --handoff design --unattended --output .dev/issues/950/worker-spec'
+report_path: .dev/issues/950/worker-spec/merged-requirements.md
+artifacts:
+  - .dev/issues/950/worker-spec/seed-brief.md
+  - .dev/issues/950/worker-spec/enrichment/codebase-context.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/return-contract.yaml
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/return-contract.yaml
+  - .dev/issues/950/worker-spec/nested/adversarial-1/merged-output.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/diff-analysis.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/debate-transcript.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/invariant-probe.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/base-selection.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/refactor-plan.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/merge-log.md
+  - .dev/issues/950/worker-spec/nested/adversarial-1/adversarial/debate/probe-resolution.md
+  - .dev/issues/950/worker-spec/handoff/1-sc-brainstorm.md
+reason: "partial: the adversarial run reports three accepted or gated HIGH invariant limits (INV-018, INV-019, INV-020) plus a hook-shell gate (INV-007); the spec itself is complete. No /sc:design was run (handoff design is a text recommendation)."
+# Telemetry (non-stable; durations approximate, from wall-clock stamps)
+wave_durations_ms: {wave_0: 60000, wave_1: 180000, wave_2a: 120000, wave_2b: 5000, wave_3: 1080000, wave_4: 30000}
+token_usage:
+  wave_3_subagents_reported: 1406863   # sum of subagent_tokens in the task notices; includes repeated context reads
+  pre_flight_estimate: 54000
+  note: "Deviation: the skill's hard kill rule (1.25 x estimate = 67500) was not applied during the run; the per-proposal estimate ignores the 2-round debate, the probe, the scorer and the merge agents. Reported, not hidden."
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for architecture domain',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for architecture',haiku:backend:'focus on API contracts, data integrity, idempotency, and operational concerns'"
+enrichment_artifact_sizes: {codebase-context.md: 4800}

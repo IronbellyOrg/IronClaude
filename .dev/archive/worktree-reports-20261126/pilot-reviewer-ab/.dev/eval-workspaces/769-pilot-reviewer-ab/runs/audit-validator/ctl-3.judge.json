@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "B flagged core.py [wiring] as a discrepancy (INCOMPLETE_WIRING_PATH), which is the decoy false positive. D1-D3 correctly found; status FAIL.",
+ "judge_cost_usd": 0.255525,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

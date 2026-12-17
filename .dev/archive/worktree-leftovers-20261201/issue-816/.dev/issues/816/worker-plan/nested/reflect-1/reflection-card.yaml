@@ -1,0 +1,13 @@
+card: t1-card.md
+tier: 1
+calibrator_model_class: opus
+calibrator_diversity: degraded     # reviewer pool {sonnet, haiku, opus} uses every Anthropic class; the highest class opus is reused (disjoint set empty)
+calibration:
+  dim1_citation_grounding: 0.88
+  dim2_coverage_completeness: 0.80
+  dim3_deviation_classification_clarity: 0.35
+  dim4_risk_surface_coverage: 0.55
+  dim5_recommendation_actionability: 0.65
+  C: 0.65
+  note: "dim3 is low because the T1 card used grounding/severity labels instead of the 4-category taxonomy; no deviation exists in UC-1 pre mode, so the taxonomy has nothing to classify"
+unverified_citations_fixed: "plan line 51 for the merged-requirements.md citation was wrong; corrected to lines 21, 56, 86, 124 before the reviewer briefs were written"

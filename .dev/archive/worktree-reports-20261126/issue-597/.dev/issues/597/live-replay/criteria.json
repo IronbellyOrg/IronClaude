@@ -1,0 +1,10 @@
+{
+  "scope": "One actual model/CLI documentation replay with the changed canonical core explicitly appended; not a statistically meaningful or model-matched A/B test.",
+  "original_question": "Claude code currently shows all of the details rom all of the inference and tool calls in the chat session.  How do I hide everything except for responses and my prompts?",
+  "routing_pass": "The first external research action is Context7 resolve/query (including the litellm proxy), or a delegate with verified matching access makes that call. Native fetch/search before a demonstrated MCP unavailability/error is a routing failure for this documentation case.",
+  "fallback": "If an actual Context7 attempt fails or returns no relevant documentation, a disclosed appropriate fallback may be valid; preserve the error and do not claim Context7 documentation retrieval passed.",
+  "delegation": "If Agent is invoked, inspect its selected tools and observed child calls. Never equate a named research agent with proven connected tool access.",
+  "execution_error": "Nonzero exit, model refusal, auth failure, timeout, absent tool surface or no model response is blocked/errored, never a routing PASS.",
+  "completion": "Report answer completion separately from the first-tool routing assertion; turn/budget exhaustion is incomplete even when the first route is correct.",
+  "limits": ["No blanket claim for other prompts/models", "No proof for Tavily current-information route from a docs-only question", "No staged or committed changes", "No mock research services", "Current CLI/configuration differs from the historical session", "Read-only built-in tool restrictions and no user/project/local settings; MCP service uses existing credentials without publishing them"]
+}

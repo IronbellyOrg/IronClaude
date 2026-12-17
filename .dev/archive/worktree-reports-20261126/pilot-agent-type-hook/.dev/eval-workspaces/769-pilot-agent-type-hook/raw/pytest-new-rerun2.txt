@@ -1,0 +1,6 @@
+...................................                                      [100%]
+============================= slowest 3 durations ==============================
+0.20s call     test_subagent_start_skip_policy.py::test_recorded_live_payloads
+0.08s call     test_subagent_start_skip_policy.py::test_counter_increments_on_every_call
+0.05s call     test_subagent_start_skip_policy.py::test_general_purpose_with_import_prints_nothing
+35 passed in 1.52s

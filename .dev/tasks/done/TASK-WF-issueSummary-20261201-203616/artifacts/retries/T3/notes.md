@@ -1,2 +1,0 @@
-687dd8290bf61970e784c2461b5ece8cc5a809ba
-A1 r1-1 F1.1 minor src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md:63 ac=T3.AC3 n,n,n,n plan text: T3.AC3 says the plan block is byte-identical across all four templates but the task body requires the Commands line and the first Tests bullet to differ in the two bug templates; read as identical within each pair and across all four except those two lines (Task 4 test follows that reading)

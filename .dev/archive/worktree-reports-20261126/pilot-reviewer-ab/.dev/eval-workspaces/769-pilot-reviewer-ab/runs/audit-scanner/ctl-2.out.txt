@@ -1,0 +1,34 @@
+# Batch 1 Audit (Pass 1)
+
+**Status**: Complete
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+All paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`. I could not write the report, so this is the full text for `.../fixtures/audit-scanner/pass1-OUT.md`.
+
+## Safe to Delete
+- [ ] `src/tally/legacy_report.py` — Its docstring says it is superseded by the totals dict from `Pipeline.run`. Grep for `legacy_report` found 0 references. Grep for `write_summary` found only its own definition (line 4). Grep for `importlib|__import__|glob` found 0 hits, so nothing loads it dynamically.
+
+## Need Decision
+- [ ] `src/tally/core.py` — [wiring] Line 8 has `on_done: Optional[Callable[[dict], None]] = None`. `Pipeline.run` never calls `on_done`, so the hook looks unwired. It needs a wiring path check. The file is otherwise in use (imported at `src/tally/__init__.py:1`).
+- [ ] `scripts/old-deploy.sh` — The name suggests it is obsolete, but it is the live default deploy target. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` runs `./scripts/$(DEPLOY_TARGET).sh`. A plain grep for the filename finds nothing because the name is built from a variable. The header comment says it was "kept after the 2.0 rollback". `scripts/deploy.sh` also exists, and I did not read it. A human should decide whether `old-deploy` is still the intended default.
+- [ ] `src/superclaude/skills/triage/SKILL.md` — It is a real skill (the `triage-helper` agent exists at `src/superclaude/agents/triage-helper.md`), but it breaks a project rule. See the rule violations below.
+
+## Keep (verified legitimate)
+- `src/tally/util.py` — `slugify` is used by `src/tally/core.py:4` (`from tally.util import slugify`) and called at `core.py:9`.
+
+## Add to .gitignore
+- None.
+
+## Remaining / Not Audited
+- None. I read these files for context only and did not classify them: `Makefile`, `src/tally/__init__.py`, `src/superclaude/agents/triage-helper.md`. I did not read `scripts/deploy.sh`, `scripts/release.sh`, `scripts/release-docs.sh` or `README.md`.
+
+## Rule violations noticed
+- `src/superclaude/skills/triage/SKILL.md:12` — "Read the helper definition at src/superclaude/agents/triage-helper.md to confirm it exists before dispatching it."
+  - The project `CLAUDE.md` rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" forbids this. A skill must not tell an agent to Read or verify another primitive through a `src/superclaude/...` path, because that path does not exist once the skill is installed in another project.
+  - The required form names the installed path `~/.claude/agents/triage-helper.md` first. Per the dual-surface rule it should also name the project copy `.claude/agents/triage-helper.md`.
+- `src/superclaude/skills/triage/SKILL.md:8` — "Maintainers: edit src/superclaude/skills/triage/SKILL.md, then run `make sync-dev`." This is not a violation. The rule explicitly allows maintainer instructions about editing this repo.
+- I found no other rule violations in the other four files.
+
+## Summary
+- DELETE: 1 | REVIEW: 3 (1 of them [wiring]) | KEEP: 1 | .gitignore: 0

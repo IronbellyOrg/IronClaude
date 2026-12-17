@@ -1,0 +1,3 @@
+{"root": "/home/coder/workspaces/worktrees/IronClaude/Coordinator", "seconds": 28.3, "orca_rows": 100, "orca_classes": {"could not determine": 99, "finished": 1}, "unscanned_reasons": {"outside root": 26}, "worktrees": 25}
+{"root": "/home/coder/workspaces/worktrees/IronClaude", "root_check": "UsageError: invalid --root: /home/coder/workspaces/worktrees/IronClaude"}
+{"root": "/home/coder/workspaces/IronClaude", "seconds": 28.1, "orca_rows": 100, "orca_classes": {"could not determine": 99, "finished": 1}, "unscanned_reasons": {"outside root": 26}, "worktrees": 25}

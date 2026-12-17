@@ -1,0 +1,28 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-remediationSourc-20261210-203244
++slug: TASK-WF-remediationSourc-20261210-212712
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-10"
+@@ -54,7 +54,7 @@
+ In `_tail_from_bytes` in `src/superclaude/cli/sweep/probes.py` (:909-948) compute `cut_unknown = readable and not complete and not saw_reply` and `relay = cut_unknown and is_relay_job(parsed)`; pass `ask_coverage_unknown=cut_unknown and not relay` and `ask_coverage_excluded=relay` to `TranscriptTail`. Import `is_relay_job` from the sweep `asks` module the file already imports from. Callers `_transcript` (:951-994), `read_transcript_tail` and `_read_transcripts` need no change.
+ 
+ Acceptance criteria:
+-- New tests in `tests/sweep/test_asks.py` using the `_tail` helper (:70) with padding so the tail is cut: a cut tail whose only Bash command is exactly `RELAY_SEND` and with no human reply has `ask_coverage_unknown` False and `ask_coverage_excluded` True; the same tail with `uv run --project X superclaude asks relay --send --run R` has `ask_coverage_unknown` True and `ask_coverage_excluded` False; a cut worker tail with no human reply stays unknown.
++- New tests in `tests/sweep/test_asks.py` built the way `test_a_cut_tail_is_known_only_when_a_person_replied_in_it` (:436-455) builds its cut file, with the large filler records written before the relay and worker records (F1: `_tail`'s `pad` argument appends after the records and would cut the Bash tool_use out of the tail, so do not use it): a cut tail whose only Bash command is exactly `RELAY_SEND` and with no human reply has `ask_coverage_unknown` False and `ask_coverage_excluded` True; the same tail with `uv run --project X superclaude asks relay --send --run R` has `ask_coverage_unknown` True and `ask_coverage_excluded` False; a cut worker tail with no human reply stays unknown.
+ - `test_a_cut_tail_is_known_only_when_a_person_replied_in_it` (`tests/sweep/test_asks.py:436`) still passes unchanged.
+ - `uv run pytest tests/sweep/test_asks.py tests/sweep/test_probes_allowlist.py -q` passes.
+ 
+@@ -76,6 +76,7 @@
+ 
+ Acceptance criteria:
+ - `tests/sweep/test_cli_contract.py` (:1051-1055) adds `"excluded_rows": [str]` to the `ask_coverage` shape and passes.
++- The three exact-dict tests in `tests/sweep/test_report.py` (:770-774, :783-787, :797-801) add `"excluded_rows": []` to their expected `ask_coverage` dicts (F2).
+ - New test in `tests/sweep/test_report.py` near the `ask_coverage` tests (:768-810): a result with one excluded row and no unknown rows gives `complete: True` and `excluded_rows` with that row id; ids pass through `sanitize`.
+ - The report text still starts the coverage line with `Ask coverage unknown` (`tests/sweep/test_report.py:759` passes).
+ - `uv run pytest tests/sweep -q` passes.

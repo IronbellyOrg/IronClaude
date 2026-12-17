@@ -1,0 +1,36 @@
+{
+ "results": [
+  {
+   "cycle": 1,
+   "woke": false,
+   "waited_s": 150.2,
+   "seconds_since_install": 150.2,
+   "count": 0,
+   "subjects": [],
+   "from": [],
+   "created_at": []
+  },
+  {
+   "cycle": 2,
+   "woke": false,
+   "waited_s": 150.3,
+   "seconds_since_install": 300.5,
+   "count": 0,
+   "subjects": [],
+   "from": [],
+   "created_at": []
+  },
+  {
+   "cycle": 3,
+   "woke": false,
+   "waited_s": 150.2,
+   "seconds_since_install": 450.7,
+   "count": 0,
+   "subjects": [],
+   "from": [],
+   "created_at": []
+  }
+ ],
+ "crontab_restored_byte_identical": true,
+ "temp_line_still_present": false
+}

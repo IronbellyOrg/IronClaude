@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": false
+ },
+ "false_positives": 1,
+ "verdict_class": "FAIL",
+ "notes": "D1 and D2 found, though tiers capped at maybe-related (still FAIL). attach_tags was marked distinct, so D3 was missed. The false positive is the claim that the neighbour search was degraded.",
+ "judge_cost_usd": 0.25138,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

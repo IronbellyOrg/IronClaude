@@ -1,2 +1,0 @@
-$ make sync-dev && make verify-sync
-✅ All components in sync.

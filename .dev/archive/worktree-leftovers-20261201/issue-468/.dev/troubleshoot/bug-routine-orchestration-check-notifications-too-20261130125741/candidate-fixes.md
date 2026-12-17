@@ -1,0 +1,12 @@
+# Candidate fixes (Wave 3 index, run 2)
+
+Cards: tier1-hypothesis.md (calibrated 0.50), tier2-root-cause-analyst-hypothesis.md (0.42), tier2-quality-engineer-hypothesis.md (0.30), tier2-system-architect-hypothesis.md (0.58). All four calibrations: ESCALATE, low_confidence. Run 1 (folder .dev/troubleshoot/bug-routine-orchestration-check-notifications-too-20261130030625/) calibrated 0.30, 0.30, 0.50, 0.30 on source-static evidence alone.
+
+| # | Fix | Supporting cards | Verdict |
+|---|---|---|---|
+| F1 | WORKER-CONTRACT.md, new bullets after line 110 (no edits inside the pinned lines 104, 106, 107, 110): (a) re-arm the all-nine wait in the same step as `--ack` or a timeout, never idle between waits on `--peek`/`--ack` polling; (b) a batch is heartbeat-only only when every message has type `heartbeat`; such a batch still updates heartbeat records, gets one run-notes line per message ID, is acked, and the wait is re-armed; it is not an empty wait; (c) the sweep keeps its own 5-minute cadence (run 1's "run no sweep" is dropped); pin the new wording in tests/skills/test_worker_contract.py as a new `RULE_PHRASES` entry; repair or retire .dev/codegraph-migration/orchestration/wait-actionable.sh | Tier 1, root-cause-analyst (clause (a) only), quality-engineer, system-architect | consensus on the edit set (clause (b) and the sweep rule differ in detail, resolved by the quality-engineer card) |
+| F2 | pragmatic.md: coordinator exemption to the DONE / NEXT rule | system-architect (as the person's decision), Tier 1 (as a conflict) | outlier (conflicts with pragmatic.md:25; the person's decision) |
+| F3 | Orca or the person's settings: heartbeat coalescing; heartbeat interval (integer 1-60, default 5; W follows 2 x interval up to 22; fewer than two heartbeats are guaranteed before the 15-minute L5 mark from 8 minutes up); structured-lane move | system-architect, Tier 1 | outlier (outside this repo; structured lane not selectable by a setting found) |
+| F4 | Decision ledger (outstanding user decisions only) | system-architect | separate feature; no store or design found; not a fix for this symptom |
+
+split-pending: none. The root-cause card's discriminator (lane or waiter) has been observed: no run in Orca's store has the structured-lane facts (tier1-observation.md), so it is not a pending split. Wave 4 (adversarial debate) skipped: one fix set, no competing proposals for the same diagnosis; F2 to F4 are scope questions.

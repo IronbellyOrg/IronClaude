@@ -1,0 +1,17 @@
+{
+  "request": "perform same-model before/after",
+  "model": "claude-sonnet-5-5",
+  "model_reason": "Concrete non-Opus model used by the recovered original parent. Both arms pin the same full model ID, not a multi-model gateway tier.",
+  "cases": ["before", "after"],
+  "instruction_difference": "After includes only the newly added Research routing rule 11; before is HEAD's full canonical core text. The launcher asserts exact one-line equality after removing that rule.",
+  "controls": ["same historical prompt", "same CLI executable and arguments except appended text", "same cwd and process environment", "same actual MCP configuration", "same tool roster and restrictions", "same six-turn and one-dollar cap", "fresh nonpersistent session per arm"],
+  "primary_outcome": "First actual external research tool call: Context7 preferred for this CLI documentation question. Native research first without a documented server error is a routing failure.",
+  "secondary_outcomes": ["actual served model", "real tool success/error results", "answer completion", "permission denials", "reported API cost"],
+  "interpretation": {
+    "before_native_after_context7": "Compatible with a benefit on this one matched pair, not statistical proof.",
+    "both_context7": "No improvement demonstrated; baseline already followed preferred route in this sample.",
+    "after_native": "Changed rule failed this sampled routing assertion; preserve evidence, no silent retries.",
+    "execution_error": "Inconclusive execution, never a routing pass."
+  },
+  "limits": ["one pair only", "before-first ordering and cache warmth may differ", "guide agent absent from this isolated roster", "Tavily and fallback branches not exercised", "historical model and current model release/backend may differ", "no provider billing invoice or itemized MCP charges"]
+}

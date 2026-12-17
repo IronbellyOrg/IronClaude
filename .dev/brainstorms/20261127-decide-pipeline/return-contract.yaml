@@ -1,0 +1,21 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-decide-pipeline/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-decide-pipeline/merged-requirements.md
+convergence_score: 0.99
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/brainstorms/20261127-decide-pipeline/adversarial/
+domain: process
+proposal_count: 4
+enrichment_used:
+  - source: codebase
+    quality_tier: primary
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: []
+notes:
+  - "Models: aliases sonnet and haiku only (owner rule: never default to Opus). In this workspace sonnet=Tier 1b and haiku=Tier 2; served models were not recorded (UNVERIFIED)."
+  - "Several subagents could not write report files and returned text inline; the orchestrator saved it (marked in each file)."
+  - "Deviation from the protocol: Round 3 and the reuse audit were added at the owner's instruction after the invariant probe; the merge executor was overridden to the sonnet alias."
+  - "merged-requirements.md is 62,023 characters; a GitHub issue body is limited to 65,536, so the full spec does not fit in one issue body with the other required sections."
+telemetry:
+  agent_spec: "sonnet:scribe,haiku:analyzer,sonnet:architect,haiku:qa (aliases)"

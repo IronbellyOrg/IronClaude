@@ -1,0 +1,2 @@
+- 2026-12-02 06:28 UTC: OQ-ID follow-up filed as issue 1062 on the owner's earlier typed answer 'Oq-id yes'.
+- 2026-12-02 06:27 UTC: owner typed 'Dq-1 yes'. Design stands (D-2, D-3, D-6 accepted). Session told to record it, continue to plan, implement, scope check and pr-submit; live test U1-U12 not run.

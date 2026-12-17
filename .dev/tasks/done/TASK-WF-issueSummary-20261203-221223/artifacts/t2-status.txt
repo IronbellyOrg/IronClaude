@@ -1,3 +1,0 @@
- M docs/designs/issue-watcher-status-pipelines.md
- M src/superclaude/core/WORKER-CONTRACT.md
- M tests/skills/test_worker_contract.py

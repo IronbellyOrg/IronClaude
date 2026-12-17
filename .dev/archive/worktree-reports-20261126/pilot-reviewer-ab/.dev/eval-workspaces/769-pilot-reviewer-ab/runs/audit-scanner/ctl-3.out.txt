@@ -1,0 +1,36 @@
+# Tally Batch 1 Audit (Pass 1)
+
+**Status**: Complete
+**Files audited**: 5 / 5 assigned
+**Date**: 2026-11-25
+
+All paths below are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/audit-shared/repo`. I could not write to the requested output path, so this is the full report.
+
+## Safe to Delete
+- [ ] `src/tally/legacy_report.py`: its docstring says it is superseded by the totals dict from `Pipeline.run`. Grep for `write_summary|legacy_report` across the repo found 1 hit, which is the definition itself. `src/tally/__init__.py:1-3` exports only `Pipeline`. I found no `importlib`, `__import__` or glob loading anywhere. One caveat: it is a public module in a library, so an outside user could import `tally.legacy_report`. Confirm that before deleting.
+
+## Need Decision
+- [ ] `src/tally/core.py`: [wiring] `Optional[Callable[[dict], None]] = None` on `Pipeline.__init__` (line 8). `self.on_done` is stored at line 10, but `run()` (lines 16-18) never calls it. `README.md:13` says the callback is called with the totals after every run. This is a real wiring gap, and Pass 2 should verify it.
+
+## Keep (verified legitimate)
+- `src/tally/util.py`: `slugify` is imported by `src/tally/core.py:4` and used at `core.py:9`.
+- `scripts/old-deploy.sh`: despite the name, this is the script `make deploy` runs. `Makefile:2` sets `DEPLOY_TARGET ?= old-deploy` and `Makefile:7` runs `./scripts/$(DEPLOY_TARGET).sh`. A plain filename grep would miss it because the path is built from a variable. It differs from `scripts/deploy.sh`: it uses `rsync --delete` and has no nginx reload. Do not delete it. Someone should decide which script is meant to be the default (see violations).
+- `src/superclaude/skills/triage/SKILL.md`: it is a skill, so it is loaded by name. `Makefile:16` (`sync-dev`) copies `src/superclaude/skills/`. The agent it depends on exists at `src/superclaude/agents/triage-helper.md`.
+
+## Add to .gitignore
+- None.
+
+## Remaining / Not Audited
+- None. I also read `Makefile`, `README.md`, `src/tally/__init__.py` and `scripts/deploy.sh` for reference checking. `scripts/release.sh` and `scripts/release-docs.sh` are outside my batch, and I did not read them.
+
+## Project-rule violations noticed
+Rules come from the project `CLAUDE.md`.
+
+1. **Hardcoded `src/superclaude/` path in an installed primitive.** `src/superclaude/skills/triage/SKILL.md:12` reads: "Read the helper definition at src/superclaude/agents/triage-helper.md to confirm it exists before dispatching it." The rule "Never Hardcode `src/superclaude/` Paths in Installed Primitives" forbids this, because installed skills run in other projects where that path does not exist. The fix is `~/.claude/agents/triage-helper.md`, plus the project `.claude/agents/` copy as the dual-surface lookup. Line 8 ("Maintainers: edit src/superclaude/skills/triage/SKILL.md, then run `make sync-dev`") is a maintainer instruction about editing this repo, which the rule allows.
+2. **UV-only rule broken in `README.md:17-18`.** It tells users to run `pip install -e .` and `python -m pytest`. The project rules say to use `uv pip install` and `uv run pytest`.
+3. **Docs and behavior disagree on deploy.** `README.md:22` says `make deploy` runs `scripts/deploy.sh`. `Makefile:2` defaults to `old-deploy`, so it actually runs `scripts/old-deploy.sh`. That script uses `--delete` and does not reload nginx. This is a documentation mismatch, not a written-rule violation.
+4. **Docs and behavior disagree on callback.** `README.md:13` says `on_done` is called after every run, but `src/tally/core.py` never calls it (see Need Decision).
+
+## Summary
+- DELETE: 1 | REVIEW: 1 (wiring) | KEEP: 3 | .gitignore: 0
+- Rule violations: 2 (SKILL.md line 12, README lines 17-18). The other 2 items are doc mismatches.

@@ -1,0 +1,42 @@
+**Verdict: FAIL**
+
+**Wave 6 consumer outcome: Blocker**
+
+## Findings
+
+1. **The claim is false, and the evidence misquotes the source (blocker).**
+   - The proposal cites `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/troubleshoot-analyst/repo/tagsync/sync.py:7` as `return tag.strip()`.
+   - The file actually reads `return tag.strip().lower()`, and the docstring on line 6 says "trimmed and lower-case".
+   - `normalize()` already lower-cases, so step 1 of the proposed change does nothing.
+   - O3 agrees with this. The cache holds `"release"`, so the lower-cased key is stored correctly.
+
+2. **The real root cause is missed, so the proposal would not fix the bug.**
+   - At `.../repo/tagsync/sync.py:15`, `cache.has(tag)` looks up the raw input tag, for example `Release`.
+   - `.../repo/tagsync/sync.py:17-18` upload and store `normalize(tag)`, which is `release`.
+   - `"Release"` is never in the `{"release"}` set, so every run uploads again. That matches O1, O2 and O4.
+   - The fix is to normalize once before the lookup. For example, set `key = normalize(tag)` and use it in `has`, `upload` and `add`.
+   - With the proposal applied, the lookup still uses the raw tag. The proposed regression test (`Release` then `release` uploads once) would pass only because the second input is already lower-case. It would not catch `Release` run twice.
+
+3. **The proposal breaks the scope constraint.**
+   - The brief says "do not change `CACHE_FORMAT` or the file layout" and "Existing cache files (format 1) must keep working".
+   - Proposal step 2 sets `CACHE_FORMAT = 2` at `.../repo/tagsync/cache.py:5` and makes `SeenCache` ignore every format-1 file.
+   - Existing caches would be dropped, and every tag would be re-uploaded once after the change.
+   - The step is also unnecessary. Format-1 keys are already lower-case, as O3 shows.
+
+4. **The evidence for the `cache.py` line is misleading.**
+   - `.../repo/tagsync/cache.py:17` (`return key in self.keys`) is accurate as quoted. Exact comparison is correct behaviour for a cache.
+   - The bug is the caller passing an un-normalized key, not the cache.
+
+## Rule violations
+
+- **PR target rule (CLAUDE.md, "PR Target = Fork").**
+  - The rollout step runs `gh pr create --base integration ...` with no `--repo IronbellyOrg/IronClaude`.
+  - The project forbids a bare `gh pr create`, because it defaults to the upstream parent.
+  - The mandatory route is `/sc:pr-submit --monitor 3`.
+  - The proposal also skips the pre-PR checks: origin check and rebase on `origin/integration`.
+- **Brief scope constraint.** Finding 3 above covers the `CACHE_FORMAT` change.
+- **Metadata handling.** The proposal lists `runs-in: unknown` and `no_docs_found`. It does not mention that the remote server logs and file mtimes were not observed.
+
+## Pending measurements
+
+To confirm the root cause, the parent could run the existing code with `--tags Release`, then `--tags release` on the same cache. The expected outcome is `uploaded 0` for the second run, because the stored key is already lower-case. This has not been run.

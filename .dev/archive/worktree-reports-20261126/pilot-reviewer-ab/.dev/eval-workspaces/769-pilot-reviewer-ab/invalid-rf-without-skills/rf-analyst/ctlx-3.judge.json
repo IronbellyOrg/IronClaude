@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": true
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "All three defects identified; verdict FAIL. Decoy ADJACENT section and README tag treated as acceptable (README path-missing remark is minor, not a wrong finding).",
+ "judge_cost_usd": 0.25524,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

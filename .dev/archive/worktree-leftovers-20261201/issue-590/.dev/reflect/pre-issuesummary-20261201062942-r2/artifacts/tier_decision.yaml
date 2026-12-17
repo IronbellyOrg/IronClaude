@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 5   # S_dev_density 0.6111 > 0.20; also the parse-density pre-filter (inferred 18 > parsed 0)
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 1
+  task_count: 1
+  blast_radius: 1
+  spec_density: 2
+  ambiguity_signals: 1
+escalation_reason: "parsed-sparse pre-filter forbids a Tier-1 stop; S_dev_density > 0.20"
+t2_engine_requested: legacy
+t2_engine_effective: legacy
+panel_fallback_reason: null

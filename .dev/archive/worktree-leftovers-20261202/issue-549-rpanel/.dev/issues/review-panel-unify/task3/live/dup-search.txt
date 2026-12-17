@@ -1,0 +1,40 @@
+--- search: Review Engine
+#917 open [FEATURE] Decide Skill
+#915 closed [FEATURE] Allow agent calls to accept ccsession model IDs as well as standard CC model aliases
+#354 closed v5.0.0 impact runbook: review, approve or change, then delegate the testing and measurement
+--- search: ledger/2
+#998 open [Review Panel RP-2] Caller map, entry-point document and "ledger" glossary
+#1002 open [Review Panel RP-5] One shared finding model in code
+#487 open Re-useable Spec-Task Eval Framework
+#733 open [FEATURE] Unattended mode for /sc:implement
+#989 open [FEATURE] Outstanding-decision ledger: keep the owner's unresolved questions on disk and show only those
+#603 open [FEATURE] Incorporate spec-panel to Add a review, QA and enrichment phase at the end of sc:design
+#877 open [FEATURE] Re-review and iterate on the five installed-only spec-panel variants
+#807 open [FEATURE] Coordinator C26: Build process for the coordinator pull requests and the local end-to-end gate
+#549 open [FEATURE] Review-Panel Merged Efforts
+#890 open [BUG] wonsol evidence (PR 886): severity-test blocking recall is overstated and the joint report cannot be rebuilt
+#992 open Review Panel: one re-usable panel for spec-panel, reflect and workflow (unifies #549 and #520)
+#550 open [FEATURE] Record, fold in and re-test proven tasklist experiment designs
+#755 open Coordinator created multiple Orca Runs by default; find why, set a Run rule, compare one Run per project vs many
+#429 open [Feature]: post-release test suite or pre-release skill
+#1004 open [Review Panel RP-7] Commit stoprule into the repo
+--- search: path-aware ledger
+--- search: file-aware ledger
+--- search: findings-v1 findings-v2
+#992 open Review Panel: one re-usable panel for spec-panel, reflect and workflow (unifies #549 and #520)
+--- search: parser consolidation
+--- search: findings parser
+--- search: code review panel
+--- search: pr-submit review panel
+--- search: auggie-review panel
+--- search: implement QA findings
+--- search: Decide engine
+--- search: decide lens
+#917 open [FEATURE] Decide Skill
+--- search: hard-fail quote check
+#917 open [FEATURE] Decide Skill
+--- search: adversarial debate merge
+#571 closed Release 6.0.0: remove headless CLI families, swarm and retired commands from IronClaude (plan for review)
+--- search: merge strategy debate
+--- search: review engine phase 2
+#2 closed v1.4 Feedback

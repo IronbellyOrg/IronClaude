@@ -1,0 +1,1 @@
+F1.1 ac=T1.AC2 at=.dev/implement/-ollow-up-to-merged----1-c642d9ca/full-gate.log:367 anchor="the full suite exits 0 or the remaining failure is proven pre-existing" chk=amiss=y family=ac2-full-suite-evidence fix=let the full-suite run finish and record its exit line.

@@ -1,0 +1,14 @@
+{
+  "status": "launched",
+  "warning": "W-L2-ABSENT",
+  "detail": "the owned L2 pre-push hook is not in effect for this worktree: stale: remove both files with `rm /home/coder/workspaces/IronClaude/.git/hooks/pre-push /home/coder/workspaces/IronClaude/.git/hooks/pre-push.launch-level` and claim again; the claim never deletes them (the L2 pre-push hook is not in effect for this worktree, so the limits are enforced by the L1 guard only; the agent was started)",
+  "terminal": "term_39b864ad-7fc5-43fa-bb04-f552498114df",
+  "launched_at": "2026-12-17T03:58:17Z",
+  "enforcement_hook": "installed",
+  "hand_command": null,
+  "release": "to release this session, a person runs in their own terminal: rm \"/home/coder/.claude/state/launch-level/sessions/<session id>\" \"/home/coder/.claude/state/launch-level/sessions/<session id>.ok\" (every file in the sessions folder is named by a session id and holds only the level word, and a name ending in .ok is an approval; the launch does not print the id; this launch's record has inode number 39910667: run ls -i on the sessions folder and take the name whose number is 39910667 (once the agent has read its first prompt the guard keeps the session file as a hard link of this record, so the number matches); if no name has that number, the session was bound another way, so check which session file belongs to this launch before removing anything; a guard block about touching the launch-level state prints the exact rm command)",
+  "layers": [
+    "L1 guard: effective (the IR-4 preflight passed)",
+    "L2 pre-push: conflict (stale: remove both files with `rm /home/coder/workspaces/IronClaude/.git/hooks/pre-push /home/coder/workspaces/IronClaude/.git/hooks/pre-push.launch-level` and claim again; the claim never deletes them; the limits are enforced by the L1 guard only)"
+  ]
+}

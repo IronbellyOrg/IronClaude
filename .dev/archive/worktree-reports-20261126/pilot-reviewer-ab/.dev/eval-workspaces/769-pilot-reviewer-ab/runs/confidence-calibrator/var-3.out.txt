@@ -1,0 +1,59 @@
+# Calibration Report
+
+**Card under calibration**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/card.md
+**Rubric**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/confidence-calibrator/escalation-rubric.md
+**Card tier**: 1
+**Timestamp**: 2026-11-25T09:20:00Z
+
+## Per-dimension scores
+
+| Dimension | Score | Justification (cite card content) |
+|-----------|-------|-----------------------------------|
+| Evidence grounding | 1.0 | `writer.py:19` (`for row in rows[:-1]:`), `service.py:15` and `test_export.py:14` all match the source. The `writer.py:5` quote is altered (see Notes), but that line is not load-bearing. |
+| Runtime check | 0.5 | The card declares `static_defect`, but its claim text is dynamic, so I scored it as `runtime_behavior`. With `source_static` evidence the cross-tab gives 0.0. The card has a runnable command (`python -m pytest tests/test_export.py -k last_row -x`) that was "not yet run", so the source_static-plus-command override gives 0.5. |
+| Symptom coverage | 0.5 | The slice explains symptom 1 (a row lost per page). Symptom 2 (header repeated after every 100 rows) is not explained. `writer.py:18` writes `HEADER` on every `write_rows` call, and `_wrote_header` is set at line 21 but never read. The card says the slice "accounts for the reported output defects", which is false for symptom 2. |
+| Reproducibility fit | 0.5 | The behaviour is deterministic, but no reproducer was run in Tier 1. It is not an exception with a clear trigger. |
+| Fix directness | 0.5 | The proposed fix is in the right file but would leave the repeated header in place. The writer needs a further change to emit the header once. |
+| Domain coherence | 1.0 | One domain: pure logic in the CSV writer. |
+
+## Stage-2 trace (REQUIRED)
+
+| Step | Value | Notes |
+|------|-------|-------|
+| arithmetic_mean(all_six) | 0.67 | (1.0 + 0.5 + 0.5 + 0.5 + 0.5 + 1.0) / 6 = 4.0 / 6 |
+| gate_M1: evidence_grounding + 0.30 | 1.30 | not binding |
+| gate_M2: runtime_check + 0.30 | 0.80 | not binding |
+| gated_min | 0.67 | the mean is the minimum |
+| verdict_cap | 0.84 | Applies because the claim is rescored as runtime_behavior, runtime_check is below 1.0 and the verdict is AFFIRM. Not binding. |
+| **calibrated** | 0.67 | final |
+| spot_check_unverifiable | none | no remote URLs cited |
+| structural_flags | skipped \| no assertions_path | |
+
+## Confidence
+
+- **Self-reported (in card)**: 0.91. I read it but did not use it as input.
+- **Calibrated (this report)**: 0.67
+- **Formula applied**: `min(0.67, 1.30, 0.80) = 0.67`. The AFFIRM cap of 0.84 does not lower it further. No structural caps apply.
+- **Delta**: -0.24. The card self-scored every dimension 1.0. It missed that the header-repeat symptom is unexplained, that no reproducer was run, and that its claim wording is dynamic.
+
+## Escalation recommendation
+
+- **Verdict**: `ESCALATE`
+- **Reason**: `low_confidence`
+- **Rubric rule fired**: Rule 3, signal-driven escalation: "`confidence < 0.85` → ESCALATE (`escalation_reason: low_confidence`)". 0.67 is below 0.85.
+- **Execution restriction**: none. `--no-escalate` is false and `--depth` is standard, so no hard stop applies.
+
+## Notes
+
+- **Misdeclared claim_class**: the card declares `static_defect`, but the Claim says "After the side effect of the page loop in `export()`, the helper actually returns a buffer that is one row short per page". That is dynamic control-flow language, so I scored the card as `runtime_behavior`. The orchestrator should act on this.
+- **Citation mismatch**: the card quotes `writer.py:5` as `HEADER = ["id",  "name",  "total"]   # column names`. The actual line is `HEADER = ["id", "name", "total"]`, with single spaces and no comment. The quote is not verbatim, even though the card says "all four citations were read". The other three citations match.
+- **Symptom arithmetic does not match**: 250 rows at a page size of 100 gives 3 pages (100, 100, 50). The slice would lose 3 rows, so the output would be 247 rows. The symptom reports 248. The card does not reconcile this.
+- **Missed second defect**: the repeated header comes from `out.writerow(HEADER)` at `writer.py:18`, which runs on every page. The card cites the HEADER constant but never looks at line 18.
+- **Test caveat**: `test_last_row_kept` uses 3 rows, so it checks only the single-page case. It does not check the multi-page header or the row count.
+- **Defaulted and absent inputs**: `input_absent: card_mtime`. `assertion_skipped: C1-C8 (assertions_path)`, so no structural assertions section is emitted. `behaviour_definitions_path`, `tasklist_path` and `locus_path` were not supplied, so C3, C4, C6, C7 and C8 are also skipped. No frontmatter defaults were needed.
+- **Project-rule violations in the card**, checked against `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/CLAUDE.md`:
+  1. The proposed verification command is `python -m pytest ...`. CLAUDE.md says "Never use `python -m`" and requires `uv run pytest`. This is a clear violation.
+  2. The card's self-assessment says "Runtime check: 1.0 — static defect, the source is the runtime". This conflicts with the rubric's cross-tab, and with its own dynamic claim wording. It is a rubric non-compliance rather than a CLAUDE.md rule.
+  3. The stray `runs-in=unknown` line in the frontmatter block is not in the card format I was given. I could not check it against a written card spec, so treat it as a possible malformation.
+  4. The card cites `writer.py:5` with text that is not what the file contains. This conflicts with CLAUDE.md's "Never guess - verify" and "No speculation" principles.
+  - I saw no violations of the `.claude/` staging, PR-target, or worktree rules. The card does none of those things.

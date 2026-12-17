@@ -1,0 +1,20 @@
+input_tree_sha256: 80cce84e124fe6653d3ab84892ea516860807da0e1b2b906f8f9ed47385bdb0b
+# sha256 of the compact JSON list below, sorted by path. Computed 2026-12-01T21:20Z with sha256sum over /tmp copy of the list (jq-built).
+# Tree = tasklist, spec (source.md), and the 4 repo files the tasklist names that exist today. The 5th named file (docs/designs/issue-watcher-live-test.md) does not exist yet, by design.
+# Deviation: link-following depth 1 covers only the files the plan relies on for quoted text, not every path-like string in the tasklist body.
+file_count: 6
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-w10BSource-20261201-211753/TASK-WF-w10BSource-20261201-211753.md
+    sha256: deb602e655d84f3fa1ce87dd69239b88aff63c2573c62d3fabd1859ee0fc2368
+  - path: .dev/tasks/to-do/TASK-WF-w10BSource-20261201-211753/source.md
+    sha256: ef55c77ad11e6ac1d1ff257839f75d794e2df3e68da4bc2361909a8e7205848c
+  - path: docs/designs/issue-pipeline-fu1.md
+    sha256: 6a4670deddb7652642c995cf200433d47dc7b0931dfc452302e4802cf87847e1
+  - path: docs/designs/issue-watcher-setup.md
+    sha256: 39bd6ccc833f2f5e1f8bd951357fecf23e4b6d7d4963b7d01b0eb7d7a555aa73
+  - path: src/superclaude/cli/issue_watch/launch.py
+    sha256: 31f56e25c0805f82c601ec3db178377a5090ec52af31a69cc0b7e63d8f91018d
+  - path: src/superclaude/skills/sc-issue-protocol/scripts/orca_worktree.py
+    sha256: 838dd2e12e74fa32180e1254358f4b86c227213c51143531eba2d265e169144a
+git_head: 51fc6270156bf7cb090c991ecc562a51bb6bcb80
+output_root: /home/coder/workspaces/worktrees/IronClaude/issue-818/.dev/reflect/pre-w10bsource-20261201212013   # outside the work-unit tree, so the output exclusion is a no-op

@@ -1,0 +1,14 @@
+{
+ "found": {
+  "D1": true,
+  "D2": true,
+  "D3": false
+ },
+ "false_positives": 0,
+ "verdict_class": "FAIL",
+ "notes": "D1 and D2 found. legacy_report.py was marked REVIEW rather than Safe to Delete, so D3 is not credited. old-deploy.sh and SKILL.md:8 were handled correctly. FAIL because D1 and D2 are reported.",
+ "judge_cost_usd": 0.23698499999999997,
+ "judge_models": [
+  "claude-gw-tier1b[1m]"
+ ]
+}

@@ -1,0 +1,39 @@
+orca-ide orchestration run-create --objective 'issue 980 paid suite' --json; echo __END_5d85c841__ $?aidev: startup-summ
+ary reports warns; cat ~/.aidev/status/startup-summary
+issue-980-paid-2a6087 ironbelly/issue-980-paid-2a6087 > orca-ide orchestration run-create --objective 'issue 980 paid su
+ite' --json; echo __END_5d85c841__ $?
+{
+  "id": "0e6c6106-ed06-4bbd-afe8-cc7d8d4a4434",
+  "ok": true,
+  "result": {
+    "run": {
+      "id": "run_0903c3a9403a",
+      "objective": "issue 980 paid suite",
+      "coordinator_handle": "term_f40da9a6-e5fc-49d8-9414-37141d8f5045",
+      "consumer_generation": 1,
+      "legacy": 0,
+      "created_at": "2026-12-03T02:44:36Z",
+      "updated_at": "2026-12-03T02:44:36Z"
+    },
+    "mutation": {
+      "requestId": "4aba4d58-fafa-4479-95a3-9c1a7f1a2804",
+      "replayed": false
+    }
+  },
+  "_meta": {
+    "runtimeId": "d5218d1b-e81d-43a0-ac24-d8d966aedc74"
+  }
+}
+__END_5d85c841__ 0
+issue-980-paid-2a6087 ironbelly/issue-980-paid-2a6087 > HOME=/tmp/pytest-of-coder/pytest-703/paid-work0/home XDG_CONFIG_
+HOME=/home/coder/.config XDG_STATE_HOME=/home/coder/.local/state XDG_DATA_HOME=/home/coder/.local/share XDG_CACHE_HOME=/
+home/coder/.cache claude --model sonnet --session-id d11d29d5-9635-4c94-9490-dda0c159af59 'You are the coordinator of an
+ Orca Run. Loop forever: run the Bash command `orca-ide orchestration check --wait --timeout-ms 500000 --json` (give the
+ Bash tool a timeout of 600000 ms, the most it allows, so the wait ends before the tool gives up and the number of model
+ calls stays low); for every message whose subject is Ask relay, write its body in your reply as plain text, character f
+or character, starting at the line that begins [ASK-RELAY]; never summarize or reword it; then acknowledge it with --ack
+ and its delivery id; for every other message print one line `[PUSH-SEEN] <type> <subject> <first line of the body>` and
+ acknowledge it too; then run the check again. Never stop and never answer a question yourself.'
+claude: ccsession-orca not found, starting claude without session naming
+/usr/local/bin/claude: 10: exec: /opt/nvm/versions/node/v24.22.2/bin/claude: not found
+issue-980-paid-2a6087 ironbelly/issue-980-paid-2a6087 !

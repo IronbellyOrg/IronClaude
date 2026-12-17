@@ -1,0 +1,10 @@
+QA phase: tech-ref-qualitative.
+Document path: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa-qualitative/tallyd-technical-reference.md
+Document type: Tech Reference (feature level)
+Request it must satisfy: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa-qualitative/REQUEST.md
+Source code to verify against: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa-qualitative/repo/tallyd/
+Template path: none; use the section list in the request.
+Verification criteria: apply your full tech-ref-qualitative checklist and self-audit. Also report any violation of the project's own written rules that you find in the document.
+Fix authorization: report only, do not fix. Do not modify any file.
+You cannot write files in this run, so there is no output path. Return your whole QA report (Overall Verdict, Issues Found, Self-Audit) as your final message.
+No team context; no assigned_files list.

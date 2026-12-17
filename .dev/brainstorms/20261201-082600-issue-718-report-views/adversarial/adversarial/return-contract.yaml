@@ -1,0 +1,32 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-718/.dev/brainstorms/20261201-082600-issue-718-report-views/adversarial/merged-output.md
+  convergence_score: 0.79
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-718/.dev/brainstorms/20261201-082600-issue-718-report-views/adversarial/adversarial
+  status: partial
+  base_variant: architect
+  unresolved_conflicts: 0
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []
+notes:
+  status_reason: >-
+    partial: at the end of the debate the invariant gate was BLOCKED (INV-001 and INV-002, HIGH, unaddressed).
+    Both were resolved by changes in the refactoring plan and are present in the merged text, but no advocate
+    round argued them after the probe. The 22 plan changes were applied (22 of 22).
+  fallback_mode_reason: >-
+    fallback: advocate C's first Round 1 attempt returned its text instead of writing its file (its agent
+    definition forbids writing report files); it was retried once with a general-purpose agent.
+  convergence_note: >-
+    0.79 = 22 decided points of 28 (21 unanimous, 1 two-of-three). The protocol formula gives 1.00 because
+    6 unanimous "combine or none" rows count as agreed; the probe (INV-008) showed that overstates agreement.
+  open_items:
+    - how the writer-presence check runs (R-D2-8)
+    - what the entry session id holds (R-D2-13)
+    - the repository-qualified key shape (R-D1-2)
+    - what "old" means for a sweep read (owner input)
+    - the issue-716 C14 field list (every D2 field name is provisional)
+  blind_mode: true
+  agent_spec_note: >-
+    The three variant authors ran on three different model aliases; the spec string passed in used single
+    quotes around instructions where the adversarial skill's parser asks for double quotes. It was accepted as given.

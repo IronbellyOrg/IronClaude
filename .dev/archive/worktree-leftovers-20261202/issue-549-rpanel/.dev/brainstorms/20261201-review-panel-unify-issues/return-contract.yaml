@@ -1,0 +1,27 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: .dev/brainstorms/20261201-review-panel-unify-issues/seed-brief.md
+merged_output_path: .dev/brainstorms/20261201-review-panel-unify-issues/merged-requirements.md
+convergence_score: 0.96
+adversarial_artifacts_dir: .dev/brainstorms/20261201-review-panel-unify-issues/adversarial/adversarial/
+domain: process
+proposal_count: 3
+enrichment_used:
+  - source: codebase
+    quality_tier: skipped
+  - source: research-light
+    quality_tier: skipped
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "C-018 where the 13-commit and worktree accounting sits (settled by refactor plan: start-of-programme accounting in RP-1, closeout in RP-14)"
+  - "C-028 parent close rule (settled by refactor plan Change 4)"
+  - "S-008 card format and count (settled by refactor plan Change 3: 12 cards in the 921 format)"
+  - "Adversarial status partial: convergence blocked by INV-001 to INV-005 after Round 2; resolved in the refactor plan and merge"
+telemetry:
+  agent_spec: "opus:scribe:'focus on documentation clarity, decision rationale, and audit trail',sonnet:analyzer:'focus on root-cause analysis and evidence-based reasoning for process',haiku:architect:'prioritize maintainability and extension scaffolding for process domain'"
+  token_estimate_wave_3: 54000
+  token_usage_wave_3_measured: "about 4.3 million subagent tokens across 17 agent runs (variants 3, diff 1, round 1 3, round 2 3, probe 1, scoring 2, plan review 3 rounds, merge 1); far above the 1.25x estimate kill line, which the run did not enforce (recorded as a deviation)"
+  owner_answers_during_run:
+    - "2026-12-01 template choice A (parent 921 Full, children 921 Standard, rule-10 route)"
+    - "2026-12-01 issue 550 choice A (move under the parent, no edit or comment)"

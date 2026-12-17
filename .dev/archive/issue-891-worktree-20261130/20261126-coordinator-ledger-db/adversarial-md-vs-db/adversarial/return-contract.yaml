@@ -1,0 +1,18 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/adversarial-md-vs-db/merged-ledger-decision.md
+  convergence_score: 0.95
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-891/.dev/brainstorms/20261126-coordinator-ledger-db/adversarial-md-vs-db/adversarial
+  status: partial
+  base_variant: "sonnet:architect (variant 2, SQLite ledger), by tiebreaker 0.893 vs 0.882"
+  unresolved_conflicts: 1   # C-004, the advance-marker comment, left as an owner decision
+  fallback_mode: true
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants:
+    - {id: INV-004, category: sufficiency_challenge, assumption: "Status changes drive coordinators through the ledger (part c: no push to a Claude session, delivery is a poll at a wake)", severity: HIGH}
+    - {id: INV-005, category: sufficiency_challenge, assumption: "A plus JSONL covers every tracked issue (the watcher only sees trigger-labelled issues)", severity: HIGH}
+  notes:
+    - "Mode A compare of variant-a-md-files.md (A) and variant-b-sqlite-ledger.md (B); depth standard; 2 advocates (sonnet:analyzer for A, sonnet:architect for B)"
+    - "convergence 0.95 = 20 of 21 points after Round 2 (76.2% after Round 1); the invariant probe found neither advocate tested the coordinator write path or the drive mechanism, so the consensus is weaker than the number"
+    - "fallback_mode true: no debate-orchestrator agent; steps 1, 3, 4 done inline; position-bias dual pass not independent; quantitative scores hand-counted; Round 3 not run (standard depth); the diff-analysis and the second advocate round were run by this invoking agent"
+    - "layout: artifacts are in adversarial/ under the --output given; the merged file is at the --output root"

@@ -1,0 +1,21 @@
+           Claude Code v2.1.333
+ ▐▛███▛█   Tier 2: GPT 6.1 Sol, GLM 5.3, Grok 4.7, Qwen 3.8 Max, Muse Wonder 1.0, Muse Spark 1.3 with high effort
+▝▜██████▀  API Usage Billing
+ ▝▝   ▝▝   ~/workspaces/worktrees/IronClaude/issue-932
+❯ Use the Agent tool exactly once with subagent_type zz-932-tier1b-probe and the prompt probe, then repeat its reply
+  word for word.
+● zz-932-tier1b-probe(Run requested probe agent)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+● Bash(true)
+  ⎿  (No output)
+● Agent \"Run requested probe agent\" finished · 1s
+● PROBE-OK
+✻ Worked for 9s · done 6:17 AM
+❯ /model claude-gw-tier1b
+  ⎿  API error: 400 ccsession tier1b: tier1b is not available to clay (available: tier2, tier2b, tier3, tier4) · model
+     not changed
+● lite  $0.73  last $0.73  10s                                                        Review  Audit  Board  Details [-]
+                                                                                                          73025 tokens
+❯
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+      ],

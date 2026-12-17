@@ -1,0 +1,16 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "opus:refactorer"
+source_cards:
+  - reviewer-cards/reviewer-1-card.md
+  - reviewer-cards/reviewer-2-card.md
+  - reviewer-cards/reviewer-3-card.md
+merged_card: adversarial/merged-cards.md
+fallback_mode: true
+fallback_reason: "SendMessage blocked by launch guard; round 2 rebuttals ran as fresh advocate agents reading the round 1 transcript; step 1 diff analysis written by the orchestrator"
+finding_counts: {blocking: 2, medium: 1, note: 5}
+findings:
+  - {id: B1, grade: "Blocking (Decision)", claim: "Task 1 breaks the last-bullet pointer at contract:43"}
+  - {id: B2, grade: "Blocking (Missing)", claim: "four required behaviours have no contract test"}
+  - {id: M1, grade: "Medium", claim: "plan:38 freezes the sub-bullet Task 1 edits"}

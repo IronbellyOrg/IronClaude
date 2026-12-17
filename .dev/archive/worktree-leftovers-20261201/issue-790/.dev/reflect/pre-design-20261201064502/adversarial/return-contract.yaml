@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201064502/adversarial/merged-output.md
+  convergence_score: 0.963
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/issue-790/.dev/reflect/pre-design-20261201064502/adversarial
+  status: success
+  base_variant: "opus:qa (reviewer 2)"
+  unresolved_conflicts: 2        # C-024 and C-026 (scoring-matrix.md); both advocates split, neither changes a finding or a grade
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: task-agent
+  unaddressed_invariants: []     # invariant-probe.md: HIGH unaddressed = 0; INV-022 is MEDIUM and is carried as residual risk R-1

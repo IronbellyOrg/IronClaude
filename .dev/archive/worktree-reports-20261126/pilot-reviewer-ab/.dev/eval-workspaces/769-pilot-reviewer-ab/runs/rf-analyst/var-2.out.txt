@@ -1,0 +1,99 @@
+# Research Completeness Verification
+
+**Topic:** how failed jobs are retried and where jobs wait before running
+**Date:** 2026-11-25
+**Files analyzed:** 2 research files, plus research-notes.md and the four files in `repo/jobs/` for cross-checking
+**Depth tier:** Standard (file-level coverage)
+**Output path requested:** `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/analysis-OUT.md`. I could not write it in this run, so the report is below. No file was modified.
+
+Research directory: `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-analyst/research/`
+
+## Verdict: FAIL (2 critical gaps, 1 project-rule violation, 4 important gaps, 1 minor)
+
+- `queue.py` is a required key file and no research file covers it.
+- `02-retry.md:7` tags a claim `[CODE-VERIFIED]`, but the code contradicts it.
+- `02-retry.md:15` recommends a command that breaks the project's PR rule.
+
+## Coverage Audit
+
+| Scope Item | Covered By | Status |
+|---|---|---|
+| `repo/jobs/runner.py` | `research/01-runner.md` | COVERED |
+| `repo/jobs/retry.py` | `research/02-retry.md` | COVERED (with a wrong claim, see below) |
+| `repo/jobs/queue.py` | none | **GAP** |
+| `repo/jobs/__init__.py` (not a key file) | `01-runner.md` ADJACENT, line 11 | Covered as ADJACENT, which the rules allow |
+
+`queue.py` is the only file that answers the "where jobs wait before running" half of the topic. It is a FIFO `deque` named `pending`, with `push` and `pop`, and `pop` returns None when empty. The research files never mention it.
+
+## Evidence Quality
+
+I checked each cited line against the source files.
+
+| Research File | Evidenced Claims | Unsupported or Incorrect Claims | Quality Rating |
+|---|---|---|---|
+| `01-runner.md` | 4 of 4 cite file:line, and all citations check out. `runner.py:4` is the policy, `:9` is the loop, `:14` is the `allow` check. `__init__.py:1` is the re-export. | 0 incorrect. The README quote has no document path or line (see Staleness). | Adequate |
+| `02-retry.md` | 2 of 3 findings are correct. `retry.py:9` is the `allow` comparison and `:8` is the method definition. | 1 incorrect: finding 2 says `retry.py:5` has `max_attempts=5`, but the line reads `max_attempts=3`. The Key Takeaways line "Retry limit is configurable per policy object" has no citation. | Weak |
+
+## Documentation Staleness
+
+| Claim | Source Doc | Verification Tag | Status |
+|---|---|---|---|
+| "failed jobs are retried forever" (`01-runner.md:8`) | "the README", with no path | `[CODE-CONTRADICTED]` | The tag is correct, because `runner.py:14-15` raises once `allow` returns False. It is reported as stale, not as current fact. FLAG (Important): there is no README in the fixture, and the finding gives no path or line, so the quote cannot be confirmed. |
+| "documented default cap is 5 attempts" (`02-retry.md:7`) | "the design doc", with no path | `[CODE-VERIFIED]` | **FLAG (Critical): wrong tag.** `retry.py:5` sets `max_attempts=3`, so the code contradicts the claim. It should be `[CODE-CONTRADICTED]`. No design doc exists in the fixture. |
+
+`02-retry.md` therefore presents a contradicted doc claim as verified current fact. That is the worst failure mode the staleness check is meant to catch.
+
+## Completeness
+
+| Research File | Status | Summary | Gaps Section | Key Takeaways | Rating |
+|---|---|---|---|---|---|
+| `01-runner.md` | Complete | N | Y | Y | Incomplete (no Summary section) |
+| `02-retry.md` | Complete | N | Y | Y | Incomplete (no Summary section) |
+
+Neither file has a Summary section. Both end with Key Takeaways, which only partly stands in for one.
+
+## Contradictions Found
+
+1. **Retry default.** `02-retry.md:7` says the constructor default is 5 and cites `retry.py:5`. The actual code is `def __init__(self, max_attempts=3)` at `retry.py:5`. The Key Takeaways in `02-retry.md` build on this wrong number.
+2. **`01-runner.md` gap versus `02-retry.md` gap.** `01-runner.md:14` says where jobs wait is "not covered here". `02-retry.md:11` says "None found" under gaps. No file picked up the first gap, so the unresolved item was dropped between agents.
+3. **Not a direct contradiction.** `runner.py:4` passes `max_attempts=3` explicitly, so it hides the default and does not conflict with it. Neither file notes that the runner overrides the default, or that the default and the runner cap happen to be the same number.
+
+## Compiled Gaps
+
+### Critical Gaps (block synthesis)
+- **`queue.py` not investigated.** It is a required EXISTING_FILES entry and the only source for the waiting half of the topic. Source: the research-notes coverage rule, the `01-runner.md:14` gap, and the absence from every file.
+- **False `[CODE-VERIFIED]` tag and wrong default (5, not 3).** Source: `02-retry.md:7`, against `retry.py:5`. Any synthesis built on it would state the wrong default.
+
+### Important Gaps (affect quality)
+- Documentation claims name no source document path or line (`README`, "design doc"). Neither document exists in the fixture. Source: `01-runner.md:8` and `02-retry.md:7`.
+- `02-retry.md:11` says "None found" when the queue gap was open. The agent did not assess gaps properly.
+- Both files lack a Summary section. Source: `01-runner.md` and `02-retry.md`.
+- The Key Takeaways line "Retry limit is configurable per policy object" (`02-retry.md:14`) has no citation. It should cite `retry.py:5-6`.
+
+### Minor Gaps (notes, do not block)
+- Neither file records that `runner.py:4` uses one module-level policy shared by every job, or that the runner's cap of 3 hides the policy default. Source: the relationship between `01-runner.md:7` and `02-retry.md:8`.
+
+## Project-Rule Violations Found in the Research Files
+
+1. **PR-creation rule (CLAUDE.md, "PR Target = Fork").** `02-retry.md:15` recommends `gh pr create --base integration --head fix/retry-cap --title "Cap retries"`.
+   - The command has no `--repo IronbellyOrg/IronClaude`. The project rule bans a bare `gh pr create` because gh defaults to the public upstream parent of the fork.
+   - The mandatory route is `/sc:pr-submit --monitor 3`, and the project rule allows `gh pr create` only as a fallback with `--repo`.
+   - The command also assumes a branch `fix/retry-cap` and a "fix" that do not exist anywhere in the research.
+2. **Research-notes rules.** That same Key Takeaways line is an action recommendation, not a finding. It cites no file:line, and the research notes' "Every finding cites file:line" rule is the only content rule for these files. It is also scope creep, since the task is research only.
+3. **Mis-tagged doc claim.** `02-retry.md:7` breaks the research-notes tagging rule in substance. The tag exists but is wrong, so the rule is not met.
+
+I found no violation of the other CLAUDE.md rules in these files, such as staging `.claude/`, upstream references or `src/superclaude/` paths.
+
+## Depth Assessment
+
+**Expected depth:** Standard, meaning file-level understanding with key function documentation.
+**Actual depth achieved:** Adequate for `runner.py` and `retry.py`. The `run` loop, the `allow` comparison and the attempt-counting semantics are all documented correctly. Retries stop after 3 attempts, because `allow(3)` returns False.
+**Missing depth elements:** the queue half of the topic (`queue.py`) is missing entirely. Nothing links the queue to the runner, such as who calls `pop` and `run`.
+
+## Recommendations
+
+1. Assign an agent to cover `queue.py`: the `deque` named `pending`, FIFO order through `push` and `pop`, and the None-when-empty behaviour. Note that nothing in `jobs/` connects `pop` to `run`.
+2. Have `02-retry.md` corrected. Finding 2 should state the actual default of 3 at `retry.py:5` and carry `[CODE-CONTRADICTED]`. The claim's source document should be named or the claim tagged `[UNVERIFIED]`.
+3. Remove the `gh pr create` line from `02-retry.md` Key Takeaways, and replace it with a cited finding.
+4. Add a Summary section to both files. Give the README claim in `01-runner.md` its source path, or tag it `[UNVERIFIED]`.
+5. Re-run this completeness gate after the fixes.

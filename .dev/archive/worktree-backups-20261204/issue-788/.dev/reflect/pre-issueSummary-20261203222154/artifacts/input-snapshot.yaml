@@ -1,0 +1,15 @@
+input_tree_sha256: 01f9814f1400108b64003a456bd15b31ebe912cbbd06f211e1e0b838ad1e7995
+file_list:
+  - path: TASK-WF-issueSummary-20261203-221811.md
+    sha256: ba8cdf5d4ba4a6a1ead9309a69da01e74cc5ba69e1e66fa7881044b7feaa49e0
+  - path: artifacts/codegraph-grounding.md
+    sha256: 8050312e51b5e96edbde1bf8ade9ba5308d9599ab1dd973172e3a27ff2f7247b
+  - path: source.md
+    sha256: 80fe85bc50a6f234a8bbd75db60f8abc6be506b7c322d29629a8460f979a6954
+file_count: 3
+# paths are relative to .dev/tasks/to-do/TASK-WF-issueSummary-20261203-221811/
+# tree hash = sha256 of the compact JSON list of [path, sha256] pairs in the order above
+# not hashed: the repo files the tasklist names in prose (src/superclaude/cli/issue_pipeline/approval_record.py,
+#   handoff.py, src/superclaude/core/WORKER-CONTRACT.md, tests/issue_pipeline/test_approval_record.py,
+#   test_handoff.py, test_handoff_crash.py). The hash command for them was blocked by the launch-level guard
+#   of this session, so the drift guard covers the work-unit tree only (degraded: input-tree-linked-files-unhashed).

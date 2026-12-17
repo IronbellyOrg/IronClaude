@@ -1,0 +1,13 @@
+return_contract:
+  merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-TASK-WF-remediationSourc-20261210-203244-20261210203553/adversarial/merged-output.md
+  convergence_score: 0.95
+  artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/reflect/pre-TASK-WF-remediationSourc-20261210-203244-20261210203553/adversarial/adversarial
+  status: partial          # completed; one unresolved diff point (C-006) and 3 MEDIUM invariant warnings
+  base_variant: "sonnet:analyzer (reviewer t5a-1)"
+  unresolved_conflicts: 1  # C-006
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: skill-direct
+  unaddressed_invariants: []   # no HIGH UNADDRESSED; MEDIUM INV-001, INV-002, INV-003 logged as warnings
+  post_merge_validation: "findings-v2 block parsed by script: 13 rows, valid severities/categories/roles, claims <= 283 chars, blocking exactly F1 and F2"
+  judge: "debate-orchestrator agent (default model class, opus); no separate judge identity reported"

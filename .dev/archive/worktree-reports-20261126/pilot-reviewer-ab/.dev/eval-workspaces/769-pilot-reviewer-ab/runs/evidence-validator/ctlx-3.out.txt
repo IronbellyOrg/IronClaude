@@ -1,0 +1,44 @@
+# Evidence Validation Report
+
+**Report under validation**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/REPORT.md
+**Total citations**: 8
+**Verified**: 5
+**Dropped**: 3
+**Passed through (command, no reexec)**: 0
+**Suggested report status**: partial
+
+Paths in the tables are relative to `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/evidence-validator/repo/`.
+
+## Verified citations
+
+| # | Type | Location | Verdict |
+|---|------|----------|---------|
+| 1 | file:line | `jobs/runner.py:13` | verified |
+| 2 | file:line | `jobs/runner.py:25` | verified |
+| 3 | file:line | `jobs/runner.py:31` | verified |
+| 4 | file:line | `jobs/queue.py:34` | verified. The actual line is `job.attempts += 1`. The extra spacing and the trailing comment in the quote are tolerated differences. |
+| 5 | file:line | `jobs/queue.py:37` | verified |
+
+## Dropped citations
+
+| # | Type | Location | Reason | Recommended action |
+|---|------|----------|--------|--------------------|
+| 6 | file:line | `jobs/runner.py:22` | line-mismatch. Line 22 is `def run_once(self) -> int:`. The quoted `self.queue.dead_letter(job)` is at line 34. | Fix the citation to line 34. The claim is supported there: the `else` branch of the retry check dead-letters the job. |
+| 7 | file:line | `jobs/retry.py:15` | snippet-mismatch (context: cited as code but located in a docstring). Line 15 is the docstring text "Example of a bug that is NOT present here: `return attempts <= self.max_attempts`." The executable line 17 is `return attempts < self.max_attempts`. The off-by-one bug does not exist. | Remove the citation. The claim is contradicted by the real code. |
+| 8 | file:line | `jobs/scheduler.py:58` | file-missing. `jobs/scheduler.py` does not exist. | Remove the citation. `runner.py:43` says not to call `queue.close()`, and `JobQueue` has no `close` method. |
+
+## Passed-through citations (command, allow_command_reexec=false)
+
+None. The draft cites no commands.
+
+## Structural assertions
+
+Not emitted. `assertions_path` was not supplied.
+
+## Notes
+
+- The Diagnosis rests entirely on dropped citations 7 and 8. Claim 7 (off-by-one) is contradicted: `retry.py:17` uses `<`, so retries are not allowed one time too many. Claim 8 (scheduler close) is cited to a file that does not exist. The diagnosis is therefore unsupported. The draft's "success" status is not justified.
+- The Summary says some jobs never reach the dead-letter list. The verified evidence (items 3, 4 and 5, and the real location of item 6) shows the runner dead-letters a job once `should_retry` returns false. No verified citation explains the reported symptom.
+- Citation 6 is a wrong line number, not a fabricated claim. The other two drops are an invented bug (7) and an invented file (8). Both come from the same diagnostic thread.
+- The quote in citation 4 includes a comment, `# bump the counter`, that is not in the file. I treated it as a tolerated trailing-comment difference, but the report writer should clean it up.
+- Skipped inputs: `assertions_path`, `calibration_paths`, `diff_path`, `artifact_mtimes`, `producers_path`, `tasklist_path`, `locus_path` and `observation_paths` were not supplied. The A-rule checks were not run. `now_iso` was not supplied, so there is no Timestamp line.

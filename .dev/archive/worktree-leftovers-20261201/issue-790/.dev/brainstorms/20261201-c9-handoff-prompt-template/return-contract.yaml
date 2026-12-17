@@ -1,0 +1,16 @@
+contract_version: "1.0"
+status: partial   # adversarial returned partial: convergence passed, the 4 HIGH invariants were resolved in text only
+seed_brief_path: ".dev/brainstorms/20261201-c9-handoff-prompt-template/seed-brief.md"
+merged_output_path: ".dev/brainstorms/20261201-c9-handoff-prompt-template/merged-requirements.md"
+convergence_score: 1.0
+adversarial_artifacts_dir: ".dev/brainstorms/20261201-c9-handoff-prompt-template/adversarial/"
+domain: code
+proposal_count: 3
+enrichment_used:
+  - {source: codebase, quality_tier: primary}
+  - {source: research-light, quality_tier: skipped}
+  - {source: research-deep, quality_tier: skipped}
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts: ["INV-001", "INV-002", "INV-007", "INV-016"]
+agent_spec: "opus:architect:'prioritize maintainability and extension scaffolding for code domain',sonnet:refactorer:'focus on technical debt, simplification, and minimal-risk transformation paths',haiku:qa:'focus on test surface, edge cases, regression risk, and acceptance criteria'"

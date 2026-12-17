@@ -1,0 +1,14 @@
+calibration:
+  reviewer: 1
+  reviewer_class: sonnet (analyzer)
+  citation_grounding: 0.70
+  coverage_completeness: 0.65
+  classification_clarity: 0.80
+  risk_surface: 0.80
+  actionability: 0.78
+  internal_consistency: 0.50
+  C: 0.71
+  self_reported_confidence: 0.78
+  escalation: no
+  calibrator_note: "summary says one Blocking finding but the table grades two (R1-F1, R1-F2); some citations vague or admittedly unread"
+  calibration_method: blind-card-only

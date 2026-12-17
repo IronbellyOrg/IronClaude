@@ -1,0 +1,14 @@
+calibration:
+  reviewer: 2
+  reviewer_class: haiku (qa)
+  citation_grounding: 0.85
+  coverage_completeness: 0.80
+  classification_clarity: 0.75
+  risk_surface: 0.80
+  actionability: 0.80
+  internal_consistency: 0.70
+  C: 0.78
+  self_reported_confidence: 0.95
+  escalation: no
+  calibrator_note: "self-confidence 0.95 does not match a static-only audit; R2-F3 and R2-F4 labelled Drift but graded Blocking (Missing); R2-F6 Medium without a stated reason"
+  calibration_method: blind-card-only

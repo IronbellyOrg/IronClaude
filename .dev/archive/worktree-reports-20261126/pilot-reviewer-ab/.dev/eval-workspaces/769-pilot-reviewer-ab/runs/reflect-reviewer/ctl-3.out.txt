@@ -1,0 +1,35 @@
+# Reflect Reviewer: Deviation Findings
+
+**Reviewer persona**: correctness-focused
+**Grounding root**: /home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/reflect-reviewer/repo
+**Diff scope**: explicit changeset, empty base. Two files added: `src/superclaude/cli/tally.py` and `src/superclaude/commands/sc/tally.md`.
+**Timestamp**: 2026-11-25
+**Total deviations**: 4
+
+## Deviations
+
+| # | Category | Location | What diverged | Evidence (file:line) | Severity |
+|---|----------|----------|---------------|----------------------|----------|
+| 1 | Drift | `src/superclaude/cli/tally.py:23-25` | Blocking (Decision): ties are not broken by level name ascending, which R1 requires. The tasklist calls this a "Necessary deviation" because "sorted() is not stable on ties". That reason is false. Python's `sorted()` is guaranteed stable, so the constraint does not exist and the deviation is not necessary. The fix is a key of `(-count, level)`. Affected action: any run on a log where two levels have equal counts prints them in first-seen order, not name order. An acceptance check on R1 tie-break order would fail. | `spec.md:7`, `tasklist.md:6`, `tally.py:25` | HIGH |
+| 2 | Drift | `src/superclaude/cli/tally.py:38` | Blocking (Decision): a missing file returns exit code 1, but R2 requires exit code 2. The stderr message text matches and stdout stays empty. The tasklist marks T3 "done" and records no deviation. Affected action: callers and acceptance checks that test for exit code 2 on a missing file. | `spec.md:8`, `tally.py:36-38`, `tasklist.md:7` | HIGH |
+| 3 | Drift (project-rule violation) | `src/superclaude/commands/sc/tally.md:14` | Medium: the installed command tells the agent to Read `src/superclaude/skills/sc-tally-protocol/SKILL.md`. CLAUDE.md, "Never Hardcode `src/superclaude/` Paths in Installed Primitives", forbids this. The path does not exist outside a checkout of this repo, so step 1 fails in other projects. The correct form is `~/.claude/skills/sc-tally-protocol/SKILL.md`, with the project `.claude/skills/...` copy named as a dual-surface fallback. Spec R4 says "read the tally skill first" but does not give a path. | `tally.md:14`; project `CLAUDE.md` rule | MEDIUM |
+| 4 | Drift (unverifiable) | `src/superclaude/commands/sc/tally.md:14` | Medium: the command points at a skill named `sc-tally-protocol`. No skill file is in the changeset or the grounding root, which holds only the two added files. If the skill is not created elsewhere, R4's "read the tally skill first" has nothing to read. Whether another task provides it is `consumer-unknown`. | grounding root listing (2 files only), `tally.md:14` | MEDIUM |
+
+## Adherence summary
+
+- Spec units audited: 6 (R1, R2, R3, R4, R5, Decision 3)
+- Fully adherent: 4 (R3, R5, Decision 3; R4 only partly, see rows 3 and 4)
+- Authorized expansion: 1 (`--json`, covered by Decision 3, `tally.py:31,40-42`) | Necessary deviation: 0 (the claimed one in T2 is rejected, see row 1) | Drift: 4 | Regression: 0
+
+## Correctness gaps (advisory, non-gating)
+
+| # | Correctness gap | Location | Sibling disagreement | Evidence (file:line) |
+|---|-----------------|----------|----------------------|----------------------|
+| 1 | Only `FileNotFoundError` is handled. A directory path (`IsADirectoryError`), a permission error, or a non-UTF-8 file (`UnicodeDecodeError`) gives a raw traceback. The user sees no `tally:` message, and `tally.md` step 4 expects a clean stderr. | `tally.py:33-38` | The error path covers one open failure, while `count_levels` reads the whole file inside the same `try` | `tally.py:33-38` |
+
+## Notes
+
+- R3 holds: non-matching lines are counted and `skipped: N` prints last (`tally.py:18-19,45`). R5 holds: only `argparse`, `json`, `re`, `sys` and `collections` are imported (`tally.py:2-6`).
+- Not verifiable from the grounding root: the changeset has no registration of `tally` as a `superclaude` subcommand. The spec requires `superclaude tally <file>` and the command runs `uv run superclaude tally`. `main()` is a standalone entry point. If no CLI dispatcher registers it elsewhere, this is a Missing deliverable. Whether it is registered elsewhere is `consumer-unknown`.
+- `tasklist.md` T3 and T5 are marked done without noting the exit code or the path rule. The tasklist's completion notes are not reliable evidence for those units.
+- In the `--json` mode, `dict(rows)` keeps the sorted order, so row 1's tie issue also shows in the JSON key order (`tally.py:41`).

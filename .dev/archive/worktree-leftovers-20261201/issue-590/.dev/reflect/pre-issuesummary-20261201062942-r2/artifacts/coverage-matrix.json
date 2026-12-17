@@ -1,0 +1,187 @@
+{
+ "summary": {
+  "parsed_ids": [],
+  "bad_quote_rows": [],
+  "inferred_count": 18,
+  "matched": 7,
+  "coverage_pct_union": 0.3889,
+  "unmapped": [
+   "INF-006",
+   "INF-007",
+   "INF-008",
+   "INF-009",
+   "INF-010",
+   "INF-012",
+   "INF-014",
+   "INF-015",
+   "INF-016",
+   "INF-017",
+   "INF-018"
+  ],
+  "s_dev_density": 0.6111
+ },
+ "matrix": [
+  {
+   "id": "INF-001",
+   "line": 11,
+   "quote": "read workers beyond the old 50-detail limit or explain every skip",
+   "best_task": "Task 1",
+   "ratio": 0.7,
+   "match_method": "containment",
+   "constraints_ratio": 0.1
+  },
+  {
+   "id": "INF-002",
+   "line": 11,
+   "quote": "handle finished workers whose contracts were not read without hiding them in the general unknown group",
+   "best_task": "Task 2",
+   "ratio": 0.6,
+   "match_method": "containment",
+   "constraints_ratio": 0.4
+  },
+  {
+   "id": "INF-003",
+   "line": 11,
+   "quote": "add regression checks",
+   "best_task": "Task 1",
+   "ratio": 0.667,
+   "match_method": "containment",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-004",
+   "line": 11,
+   "quote": "record before/after live counts",
+   "best_task": "Task 1",
+   "ratio": 1.0,
+   "match_method": "containment",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-005",
+   "line": 11,
+   "quote": "the separate wording requirement needs an explicit decision rather than an assumption that the issue is done",
+   "best_task": "Task 1",
+   "ratio": 0.6,
+   "match_method": "containment",
+   "constraints_ratio": 0.1
+  },
+  {
+   "id": "INF-006",
+   "line": 11,
+   "quote": "open #954 covers preserving future contracts and must not be silently folded into this issue",
+   "best_task": "Task 1",
+   "ratio": 0.444,
+   "match_method": "none",
+   "constraints_ratio": 0.444
+  },
+  {
+   "id": "INF-007",
+   "line": 34,
+   "quote": "Validate or implement against the default-branch fixes, not the stale local source.",
+   "best_task": "Task 3",
+   "ratio": 0.222,
+   "match_method": "none",
+   "constraints_ratio": 0.111
+  },
+  {
+   "id": "INF-008",
+   "line": 28,
+   "quote": "retain the five-minute minimum and no autonomous cleanup or retry from a label",
+   "best_task": "Task 5",
+   "ratio": 0.125,
+   "match_method": "none",
+   "constraints_ratio": 0.75
+  },
+  {
+   "id": "INF-009",
+   "line": 22,
+   "quote": "Any retained unread-result wording must be consistent across outputs without implying admission or safe closure.",
+   "best_task": "Task 2",
+   "ratio": 0.333,
+   "match_method": "none",
+   "constraints_ratio": 0.083
+  },
+  {
+   "id": "INF-010",
+   "line": 32,
+   "quote": "Keep accepted FIN-F7/D-01 limitations outside this change",
+   "best_task": "Task 5",
+   "ratio": 0.222,
+   "match_method": "none",
+   "constraints_ratio": 0.778
+  },
+  {
+   "id": "INF-011",
+   "line": 19,
+   "quote": "One docstring still quotes the obsolete fixed cap.",
+   "best_task": "Task 5",
+   "ratio": 0.714,
+   "match_method": "containment",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-012",
+   "line": 25,
+   "quote": "should be reused, not duplicated",
+   "best_task": "none",
+   "ratio": 0.0,
+   "match_method": "none",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-013",
+   "line": 13,
+   "quote": "A matched new live run for #590's original Run is Not known yet.",
+   "best_task": "Task 6",
+   "ratio": 0.7,
+   "match_method": "containment",
+   "constraints_ratio": 0.2
+  },
+  {
+   "id": "INF-014",
+   "line": 13,
+   "quote": "2 hours for bounds/acceptance documentation",
+   "best_task": "Task 1",
+   "ratio": 0.4,
+   "match_method": "none",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-015",
+   "line": 24,
+   "quote": "Preserve its legitimate separate persistence.",
+   "best_task": "Task 1",
+   "ratio": 0.25,
+   "match_method": "none",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-016",
+   "line": 13,
+   "quote": "#590 remains a bounded sweep-only follow-up, not a new contract-storage implementation",
+   "best_task": "Task 1",
+   "ratio": 0.333,
+   "match_method": "none",
+   "constraints_ratio": 0.333
+  },
+  {
+   "id": "INF-017",
+   "line": 13,
+   "quote": "2 hours for an authorized live comparison and evidence review",
+   "best_task": "Task 6",
+   "ratio": 0.571,
+   "match_method": "none",
+   "constraints_ratio": 0.0
+  },
+  {
+   "id": "INF-018",
+   "line": 31,
+   "quote": "its accepted historical losses are not recoverable work here",
+   "best_task": "none",
+   "ratio": 0.0,
+   "match_method": "none",
+   "constraints_ratio": 0.167
+  }
+ ]
+}

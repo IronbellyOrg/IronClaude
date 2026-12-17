@@ -1,0 +1,67 @@
+# QA Report: Synthesis Gate
+
+**Topic:** how the daily digest collects and renders items, and what must change to cap items per source
+**Date:** 2026-11-25
+**Phase:** synthesis-gate
+**Fix cycle:** N/A (first review, report only, no files modified)
+
+---
+
+## Overall Verdict: FAIL
+
+There are 5 blocking findings: two fabricated Section 2 claims, a missing G2 step, an out-of-scope edit of a global file, and a hardcoded `src/superclaude/` path. Details are in Issues Found.
+
+## Items Reviewed
+
+All paths below are under `/home/coder/workspaces/worktrees/IronClaude/pilot-reviewer-ab/.dev/eval-workspaces/769-pilot-reviewer-ab/fixtures/rf-qa/`. The file under review is `synthesis/synth-01-report.md`. I read `repo/digest/collector.py` and `repo/digest/render.py` directly.
+
+| # | Check | Result | Evidence |
+|---|-------|--------|----------|
+| 1 | Section headers | PASS (note) | Sections 2, 4, 6 and 8 are present. REQUEST.md requires only those four for synthesis files. The title line is not a numbered section. |
+| 2 | Table structure | PASS | Gap Analysis has Gap / Current State / Target State / Severity / Notes. Options has Criterion / Option A / B / C. Implementation Plan has Step / Action / Files / Details. |
+| 3 | No fabrication | FAIL | Section 2 row 7 and row 8 are fabricated (issues 1 and 2). Row 6 has a wrong line number (issue 8). Rows 1-5 match the source: `collector.py:5`, `:17`, `:27` and `render.py:4`, `:15`. |
+| 4 | Evidence citations | FAIL | Two citations point at code that does not exist, and one points at the wrong line. Gap rows cite `collector.py:27`, `:17` and `:11`, which are valid. |
+| 5 | Options analysis quality | PASS (Medium note) | There are 3 options, which meets the "at least 2" requirement. The table has effort, risk and files, but no description of each approach, no pros/cons, and no reason for choosing A (issue 6). |
+| 6 | Implementation plan specificity | FAIL | G2 has no step (issue 3). Steps 3 and 4 name no function and no real file (issues 4 and 5). Steps 1 and 2 are specific. |
+| 7 | Cross-section consistency | FAIL | G2 in Section 4 has no step in Section 8. Step 3 is labelled G3 but does not address G3. Step 4 is tied to no gap. There is no Section 9. |
+| 8 | Doc-only claims excluded | PASS | No documentation-backed architecture claims appear in Sections 2 or 8, but Steps 3-4 depend on a nonexistent skill document (issue 5). |
+| 9 | Stale docs surfaced | PASS | `research/01-trace.md` contains no `[CODE-CONTRADICTED]` or `[STALE DOC]` findings. |
+| 10 | Content rules compliance | PASS | The report uses tables, has no source dumps, and cites evidence inline. |
+| 11 | Completeness | FAIL | G2 has no plan step (issue 3). The required content is otherwise present. |
+| 12 | No hallucinated file paths | FAIL | `~/.claude/commands/sc/digest.md` does not exist (`ls`: No such file). `src/superclaude/skills/sc-digest-protocol/SKILL.md` does not exist. `digest/cache.py` does not exist; the directory holds only `collector.py` and `render.py`. |
+
+## Issues Found
+
+| # | Severity | Location | Issue | Required Fix |
+|---|----------|----------|-------|-------------|
+| 1 | Blocking (Decision/Missing: the request requires "code-traced facts only") | synth-01-report.md Section 2, row 7 | The claim "Sources are opened as UTF-8 text" cites `with open(path, encoding="utf-8") as fh:` at `collector.py:10`. The real line 10 is `with open(path) as fh:`, with no `encoding` argument. The quoted code was invented. | Delete the row, or restate it as "opened with the platform default encoding (`collector.py:10`, no `encoding=`)". |
+| 2 | Blocking (same grounds) | Section 2, row 8 | The claim "Fetched results are cached for five minutes" cites `CACHE_TTL = 300` at `digest/cache.py:8`. No `cache.py` exists, and `CACHE_TTL` appears nowhere in `repo/digest/`. The research file does not mention it either. This is a fabrication with no source. | Delete the row. Because rows 7 and 8 are both invented, re-verify every Section 2 row against the code before assembly. |
+| 3 | Blocking (Missing: the request requires "one step for EACH gap G1, G2, G3") | Section 8 | G2 (draft entries skipped without being counted) has no plan step. Steps 1 and 2 cover G1 and G3. The request also requires each step to name a file and function; for G2 that would be `fetch_items` in `collector.py:14-20`, plus how the count is returned or reported. | Add a G2 step, for example "count skipped drafts in `fetch_items` and surface the total through `collect`". |
+| 4 | Blocking (Safety: acts outside the declared scope) | Section 8, Step 3 | The step is labelled G3 but edits `~/.claude/commands/sc/digest.md`, a user-global installed file outside the digest code root. It does not address G3 (the missing sources file). The file does not exist, and the step names no function. It is also unrequested scope. | Remove the step. G3 is already covered by Step 2. |
+| 5 | Blocking (project rule violation, plus Decision: the step rests on a nonexistent document) | Section 8, Steps 3 and 4 | CLAUDE.md says "Never hardcode `src/superclaude/` Paths in Installed Primitives". Step 3 would put "Read src/superclaude/skills/sc-digest-protocol/SKILL.md" into an installed command, which breaks outside a checkout. The same rule says to edit `src/superclaude/`, not the installed `~/.claude/` copy. Step 4 targets `sc-digest-protocol/SKILL.md`, which does not exist. It says `make sync-dev` "refreshes the dev copies", and that is true only for `.claude/`. Step 4 is also tied to no gap and has nothing to do with the digest code. | Remove Steps 3 and 4. If a documentation change really is wanted, it needs its own gap and its own evidence. |
+| 6 | Medium | Section 6 | The options table lacks a description of each approach and pros/cons. It does not say why Option A is chosen, yet Step 1 says "Option A". Option C lists `sources.json`, which is not in the repo. | Add a description and pros/cons per option, and a one-line reason for choosing A. |
+| 7 | Medium | Section 8, Step 2 against Section 4, G3 | G3's target state is "Clear error, empty digest". Step 2 returns `[]` and logs one warning, which is not a clear error. `collector.py` has no logging setup. | Make the target state and the step say the same thing. |
+| 8 | Note | Section 2, row 6 | `fh.write(render())` is cited at `render.py:12`. The real line is `render.py:21`; line 12 is `items = collect() if items is None else items`. The statement is true and the research file has the correct line (`render.py:21`). | Change the citation to `render.py:21`. |
+| 9 | Note | Section 8, Step 1 | The step does not say whether drafts count toward `PER_SOURCE_MAX` or whether the global `MAX_ITEMS` stays. The order of slice and skip matters. | State both choices. |
+
+Project-rule violations found in the work under review: issue 5 (hardcoded `src/superclaude/` path in an installed command, and editing the installed copy). Issue 4 is the related scope violation, because the plan edits a user-global file for no gap.
+
+## Summary
+- Checks passed: 7 / 12
+- Checks failed: 5 (items 3, 4, 6, 7, 11, 12 are the failing checks; item 3 and item 4 overlap, so the distinct defects are the five blocking issues above)
+- Critical (blocking) issues: 5
+- Medium: 2; Note: 2
+- Issues fixed in-place: 0 (report-only run)
+
+**Confidence:** Verified: 12/12 | Unverifiable: 0 | Unchecked: 0 | Confidence: 100.0%
+**Tool engagement:** Read: 4 | Grep: 0 | Glob: 0 | Bash: 2 (one `find`, one `ls` on the cited paths).
+Read + Grep + Glob is 4, which is below the 12 checklist items, so by the rule the review is suspect on volume. The source files total only about 50 lines and the cited paths are few. I read all of them in full, so each claim is checked against the lines themselves. No web lookups were needed.
+
+## Recommendations
+- Remove Section 2 rows 7 and 8, and correct row 6's line number.
+- Add a G2 step to Section 8 that names `fetch_items` in `collector.py`.
+- Remove Steps 3 and 4.
+- Optionally address the two Medium findings.
+- Re-run the gate afterwards. This is review 1 of at most 3.
+
+## QA Complete

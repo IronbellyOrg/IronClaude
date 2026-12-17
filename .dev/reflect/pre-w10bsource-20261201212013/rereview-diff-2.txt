@@ -1,0 +1,12 @@
+6c6
+< slug: TASK-WF-w10BSource-20261202-053034
+---
+> slug: TASK-WF-w10BSource-20261202-053413
+46c46
+< - The distinct tokens of the file are listed by `grep -oE -- '--[A-Za-z-]*(dangerously-skip-permissions|settings)[^ ]*' docs/designs/issue-watcher-live-test.md | sort | uniq -c`, and the list holds only `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` and `--settings` (with the elided `{...}` form only), each without `=` or a value. `grep -n -- '--settings' docs/designs/issue-watcher-live-test.md | grep -v -- '--settings {\.\.\.}'` prints nothing.
+---
+> - The distinct tokens of the file are listed by `grep -oE -- '--[A-Za-z-]*(dangerously-skip-permissions|settings)' docs/designs/issue-watcher-live-test.md | sort | uniq -c`, and the list holds only `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions` and `--settings` (with the elided `{...}` form only), each without `=` or a value. A second check, `grep -nE -- '--(allow-)?dangerously-skip-permissions=|--settings=' docs/designs/issue-watcher-live-test.md`, prints nothing, and `grep -nE -- '--settings[[:space:]=]*.?\{' docs/designs/issue-watcher-live-test.md | grep -vE -- '--settings \{\.\.\.\}'` prints nothing, so no flag carries `=` and no `--settings` JSON content appears, while prose that only names a flag passes.
+86c86
+< - No raw argv, environment value, token value or `--settings` JSON content appears, checked with the token commands of Task 1's acceptance criteria.
+---
+> - No raw argv, environment value, token value or `--settings` JSON content appears: `grep -nE -- 'sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|[A-Z_]*(TOKEN|SECRET|PASSWORD|API_KEY)=|Bearer [A-Za-z0-9._-]{8,}|^[[:space:]]*([0-9]+[[:space:]]+)?([^ ]*/)?claude --' docs/designs/issue-watcher-live-test.md` prints nothing (it flags key and token shapes, secret assignments, and a line that starts with a pasted `claude --` argv).

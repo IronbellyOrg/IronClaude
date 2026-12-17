@@ -1,0 +1,16 @@
+contract_version: "1.9.0"
+status: partial
+mode: pre
+tier_reached: 1
+report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1154/.dev/reflect/pre-issue1154-20261203155900/REPORT.md
+coverage_pct: null
+coverage_pct_union: 0.90
+coverage_degraded: parsed-sparse
+unmapped_requirements: []
+unmapped_requirements_union: []
+confidence_calibrated: 0.71
+citations_total: 11
+citations_revalidated: 11
+citations_dropped: 3
+evidence_validator_ran: true
+finding_counts: {blocking: 1, label_high: 0, medium: 2, note: 2}

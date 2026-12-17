@@ -1,0 +1,10 @@
+selected_tier: 2
+fired_rule_number: null
+coverage_degraded: parsed-sparse
+surface_unreached: null
+composite_score: 5
+per_signal_breakdown: {scope_size: 2, task_count: 1, blast_radius: 1, spec_density: 0, ambiguity_signals: 1}
+escalation_reason: "parsed_count 0, inferred_count 8: Step 1B.2b parse-density guard forbids a Tier-1 stop (table-wide pre-filter)"
+t2_engine_requested: null
+t2_engine_effective: null
+panel_fallback_reason: null

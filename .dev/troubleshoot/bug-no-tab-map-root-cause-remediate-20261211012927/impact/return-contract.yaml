@@ -1,0 +1,36 @@
+schema_version: 1
+command: impact
+status: partial
+caller: sc-troubleshoot-protocol
+output_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-no-tab-map-root-cause-remediate-20261211012927/impact
+report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-no-tab-map-root-cause-remediate-20261211012927/impact/impact.md
+contract_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/troubleshoot/bug-no-tab-map-root-cause-remediate-20261211012927/impact/return-contract.yaml
+input: {mode: symbols, symbols: [orca_tab_session, session_saved], diff_base: null, changed_files: [], depth: 2, limit: 20, tests: false, test_depth: null}
+readiness:
+  access: mcp
+  index_state: stale
+  checked_at: 2026-12-11T01:45:16Z
+  cli_version: 1.6.2
+  pin: 1.6.2
+  pin_match: true
+  worktree_root: /home/coder/workspaces/worktrees/IronClaude/Coordinator
+  project_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator
+  worktree_relation: own
+advisory: false
+degraded: [graph:empty, graph:stale]
+symbols:
+  - {name: orca_tab_session, file: src/superclaude/skills/ccsession-tag/ccsession, start_line: 744, end_line: 775, mapped_by: grep, prod: {shown: 1, total: 1}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+  - {name: session_saved, file: src/superclaude/skills/ccsession-tag/ccsession, start_line: 411, end_line: 414, mapped_by: grep, prod: {shown: 4, total: 4}, test: {shown: 0, total: 0}, unknown: {shown: 0, total: 0}, transitive: {count: 0, depth: 2}, truncated: false}
+ambiguous: []
+unmapped_files: []
+dependents:
+  - {symbol: orca_tab_session, caller: main dispatch (--orca-tab-session), file: src/superclaude/skills/ccsession-tag/ccsession, def_line: null, call_site_line: 939, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: session_saved, caller: null, file: src/superclaude/skills/ccsession-tag/ccsession, def_line: null, call_site_line: 580, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: session_saved, caller: orca_tab_session, file: src/superclaude/skills/ccsession-tag/ccsession, def_line: 744, call_site_line: 767, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: session_saved, caller: orca_tab_reopen, file: src/superclaude/skills/ccsession-tag/ccsession, def_line: 777, call_site_line: 794, resolution: unresolved, partition: prod, hop: 1, source: grep}
+  - {symbol: session_saved, caller: null, file: src/superclaude/skills/ccsession-tag/ccsession, def_line: null, call_site_line: 2501, resolution: unresolved, partition: prod, hop: 1, source: grep}
+dependents_omitted: 0
+call_sites: {verified: 0, unresolved: 5, dropped: 0, budget: "5/symbol, 20/run"}
+tests: []
+selection_source: null
+errors: ["codegraph_search: no bash function symbols indexed (languages indexed: python, javascript, typescript, yaml, liquid)"]

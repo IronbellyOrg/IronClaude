@@ -1,0 +1,22 @@
+contract_version: "1.0"
+status: success
+seed_brief_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/seed-brief.md
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/merged-requirements.md
+convergence_score: 0.80   # self-assessed by one agent, inline; not an independent measure
+adversarial_artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/adversarial
+domain: architecture
+proposal_count: 3
+enrichment_used: []   # --research none; codebase facts read directly, no nested command run
+handoff_action: none
+handoff_output_path: null
+unresolved_conflicts:
+  - "Scope vs saving: global switch (3.15 percent) against agent-only (0.2-0.45 percent); owner decision"
+execution_note: "Wave 3 was run inline by one agent under the owner's authorisation; no sub-agent or second model ran; models sonnet,haiku are labels only."
+worker_contract_version: "1"
+worker_status: succeeded
+command: '/sc:brainstorm "Reduce the start-up token cost of the Artifact tool definitions ..." --depth standard --proposals 3 --models sonnet,haiku --research none --handoff none --unattended --output .dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/'
+report_path: /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/merged-requirements.md
+artifacts:
+  - /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/PROPOSAL.md
+  - /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/adversarial/01-proposals.md
+  - /home/coder/workspaces/worktrees/IronClaude/Coordinator/.dev/issues/757/worker-brainstorm/startup-trim/1-artifact-tools/adversarial/02-debate-transcript.md

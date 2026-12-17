@@ -1,0 +1,21 @@
+sc:spec-panel                      calls= 439 desc_base=True  desc_variant=True
+sc-adversarial-protocol            calls= 210 desc_base=True  desc_variant=True
+orchestration                      calls= 182 desc_base=True  desc_variant=True
+orca-cli                           calls= 141 desc_base=True  desc_variant=True
+sc:analyze                         calls= 134 desc_base=True  desc_variant=True
+claude-api                         calls= 125 desc_base=True  desc_variant=True
+sc-reflect-protocol                calls= 115 desc_base=True  desc_variant=True
+sc:pr-submit                       calls= 115 desc_base=True  desc_variant=True
+sc:workflow                        calls=  91 desc_base=True  desc_variant=True
+sc-workflow-protocol               calls=  85 desc_base=True  desc_variant=True
+sc:implement                       calls=  81 desc_base=True  desc_variant=True
+sc-pr-submit-protocol              calls=  70 desc_base=True  desc_variant=True
+sc-implement-protocol              calls=  67 desc_base=True  desc_variant=True
+sc-recommend                       calls=  66 desc_base=True  desc_variant=True
+sc-troubleshoot-protocol           calls=  49 desc_base=True  desc_variant=True
+sc:issue                           calls=  49 desc_base=True  desc_variant=True
+sc:adversarial                     calls=  47 desc_base=True  desc_variant=True
+sc-impact-protocol                 calls=  40 desc_base=True  desc_variant=True
+sc:brainstorm                      calls=  33 desc_base=True  desc_variant=True
+sc-issue-protocol                  calls=  33 desc_base=True  desc_variant=True
+top20 with description in variant: 20 of 20

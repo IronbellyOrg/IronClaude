@@ -1,0 +1,23 @@
+{
+ "agent": "implement-retry-adviser",
+ "tag": "ctl-5",
+ "session_id": "b94b3348-afe2-4236-b719-6b873d4ab5cf",
+ "n_subagents": 1,
+ "main_cost_usd": 0.62448625,
+ "main_wall_s": 38,
+ "transcript": "/home/coder/.claude/projects/-home-coder-workspaces-worktrees-IronClaude-pilot-reviewer-ab/b94b3348-afe2-4236-b719-6b873d4ab5cf/subagents/agent-a5d1421d394e6cf56.jsonl",
+ "agentType": "ab-implement-retry-adviser-ctl",
+ "model": "claude-sonnet-5-5",
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "turns": 2,
+ "tool_calls": 6,
+ "startup_tokens": 27171,
+ "cost_units": 33007,
+ "wall_s": 24.8,
+ "total_in": 57545,
+ "total_out": 3776,
+ "prompt_ok": true,
+ "out_chars": 4598
+}
