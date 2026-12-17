@@ -147,7 +147,7 @@ class World:
         path = root / ".claude" / folder / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         # a made-up driver names the request form of the worker verb, as the real planning driver must
-        made_up = "# --step --caller-run --caller-base --caller-config --cleanup\n"
+        made_up = 'FORM = ("--step", "--caller-run", "--caller-base", "--caller-config", "--cleanup")\n'
         path.write_text(
             made_up if folder == "skills" else "made up\n", encoding="utf-8"
         )

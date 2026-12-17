@@ -600,16 +600,22 @@ WORKER_FORM_FLAGS = (
 
 
 def driver_speaks_worker_form(driver):
-    """True when the driver's source names every flag of the request this module makes (``WORKER_FORM_FLAGS``).
+    """True when the driver's code holds every flag of the request this module makes (``WORKER_FORM_FLAGS``) as a
+    quoted string, the way an argument parser declares it; a flag that only a comment or a bare word mentions does not
+    count.
 
     A driver whose ``worker`` verb takes other flags (the planning skill's takes ``--run`` and ``--wave`` and runs in a
-    planning run folder) would refuse every request with a usage error, so setup stops before a run starts. This reads
-    the file and starts nothing."""
+    planning run folder) would refuse every request with a usage error, so setup stops before a run starts. This is a
+    reading of the file, not a run of the driver: it cannot prove the flags are parsed, only that they are declared."""
     try:
-        source = Path(driver).read_text(encoding="utf-8")
+        lines = Path(driver).read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         return False
-    return all(flag in source for flag in WORKER_FORM_FLAGS)
+    code = "\n".join(ln for ln in lines if not ln.lstrip().startswith("#"))
+    return all(
+        re.search(r"[\"']" + re.escape(flag) + r"[\"']", code)
+        for flag in WORKER_FORM_FLAGS
+    )
 
 
 def _absolute(value, what):

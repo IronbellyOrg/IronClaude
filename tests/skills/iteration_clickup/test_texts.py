@@ -893,14 +893,23 @@ def test_bad_arguments_are_refused_before_any_process_starts(folders, tmp_path):
 def test_a_driver_speaks_the_worker_form_only_when_it_names_every_flag_of_the_request(
     tmp_path,
 ):
-    flags = " ".join(texts.WORKER_FORM_FLAGS)
+    flags = texts.WORKER_FORM_FLAGS
     good = tmp_path / "good.py"
-    good.write_text(f"# {flags}\n", encoding="utf-8")
+    good.write_text(f"FORM = {flags!r}\n", encoding="utf-8")
     assert texts.driver_speaks_worker_form(good) is True
-    for flag in texts.WORKER_FORM_FLAGS:
+    for flag in flags:
         short = tmp_path / "short.py"
-        short.write_text(f"# {flags.replace(flag, '')}\n", encoding="utf-8")
+        short.write_text(
+            f"FORM = {tuple(f for f in flags if f != flag)!r}\n", encoding="utf-8"
+        )
         assert texts.driver_speaks_worker_form(short) is False, flag
+    # flags that only a comment or a bare word mention are not declared
+    mention = tmp_path / "mention.py"
+    mention.write_text(
+        "# " + " ".join(flags) + "\n" + "text = '" + " ".join(flags) + "'\n",
+        encoding="utf-8",
+    )
+    assert texts.driver_speaks_worker_form(mention) is False
     assert texts.driver_speaks_worker_form(tmp_path / "missing.py") is False
 
 

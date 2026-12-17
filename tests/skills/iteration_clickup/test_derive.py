@@ -83,6 +83,19 @@ def snapshot_row(task, how="listed"):
     return iterclick._task_row(task, str(task["id"]), how)
 
 
+def test_an_issue_that_only_a_previous_item_names_still_gets_its_github_read():
+    plan = {"stories": [{"ref": f"{WEB}#2"}]}
+    previous = {
+        "stories": [{"ref": f"{WEB}#1"}],
+        "items": [{"issues": [f"{WEB}#1", f"{WEB}#7"]}, "not an item"],
+    }
+    assert iterclick._story_refs(plan, previous) == [
+        f"{WEB}#2",
+        f"{WEB}#1",
+        f"{WEB}#7",
+    ]
+
+
 def test_a_link_held_only_by_a_custom_field_survives_the_snapshot_and_reaches_the_handmade_rule():
     url = f"https://github.com/{WEB}/issues/12"
     row = snapshot_row(

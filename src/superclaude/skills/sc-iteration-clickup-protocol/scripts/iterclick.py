@@ -1619,11 +1619,19 @@ def _read_mapped(client, rows, mapped):
 
 
 def _story_refs(*projections):
-    """``Owner/Repo#N`` of every story of the projections, once each (a bare story has no ``ref`` and no read)."""
+    """``Owner/Repo#N`` of every story of the projections and every issue of their items, once each.
+
+    The rollover review reads the union of the handoff stories and the issues of the previous mapping items, so an issue
+    that only an item names still gets its GitHub read. A bare story has no ``ref`` and no read."""
     refs = []
     for projection in projections:
-        for story in projection.get("stories") or []:
-            ref = story.get("ref") if isinstance(story, dict) else None
+        named = [
+            story.get("ref") if isinstance(story, dict) else None
+            for story in projection.get("stories") or []
+        ]
+        for item in projection.get("items") or []:
+            named += (item.get("issues") if isinstance(item, dict) else None) or []
+        for ref in named:
             if isinstance(ref, str) and ref not in refs:
                 refs.append(ref)
     return refs

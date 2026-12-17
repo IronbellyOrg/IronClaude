@@ -47,7 +47,7 @@ DUE_SHAPE = "%Y-%m-%d %H:%M UTC"
 
 # The planning skill's worker verb, as a fake: it records its argv and answers ok (a line the framework reads).
 DRIVER = f"""
-# the request form of the worker verb: --step --caller-run --caller-base --caller-config --cleanup
+FORM = ("--step", "--caller-run", "--caller-base", "--caller-config", "--cleanup")
 import json, os, sys
 argv = sys.argv[1:]
 mode = "cleanup" if "--cleanup" in argv else "end" if "--end-check" in argv else "prepare"

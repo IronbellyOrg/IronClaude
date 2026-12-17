@@ -78,7 +78,7 @@ BAD_TEXT = "This is an epic piece of work. It matters to the team."
 
 # The planning skill's worker verb, as a fake: it records what it was called with and answers by mode.
 DRIVER = f"""
-# the request form of the worker verb: --step --caller-run --caller-base --caller-config --cleanup
+FORM = ("--step", "--caller-run", "--caller-base", "--caller-config", "--cleanup")
 import json, os, sys
 argv = sys.argv[1:]
 mode = "cleanup" if "--cleanup" in argv else "end" if "--end-check" in argv else "prepare"
