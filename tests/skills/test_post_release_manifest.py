@@ -848,3 +848,48 @@ def test_every_output_line_has_the_one_documented_shape(tmp_path, prep, call, wo
     assert _LINE.match(result.stdout.rstrip("\n")), result.stdout
     _, subcommand, got = result.stdout.split()[:3]
     assert (subcommand, got) == (call[0], word)
+
+
+# --- the audit log is checked before it is opened (security review finding on the pull request) -------
+
+
+def _outdir(repos, version, dir_):
+    _, word, fields, _ = run_resolve(repos.work, "outdir", version, "--dir", dir_)
+    return word, fields
+
+
+def test_outdir_accepts_a_plain_output_folder_and_writes_nothing(tmp_path):
+    repos = make_repos(tmp_path)
+    word, _ = _outdir(repos, "v1.1.0", "out")
+    assert word == "OK"
+    assert not (repos.work / "out").exists()
+
+
+def test_outdir_refuses_a_symlinked_audit_log_before_anything_is_opened(tmp_path):
+    repos = make_repos(tmp_path)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("keep\n", encoding="utf-8")
+    (repos.work / "out").mkdir()
+    (repos.work / "out" / "audit.log").symlink_to(outside)
+    word, fields = _outdir(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert outside.read_text(encoding="utf-8") == "keep\n"
+
+
+def test_outdir_refuses_an_output_folder_reached_through_a_symlink(tmp_path):
+    repos = make_repos(tmp_path)
+    (repos.work / "real").mkdir()
+    (repos.work / "link").symlink_to(repos.work / "real")
+    for dir_ in ("link", "link/inner"):
+        word, fields = _outdir(repos, "v1.1.0", dir_)
+        assert word == "REFUSED" and fields["reason"] == "output-symlink"
+
+
+def test_stub_also_refuses_a_symlinked_audit_log(tmp_path):
+    repos = make_repos(tmp_path)
+    outside = tmp_path / "outside.txt"
+    (repos.work / "out").mkdir()
+    (repos.work / "out" / "audit.log").symlink_to(outside)
+    word, fields = _stub(repos, "v1.1.0", "out")
+    assert word == "REFUSED" and fields["reason"] == "output-symlink"
+    assert not outside.exists()

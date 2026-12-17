@@ -1,0 +1,10 @@
+E     + CREATED)
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_manifest.py::test_outdir_accepts_a_plain_output_folder_and_writes_nothing
+FAILED tests/skills/test_post_release_manifest.py::test_outdir_refuses_a_symlinked_audit_log_before_anything_is_opened
+FAILED tests/skills/test_post_release_manifest.py::test_outdir_refuses_an_output_folder_reached_through_a_symlink
+FAILED tests/skills/test_post_release_manifest.py::test_stub_also_refuses_a_symlinked_audit_log
+======================== 4 failed, 75 passed in 11.44s =========================
+=========================== short test summary info ============================
+FAILED tests/skills/test_post_release_contract.py::test_wave_0_checks_the_output_folder_and_audit_log_for_symlinks_before_opening_the_log
+======================== 1 failed, 120 passed in 1.59s =========================

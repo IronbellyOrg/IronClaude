@@ -958,3 +958,25 @@ def test_the_previous_syncs_own_edits_are_left_out_by_content_not_by_whole_path(
             in flat
         ), name
         assert "not by path" in flat, name
+
+
+def test_wave_0_checks_the_output_folder_and_audit_log_for_symlinks_before_opening_the_log():
+    """The audit log is opened in append mode in Wave 0, so the check must come first."""
+    root = Path(__file__).resolve().parents[2]
+    skill = (
+        root / "src/superclaude/skills/sc-post-release-protocol/SKILL.md"
+    ).read_text(encoding="utf-8")
+    flat = " ".join(skill.split())
+    call = 'resolve.py" outdir <version> --dir <output-dir>'
+    assert call in flat
+    wave0 = flat[flat.index("## Wave 0") : flat.index("## Wave 1")]
+    assert call in wave0
+    assert (
+        "Before `audit.log` is opened, run `uv run --no-project python "
+        '"<skill base>/scripts/resolve.py" outdir <version> --dir <output-dir>`'
+    ) in wave0
+    assert "`REFUSED` with `reason=output-symlink`" in wave0
+    # the call comes before the sentence that opens the log
+    assert wave0.index(call) < wave0.index(
+        "`<output-dir>/audit.log` opened in append mode"
+    )

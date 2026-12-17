@@ -26,13 +26,16 @@ reads the word and acts on it; it never re-derives by hand what this script deci
                        read-only: the paths that changed between the docs commit (the commit that
                        added the manifest) and the head, grouped record, workflows, install, docs
                        or code (DRIFT_OK with one PATH line each, or DRIFT_UNKNOWN with a reason)
+  outdir <version> --dir <output-dir>
+                       read-only, run before `audit.log` is opened: is the output folder, or the
+                       `audit.log` in it, reached through a symlink (OK, or REFUSED output-symlink)
   finish <version> --dir <output-dir> --lineage <passed|failed|unverified>
                        mark the pair `complete`; a rerun's `.new` pair replaces the old pair; a pair
                        that dropped or changed the stored anchor on the tag route, or an anchored
                        pair whose anchor is not 40 hex, is refused (manifest-anchor-dropped,
                        manifest-anchor-invalid)
 
-Writes: `tag`, `baseline` and `drift` write nothing (`drift` only reads, with `git rev-parse`,
+Writes: `tag`, `baseline`, `outdir` and `drift` write nothing (`drift` only reads, with `git rev-parse`,
 `show`, `log`, `diff` and `merge-base`). `lineage` writes only remote-tracking refs and, when
 the tag is not local yet, that one tag (fetched without force, so a tag is never moved or deleted).
 `anchor` writes what its one fetch of the default branch brings in, as the first fetch of `lineage`
@@ -596,6 +599,7 @@ def cmd_baseline(args):
 # --- stub and finish ---------------------------------------------------------------------------
 
 REPORT_NAME = "post-release-report.md"
+AUDIT_NAME = "audit.log"
 LINEAGE_VALUES = ("passed", "failed", "unverified")
 _STUB_USAGE = (
     "stub <version> --dir <output-dir> --templates <skill base>/templates"
@@ -688,7 +692,13 @@ def _symlinked(out):
     absolute = Path(os.path.abspath(out))
     if os.path.realpath(absolute) != str(absolute):
         return True
-    names = (MANIFEST_NAME, REPORT_NAME, MANIFEST_NAME + ".new", REPORT_NAME + ".new")
+    names = (
+        MANIFEST_NAME,
+        REPORT_NAME,
+        MANIFEST_NAME + ".new",
+        REPORT_NAME + ".new",
+        AUDIT_NAME,
+    )
     return any((absolute / name).is_symlink() for name in names)
 
 
@@ -994,6 +1004,22 @@ def cmd_drift(args):
 
 _GROUPS = ("code", "install", "workflows", "docs", "record")
 
+_OUTDIR_USAGE = "outdir <version> --dir <output-dir>"
+
+
+def cmd_outdir(args):
+    """Read-only: is the output folder, and the `audit.log` in it, free of symlinks?
+
+    The run opens `audit.log` in append mode in Wave 0, before `stub` runs, so this check comes
+    first; it writes nothing and creates nothing.
+    """
+    _version, opts = _parse(args, ("--dir",), _OUTDIR_USAGE)
+    if _symlinked(Path(opts["--dir"])):
+        emit("outdir", "REFUSED", reason="output-symlink")
+        return
+    emit("outdir", "OK")
+
+
 COMMANDS = {
     "tag": cmd_tag,
     "lineage": cmd_lineage,
@@ -1002,6 +1028,7 @@ COMMANDS = {
     "stub": cmd_stub,
     "finish": cmd_finish,
     "drift": cmd_drift,
+    "outdir": cmd_outdir,
 }
 
 
