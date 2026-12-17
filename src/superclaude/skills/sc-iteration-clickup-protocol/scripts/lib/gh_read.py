@@ -94,7 +94,7 @@ def read(argv, runner=subprocess.run, sleep=time.sleep, parse=_as_dict):
 
 
 def _issue_fields(data):
-    """The four fields the skill reads, or None when the answer is not an issue."""
+    """The fields the skill reads (state, reason, repository, number, page, assignees), or None when the answer is not an issue."""
     if not isinstance(data, dict) or not isinstance(data.get("state"), str):
         return None
     reason = data.get("state_reason")
@@ -107,18 +107,24 @@ def _issue_fields(data):
         return None
     url = data.get("repository_url")
     found = _REPO_URL.fullmatch(url) if isinstance(url, str) else None
+    number, page = data.get("number"), data.get("html_url")
     return {
         "state": data["state"],
         "state_reason": reason,
         # the repository the issue is returned under (a transferred issue shows its new one)
         "repository": found.group(1) if found else None,
+        # the number and page it has there: a transferred issue is numbered anew in its new repository
+        "number": number
+        if isinstance(number, int) and not isinstance(number, bool) and number > 0
+        else None,
+        "url": page if isinstance(page, str) else None,
         "assignees": [p["login"] for p in people],
     }
 
 
 def issue(repo, number, runner=subprocess.run, sleep=time.sleep):
     """Read one issue of ``repo`` (``owner/name``): a dict of ``state``, ``state_reason``,
-    ``repository`` and ``assignees`` (logins), or None after three failed tries.
+    ``repository``, ``number``, ``url`` and ``assignees`` (logins), or None after three failed tries.
 
     Raises ``GhRefused`` for a ``repo`` or ``number`` that cannot form the one allowed path.
     """

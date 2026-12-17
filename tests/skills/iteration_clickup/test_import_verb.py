@@ -376,9 +376,11 @@ def test_a_held_writer_lock_gives_run_locked_and_is_never_removed(
 
 
 def test_a_run_lock_that_an_earlier_verb_of_the_invocation_holds_stays_after_a_good_import(
-    tmp_path, capsys, plan, plan_run
+    tmp_path, capsys, plan, plan_run, monkeypatch
 ):
     run, runner = setup(tmp_path, capsys, plan, plan_run, [entry_four()])
+    # the earlier verb's lock names its session; here neither side has one (test_driver.py covers the session word)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     held = state.lock(
         run.run_dir / "run.lock", {"run": RUN_ID, "verb": "intake", "form": "plan-run"}
     )

@@ -622,6 +622,54 @@ def test_the_first_verb_takes_run_lock_and_the_next_one_keeps_it(
     assert json.loads(lock.read_text("utf-8")) == held  # the second verb took nothing
 
 
+def test_a_verb_of_another_session_never_adopts_or_releases_a_held_run_lock(
+    runner, tmp_path, monkeypatch
+):
+    run_dir = make_run(tmp_path, form="plan-run")
+    lock = run_dir / "run.lock"
+    ran = []
+
+    def handler(ctx):
+        ran.append(ctx.verb)
+        return {}
+
+    stub(monkeypatch, "read", handler)
+    stub(monkeypatch, "derive", handler)
+    stub(monkeypatch, "finish", handler)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-a")
+    runner.run("read", "--run", str(run_dir))
+    held = json.loads(lock.read_text("utf-8"))
+    assert held["session"] == "session-a"
+
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-b")
+    for verb in ("derive", "finish"):  # finish would release a lock it holds
+        done = runner.run(verb, "--run", str(run_dir))
+        assert (
+            done.code == 4
+            and done.line == f"ITERCLICK {verb} stop code=E-CLK-RUN-LOCKED"
+        )
+        assert json.loads(lock.read_text("utf-8")) == held
+    assert ran == ["read"]
+
+    monkeypatch.setenv(
+        "CLAUDE_CODE_SESSION_ID", "session-a"
+    )  # its own next verb still works
+    assert runner.run("derive", "--run", str(run_dir)).code == 0
+    assert ran == ["read", "derive"] and json.loads(lock.read_text("utf-8")) == held
+
+
+def test_a_take_over_hands_the_run_lock_to_the_session_that_took_it(tmp_path):
+    run_dir = make_run(tmp_path, form="plan-run")
+    state.lock(
+        run_dir / "run.lock", {"run": RUN_ID, "verb": "read", "form": "plan-run"}
+    )
+    owner = state.take_over(run_dir, "the person said so", "session-b")
+    assert owner["session"] == "session-b"
+    assert (
+        json.loads((run_dir / "run.lock").read_text("utf-8"))["session"] == "session-b"
+    )
+
+
 def test_finish_and_a_stop_release_the_lock_they_hold(runner, tmp_path, monkeypatch):
     run_dir = make_run(tmp_path)
     stub(monkeypatch, "read", lambda ctx: {})

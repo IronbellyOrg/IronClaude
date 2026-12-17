@@ -10,7 +10,8 @@ Shapes of the arguments (the design leaves them open; each is a documented choic
 * ``previous``: what ``lib/inputs.py previous_projection`` returns (``stories``, ``warnings``), plus ``items``, the
   ``items`` of the previous iteration's ``mapping.json``.
 * ``plan``: what ``plan_projection`` returns (``tasks`` with ``feature``, ``person`` and ``stories``; ``stories``).
-* ``github``: ``{"Owner/Repo#N": {"state", "state_reason", "repository"}}``; a story with no entry, or a value that is
+* ``github``: ``{"Owner/Repo#N": {"state", "state_reason", "repository", "number", "url"}}`` (the last two are what the
+  issue is numbered and addressed as where it lives now); a story with no entry, or a value that is
   not a dict, is a read that failed.
 * ``clickup``: ``{"tasks": {id: live task | "not_found" | "inaccessible"}, "subtasks": {parent id: [live tasks read by
   id]}, "comments": {id: [comment text]}, "people": {person id: {"clickup_user_id", "names", "aliases"}},
@@ -484,7 +485,11 @@ def review(
         if rule == 1:
             (how, destination), ruling = handled, handled_row
         elif rule == 4:
-            how, destination = "moved", f"{answer['repository']}#{base['number']}"
+            # a transferred issue is numbered anew in its new repository: use the number GitHub returned, and the
+            # old one only when the answer carries none
+            returned = answer.get("number")
+            number = returned if isinstance(returned, int) else base["number"]
+            how, destination = "moved", f"{answer['repository']}#{number}"
         elif rule == 5:
             how = "duplicate"
         elif rule == 2:

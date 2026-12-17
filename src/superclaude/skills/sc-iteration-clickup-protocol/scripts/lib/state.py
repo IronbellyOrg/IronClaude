@@ -273,11 +273,13 @@ def writer_lock(state_root, run_id, verb):
         release(path, owner)
 
 
-def take_over(run_dir, quoted):
+def take_over(run_dir, quoted, session=None):
     """Move ``run.lock`` and this run's ``writer.lock`` to a fresh owner and record the person's quoted words.
 
-    A ``writer.lock`` held by another run (or with no run id) is left where it is. Returns the new owner, which the
-    caller releases (the verb that resumes keeps ``run.lock`` and lets ``writer.lock`` go at once).
+    A ``writer.lock`` held by another run (or with no run id) is left where it is. ``session`` is the taker's session
+    word (see ``iterclick._session``); it goes into ``run.lock`` so the verbs that follow are known as the taker's.
+    Returns the new owner, which the caller releases (the verb that resumes keeps ``run.lock`` and lets
+    ``writer.lock`` go at once).
     """
     run_dir = Path(os.path.abspath(run_dir))
     if not str(quoted).strip():
@@ -289,6 +291,7 @@ def take_over(run_dir, quoted):
         "verb": "take-over",
         "host": _host(),
         "started": _iso(_now()),
+        **({"session": session} if session else {}),
     }
     moved = []
     for path in (run_dir / "run.lock", state_root / "writer.lock"):

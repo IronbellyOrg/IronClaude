@@ -444,6 +444,18 @@ def test_a_transfer_and_a_duplicate_carry_their_how_word():
     assert (dup["how"], dup["destination"]) == ("duplicate", None)
 
 
+def test_a_transferred_issue_keeps_the_number_it_has_in_its_new_repository():
+    # org/source#12 moved to org/destination#99: the destination is #99, never #12
+    github = {ref(12): {**gh("open", repo=OTHER), "number": 99}}
+    result = world([prev_row(12)], [], [], github)
+    row = story_row(result, 12)
+    assert (row["word"], row["how"], row["destination"]) == (
+        "handled-elsewhere",
+        "moved",
+        ref(99, OTHER),
+    )
+
+
 def test_the_latest_ruling_of_a_story_wins():
     rulings = [
         ruling("decided", ref(2), "done", n=1),

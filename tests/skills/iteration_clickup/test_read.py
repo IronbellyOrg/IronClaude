@@ -131,10 +131,12 @@ def by_id(answers):
     return {("GET", "/task/{task_id}"): answer}
 
 
-def gh_issue(state_word="closed", reason="completed", repo=WEB):
+def gh_issue(state_word="closed", reason="completed", repo=WEB, number=1):
     return {
         "state": state_word,
         "state_reason": reason,
+        "number": number,
+        "html_url": f"https://github.com/{repo}/issues/{number}",
         "repository_url": f"https://api.github.com/repos/{repo}",
         "assignees": [{"login": "sample-login"}],
     }
@@ -406,7 +408,7 @@ def test_the_github_state_of_every_story_of_both_iterations_is_read_once_and_a_f
         {
             "repos/sample-org/web/issues/1": gh_issue(),
             "repos/sample-org/tools/issues/7": gh_issue(
-                "open", None, "sample-org/tools"
+                "open", None, "sample-org/tools", number=7
             ),
         }
     )
@@ -439,6 +441,8 @@ def test_the_github_state_of_every_story_of_both_iterations_is_read_once_and_a_f
             "state": "closed",
             "state_reason": "completed",
             "repository": WEB,
+            "number": 1,
+            "url": f"https://github.com/{WEB}/issues/1",
             "assignees": ["sample-login"],
         },
         f"{WEB}#2": {"read": "failed"},
@@ -447,6 +451,8 @@ def test_the_github_state_of_every_story_of_both_iterations_is_read_once_and_a_f
             "state": "open",
             "state_reason": None,
             "repository": "sample-org/tools",
+            "number": 7,
+            "url": "https://github.com/sample-org/tools/issues/7",
             "assignees": ["sample-login"],
         },
     }

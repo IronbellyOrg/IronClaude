@@ -26,11 +26,15 @@ GOOD_PATH = "repos/acme-test/app/issues/7"
 GOOD_ARGV = ["gh", "api", GOOD_PATH]
 
 
-def issue_json(state="open", reason=None, repo="acme-test/app", logins=("person-a",)):
+def issue_json(
+    state="open", reason=None, repo="acme-test/app", logins=("person-a",), number=7
+):
     return json.dumps(
         {
             "state": state,
             "state_reason": reason,
+            "number": number,
+            "html_url": f"https://github.com/{repo}/issues/{number}",
             "repository_url": f"https://api.github.com/repos/{repo}",
             "assignees": [{"login": name, "id": 3} for name in logins],
             "title": "made-up title",
@@ -78,6 +82,8 @@ def test_a_read_runs_exactly_three_words_with_the_fixed_options():
         "state": "open",
         "state_reason": None,
         "repository": "acme-test/app",
+        "number": 7,
+        "url": "https://github.com/acme-test/app/issues/7",
         "assignees": ["person-a"],
     }
     [(argv, kwargs)] = runner.calls
@@ -271,12 +277,19 @@ def test_a_good_answer_ignores_stderr_and_returns_no_stderr_text(capsys):
 
 
 # ---------------------------------------------------------------- the four fields
-def test_only_the_four_fields_come_back_and_a_closed_duplicate_is_read():
+def test_only_the_named_fields_come_back_and_a_closed_duplicate_is_read():
     runner = FakeRunner(
         (0, issue_json("closed", "duplicate", logins=("person-a", "person-b")), "")
     )
     result = gh_read.issue("acme-test/app", 7, runner, Clock())
-    assert set(result) == {"state", "state_reason", "repository", "assignees"}
+    assert set(result) == {
+        "state",
+        "state_reason",
+        "repository",
+        "number",
+        "url",
+        "assignees",
+    }
     assert result["state"] == "closed" and result["state_reason"] == "duplicate"
     assert result["assignees"] == ["person-a", "person-b"]
 
@@ -285,6 +298,13 @@ def test_a_transferred_issue_is_returned_under_the_repository_it_now_lives_in():
     runner = FakeRunner((0, issue_json(repo="acme-test/other-place"), ""))
     result = gh_read.issue("acme-test/app", 7, runner, Clock())
     assert result["repository"] == "acme-test/other-place"
+
+
+def test_a_transferred_issue_keeps_the_number_and_page_it_now_has():
+    runner = FakeRunner((0, issue_json(repo="acme-test/other-place", number=99), ""))
+    result = gh_read.issue("acme-test/app", 7, runner, Clock())
+    assert result["number"] == 99
+    assert result["url"] == "https://github.com/acme-test/other-place/issues/99"
 
 
 @pytest.mark.parametrize(

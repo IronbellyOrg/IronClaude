@@ -744,6 +744,7 @@ class Context:
             "run": state.read_state(run_dir).get("run"),
             "verb": self.verb,
             "form": form,
+            **({"session": _session(self.env)} if _session(self.env) else {}),
         }
         # a verb that cannot take the lock is not attached: it writes nothing in the run it does not hold
         self.lock = state.lock(run_dir / "run.lock", owner)
@@ -804,6 +805,17 @@ def _as_stop(error, verb):
     return None
 
 
+def _session(env):
+    """The word that names this person's Claude Code session (its ``CLAUDE_CODE_SESSION_ID``), or None when the
+    environment has none. The verbs of one run are separate processes of one session, so the session word is what
+    tells the later verbs of a run from another session's verbs.
+
+    shortcut: with no session word on either side the lock cannot tell sessions apart and is adopted as before; upgrade
+    when every host this skill runs on sets one."""
+    word = (env.get("CLAUDE_CODE_SESSION_ID") or "").strip()
+    return word or None
+
+
 def _prepare(ctx):
     """Attach a verb that names its run folder, and take ``run.lock`` when no verb of this invocation holds it.
 
@@ -823,6 +835,14 @@ def _prepare(ctx):
     if held is None:
         ctx.take_lock(run_dir, state.read_state(run_dir).get("form") or "resume")
     else:
+        # the lock is the earlier verbs' of this session, or another session's: only the first is adopted
+        if held.get("session") != _session(ctx.env):
+            raise state.StateError(
+                state.RUN_LOCKED,
+                f"{run_dir / 'run.lock'} is held by verb {held.get('verb')} of run {held.get('run')} "
+                f"on {held.get('host')} since {held.get('started')}",
+                detail={"held": held},
+            )
         ctx.attach(run_dir)
         ctx.lock = held
         ctx.form = held.get("form") or ctx.form
@@ -2983,7 +3003,7 @@ def _lock_run(ctx, run_dir):
         ctx.take_lock(run_dir, ctx.verb)
         return
     held = state.held_lock(run_dir / "run.lock")
-    owner = state.take_over(run_dir, args.source)
+    owner = state.take_over(run_dir, args.source, _session(ctx.env))
     who = {"by": args.by, "channel": args.channel, "at": args.at}
     if args.relayed_by:
         who["relayed_by"] = args.relayed_by

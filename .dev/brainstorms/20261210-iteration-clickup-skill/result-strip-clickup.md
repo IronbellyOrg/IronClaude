@@ -307,6 +307,12 @@ Codex posted a security finding at 06:06 UTC on head `f1fae4705` (P2, "Reject pr
 
 This is fix cycle 5 of the pull request, over Clay's limit of 3. It was ordered by the coordinator because a security finding blocks; no re-review was requested after it and no new cycle was started.
 
+### 13.1 Two more Codex findings on `8348bd5be` (bug fixes, no new review cycle)
+
+Both threads were posted at 06:27 UTC and both held against the code; both are fixed in one push, with no re-review requested.
+- Run lock (`iterclick.py` `_prepare`): any verb with `--run` adopted a held `run.lock` whatever its owner, so a second session's verb could write into the run and a stopping verb could remove the lock. The lock now records the session word (`CLAUDE_CODE_SESSION_ID`) of the verb that took it, a take-over records the taker's, and a later verb adopts a held lock only when its own session word is the recorded one; otherwise it stops with `E-CLK-RUN-LOCKED` and leaves the lock alone. Successive verbs of one session work as before. Limit: with no session word on either side (a host that sets none) the lock cannot tell sessions apart and is adopted as before.
+- Transferred issue (`lib/rollover.py`, `lib/gh_read.py`): the reader dropped `number` and `html_url`, so a transfer of `org/source#12` to `org/destination#99` read as `org/destination#12`. The reader now keeps both, the snapshot carries them, and rule 4 builds the destination from the returned number (the old number only when the answer has none).
+
 ## 14. Open after the cap
 
 - The fix of section 13 has had no review by Codex or Augment (none was requested, by order). Codex's security review marker for head `f1fae4705` was never observed in the run before that finding, and none exists for the fix head.
