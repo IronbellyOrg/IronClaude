@@ -993,4 +993,21 @@ Limit to know: an old-header file never recorded authors, so a pull request of s
 
 ### 17.4 Push
 
-One commit on top of `d79adecdb`, one normal push, no bot re-review, no new `/sc:pr-submit` cycle. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched. O-1 and O-2 (section 16.3) are still open design decisions for the owner; O-6 is still open (notes only).
+One commit (`515bd67bf`) on top of `d79adecdb`, one normal push, no bot re-review, no new `/sc:pr-submit` cycle. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched. O-1 and O-2 (section 16.3) are still open design decisions for the owner; O-6 is still open (notes only).
+
+## 18. Driver fixes round 4 (the third independent check, verification fix cycle 3 of 3)
+
+The third independent check (`/home/coder/workspaces/worktrees/IronClaude/iteration-planning-skill/.dev/brainstorms/20261215-scale-verification/verification-driver-fixes-3.md`, section 5) found one Blocking item and no Medium item: a false sentence. The order was to fix it, rename the test of its note N-2, run the checks, push once with no bot re-review, and stop. This is the last verification fix cycle.
+
+### 18.1 The fix
+
+| Item | Where | What changed | Test |
+|---|---|---|---|
+| B-1: DV15 said a rebuild reads the picked-up mark of `live/plan-facts.tsv` "for the stories the last live read covers", which is false for a story that left the plan after a live read: it keeps its last row in that file and a rebuild reads it | `docs/designs/sc-iteration-plan.md` line 77 | the clause now says a rebuild reads the picked-up mark of `live/plan-facts.tsv` for every story that has a row there (a story that left the plan after a live read keeps its last row), and the one of `ongoing.tsv` for the rest; nothing else on the page changed | `test_the_design_page_does_not_tell_what_the_code_no_longer_does` (`tests/skills/test_iteration_plan_protocol.py`) now pins the new words and also checks that "the stories the last live read covers" is gone; it fails on the old page text (run before the page edit) and passes after |
+| N-2 (name only): a test named for "no false drift" never ran `live` | `tests/skills/iteration_plan/test_ongoing_live.py` | renamed to `test_a_rebuild_over_an_old_projection_file_keeps_the_authors_and_branches_the_snapshot_knew`; the next test (`test_the_first_live_read_over_an_old_projection_file_reports_no_false_drift`) is the one that runs `live` | none needed (a name) |
+
+N-1 of the check (the first `live` over an old-header file does not compare `pr_authors` and `branches`, so a change in those two columns that no other column shows is not reported once) is not graded as a defect by the checker and was not changed; it is the limit already named in 17.2.
+
+### 18.2 How, and checks
+
+The change is one design-page line, one pinned phrase and one test name, so it was made directly (three edits, no code file) and not through a written plan. Checks: `make sync-dev`, `make verify-sync`, `make lint` passed; `ruff format --check` on the two test files passed; the iteration plan folder plus the protocol, return-contract and command tests: 1191 passed, 2 skipped; `tests/docs` and `tests/core`: 475 passed, 1 skipped. The page is read by no other test. No wide dash was added. One normal push, no bot re-review, no new `/sc:pr-submit` cycle. The pull request stays a draft held by the merge guard; nothing is merged; pull request 1326 was not touched. O-1, O-2 and O-6 are unchanged.

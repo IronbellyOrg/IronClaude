@@ -279,7 +279,7 @@ def cut_to_the_header_of_an_earlier_build(run):
     assert p.read_text().splitlines()[0].split("\t") == cols
 
 
-def test_an_old_projection_file_keeps_what_the_snapshot_knew_and_reports_no_false_drift(
+def test_a_rebuild_over_an_old_projection_file_keeps_the_authors_and_branches_the_snapshot_knew(
     world, tmp_path, monkeypatch, capsys
 ):
     outside_pull_request(world, 13)

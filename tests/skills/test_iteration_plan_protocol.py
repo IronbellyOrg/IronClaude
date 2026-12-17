@@ -272,9 +272,12 @@ def test_the_design_page_does_not_tell_what_the_code_no_longer_does() -> None:
     )
     assert "its candidate check never runs" not in page  # `ruling add` runs it
     assert "from `ongoing.tsv` only" not in page  # a rebuild reads the live projection
+    # a story that left the plan after a live read keeps its last row, so "the stories the last live read covers" is not the rule
+    assert "the stories the last live read covers" not in page
     assert (
-        "a rebuild reads the picked-up mark of `live/plan-facts.tsv` for the stories "
-        "the last live read covers, and the one of `ongoing.tsv` for the rest" in page
+        "a rebuild reads the picked-up mark of `live/plan-facts.tsv` for every story "
+        "that has a row there (a story that left the plan after a live read keeps its "
+        "last row), and the one of `ongoing.tsv` for the rest" in page
     )
 
 
