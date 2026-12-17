@@ -1,0 +1,16 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-workflowSource-20261217-061712
+plan_path: ./TASK-WF-workflowSource-20261217-061712.md
+source_path: ./source.md
+source_origin: .dev/issues/1431/workflow-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/fix-release-1431-1433/.dev/reflect/pre-workflowSource-20261217061940/REPORT.md
+unresolved:
+  - "reflect ran at Tier 1 only: the parse-density guard (coverage_degraded: parsed-sparse) requires Tier 2, which was not run; the review has no reviewer panel and no adversarial merge"
+  - "the plan was amended in place after the review (findings F2 to F6 of the reflect report) instead of through the Wave 4R repair route; nothing had consumed the plan yet"
+  - "finding F1 (full-suite comparison with a clean origin/integration checkout) is not a task; it is a step of the pull request stage"

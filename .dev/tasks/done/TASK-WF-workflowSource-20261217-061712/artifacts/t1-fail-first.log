@@ -1,0 +1,45 @@
+E    +  where ['CHECK origin pass', 'CHECK state pass word=TAGGED tag_commit=d890a362', 'CHECK open fail why=branch_checked_out_elsewhere head=prod'] = <tests.skills.test_release_protocol.Result object at 0x73b250ea91b0>.lines
+____________ test_open_back_keeps_and_names_an_older_dirty_checkout ____________
+tests/skills/test_release_protocol.py:2423: in test_open_back_keeps_and_names_an_older_dirty_checkout
+    assert res.lines[-1] == f"CHECK open fail why=checkout_failed folder={old}"
+E   AssertionError: assert 'CHECK open f...ere head=prod' == 'CHECK open f...se-back-1.2.2'
+E     
+E     - CHECK open fail why=checkout_failed folder=/tmp/pytest-of-coder/pytest-2113/test_open_back_keeps_and_names0/tmp/ironclaude-release-back-1.2.2
+E     + CHECK open fail why=branch_checked_out_elsewhere head=prod
+____ test_open_back_names_a_holder_that_is_not_its_own_and_removes_nothing _____
+tests/skills/test_release_protocol.py:2435: in test_open_back_names_a_holder_that_is_not_its_own_and_removes_nothing
+    assert res.lines[-1] == (
+E   AssertionError: assert 'CHECK open f...ere head=prod' == 'CHECK open f...-someone-else'
+E     
+E     Skipping 47 identical leading characters in diff, use -v to show
+E     - e head=prod folder=/tmp/pytest-of-coder/pytest-2113/test_open_back_names_a_holder_0/tmp/held-by-someone-else
+E     + e head=prod
+_ test_open_back_treats_a_prefixed_folder_outside_the_temp_root_as_not_its_own _
+tests/skills/test_release_protocol.py:2453: in test_open_back_treats_a_prefixed_folder_outside_the_temp_root_as_not_its_own
+    assert res.lines[-1] == (
+E   AssertionError: assert 'CHECK open f...ere head=prod' == 'CHECK open f...se-back-1.2.2'
+E     
+E     Skipping 47 identical leading characters in diff, use -v to show
+E     - e head=prod folder=/tmp/pytest-of-coder/pytest-2113/test_open_back_treats_a_prefix0/tmp/other-place/ironclaude-release-back-1.2.2
+E     + e head=prod
+______ test_open_back_stops_while_the_caller_stands_in_the_older_checkout ______
+tests/skills/test_release_protocol.py:2468: in test_open_back_stops_while_the_caller_stands_in_the_older_checkout
+    assert res.lines[-1].startswith(f"CHECK open fail why=inside_checkout folder={old}")
+E   AssertionError: assert False
+E    +  where False = <built-in method startswith of str object at 0x73b250dbc110>('CHECK open fail why=inside_checkout folder=/tmp/pytest-of-coder/pytest-2113/test_open_back_stops_while_the0/tmp/ironclaude-release-back-1.2.2')
+E    +    where <built-in method startswith of str object at 0x73b250dbc110> = 'CHECK open fail why=branch_checked_out_elsewhere head=prod'.startswith
+_______ test_open_back_skip_removes_this_versions_own_leftover_checkout ________
+tests/skills/test_release_protocol.py:2484: in test_open_back_skip_removes_this_versions_own_leftover_checkout
+    assert not old.exists() and str(old) not in worktree_heads(scratch)
+E   AssertionError: assert (not True)
+E    +  where True = exists()
+E    +    where exists = PosixPath('/tmp/pytest-of-coder/pytest-2113/test_open_back_skip_removes_th0/tmp/ironclaude-release-back-1.2.3').exists
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_open_branch_checked_out_elsewhere
+FAILED tests/skills/test_release_protocol.py::test_open_back_removes_an_older_releases_own_clean_checkout_that_holds_the_branch
+FAILED tests/skills/test_release_protocol.py::test_open_back_keeps_and_names_an_older_dirty_checkout
+FAILED tests/skills/test_release_protocol.py::test_open_back_names_a_holder_that_is_not_its_own_and_removes_nothing
+FAILED tests/skills/test_release_protocol.py::test_open_back_treats_a_prefixed_folder_outside_the_temp_root_as_not_its_own
+FAILED tests/skills/test_release_protocol.py::test_open_back_stops_while_the_caller_stands_in_the_older_checkout
+FAILED tests/skills/test_release_protocol.py::test_open_back_skip_removes_this_versions_own_leftover_checkout
+====================== 7 failed, 284 deselected in 3.43s =======================
