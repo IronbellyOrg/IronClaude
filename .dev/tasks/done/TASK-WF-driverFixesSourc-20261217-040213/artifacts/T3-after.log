@@ -1,0 +1,9 @@
+# T3 after the fix
+$ PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/skills/iteration_plan/test_rulings.py tests/skills/iteration_plan/test_select.py tests/skills/iteration_plan/test_assign.py tests/skills/iteration_plan/test_map.py -q
+
+============================= 229 passed in 7.25s ==============================
+$ git diff --stat -- src/superclaude/skills/sc-iteration-plan-protocol/data (empty: error-codes.json unchanged)
+0
+$ ruff check and ruff format --check on the four changed files
+All checks passed!
+4 files already formatted

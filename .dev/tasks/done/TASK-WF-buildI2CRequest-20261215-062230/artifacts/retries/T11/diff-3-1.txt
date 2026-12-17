@@ -1,0 +1,163 @@
+4f2ed8e159f20fdbbab85a5523b434c82f6d8a93
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index 609b13e0a..79c0c17c4 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -91,3 +91,22 @@ Code read: `scripts/lib/intake.py` (1 to 710), `scripts/lib/config.py` (loader,
+ | snapshot.md `ongoing` | `snapshot.py:416-488` | "by exact issue number in branch names and pull requests" | an assignee also marks picked up; pull requests close or name by exact number, or by a head branch that holds the branch pattern (`snapshot.py:409-412, 456-473`); branch names only with a `branch_issue_pattern`; the `evidence` column | rewritten | no |
+ | snapshot.md keys | `snapshot.py:305-320`, `keys.py:52-53` | every key is `<repository key>-<number>` | a blocker in an unlisted repository is `<owner>/<name>#<number>` | exception added | no |
+ | snapshot.md stops | `snapshot.py:185-192, 250-256`, `iterplan.py:647-768`, `state.py:650-723` | four codes | also `E-ITER-RUN-NOT-FOUND`; the extra causes of `E-ITER-SNAPSHOT-COUNT`; a second-page board item gives `E-ITER-GH-READ` with exit 1; `E-ITER-OVERWRITE-REFUSED` only after an earlier stop | rewritten | no |
++
++## Section cards.md, themes.md, dependencies.md (Task 11)
++
++Code read: `scripts/lib/cards.py` (1 to 452), `scripts/lib/workers.py` (1 to 642), `scripts/lib/themes.py` (1 to 329), `scripts/lib/selection.py` (hard edges 353 to 383, rules 229 to 259), `scripts/lib/workmap.py` (edges, lanes, 32 to 263, 634 to 667), `scripts/lib/links.py` (dependency rows), `scripts/lib/state.py` (`ends_2`, `ends_3`, receipts, 650 to 723, 747 to 762), `scripts/lib/rulings.py` (197 to 221), `scripts/lib/live.py` (61 to 145), `scripts/iterplan.py` (`prepare`, `check cards`, `prepare merge`, `check buckets`, `worker`: 790 to 1230), `templates/prompts/prompt-card.md`, `prompt-merge.md`, `templates/card-file.md`, `templates/buckets.md`, `data/*.json`. A read-only checker listed the candidate drifts; the executor applied them and the fresh reviewer re-read the code.
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| cards.md line 25 (Stops) | `workers.py:511-536, 556-574`, `state.py:650-659, 687-723` | `E-ITER-OVERWRITE-REFUSED` for "a filled stub changed outside its fill markers" | a worker's own stub is excluded from the foreign-change test; a stub changed outside its markers fails that job (exit 1) and gets one replacement; the stop comes from another driver file changing, a new file in the run folder, `prepare` refusing to overwrite a started stub without `--rebuild` (exit 4) or an installed-file hash change, after which every later verb that holds the run lock refuses (`status` is registered without the lock, `iterplan.py:2551`, and still runs) | the Stops sentence rewritten | no |
++| cards.md line 5 | `workers.py:51-57, 79-114, 131-213`, `iterplan.py:926-1000` | three preflight causes; reads every open issue | more causes (HOME, realpath, find, timeout, `-m`, copies, plugin copy, tools, extra keys, hooks block); needs the wave 1 snapshot; no open issue writes nothing; rebuild prompt names `card-NN-r<k>` | rewritten | no |
++| cards.md line 7 | `cards.py:249-353, 367-451`, `state.py:747-762` | "judges every batch file against the card fields and the closed lists" | the full list of checks; a worker-set status line is reset; a file that still holds a fill marker fails as still a stub (`cards.py:403-405`); the `deadline` failure of `state.py:754-759` applies only to a file that passed, so the ref does not state it | rewritten | no |
++| cards.md line 9 | `iterplan.py:943-945, 1029-1040`, `workers.py:599-616`, `state.py:195-201` | `prepare --rebuild` and `worker --take-over` "start new workers" | `--rebuild` registers workers and starts none; `--take-over` moves the lock, puts started stubs back, starts nothing | rewritten | no |
++| cards.md loop step 2 and 3 | `workers.py:317-381, 496-536`, `iterplan.py:790-830, 875-887` | the restore sentence; the replacement command without `--root` and with one `--input` | a new file also stops the run; `--root` defaults to `.`; one `--input` per input file; id, prompt and stub rules | rewritten | no |
++| themes.md step 1 | `iterplan.py:1118-1131, 1219`, `state.py:650-659` | "writes the stub ... registers one worker" | refuses until wave 2 ended; runs the preflight; refuses over a started stub without `--rebuild` | rewritten | no |
++| themes.md rows, split parts, dependency check | `themes.py:117-171, 224-299` | row format, parts "each with the same feature", the section "parses and has no cycle" | rank and note rules; parts share the reason; every `- ` line must parse; the evidence, self-wait, `partial` scope and `conditional` condition rules | rewritten | no |
++| dependencies.md intro and kind rows | `themes.py:131-171, 285-286`, `prompt-merge.md:42-47` | "every field is filled"; evidence "a card, a comment or a pull request" | after-state fills every field; an arrow line may use `-`; `partial` and `conditional` need theirs; the prompt's evidence list | rewritten | no |
++| dependencies.md sources | `selection.py:288-296, 332, 379-383`, `rulings.py:197-221` | `hard-depends-on` field; a `dependency` ruling | a `card` ruling replaces the field first; a `dependency` ruling counts only with the story as key and one story key as value | rewritten | no |
++| dependencies.md cycle | `themes.py:174-201, 300-304`, `workmap.py:133-197`, `iterplan.py:1597-1603` | a cycle "over the kinds marked yes" is `E-ITER-CYCLE` | the check covers only the `## Dependencies` section; a lane cycle at wave 7 is a plain problem with no code | rewritten | no |
++| dependencies.md lanes, wave 5, wave 10 | `workmap.py:32, 138-263`, `selection.py:229-259`, `live.py:61-145` | lanes from three kinds; "open and is out"; "shows in the live check" | `merge-scope` pairs; a story waits for the one before it; outside items; notes; closed prerequisites add nothing; a selection row that is out and not closed; `live` writes `plan-facts.tsv` and reports drift | rewritten | no |
++| data/error-codes.json `E-ITER-CYCLE` | `themes.py:303` | wave "3, 7" | the code string is emitted only at wave 3; a wave 7 lane cycle has no code | recorded here; the data row and the `SKILL.md` table are changed together in Task 14 | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+index 8e126afb6..80d005cb6 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md
+@@ -2,19 +2,19 @@
+ 
+ One worker writes the judgment cards of one batch of issues. The driver does all the counting and all the checking. The worker loop below is the same in waves 2, 3, 4 and 9, so the refs of waves 3, 4 and 9 point to it.
+ 
+-1. `prepare --root <checkout>`: reads every open in-scope issue and its comments, then writes `inputs/<key>.md`, one stub `cards/batch-NN.md` per batch, one prompt `prompts/card-NN.md` per batch and `manifest.tsv`. It runs the guard preflight first and registers one worker per batch. A failed preflight starts no worker and stops with `E-ITER-WORKER-STALLED` (exit 4), naming its cause: the guard script absent or not executable, `jq` absent, an agent copy that differs or has the wrong tools or no hook. The prompt of a card worker is built from `templates/prompts/prompt-card.md`; the 21 card fields are the `card_fields` list of `data/vocabulary.json`. The driver writes the allowed words of the closed-list fields into the prompt, and takes the areas and capability tags from the team file.
++1. `prepare --root <checkout>`: needs the wave 1 snapshot. It reads every open in-scope issue and its comments, then writes `inputs/<key>.md`, one stub `cards/batch-NN.md` per batch, one prompt `prompts/card-NN.md` per batch (`card-NN-r<k>.md` after a rebuild) and `manifest.tsv`. With no open in-scope issue it writes nothing. It runs the guard preflight first and registers one worker per batch. A failed preflight starts no worker and stops with `E-ITER-WORKER-STALLED` (exit 4), naming its cause: `HOME` unset; the guard script absent or not an executable file; `jq`, `realpath`, `find` or `timeout` missing from the `PATH`; a `realpath` that does not accept `-m`; a project copy of the worker agent that differs from both the user-level and the shipped copy; no usable copy of the agent; or a copy whose tools are not exactly Read, Grep, Glob and Edit, that has an extra front matter key, or whose hooks block is not the guard hook. The prompt of a card worker is built from `templates/prompts/prompt-card.md`; the 21 card fields are the `card_fields` list of `data/vocabulary.json`. The driver writes the allowed words of the closed-list fields into the prompt, and takes the areas and capability tags from the team file.
+ 2. Run the worker loop below with wave number 2.
+-3. `check cards`: judges every batch file against the card fields and the closed lists of `data/vocabulary.json`. When every file passes and has been unchanged for the quiet time (`quiet_seconds` of `data/thresholds.json`, 90 seconds), the checker flips its first line to `Status: complete`. The worker never does.
++3. `check cards`: judges every batch file. No fill marker may be left, the text outside the markers must equal the recorded stub, the cards must be exactly the batch's issues, every card field must be present and not empty, the closed-list fields must hold words of `data/vocabulary.json`, `area` and `needs` must be `none` or come from the team file, the key lists must name only other keys of this run, a gate other than `none` must carry its text, and each open question must read `- question | kind | answer`. Only when every file passes does the checker flip a file's first line to `Status: complete`, and only once that file has been unchanged for the quiet time (`quiet_seconds` of `data/thresholds.json`, 90 seconds). A file that still holds a fill marker fails as still a stub. The worker never flips the line, and a line it set itself is reset.
+ 
+-A failed check prints its problems. Repair by `prepare --rebuild` (it backs up what a worker started and starts new workers) or by `worker --take-over` after a lost session, never by editing a stub.
++A failed check prints its problems. Repair by `prepare --rebuild` (it backs up each stub a worker started, rewrites the stubs and registers new workers, which you then start with the worker loop below), or after a lost session by `worker --take-over` (it moves the run lock to this session and puts each unfinished stub back to what the driver wrote; it starts nothing, so restart those jobs with the replacement command of step 3 of the loop), never by editing a stub.
+ 
+ ## The worker loop
+ 
+ The loop is the same for waves 2, 3, 4 and 9. `<n>` is the wave number: 2 for cards, 3 for the merge worker, 4 for the links slices, and 4 or 9 for a reviewer (4 for the `links` target, 9 for the `plan` target). The driver has registered the workers; the loop starts them as the worker rule of `SKILL.md` says.
+ 
+ 1. Start the registered workers, all of the wave together.
+-2. When every worker has returned: `worker --wave <n> --end-check --root <checkout>`. It compares each stub with what the driver wrote (a marker left, or text outside the markers changed, fails the job; a worker with no line in its guard log fails too) and removes the worker pointers. A driver file that changed outside the stubs is restored and stops the run with `E-ITER-OVERWRITE-REFUSED`.
+-3. A job the end check rejects gets one replacement: copy its prompt to a new file name under `prompts/`, run `worker --wave <n> --id <new id> --prompt <new prompt> --stub <stub> --input <input file>` and start one worker on it. A second failure of the same stub stops the run with `E-ITER-WORKER-STALLED`.
++2. When every worker has returned: `worker --wave <n> --end-check --root <checkout>`. It compares each stub with what the driver wrote (a marker left, or text outside the markers changed, fails the job; a worker with no line in its guard log fails too) and removes the worker pointers. A driver file that changed outside the stubs is restored from the backup, and a file that appeared during the wave is reported; either stops the run with `E-ITER-OVERWRITE-REFUSED` (exit 4).
++3. A job the end check rejects gets one replacement: copy its prompt to a new file name under `prompts/`, run `worker --wave <n> --id <new id> --prompt <new prompt> --stub <stub> --root <checkout>` with one `--input <file>` for every input file of that stub, and start one worker on it. The id must be new in the run and use only letters, digits, dot, underscore and hyphen; the prompt must be a new file name inside the run folder; the stub must still start with `Status: incomplete`. A second failure of the same stub stops the run with `E-ITER-WORKER-STALLED`.
+ 
+ ## Ends when
+ 
+@@ -22,4 +22,4 @@ The loop is the same for waves 2, 3, 4 and 9. `<n>` is the wave number: 2 for ca
+ 
+ ## Stops
+ 
+-`E-ITER-WORKER-STALLED`, `E-ITER-OVERWRITE-REFUSED` (a run file changed outside its one writer, a filled stub changed outside its fill markers, or the installed scripts, data, templates, agent copy, guard or team file changed from what the run recorded), `E-ITER-RUN-LOCKED`.
++`E-ITER-WORKER-STALLED`, `E-ITER-OVERWRITE-REFUSED` (a run file other than a worker's own stub changed or appeared during a wave, `prepare` would overwrite a stub a worker started and `--rebuild` was not given, or the installed scripts, data, templates, agent copy, guard or team file differ from what the run recorded; a filled stub that changed outside its fill markers is not this stop, that job fails and gets one replacement; after a stop for an installed file the run is marked stopped and every later verb that holds the run lock refuses with exit 4 (`status` still runs), so reinstall the skill and start a new run), `E-ITER-RUN-LOCKED`.
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/dependencies.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/dependencies.md
+index a5a129c7f..c76735e73 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/dependencies.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/dependencies.md
+@@ -7,7 +7,7 @@ The `## Dependencies` section of `plan/buckets.md` holds one line per dependency
+ - <story> | after-state | <predicate> | <resolver> | <evidence>
+ ```
+ 
+-A story is a key of the form `<repository key>-<number>`. Every field is filled, with `-` where a scope or condition does not apply, and the evidence names where the worker saw the dependency (a card, a comment or a pull request).
++A story is a key of the form `<repository key>-<number>`. An after-state line fills every field. An arrow line may use `-` for the scope or the condition, except that a `partial` line needs its scope and a `conditional` line needs its condition. Every line needs its evidence: it names where the worker saw the dependency (a card line, a link report row, a live blocked-by link or a ruling; the checker only requires it to be non-empty). Every line that starts with `- ` must parse, so a sentence that says there are no dependencies must not start with a dash, and no field may contain `|`.
+ 
+ | Kind | Meaning | In the cycle check | In lanes (wave 7) |
+ |---|---|---|---|
+@@ -24,18 +24,18 @@ The word lists live in `data/vocabulary.json` (`dependency_kinds`) and are read
+ 
+ Only the kind `hard` puts a story behind another at wave 5. Five sources feed it:
+ 
+-- the `hard-depends-on` field of the story's card;
++- the `hard-depends-on` field of the story's card (after any `card` ruling for that field has replaced it);
+ - the `hard` lines of the `## Dependencies` section of `plan/buckets.md`;
+ - the `hard` rows of `plan/link-dependencies.tsv`, which `apply links` writes at wave 4;
+ - the issue's open blockers read from GitHub (`blocked-by.tsv`), whose blocker is still open;
+-- a `dependency` ruling (the session can record it with a cited source).
++- a `dependency` ruling whose key is the story and whose value is exactly one story key (the session can record it with a cited source); a value that is not a single key is read as nothing and gives no error.
+ 
+ ## What the checks do with them
+ 
+ - A line that does not parse, or names a key the snapshot does not know, fails `check buckets`.
+-- A cycle over the kinds marked yes in the cycle check column is `E-ITER-CYCLE` (exit 1, not a stop). The message names the keys on the cycle. Repair the lines in a rebuilt `plan/buckets.md`.
+-- Wave 5 puts a story out with `behind-left-out` when one of its `hard` prerequisites is open and is out, unless the owner added the story or it carried over (`refs/select.md`).
+-- Wave 7 builds lanes per owner from the `hard`, `partial` and `planned-order` edges. An edge between two owners never shares a lane; it becomes a start check "between people". A `completion` or `conditional` edge only adds a note to the story's start line.
+-- Wave 10 reads each planned story's open blockers live, so a prerequisite that is still open shows in the live check.
++- `check buckets` fails with `E-ITER-CYCLE` (exit 1, not a stop) when the lines of the `## Dependencies` section have a cycle over the kinds marked yes in the cycle check column; the message lists the keys along the cycle. Edges from cards, link rows, blocked-by links and rulings are not in that check. Repair the lines in a rebuilt `plan/buckets.md`.
++- Wave 5 puts a story out with `behind-left-out` when one of its `hard` prerequisites is a row of the selection that is out and is not closed, unless the owner added the story or it carried over; this repeats until nothing changes (`refs/select.md`).
++- Wave 7 builds lanes per owner from that owner's own `hard`, `partial` and `planned-order` edges and the `merge-scope` pairs of `plan/overlaps.tsv`. An edge to another owner's story never shares a lane; it becomes a start check "between people". A `hard` or `planned-order` prerequisite outside the plan is listed as an outside item the story waits for. A `completion` or `conditional` edge only adds a note to the story's start line, a `partial` edge adds the note "Only <scope> waits for <prerequisite>", and an edge whose prerequisite is closed adds nothing. When one owner's lane edges form a cycle, `build map` fails with exit 1 and the message `<person>: a cycle among <keys>`, with no `E-ITER-CYCLE` code.
++- Wave 10 (`live`) reads each planned story's open blockers into `live/plan-facts.tsv` and reports `E-ITER-LIVE-DRIFT` when that set differs from the previous `live` read (from the wave 1 snapshot on the first one). Each `live` rewrites `live/plan-facts.tsv` when it changed, so a change is reported once.
+ 
+ A dependency a person adds by hand is a `dependency` ruling, and the next `select` and `build map` read it.
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
+index 33762f6fa..24f1b09b9 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/themes.md
+@@ -2,16 +2,16 @@
+ 
+ One worker groups all the issues into themes, places each theme in a feature and writes the dependency lines. The worker loop is the section `The worker loop` of `refs/cards.md`, with wave number 3.
+ 
+-1. `prepare merge --root <checkout>`: writes the stub `plan/buckets.md` (its `## Features` section lists the configured feature ids and the fixed id `other`), the prompt `prompts/merge-*.md` and registers one worker. Start it, then `worker --wave 3 --end-check --root <checkout>`.
++1. `prepare merge --root <checkout>`: refuses (exit 1) until wave 2 has ended. It runs the guard preflight (a failure is `E-ITER-WORKER-STALLED`), writes the stub `plan/buckets.md` (its `## Features` section lists the configured feature ids and the fixed id `other`), the prompt `prompts/merge-*.md` and registers one worker. If a worker already started `plan/buckets.md` it refuses with `E-ITER-OVERWRITE-REFUSED` unless `--rebuild` is given. Start it, then `worker --wave 3 --end-check --root <checkout>`.
+ 2. `check buckets`: judges the filled file. It flips the first line to `Status: complete` only after the file has been quiet.
+ 
+ What `check buckets` requires:
+ 
+-- Every issue appears in exactly one theme, as a row `- <KEY> | <rank> | <note>`.
++- Every issue of the run's cards appears in exactly one theme, as a row `- <KEY> | <rank> | <note>` where the rank is a whole number of 1 or more and the note is not empty. A row naming a key that is not an issue of this run fails.
+ - Every theme carries one `feature` (a configured feature id or `other`) and one `feature_reason`. The worker's reasons are `listed` (the theme name is listed under that feature in the config), `meaning` (it fits the feature's meaning, with an `evidence` line) and `none` (only for `other`). A reason of `approver-choice` comes only from a `feature` ruling.
+ - A theme named in the config under one feature is never placed in another. A theme in `other` has the reason `none`.
+-- A theme of more than the slice size (`link_slice_size` of `data/thresholds.json`) is split into parts `<name>/1`, `<name>/2`, each with the same feature. A larger one is `E-ITER-THEME-TOO-LARGE` (exit 1, not a stop): split it and run `prepare merge --rebuild`.
+-- The `## Dependencies` section parses and has no cycle (`E-ITER-CYCLE`, exit 1, not a stop). The grammar is in `refs/dependencies.md`.
++- A theme of more than the slice size (`link_slice_size` of `data/thresholds.json`) is split into parts `<name>/1`, `<name>/2`, each of at most the slice size and each with the same feature and the same `feature_reason`; a part is matched to the config's listed themes by its name without the `/<n>`. A larger one is `E-ITER-THEME-TOO-LARGE` (exit 1, not a stop): split it and run `prepare merge --rebuild`.
++- The `## Dependencies` section parses (every line that starts with `- ` must fit one of the two forms, and no field may contain `|`), every line names keys of this run and carries a non-empty evidence field, no story waits for itself, a `partial` line has a scope other than `-`, a `conditional` line has a condition other than `-`, and there is no cycle (`E-ITER-CYCLE`, exit 1, not a stop). The grammar is in `refs/dependencies.md`.
+ 
+ A failed check prints each problem with the line it found. Repair by `prepare merge --rebuild`, never by editing the stub.
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index 49e251cba..4634db8b9 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -609,6 +609,32 @@ REF_PHRASES: dict[str, list[str]] = {
+         "a pull request of the snapshot closes or names it by exact number",
+         "`E-ITER-RUN-NOT-FOUND` (the run has no `facts.json`: run intake first)",
+     ],
++    "cards.md": [
++        "needs the wave 1 snapshot",
++        "`jq`, `realpath`, `find` or `timeout` missing from the `PATH`",
++        "the text outside the markers must equal the recorded stub",
++        "A file that still holds a fill marker fails as still a stub",
++        "it starts nothing, so restart those jobs",
++        "a file that appeared during the wave is reported",
++        "the stub must still start with `Status: incomplete`",
++        "a filled stub that changed outside its fill markers is not this stop",
++    ],
++    "themes.md": [
++        "refuses (exit 1) until wave 2 has ended",
++        "the rank is a whole number of 1 or more and the note is not empty",
++        "each of at most the slice size and each with the same feature and the same `feature_reason`",
++        "no story waits for itself",
++        "a `conditional` line has a condition other than `-`",
++    ],
++    "dependencies.md": [
++        "a `partial` line needs its scope and a `conditional` line needs its condition",
++        "after any `card` ruling for that field has replaced it",
++        "a value that is not a single key is read as nothing and gives no error",
++        "Edges from cards, link rows, blocked-by links and rulings are not in that check",
++        "is a row of the selection that is out and is not closed",
++        "the message `<person>: a cycle among <keys>`, with no `E-ITER-CYCLE` code",
++        "the `merge-scope` pairs of `plan/overlaps.tsv`",
++    ],
+ }
+ 
+ 

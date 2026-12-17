@@ -1,0 +1,5 @@
+364a6181b3f9d835cd6284914e30e828a16460b2
+tree=76820f966cc8934dff77de07af9d19230365b1f9
+F2.1 sev=blocking trigger=B1 ac=T10.AC1 at=tests/commands/test_iteration_plan_command.py:590-606 anchor="Every held and changed item has a pinned phrase with a paired negative" chk=y,n,n,n family=held-items-unpinned-command-guide first=A1 origin=new: the --take-over cell words marks each job still started as abandoned and removes its pointer file have no pin
+F2.2 sev=blocking trigger=B1 ac=T10.AC1 at=tests/skills/test_iteration_plan_protocol.py:1533 anchor="Every held and changed item has a pinned phrase with a paired negative" chk=y,n,n,n family=held-items-unpinned-skill first=A1 origin=new: SKILL.md line 106 and no code reads a label (a few docstrings mention one) has no pin
+F2.3 sev=blocking trigger=B1 ac=T10.AC1 at=.dev/brainstorms/20261209-iteration-planning-skill/probe-i2e/probe.py:264 anchor="every file of it is compared with the working tree afterwards" chk=y,n,n,n family=probe-compare-scope first=A1 origin=new: the probe compares only the files it mutated, not every file of the scratch copy

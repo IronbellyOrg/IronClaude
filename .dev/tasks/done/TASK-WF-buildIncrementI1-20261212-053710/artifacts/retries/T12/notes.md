@@ -1,0 +1,8 @@
+24383075c19dec9d75dfdf673c95e9bfc5d448e5
+A1 r1-1 F1.3 medium tests/skills/iteration_plan/test_worker_preflight.py:134 ac=T12.AC1 n,y,n,n the jq passing case looks jq up after PATH was replaced and falls back to /usr/bin/jq (ORIG_PATH is never set)
+A1 r1-1 F1.4 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:110 ac=scope n,n,n,n every frontmatter failure of declares_guard gives one generic cause sentence
+A1 r1-1 F1.5 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:336 ac=scope n,n,n,n own_stubs is the union of all workers' stubs, so a worker that filled a sibling's stub is stopped by the guard, not by the foreign-file check
+A2 r2-1 F2.1 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:282 ac=scope n,n,n,n a prompt or input the driver writes after the wave snapshot is added to the compared set with no backup copy, so a later change stops the wave but cannot be restored
+A2 r2-1 F2.2 medium src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:370 ac=scope n,n,n,n consumer-unknown: design 8 says a filled stub that does not match fails like a foreign change (E-ITER-OVERWRITE-REFUSED); the code reports it as a failed job (exit 1, replaced once, then E-ITER-WORKER-STALLED)
+A2 r2-1 N1 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/state.py:465 ac=scope n,n,n,n backup_before logs "before worker --rebuild" for the wave-start snapshot
+A2 r2-1 N2 note src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/workers.py:255 ac=scope n,n,n,n register_worker treats a stub already filled as a replacement and restores it from the backup

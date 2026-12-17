@@ -1,0 +1,20 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildIncrementI1-20261212-053710
+supersedes: TASK-WF-buildIncrementI1-20261212-050455
+remediation_route: surgical
+finding_counts: {"blocking": 1, "label_high": 0, "medium": 11, "note": 6}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 2a05692f52a03269f7bf0f36da121d88b3b0383ae8a6c8cdce8e6a1fd13ceb10
+plan_path: ./TASK-WF-buildIncrementI1-20261212-053710.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i1/.dev/tasks/to-do/TASK-WF-buildIncrementI1-20261212-053710/artifacts/re-review-1/re-review-3.md
+unresolved:
+  - "follow-up candidates, not repaired: 11 Medium and 6 Note findings of the review of the previous plan (report: .dev/tasks/archive/TASK-WF-buildIncrementI1-20261212-050455/artifacts/reflect-1/REPORT.md) and 1 Medium and 1 Note of the re-review"

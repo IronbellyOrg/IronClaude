@@ -1,0 +1,9 @@
+541080c72f3dc45907cf31cc8c3d9fca4e25e06d
+A1 r1-1 F1.2 note drift-sweep-i2e.md:73 ac=T2.AC2 n,n,n,n the read events carry only a changed summary, not the text line of each held item; recoverable from the read reports
+A1 r1-1 F1.3 note src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md:3 ac=scope n,n,n,n the opening paragraph says the latest wave-5 receipt decides whether the wave ended; ends_5 also needs plan/selection.tsv, which the Ends-when section says
+A1 r1-1 F1.4 note tests/skills/test_iteration_plan_protocol.py:342-368 ac=T2.AC3 n,n,n,n the new rule 8 wording has no pin (none existed); Task 10 adds pins
+A1 r1-1 F1.5 note .dev/tasks/to-do/TASK-WF-buildI2ERequest-20261215-214625/artifacts/reader-prompts/select-read-10.md:1 ac=T2.AC2 n,n,n,n the reviewer had no hash tool; the orchestrator checks the sha256 of select.md
+A2 r1-2 F2.1 minor src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md:47 ac=T2.AC1 n,n,n,n the uncaught-error list of the Stops paragraph reads as the whole set; a receipt file that is not valid JSON also ends the call with an uncaught Python error (state.py:533 through latest in ends_4 and write_receipt); carried to the Task 11 read of select.md
+A2 r1-2 F2.2 note src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md:47 ac=T2.AC1 n,n,n,n a config.lock.json that is not valid UTF-8 gives the same E-ITER-RUN-NOT-FOUND as invalid JSON; a unique option prefix such as --ru is accepted (no allow_abbrev=False)
+A2 r1-2 F2.3 note tests/skills/test_iteration_plan_protocol.py:342-368 ac=T2.AC3 n,n,n,n rule 8 wording has no pin; Task 10 adds it
+A2 r1-2 F2.4 note src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md:3 ac=scope n,n,n,n map.md:40 and assign.md:10 still say write access is the stricter of the config and the live read; carried to Task 11 (assign.md is edited there for this one sentence)

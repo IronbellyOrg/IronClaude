@@ -1,0 +1,27 @@
+# Sweep for size limits, run 2026-12-16T18:47:23Z, after the fix of intake.md line 18 (the review of Task 12 found 'at least 3 characters' there; the first sweep pattern had no 'characters')
+# pattern: MAX_[A-Z_]+|\b[A-Z_]*_MAX\b|(at least|at most|no more than|no fewer than|fewer than|more than|longer than|shorter than|up to|maximum of|minimum of|capped at|limit of)[^.|`]{0,30}\b[0-9]+\b[^.|`]{0,20}(character|char|line|file|byte|word|row|item|sentence|token|issue|stor|KiB|KB|minute|second|hour|day|page|round)|\b[0-9]+ (character|chars|lines|bytes|words|tokens|KiB)\b
+# A. added lines of git diff -U0 5459518ef over src, docs, the design-spec and tests: 788 lines
+# (end of A: lines above are hits)
+# B. whole sources: skill folder (SKILL.md, refs/, data/error-codes.json), the command, both design copies, the two protocol tests
+docs/designs/sc-iteration-plan.md:46:| D16 | The review cap is the shared review engine's (D23): one ledger per review target and input hash, at most 3 rounds (an initial review plus 2 fix cycles); no
+docs/designs/sc-iteration-plan.md:225:| `light_profile` | object, required when anyone is `light` | `sizes`, `max_share_percent` (a ceiling), `max_stories`, `exclude` |
+docs/designs/sc-iteration-plan.md:271: "light_profile": {"sizes": ["XS", "S"], "max_share_percent": 15, "max_stories": 4, "exclude": ["dependency"]},
+docs/designs/sc-iteration-plan.md:313:**Whole themes, shares, light load.** Rule 6 gives a whole theme to one person; a split needs rules 1 to 5 or 7, or an owner lacking access or capability, and the
+docs/designs/sc-iteration-plan.md:615:- **The cap.** At most 3 rounds per ledger: a first review plus 2 fix cycles. No fourth: `prepare qa` refuses (`E-ITER-REVIEW-CAP`) once the ledger holds 3 rounds
+docs/designs/sc-iteration-plan.md:635:**The watcher paragraph of the brief** (DV6, G12). When any story is on the `watcher` route, the brief's "what yes writes" part carries one paragraph in plain wor
+docs/designs/sc-iteration-plan.md:1237:| One approval line starts agents on many issues (DV6) | An approved wrong plan starts wrong work; at `Full Submit` agents push branches and open pull requests |
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:48:| D16 | The review cap is the shared review engine's (D23): one ledger per review target and input hash, at most 3 rounds (an initi
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:227:| `light_profile` | object, required when anyone is `light` | `sizes`, `max_share_percent` (a ceiling), `max_stories`, `exclude` |
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:273: "light_profile": {"sizes": ["XS", "S"], "max_share_percent": 15, "max_stories": 4, "exclude": ["dependency"]},
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:315:**Whole themes, shares, light load.** Rule 6 gives a whole theme to one person; a split needs rules 1 to 5 or 7, or an owner lacki
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:617:- **The cap.** At most 3 rounds per ledger: a first review plus 2 fix cycles. No fourth: `prepare qa` refuses (`E-ITER-REVIEW-CAP`
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:637:**The watcher paragraph of the brief** (DV6, G12). When any story is on the `watcher` route, the brief's "what yes writes" part ca
+.dev/brainstorms/20261209-iteration-planning-skill/design-spec.md:1239:| One approval line starts agents on many issues (DV6) | An approved wrong plan starts wrong work; at `Full Submit` agents push b
+# (end of B)
+# judgment of each hit in B (none is in an added line): the light_profile lines name configured values of the team file (max_share_percent, max_stories), which the brief allows; D16 and "The cap" of the two design copies give the review engine's own cap of three rounds, which the brief allows; the watcher paragraph and risk-table lines of the design copies state the watcher's own rate (one start per cycle, 50 per 24 hours), old design lines outside the skill texts that this increment did not add. The intake.md line 18 hit is gone (it now names RE_QUOTE of lib/rulings.py).
+# em or en dashes in added lines: 0
+exit=0
+# C. rest of the skill folder (templates/ and scripts/ comments are outside the added lines; templates only, run 2026-12-16T19:15:55Z), same pattern
+src/superclaude/skills/sc-iteration-plan-protocol/templates/prompts/prompt-card.md:18:One card per issue of the batch, in the stub's order. Each card has four lines of the driver's (`Title`, `Repository`, `Input`, `Input
+# judgment of the C hit: templates/prompts/prompt-card.md:18 '21 lines of yours' counts the fill markers of one card (a measured shape of the card file), not a limit on anything a person writes; the line was not added by this increment (git diff 5459518ef shows no change to templates/).
+# (end of C)

@@ -1,0 +1,4 @@
+692711c8a33171d69799053589580e3b4a0724b6
+A1 r1-1 F1.2 note src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md:49 ac=T1.AC4 n,n,n,n MAP-22 states the code rule of 3 or more characters for a branch name (mapcheck.py:472); the request allows a number where it states the code's own rule; the line is unchanged by this task
+A2 r1-2 F2.1 minor src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md:49 ac=T1.AC4 n,n,n,n MAP-22 says "3 or more characters": a minimum-length rule of the code on data the skill processes (mapcheck.py:472), true, unchanged by this task; the brief allows a number that states the code rule
+A2 r1-2 F2.2 note TASK-WF-buildI2ERequest-20261215-214625/artifacts/reader-prompts:1 ac=scope n,n,n,n read reports 1 to 15 still name the /tmp reader prompt template; the saved copy and map-fills.md reproduce each prompt

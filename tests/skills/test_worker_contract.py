@@ -140,7 +140,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -1104,6 +1104,7 @@ NEVER_AS_WORKER = (
     "/sc:git",
     "/sc:help",
     "/sc:issue",
+    "/sc:iteration-plan",
     "/sc:pm",
     "/sc:post-release",
     "/sc:release",
@@ -3377,6 +3378,11 @@ _RT_PROSE = (
     "it forbids a wider use and runs nothing"
 )
 
+_ITERPLAN_REASON = (
+    "/sc:iteration-plan is on the never-as-worker list; the line is error text or a source label of its "
+    "gh wrapper, which refuses every write call outside a closed list of writes"
+)
+
 # (repo-relative path, verb(s), stripped line) -> (category, one-line reason)
 WRITE_VERB_CLASSIFICATION = {
     (
@@ -4778,6 +4784,42 @@ WRITE_VERB_CLASSIFICATION = {
         "gh pr",
         'pj=$(gh pr view "$PR" --repo "$GH_REPO" --json mergedAt </dev/null 2>/dev/null) || term_out kept why=lookup_failed',
     ): ("never-worker", _CLOSEOUT_REASON),
+    # /sc:iteration-plan (increment I-1): the read-only wrapper lib/gh.py and the source labels of lib/intake.py.
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
+        "gh api",
+        'raise GhError("E-ITER-REPO-REFUSED", "a gh api call has no path", 4)',
+    ): ("never-worker", _ITERPLAN_REASON),
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
+        "gh api",
+        'f"gh api {flag} is refused: this skill reads only",',
+    ): ("never-worker", _ITERPLAN_REASON),
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
+        "gh api",
+        '"field flags turn a gh api call into a write; only graphql reads use them",',
+    ): ("never-worker", _ITERPLAN_REASON),
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/gh.py",
+        "gh api",
+        '"E-ITER-REPO-REFUSED", f"gh api {bare} is not a path this skill reads", 4',
+    ): ("never-worker", _ITERPLAN_REASON),
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
+        "gh api",
+        '"source": "gh api user",',
+    ): ("never-worker", _ITERPLAN_REASON),
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
+        "gh api",
+        '"source": f"gh api repos/{r[\'repo\']}",',
+    ): ("never-worker", _ITERPLAN_REASON),
+    (
+        "src/superclaude/skills/sc-iteration-plan-protocol/scripts/lib/intake.py",
+        "gh api",
+        '"source": "gh api graphql projectV2",',
+    ): ("never-worker", _ITERPLAN_REASON),
     # /sc:release-testing (issue 1267): every git and gh write-verb line of its skill files.
     # Real calls are the merge, close, push and checkout writes (never-worker) and plain reads;
     # the rest are comments, error text and rule text that name a verb and run nothing.

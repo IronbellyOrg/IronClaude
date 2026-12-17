@@ -1,0 +1,136 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 3855 items
+
+tests/skills/test_worker_contract.py ................................... [  0%]
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+.................................................................        [ 32%]
+tests/skills/test_turn_end_marker.py 
+ok     src/superclaude/commands/coordinator.md:43: 'wait for the person'
+EXEMPT src/superclaude/skills/ccsession-tag/README.md:1022: 'Stop and ask'
+ok     src/superclaude/skills/sc-auggie-review-protocol/SKILL.md:350: 'Wait for explicit user sign-off'
+ok     src/superclaude/skills/sc-brainstorm-protocol/SKILL.md:135: 'Wait for user'
+ok     src/superclaude/skills/sc-cli-eval-protocol/SKILL.md:39: 'STOP and ask'
+ok     src/superclaude/skills/sc-coordinator-protocol/SKILL.md:31: 'wait for the person'
+ok     src/superclaude/skills/sc-coordinator-protocol/SKILL.md:104: 'wait for the person'
+ok     src/superclaude/skills/sc-git-protocol/refs/submodule.md:48: 'Stop and ask'
+ok     src/superclaude/skills/sc-implement-protocol/refs/commit-step.md:100: 'STOP and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/refs/claim.md:203: 'approve the plan'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-bug-complex.md:93: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-bug-simple.md:63: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-complex.md:79: 'Stop and ask'
+EXEMPT src/superclaude/skills/sc-issue-protocol/templates/issue-feature-simple.md:45: 'Stop and ask'
+ok     src/superclaude/skills/sc-issue-protocol/templates/launch-prompt.md:35: 'approve the plan'
+ok     src/superclaude/skills/sc-troubleshoot-protocol/refs/report-template.md:171: 'Reply **yes**'
+...........                         [ 32%]
+tests/skills/test_iteration_plan_protocol.py ........................... [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+.............................................                            [ 64%]
+tests/skills/test_iteration_plan_return_contract.py .................... [ 65%]
+...............                                                          [ 65%]
+tests/commands/test_iteration_plan_command.py .......................... [ 66%]
+........................................................................ [ 67%]
+.................                                                        [ 68%]
+tests/skills/iteration_plan/test_apply.py .............................. [ 69%]
+.................................................                        [ 70%]
+tests/skills/iteration_plan/test_approved_guard.py ..................... [ 70%]
+.........                                                                [ 71%]
+tests/skills/iteration_plan/test_assign.py ............................. [ 71%]
+...............                                                          [ 72%]
+tests/skills/iteration_plan/test_blocked_by_read.py .........            [ 72%]
+tests/skills/iteration_plan/test_board_rows.py ......                    [ 72%]
+tests/skills/iteration_plan/test_branches.py ........                    [ 72%]
+tests/skills/iteration_plan/test_brief.py .............................. [ 73%]
+...                                                                      [ 73%]
+tests/skills/iteration_plan/test_checks_cards_buckets_links.py ......... [ 74%]
+........................................................................ [ 75%]
+...............                                                          [ 76%]
+tests/skills/iteration_plan/test_config.py .......................       [ 76%]
+tests/skills/iteration_plan/test_driver.py ..............                [ 77%]
+tests/skills/iteration_plan/test_external_blockers.py ...........        [ 77%]
+tests/skills/iteration_plan/test_gh.py ................................. [ 78%]
+...............                                                          [ 78%]
+tests/skills/iteration_plan/test_intake.py ............................. [ 79%]
+....                                                                     [ 79%]
+tests/skills/iteration_plan/test_keys.py .....                           [ 79%]
+tests/skills/iteration_plan/test_live_smoke.py ss                        [ 79%]
+tests/skills/iteration_plan/test_map.py ................................ [ 80%]
+.................................................                        [ 81%]
+tests/skills/iteration_plan/test_names_match_watcher.py ................ [ 82%]
+......                                                                   [ 82%]
+tests/skills/iteration_plan/test_never_overwrite.py .................... [ 83%]
+................................................................         [ 84%]
+tests/skills/iteration_plan/test_ongoing_live.py ....................... [ 85%]
+                                                                         [ 85%]
+tests/skills/iteration_plan/test_pull_and_refresh.py ..........          [ 85%]
+tests/skills/iteration_plan/test_ready_check.py ......................   [ 86%]
+tests/skills/iteration_plan/test_release_order.py ...................... [ 86%]
+......................................................                   [ 88%]
+tests/skills/iteration_plan/test_render.py ...............               [ 88%]
+tests/skills/iteration_plan/test_render_status.py ............           [ 88%]
+tests/skills/iteration_plan/test_replay_fixture.py ........              [ 89%]
+tests/skills/iteration_plan/test_review_loop.py ........................ [ 89%]
+...................................                                      [ 90%]
+tests/skills/iteration_plan/test_rulings.py ............................ [ 91%]
+.........................                                                [ 91%]
+tests/skills/iteration_plan/test_select.py ............................. [ 92%]
+.................                                                        [ 93%]
+tests/skills/iteration_plan/test_shared_code_import.py ..                [ 93%]
+tests/skills/iteration_plan/test_state.py ............................   [ 93%]
+tests/skills/iteration_plan/test_tables.py ......                        [ 94%]
+tests/skills/iteration_plan/test_untrusted_names.py ...................  [ 94%]
+tests/skills/iteration_plan/test_untrusted_sites.py .................... [ 95%]
+........                                                                 [ 95%]
+tests/skills/iteration_plan/test_wave_11_end.py ...............          [ 95%]
+tests/skills/iteration_plan/test_worker_preflight.py ................... [ 96%]
+........................                                                 [ 96%]
+tests/hooks/test_iterplan_guard_lists.py ...                             [ 96%]
+tests/hooks/test_iterplan_worker_guard.py ...................            [ 97%]
+tests/docs/test_branch_protection_rulesets.py ....s........              [ 97%]
+tests/docs/test_chrome_devtools_mcp_removed.py .                         [ 97%]
+tests/docs/test_onboarding_deck.py ...                                   [ 97%]
+tests/docs/test_private_repo_protection_decision.py .................... [ 98%]
+....                                                                     [ 98%]
+tests/docs/test_release_procedure.py ................................... [ 99%]
+.....                                                                    [ 99%]
+tests/docs/test_retired_docs_absent.py ..                                [ 99%]
+tests/docs/test_tavily_doc_alignment.py .....                            [ 99%]
+tests/docs/test_watcher_docs_wording.py .......                          [ 99%]
+tests/docs/test_watcher_runbook_unified.py ........                      [100%]
+
+================= 3852 passed, 3 skipped in 289.39s (0:04:49) ==================
+exit=0 (pytest exit code observed when the run finished; 3852 passed, 3 skipped, 0 failed; no failure, so no base-commit comparison was needed)

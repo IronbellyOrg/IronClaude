@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-16, checked against tag `v6.4.1` (commit `34ce1fded`). The per-command sections below were last checked against tag `v6.4.0` (commit `f06c16c61`) except where a line says 6.4.1; between those tags the changed command files are `handoff` (new), `pr-submit`, `release`, `release-prep`, `release-testing` and `workflow`.
 
-**Command count**: `v6.4.1` ships 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0.
+**Command count**: `v6.4.1` ships 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` is on the branch that adds it and in no tag yet, so it is not in the counts above.
 
 ---
 
@@ -42,6 +42,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:workflow`](#scworkflow---implementation-plan-generator) | Checked implementation plan (level 3, the default for planned work) | `workflow.md` | Only with `--handoff implement` |
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
+| [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (not in a tag yet) | `iteration-plan.md` | Writes its run folder (and, during a worker wave, pointer files under `~/.local/state/superclaude/iteration-plan/pointers`); after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
 | [`/sc:handoff`](#schandoff---session-log-to-handoff-document-temporary-v0) | Turn one session log into a handoff document for the agent that resumes the work (temporary v0, new in 6.4.1) | `handoff.md` | Writes one handoff document |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
 
@@ -556,6 +557,56 @@ It takes no flags. Any argument prints the usage block and stops with nothing wr
 **Rules it holds (from the command file):** it never stores or paraphrases the Orca guide in a file; `~/.claude/WORKER-CONTRACT.md` and the approved plan win over any broader permission in the guide; it never tags or publishes a release, never interrupts a worker or answers its permission prompts, never reads or relays the sessions of another project, and does not restart work that was handed back without a new approval. It shows the merge-gate output and waits for the person's typed go, except on the owner's own pull requests under standing order O5.
 
 **Related:** [`/sc:issue`](#scissue---github-issue-claim-and-create) (the claim writes the handoff the coordinator reads), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (wave 8 calls it), [`/sc:sweep`](#scsweep---read-only-run-worktree-and-session-report) (a read-only snapshot), and the [Orchestrator mode guide](orchestrator-mode.md).
+
+**MCP servers:** none
+
+---
+
+### `/sc:iteration-plan` - Plan the Next Iteration
+
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. This is the second increment: it plans up to an approval brief and, after the approver's exact line, writes the approved board and issue rows with read-back (`apply --approved`, then `ready-check`).
+
+**When to use:** You run the planning of one iteration for a team whose people, repositories and board are named in a team file (`~/.config/superclaude/iteration-plan.json` by default; `templates/team.example.json` in the skill shows the shape and is refused as it stands).
+
+**What it does:** a driver script reads the team file and live GitHub and does every counting and checking step. Fixed-prompt workers (the `iterplan-worker` agent, which can only read and fill one stub file) write one judgment card per open issue of an in-scope repository, group the issues into themes and features and report the links between issues, and a fresh reviewer checks those links against live GitHub. The session then selects and assigns the stories, builds a work map, re-reads GitHub, plans the board writes, has the reviewer check the plan and builds `approval-brief.md`. The approver answers with one exact line, `approved ap-<run id>-plan-<plan code>`, which may be followed by `without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,...]`, in that order. After the approval the driver writes the approved rows in order and reads each back, and `ready-check` asks whether the watcher would start each approved story.
+
+**Syntax:**
+
+```
+/sc:iteration-plan [--config <path>] [--iteration "<title>"]
+/sc:iteration-plan --resume <run-id> [--take-over] [--amend-config] [--refresh]
+/sc:iteration-plan --status <run-id>
+```
+
+Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--config`, or `--take-over` or `--amend-config` without `--resume` prints the usage block and stops with nothing written. `--refresh` is not built in this version.
+
+**Options:**
+
+| Flag | Takes | Default | What it does |
+|------|-------|---------|--------------|
+| `--config` | a path | the install default team file | Names the team file, in the start form only. |
+| `--iteration` | a title in quotes | the first iteration that starts after today | Names the target iteration by its exact title, in the start form only. |
+| `--resume` | a run id | none | Continues that run at its first unfinished or stale wave, never with `--config`; a run stopped for good by a changed installed file or team file, or closed with `status --final`, is not continued or taken over. |
+| `--take-over` | nothing | off | Moves the run lock of an unfinished run to this session and abandons every worker still started, putting its stub back to what the driver wrote, with `--resume`. |
+| `--amend-config` | nothing | off | Takes in an edited team file, with `--resume` (without it, a team file edit found at the start or end of a worker wave stops the run for good); a change to a key the run cannot take in is refused. |
+| `--refresh` | nothing | off | Is not built in this version, and goes with `--resume`. |
+| `--status` | a run id | none | Writes a status report of the run and prints its result block. |
+
+**Examples:**
+
+```bash
+/sc:iteration-plan
+/sc:iteration-plan --iteration "<title>"
+/sc:iteration-plan --config <path> --iteration "<title>"
+/sc:iteration-plan --resume <run-id>
+/sc:iteration-plan --resume <run-id> --take-over
+/sc:iteration-plan --resume <run-id> --amend-config
+/sc:iteration-plan --status <run-id>
+```
+
+**Output:** a run folder with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last (not after a usage stop, a start as a worker or a wait). A wait ends with one `DECISION NEEDED:` line.
+
+**Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over).
 
 **MCP servers:** none
 

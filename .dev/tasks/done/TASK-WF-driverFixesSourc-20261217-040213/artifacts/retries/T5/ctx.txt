@@ -1,0 +1,8 @@
+
+Codegraph context
+index_state: fresh
+checked_at: 2026-12-17T04:04:31Z
+worktree_root: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+projectPath: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2
+call codegraph only when index_state: fresh, never to widen scope
+Dependents: none (a documentation page; no code symbol changed). The page also holds two other uses of the words "paired negatives" (lines 143 and 858), unrelated claims that the task tells the executor to leave alone.

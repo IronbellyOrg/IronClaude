@@ -1,0 +1,24 @@
+OK   map: src/superclaude/skills/sc-iteration-plan-protocol/refs/map.md equals the hash given to final-map-read-1.md
+OK   select: src/superclaude/skills/sc-iteration-plan-protocol/refs/select.md equals the hash given to final-select-read-1.md
+OK   review: src/superclaude/skills/sc-iteration-plan-protocol/refs/review.md equals the hash given to final-review-read-4.md
+OK   cards: src/superclaude/skills/sc-iteration-plan-protocol/refs/cards.md equals the hash given to final-cards-read-3.md
+OK   links: src/superclaude/skills/sc-iteration-plan-protocol/refs/links.md equals the hash given to final-links-read-3.md
+OK   intake: src/superclaude/skills/sc-iteration-plan-protocol/refs/intake.md equals the hash given to final-intake-read-6.md
+OK   approve: src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md equals the hash given to final-approve-read-1.md
+OK   apply: src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md equals the hash given to final-apply-read-1.md
+OK   assign: src/superclaude/skills/sc-iteration-plan-protocol/refs/assign.md equals the hash given to final-assign-read-2.md
+OK   return-contract: src/superclaude/skills/sc-iteration-plan-protocol/refs/return-contract.md equals the hash given to final-return-contract-read-1.md
+OK   publish: src/superclaude/skills/sc-iteration-plan-protocol/refs/publish.md equals the hash given to final-publish-read-1.md
+OK   handoffs: src/superclaude/skills/sc-iteration-plan-protocol/refs/handoffs.md equals the hash given to final-handoffs-read-5.md
+OK   refresh: src/superclaude/skills/sc-iteration-plan-protocol/refs/refresh.md equals the hash given to final-refresh-read-4.md
+OK   skill-A: src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md equals the hash given to final-skill-A-read-7.md
+OK   skill-A: src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json equals the hash given to final-skill-A-read-7.md
+OK   skill-B: src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md equals the hash given to final-skill-B-read-7.md
+OK   skill-B: src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json equals the hash given to final-skill-B-read-7.md
+OK   skill-C: src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md equals the hash given to final-skill-C-read-7.md
+OK   skill-C: src/superclaude/skills/sc-iteration-plan-protocol/data/error-codes.json equals the hash given to final-skill-C-read-7.md
+OK   command: src/superclaude/commands/iteration-plan.md equals the hash given to final-command-read-5.md
+OK   guide: docs/user-guide/commands.md equals the hash given to final-guide-read-5.md
+OK   design-docs: docs/designs/sc-iteration-plan.md equals the hash given to final-design-docs-read-2.md
+OK   design-spec: .dev/brainstorms/20261209-iteration-planning-skill/design-spec.md equals the hash given to final-design-spec-read-2.md
+bad=0

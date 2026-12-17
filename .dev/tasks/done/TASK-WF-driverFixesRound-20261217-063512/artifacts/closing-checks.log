@@ -1,0 +1,10 @@
+== make sync-dev / verify-sync / lint: pass (see session)
+== ruff format --check
+7 files already formatted
+== pytest
+tests/skills/test_iteration_plan_protocol.py ............                [ 96%]
+tests/skills/test_iteration_plan_return_contract.py .................... [ 97%]
+...............                                                          [ 99%]
+tests/commands/test_iteration_plan_command.py .........                  [100%]
+
+================= 1183 passed, 2 skipped in 277.93s (0:04:37) ==================

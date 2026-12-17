@@ -1,0 +1,13 @@
+tests/skills/iteration_plan/test_select.py:818: in <listcomp>
+    assert [r["branches"] for r in rows] == ["stranger/wk1-fix,fix/web-1", ""]
+E   KeyError: 'branches'
+__ test_a_file_that_has_the_column_pr_authors_and_not_branches_is_still_read ___
+tests/skills/iteration_plan/test_select.py:831: in test_a_file_that_has_the_column_pr_authors_and_not_branches_is_still_read
+    assert read[0]["board_value"] == "Iteration 9" and read[0]["branches"] == ""
+E   KeyError: 'branches'
+=========================== short test summary info ============================
+FAILED tests/skills/iteration_plan/test_select.py::test_a_rebuild_reads_the_live_branch_names_and_drops_an_issue_with_a_branch_of_someone_outside
+FAILED tests/skills/iteration_plan/test_select.py::test_the_projection_keeps_the_branch_names_of_an_ongoing_row
+FAILED tests/skills/iteration_plan/test_select.py::test_a_file_that_has_the_column_pr_authors_and_not_branches_is_still_read
+======================= 3 failed, 51 deselected in 0.46s =======================
+rc=0
