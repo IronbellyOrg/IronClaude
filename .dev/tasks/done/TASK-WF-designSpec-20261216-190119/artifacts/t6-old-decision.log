@@ -1,0 +1,3 @@
+# Old decision, recorded before the _cmd_route edit of Task 9 (route() already takes repeats=0, _cmd_route passes none)
+chain: loop start, surgical, surgical; one blocker, two cycles, no --review
+exit 0 answer {"route": "surgical", "forced": false}
