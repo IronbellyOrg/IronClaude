@@ -407,7 +407,9 @@ def review(
     live_tasks = clickup.get("tasks") or {}
     items = [i for i in previous.get("items") or [] if isinstance(i, dict)]
     item_of = {}
-    for item in items:
+    # a feature or legacy parent lists the issues of its children: task items go first, so a story is held by its own
+    # task item (whose assignees are the previous person) and a parent holds only the stories no task item names
+    for item in sorted(items, key=lambda i: i.get("kind") in PARENT_KINDS):
         for ref in item.get("issues") or []:
             item_of.setdefault(ref, item)
     plan_of = _plan_index(plan)

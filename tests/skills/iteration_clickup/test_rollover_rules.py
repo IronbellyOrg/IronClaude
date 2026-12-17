@@ -597,6 +597,23 @@ def test_the_owner_text_is_used_only_when_no_assignee_matches_and_is_recorded_as
     assert story_row(gone, 1)["word"] == "rolled-over-reassigned"
 
 
+def test_a_story_listed_on_a_parent_and_on_its_task_item_is_held_by_the_task_item():
+    # the parent comes first in the mapping and has no assignee; the task item is still assigned to the plan's person
+    result = world(
+        [prev_row(1, owner="")],
+        [
+            old_item("feat0001", [1], kind="feature"),
+            old_item("task0003", [1]),
+        ],
+        [("t1", "f1", "alice", [1])],
+        {ref(1): gh()},
+        {"feat0001": live("feat0001"), "task0003": live("task0003", [ALICE])},
+    )
+    row = story_row(result, 1)
+    assert (row["word"], row["old_item"]) == ("rolled-over-unchanged", "task0003")
+    assert row["previous_person"]["person_id"] == "alice"
+
+
 def test_an_item_that_was_not_read_falls_back_to_its_mapping_person():
     result = world(
         [prev_row(1, owner="nobody")],
