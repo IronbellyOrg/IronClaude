@@ -1,0 +1,8 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-buildIncrementC1-20261214-140843
+plan_path: ./TASK-WF-buildIncrementC1-20261214-140843.md
+source_path: ./source.md
+unresolved:
+  - "SUPERSEDED by TASK-WF-buildIncrementC1-20261214-144748: do not run /sc:implement on this package."
+superseded_by: TASK-WF-buildIncrementC1-20261214-144748

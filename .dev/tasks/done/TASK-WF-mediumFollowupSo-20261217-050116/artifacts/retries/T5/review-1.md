@@ -1,0 +1,3 @@
+6d1e66734ec887f406505cffc77dd654da1493e8 tree=6d1e66734ec887f406505cffc77dd654da1493e8
+(reviewer marks, verbatim) T5.AC1 unmet (behind F1.1); T5.AC2 met t5-checks.log:2-4; T5.AC3 met t5-checks.log:5-6.
+F1.1 sev=blocking trigger=B1 ac=T5.AC1 at=.dev/brainstorms/20261210-iteration-clickup-skill/result-strip-clickup.md:299 anchor="it states the test counts passed and skipped from the actual run" chk=y,n,n,n family=evidence-missing first=start origin=new: The paragraph states "5094 passed, 4 skipped" but t5-checks.log held only the verify-sync, lint-architecture and staged-path results; no pytest or ruff output of this run existed.

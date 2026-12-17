@@ -1,0 +1,12 @@
+# Stub written at pipeline start (2026-12-15T06:06:45Z); rewritten at each step. A stub left as is means the run stopped early.
+return_contract:
+  merged_output_path: null
+  convergence_score: null
+  artifacts_dir: ".dev/reflect/pre-incrementC1Cv2-20261215055234/adversarial"
+  status: "failed"   # the debate stopped after Round 1; F2 fallback used by the top-level session
+  base_variant: null
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: "debate"
+  invocation_method: "task-agent"
+  unaddressed_invariants: []

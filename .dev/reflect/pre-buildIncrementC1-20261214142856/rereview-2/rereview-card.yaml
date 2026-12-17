@@ -1,0 +1,31 @@
+review: 3 of 3
+# Re-review card (round 3, the last). Reviewer: reflect-reviewer, sonnet class, read-only. Saved by the orchestrator from the reviewer's messages (two parts).
+# Candidate: .dev/tasks/to-do/TASK-WF-buildIncrementC1-20261214-150147/TASK-WF-buildIncrementC1-20261214-150147.md  Baseline: .dev/tasks/archive/TASK-WF-buildIncrementC1-20261214-144748/TASK-WF-buildIncrementC1-20261214-144748.md
+reviewer_model_self_report: claude-gw-tier1b
+
+## Prior blockers
+B8: resolved - the candidate's `ruling approve` call matches the real code and gives `intake_test` what it needs (iterplan.py:2207-2226 arguments, :2229 `_ruling_approve`, :2345 registration; test_replay_fixture.py:253 confirms the replay stops at `brief` with code 5). The approval line is the one `brief` prints (iterplan.py:2199, parse_line at lib/brief.py:445-446); `--by` must be the team file's approver (iterplan.py:2240-2244); `--at` ISO 8601 (:2258); the row stores `plan_hash` (:2321) and `ends_10` matches it (lib/state.py:849-854); `approvals.tsv` is not in `PLAN_FILES` (lib/state.py:260) so the row leaves every other wave's input hash unchanged; waves 8, 11, 12 hold by their "not built" lines (lib/intake.py:604).
+N1: resolved - the `status` live-drift case left Task 20's acceptance (candidate line 275) and now sits in Task 21's description (line 284) and acceptance (line 287); Task 21 depends on Task 20 (line 282); Task 20 depends on nothing later.
+
+## New findings
+
+### M1 [Medium]: `build_real_i1_run(dest)` cannot be built from the planning replay as named, and importing it collides with Task 1's isolation
+Where: candidate Task 7 (line 118, the changed hunk) and Task 23 (line 308).
+Evidence: `Replay.__init__(tmp_path, monkeypatch, capsys)` (`tests/skills/iteration_plan/test_replay_fixture.py:83`) needs pytest fixtures to patch `gh.default_transport` and `iterplan.ghmod.Gh`, and drives the run through `iterplan.main` with `drive` (:97-108); the replay module imports `iterplan` and `lib` modules at module level (:18-20).
+Consequence: a helper written as `build_real_i1_run(dest)` that imports the replay at module level would reintroduce the collection failure Task 1 fixes. The acceptance bullet still has a fallback, so no named check is forced to fail.
+Fix: give the helper the signature `build_real_i1_run(dest, monkeypatch, capsys)`; import the planning replay and `iterplan` only inside the loader's isolation context; replay through `Replay.drive`, then run `drive("ruling", "approve", ...)` before any `status --final`. Task 1's ban on function-level `lib` imports covers this skill's own modules, not test helpers.
+
+Further new findings: none.
+
+## Counts
+blocking: 0, medium: 1, note: 0
+
+## Checked
+All six changed hunks of diff-w.txt against the real repository: `ruling approve` and its arguments (iterplan.py:2207-2345), `brief.parse_line` and `approval_line`, `rulings._approver`, `PLAN_FILES`, `ends_8` to `ends_12`, the replay (test_replay_fixture.py:1-308) and the design's intake test (design-spec.md:501-508); the Depends on lines of Tasks 21 and 23; the hard limits. Not checked: the replay team file's approver beyond replay_data.py:67. The reviewer ran nothing and edited no file.
+
+## Findings block
+```findings-v1
+{"id": "M1", "severity": "MAJOR", "blocking": false, "category": "other", "anchor": "build_real_i1_run(dest)", "refs": ["design-spec.md:505"], "claim": "The helper needs pytest fixtures and must import the planning replay only inside the loader isolation context."}
+{"prior": "B8", "status": "resolved"}
+{"prior": "N1", "status": "resolved"}
+```

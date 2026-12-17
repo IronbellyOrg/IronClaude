@@ -1,0 +1,6 @@
+d1ae5ebf927999f08b194004209db4bdba87a47f
+A2 r1-2 F2.1 note docs/designs/sc-iteration-clickup.md:499 ac=T7.AC1 n,n,n,n no token on any verb after intake is exit 4 for the run verbs; the separate probe verb gives E-CLK-NO-TOKEN (2), the same wording is in data/error-codes.json (not edited; Medium follow-up candidate)
+A2 r1-2 F2.2 note docs/designs/sc-iteration-clickup.md:499 ac=T7.AC1 n,n,n,n the plan-not-ready list omits that a plan whose facts hold no title or start date or name another iteration id is also E-CLK-PLAN-NOT-READY (not edited; Medium follow-up candidate)
+A2 r1-2 F2.3 note docs/designs/sc-iteration-clickup.md:499 ac=T7.AC1 n,n,n,n an answer that is not JSON understates "not a JSON object" (valid JSON that is an array also gives bad_response); the stop codes are right either way (wording, not edited)
+A2 r1-2 F2.4 note docs/designs/sc-iteration-clickup.md:499 ac=T7.AC1 n,n,n,n "an earlier run that is missing" is loose: a missing previous mapping file at S0 is E-CLK-STATE-INVALID (4); exit 2 is the previous iteration with no mapping, receipt import or handoff folder (wording, not edited)
+A2 r1-2 F2.5 note docs/designs/sc-iteration-clickup.md:499 ac=T7.AC1 n,n,n,n "a list read the service refused" under exit 2 could be read to include a 401 or 403 (exit 4); the exit-3 parenthetical in the same sentence gives the split (wording, not edited)

@@ -1,0 +1,4 @@
+efb51099c4dc5372602447afbdf29d1a89a337e6
+A1 r1-1 F1.1 note src/superclaude/skills/sc-iteration-clickup-protocol/refs/derive.md:35 ac=T5.AC2 n,n,n,n the E-CLK-PLAN-SHAPE list leaves out a task that names a feature or person the plan lacks (iterclick.py:1786-1790); nothing in it is false (not edited)
+A1 r1-1 F1.2 note src/superclaude/skills/sc-iteration-clickup-protocol/refs/import.md:35 ac=scope n,n,n,n the text is true (no ruling is taken for the wait at step 10); the driver block still offers an iteration-key ruling line there (iterclick.py:915-927): a driver defect, listed in the result file
+A1 r1-1 F1.3 note src/superclaude/skills/sc-iteration-clickup-protocol/refs/texts.md:24 ac=T5.AC2 n,n,n,n no-output is listed among the causes given back once; it comes only from an unfilled stub, and the planning driver prints no such cause from the end check (wording overlap, not edited)

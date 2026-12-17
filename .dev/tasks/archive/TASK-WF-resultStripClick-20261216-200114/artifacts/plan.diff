@@ -1,0 +1,43 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-resultStripClick-20261216-195133
++slug: TASK-WF-resultStripClick-20261216-200114
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-16"
+@@ -18,7 +18,7 @@
+ 
+ - The driver (`src/superclaude/skills/sc-iteration-clickup-protocol/scripts/`), the data files, the templates and every driver and library test under `tests/skills/iteration_clickup/` are not changed, except the one test file named in Task 10. Their tests must still pass.
+ - Delete, do not move. No new file, no new section, no new rule, no size number used as a limit in any file or test. A sentence that is removed but is the only place a needed session behaviour is stated is replaced by one short sentence in the place the exemplars put it.
+-- Edit only `src/`, `tests/` and `docs/`. The `.claude/` mirrors are produced by `make sync-dev` and are not edited by hand.
++- Edit only `src/`, `tests/` and `docs/`. The `.claude/` mirrors are produced by `make sync-dev` and are not edited by hand, except that Task 12 removes the mirror copies of the nine deleted refs (B2).
+ - Plain English, no wide dashes (en or em) in any file written.
+ - The removal list R1 to R24 and the template of `./source.md` sections 1 and 2 are the scope. Sections 3 to 8 of the source (counts, check rounds, test output, deviations, not verified) are the builder's report and are written by the person running this plan, outside these tasks.
+ 
+@@ -111,11 +111,11 @@
+ 
+ Depends on: Task 6
+ 
+-Edit `tests/skills/test_iteration_clickup_protocol.py` (R22). Remove: `check_headings` exact-order form (replace it by a check that `## Error handling`, `## Will Do` and `## Will Not Do` are present as the closeout test does) and the `HEADINGS` list; `check_steps_refs`; `check_lead_sentence` and `LEAD_OPENING`; `check_not_built` and `NOT_BUILT_REFS`, `NOT_BUILT_WORDS`; the refs/errors.md half of `check_error_codes` (keep the matrix against data both ways, no duplicate code, and no code outside the table in prose or templates); `check_codes_named_in_tests`; their positive tests; and every copy-and-break test that mutates SKILL.md or a ref: the tests for headings, name and tools, the file table, steps, the lead sentence, the not-built refs, the matrix and the error table (from `test_a_long_skill_md_and_long_refs_are_not_a_failure` through `test_a_code_no_test_file_names_fails`). Keep the checkers and tests for name and tools, the files table equals the folder, template rows, class A, class P, class B and their copy-and-break tests on templates, no literals, no orca command, no wide dash or write verb, source tree path, owner files never read, script imports, token name, planning names and git ignore, with their negatives. Remove imports and helpers left unused (`_steps_of`, `_prose` only if unused, `check_templates_stub_first` import only if unused) so ruff is clean.
++Edit `tests/skills/test_iteration_clickup_protocol.py` (R22). Remove: `check_headings` exact-order form (replace it by a check that `## Error handling`, `## Will Do` and `## Will Not Do` are present as the closeout test does) and the `HEADINGS` list; `check_steps_refs`; `check_lead_sentence` and `LEAD_OPENING`; `check_not_built` and `NOT_BUILT_REFS`, `NOT_BUILT_WORDS`; the refs/errors.md half of `check_error_codes` (keep the matrix against data both ways, no duplicate code, and no code outside the table in prose or templates); `check_codes_named_in_tests`; their positive tests; and every copy-and-break test that mutates SKILL.md or a ref: the tests for headings, name and tools, the file table, steps, the lead sentence, the not-built refs, the matrix and the error table (from `test_a_long_skill_md_and_long_refs_are_not_a_failure` through `test_a_code_no_test_file_names_fails`). Keep the checkers and tests for name and tools, the files table equals the folder, template rows, class A, class P, class B and their copy-and-break tests on templates, no literals, no orca command, no wide dash or write verb, source tree path, owner files never read, script imports, token name, planning names and git ignore, with their negatives. Retarget every kept negative that edits `refs/read.md` or `refs/derive.md` (Task 2 deletes both) to `refs/intake.md` (B1). Remove imports and helpers left unused (`_steps_of`, `_prose` only if unused, `check_templates_stub_first` import only if unused) so ruff is clean.
+ 
+ Acceptance criteria:
+ - `uv run pytest tests/skills/test_iteration_clickup_protocol.py -q` passes, and `uv run ruff check tests/skills/test_iteration_clickup_protocol.py` and `uv run ruff format --check` on it pass with the repo's pinned ruff.
+-- The file contains no test that copies SKILL.md or a ref and edits a sentence, and no check of a `refs/` file's cells against `data/error-codes.json`.
++- The file contains no test that copies SKILL.md or a ref and edits a sentence (the negatives retargeted to `refs/intake.md` stay), and no check of a `refs/` file's cells against `data/error-codes.json`.
+ - The test file still imports `DENY_BRANCHES`, `DENY_NAMES`, `_files`, `_frontmatter`, `_rel`, `_section`, `_table_rows` from `tests/skills/test_iteration_plan_protocol.py` only for what it uses, and `tests/skills/test_iteration_plan_protocol.py` is not changed.
+ 
+ ## Task 9: Reduce tests/commands/test_iteration_clickup_command.py
+@@ -156,7 +156,7 @@
+ 
+ Depends on: Task 2
+ 
+-Edit `docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md` (R21), the bullet for `sc-iteration-clickup-protocol` near line 712: replace "It is a router `SKILL.md` with one ref per step" by wording true of the new shape (a `SKILL.md` with a few refs for the steps the session performs itself, one driver script, closed data files and templates), and keep the rest of the bullet (design page, test files) correct against the files that exist. Check `docs/user-guide/commands.md` section `/sc:iteration-clickup` for any sentence that names a deleted ref or a removed behaviour and correct it only if found.
++Edit `docs/developer-guide/SuperClaude-Developer-Guide-Commands-Skills-Agents.md` (R21), the bullet for `sc-iteration-clickup-protocol` near line 712: replace "It is a router `SKILL.md` with one ref per step" by wording true of the new shape (a `SKILL.md` with a few refs for the steps the session performs itself, one driver script, closed data files and templates), and keep the rest of the bullet (design page, test files) correct against the files that exist. Check `docs/user-guide/commands.md` section `/sc:iteration-clickup` for any sentence that names a deleted ref or a removed behaviour and correct it only if found. Before `make sync-dev`, remove the nine mirror files named in Task 2 from `.claude/skills/sc-iteration-clickup-protocol/refs/` with `rm` of each named file, because `sync-dev` only copies and `verify-sync` reports a mirror file with no source as drift; this is the one allowed change under `.claude/` (B2).
+ 
+ Acceptance criteria:
+ - The bullet names only test files that exist after Tasks 8 to 10.

@@ -8,7 +8,7 @@
 
 **Last Updated**: 2026-12-16, checked against tag `v6.4.1` (commit `34ce1fded`). The per-command sections below were last checked against tag `v6.4.0` (commit `f06c16c61`) except where a line says 6.4.1; between those tags the changed command files are `handoff` (new), `pr-submit`, `release`, `release-prep`, `release-testing` and `workflow`.
 
-**Command count**: `v6.4.1` ships 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` is on the branch that adds it and in no tag yet, so it is not in the counts above.
+**Command count**: `v6.4.1` ships 42 commands: the 41 of `v6.4.0` plus `/sc:handoff` (the count is the number of command files `superclaude install` lays down; the run record is `docs/testing/v6.4.1/c-e2e-transcript.txt`). `v6.4.0` shipped 41 commands. `v6.1.0` shipped 34 (`/sc:tdd` was removed in 6.1.0), and `v6.0.0` shipped 35. The seven added after `v6.1.0` are `/sc:closeout`, `/sc:coordinator`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:spec-panel-stoprule` and `/sc:worktrees`; a machine installed from the `v6.1.0` tag does not have them. No `v6.2.0` or `v6.3.0` tag exists, so 6.4.0 is the first release after 6.1.0. `/sc:iteration-plan` and `/sc:iteration-clickup` are on the branches that add them and in no tag yet, so they are not in the counts above.
 
 ---
 
@@ -42,6 +42,7 @@ This page is the per-command reference: exact syntax, options, and what each com
 | [`/sc:workflow`](#scworkflow---implementation-plan-generator) | Checked implementation plan (level 3, the default for planned work) | `workflow.md` | Only with `--handoff implement` |
 | `/sc:agent` | Session controller for investigate, build, review | `agent.md` | Yes |
 | `/sc:release-split` | Two-phase release split analysis | `release-split.md` | Report only |
+| [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) | Person or coordinator only: read an approved iteration plan, live ClickUp and live GitHub and write a preview of the ClickUp items to create and the old items to settle (new on `master` after the `v6.1.0` tag) | `iteration-clickup.md` | Writes only its run folder, the iteration records under `state_root` and one return contract file; nothing is written to ClickUp or GitHub in this version |
 | [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) | Person or coordinator only: plan the next iteration of a team from its GitHub issues, up to an approval brief and, after the approval, the board write (not in a tag yet) | `iteration-plan.md` | Writes its run folder (and, during a worker wave, pointer files under `~/.local/state/superclaude/iteration-plan/pointers`); after the approver's exact line is recorded, `apply --approved` writes the approved rows to GitHub |
 | [`/sc:handoff`](#schandoff---session-log-to-handoff-document-temporary-v0) | Turn one session log into a handoff document for the agent that resumes the work (temporary v0, new in 6.4.1) | `handoff.md` | Writes one handoff document |
 | [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton) | Operator only: open the coordinator session of one project. A skeleton: only Wave 0 is built (new in 6.4.0) | `coordinator.md` | Wave 0 writes nothing; the later waves are not built yet |
@@ -606,7 +607,33 @@ Any other flag, `--refresh` or `--status` without a run id, `--resume` with `--c
 
 **Output:** a run folder with the run record, the plan files, the review ledgers and `approval-brief.md`, and one result block with nine keys printed last (not after a usage stop, a start as a worker or a wait). A wait ends with one `DECISION NEEDED:` line.
 
-**Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over).
+**Related:** [`/sc:coordinator`](#sccoordinator---project-coordinator-session-skeleton), [`/sc:issue`](#scissue---github-issue-claim-and-create), [`/sc:closeout`](#sccloseout---settle-a-merged-pull-request) (its not-done note is read as carry-over), [`/sc:iteration-clickup`](#sciteration-clickup---preview-the-clickup-items-of-an-iteration) (reads the plan this command makes).
+
+**MCP servers:** none
+
+---
+
+### `/sc:iteration-clickup` - Preview the ClickUp Items of an Iteration
+
+**Status:** For a person, or a coordinator session on the person's recorded authorization; never a worker, and it has no `--unattended` mode. It is on `master` after the `v6.1.0` tag, so a machine installed from the `v6.1.0` tag does not have it. This version is read only: it sends no write to ClickUp and none to GitHub, and it stops at a preview. The steps that create items, close old ones and change hand-made tasks are not built yet, and an approval line is answered with "not built in this version".
+
+**When to use:** You have an approved iteration plan made by `/sc:iteration-plan` and want to see, before anything is written, which ClickUp items would be created, what happens to each story of the previous iteration (done, cancelled, carried over, carried over to another person, or left alone) and which hand-made tasks in the list the skill can see. You need a team file (`~/.config/superclaude/iteration-clickup.json` by default, which may be a one-line pointer to the real file) that names the workspace, the folder, the list, the people and a `state_root` folder that every session writing for the team can reach, and a ClickUp personal token in the environment (the skill never asks for it in chat and never prints it).
+
+**What it does:** a driver script does every step that can be counted or checked: the team file, the token, the planning run, live ClickUp and GitHub, the wanted items, the rollover review and the preview files. One guarded worker writes two short fields per item, and scripts check them. The run ends with a preview and a result block, and on a `--plan-run` start the return contract file is written in the planning run folder. Until the planning skill's worker verb takes the request this skill makes, setup stops at the start with `E-CLK-NEEDS-PLAN-SKILL` (`missing=worker-form`).
+
+**Syntax:**
+
+```
+/sc:iteration-clickup --plan-run <absolute planning run dir> --iteration <iteration id> [--previous <absolute previous handoff dir>|--previous none] [--config <path>]
+/sc:iteration-clickup --resume <run id> [--config <path>] [--refresh] [--take-over --source "<quoted words>" --by <person id> --channel chat|relay [--relayed-by <name>] --at <time>]
+/sc:iteration-clickup --status <run id> [--config <path>]
+```
+
+Give exactly one of the three. Any other flag, no start form or two of them, `--plan-run` without `--iteration`, `--refresh` or `--take-over` without `--resume`, or a relative path prints the usage block and stops with nothing written. A run id with no run folder stops with `E-CLK-RUN-NOT-FOUND`.
+
+**Output:** a run folder under the team's `state_root` (the run record, the live reads, the wanted items, `preview.md`, `rollover.md`, `handmade.md` and the status files; the journal and the iteration keys sit beside it in the same state folder), one return contract file in the planning run folder on a `--plan-run` start, and one result block with ten keys printed last. A wait ends with one `DECISION NEEDED:` line.
+
+**Related:** [`/sc:iteration-plan`](#sciteration-plan---plan-the-next-iteration) (makes the plan this command reads; it does not call this command in this version), [`/sc:issue`](#scissue---github-issue-claim-and-create) (its `--claim` adds an assignee in ClickUp, which this command treats as drift). The design is `docs/designs/sc-iteration-clickup.md`.
 
 **MCP servers:** none
 

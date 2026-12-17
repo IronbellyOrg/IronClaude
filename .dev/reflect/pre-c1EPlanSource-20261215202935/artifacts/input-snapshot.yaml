@@ -1,0 +1,8 @@
+input_tree_sha256: c7820cfd54dfafd5d1e9c1ce3c1e44161b13d47c3a9dec8ba61e9b99714b1d25
+file_list:
+  - path: source.md
+    sha256: 06598689fcca51ef13153bf84ce891cd206b5e8b7be1cc8768ae593573eb6bfe
+  - path: TASK-WF-c1EPlanSource-20261215-202600.md
+    sha256: 99bba9e3c2620888d2264a64ebc0f050fa6445e552a28199a41d2f0080921ca1
+file_count: 2
+note: the tree is the spec and the tasklist; the two list files and the code the plan cites are read by the reviewers but are not hashed (depth-1 link following was not applied to them)

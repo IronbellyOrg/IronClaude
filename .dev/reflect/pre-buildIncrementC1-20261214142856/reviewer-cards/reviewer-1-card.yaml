@@ -1,0 +1,64 @@
+# Reviewer 1 card (analyzer lens, sonnet class). Saved by the orchestrator from the reviewer's messages; text condensed only where a finding repeated its own evidence.
+reviewer_model_self_report: claude-gw-tier1b[1m] (read-only; no command run)
+
+## Findings
+
+### F1 [Blocking (Decision)]: Tasks 6 and 22 put new JSON fixtures in `TD/fixtures/recorded/`, which an existing C-0 test scans and would reject
+Where: Task 6 (`TD/fixtures/recorded/iteration4-shape.json`), Task 22 (`TD/fixtures/recorded/iteration4-preview-scrubbed.json`); acceptance affected: Task 13 and Task 23 (`uv run pytest TD -q` in full).
+Evidence: `tests/skills/iteration_clickup/test_api_facts.py:191-227` `scan_fixtures` globs every `*.json` in `recorded/`, each must be listed once in `index.json` and pass the strict id rule; line 303 asserts `scan_fixtures(RECORDED) == []`. `idrules.py:40-48,69-71` refuses any token of 4 or more digits that is not a made-up form; the shape file's provenance text says "of 2026-12". No task edits `recorded/index.json`.
+Consequence: the existing C-0 test fails as soon as either file lands there.
+Fix: put C-1 fixtures in another folder (`TD/fixtures/planning/`, `TD/fixtures/preview/`), or name the `index.json` edits and a clean provenance text.
+
+### F2 [Blocking (Decision)]: the two skills' `lib` packages collide when both test folders run in one pytest process
+Where: Task 13 ("add `lib/__init__.py` only if the folder lacks one the loader needs"), Tasks 2 and 3 (`lib/config.py`, `lib/state.py`); acceptance affected: Task 28 (`pytest tests/skills tests/commands`) and CI.
+Evidence: `tests/skills/iteration_plan/conftest.py:22-23` does `sys.path.insert(0, planning scripts)` and `from lib import config, gh` at collection; the planning `lib/` is a regular package; the C-0 tests call `load_api()` at module level (`test_probe_read.py:25`, `test_api_facts.py:513`); the clickup `lib/` has no `__init__.py` (namespace package, loses to a regular `lib`); `loader.py:20-33` only drops foreign `lib*` entries from `sys.modules`.
+Consequence: collecting both folders fails with `No module named 'lib.config'` or `'lib.clickup_api'`; Task 28 and CI fail.
+Fix: an early task makes the clickup test loader isolate its `lib` from the planning one (unique package alias, or restore `sys.modules` and `sys.path` after each import) and adds one acceptance run of both folders together.
+Orchestrator check: reproduced (collecting both folders failed at `test_api_facts.py:513` with `ModuleNotFoundError: No module named 'lib.clickup_api'`).
+
+### F3 [Blocking (Decision)]: Task 1's acceptance counts "three waits"; the design names two
+Where: Task 1 ("its three waits and four findings are the ones DESIGN 11.1 names"); Task 26 (errors.md equal to the data file by kind).
+Evidence: `design-spec.md:797` "Two codes are waits: E-CLK-ITERATION-KEY and, under --resume, E-CLK-AMBIGUOUS." Line 798 lists findings WRITE-FAILED, DRIFT, DUPLICATE-FOUND, plus AMBIGUOUS and UNMAPPED-MATCH inside a --plan-run start; table 11.3 lines 855 and 862 give those two mixed kinds.
+Consequence: the expected count and the `kind` column rest on a wrong number.
+Fix: list the `kind` of all 32 codes in the task and say which kind the two mixed codes take.
+
+### F4 [Blocking (Decision)]: Task 19 leaves out the imported-item rule that Task 22 rests on
+Where: Task 19 ("verified with the same body is unchanged"); Task 22 ("0 creates and 17 unchanged" after importing the Iteration 4 receipt).
+Evidence: `design-spec.md:563` "For an item imported as the run's own iteration ... only an issue set or person change makes an update row." Imported items have `sent_sha256` null and `recovery_line` null (`design-spec.md:421`), so "same body" cannot be tested.
+Consequence: an implementer who sees only Task 19 emits update-text rows or hand-edit findings for imported items; Task 22 fails.
+Fix: add to Task 19 that an imported item is unchanged unless its issue set or person differs, with a test.
+
+### F5 [Blocking (Decision)]: Task 28's "no literal" check fails on files C-0 already ships
+Where: Task 28.
+Evidence: `data/api-surface.json:36` says "its source lives in the IronFlow repository"; `tests/skills/test_iteration_plan_protocol.py:45-53` `DENY_NAMES` holds "ironflow" and "ironclaude", matched with `\b` and re.I over every skill file; `scripts/iterclick.py:113` holds a UUID-shaped f-string; I-1's own digit scan skips `.py` files (line 317).
+Consequence: Task 28's passing case fails on existing files.
+Fix: reword the api-surface note (Task 23 already edits that file) so it names no repository; scope the digit and UUID scans to non-`.py` files as I-1 does.
+Orchestrator check: confirmed (note text and DENY_NAMES read).
+
+### F6 [Medium]: E-CLK-NO-DUE-DATE is unreachable as Tasks 6 and 15 are written
+Where: Task 6 (`intake_test` condition 3 requires facts.json to hold title, start and end); Task 15. Evidence: `design-spec.md:846, :1019, :505`. Consequence: Task 15's "no end date" case cannot pass unless the implementer reorders the checks. Fix: say condition 3 checks iteration id, title and start only, and the end-date check comes first.
+
+### F7 [Medium]: the "project .claude" lookup has no stated root
+Where: Task 15, Task 11, Task 13 (`main` gains only now, sleep, clock, env). Evidence: `.claude/agents/iterplan*` and `.claude/skills/sc-iteration-plan-protocol/scripts/iterplan.py` are absent now; Task 30's `make sync-dev` creates them. Consequence: if the lookup uses the working directory, the "no agent" and "no driver" cases break after Task 30's sync. Fix: add a `project_root` argument to both lookups and have the tests pass a temporary one.
+
+### F8 [Medium]: Task 6 needs a cleaned story title; `clean_title` first exists in Task 10
+Where: Task 6, Task 10. Consequence: the projection holds raw titles (differs from `design-spec.md:348`) or the rule is copied and drifts. Fix: say raw or cleaned; if cleaned, build `clean_title` at or before Task 6.
+
+### F9 [Medium]: Task 18 does not say which input files go to the worker
+Where: Task 18, Constraints. Evidence: `design-spec.md:1215` names `handoff/features/<id>.md`, which I-1 does not write. Consequence: a verb built to the design passes paths that do not exist; fake-driver tests would not show it. Fix: pass `desired.json` plus only the feature files that exist; record the rest in deviations.
+
+### F10 [Medium]: Task 15 omits two S0 refusals
+Where: Task 15. Evidence: `design-spec.md:1013` lists "approver not the planning config's approver" and "a person with a task and no people entry" as S0 `E-CLK-CONFIG-INVALID` refusals. Consequence: a wrong approver passes S0. Fix: add both with one case each.
+
+### F11 [Medium]: Task 28's acceptance command uses `-x` with known failures
+Where: Task 28. Evidence: C0-RESULT line 46 records `test_ws_tracked_settings_file_is_not_modified` failing here; it sorts before the new test. Consequence: `-x` stops at the known failure. Fix: drop `-x`.
+
+### F12 [Note]: small gaps
+- Task 16 names `--refresh`, a flag of `resume` (Task 20); call `read` twice instead.
+- Task 15 says `get_user`, `get_list`, `get_members` are "the only calls", but its import step reads `get_task`.
+- Task 1: `jargon.json` must hold the em and en dash as escapes, or Task 28's dash scan fails.
+- Task 23: `test_api_facts.py:673-675` (`BUILT_VERBS <= set(verb_table)`) fails for `resume`, `texts`, `preview`, which no row names; say that assertion is narrowed.
+- Constraints: source.md lists `writer.lock` and reconcile as out of scope, but the plan builds `writer_lock` and the reconcile read side because design S0 step 10 and S2 need them; the plan never says so.
+
+## Checked (no defect found)
+Paths, signatures and line numbers match the repository (iterclick.py 563 lines, Client methods, test_api_facts.py lines 516/670-691/679, NEVER_AS_WORKER at 981, phrase at 89-90, _POST_REFRESH_ADDITIONS at 38, HOW-WE-WORK rows, WORKER-CONTRACT line 24, .gitignore lines, check_templates_stub_first, ORCA_START_RE, WRITE_VERB_RE, clickup_claim.py:148, iteration4-shape.json counts, ruff pin). Leads L1 to L4 hold. Rollover rules 1-12 and worked-example counts, S0 order, 12.3 outcome table, due value 1797760800000, item-template markers and the 32-code count match the design. Hard limits hold. Not verified: whether the real planning driver accepts the invented worker arguments; whether `intake_test` and `plan_hash` can read a real I-1 run (I-1's state.json holds no plan hash).

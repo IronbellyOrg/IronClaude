@@ -1,0 +1,20 @@
+{
+  "note": "Names design-spec.md uses beyond brainstorm/merged-requirements.md on purpose. test_files holds (a) existing repository tests the design cites or edits, (b) tests of the unbuilt planning skill that the design cites (PLAN-DESIGN), (c) test_intake, a new test file of this skill added by part D, and test_item_templates, added by revision r1 (DV-R8). lib_modules holds gh (the planning skill's lib/gh.py, cited as the model of lib/gh_read.py and, from revision r1, the source of its documented copy). codes holds E-CLK-DELETE-REFUSED, added by revision r1 for the probe's one deletion (DV-R7). Keys that are check labels are compared with REQ. Revision r1 adds keys no check compares with REQ, whose every entry the generic check requires to appear in the design: config_keys (the team-file fields text_worker and planning_scripts, DV-R3), templates (item-parent.md and item-subtask.md, DV-R8, and probe-results.md, DV-R7; a separate check requires each to be a row of section 4's template table), journal_states (deleted-probe, DV-R7) and approval_kinds (probe-delete, DV-R7). removed_test_files holds REQ test names this design removes on purpose (test_worker_preflight_parity, DV-R3): the test_files check takes them out of REQ's expected set and allows them in the prose that records the removal, and a separate check refuses one that is not a REQ name or is still a row of section 16's test table. Fix cycle 3 (B-4) adds state_fields (only_writer, the field of the probe run's state.json yes that records the owner's statement that only the writer can open the scratch list, condition 2 of DV-R7); the generic check requires each name to appear in the design.",
+  "codes": ["E-CLK-DELETE-REFUSED"],
+  "lib_modules": ["gh"],
+  "test_files": [
+    "test_agent_frontmatter_policy", "test_clickup_claim", "test_coordinator_command", "test_coordinator_protocol",
+    "test_estimate_agent_guard", "test_frontmatter_delimiters", "test_install_hooks", "test_model_alias_policy",
+    "test_turn_end_marker", "test_verify_sync_hooks",
+    "test_iteration_plan_protocol", "test_iteration_plan_return_contract", "test_iterplan_worker_guard", "test_worker_preflight",
+    "test_intake", "test_item_templates"
+  ],
+  "data_files": [],
+  "flags": [],
+  "config_keys": ["text_worker", "planning_scripts"],
+  "templates": ["item-parent.md", "item-subtask.md", "probe-results.md"],
+  "journal_states": ["deleted-probe"],
+  "approval_kinds": ["probe-delete"],
+  "state_fields": ["only_writer"],
+  "removed_test_files": ["test_worker_preflight_parity"]
+}
