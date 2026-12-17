@@ -134,6 +134,24 @@ def test_pull_requests_name_or_close_an_issue_by_exact_number_or_head_branch(
     )
 
 
+def test_a_full_issue_url_names_or_closes_an_issue_of_its_own_repository_by_exact_number(
+    world, tmp_path, monkeypatch, capsys
+):
+    world.pulls["sample-org/web"] = [
+        pr(45, "Fix", "Fixes https://github.com/sample-org/web/issues/13"),
+        pr(46, "Other repository", "Closes https://github.com/other-org/web/issues/12"),
+        pr(47, "Context", "see https://github.com/sample-org/web/issues/123 first"),
+    ]
+    world.branches["sample-org/web"] = []
+    run = make_run(tmp_path, world, monkeypatch, with_pattern)
+    rows = run_ongoing(capsys, run)
+    assert rows["WEB-13"]["pull_requests"] == "closes:45"
+    assert rows["WEB-123"]["pull_requests"] == "names:47"  # 47 names 123, never 12
+    assert (
+        rows["WEB-12"]["pull_requests"] == ""
+    )  # another repository's issue 12 is not this one
+
+
 def test_rows_equal_the_open_in_scope_issues_with_the_fixed_columns(
     world, tmp_path, monkeypatch, capsys
 ):
