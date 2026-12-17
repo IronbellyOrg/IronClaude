@@ -4449,6 +4449,9 @@ def test_skill_wave_5_runs_open_again_after_pr_submit_and_names_the_folder_key()
         if "`branch_checked_out_elsewhere`" in x
     )
     assert "`folder=`" in row and "older leftover" in row
+    # The usual holder is the project folder itself, which is moved off the branch, not removed;
+    # a dirty leftover of the script's own stops `checkout_failed` and is cleared by hand.
+    assert "switch the project folder" in row and "uncommitted changes" in row
 
 
 def test_skill_asks_the_go_in_done_before_the_evidence_post_and_the_closes() -> None:
@@ -4463,15 +4466,18 @@ def test_skill_asks_the_go_in_done_before_the_evidence_post_and_the_closes() -> 
     assert "asks the go again" in rows["DONE"]
     assert "closes nothing without it" in rows["DONE"]
     wave6 = wave_text("6. **Report.**", "## The go")
-    ask = wave6.index("In `DONE` ask the go first")
+    # A normal run also reads `DONE` at the end of wave 5; only a run that started in `DONE` asks again.
+    ask = wave6.index("When the run started in `DONE`")
     first_write = min(
         wave6.index("gh issue comment <parent>"), wave6.index("gh issue close")
     )
     assert ask < first_write
     assert "close nothing" in wave6[ask:first_write]
+    assert "already has it" in wave6[ask:first_write]
     assert "On `TAGGED` or `DONE` the go" in skill_section("The go")
     declined = skill_section("Declined or unanswered go")
     assert "`DONE`" in declined and "no issue is closed" in declined
+    assert "a run that started in `DONE`" in declined
 
 
 def test_skill_reads_the_parent_again_after_the_post_and_before_the_first_close() -> (
