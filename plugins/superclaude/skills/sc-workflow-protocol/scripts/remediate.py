@@ -1324,11 +1324,13 @@ def _structured(text):
     """``(ids, priors)`` of an older review that has a usable findings block, else ``None``.
 
     Usable: a block whose every non-blank line is a JSON object and whose finding ids are
-    unique strings (a ``findings-v2`` block qualifies). ``ids`` maps each finding id to its
-    object; ``priors`` are the ``(line, object)`` pairs of its prior lines.
+    unique strings (a ``findings-v2`` block qualifies), with no findings fence left unclosed
+    or after it (``_fence_problem``), so a truncated card is never read from an earlier
+    block. ``ids`` maps each finding id to its object; ``priors`` are the ``(line, object)``
+    pairs of its prior lines.
     """
     card = _card(text) if text is not None else None
-    if card is None or card[3]:
+    if card is None or card[3] or _fence_problem(text) is not None:
         return None
     ids = {}
     for _, obj in card[1]:

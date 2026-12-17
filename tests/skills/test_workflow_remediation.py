@@ -3281,6 +3281,8 @@ def test_repeat_review_before_damaged_counts_zero_not_refused():
         _card([line, "not json", _pl("B1")]),
         f"## Findings block\n\n```findings-v1\n{line}\n{_pl('B1')}\n",
         _card([line, line, _pl("B1")]),
+        # a valid closed block followed by an unclosed one: the earlier block is not read
+        _card([line, _pl("B1")]) + f"\n```findings-v1\n{line}\n",
     ):
         assert _count(_R3, before) == (0, [])
 
