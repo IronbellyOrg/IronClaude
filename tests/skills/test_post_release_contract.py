@@ -980,3 +980,17 @@ def test_wave_0_checks_the_output_folder_and_audit_log_for_symlinks_before_openi
     assert wave0.index(call) < wave0.index(
         "`<output-dir>/audit.log` opened in append mode"
     )
+
+
+def test_a_writer_never_writes_through_a_symlink():
+    """Security review finding on the pull request: the nested docs update edits the worktree."""
+    root = Path(__file__).resolve().parents[2]
+    skill_dir = root / "src/superclaude/skills/sc-post-release-protocol"
+    rule = (
+        "Before a writer edits or creates a file, it checks that neither the file nor any "
+        "parent folder is a symlink (`test -L`, and `realpath` equal to the path); a path "
+        "that fails is not written and its item is recorded as a gap"
+    )
+    for name in ("refs/fan-out-pattern.md", "SKILL.md"):
+        flat = " ".join((skill_dir / name).read_text(encoding="utf-8").split())
+        assert rule in flat, name

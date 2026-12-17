@@ -35,6 +35,7 @@ Each writer takes **one** consolidated, approved item (update this stale doc; cr
 - Writers that touch **different** files parallelize freely. Writers that might touch the **same** file (e.g. two features documented in one README) must be serialized, or given disjoint sections, to avoid clobbering each other. When in doubt, serialize edits to a shared file.
 - If a workstream's writers run as parallel repo-mutating agents and could collide, prefer a git worktree per writer (in whatever location the host repo uses for worktrees) or serialize them.
 - On the anchor route the writers edit the caller's working tree and make no worktree: the caller's own commit carries the edits, so serialize writers that might touch the same file.
+- A writer never writes through a symlink. Before a writer edits or creates a file, it checks that neither the file nor any parent folder is a symlink (`test -L`, and `realpath` equal to the path); a path that fails is not written and its item is recorded as a gap. A symlink the repository itself holds could otherwise lead an edit to a file outside the checkout, which no diff would show.
 
 ## Why not just do it in one pass?
 
