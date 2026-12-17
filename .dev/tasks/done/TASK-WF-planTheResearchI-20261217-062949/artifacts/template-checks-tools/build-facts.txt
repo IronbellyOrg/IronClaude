@@ -1,0 +1,14 @@
+copy file: system temp directory (removed after the run), name PULL_REQUEST_TEMPLATE.md
+mode incumbent: 600  mode copy: 600
+last byte incumbent: 0a  last byte copy: 0a
+lines incumbent: 72  lines copy: 87
+marker lines left in copy: 0
+numstat (added deleted): 25	10
+hunks in the saved diff: 2
+files named in the saved diff: 1
+temp path left in the saved diff: 0
+checkbox lines incumbent: 19  copy: 19
+checklist group headings copy: 4
+repository template changed: 0 diff lines
+changes outside .dev (git status --short): 0
+saved diff size in bytes: 1707
