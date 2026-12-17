@@ -44,6 +44,7 @@ _RULE_PHRASES = [
     ("write-entry-when-first-asked", "write the entry when you first ask it"),
     ("read-before-every-reply", "Read the file before every reply."),
     ("reject-symlink-or-tracked-file", "check that it is not a symbolic link"),
+    ("reject-symlinked-dev-folder", "and that `.dev` is not one either"),
     ("missing-file", "A missing file means no question is open."),
     ("removal-answered", "Remove an entry only when the user answers it"),
     ("removal-handed-off", "or says it has been handed to someone else"),
