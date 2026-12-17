@@ -1,0 +1,22 @@
+grep -n -E '#(869|971|993|994|995)\b' plan/DEPENDENCIES.md
+27:- #993 needs #991: from the card of ##993 needs #991 (added at refresh)
+28:- #994 needs #991: from the card of ##994 needs #991 (added at refresh)
+29:- #995 needs #991: from the card of ##995 needs #991 (added at refresh)
+30:- #995 needs #993: from the card of ##995 needs #993 (added at refresh)
+31:- #995 needs #994: from the card of ##995 needs #994 (added at refresh)
+61:- #869 needs #20013: conditional: only the proposals that edit WORKER-CONTRACT.md (the `--types` list, S-table, WC-6, WC-3, the prompt-approval ban) wait for #20013's decisions; the dispositions and the HOW-
+76:- #994 needs #993: partial: only the frozen evidence-source choice waits for arm 1's keep, drop or not-run record ("Use the frozen arm 0 facts and arm 1 evidence if arm 1 is kept", 994 body; "#993 if its evi
+
+analysis: every dependency line that names one of the five is either a line OF one of the five (the first #-number is 993, 994, 995 or 869: these move with their story) or a line whose first #-number is one of the five; the needs targets that are among the five are #993 and #994, needed only by #995 and #994 (both moved). No line has a story that stays in Iteration 4 as the first number and one of the five as the needed story. #991, the story the three need, stays in Iteration 4 and needs none of them. Also read: plan/work-map/order-hints.tsv (0 rows) and plan/xlink-adjustments.tsv for the five:
+plan/xlink-adjustments.tsv:173:XLINK-05.md	Issue 869: [FEATURE] Ingest the eight analysis documents from #571 into the routing guide, skills and worker contract	already recorded	add-dependency #869 needs #20013
+plan/xlink-adjustments.tsv:174:XLINK-05.md	Issue 869: [FEATURE] Ingest the eight analysis documents from #571 into the routing guide, skills and worker contract	context only: an issue is outside this set	add-ov
+plan/xlink-adjustments.tsv:175:XLINK-05.md	Issue 869: [FEATURE] Ingest the eight analysis documents from #571 into the routing guide, skills and worker contract	context only: an issue is outside this set	add-ov
+plan/xlink-adjustments.tsv:331:XLINK-13.md	Issue 971: [Feature]: Issue Template FrontMatter to improve likelihood of detecting overlaps	context only: an issue is outside this set	add-overlap #971 #921 link-only
+plan/xlink-adjustments.tsv:334:XLINK-13.md	Issue 994: [FEATURE] Complexity evaluator: test Jev on the typed factor questions (arm 2) against the precision gate	already recorded	add-dependency #994 needs #993 pa
+plan/xlink-adjustments.tsv:340:XLINK-13.md	Pair #993 and #994	repeated proposal	add-dependency #994 needs #993 partial: only the frozen evidence-source choice waits for arm 1's keep, drop or not-run record
+(end of the search)
+
+needs lines whose needed story (after 'needs') is one of the five:
+- #995 needs #993: from the card of ##995 needs #993 (added at refresh)
+- #995 needs #994: from the card of ##995 needs #994 (added at refresh)
+- #994 needs #993: partial: only the frozen evidence-source choice waits for arm 1's keep, drop or not-run rec

@@ -1,0 +1,12 @@
+tests/recommend/test_cache.py ...............                            [ 97%]
+tests/recommend/test_cli_registration.py ....                            [ 97%]
+tests/recommend/test_dispatch.py ...............                         [ 97%]
+tests/recommend/test_eval_pipeline.py .....                              [ 97%]
+tests/recommend/test_plugin_eval.py ........                             [ 98%]
+tests/recommend/test_routing_refresh.py ................................ [ 98%]
+........................................................................ [ 99%]
+.......................................                                  [ 99%]
+tests/recommend/test_telemetry.py .........                              [ 99%]
+tests/engine/test_runbook.py .......                                     [100%]
+
+=========== 8256 passed, 18 skipped, 2 xfailed in 760.17s (0:12:40) ============

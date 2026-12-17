@@ -1,0 +1,178 @@
+[
+  {
+    "variant": "variant-1",
+    "id": "CORR-2",
+    "pass_1": {
+      "id": "CORR-2",
+      "claim": "Variant 1's recommended remedies are technically feasible within the stated constraints.",
+      "evidence": "Recommendations: \"F1: state how a recreated job stays disabled. Either change `create_args` and update the three pins, or add a disable step after the recreate.\" \"F4: split the record and state writes from the pure answer function, and say so in Tasks 5 and 6.\" Each is an implementable plan edit.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CORR-2",
+      "claim": "Not every proposed technical correction respects the stated constraints.",
+      "evidence": "Searched Findings and Recommendations. Recommendation F1 offers 'add a disable step after the recreate'. Recreating through the existing enabled job arguments would first switch the job on, violating the spec's requirement that migration never switch a job on, even if it were disabled afterwards.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-1",
+    "id": "RISK-1",
+    "pass_1": {
+      "id": "RISK-1",
+      "claim": "Variant 1 identifies at least 3 risks with an assessment of likelihood and impact.",
+      "evidence": "Eight findings, each graded by consequence: \"F1 (blocking, unpassable check)\", \"F4 (MAJOR, non-blocking, contradiction)\", \"F7 (MINOR)\"; likelihood is stated via certainty labels (\"A recreate through `create_args` therefore switches a disabled job on\" versus \"[INFERRED ...]\" for F3).",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "RISK-1",
+      "claim": "The card does not assess probability and impact for at least three risks.",
+      "evidence": "Searched the verdict, Findings F1-F8 and Recommendations. Severity and consequences are stated, and F3 says a policy template would 'likely' admit the harness arguments, but there are not three risks with explicit probability assessments.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "COMP-3",
+    "pass_1": {
+      "id": "COMP-3",
+      "claim": "Variant 2 includes dependencies and prerequisites of the audited plan.",
+      "evidence": "Searched Deviations, Finding details, Adherence summary and Notes. The only dependency-like remarks are the \"preceding task\" and \"following task\" wording in F2 and the Notes line on gate rules; no statement checks task dependency order or prerequisites.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "COMP-3",
+      "claim": "The card includes dependencies and prerequisites relevant to its audit.",
+      "evidence": "Deviations F2 connects the preceding record-writing task, the idle task and the following waiting-state task; Finding details F2 explains how the earlier acceptance tests must remain valid after the later task.",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "COMP-5",
+    "pass_1": {
+      "id": "COMP-5",
+      "claim": "Variant 2 specifies what is explicitly out of scope or not checked: not met.",
+      "evidence": "Notes only say \"No shell commands or tests were run and no files were changed. Live Orca reply fields and available migration commands remain unverified implementation inputs.\" There is no list of files or plan ranges that were not read (searched Adherence summary and Notes); the debate conceded \"nothing under 'not checked'\".",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "COMP-5",
+      "claim": "The card explicitly states what is outside its scope.",
+      "evidence": "The header states 'Pre-execution audit of the plan against its source specification. No implementation diff was supplied.' Notes states 'No shell commands or tests were run and no files were changed.'",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CORR-1",
+    "pass_1": {
+      "id": "CORR-1",
+      "claim": "Variant 2 has no verified factual errors or hallucinated claims.",
+      "evidence": "Its cited plan lines were confirmed in the debate (F1: negative assertion at plan:173/179 versus search at plan:180; F2: plan:72, :87, :95, :101). The matrix counts (\"five parsed rows and 34 inferred rows\", 39 total) match the T1 summary. Round 2 found no false repo fact in its three findings.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CORR-1",
+      "claim": "The card is not free of incorrect claims about the consequences of the plan's wording.",
+      "evidence": "Searched Deviations F2, Finding details F2 and Notes. F2 says 'Correcting that boundary changes named acceptance checks, so this is blocking.' The plan already permits waiting.py, and idle-only inputs need not exercise the connected-session record write; the Round 2 rebuttal withdraws this blocking assessment.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CORR-5",
+    "pass_1": {
+      "id": "CORR-5",
+      "claim": "Variant 2's claims are supported by evidence or rationale within the document.",
+      "evidence": "Each table row has an Evidence cell with plan line numbers (\"requires the negative assertion at lines 173 and 179, then requires no search matches in source or tests at line 180\"), and F3 cites \"source.md:133-160, :175-199, :323-324, :326, and :328\" and the matrix \"lines 18-440\".",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CORR-5",
+      "claim": "Not all substantive audit claims have supporting evidence or rationale within the card.",
+      "evidence": "Searched Deviations, Finding details, Adherence summary and Notes. The findings have citations, but 'Fully adherent at task level: 12' is asserted without identifying those units or providing their acceptance-check audit. The completion count exceeds the support the document supplies.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CLR-1",
+    "pass_1": {
+      "id": "CLR-1",
+      "claim": "Variant 2 uses unambiguous language: not met.",
+      "evidence": "The table refers to tasks and flags by circumlocution: \"The idle-decision task\", \"The preceding task\", \"The following task\", \"the old session flag\", \"the automation-session change\" instead of Task numbers or `--fresh-session`; F2 asks the plan to \"establish a separate write-free function to which its no-write promise applies\".",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "CLR-1",
+      "claim": "The card uses direct, unambiguous language for its findings.",
+      "evidence": "Finding details F1 says 'The repository search rejects the required negative test'; F3 says 'This is a coverage-accounting defect, not evidence that all those behaviours are absent from the plan.' These statements distinguish the alleged defects explicitly.",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CLR-2",
+    "pass_1": {
+      "id": "CLR-2",
+      "claim": "Variant 2 is concrete rather than abstract: not met.",
+      "evidence": "F2 and F3 stay abstract: \"persistent waiting-state writes\", \"requirement-bearing parts of the specification\", \"several final review refinements\"; no Task numbers, test names or file paths other than line ranges, and F3 gives no next action.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "CLR-2",
+      "claim": "The card is concrete rather than abstract.",
+      "evidence": "Deviations F1 names plan lines 173, 179 and 180 and the conflicting negative assertion and search; F2 names the record writes, the no-write assertion and waiting-state persistence.",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CLR-4",
+    "pass_1": {
+      "id": "CLR-4",
+      "claim": "Variant 2 explains domain terms in plain words on first use.",
+      "evidence": "F1 detail: \"`--fresh-session`, the old flag that starts a fresh session\"; \"the answer function ... changes no files\" for \"pure\"; \"Spec units audited: 14 task-level work units\"; \"a coverage-accounting defect, not evidence that all those behaviours are absent from the plan\".",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CLR-4",
+      "claim": "The card does not define all acronyms and domain terms on first use.",
+      "evidence": "Searched the header, Deviations, Finding details and Notes. 'Drift' is used as a taxonomy category without definition, and Orca and the coverage-matrix terminology are introduced without explanation. The card does explain 'pure' later, but not every domain term.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "RISK-4",
+    "pass_1": {
+      "id": "RISK-4",
+      "claim": "Variant 2 considers external dependencies and their failure scenarios: not met.",
+      "evidence": "Only one line in Notes: \"Live Orca reply fields and available migration commands remain unverified implementation inputs.\" It names the dependency but gives no failure scenario or consequence; Task 12's Orca-dependent behaviour is not examined at all.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "RISK-4",
+      "claim": "The card considers external command dependencies and failure scenarios.",
+      "evidence": "Finding details F3 identifies missing accounting for 'failure exit codes, logging, and refusal to launch after a command failure' and the 'refreshed terminal-list check'. Notes separately marks live Orca reply fields and migration commands as unverified inputs.",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "INV-3",
+    "pass_1": {
+      "id": "INV-3",
+      "claim": "Variant 2 identifies guard-condition gaps (missing validation, unguarded assumptions): not met.",
+      "evidence": "Searched all three findings and Notes. F1 and F2 are contradictions between acceptance checks and F3 is coverage accounting; none identifies a missing guard, validation or unguarded assumption in the plan's logic.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "INV-3",
+      "claim": "The card identifies validation and guard-coverage gaps.",
+      "evidence": "Finding details F3 names missing coverage accounting for failure exit codes and refusal to launch, preservation of branch checks, the existing-coordinator check and the refreshed terminal-list check.",
+      "verdict": "MET"
+    }
+  }
+]

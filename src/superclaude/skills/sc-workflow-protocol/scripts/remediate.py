@@ -12,6 +12,8 @@ Subcommands (all but ``route`` take ``--root <checkout>``; failures print
   restore    undo ``archive`` (package back to to-do/, contract as before)
   mark       the one writer of review_verdict/open_blockers/superseded_by/...
   release    remove the reserved leaf when it is empty or holds only place output
+  medium-ids read-only: the Medium findings still open in a loop, as R<k>:<id>
+             (takes --package and --review, no --root)
   gate       read-only check that no plan package the branch touches carries a
              failed review (``E-PLAN-REVIEW-FAIL``) or a bad contract
              (``E-PLAN-CONTRACT``); prints JSON, exits 1 when it refuses
@@ -33,7 +35,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROUTES = ("none", "surgical", "regenerate")
+FORCED_ROUTES = ("none", "surgical", "regenerate")  # choices of --forced
+ROUTES = FORCED_ROUTES + ("medium",)  # every route a package contract can carry
+PRINTED_ROUTES = ROUTES + ("escalate",)  # every value `route` can print
+MAX_FIX_CYCLES = 3  # blocker fix cycles in one loop (4 reviews, issue 1350); a regeneration counts as one
 
 ID_RE = re.compile(r"^TASK-WF-([a-z][A-Za-z0-9]{0,15})-(\d{8}-\d{6})(?:-[2-9])?$")
 COUNT_KEYS = ("blocking", "label_high", "medium", "note")
@@ -44,6 +49,10 @@ HELPER_PATH = (
     / "archive_workspace.py"
 )
 UNDO_NAME = "archive-undo.txt"
+# the routes `place` writes into the contract it creates
+PLACE_ROUTES = ("surgical", "medium")
+# keys of the superseded package contract that `place` carries forward unchanged
+LINEAGE_KEYS = ("regenerations", "medium_pass")
 # files `place` writes (relative to the new package); release removes only these
 PLACE_FILES = (
     "{id}.md",
@@ -63,53 +72,78 @@ class RemediateError(Exception):
 
 
 # --------------------------------------------------------------------- route
-# More than six blocking findings always route to a full regenerate, at most this many
-# times in a row; at the cap the run ends blocked and publishes nothing (owner decision 6a).
-REGEN_CAP = 3
+# A full regenerate happens only at the first review of a plan (a package whose contract
+# has no ``remediation_route``); every later review with blockers is repaired surgically,
+# whatever the counts, for at most MAX_FIX_CYCLES cycles (a regeneration counts as one).
+# Once no blocker is open, a plan with Medium findings gets one Medium-only pass (the
+# ``medium`` route); that pass and its one final review sit outside the cap (issue 1319).
 
 
 def route(
     blocking,
     label_high,
     medium,
-    regenerated_already=False,
+    *,
+    first_review,
+    fix_cycles=0,
+    medium_pass_used=False,
     forced=None,
-    regenerations=0,
     owner_order=False,
 ):
-    """Return (route, forced). Rows in order, first match wins.
+    """Return (route, forced). Rows R1 to R9, first match wins.
 
-    More than six blocking findings are decided first: ``regenerate`` while the
-    ``regenerations`` counter is below ``REGEN_CAP``, ``escalate`` at the cap, whatever
-    ``forced`` or ``regenerated_already`` say, and the printed ``forced`` is then false.
-    The one exception is an explicit owner order (``owner_order`` with ``forced``): the
-    forced route wins and ``forced`` stays true. The script cannot verify an order.
+    ``first_review`` is true when the package under review has no ``remediation_route``;
+    ``fix_cycles`` counts the blocker fix cycles already run in this loop and
+    ``medium_pass_used`` is true once a Medium pass was placed. A row that changes a forced
+    route prints ``forced`` false. An explicit owner order (``owner_order`` with ``forced``)
+    keeps a forced route; the script cannot verify an order.
     """
     for name, v in (
         ("blocking", blocking),
         ("label_high", label_high),
         ("medium", medium),
-        ("regenerations", regenerations),
+        ("fix_cycles", fix_cycles),
     ):
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
             raise ValueError(f"{name} must be a non-negative integer, got {v!r}")
-    if not isinstance(owner_order, bool):
-        raise ValueError(f"owner_order must be a bool, got {owner_order!r}")
-    if forced is not None and forced not in ROUTES:
-        raise ValueError(f"forced must be one of {ROUTES}, got {forced!r}")
-    if blocking > 6 and not (forced is not None and owner_order):
-        return ("regenerate" if regenerations < REGEN_CAP else "escalate"), False
-    if forced is not None:
-        result = forced
-    elif blocking == 0:
-        result = "none"
-    elif blocking <= 3 and label_high <= 5 and medium <= 9:
-        result = "surgical"
-    else:
-        result = "regenerate"
-    if result == "regenerate" and regenerated_already:
-        result = "escalate"
-    return result, forced is not None
+    for name, v in (
+        ("first_review", first_review),
+        ("medium_pass_used", medium_pass_used),
+        ("owner_order", owner_order),
+    ):
+        if not isinstance(v, bool):
+            raise ValueError(f"{name} must be a bool, got {v!r}")
+    if fix_cycles > MAX_FIX_CYCLES:
+        raise ValueError(f"fix_cycles is at most {MAX_FIX_CYCLES}, got {fix_cycles}")
+    if forced is not None and forced not in FORCED_ROUTES:
+        raise ValueError(f"forced must be one of {FORCED_ROUTES}, got {forced!r}")
+    if first_review and (fix_cycles > 0 or medium_pass_used):
+        raise ValueError("a first review has no fix cycle and no Medium pass behind it")
+    if blocking and fix_cycles >= MAX_FIX_CYCLES:  # R1
+        return "escalate", False
+    if forced == "regenerate" and not first_review:  # R2
+        forced = None
+    if (
+        forced is not None
+        and owner_order
+        and not (forced == "surgical" and blocking == 0)
+    ):  # R3
+        return forced, True
+    if forced == "surgical" and blocking == 0:  # R4
+        return ("medium" if medium >= 1 and not medium_pass_used else "none"), False
+    if first_review and blocking > 6:  # R5
+        return "regenerate", False
+    if forced is not None:  # R6
+        return forced, True
+    if blocking == 0:  # R7
+        if medium == 0:
+            return "none", False
+        if first_review and medium >= 10:
+            return "regenerate", False
+        return ("none" if medium_pass_used else "medium"), False
+    if first_review and (blocking >= 4 or label_high >= 6 or medium >= 10):  # R8
+        return "regenerate", False
+    return "surgical", False  # R9
 
 
 def _count(text):
@@ -122,16 +156,37 @@ def _count(text):
     return v
 
 
+def _cycles(text):
+    v = _count(text)
+    if v > MAX_FIX_CYCLES:
+        raise argparse.ArgumentTypeError(f"at most {MAX_FIX_CYCLES} fix cycles: {v}")
+    return v
+
+
 def _cmd_route(args):
-    r, forced = route(
-        args.blocking,
-        args.label_high,
-        args.medium,
-        args.regenerated_already,
-        args.forced,
-        args.regenerations,
-        args.owner_order,
-    )
+    pkg, tasks, contract = _validate_package(args.package)
+    first_review = _read_contract_key(contract, "remediation_route") is None
+    used = _read_contract_key(contract, "medium_pass") == "used"
+    cycles = _chain_cycles(tasks, pkg)
+    if args.fix_cycles != cycles:
+        _fail(
+            "E-REMEDIATE-ARGS",
+            f"--fix-cycles {args.fix_cycles} differs from the {cycles} fix cycle(s) "
+            f"counted from the supersedes chain of {pkg.name}",
+        )
+    try:
+        r, forced = route(
+            args.blocking,
+            args.label_high,
+            args.medium,
+            first_review=first_review,
+            fix_cycles=cycles,
+            medium_pass_used=used,
+            forced=args.forced,
+            owner_order=args.owner_order,
+        )
+    except ValueError as exc:  # main catches only RemediateError and OSError
+        _fail("E-REMEDIATE-CONTRACT", f"inconsistent package state: {exc}")
     print(json.dumps({"route": r, "forced": forced}))
     return 0
 
@@ -584,28 +639,184 @@ def restore(root, old_id):
     return {"status": "restored", "path": str(pkg)}
 
 
-def _read_regenerations(contract):
-    """The ``regenerations`` counter of a package contract; ``None`` when the contract or the key is absent."""
+_KEY_VALUES = {
+    "medium_pass": ("used",),
+    "remediation_route": ("surgical", "regenerate", "medium"),
+}
+
+
+def _read_contract_key(contract, key):
+    """One strict reader for the lineage keys of a package contract.
+
+    Returns the value, or ``None`` when the contract or the key is absent. The key may
+    appear at most once; ``regenerations`` is a non-negative integer of at most 6 digits
+    (returned as an int), ``medium_pass`` only ``used`` and ``remediation_route`` only
+    ``surgical``, ``regenerate`` or ``medium``. An empty value, ``true``, ``null``, a
+    second occurrence or any other value refuses ``E-REMEDIATE-CONTRACT``.
+    """
     contract = Path(contract)
     if not os.path.lexists(contract):
         return None
     if os.path.islink(contract) or not contract.is_file():
         _fail("E-REMEDIATE-CONTRACT", f"{contract} must be a regular file")
     lines = contract.read_text(encoding="utf-8").split("\n")
-    hits = _key_idx(lines, "regenerations")
+    hits = _key_idx(lines, key)
     if not hits:
         return None
     if len(hits) > 1:
-        _fail(
-            "E-REMEDIATE-CONTRACT", f"{contract}: regenerations appears more than once"
-        )
+        _fail("E-REMEDIATE-CONTRACT", f"{contract}: {key} appears more than once")
     raw = lines[hits[0]].split(":", 1)[1].strip()
-    if not re.fullmatch(r"[0-9]{1,6}", raw):
+    if key == "regenerations":
+        if not re.fullmatch(r"[0-9]{1,6}", raw):
+            _fail(
+                "E-REMEDIATE-CONTRACT",
+                f"{contract}: regenerations is not a non-negative integer: {raw!r}",
+            )
+        return int(raw)
+    if raw not in _KEY_VALUES[key]:
         _fail(
             "E-REMEDIATE-CONTRACT",
-            f"{contract}: regenerations is not a non-negative integer: {raw!r}",
+            f"{contract}: {key} must be one of {_KEY_VALUES[key]}, got {raw!r}",
         )
-    return int(raw)
+    return raw
+
+
+def _read_regenerations(contract):
+    """The ``regenerations`` counter of a package contract; ``None`` when absent."""
+    return _read_contract_key(contract, "regenerations")
+
+
+# ----------------------------------------------- package validation, chain state
+def _contract_lines(contract):
+    contract = Path(contract)
+    if not os.path.lexists(contract):
+        return None
+    if os.path.islink(contract) or not contract.is_file():
+        _fail("E-REMEDIATE-CONTRACT", f"{contract} must be a regular file")
+    return contract.read_text(encoding="utf-8").split("\n")
+
+
+def _text_key(lines, key, contract):
+    """The value of a key that may appear once (quotes stripped); ``None`` when absent."""
+    if lines is None:
+        return None
+    hits = _key_idx(lines, key)
+    if len(hits) > 1:
+        _fail("E-REMEDIATE-CONTRACT", f"{contract}: {key} appears more than once")
+    if not hits:
+        return None
+    return lines[hits[0]].split(":", 1)[1].strip().strip("'\"")
+
+
+def _validate_package(package):
+    """Check a ``--package`` and return ``(package dir, tasks dir, contract path)``.
+
+    ``E-REMEDIATE-SOURCE`` unless the package is a real, non-symlink directory named like a
+    package id, directly under ``.dev/tasks/to-do`` of a checkout, and holds a regular
+    ``<name>.md``; a contract ``slug`` (``place`` writes none) must equal the name, and a
+    package that was replaced (``superseded_by``) is refused. A contract that reads as a
+    first review while an archived package names this id in ``superseded_by`` is an
+    archive that was never linked: ``E-REMEDIATE-CONTRACT``. Nothing is written. A
+    well-formed path to a different live package passes: the same trust ``mark --package``
+    already needs.
+    """
+    pkg = Path(os.path.abspath(package))
+    if os.path.islink(pkg) or not os.path.isdir(pkg):
+        _fail("E-REMEDIATE-SOURCE", f"--package must be a real directory: {package}")
+    name = pkg.name
+    if not ID_RE.match(name):
+        _fail("E-REMEDIATE-SOURCE", f"{name} is not a TASK-WF package id")
+    todo = pkg.parent
+    tasks, dev = todo.parent, todo.parent.parent
+    if (todo.name, tasks.name, dev.name) != ("to-do", "tasks", ".dev"):
+        _fail("E-REMEDIATE-SOURCE", f"{pkg} is not under .dev/tasks/to-do")
+    root, tasks = _tasks(dev.parent)
+    _check_tree(root, tasks)
+    pkg = tasks / "to-do" / name
+    plan = pkg / f"{name}.md"
+    if os.path.islink(plan) or not plan.is_file():
+        _fail("E-REMEDIATE-SOURCE", f"{plan} must be a regular file")
+    contract = pkg / "return-contract.yaml"
+    lines = _contract_lines(contract)
+    slug = _text_key(lines, "slug", contract)
+    if slug is not None and slug != name:
+        _fail("E-REMEDIATE-SOURCE", f"{contract}: slug {slug!r} is not {name}")
+    replaced = _text_key(lines, "superseded_by", contract)
+    if replaced not in (None, "none"):
+        _fail("E-REMEDIATE-SOURCE", f"{name} was replaced by {replaced}")
+    if _read_contract_key(contract, "remediation_route") is None:
+        archive_dir = tasks / "archive"
+        for other in sorted(archive_dir.iterdir()) if archive_dir.is_dir() else []:
+            other_contract = other / "return-contract.yaml"
+            try:
+                link = _text_key(
+                    _contract_lines(other_contract), "superseded_by", other_contract
+                )
+            except RemediateError:
+                continue  # another package's malformed contract is not this one's problem
+            if link == name:
+                _fail(
+                    "E-REMEDIATE-CONTRACT",
+                    f"{other.name} names {name} in superseded_by, but {name} has no "
+                    "remediation_route: the archive was never linked",
+                )
+    return pkg, tasks, contract
+
+
+def _ancestor_dir(tasks, ancestor):
+    """The folder of an ancestor id in ``archive/`` then ``to-do/``, else ``None``."""
+    for state in ("archive", "to-do"):
+        cand = tasks / state / ancestor
+        if os.path.lexists(cand):
+            return cand
+    return None
+
+
+def _supersedes(contract):
+    value = _text_key(_contract_lines(contract), "supersedes", contract)
+    if value is not None and not ID_RE.match(value):
+        _fail(
+            "E-REMEDIATE-STATE",
+            f"{contract}: supersedes is not a package id: {value!r}",
+        )
+    return value
+
+
+def _chain_cycles(tasks, pkg):
+    """Fix cycles of the current loop, counted from the chain of ``supersedes`` links.
+
+    Start at the package under review: add 1 for each package whose ``remediation_route``
+    is ``surgical`` or ``regenerate`` and 0 for ``medium``; stop at the loop start (a
+    package with no ``remediation_route``, or one carrying ``reviewed_plan_sha256``, which
+    adds nothing). A missing ancestor, a cycle or a count above ``MAX_FIX_CYCLES`` refuses
+    ``E-REMEDIATE-STATE``: the count never defaults to zero.
+    """
+    count, seen, cur = 0, {pkg.name}, pkg
+    while True:
+        contract = cur / "return-contract.yaml"
+        route_name = _read_contract_key(contract, "remediation_route")
+        lines = _contract_lines(contract)
+        if route_name is None or (lines and _key_idx(lines, "reviewed_plan_sha256")):
+            return count
+        if route_name in ("surgical", "regenerate"):
+            count += 1
+        if count > MAX_FIX_CYCLES:
+            _fail("E-REMEDIATE-STATE", f"{pkg.name}: {count} fix cycles in the chain")
+        ancestor = _supersedes(contract)
+        if ancestor is None:
+            return count
+        if ancestor in seen:
+            _fail(
+                "E-REMEDIATE-STATE",
+                f"{pkg.name}: the supersedes chain loops at {ancestor}",
+            )
+        seen.add(ancestor)
+        cur = _ancestor_dir(tasks, ancestor)
+        if cur is None:
+            _fail(
+                "E-REMEDIATE-STATE",
+                f"{pkg.name}: ancestor {ancestor} is in neither archive/ nor to-do/",
+            )
 
 
 # ---------------------------------------------------------------------- mark
@@ -699,9 +910,13 @@ def _diff_w(old_text, new_text):
     return "\n".join(out) + ("\n" if len(out) > 2 else "")
 
 
-def place(root, old_id, new_id, copy_dir, finding_counts, review):
+def place(root, old_id, new_id, copy_dir, finding_counts, review, route="surgical"):
     _check_id(old_id, "--old-id")
     _check_id(new_id, "--new-id")
+    if route not in PLACE_ROUTES:
+        _fail(
+            "E-REMEDIATE-ARGS", f"--route must be one of {PLACE_ROUTES}, got {route!r}"
+        )
     counts = _parse_counts(finding_counts)
     root, tasks = _tasks(root)
     leaf, old = tasks / "to-do" / new_id, tasks / "archive" / old_id
@@ -731,9 +946,18 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
     n = len(re.findall(r"^## Revision \d+", src_text, re.M)) + 1
     fixmap = copy / "fixmap.md"
     fix_text = fixmap.read_text(encoding="utf-8") if fixmap.is_file() else ""
-    # the regeneration counter of the superseded package is carried forward unchanged, so a
-    # surgical step never resets it; a malformed old contract refuses before anything is written
-    carried = _read_regenerations(old / "return-contract.yaml")
+    # the lineage keys of the superseded package are carried forward unchanged, so a
+    # surgical step never resets the regeneration counter or the Medium marker; a malformed
+    # old contract refuses before anything is written
+    carried = {
+        k: _read_contract_key(old / "return-contract.yaml", k) for k in LINEAGE_KEYS
+    }
+    if route == "medium" and carried["medium_pass"] is not None:
+        _fail(
+            "E-REMEDIATE-CONTRACT",
+            f"{old_id} already used the one Medium pass: place --route medium refuses",
+        )
+    route_lines = "- route: medium\n" if route == "medium" else ""
 
     _write_new(leaf / f"{new_id}.md", new_text)
     revision = (
@@ -741,6 +965,7 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
         f"- Replaces package: {old_id} (archived under .dev/tasks/archive/{old_id}/)\n"
         f"- Review report: {rev}\n"
         "- Fix map: ./artifacts/revision-log.md (diff: ./artifacts/plan.diff)\n"
+        + route_lines
     )
     _write_new(leaf / "source.md", src_text + revision)
     (leaf / "artifacts").mkdir()
@@ -750,7 +975,7 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
     log = (
         f"# Revision {n} log\n\n- old package: {old_id}\n- new package: {new_id}\n"
         f"- old plan sha256: {_sha(old_plan)}\n- review report: {rev}\n"
-        f"- finding_counts: {counts}\n"
+        f"- finding_counts: {counts}\n" + route_lines
     )
     if fix_text:
         log += "\n## Fix map\n\n" + fix_text + ("" if fix_text.endswith("\n") else "\n")
@@ -758,8 +983,15 @@ def place(root, old_id, new_id, copy_dir, finding_counts, review):
     _write_new(
         leaf / "return-contract.yaml",
         'contract_version: "1.1"\n'
-        f"supersedes: {old_id}\nremediation_route: surgical\nfinding_counts: {counts}\n"
-        + (f"regenerations: {carried}\n" if carried is not None else ""),
+        f"supersedes: {old_id}\nremediation_route: {route}\nfinding_counts: {counts}\n"
+        + (
+            f"regenerations: {carried['regenerations']}\n"
+            if carried["regenerations"] is not None
+            else ""
+        )
+        + (
+            "medium_pass: used\n" if route == "medium" or carried["medium_pass"] else ""
+        ),
     )
     return {"status": "placed", "path": str(leaf)}
 
@@ -797,6 +1029,149 @@ def release(root, new_id):
         os.rmdir(d)
     os.rmdir(leaf)
     return {"status": "released", "path": str(leaf)}
+
+
+# ----------------------------------------------------------------- medium-ids
+_FENCE_RE = re.compile(
+    r"^```(findings-v1|findings-v2)[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S
+)
+
+
+def _stated_medium(contract):
+    """``finding_counts.medium`` of a contract that states it (flow style), else ``None``."""
+    contract = Path(contract)
+    if os.path.islink(contract) or not contract.is_file():
+        return None
+    for line in contract.read_text(encoding="utf-8").split("\n"):
+        if line.startswith("finding_counts:"):
+            m = re.search(r"""["']?medium["']?\s*:\s*([0-9]+)""", line)
+            return int(m.group(1)) if m else None
+    return None
+
+
+def _medium_rows(text):
+    """``(rows, bad)`` of the last findings block of a report; ``rows`` is ``None`` without one.
+
+    A row is a Medium finding: severity MAJOR with ``blocking`` false, in a
+    ``findings-v1`` or ``findings-v2`` block. Its key is the ``anchor`` when present, else
+    the first citation with ``role: plan``, else the first citation (its ``quote``, else
+    ``path:line_start``); ``textual`` is false for
+    the last form, which cannot be looked up in the plan. ``bad`` counts the lines that
+    could not be read as a finding.
+    """
+    blocks = _FENCE_RE.findall(text)
+    if not blocks:
+        return None, 0
+    rows, bad = [], 0
+    for line in blocks[-1][1].splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            bad += 1
+            continue
+        if not isinstance(obj, dict) or "severity" not in obj:
+            continue  # a prior line of a re-review
+        if obj.get("severity") != "MAJOR" or obj.get("blocking") is not False:
+            continue
+        fid, anchor, cites = obj.get("id"), obj.get("anchor"), obj.get("citations")
+        cites = (
+            [c for c in cites if isinstance(c, dict)] if isinstance(cites, list) else []
+        )
+        # the plan is what the Medium pass repairs: a citation with role plan comes first,
+        # else the first citation (a spec quote is not in the plan and would read as stale)
+        first = next(
+            (c for c in cites if c.get("role") == "plan"), cites[0] if cites else {}
+        )
+        if isinstance(anchor, str) and anchor:
+            key, textual = anchor, True
+        elif isinstance(first.get("quote"), str) and first["quote"]:
+            key, textual = first["quote"], True
+        elif first.get("path") and first.get("line_start") is not None:
+            key, textual = f"{first['path']}:{first['line_start']}", False
+        else:
+            bad += 1
+            continue
+        if not isinstance(fid, str) or not fid:
+            bad += 1
+            continue
+        rows.append((fid, key, str(obj.get("category", "")), textual))
+    return rows, bad
+
+
+def medium_ids(package, reviews):
+    """The Medium findings still open in a loop, as ``R<k>:<id>`` (read-only).
+
+    Sources in order, which define k: the ``reviews`` in the order given, then
+    ``artifacts/prior-findings.md`` of the package, then that file of each ancestor reached
+    through ``supersedes``, nearest first. The walk stops at a package with no
+    ``remediation_route``, one carrying ``reviewed_plan_sha256`` or a ``regenerate`` link:
+    that package's own file is not read, and a package that never had one adds nothing. A
+    placed package without its file, a report with no findings block and a gap between a
+    stated count and the parsed rows add to ``unreadable``, never to zero.
+    """
+    pkg, tasks, _ = _validate_package(package)
+    sources = []  # (report path, Medium count the report states or None)
+    for review in reviews:
+        path = Path(review)
+        if os.path.islink(path) or not path.is_file():
+            _fail("E-REMEDIATE-SOURCE", f"--review {review} must be a regular file")
+        sources.append((path, _stated_medium(path.parent / "return-contract.yaml")))
+    unreadable, seen, cur = 0, {pkg.name}, pkg
+    while True:
+        contract = cur / "return-contract.yaml"
+        route_name = _read_contract_key(contract, "remediation_route")
+        lines = _contract_lines(contract)
+        if route_name in (None, "regenerate") or (
+            lines and _key_idx(lines, "reviewed_plan_sha256")
+        ):
+            break
+        prior = cur / "artifacts" / "prior-findings.md"
+        if prior.is_file() and not os.path.islink(prior):
+            sources.append((prior, _stated_medium(contract)))
+        else:
+            unreadable += 1
+        ancestor = _supersedes(contract)
+        if ancestor is None:
+            break
+        if ancestor in seen:
+            _fail(
+                "E-REMEDIATE-STATE",
+                f"{pkg.name}: the supersedes chain loops at {ancestor}",
+            )
+        seen.add(ancestor)
+        cur = _ancestor_dir(tasks, ancestor)
+        if cur is None:
+            unreadable += 1  # the ancestor is gone: its findings cannot be read
+            break
+    live = (pkg / f"{pkg.name}.md").read_text(encoding="utf-8")
+    ids, stale, kept = [], [], set()
+    for k, (path, stated) in enumerate(sources, 1):
+        rows, bad = _medium_rows(path.read_text(encoding="utf-8", errors="replace"))
+        if (
+            rows is None
+        ):  # no findings block of either fence: only the stated count is left
+            unreadable += stated if stated is not None else 1
+            continue
+        unreadable += bad
+        distinct = len({fid for fid, *_ in rows})
+        if stated is not None and stated > distinct:
+            unreadable += stated - distinct
+        for fid, key, category, textual in rows:
+            if (key, category) in kept:
+                continue  # the latest report's id stays; a repeated row counts once
+            kept.add((key, category))
+            ids.append(f"R{k}:{fid}")
+            if textual and key not in live:
+                stale.append(f"R{k}:{fid}")
+    return {
+        "medium": len(ids) + unreadable,
+        "ids": ids,
+        "stale": stale,
+        "unreadable": unreadable,
+    }
 
 
 # ---------------------------------------------------------------------- gate
@@ -1319,14 +1694,18 @@ def main(argv=None):
     r.add_argument("--blocking", type=_count, required=True)
     r.add_argument("--label-high", type=_count, required=True)
     r.add_argument("--medium", type=_count, required=True)
-    r.add_argument("--regenerated-already", action="store_true")
-    r.add_argument("--forced", choices=ROUTES, default=None)
     r.add_argument(
-        "--regenerations",
-        type=_count,
-        default=0,
-        help="regenerations already run (read from the superseded package contract)",
+        "--package",
+        required=True,
+        help="the package under review (.dev/tasks/to-do/<id>); its contract and chain give the state",
     )
+    r.add_argument(
+        "--fix-cycles",
+        type=_cycles,
+        required=True,
+        help="blocker fix cycles run in this loop (0 to 3); must equal the count derived from the package chain",
+    )
+    r.add_argument("--forced", choices=FORCED_ROUTES, default=None)
     r.add_argument(
         "--owner-order",
         action="store_true",
@@ -1348,7 +1727,13 @@ def main(argv=None):
         "place",
         _json(
             lambda a: place(
-                a.root, a.old_id, a.new_id, a.copy_dir, a.finding_counts, a.review
+                a.root,
+                a.old_id,
+                a.new_id,
+                a.copy_dir,
+                a.finding_counts,
+                a.review,
+                a.route,
             )
         ),
     )
@@ -1357,6 +1742,7 @@ def main(argv=None):
     s.add_argument("--copy-dir", required=True)
     s.add_argument("--finding-counts", required=True)
     s.add_argument("--review", required=True)
+    s.add_argument("--route", choices=PLACE_ROUTES, default="surgical")
 
     s = add("restore", _json(lambda a: restore(a.root, a.old_id)))
     s.add_argument("--old-id", required=True)
@@ -1394,6 +1780,19 @@ def main(argv=None):
 
     s = add("release", _json(lambda a: release(a.root, a.new_id)))
     s.add_argument("--new-id", required=True)
+
+    s = add(
+        "medium-ids",
+        _json(lambda a: medium_ids(a.package, a.review)),
+        root=False,
+    )
+    s.add_argument("--package", required=True)
+    s.add_argument(
+        "--review",
+        action="append",
+        required=True,
+        help="a review report (repeat for several, latest first)",
+    )
 
     s = add("gate", _cmd_gate)
     s.add_argument(

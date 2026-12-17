@@ -1,0 +1,5 @@
+T15 repair after the A2 re-review (finding F2.1): deselected test_line_caps_are_asserted and test_command_is_at_most_95_lines while pull request 1381 is open
+...........................................                              [100%]
+
+================ 1638 passed, 2 deselected, 6 xfailed in 15.13s ================
+======================== 25 passed, 6 xfailed in 0.53s =========================

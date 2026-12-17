@@ -1,0 +1,5 @@
+T12 fix pass 1 (finding F1.1): deselected test_line_caps_are_asserted and test_command_is_at_most_95_lines while pull request 1381 is open
+........................................................................ [ 97%]
+............................................                             [100%]
+
+====================== 1575 passed, 2 deselected in 8.09s ======================

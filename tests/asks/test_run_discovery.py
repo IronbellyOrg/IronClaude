@@ -1,6 +1,7 @@
 """Project Run discovery for ``superclaude asks relay`` (issue 1263).
 
-A fresh, unbound session (the ``ironclaude-ask-net`` automation) passes no ``--run``. These tests
+A fresh, unbound session (a manual ``asks relay`` run; the ``ironclaude-ask-net`` automation that used
+to be one is retired, issue 1399) passes no ``--run``. These tests
 drive the real command with fakes for Orca, git, the terminal binding and the sweep, so no process
 starts and no real Orca is touched.
 """
@@ -449,6 +450,28 @@ def test_a_failed_real_binding_call_stops_before_the_project_lookup(
     fakes.assert_nothing_scanned_or_sent()
 
 
+def test_a_refused_run_current_argv_fails_open_in_check_and_fails_the_send(
+    tmp_path, monkeypatch
+):
+    """Issue 1324 item (b): a ValueError from the probe allowlist is not an exit-1 crash."""
+    monkeypatch.setattr(
+        probes,
+        "ALLOWED_ORCA",
+        tuple(
+            t
+            for t in probes.ALLOWED_ORCA
+            if tuple(t) != ("orchestration", "run-current")
+        ),
+    )
+    fakes = Fakes(tmp_path, monkeypatch, binding="real", runs=[MATCH])
+    checked = invoke(tmp_path, "--check")
+    assert checked.exit_code == 0 and "Orca unavailable" in checked.output
+    sent = invoke(tmp_path, "--send")
+    assert "Orca unavailable" in failed_summary(sent)["reason"]
+    assert fakes.run_list_calls == []  # the project Run was never looked up
+    fakes.assert_nothing_scanned_or_sent()
+
+
 # --- the whole `--check` must fit the automation's precheck limit (review finding, PR 1274) ----
 
 
@@ -464,7 +487,11 @@ def test_check_gives_the_sweep_only_what_is_left_of_the_precheck_budget(
     (timeout,) = fakes.sweep_timeouts
     assert timeout == commands.CHECK_BUDGET_S - 50
     # what is left after the lookup and the sweep covers the two ledger lock waits after the sweep
-    assert 50 + timeout <= net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+    # and the start-up the automation counts before the command's own clock starts (item e)
+    assert (
+        commands.STARTUP_ALLOWANCE_S + 50 + timeout
+        <= net.PRECHECK_TIMEOUT_S - 2 * run_ledger.LOCK_TIMEOUT_SECONDS
+    )
 
 
 def test_check_never_gives_the_sweep_more_than_its_own_cap(tmp_path, monkeypatch):
@@ -493,5 +520,113 @@ def test_the_worst_case_lookup_leaves_the_sweep_a_usable_budget():
     worst_lookup = per_call + relay.ORIGIN_TIMEOUT_S + run_ledger.ORCA_TIMEOUT_SECONDS
     # After the sweep `check` can wait on the ask-ledger lock and then on the run-ledger lock.
     post_sweep = 2 * run_ledger.LOCK_TIMEOUT_SECONDS
-    assert commands.CHECK_BUDGET_S <= net.PRECHECK_TIMEOUT_S - post_sweep
+    assert (
+        commands.STARTUP_ALLOWANCE_S + commands.CHECK_BUDGET_S
+        <= net.PRECHECK_TIMEOUT_S - post_sweep
+    )
     assert commands.CHECK_BUDGET_S - worst_lookup >= commands.MIN_SWEEP_S
+
+
+# --- the two pure parts the change watcher shares (issue 1347) ---------------------------------
+
+
+def reply(runs, ok=True):
+    return json.dumps({"ok": ok, "result": {"runs": runs}})
+
+
+@pytest.mark.parametrize(
+    ("stdout", "name"),
+    [
+        ("https://github.com/IronbellyOrg/IronClaude.git\n", "IronClaude"),
+        ("git@github.com:IronbellyOrg/IronClaude.git\n", "IronClaude"),
+        ("https://github.com/IronbellyOrg/IronClaude\n", "IronClaude"),
+    ],
+)
+def test_repo_name_from_origin_reads_the_name_of_a_github_url(stdout, name):
+    assert relay.repo_name_from_origin(stdout) == (name, "")
+
+
+@pytest.mark.parametrize(
+    "stdout", ["", "\n", "/srv/git/IronClaude.git\n", "https://example.com/a/b.git\n"]
+)
+def test_repo_name_from_origin_refuses_a_url_that_is_not_github(stdout):
+    assert relay.repo_name_from_origin(stdout) == (
+        None,
+        "the origin remote is not a GitHub URL",
+    )
+
+
+def test_project_run_from_reply_finds_the_one_match():
+    out = reply([{"id": OTHER_RUN, "objective": "COORD-Other: x"}, MATCH])
+    found = relay.project_run_from_reply(0, out, "IronClaude")
+    assert (found.kind, found.run_id, found.message) == ("found", PROJECT_RUN, "")
+
+
+def test_project_run_from_reply_with_no_match_is_missing_and_names_run():
+    found = relay.project_run_from_reply(
+        0, reply([{"id": OTHER_RUN, "objective": "COORD-Other"}]), "IronClaude"
+    )
+    assert found.kind == "missing" and "--run" in found.message
+    assert "COORD-IronClaude" in found.message
+
+
+def test_project_run_from_reply_with_two_matches_is_ambiguous():
+    second = {"id": SECOND_RUN, "objective": "COORD-IronClaude"}
+    found = relay.project_run_from_reply(0, reply([MATCH, second]), "IronClaude")
+    assert found.kind == "ambiguous" and "--run" in found.message
+    assert PROJECT_RUN in found.message and SECOND_RUN in found.message
+
+
+def test_project_run_from_reply_does_not_match_a_longer_project_name():
+    lookalike = {"id": LOOKALIKE_RUN, "objective": "COORD-IronClaude-tools: relay"}
+    assert (
+        relay.project_run_from_reply(0, reply([lookalike]), "IronClaude").kind
+        == "missing"
+    )
+    assert (
+        relay.project_run_from_reply(0, reply([MATCH, lookalike]), "IronClaude").run_id
+        == PROJECT_RUN
+    )
+
+
+def test_project_run_from_reply_ignores_another_projects_coordinator_run():
+    other = {"id": OTHER_RUN, "objective": "COORD-IronOrca: relay"}
+    assert (
+        relay.project_run_from_reply(0, reply([other]), "IronClaude").kind == "missing"
+    )
+
+
+def test_project_run_from_reply_skips_the_legacy_row_and_a_row_without_objective():
+    rows = [
+        {"id": "run_legacy_local", "objective": "legacy"},
+        {"id": OTHER_RUN},
+        {"id": SECOND_RUN, "objective": None},
+        MATCH,
+    ]
+    assert (
+        relay.project_run_from_reply(0, reply(rows), "IronClaude").run_id == PROJECT_RUN
+    )
+
+
+@pytest.mark.parametrize(
+    ("code", "out", "text"),
+    [
+        (3, "", "exited 3"),
+        (0, "not json", "did not return JSON"),
+        (
+            0,
+            json.dumps({"ok": False, "result": {"runs": []}}),
+            "did not return ok=true",
+        ),
+        (0, json.dumps([1]), "did not return ok=true"),
+        (0, json.dumps({"ok": True, "result": {}}), "returned no runs list"),
+        (0, json.dumps({"ok": True, "result": {"runs": "x"}}), "returned no runs list"),
+        (0, reply(["not a dict"]), "malformed Run row"),
+        (0, reply([{"id": PROJECT_RUN, "objective": 5}]), "malformed Run row"),
+        (0, reply([{"id": "bad", "objective": "COORD-IronClaude"}]), "malformed id"),
+    ],
+)
+def test_project_run_from_reply_failures_are_unreadable_and_name_run(code, out, text):
+    found = relay.project_run_from_reply(code, out, "IronClaude")
+    assert found.kind == "unreadable" and found.run_id is None
+    assert text in found.message and "--run" in found.message

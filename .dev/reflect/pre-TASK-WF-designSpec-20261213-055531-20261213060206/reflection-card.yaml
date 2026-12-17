@@ -1,0 +1,20 @@
+# Wave 1D: blind calibration of the T1 card (confidence-calibrator, model class opus; run 2026-12-13, the calibrator's now_iso value 06:20:00Z was supplied by the orchestrator and is later than the real clock, about 06:09Z)
+card_path: t1-card.md
+card_tier: 1
+self_reported_confidence: 0.80
+calibration: agent
+calibrator_model_class: opus
+calibrator_diversity: full        # reviewers are sonnet and haiku classes (disjoint-set rule, SKILL.md 11.3)
+dimensions:
+  citation_grounding: 0.90
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.35   # UC-1 gap registry carries no Aligned/Refinement/Drift/Regression label
+  risk_surface_coverage: 0.85
+  recommendation_actionability: 0.80
+calibrated_confidence_C: 0.74
+delta_vs_self_report: -0.06
+spot_check_notes:
+  - "plan:272-274 cited for make sync-dev; it is at plan:269 (substance of G5 holds)"
+  - "G2: plan:194 half-admits the wording tests fail before Tasks 11, 14 and 15; the contradiction with 'passes after Tasks 3 to 11' stands"
+  - "unmatched-row count: 22 rows; 6 point at real content (INF-007, 125, 129, 130, 134, 135), 16 are matcher noise; the card also names source.md:214, which matched"
+  - "plugin-twin claim verified for rf-qa, reflect-reviewer, pragmatic (none) and workflow-reviser (exists); the full tree was not listed by the calibrator"

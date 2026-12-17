@@ -1,0 +1,8 @@
+== for each exception key: planned owner now (plan/SPLIT-ALL.tsv), in-Iteration-4 flag, and assignee logins in open-issues-raw.json (refreshed by Task 3)
+927 (IronbellyOrg/IronClaude#927): split=Y Clay ; raw assignees=clayphi
+939 (IronbellyOrg/IronClaude#939): split=Y Clay ; raw assignees=clayphi
+971 (IronbellyOrg/IronClaude#971): split=N Clay ; raw assignees=clayphi
+993 (IronbellyOrg/IronClaude#993): split=N Clay ; raw assignees=clayphi
+994 (IronbellyOrg/IronClaude#994): split=N Clay ; raw assignees=clayphi
+995 (IronbellyOrg/IronClaude#995): split=N Clay ; raw assignees=clayphi
+40007 (IronbellyOrg/Ironeye#7): split=Y Ryan ; raw assignees=clayphi

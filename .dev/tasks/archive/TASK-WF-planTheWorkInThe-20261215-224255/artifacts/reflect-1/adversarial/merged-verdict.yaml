@@ -1,0 +1,38 @@
+# Written by the sc-reflect orchestrator from the sc-adversarial-protocol merged output and return contract (copied, nothing invented):
+#   merged output: adversarial/merged-review-card.md
+#   return contract: adversarial/adversarial/return-contract.yaml (artifacts_dir remapped to adversarial_artifacts_dir)
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 1.0
+base_variant: "reviewer-1-card (Variant 1, analyzer persona, sonnet class)"
+source_cards:
+  - reviewer-cards/reviewer-1-card.yaml
+  - reviewer-cards/reviewer-2-card.yaml
+calibration: "reviewer-1-card C = 0.80, reviewer-2-card C = 0.81 (blind, Wave 3C)"
+adversarial_status: success
+unresolved_conflicts: 0
+fallback_mode: false
+invocation_method: skill-direct
+adversarial_artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/adversarial/adversarial"
+merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/adversarial/merged-review-card.md"
+merged_findings:
+  - {id: M1, source: "reviewer-1 F1", grade: Blocking, severity: CRITICAL, claim: "Task 15's allowed-change list and Task 12's \"every differing file is classified\" cannot hold: the owner moves renumber features, story ids and order numbers, add two Clay feature files and change the goal line of every Clay story file."}
+  - {id: M2, source: "reviewer-2 F1 (board part)", grade: Medium, severity: MAJOR, claim: "No step reads the board Iteration value of the five moved stories, though the source asks for live reads, and line 203's \"the live board read only through the checks\" is false."}
+  - {id: M3, source: "reviewer-1 F2", grade: Medium, severity: MAJOR, claim: "The rename rule turns the handoff sentence \"Different owners (Clay holds #975, William holds #1082)\" into a false statement that no check catches."}
+  - {id: M4, source: "reviewer-1 F3", grade: Medium, severity: MAJOR, claim: "Check 21 is coded against \"the history sentence of Task 9\", which Task 9 gives only as an example, and Task 7 does not depend on Task 9."}
+  - {id: M5, source: "reviewer-1 F4", grade: Medium, severity: MAJOR, claim: "The kept 6 Dec Origin test runs last and labels stories moved on 15 Dec as moved on 6 Dec; the legend is not updated."}
+  - {id: M6, source: "reviewer-1 F5", grade: "Medium (consumer-unknown)", severity: MAJOR, claim: "The delete-copy has no guard for files the generator never writes, and the comparison base is not re-checked after the rebase."}
+  - {id: M7, source: "reviewer-1 F6", grade: Medium, severity: MAJOR, claim: "The two Coder override rows get the reason \"William's work was reassigned\", which is false for them."}
+  - {id: M8, source: "reviewer-1 F7", grade: Note, severity: MINOR, claim: "scripts/split4.sh line 3 names William and is not in Task 5's reword list, so its grep acceptance fails until the executor fixes it."}
+  - {id: M9, source: "reviewer-1 F8", grade: Note, severity: MINOR, claim: "No rule for William sentences about stories with no owner in SPLIT-ALL (#857, #878)."}
+  - {id: M10, source: "reviewer-1 F9", grade: Note, severity: MINOR, claim: "Coder entries need origNumber, the assignee shape is not fixed, and pinned author lines can shift."}
+  - {id: M11, source: "reviewer-1 F10", grade: Note, severity: MINOR, claim: "The plan says check-workmap.py runs apply-xlink.sh twice; it runs it once, and cards/ is not in the snapshot."}
+  - {id: M12, source: "reviewer-1 F11", grade: Note, severity: MINOR, claim: "Task 8 counts distinct epics where Revision 1 says distinct owners; equal today."}
+  - {id: M13, source: "reviewer-1 F12", grade: Note, severity: MINOR, claim: "The QA template edit is not in the brief and leaves four of its six William lines."}
+  - {id: M14, source: "reviewer-1 F13", grade: Note, severity: MINOR, claim: "Cross-notes lines still sequence staying stories with #869, which becomes Later."}
+  - {id: M15, source: "reviewer-1 F14", grade: Note, severity: MINOR, claim: "The log date is fixed as \"Tue 15 Dec 2026\"."}
+  - {id: M16, source: "reviewer-2 F2", grade: Note, severity: MINOR, claim: "The review's coverage matrix has no row for the supervision sentence of the source."}
+  - {id: P1, source: "invariant probe INV-003", grade: Medium, severity: "MEDIUM (probe)", claim: "Task 13's fresh reviewer is given no plan/moved-later.tsv, no override rows and no names of the five moved stories, yet must confirm no story was dropped except the five."}
+  - {id: P2, source: "invariant probe INV-006", grade: Note, severity: "LOW (probe)", claim: "After a repair round Task 13 re-runs the Task 11 chain and Task 12 checks but not Task 12's comparison, classification, counts and lane rows that Task 15 relies on."}
+dropped_parts:
+  - "reviewer-2 F1, the part about reassign rows 376 and 1261 (no plan output depends on them; apply-log.md:718-719 records both read back)"

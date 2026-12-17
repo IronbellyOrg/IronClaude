@@ -67,13 +67,13 @@ def test_first_review_path_is_not_made_to_fail_by_the_new_clauses(rel):
 
 
 @spec_panel
-def test_no_edits_between_the_second_fix_and_the_third_review(rel):
+def test_no_edits_between_the_third_fix_and_the_fourth_review(rel):
     cap = _bullet(rel, 4)
-    assert "after the second fix cycle only the third review runs" in cap
+    assert "after the third fix cycle only the fourth review runs" in cap
     assert (
         "a severity or necessity audit before it only reports and edits nothing" in cap
     )
-    assert "at most 2 fix cycles (3 reviews)" in cap  # cap unchanged
+    assert "at most 3 fix cycles (4 reviews)" in cap
 
 
 @spec_panel
@@ -90,7 +90,7 @@ def test_scoped_pass_names_its_coverage(rel):
     out = _bullet(rel, 5)
     assert "`scoped PASS: changed lines + prior blockers`" in out
     assert "whole-document assurance needs a separate, labelled first review" in out
-    assert "never start a fourth review" in out
+    assert "never start a fifth review" in out
 
 
 @spec_panel

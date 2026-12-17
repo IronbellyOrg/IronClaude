@@ -3,7 +3,7 @@
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/IronOps`, base branch `main`. Issue: https://github.com/IronbellyOrg/IronOps/issues/19
 
 Epic E1 (Ryan): the coordinator skill is built and its person-facing views (dashboard, work report, contact agents) and closeout and worktree tooling work, so an approved issue reaches a merged pull request without a person passing it along (plus the claim-pipeline, watcher and workspace-platform issues assigned to Ryan on GitHub, the watcher setup runbook rewrite and the seven-day live review of the watcher, which waits until the watcher has run live, and a few unassigned ones that share files with his coordinator stories or were moved to him to balance the load; owner ruling 1 Dec: every IronOps and InfraDocs issue is his, because only the ironbelly account can push to those repositories, so the pve and claude-pve infrastructure issues of Iteration 4 and IronOps#3, IronOps#5 and InfraDocs#26 of Iteration 3 are his); since 4 Dec also the repository governance decision from Leandro that only an organization owner can apply (rulesets on the private repositories, #839), and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E1-F6 Proxmox infrastructure and the claude-pve wrapper. Story E1-F6-S1, number 21 in the epic's order of completion.
+Feature: E1-F6 Proxmox infrastructure and the claude-pve wrapper. Story E1-F6-S1, number 23 in the epic's order of completion.
 
 ## This story
 
@@ -11,7 +11,7 @@ Feature: E1-F6 Proxmox infrastructure and the claude-pve wrapper. Story E1-F6-S1
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-19.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** High; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** M
-- **Lane:** E1-L18, story 1 of 1 (IronOps#19)
+- **Lane:** E1-L20, story 1 of 1 (IronOps#19)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.

@@ -1,0 +1,13 @@
+__ test_skill_failed_reads_table_has_a_row_for_every_fail_token_of_the_script __
+tests/skills/test_release_protocol.py:3787: in test_skill_failed_reads_table_has_a_row_for_every_fail_token_of_the_script
+_ test_skill_failed_reads_table_derives_its_tokens_from_the_script_and_can_fail _
+tests/skills/test_release_protocol.py:3803: in test_skill_failed_reads_table_derives_its_tokens_from_the_script_and_can_fail
+FAILED tests/skills/test_release_protocol.py::test_skill_result_block_ends_with_the_post_release_next_line
+FAILED tests/skills/test_release_protocol.py::test_skill_return_contract_defines_the_four_statuses_and_the_next_rule
+FAILED tests/skills/test_release_protocol.py::test_skill_failed_reads_table_has_a_row_for_every_fail_token_of_the_script
+FAILED tests/skills/test_release_protocol.py::test_skill_failed_reads_table_derives_its_tokens_from_the_script_and_can_fail
+FAILED tests/skills/test_release_protocol.py::test_skill_declined_or_unanswered_go_ends_the_run_and_never_waits
+FAILED tests/skills/test_release_protocol.py::test_skill_wave_five_runs_after_a_declined_tag_and_wave_four_skips_the_tag
+FAILED tests/skills/test_release_protocol.py::test_skill_resume_rows_say_where_the_go_and_the_title_come_from
+FAILED tests/skills/test_release_protocol.py::test_skill_has_a_will_do_list_before_will_not
+================= 8 failed, 1 passed, 244 deselected in 1.23s ==================

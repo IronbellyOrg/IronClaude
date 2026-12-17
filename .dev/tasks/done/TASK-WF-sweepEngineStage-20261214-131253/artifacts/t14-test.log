@@ -1,0 +1,6 @@
+
+======================== 102 passed, 1 skipped in 1.11s ========================
+118:| HND-01 119:| HND-02 120:| HND-03 121:| HND-04 140:| WRK-03 141:| WRK-04 144:| WRK-07 145:| WRK-08 146:| WRK-09 171:| MRG-07 185:| CLS-01 189:| CLS-05 339:**Open p 348:| [#1347 356:| [#770] 370:| 2 | HN 385:3. **Que 
+(every such line also carries 'closed'):
+0
+no test reads docs/designs/issue-watcher-chain-map.md: grep -rl issue-watcher-chain-map tests -> none

@@ -1,0 +1,28 @@
+T7 green log: all of tests/release_prep run against the FIXED scripts/release_prep.py (tail -15 of the run), then ruff on the changed files.
+Command: PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/release_prep -q -p no:cacheprovider 2>&1 | tail -15
+
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 217 items
+
+tests/release_prep/test_check.py ....................................... [ 17%]
+..............................................................           [ 46%]
+tests/release_prep/test_propose.py ..................................... [ 63%]
+.....................................                                    [ 80%]
+tests/release_prep/test_script_rules.py ................................ [ 95%]
+..........                                                               [100%]
+
+============================= 217 passed in 5.87s ==============================
+
+Command: uv run ruff check scripts/release_prep.py tests/release_prep
+All checks passed!
+
+Command: uv run ruff format --check scripts/release_prep.py tests/release_prep
+6 files already formatted
+
+Extra probe (read-only, scratch copy of the real files in /tmp): the real 6.3.0 merge 7543a9b52 against its first parent passes entries_kept
+("0 entry line(s) of the base lost; 3 older section(s) kept unchanged") and section_ok ("dated 2026-12-14"); the same result with the whole [6.0.0]
+section cut out fails entries_kept ("older section [6.0.0] is missing"); docs/releases/v6.3.0.md has no template token.

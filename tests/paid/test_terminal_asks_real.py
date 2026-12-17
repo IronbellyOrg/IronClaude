@@ -570,10 +570,11 @@ def test_c4_dispatch_worker_ask(suite):
 def test_c5_real_automation_with_coordinator_busy(suite):
     """C5: real automation (this suite's scratch worktree only), coordinator busy mid-turn.
 
-    Owner go in chat, 2026-12-03: "rerun all including c5". The automation is the
-    `install-net` job with a unique throwaway name; the harness relays nothing while it runs, and
-    the job is removed at the end whatever the outcome. The asking worker has no Dispatch (the
-    Dispatch path is case C4).
+    Owner go in chat, 2026-12-03: "rerun all including c5". The automation is the retired ask-net
+    job (the harness's own `LEGACY_NET_CREATE`; the product no longer creates it, issue 1399) with a
+    unique throwaway name; it checks that the two relay commands work when an Orca automation runs
+    them. The harness relays nothing while it runs, and the job is removed at the end whatever the
+    outcome. The asking worker has no Dispatch (the Dispatch path is case C4).
     """
     with case(suite, "C5") as notes:
         flag = suite.work / "c5-busy-release"

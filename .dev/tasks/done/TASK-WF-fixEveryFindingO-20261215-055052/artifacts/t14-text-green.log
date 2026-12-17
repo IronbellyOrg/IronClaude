@@ -1,0 +1,22 @@
+# t14 green: the four new tests, then test_release_prep_recovery.py plus test_release_prep_protocol.py with the three cap tests deselected; tail -40
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 13 items / 9 deselected / 4 selected
+
+tests/skills/test_release_prep_recovery.py ....                          [100%]
+
+======================= 4 passed, 9 deselected in 0.19s ========================
+----- whole files
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-release-prep
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 33 items / 2 deselected / 31 selected
+
+tests/skills/test_release_prep_recovery.py .............                 [ 41%]
+tests/skills/test_release_prep_protocol.py ..................            [100%]
+
+======================= 31 passed, 2 deselected in 0.36s =======================

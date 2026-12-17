@@ -1,0 +1,25 @@
+MATCH A1/brainstorm.md <- source.md:187-194 (5.1(a) seed-brief template block) sha256=a116a8f4ab8588ff bytes=491
+MATCH A1/brainstorm.md <- source.md:199 (5.1(b) step 5a) sha256=9d9f3a37f01bee62 bytes=1347
+MATCH A1/brainstorm.md <- source.md:203 (5.1(c) Wave 3 restore text) sha256=4494e1df4544afb1 bytes=515
+MATCH A1/brainstorm.md <- source.md:207 (5.1(d) Edit permission row) sha256=74715f9e5ec75962 bytes=141
+MATCH A1/design.md <- source.md:215 (5.2 Key behaviors bullet) sha256=3e046291c26eee18 bytes=900
+MATCH A1/design.md <- source.md:219 (5.2 Validate sentence) sha256=ea13d32e0351e8f3 bytes=411
+MATCH A1/design.md <- source.md:223 (5.2 Output list entry) sha256=710660e617c51d2d bytes=96
+MATCH A1/workflow-gate.md <- source.md:231-235 (5.3 Schema-min bullet (a) to (d)) sha256=7916f9ede81babb1 bytes=1778
+MATCH A1/workflow-gate.md <- source.md:241 (5.3 delivery-evidence sentence) sha256=c603eea42270a4c8 bytes=191
+MATCH A1/workflow-gate.md <- source.md:245 (5.3 template line 18 carve-out) sha256=1bec35fc6cc1f3b1 bytes=486
+MATCH A1/workflow-gate.md <- source.md:249 (5.3 template insert after line 14) sha256=e70e536dac80147a bytes=1134
+MATCH A1/pr-table.md <- source.md:262-267 (5.5 Launch contexts comment and table) sha256=51a94a7cdb34dbe2 bytes=784
+CANARY.txt files are outside the comparison
+independent check (sed of the source lines, grep -x -F of every line in the arm file):
+brainstorm.md source.md:187-194 lines=8 missing=0
+brainstorm.md source.md:199-199 lines=1 missing=0
+brainstorm.md source.md:203-203 lines=1 missing=0
+design.md source.md:215-215 lines=1 missing=0
+design.md source.md:219-219 lines=1 missing=0
+design.md source.md:223-223 lines=1 missing=0
+workflow-gate.md source.md:231-235 lines=5 missing=0
+workflow-gate.md source.md:241-241 lines=1 missing=0
+workflow-gate.md source.md:245-245 lines=1 missing=0
+workflow-gate.md source.md:249-249 lines=1 missing=0
+pr-table.md source.md:262-267 lines=6 missing=0

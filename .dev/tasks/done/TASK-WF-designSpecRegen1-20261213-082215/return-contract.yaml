@@ -1,0 +1,22 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-designSpecRegen1-20261213-082215
+plan_path: ./TASK-WF-designSpecRegen1-20261213-082215.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261213-regen-surgical-fix/design-spec.md
+strategy: systematic
+depth: deep
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/rereview-TASK-WF-designSpecRegen1-20261213-082215-1/report.md
+unresolved:
+  - "reflect_status records the re-review of the surgical repair (scoped PASS: changed lines plus prior blockers); the full second review of the plan (status partial, one finding dropped by the evidence validator) is /home/coder/workspaces/worktrees/IronClaude/issue-1319/.dev/reflect/pre-TASK-WF-designSpecRegen1-20261213-071027-20261213072218/REPORT.md"
+  - "Medium findings F4, F5, F6, F8, F9 and F10 and the Note findings F11 to F18 of that review are not repaired (follow-up candidates); F4 concerns refs/remediation.md lines 83, 90 and 91, F5 is the missing dependency of task 21 on task 18"
+  - "Owner clearance is needed before /sc:implement: scope clearance OQ-4 (files outside the issue's allowed list), the block-less report and several-reports rules (OQ-6) and the issue 769 owner's yes for refreshing four agent body-hash pins (task 20)"
+supersedes: TASK-WF-designSpecRegen1-20261213-071027
+remediation_route: surgical
+finding_counts: {"blocking": 3, "label_high": 0, "medium": 6, "note": 8}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 0f47193a5928db4a3e8ae04a68e73bfd5172c7dd41fb26a1d42fdf5acb67fefe

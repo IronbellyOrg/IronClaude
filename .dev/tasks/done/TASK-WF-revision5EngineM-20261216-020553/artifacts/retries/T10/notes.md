@@ -1,0 +1,3 @@
+a887959d60cd133c9c57363a51268d5f816ab63d
+A1 r1-1 N10.1 note docs/developer-guide/sweep-engine.md:41 ac=T10.AC1 n,n,n,n word searches over both guides (log artifacts/t10-searches.log): install-net, --reuse-session, session_model, net.create_args, installs a timer, precheck of the timer, net.TRIGGER, it is not installed, install_net each 0 hits; orca-automation 1 hit, the ModuleSpec trigger list (a valid trigger value), not the asks row, which now says engine-tick
+A2 r2-1 N10.2 note docs/developer-guide/sweep-engine.md:3 ac=scope n,y,n,n lines 3 and 5 still call the doc a guide to "the ask net" and say Stage 1 changed no behaviour; the Stage 3 paragraph at line 9 corrects the substance (a Note, left as written)

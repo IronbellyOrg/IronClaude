@@ -30,6 +30,60 @@ RULE_PHRASES = {
             "a session that received an Orca preamble carrying a Task ID and a Dispatch ID"
         ],
     ),
+    # Issue 1399: the standing coordinator session and the restart of the agents of needed worktrees.
+    "restart-standing-session": (
+        None,
+        [
+            "After a restart or resume the coordinator is the standing session that `superclaude coordinator-standing decide` reports as `keep`",
+            "A coordinator session never starts another coordinator session, another Run or an automatic second session",
+            "a session that finds itself among the `extras` of that answer, or that is not matched to the standing record, reports to the person and does nothing else",
+            "it never launches a session, never resumes one by id and never closes a tab",
+        ],
+    ),
+    "restart-ownership-report": (
+        None,
+        [
+            "After `run-current` and `run-use` the coordinator runs `superclaude coordinator-standing owned --repo <RepoName>`, records the result in its run note and reports the worktrees that are not under the Run to the person",
+            "it attaches nothing, restarts nothing and never gates `decide`",
+        ],
+    ),
+    "restart-agents-needed-only": (
+        None,
+        [
+            "only for those worktrees it restarts an agent, as a new agent inside its Run through `worker-start --worktree path:<exact path> --agent claude --spec <brief>`",
+            "An inactive worktree, or one it has no reason to interact with, gets no agent and is named in the run note",
+            "The coordinator never attaches an existing agent or terminal to a Run",
+        ],
+    ),
+    "restart-agents-handoff-document": (
+        None,
+        [
+            "never by building the folder name",
+            "with several the coordinator picks the most relevant",
+            "when it cannot pick one it reports to the person and starts nothing",
+            "It then runs `/sc:handoff <log> --output <absolute path>`",
+            "names the handoff document to Read by its absolute path as its first content line",
+        ],
+    ),
+    "restart-agents-still-running": (
+        None,
+        [
+            "first the coordinator generates the handoff document from that old agent's own session log, then it closes the old agent itself under the restart close clause (Issue pipeline duties), then it starts the new agent inside its Run with `worker-start`",
+            "regenerates the document once when the log grew",
+            "an unsettled handoff records the handle (a claim session) or has a missing or unknown claim handle",
+            "or the close is not confirmed by a second read of the terminal list, the coordinator closes nothing further, starts nothing for that worktree and reports to the person",
+            "never starts again for an uncertain start",
+            "It records the old agent's terminal handle and session id in its run note",
+        ],
+    ),
+    "restart-agents-recount": (
+        None,
+        [
+            "re-counts the live agents of the worktrees it restarted. A second live agent that the run note ties to the old agent's session id (an old tab that Orca reopened after the new agent started) is closed under the second case of the restart close clause",
+            "its session log is saved into a new handoff document first, then the tab is closed, and the one new agent is kept",
+            "Any other second agent is reported with its terminal handle and nothing is closed",
+        ],
+    ),
     "unattended-mode": (
         None,
         [
@@ -86,7 +140,7 @@ RULE_PHRASES = {
     "never-as-worker": (
         "**Never-as-worker list**",
         [
-            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-plan`, `/sc:pm`, `/sc:sweep`, "
+            "`/sc:agent`, `/sc:closeout`, `/sc:coordinator`, `/sc:git`, `/sc:help`, `/sc:issue`, `/sc:iteration-plan`, `/sc:pm`, `/sc:post-release`, `/sc:release`, `/sc:release-prep`, `/sc:release-testing`, `/sc:sweep`, "
             "`/sc:swarm-wizard` and `/sc:worktrees`, plus `/sc:pr-submit` while the answer to decision D3 keeps it off workers"
         ],
     ),
@@ -302,16 +356,81 @@ RULE_PHRASES = {
     "ask-safety-net": (
         "**Ask safety net (issue 980, decision 4).**",
         [
-            "**Ask safety net (issue 980, decision 4).** Polling of every open worker session for asks is a recurring Orca automation named `ironclaude-ask-net`, run every 5 minutes (`*/5 * * * *`",
+            "**Ask safety net (issue 980, decision 4).** Polling of every open worker session for asks is the `asks` module of the Sweep Engine tick (`superclaude engine tick`), with no Claude session and no model",
             "and never a Monitor or a wait held in one session's memory",
-            "so running it again after the job was deleted defines a new job for the next run",
-            "Orca runs the job on its own schedule, so no session re-arms it after an expiry",
+            "It is due every 5 minutes with the sweep (cadence 300 seconds",
+            "The tick is started by the host cron line, which no `superclaude` command installs, and no command creates the module",
+            "The old Orca automation named `ironclaude-ask-net` is no longer created by anything",
+            "The host tick runs on its own schedule, so no session re-arms it after an expiry",
             "exits 1 only when a complete scan found nothing",
+            "sent with `--from ask-relay`",
             "as a `status` message with the subject `Ask relay` (an `escalation` is refused by Orca from a sender that is no active Dispatch)",
             "a `status` whose first body line starts `[ASK-RELAY]` is an S14 relay: the coordinator shows it to the person at L5 word for word and never only logs it",
             "the line `last sweep older than the delivery limit`",
-            "Every coordinator start and wake runs `superclaude asks net-status`",
-            'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"',
+            # issue 1347 (P1): the one status check of start and wake became start, wake and wait
+            # timeout and gained the engine's status; each part is pinned on its own below
+            "Every coordinator start, wake and wait timeout runs `superclaude asks net-status` and `superclaude engine status`",
+        ],
+    ),
+    # Issue 1347: the change watcher, its receiver rule and the status reads (Edits 3, 4, 6, 8, 9)
+    "net-status-reads": (
+        None,
+        [
+            "Every coordinator start,",
+            "start, wake and wait timeout runs",
+            "wake and wait timeout runs",
+            "`superclaude asks net-status`",
+            "`superclaude engine status`",
+            # issue 1399: a lapse is the exit code of net-status, and a missing old job is the normal state
+            "otherwise it exits 1, and the coordinator reports the lapse to the person and answers each case",
+            "A missing old job is the normal state and is never a lapse.",
+            "`superclaude asks retire-net` removes it",
+            "only after the engine build that holds the `asks` tick module is installed on the host and `superclaude engine status` shows `asks` with trigger `engine-tick` and a recent complete scan",
+            "A scan older than 10 minutes or no scan recorded: the coordinator checks `superclaude engine status` and the host tick, and `retire-net` is not the remedy",
+            "An unreadable Orca list: the coordinator reports it and nothing is removed",
+        ],
+    ),
+    "change-watcher": (
+        "**Change watcher (issue 1347).**",
+        [
+            "**Change watcher (issue 1347).** A model-free job, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes",
+            "sends one `status` wake whose first body line is `[SWEEP-CHANGE] <event id>`",
+            "It takes the Run from that report, so no command binds it, and it never runs a sweep of its own and never decides anything.",
+            "Its health is shown by `superclaude engine status`, which the coordinator reads beside `superclaude asks net-status` on every start, wake and wait timeout",
+            "reinstalling it needs the owner's go",
+            "It runs from one owner-approved crontab line.",
+        ],
+    ),
+    "sweep-change-receiver": (
+        None,
+        [
+            "a `status` whose first body line starts `[SWEEP-CHANGE]` is a change wake from the change watcher, accepted only when its payload `source` is `coord-watch`, its `version` is known and its `run` is this Run, and never judged by its sender",
+            "it is never S9, never an ack line and never a stall proof",
+            "the coordinator records its event id as `received` before `--ack`",
+            "records the event id as `handled` only after that processing succeeds",
+            "a payload that fails these checks is logged and shown to the person",
+            "A `[SWEEP-CHANGE]` event id is recorded as `received` in the run notes before `--ack` and as `handled` only after current-state processing succeeds.",
+            "resumes every event that is `received` but not `handled`",
+            "A repeated event id that is already `handled` is logged and acked.",
+            "A `supersedes` chain covers earlier work only when every retained obligation is processed.",
+            "never promised exactly once",
+        ],
+    ),
+    "sweep-timing": (
+        None,
+        [
+            "After every wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in the run notes is due or a pass skipped by this bound is waiting, at most once every 5 minutes, the coordinator runs one sweep:",
+            "A pass skipped by the 5-minute bound re-arms the wait with the time left in the window.",
+            "Reading the sweep report for a validated `[SWEEP-CHANGE]` wake is not bound by this limit.",
+        ],
+    ),
+    "wc16-no-scheduler": (
+        "WC-16",
+        [
+            "WC-16. Coordinator loop",
+            "On every coordinator wake, and on a wait timeout only while a worker runs",
+            "reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.",
+            "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
         ],
     ),
     "ask-claimed-session": (
@@ -987,6 +1106,10 @@ NEVER_AS_WORKER = (
     "/sc:issue",
     "/sc:iteration-plan",
     "/sc:pm",
+    "/sc:post-release",
+    "/sc:release",
+    "/sc:release-prep",
+    "/sc:release-testing",
     "/sc:swarm-wizard",
     "/sc:pr-submit",
     "/sc:sweep",
@@ -1025,6 +1148,11 @@ P2_COMMANDS = (
     "release-split",
     "troubleshoot",
 )
+
+# The commands that get an `## Unattended mode` section in P4, after P1 and P2.
+P4_COMMANDS = ("implement",)
+# The command converted after P2 (issue 734): the plan review loop, run as its own Task.
+POST_P2_COMMANDS = ("spec-panel-stoprule",)
 
 # command -> {"flags": tokens its section must contain (whole tokens),
 #             "phrases": further text it must contain,
@@ -1247,6 +1375,36 @@ UNATTENDED_EXPECT: dict = {
             "`--remediate` is answered by the headless auto-accept rule",
         ],
         "nested": ["adversarial", "workflow", "impact"],
+    },
+    "implement": {
+        "flags": [
+            "--report-dir",
+            "--plan-review",
+            "--plan-only",
+            "--waive-plan-review",
+        ],
+        "phrases": ["nested/impact-", "staging", "E-PLAN-NOT-REVIEWED"],
+        "nested": ["impact"],
+    },
+    "spec-panel-stoprule": {
+        "flags": [
+            "--mode critique",
+            "--mode socratic",
+            "--mode discussion",
+            "--re-review",
+            "--baseline",
+        ],
+        "phrases": [
+            "spec-panel-stoprule-report.md",
+            "blocked_question",
+            "## Escalation to the user",
+            "<report-dir>/revised/",
+            "paths git ignores are left out (WC-4)",
+            "never changed",
+            "`--improve` is refused",
+            "the attended `--output <file>` is refused under `--unattended`",
+        ],
+        "nested": [],
     },
 }
 
@@ -1484,6 +1642,45 @@ def _p2_bullet(text: str) -> str:
     return bullets[0]
 
 
+_IMPLEMENT_ROW_START = "| `/sc:implement` |"
+# The flags the /sc:implement row names; `--unattended`, `--report-dir` and
+# `--plan-review` must come first, in this order (issue 733, requirement UI-32).
+_IMPLEMENT_ROW_TOKENS = (
+    "--unattended",
+    "--report-dir",
+    "--plan-review",
+    "--plan-only",
+    "--ledger",
+    "--force",
+    "--skip-final-review",
+    "--waive-plan-review",
+)
+
+
+def _implement_row(text: str) -> str:
+    rows = [ln for ln in text.splitlines() if ln.startswith(_IMPLEMENT_ROW_START)]
+    assert len(rows) == 1, (
+        f"expected one /sc:implement brief-table row, found {len(rows)}"
+    )
+    return rows[0]
+
+
+def _check_implement_row(text: str) -> None:
+    row = _implement_row(text)
+    for tok in _IMPLEMENT_ROW_TOKENS:
+        assert re.search(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", row), (
+            f"the /sc:implement row lacks {tok}"
+        )
+    assert (
+        row.index("--unattended")
+        < row.index("--report-dir")
+        < row.index("--plan-review ")
+    ), "the /sc:implement row does not list the flags in order"
+    assert "placed before the plan path (flags first)" in row
+    assert "the waiver rule" in row
+    assert "Plan approval:" not in row, "an implement brief has no Plan approval: line"
+
+
 def _check_p2_brief(text: str) -> None:
     assert "until P2" not in text, "the brief table still says 'until P2'"
     for name in P2_NEW_BRIEF_ROWS:
@@ -1493,6 +1690,7 @@ def _check_p2_brief(text: str) -> None:
     bullet = _p2_bullet(text)
     for name in P2_COMMANDS:
         assert re.search(_name_pattern(name), bullet), f"P2 bullet lacks {name}"
+    _check_implement_row(text)
 
 
 def _check_nested_result_rule(text: str) -> None:
@@ -1873,18 +2071,57 @@ def test_marker_check_fails_when_the_literal_is_dropped_from_a_contract_rule(
         _check_rule(_contract(), rule)
 
 
-def test_contract_names_the_safety_net_job_as_the_installer_defines_it():
-    """The job name, schedule and precheck the contract states are the installer's."""
-    from superclaude.cli.asks import net
+def test_contract_names_the_safety_net_module_as_the_code_defines_it():
+    """Issue 1399: the module, its due interval, its sender and the old job's name that the contract
+    states are the code's own values."""
+    from superclaude.cli.asks import net, policy
+    from superclaude.cli.asks.module import SPEC
 
     text = _contract()
-    assert f"`{net.NET_NAME}`" in text
-    assert f"`{net.TRIGGER}`" in text
-    assert f"`{net.PRECHECK}`" in text
-    assert "`superclaude asks install-net --workspace" in text
+    assert (SPEC.name, SPEC.trigger, SPEC.cadence_s, SPEC.needs) == (
+        "asks",
+        "engine-tick",
+        300.0,
+        ("sweep",),
+    )
+    assert "the `asks` module of the Sweep Engine tick" in text
+    assert "due every 5 minutes with the sweep (cadence 300 seconds" in text
+    assert policy.ASK_FROM == "ask-relay" and "`--from ask-relay`" in text
+    assert (
+        f"`{net.NET_NAME}`" in text
+    )  # named only as the old job that is no longer created
+    assert "`superclaude asks retire-net`" in text
     assert (
         net.STALE_AFTER_S == 10 * 60
     )  # the 10 minutes the contract states for a lapse
+
+
+@pytest.mark.parametrize(
+    "gone",
+    ["--reuse-session", "--migrate", "session_model", "install-net", "needs-migration"],
+)
+def test_contract_no_longer_names_the_removed_ask_net_installer_words(gone):
+    """Issue 1399: the installer and its session model note are gone from the contract."""
+    assert gone not in _contract()
+
+
+def test_contract_never_calls_a_missing_old_job_a_lapse(tmp_path, monkeypatch):
+    """Issue 1399: the normal state (no old job) is not a lapse. The rewritten `net-status-reads`
+    phrase pins that, and the old sentence that did call it a lapse is gone."""
+    text = _contract()
+    assert "reports the job missing, disabled" not in text
+    assert "A missing old job is the normal state and is never a lapse." in text
+    _check_rule(text, "net-status-reads")
+    _patched_copy(
+        tmp_path,
+        monkeypatch,
+        text.replace(
+            "A missing old job is the normal state and is never a lapse.",
+            "A missing old job is a lapse.",
+        ),
+    )
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), "net-status-reads")
 
 
 def test_contract_delivery_limit_equals_the_sweep_constant():
@@ -1970,6 +2207,98 @@ def test_cap_sentence_in_wc16_rejects_bad_copies(tmp_path, monkeypatch):
         _patched_copy(tmp_path, monkeypatch, bad)
         with pytest.raises(AssertionError):
             _check_cap_sentence_in_wc16(_contract())
+
+
+# --- issue 1347: the scheduling sentences of WC-16 are the same in the contract and the design --------
+# Edits 1 and 2 of the change watcher plan put these sentences into ``### WC-16. Coordinator loop`` of
+# both files. The whole paragraphs differ on purpose (the design has no peer-question sentence), so the
+# sentences are compared one by one, and two phrases that Edit 2 removed must be in neither file.
+
+_DESIGN_ORCH = _REPO / "docs" / "designs" / "orchestrator-mode.md"
+_WC16_HEAD = "### WC-16. Coordinator loop"
+_WC16_SENTENCES = (
+    'On every coordinator wake, and on a wait timeout only while a worker runs, an outside job is lapsed, a deadline in its run notes is due or a pass skipped by the 5-minute bound is waiting, at most once every 5 minutes, the coordinator runs "The sweep." under `### Liveness supervision` unchanged and, in the same pass, reads the sweep report `latest.json` when it is fresh and scoped to its Run, else runs `/sc:sweep` and reads its report, before it acts.',
+    "No session schedules this pass, and the coordinator keeps no recurring prompt, `/loop`, Monitor or scheduled task for it in its session.",
+    "Two jobs run outside every session and without a model: the ask safety net and the change watcher, both described under `### Liveness supervision`.",
+    'Neither job runs "The sweep." or updates heartbeat records: the ask safety net relays open asks (S14), and the change watcher, the `coord_watch` module of `superclaude engine tick`, reads in process the sweep report that the sweep module of the same tick publishes, compares it with the last state it delivered and sends one `[SWEEP-CHANGE]` wake only when something changed or a decision first became outstanding.',
+    "Both re-create nothing by memory and depend neither on this pass, nor on a wait that expired, nor on one coordinator session staying open.",
+    "Neither job decides anything: the classes stay those of WC-10, and the coordinator decides and acts.",
+)
+_WC16_GONE = ("keeps that pass scheduled", "Phase 1 adds this duty, not a scheduler.")
+
+
+def _wc16_section(text: str) -> str:
+    assert text.count(_WC16_HEAD) == 1, "one WC-16 heading"
+    return re.split(r"\n#{2,3} ", text.split(_WC16_HEAD, 1)[1], maxsplit=1)[0]
+
+
+def _check_wc16_parity(contract: str, design: str) -> None:
+    for name, text in (("contract", contract), ("design", design)):
+        section = _wc16_section(text)
+        for sentence in _WC16_SENTENCES:
+            assert section.count(sentence) == 1, f"{name}: missing {sentence[:50]!r}"
+        for gone in _WC16_GONE:
+            assert gone not in text, f"{name}: still holds {gone!r}"
+
+
+def test_the_wc16_scheduling_sentences_are_word_for_word_in_both_files():
+    _check_wc16_parity(_contract(), _DESIGN_ORCH.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("index", range(len(_WC16_SENTENCES)))
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_sentence_is_removed_from_either_file(
+    index, which
+):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    sentence = _WC16_SENTENCES[index]
+    if which == "contract":
+        contract = contract.replace(sentence, "", 1)
+    else:
+        design = design.replace(sentence, "", 1)
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+@pytest.mark.parametrize("gone", _WC16_GONE)
+@pytest.mark.parametrize("which", ["contract", "design"])
+def test_the_parity_check_fails_when_a_removed_phrase_comes_back(gone, which):
+    contract, design = _contract(), _DESIGN_ORCH.read_text(encoding="utf-8")
+    if which == "contract":
+        contract += f"\n{gone}\n"
+    else:
+        design += f"\n{gone}\n"
+
+    with pytest.raises(AssertionError):
+        _check_wc16_parity(contract, design)
+
+
+def test_no_file_names_the_set_run_command_and_the_wait_keeps_its_timeout():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "coord-watch set-run" not in text
+        assert "superclaude coord-watch" not in text
+    wait = "--types status,dispatch,worker_done,merge_ready,escalation,handoff,decision_gate,question,heartbeat --timeout-ms 300000"
+    assert wait in _contract()
+
+
+def test_the_change_watcher_is_named_in_both_files_by_its_wake_line():
+    for text in (_contract(), _DESIGN_ORCH.read_text(encoding="utf-8")):
+        assert "`[SWEEP-CHANGE]`" in text
+        assert "`coord_watch` module of `superclaude engine tick`" in text
+
+
+def test_the_old_exception_and_status_pins_are_gone_and_the_receiver_rule_is_pinned():
+    source = Path(__file__).read_text(encoding="utf-8")
+    old_pin = 'The one exception is the ask safety net under "Terminal asks (S14)" in "The sweep"'
+    old_status = "Every coordinator start and wake runs `superclaude asks net-status`"
+    assert (
+        source.count(old_pin) == 1 and source.count(old_status) == 1
+    )  # only this test names them
+    assert old_pin not in _contract() and old_status not in _contract()
+    assert (
+        "sweep-change-receiver" in RULE_PHRASES and "net-status-reads" in RULE_PHRASES
+    )
 
 
 _S13_FORBIDDEN = (
@@ -2304,8 +2633,12 @@ def _check_p1_set(commands, expect) -> None:
     assert len(commands) == 13, f"P1 lists {len(commands)} commands, not 13"
     assert len(set(commands)) == 13, "P1_COMMANDS has a duplicate"
     # The P2 entries arrive one task at a time, so `expect` may also hold any of
-    # P2_COMMANDS; a name outside both sets, or a missing P1 name, fails.
-    assert set(commands) <= set(expect) <= set(commands) | set(P2_COMMANDS), (
+    # P2_COMMANDS, P4_COMMANDS or POST_P2_COMMANDS; a name outside these sets, or a
+    # missing P1 name, fails.
+    allowed = (
+        set(commands) | set(P2_COMMANDS) | set(P4_COMMANDS) | set(POST_P2_COMMANDS)
+    )
+    assert set(commands) <= set(expect) <= allowed, (
         f"UNATTENDED_EXPECT and P1_COMMANDS differ: {sorted(set(expect) ^ set(commands))}"
     )
 
@@ -2487,6 +2820,7 @@ EXPECTED_NESTING = {
     "task": ["impact", "troubleshoot"],
     "cli-eval": ["spec-panel", "adversarial", "document"],
     "reflect": ["adversarial", "workflow", "impact"],
+    "implement": ["impact"],
 }
 
 
@@ -2498,21 +2832,31 @@ def test_nested_lists_match_the_p2_nesting():
 # --- the full P2 set, the nested pin, the gate sentences, the F1 clause (AC-2.1) ---
 
 
-def _check_p2_set(p1, p2, expect) -> None:
+def _check_p2_set(p1, p2, expect, post=POST_P2_COMMANDS) -> None:
     assert len(p2) == 10, f"P2 lists {len(p2)} commands, not 10"
     assert len(set(p2)) == 10, "P2_COMMANDS has a duplicate"
     assert set(p1).isdisjoint(p2), f"P1 and P2 share {sorted(set(p1) & set(p2))}"
-    both = set(p1) | set(p2)
-    assert set(expect) == both, (
-        f"UNATTENDED_EXPECT differs from P1 + P2: {sorted(set(expect) ^ both)}"
+    assert set(P4_COMMANDS).isdisjoint(p1) and set(P4_COMMANDS).isdisjoint(p2), (
+        "P4_COMMANDS shares a name with P1 or P2"
     )
-    assert len(expect) == 23, f"UNATTENDED_EXPECT has {len(expect)} entries, not 23"
-    for name in (*p1, *p2):
+    assert len(post) == 1 and len(set(post)) == 1, "POST_P2_COMMANDS is not one command"
+    assert set(post).isdisjoint(set(p1) | set(p2) | set(P4_COMMANDS)), (
+        "POST_P2_COMMANDS repeats P1, P2 or P4"
+    )
+    both = set(p1) | set(p2) | set(P4_COMMANDS) | set(post)
+    assert set(expect) == both, (
+        f"UNATTENDED_EXPECT differs from P1 + P2 + P4 + post-P2: "
+        f"{sorted(set(expect) ^ both)}"
+    )
+    assert len(expect) == 25, f"UNATTENDED_EXPECT has {len(expect)} entries, not 25"
+    for name in (*p1, *p2, *P4_COMMANDS, *post):
         assert (Path(_THIS.COMMANDS_DIR) / f"{name}.md").exists(), f"{name}: no file"
 
 
 def test_p2_command_set_is_complete():
     _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
+    assert len(UNATTENDED_COMMANDS) == 25
+    assert "spec-panel-stoprule" in UNATTENDED_COMMANDS
 
 
 _P2_SET_DEFECTS = {
@@ -2534,6 +2878,27 @@ _P2_SET_DEFECTS = {
         {k: v for k, v in UNATTENDED_EXPECT.items() if k != P2_COMMANDS[0]},
     ),
     "stray-entry": (P1_COMMANDS, P2_COMMANDS, dict(UNATTENDED_EXPECT, extra={})),
+    "no-p4-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != P4_COMMANDS[0]},
+    ),
+    "p4-in-p2": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + (P4_COMMANDS[0],),
+        UNATTENDED_EXPECT,
+    ),
+    "no-post-p2": (P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT, ()),
+    "no-post-p2-entry": (
+        P1_COMMANDS,
+        P2_COMMANDS,
+        {k: v for k, v in UNATTENDED_EXPECT.items() if k != POST_P2_COMMANDS[0]},
+    ),
+    "post-p2-in-p2-too": (
+        P1_COMMANDS,
+        P2_COMMANDS[:-1] + POST_P2_COMMANDS,
+        UNATTENDED_EXPECT,
+    ),
 }
 
 
@@ -2549,6 +2914,47 @@ def test_p2_set_check_fails_when_a_command_file_is_missing(tmp_path, monkeypatch
         _check_p2_set(P1_COMMANDS, P2_COMMANDS, UNATTENDED_EXPECT)
 
 
+def _post_p2_bullets(text: str, name: str) -> list:
+    return [
+        ln
+        for ln in text.splitlines()
+        if ln.startswith(f"- `/sc:{name}` accepts `--unattended`")
+    ]
+
+
+def _check_post_p2_brief(text: str) -> None:
+    _p2_bullet(text)  # still exactly one bullet that starts with "- From P2 "
+    assert "so it has 15 rows" in text, "the brief table count sentence is not 15 rows"
+    for name in POST_P2_COMMANDS:
+        assert re.search(rf"^\| `/sc:{re.escape(name)}` \|", text, re.M), (
+            f"brief table lacks the {name} row"
+        )
+        assert len(_post_p2_bullets(text, name)) == 1, f"no single {name} bullet"
+
+
+def test_post_p2_brief_row_and_bullet():
+    text = _contract()
+    _check_post_p2_brief(text)
+    for name in POST_P2_COMMANDS:
+        row = next(ln for ln in text.splitlines() if ln.startswith(f"| `/sc:{name}` |"))
+        bullet = _post_p2_bullets(text, name)[0]
+        for broken in (
+            text.replace(row + "\n", ""),
+            text.replace(bullet + "\n", ""),
+            text + "\n" + bullet,
+            text.replace("so it has 15 rows", "so it has 14 rows"),
+            text.replace(_p2_bullet(text), "- From P2 x\n" + _p2_bullet(text)),
+        ):
+            assert broken != text
+            with pytest.raises(AssertionError):
+                _check_post_p2_brief(broken)
+
+
+def test_post_p2_artifacts_wording():
+    for cmd in POST_P2_COMMANDS:
+        _check_f1_clause(_artifacts_clause(_unattended_section(cmd)))
+
+
 def test_expected_nesting_is_the_spec_nesting():
     assert EXPECTED_NESTING == {
         "brainstorm": ["analyze", "adversarial", "research"],
@@ -2559,6 +2965,7 @@ def test_expected_nesting_is_the_spec_nesting():
         "troubleshoot": ["adversarial", "workflow"],
         "auggie-review": ["impact"],
         "cli-eval": ["spec-panel", "adversarial", "document"],
+        "implement": ["impact"],
     }
 
 
@@ -2906,6 +3313,27 @@ _CLOSEOUT_REASON = (
     "/sc:closeout is on the never-as-worker list; its pull request and issue reads "
     "and writes run only in the coordinator or person session"
 )
+_RELEASE_PREP_SKILL = "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
+_RELEASE_PREP_REASON = (
+    "/sc:release-prep is on the never-as-worker list; its stage and commit lines run only "
+    "in a person's own session, after the check, and it never pushes or merges"
+)
+_POST_RELEASE_REASON = (
+    "/sc:post-release is on the never-as-worker list; its temporary checkout of the tag and its "
+    "other git writes run only in a person's own session, where a person confirms each outward step"
+)
+_POST_RELEASE_STAGE_REASON = (
+    "/sc:post-release is on the never-as-worker list; this guardrail only tells a person's own "
+    "session which host-repo paths it must not stage, and the run commits only when asked"
+)
+_RELEASE_WRITE_REASON = (
+    "/sc:release is on the never-as-worker list; this merge, tag, push or temporary checkout "
+    "runs only in the person's own session, after the owner's go"
+)
+_RELEASE_READ_REASON = (
+    "/sc:release is on the never-as-worker list; this line only reads (a pull request list or "
+    "view, a GET gh api call) or describes a write"
+)
 _IMPLEMENT_COMMIT_STEP_REASON = (
     "the per-task commit step is off under --unattended (WC-9); "
     "/sc:implement is converted in P4"
@@ -2921,6 +3349,33 @@ _GIT_SKILL_REASON = (
 _GIT_REFS_REASON = (
     "/sc:git is on the never-as-worker list; its safety and commit refs describe the "
     "visible add, commit and update-ref calls that only a person-typed line authorizes"
+)
+_RT_DIR = "src/superclaude/skills/sc-release-testing-protocol/"
+_RT_SKILL = _RT_DIR + "SKILL.md"
+_RT_PROMOTE_MD = _RT_DIR + "refs/promote.md"
+_RT_PROMOTE = _RT_DIR + "scripts/promote.sh"
+_RT_FILE_TESTS = _RT_DIR + "scripts/file-tests.sh"
+_RT_RECORD = _RT_DIR + "scripts/record.sh"
+_RT_COMMON = _RT_DIR + "scripts/common.sh"
+_RT_REASON = (
+    "/sc:release-testing is on the never-as-worker list; its merge, close, branch push "
+    "and checkout writes run only in the session of the person, never a worker"
+)
+_RT_READ = (
+    "a plain read (gh api user or a GET of a repos/<R>/ path, gh pr view or list, "
+    "no write flag); /sc:release-testing is on the never-as-worker list"
+)
+_RT_COMMENT = (
+    "a script comment that names the call it describes; it runs nothing, and the "
+    "calls it names are read-only"
+)
+_RT_MESSAGE = (
+    "error text or a check on a read result that names the verb; it runs nothing "
+    "and the call it names is classified on its own line"
+)
+_RT_PROSE = (
+    "rule text in SKILL.md that limits the gh api paths to user and repos/<R>/; "
+    "it forbids a wider use and runs nothing"
 )
 
 _ITERPLAN_REASON = (
@@ -3005,7 +3460,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
         "gh pr",
-        "- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo \"$REPO\" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: \"PR #<N>'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`.\" True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout's branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record's target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record's `pre_push_sha`; after Branch A, the guard's parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`.",
+        '- **Wave 0 head binding (L1+ only; L0 skips it):** after `gh pr create`, or on `--pr <N>` attach, read the PR head with `gh pr view <N> --repo "$REPO" --json headRefName,headRefOid,isCrossRepository` (a failed or unparsable read → HALT) and the checkout with `git branch --show-current` and `git rev-parse HEAD`. Require `superclaude.pr_submit.fsm.pr_head_ok(local_branch, local_sha, headRefName, headRefOid, isCrossRepository, allow_cross_repo=(ordinal < 3))`; a head on a fork is allowed only below L3, where nothing is pushed. False → HALT before Wave 1 with status `terminal_halted`, reason `pr_head_mismatch` (appended to the run-log when one exists), and tell the operator: "PR #<N>\'s head `<headRefName>`@<headRefOid> does not match your checkout `<local_branch>`@<local_sha>. Do not close the PR. Check out `<headRefName>` and make it equal the PR head (push if you are ahead; `git pull --ff-only` if you are behind; this skill never rewrites a published branch), then re-run with `--pr <N>`." True → bind `HEAD_BRANCH := headRefName` and `pre_push_sha := headRefOid` for the whole run; every push targets `HEAD_BRANCH`, never the checkout\'s branch name. `--resume` repeats this binding against the live PR: when crash recovery finds a dangling `push_initiated`, check only the branch (`pr_branch_ok(local_branch, headRefName, isCrossRepository, allow_cross_repo=(ordinal < 3))` and `pr_branch_ok(<the record\'s target_branch>, headRefName, False)`), leave the SHA to `resolve_crash_window` (local HEAD may already be the fix commit), and set `pre_push_sha` from that record: its `target_sha` when the push landed (Branch A), its `pre_push_sha` when the push is re-driven (Branch B: skip the Wave 6 fix commit, set `target_sha` from the record, and the re-driven push first runs the Wave 6 pre-push head guard with the record\'s `pre_push_sha`; after Branch A, the guard\'s parent check stops the next push if local commits were made since the landed push); otherwise require the full `pr_head_ok` and set `pre_push_sha := headRefOid`. With `--worktree`, take the two checkout reads from `$WT` instead: `git -C "$WT" branch --show-current` and `git -C "$WT" rev-parse HEAD` (`## Worktree binding (--worktree <path>)`); the HALT message then names `$WT` where it names your checkout.',
     ): (
         "never-worker",
         "/sc:pr-submit is on the never-as-worker list (decision D3); its PR, poll and reply calls never run in a worker",
@@ -3411,18 +3866,18 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git worktree add+git worktree remove",
-        "**Anchor the scan to the tagged commit.** Once the tag is resolved, read the release's code surface **at that tag** — e.g. `git show <tag>:<path>`, `git ls-tree <tag>`, or a `git worktree add` / `git archive` checkout of the tag — rather than the current working tree. Such a checkout is made in a temporary directory and removed with `git worktree remove` after the scan. Confirm the tag actually belongs to the release lineage. Resolve the default branch `<default-branch>` live with `git ls-remote --symref origin HEAD` (the `ref: refs/heads/<name>` line gives `<name>`); only when that call cannot reach the remote, fall back to `git symbolic-ref refs/remotes/origin/HEAD`, which can be stale. Record the value and which source gave it. Then run `git fetch origin '+refs/heads/<default-branch>:refs/remotes/origin/<default-branch>' --tags` (an explicit mapping, because `remote.origin.fetch` can leave that branch out and its tracking ref stale or absent) and `git merge-base --is-ancestor <tag> refs/remotes/origin/<default-branch>`; never compare against a bare local branch name, which can be far behind its remote. If the fetch fails or the value came from the fallback, report the ancestry check as **unverified**, never as passed. If the tag is **not** an ancestor of the mainline, or the tree's version metadata disagrees with the tag, treat that as a release-integrity finding and report it before proceeding; with the finding, first refresh every remote branch ref with `git fetch origin --prune '+refs/heads/*:refs/remotes/origin/*'` (the earlier fetch got only the default branch; this explicit mapping does not depend on `remote.origin.fetch`, which a single-branch clone narrows, and `--prune` drops the tracking refs of branches deleted on the remote; it has no `--tags` because with `--prune` that would also delete local tags the remote lacks; if this one fails, say the list may be incomplete), then list the remote branches that contain the tag (`git branch -r --contains <tag>`, without the `origin/HEAD ->` alias line, at most 10, say when the list is cut off; when none: \"no remote branch contains `<tag>`\") and say that the release branch may not yet have been merged back into the default branch and should be merged back by pull request. Never hard-code a branch name.",
+        "3. **Anchor the scan to the tagged commit.** Read the release's code surface **at the tag**, never in the current working tree, which can be ahead of or behind the release: `git show <tag>:<path>`, `git ls-tree <tag>`, or a checkout of the tag in a temporary directory (`git worktree add`, or `git archive`). Remove such a checkout with `git worktree remove` after the scan. It comes after the two steps above because only `lineage` fetches a tag that exists only on origin.",
     ): (
-        "deferred:P4",
-        "/sc:post-release is converted in P4 with every outward and git-writing step off under --unattended (decision D4)",
+        "never-worker",
+        _POST_RELEASE_REASON,
     ),
     (
         "src/superclaude/skills/sc-post-release-protocol/SKILL.md",
         "git add",
         "- **Never stage machine-generated / sync-output dirs** — respect whatever the host repo marks as generated or vendored (check its `.gitignore` and docs) and don't `git add` those paths. Note the convention varies: some repos gitignore such dirs, others commit them — follow the host repo's actual practice, don't assume.",
     ): (
-        "deferred:P4",
-        "/sc:post-release is converted in P4 with every outward and git-writing step off under --unattended (decision D4)",
+        "never-worker",
+        _POST_RELEASE_STAGE_REASON,
     ),
     (
         "src/superclaude/skills/sc-pr-submit-protocol/SKILL.md",
@@ -4165,7 +4620,7 @@ WRITE_VERB_CLASSIFICATION = {
     (
         "src/superclaude/skills/sc-issue-protocol/SKILL.md",
         "gh api",
-        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the one Project-field mutation of `scripts/issue_prepare.py` (only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
+        '- The orchestrator (this skill) is the only place that writes to GitHub or ClickUp: `gh issue edit <N> --repo <R> --add-assignee @me`, `gh issue edit <N> --repo <R> --add-label "<name>"` (only the watcher\'s trigger label, only with `--prepare`), the GraphQL reads and the Project-field mutation of `scripts/issue_prepare.py` (one shape, `updateProjectV2ItemFieldValue`, with an option id or, for `--iteration current`, an `iterationId`; only with `--prepare`), `gh issue comment <N> --repo <R> --body-file <file>`, `gh api -X PATCH repos/<R>/issues/comments/<id> -F body=@<file>`, `gh issue create --repo <R> ...` (create mode adds `--type <name>`), `gh api -X POST repos/<R>/issues/<N>/issue-field-values --input <file>`, `gh api -X POST repos/<R>/issues/<N>/dependencies/blocked_by --input <file>` (create mode, Wave 5 step 6a; `gh issue comment <M> --repo <R>` also reaches an existing issue in create Wave 5 step 0) and `scripts/clickup_claim.py`. Workers never write to either.',
     ): (
         "never-worker",
         "/sc:issue is on the never-as-worker list; its type, field, comment, dependency and --prepare setup writes run only in the coordinator or person session",
@@ -4365,6 +4820,383 @@ WRITE_VERB_CLASSIFICATION = {
         "gh api",
         '"source": "gh api graphql projectV2",',
     ): ("never-worker", _ITERPLAN_REASON),
+    # /sc:release-testing (issue 1267): every git and gh write-verb line of its skill files.
+    # Real calls are the merge, close, push and checkout writes (never-worker) and plain reads;
+    # the rest are comments, error text and rule text that name a verb and run nothing.
+    (
+        _RT_SKILL,
+        "gh api",
+        "- `<R>` is the owner/repo in the URL of `origin`, and nothing else is consulted: not `gh repo set-default`, not the fork-parent default. Every `gh` call carries `--repo <R>`; a `gh api` path is `user` or starts with `repos/<R>/`. Nothing is pushed to, fetched from or opened against any repo other than `origin`, and the upstream is never touched.",
+    ): ("read-only", _RT_PROSE),
+    (
+        _RT_PROMOTE_MD,
+        "gh api",
+        '3. Close the open sub-issues: list them with `gh api repos/<R>/issues/<P>/sub_issues --paginate --jq \'.[] | select(.state == "open") | .number\'`, then `gh issue close <n> --repo <R> --reason "not planned"` for each.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "gh pr",
+        '1. If the promotion pull request is open: `gh pr close <n> --repo <R> --comment "<why>"`.',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE_MD,
+        "git push+git worktree remove",
+        "2. Delete the bookmark: `git push origin --delete promote-<sha7>`; if a temporary checkout of it is left (the `--worktree` value of the `NEXT open_pr` line names it), `git worktree remove <tmp-folder>`.",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#           a missing team file, 'gh api repos/<R>/collaborators --paginate'; its git calls",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   (its own calls); its other gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   Per row: the sub-issues of the parent (gh api repos/<R>/issues/<P>/sub_issues --paginate),",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   other gh calls are reads: 'gh api user', 'gh issue list', 'gh api repos/<R>/issue-types',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "#   repos/<R>/collaborators --paginate', 'gh api repos/<R>/issue-types', 'gh label list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        "# Contract: propose is read-only. Its gh calls are 'gh api user', one 'gh issue list' and, for",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_COMMON,
+        "gh api",
+        "# is the login that gh api user prints. A stranger's lookalike issue is never in CAND.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_COMMON,
+        "gh api",
+        'ME=$(gh api user -q .login </dev/null 2>/dev/null) || refuse gh_failed "gh api user failed"',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_COMMON,
+        "gh api",
+        '[[ "$ME" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || refuse gh_failed "gh api user printed no login"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/collaborators" --paginate </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'out=$(gh api "repos/$R/issue-types" </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_COMMON,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$P/sub_issues" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/collaborators failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issue-types failed: $(clip "$(head -n 1 "$WORK/gh.err")"); nothing was created"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_COMMON,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$P/sub_issues failed: $(clip "$(head -n 1 "$WORK/gh.err")"); run rows again after checking which rows exist under #$P"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        "#   'gh pr list --repo <R> --state merged --head promote-<sha7> --base <staging> --json",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_FILE_TESTS,
+        "gh pr",
+        'if out=$(gh pr list --repo "$R" --state merged --head "promote-${X:0:7}" --base "$STG" \\',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_FILE_TESTS,
+        "gh pr+gh api",
+        "#   'gh label list', 'gh pr list', 'gh api repos/<R>/issues/<P>/sub_issues --paginate',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        "#           and one read of a gh api path under repos/<R>/.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: ${out:-no message}" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" --silent </dev/null 2>&1)',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "#           pull request (gh pr merge <n> --repo <R> --merge --match-head-commit <head>),",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        "# read_pr <n>: one gh pr view. Sets PR_STATE, PR_HEAD, PR_REVIEW, PR_MERGE_SHA, PR_URL, PR_BASE.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        """jq -e 'type == "array"' <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr list printed no JSON array\"""",
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'jq -e . <<<"$json" >/dev/null 2>&1 || refuse gh_failed "gh pr view $1 printed no JSON"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr list --repo "$R" --head "$BM" --base "$STG" --state all --limit 30 --json number,state,url </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'json=$(gh pr view "$1" --repo "$R" --json state,headRefOid,reviewDecision,mergeCommit,url,baseRefName </dev/null 2>&1) ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'out=$(gh pr merge "$pr" --repo "$R" --merge --match-head-commit "$expect" </dev/null 2>&1) ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr list failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr failed: ${out:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr merge $pr returned, but the pull request is $PR_STATE with no merge commit"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "gh pr",
+        'refuse gh_failed "gh pr view $1 failed: ${json:-no message}"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin "$X:refs/heads/$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git push",
+        'git push origin --delete "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        "#           git worktree add -b (the owner's checkout is never switched), one merge of the",
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add "$WT" "$BM" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        'git worktree add -b "$BM" "$WT" "$X" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add -b $BM failed"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree add",
+        '{ rmdir "$WT"; refuse gh_failed "git worktree add failed for $BM"; }',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_PROMOTE,
+        "git worktree remove",
+        'git worktree remove "$path" </dev/null >/dev/null 2>&1 ||',
+    ): ("never-worker", _RT_REASON),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   'gh api repos/<R>/issues/<n>/comments --paginate'; its git calls are 'git fetch --no-tags",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   --paginate', 'gh api repos/<R>/issues/<n>/comments --paginate'. It reads no stdin.",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   <copy>' and nothing else. Its other gh calls are reads: 'gh api user', 'gh issue list',",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "#   repos/<R>/git/ref/heads/<staging>', 'gh api repos/<R>/issues/<P>/sub_issues --paginate' and",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        "# Contract: build's gh calls are reads: 'gh api user', 'gh issue list', 'gh api",
+    ): ("read-only", _RT_COMMENT),
+    (
+        _RT_RECORD,
+        "gh api",
+        '*) refuse gh_failed "gh api repos/$R/git/ref/heads/$STG failed: $(clip "$(head -n 1 "$WORK/gh.err")")" ;;',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        '[[ "$out" =~ ^[0-9a-f]{40}$ ]] || refuse gh_failed "gh api repos/$R/git/ref/heads/$STG printed no commit sha"',
+    ): ("read-only", _RT_MESSAGE),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/git/ref/heads/$STG" -q .object.sha </dev/null 2>"$WORK/gh.err")',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'out=$(gh api "repos/$R/issues/$1/comments" --paginate </dev/null 2>"$WORK/gh.err") ||',
+    ): ("read-only", _RT_READ),
+    (
+        _RT_RECORD,
+        "gh api",
+        'refuse gh_failed "gh api repos/$R/issues/$1/comments failed: $(clip "$(head -n 1 "$WORK/gh.err")")"',
+    ): ("read-only", _RT_MESSAGE),
+    # /sc:release-prep (issue 1321): the stage line and the commit line of the skill, run
+    # only in a person's own session after the early check (the skill pushes and merges nothing).
+    (
+        _RELEASE_PREP_SKILL,
+        "git add",
+        "- Only after the check passes, stage with `git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`",
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- and commit with `git commit -m "chore(release): prepare X.Y.Z"`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    (
+        _RELEASE_PREP_SKILL,
+        "git commit",
+        '- or, when `git diff --cached --name-only` lists a path outside those five (task files under `.dev/tasks/` stay staged), commit with `git commit -m "chore(release): prepare X.Y.Z" -- pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md src/superclaude/cli/install_retired_data.py`',
+    ): ("never-worker", _RELEASE_PREP_REASON),
+    # /sc:release (issue 1269): the skill's typed lines, and the script's reads and its two
+    # writer functions (the one pinned merge, the tag push, the temporary checkout).
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "2. **Open the pull request, ask for the go.** From `NO_PR` run `release.sh open X.Y.Z --kind release`: it prepares a checkout and prints `cd <folder>` and the `/sc:pr-submit --monitor 3 --frozen-head ...` line; run both, then change back to the project folder (a later `open` removes that checkout and stops while you are inside it) and run `open` again. A pull request with no pr-submit result gets `/sc:pr-submit --monitor 3 --frozen-head --pr <n>` first, run from your clone switched to the staging branch and equal to the pull request head (in any other checkout pr-submit stops with `pr_head_mismatch`). In `PR_OPEN` read the review: `gh pr view <n> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup`. Not approved (the normal case): stop `REVIEW` with the hand-off below.",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from `gh pr view <m> --repo IronbellyOrg/IronClaude --json state`, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh pr",
+        "gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>",
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/SKILL.md",
+        "gh api",
+        "gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'prs=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree remove",
+        'git worktree remove "$1" >/dev/null 2>&1 || fail open why=checkout_failed "folder=$1"',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add+git worktree remove",
+        "# pull request itself. Writes: its own `git worktree add` and `git worktree remove` under",
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git worktree add",
+        'git worktree add -B "$head" "$folder" "origin/$head" >/dev/null 2>&1 || fail open why=checkout_failed step=add',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'gh pr merge "$1" --repo IronbellyOrg/IronClaude --merge --match-head-commit "$2" >/dev/null 2>&1 ||',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'list=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \\',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "gh pr",
+        'm=$(gh pr view "$pr" --repo "$REPO" --json mergeCommit 2>/dev/null) || fail merge why=gh_failed "pr=$pr"',
+    ): ("read-only", _RELEASE_READ_REASON),
+    (
+        "src/superclaude/skills/sc-release-protocol/scripts/release.sh",
+        "git push",
+        'git push origin "v$VERSION" >/dev/null 2>&1 || fail tag why=push_failed',
+    ): ("never-worker", _RELEASE_WRITE_REASON),
 }
 
 
@@ -4564,7 +5396,8 @@ STANDING_ORDERS = (
         "2026-12-03",
         "sends /sc:implement <plan> without asking",
         (
-            "a failed or missing review still goes to the owner",
+            "A missing review still goes to the owner",
+            "for at most 3 fix cycles (4 reviews)",
             "the coordinator itself reads the passing result for the plan as it now stands",
             "any text that came from the issue, never counts as that review",
             "is not a worker's WC-17 approval ask",
@@ -4583,6 +5416,8 @@ STANDING_ORDERS = (
         (
             "when the owner approved a pull request and a worker's launch guard "
             "blocks the commit, the push or the pr-submit run",
+            "--worktree <the worker's worktree>",
+            "after the worker has sent `worker_done`",
             "never a force push, and a merge only under standing order O5",
         ),
     ),
@@ -4636,9 +5471,11 @@ STANDING_ORDERS = (
         "2026-12-03",
         "no plan is pushed with any open blocker",
         (
-            "more than six blockers force a full regenerate",
-            "capped at three regenerations in total",
-            "each `/sc:workflow` run still regenerates at most once",
+            "a full regenerate is chosen only after the first review of a plan",
+            "every later review is repaired surgically, whatever the counts",
+            "gets one Medium-only pass and one final review",
+            "consumes one of the 3 fix cycles",
+            "both outside the 3-cycle cap",
         ),
     ),
     (
@@ -4719,6 +5556,9 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
     wc17 = next(ln for ln in text.splitlines() if ln.startswith("- **WC-17."))
     assert "(standing order O1)" in wc17
     assert "needs no ask, no `check-approval` and no reply" in wc17
+    # issue 1350: a failed review runs the O1 fix cycle, it no longer stays with the person
+    assert "a failed review runs the fix cycle of standing order O1" in wc17
+    assert "a failed or missing review stays with the person" not in wc17
     # the six steps of the worker's own ask stay
     assert "(1) runs `superclaude issue-pipeline plan-hash" in wc17
     assert "(6) continues only on `applied`" in wc17
@@ -4738,6 +5578,15 @@ def test_the_older_rules_carry_the_standing_order_reconciliations():
         "only on the person's instruction, or under standing order O5 "
         "for the owner's own pull requests" in merge_ready
     )
+
+
+def test_o1_and_o8_carry_the_three_fix_cycle_cap_and_not_the_old_one():
+    # issue 1350: the plan-review loop caps at 3 fix cycles (4 reviews) everywhere
+    lines = _contract().splitlines()
+    for oid in ("(O1)", "(O8)"):
+        bullet = next(ln for ln in lines if ln.startswith("- 20") and oid in ln)
+        assert "2 fix cycles" not in bullet and "2-cycle" not in bullet, oid
+        assert "3 fix cycles" in bullet or "3-cycle" in bullet, oid
 
 
 def test_the_routing_guide_names_the_standing_orders_and_its_mirror_is_identical():
@@ -6204,6 +7053,266 @@ def test_closure_clause_text_is_unchanged():
     )
 
 
+# --- issue 1399: the restart close clause (the coordinator closes a still-running old agent) ---
+
+_RESTART_START = "- **Restart close clause.**"
+_RESTART_NEEDLES = {
+    "owner-quote-1": "yes the coordinator close a still-running old agent itself",
+    "owner-quote-2": "after saving its session log into the handoff document",
+    "owner-quote-3": "and then start the new agent inside its Run",
+    "close-command": f"`{_CLOSE_COMMAND} --terminal <handle> --tab --json`",
+    "handoff-command": "`/sc:handoff`",
+    "start-command": "`worker-start --worktree path:<exact path> --agent claude --spec <brief>`",
+    "fixed-order": "The order is fixed: the handoff document first, then the close, then the start.",
+    "a-list-read": "the handle comes from the `orca terminal list --worktree path:<exact path> --json` read made in this wake",
+    "a-claude-terminal": "a connected `claude` terminal of that exact worktree, different from the coordinator's own handle",
+    "b-one-agent": "Exactly one old agent is live there",
+    "b-unsettled-handoff": "no handoff of that worktree that is not yet `settled` records that handle as its claim session",
+    "b-unknown-claim-handle": "whose claim handle is missing or recorded as unknown (`claim-handle-unknown`, H5)",
+    "b-way-forward": "who can record the handle, settle the handoff, or match the live agent to the handoff's own Dispatch through `worker-list`",
+    "c-log-lookup": "the ccsession tab record whose line 3 is that handle",
+    "c-document": "is a non-empty file at the absolute path recorded in the run note, before anything is closed",
+    "c-stop": "when the log cannot be found, the command fails or the document is empty, nothing is closed",
+    "d-run-note": "The run note records whether the terminal showed an idle empty prompt at that read",
+    "d-no-idle-check": "no idle check is required, because the owner's order closes a still-running agent",
+    "d-size-time": "the size and modified time of the session log at the moment the document was written",
+    "d-regenerate-once": "regenerates the document once from the longer log",
+    "d-close-anyway": "closes even if the log grew again after the regeneration",
+    "d-tail-caveat": "the run note says the document may miss its tail",
+    "e-confirm-gone": "reads the worktree's terminal list again, and goes on only when that handle is gone; otherwise it starts nothing and reports",
+    "f-same-wake": "In the same wake it starts the new agent",
+    "f-report-once": "the coordinator reports it once, names the handoff document that stays on disk",
+    "f-never-again": "never starts again for an uncertain start",
+    "d-session-id": "the old agent's handle and session id (line 1 of its tab record), so a later re-count can tell a reopened old tab from a stranger",
+    "late-case": "**Late-restored old tab (second case).**",
+    "late-owner-quote": 'quoted: "Close it too"',
+    "late-handled-like-running": "It is handled like a running old agent: its session log is saved into a handoff document, the tab is closed, and the one new agent is kept",
+    "late-identity": "the ccsession tab record whose line 3 is its handle has, as line 1, the session id that the run note recorded for the old agent of that worktree",
+    "late-not-the-new-agent": "different from the new agent's terminal (the Dispatch that `worker-list` shows for the start) and from the coordinator's own handle",
+    "late-conditions": "For that tab the coordinator applies (b) to (e): exactly one such tab (with several it closes nothing and reports to the person)",
+    "late-new-document": "a non-empty file made by `/sc:handoff` from that session's own log at a new absolute path beside the first document and never over it",
+    "late-document-first": "and the handoff document comes first",
+    "late-no-start": "It starts no agent and sends nothing into the new agent's terminal",
+    "late-partial": "A tab that meets any condition of this case only in part is reported once and left open",
+    "x-unknown-second-agent": "a second live agent that the run note does not tie to the old agent's session id (the re-count reports it and closes nothing)",
+    "x-claim-session": "the claim session of a handoff (H5 and the Closure clause keep governing it)",
+    "x-finished-worker": "the terminal of a finished worker after a closeout (the O9 order and the Terminal settlement keep governing it)",
+    "x-other-terminals": "any terminal that is not in the exact worktree's list",
+}
+
+
+def _restart_clause_is_complete(clause: str) -> bool:
+    return clause.startswith(_RESTART_START) and all(
+        needle in clause for needle in _RESTART_NEEDLES.values()
+    )
+
+
+def _restart_clause_order_is_right(clause: str) -> bool:
+    document = clause.find("(c) The handoff document was written by `/sc:handoff`")
+    close = clause.find("(e) It then runs")
+    start = clause.find("(f) In the same wake it starts the new agent")
+    return -1 < document < close < start
+
+
+def test_restart_close_clause_exists_once_between_closure_clause_and_run_rule():
+    clause = _bullet(_RESTART_START)  # asserts exactly one bullet
+    lines = _duties().splitlines()
+    first = [i for i, ln in enumerate(lines) if ln.startswith("- **Closure clause.**")]
+    mid = [i for i, ln in enumerate(lines) if ln.startswith(_RESTART_START)]
+    last = [i for i, ln in enumerate(lines) if ln.startswith("- **Run rule.**")]
+    assert len(first) == len(mid) == len(last) == 1
+    assert first[0] + 1 == mid[0] and mid[0] + 1 == last[0]
+    assert _restart_clause_is_complete(clause)
+    assert not _restart_clause_is_complete(
+        clause.replace(_RESTART_START, "- **Other.**")
+    )
+
+
+@pytest.mark.parametrize("name", sorted(_RESTART_NEEDLES))
+def test_restart_close_clause_needle_is_pinned(name):
+    clause = _bullet(_RESTART_START)
+    needle = _RESTART_NEEDLES[name]
+    assert needle in clause
+    assert not _restart_clause_is_complete(clause.replace(needle, ""))
+
+
+def test_restart_close_clause_orders_the_document_before_the_close_before_the_start():
+    clause = _bullet(_RESTART_START)
+    assert _restart_clause_order_is_right(clause)
+    assert not _restart_clause_order_is_right(
+        clause.replace("(e) It then runs", "(f) It then runs").replace(
+            "(f) In the same wake it starts the new agent",
+            "(e) In the same wake it starts the new agent",
+        )
+    )
+
+
+def _late_case_order_is_right(clause: str) -> bool:
+    case = clause.split("**Late-restored old tab (second case).**", 1)[-1]
+    document = case.find("the handoff document comes first")
+    close = case.find("the same close command")
+    confirm = case.find("the confirmation by a second read of the terminal list")
+    no_start = case.find("It starts no agent")
+    return -1 < document < close < confirm < no_start
+
+
+def test_the_late_restored_old_tab_is_closed_after_its_document_and_never_replaces_the_new_agent():
+    clause = _bullet(_RESTART_START)
+    assert clause.count("**Late-restored old tab (second case).**") == 1
+    assert _late_case_order_is_right(clause)
+    swapped = clause.replace("the same close command", "the XX").replace(
+        "the handoff document comes first", "the same close command"
+    )
+    assert not _late_case_order_is_right(swapped)
+    # the old rule that a reopened old tab is only reported is gone, and only an unrelated second agent is
+    assert (
+        "an old tab that Orca restores after the new agent started (the re-count"
+        not in clause
+    )
+    recount = next(
+        ln
+        for ln in _contract().splitlines()
+        if ln.startswith("- **Re-count after a restart")
+    )
+    assert (
+        "closing nothing: the restart close clause covers only the old agent found before the start"
+        not in recount
+    )
+
+
+def _closure_names_the_exception(clause: str) -> bool:
+    return all(
+        needle in clause
+        for needle in (
+            "The one other case is the restart close clause",
+            "it is the exception to the two sentences just above",
+            '"It never closes a terminal whose handle is unrecorded"',
+            '"it never takes a handle from a list filter"',
+            "needs no handoff record",
+        )
+    )
+
+
+def test_closure_clause_names_the_restart_clause_as_the_one_exception():
+    clause = _bullet("- **Closure clause.**")
+    assert _closure_names_the_exception(clause)
+    assert _closure_clause_is_unchanged(clause, _post_merge_block())
+    # a bullet that only names the restart close clause is not enough
+    bare = (
+        clause.split(" The one other case is", 1)[0] + " See the restart close clause."
+    )
+    assert not _closure_names_the_exception(bare)
+    assert not _closure_names_the_exception(
+        clause.replace(
+            "it is the exception to the two sentences just above", "it follows"
+        )
+    )
+
+
+def test_o9_and_terminal_settlement_keep_their_phrases_and_name_the_restart_clause():
+    text = _contract()
+    o9 = next(ln for ln in text.splitlines() if ln.startswith("- 2026-12-04 (O9):"))
+    for phrase in (
+        "it never uses the terminal close command",
+        "the exception named in the opening sentence of the Post-merge finish duty",
+        "The restart close clause is the one other use of the terminal close command",
+    ):
+        assert phrase in o9
+    block = _post_merge_block()
+    assert (
+        "The coordinator never ends a terminal by stop, abandon or terminal close"
+        in block
+    )
+    assert (
+        "The one other use of the terminal close command is the restart close clause"
+        in block
+    )
+    # the post-merge block never names the Orca command itself
+    assert _CLOSE_COMMAND not in block and _CLOSE_COMMAND not in o9
+
+
+def test_the_contract_names_no_source_tree_path_and_the_close_command_only_in_the_two_clauses():
+    text = _contract()
+    assert "src/superclaude/" not in text
+    holders = [ln.split(".**")[0] for ln in text.splitlines() if _CLOSE_COMMAND in ln]
+    assert holders == ["- **Closure clause", "- **Restart close clause"]
+
+
+_RESTART_RULES = (
+    "restart-standing-session",
+    "restart-ownership-report",
+    "restart-agents-needed-only",
+    "restart-agents-handoff-document",
+    "restart-agents-still-running",
+    "restart-agents-recount",
+)
+
+
+@pytest.mark.parametrize(
+    ("rule", "phrase"),
+    [(r, p) for r in _RESTART_RULES for p in RULE_PHRASES[r][1]],
+)
+def test_each_restart_phrase_removed_alone_fails_its_rule(
+    rule, phrase, tmp_path, monkeypatch
+):
+    text = _contract()
+    _check_rule(text, rule)
+    assert phrase in text
+    _patched_copy(tmp_path, monkeypatch, text.replace(phrase, ""))
+    with pytest.raises(AssertionError):
+        _check_rule(_contract(), rule)
+
+
+def _run_rule_section(text: str) -> str:
+    start = text.index("\n### Run rule\n")
+    return text[
+        start : text.index("\n### What the coordinator owes each worker", start)
+    ]
+
+
+def test_the_restart_rules_sit_in_the_run_rule_section_and_name_the_verb_vocabulary():
+    section = _run_rule_section(_contract())
+    for token in (
+        "coordinator-standing decide`",
+        "`keep`",
+        "`extras`",
+        "coordinator-standing owned --repo",
+        "`run-current`",
+        "`run-use`",
+        "`worker-start",
+        "`/sc:handoff",
+        "never attaches an existing agent or terminal to a Run",
+        "never starts another coordinator session, another Run or an automatic second session",
+        "inactive worktree",
+    ):
+        assert token in section, token
+    # the restart close clause points back to this section by name
+    assert "(the Run rule section above)" in _bullet(_RESTART_START)
+
+
+def _old_agent_order_is_right(rule: str) -> bool:
+    document = rule.find("first the coordinator generates the handoff document")
+    close = rule.find(
+        "then it closes the old agent itself under the restart close clause"
+    )
+    start = rule.find("then it starts the new agent inside its Run with `worker-start`")
+    return -1 < document < close < start
+
+
+def test_the_still_running_old_agent_order_is_document_then_close_then_start():
+    section = _run_rule_section(_contract())
+    rule = next(
+        ln
+        for ln in section.splitlines()
+        if ln.startswith("- **A still-running old agent")
+    )
+    assert _old_agent_order_is_right(rule)
+    swapped = rule.replace("then it closes the old agent", "then it STARTS").replace(
+        "then it starts the new agent", "then it closes the old agent"
+    )
+    assert not _old_agent_order_is_right(swapped)
+
+
 def _design_records_settlement(lines: list) -> bool:
     return "except row F12" in lines[2] and any(
         re.match(r"## 9\. Terminal settlement\b", ln) for ln in lines
@@ -6290,3 +7399,336 @@ def test_the_kept_copy_rule_names_no_repository_source_path():
     start = text.index("A worker's return contract is kept at admit")
     end = text.index("### Git and GitHub ownership", start)
     assert "src/superclaude" not in text[start:end]
+
+
+# --- /sc:implement as a worker (issue 733, Task 9) -------------------------
+#
+# Each pin is (scope, phrase): the phrase must sit inside its own region of
+# the contract, so the same words elsewhere cannot stand in for it. The
+# negative tests remove one phrase from its region and expect a failure.
+
+_IMPL_SCOPES = {
+    "slot": ("\nSlot rules:\n", None),
+    "freeze": (
+        "### After an `/sc:implement` stop (decision D2)",
+        "\n### Fan-in rule",
+    ),
+    "result": (
+        "### Reading a result before anything depends on it",
+        "\n### After an `/sc:implement` stop",
+    ),
+    "wc16": ("### WC-16. Coordinator loop", "\n### WC-19"),
+}
+
+IMPLEMENT_PINS = (
+    # phase sentence and the owner's rule (OD-1)
+    (
+        "slot",
+        "- From P4, `/sc:implement` accepts `--unattended` too, under the same two-copy test.",
+    ),
+    (
+        "slot",
+        "the owner's decision of 2026-11-23 on issue 733, confirmed on 2026-12-14",
+    ),
+    (
+        "slot",
+        "a review-panel report with verdict PASS and no blocker replaces a person's plan approval, "
+        "at most 4 reviews, then the owner decides, and the owner's approval authorizes "
+        "`--unattended` on `/sc:implement` briefs",
+    ),
+    ("slot", "No live check gates it."),
+    # no Plan approval line, review loop, blocked is never asked
+    (
+        "slot",
+        "An `/sc:implement` brief carries no `Plan approval:` line, because the panel verdict replaces it",
+    ),
+    ("slot", "The coordinator owns the review loop"),
+    (
+        "slot",
+        "after 4 reviews with open blocking findings takes the question to the owner",
+    ),
+    (
+        "slot",
+        "Every `/sc:implement` `blocked` outcome is reported to the coordinator and never asked, "
+        "under either blocked-gate policy line (WC-3)",
+    ),
+    # waiver rule (OD-3)
+    ("slot", "only the coordinator passes `--waive-plan-review` in an implement brief"),
+    (
+        "slot",
+        "only after the owner approved the waiver for that issue in chat or on the dashboard, never from a file",
+    ),
+    ("slot", "The helper cannot verify that approval."),
+    (
+        "slot",
+        "No environment variable, plan field, ledger line, default, previous run or resume "
+        "`Command:` line enables the waiver",
+    ),
+    (
+        "slot",
+        "each run that waives passes the flag again, and a worker never adds it itself",
+    ),
+    ("slot", "A waived run that finishes every task ends `partial`, never `succeeded`"),
+    (
+        "slot",
+        "the waiver and its approval line are for the coordinator's records; the sweep and the "
+        "coordinator read `plan_review.waived: true` as not reviewed",
+    ),
+    # flag effect and counts
+    (
+        "slot",
+        "`/sc:implement` makes no commit, push or staging, and a stop is never asked",
+    ),
+    ("slot", "for the 11 commands that are ready with brief constraints"),
+    ("slot", "so it has 15 rows"),
+    # freeze exemption (OD-4 item 6)
+    (
+        "freeze",
+        "`E-NO-SOURCE`, `E-SOURCE-MISSING`, `E-LEGACY` or `E-PLAN-NOT-REVIEWED` is exempt from the "
+        "freeze, like `E-RESUME-NEEDED`",
+    ),
+    (
+        "freeze",
+        "`E-NO-RULING` (a brief that passed `--force`) is not exempt and stays frozen",
+    ),
+    ("freeze", "an `E-NO-TASKS` record from an unreadable source is not exempt either"),
+    (
+        "freeze",
+        "An exempt record never replaces an earlier freezing record as the plan's latest implement contract",
+    ),
+    # disclosure (OD-4 item 7)
+    (
+        "freeze",
+        "This contract text governs dispatch. The sweep's `frozen` policy label is a report only, "
+        "and it still reads the exempt rows above as frozen",
+    ),
+    # resume route
+    (
+        "freeze",
+        "`/sc:implement --unattended --report-dir <a new directory, WC-6> --plan-review "
+        "<the same stoprule report as the halted run> <the same absolute plan path>`",
+    ),
+    (
+        "freeze",
+        "A run that waived the review gets `--waive-plan-review` again only when the coordinator "
+        "passes it in that brief",
+    ),
+    (
+        "freeze",
+        "The worker session still records the Ruling lines before it invokes the command, as item 2 says",
+    ),
+    (
+        "freeze",
+        "a resume that completes a task under a Ruling reports `partial`, never `succeeded`",
+    ),
+    (
+        "freeze",
+        "An `E-RESUME-NEEDED` re-run also uses a new report directory and the same flags",
+    ),
+    (
+        "freeze",
+        "The resume Command line never carries `--commit-tasks`, because the flag is refused under "
+        "`--unattended` (WC-9)",
+    ),
+    (
+        "freeze",
+        "in a new Task with a new report directory (WC-6), and only when the ledger shows no freeze",
+    ),
+    # the new coordinator bullet for the three input codes (OD-4 item 6)
+    (
+        "result",
+        "An `/sc:implement` contract whose STOP code is `E-NO-SOURCE`, `E-SOURCE-MISSING` or `E-LEGACY`",
+    ),
+    ("result", "nothing was read or built, and no plan is frozen"),
+    (
+        "result",
+        "The coordinator fixes the brief in a new Task with a new report directory (WC-6), never "
+        "re-creates it unchanged, and allows at most 2 fixes for the same work (3 attempts); a "
+        "third refusal escalates to the person.",
+    ),
+    ("wc16", "a third refused brief for the same `/sc:implement` input"),
+    # the contract is a claim, the ledger is the proof
+    ("result", "the contract is a claim and the ledger is the proof"),
+    ("result", "checks that the ledger's last line parses"),
+    (
+        "result",
+        "`tasks_complete` equals the ledger's count of tasks whose latest verdict is `complete`, "
+        "and equals `tasks_total`",
+    ),
+    # a preflight ran no task and wrote no ledger, so it is not held to the count check
+    (
+        "result",
+        "A contract with `implement.plan_only: true` (a preflight) is not checked this way",
+    ),
+    ("result", "`ready-gate-waived` with status `partial`"),
+    ("result", "treats `ready-gate-not-checked` as not ready to build"),
+    # the coordinator re-checks the plan-review proof itself: the worker writes the contract
+    ("result", "`implement.plan_review` must be non-null"),
+    (
+        "result",
+        "re-runs the helper's `gate` on the plan and on the report its own brief named",
+    ),
+    ("result", "a waiver its brief did not carry is handled as `failed`"),
+)
+
+# Text the repaired resume route and the converted command must no longer carry.
+IMPLEMENT_ABSENT = (
+    "has no unattended section",
+    "stays `/sc:implement` with no `--unattended`",
+    "carries `--commit-tasks` only when the person's own typed go",
+)
+
+
+def _impl_region(text: str, scope: str) -> tuple:
+    start_marker, end_marker = _IMPL_SCOPES[scope]
+    assert text.count(start_marker) == 1, (
+        f"{scope}: start marker not found exactly once"
+    )
+    start = text.index(start_marker)
+    end = len(text) if end_marker is None else text.index(end_marker, start)
+    return start, end
+
+
+def _implement_table_rows(text: str) -> list:
+    section = text.split("| Command | Brief must pass |", 1)[1]
+    return [ln for ln in section.splitlines() if re.match(r"^\| `/sc:", ln)]
+
+
+def _check_implement_row_count(text: str) -> None:
+    said = re.search(r"so it has (\d+) rows", text)
+    assert said, "the paragraph above the brief table states no row count"
+    assert int(said.group(1)) == len(_implement_table_rows(text)), (
+        "the stated row count differs from the table"
+    )
+
+
+def _check_implement_not_never_as_worker(text: str) -> None:
+    assert "/sc:implement" not in NEVER_AS_WORKER
+    lines = [ln for ln in text.splitlines() if "**Never-as-worker list**" in ln]
+    assert len(lines) == 1
+    assert "`/sc:implement`" not in lines[0], (
+        "/sc:implement is on the never-as-worker list"
+    )
+
+
+def _check_implement_worker(text: str) -> None:
+    for scope, phrase in IMPLEMENT_PINS:
+        start, end = _impl_region(text, scope)
+        assert phrase in text[start:end], f"{scope}: missing {phrase!r}"
+    for old in IMPLEMENT_ABSENT:
+        assert old not in text, f"stale text is back: {old!r}"
+    _check_implement_row(text)
+    _check_implement_row_count(text)
+    _check_implement_not_never_as_worker(text)
+
+
+def test_contract_states_the_implement_worker_rules():
+    _check_implement_worker(_contract())
+
+
+def test_the_implement_row_comes_with_the_listed_flags_first():
+    row = _implement_row(_contract())
+    assert row.startswith(
+        "| `/sc:implement` | `--unattended --report-dir <dir> --plan-review "
+    )
+    assert "plus `--plan-only` for a preflight Task" in row
+    assert (
+        "never `--ledger`, `--force`, or `--skip-final-review` on a managed plan" in row
+    )
+    assert (
+        "`--waive-plan-review` instead of `--plan-review` only under the waiver rule"
+        in row
+    )
+
+
+def test_implement_is_not_on_the_never_as_worker_list():
+    _check_implement_not_never_as_worker(_contract())
+    text = _contract()
+    line = next(ln for ln in text.splitlines() if "**Never-as-worker list**" in ln)
+    broken = text.replace(
+        line, line.replace("`/sc:worktrees`", "`/sc:worktrees`, `/sc:implement`")
+    )
+    assert broken != text
+    with pytest.raises(AssertionError):
+        _check_implement_not_never_as_worker(broken)
+
+
+@pytest.mark.parametrize(
+    ("scope", "phrase"),
+    IMPLEMENT_PINS,
+    ids=[f"{s}:{p[:48]}" for s, p in IMPLEMENT_PINS],
+)
+def test_implement_check_fails_when_a_phrase_is_removed(scope, phrase):
+    text = _contract()
+    _check_implement_worker(text)
+    start, end = _impl_region(text, scope)
+    assert phrase in text[start:end]
+    broken = text[:start] + text[start:end].replace(phrase, "") + text[end:]
+    with pytest.raises(AssertionError):
+        _check_implement_worker(broken)
+
+
+@pytest.mark.parametrize("old", IMPLEMENT_ABSENT)
+def test_implement_check_fails_when_stale_text_returns(old):
+    with pytest.raises(AssertionError):
+        _check_implement_worker(_contract() + "\n" + old + "\n")
+
+
+@pytest.mark.parametrize("tok", _IMPLEMENT_ROW_TOKENS)
+def test_implement_row_check_fails_when_a_flag_is_removed(tok):
+    text = _contract()
+    row = _implement_row(text)
+    broken = text.replace(row, re.sub(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", "", row))
+    assert broken != text
+    with pytest.raises(AssertionError):
+        _check_implement_row(broken)
+
+
+def test_implement_row_check_fails_when_the_row_is_missing_or_has_plan_approval():
+    text = _contract()
+    row = _implement_row(text)
+    with pytest.raises(AssertionError):
+        _check_implement_row(text.replace(row + "\n", ""))
+    with pytest.raises(AssertionError):
+        _check_implement_row(
+            text.replace(row, row[:-2] + "; the brief has a `Plan approval:` line |")
+        )
+    with pytest.raises(AssertionError):
+        _check_p2_brief(text.replace(row + "\n", ""))
+
+
+def test_implement_row_check_fails_when_the_flags_come_out_of_order():
+    text = _contract()
+    row = _implement_row(text)
+    swapped = row.replace(
+        "--unattended --report-dir <dir>", "--report-dir <dir> --unattended"
+    )
+    assert swapped != row
+    with pytest.raises(AssertionError):
+        _check_implement_row(text.replace(row, swapped))
+
+
+def test_the_stated_row_count_equals_the_table():
+    text = _contract()
+    assert len(_implement_table_rows(text)) == 15
+    _check_implement_row_count(text)
+    with pytest.raises(AssertionError):
+        _check_implement_row_count(
+            text.replace("so it has 15 rows", "so it has 14 rows")
+        )
+    with pytest.raises(AssertionError):
+        _check_implement_row_count(
+            text.replace("so it has 15 rows", "so it has some rows")
+        )
+
+
+def test_the_implement_text_names_no_checkout_path_and_no_orca_command():
+    text = _contract()
+    for scope, _ in IMPLEMENT_PINS:
+        start, end = _impl_region(text, scope)
+        region = text[start:end]
+        assert "src/superclaude/" not in region
+    for _, phrase in IMPLEMENT_PINS:
+        assert "src/superclaude/" not in phrase
+        assert not _ORCA_NAME_RE.search(phrase)
+        assert not WRITE_VERB_RE.search(phrase)

@@ -1,0 +1,4 @@
+FAILED tests/skills/test_release_protocol.py::test_result_template_sha_placeholders_say_40_for_the_merge_sha_and_8_for_the_rest
+FAILED tests/skills/test_release_protocol.py::test_result_template_stub_comment_names_the_sources_the_null_rule_and_stub_first
+FAILED tests/skills/test_release_protocol.py::test_skill_names_one_source_for_every_result_key
+====================== 3 failed, 261 deselected in 0.80s =======================

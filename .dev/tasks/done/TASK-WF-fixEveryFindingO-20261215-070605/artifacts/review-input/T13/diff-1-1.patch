@@ -1,0 +1,186 @@
+diff --git a/.dev/issues/1385/artifacts/claude-md-patch-N3.md b/.dev/issues/1385/artifacts/claude-md-patch-N3.md
+new file mode 100644
+index 000000000..eb2f3f539
+--- /dev/null
++++ b/.dev/issues/1385/artifacts/claude-md-patch-N3.md
+@@ -0,0 +1,33 @@
++# Patch for CLAUDE.md (review finding N3, OWNER-GATED)
++
++Who must act: the issue 769 owner. `CLAUDE.md` is not edited by the `/sc:release` fix: guard tests tied to issue 769 refuse a change to it. Both lines below were read from the current `CLAUDE.md` on 15 Dec 2026.
++
++## Line 135 (Git Workflow, step 4)
++
++Before:
++
++```text
++4. Merge to `integration` after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: a person merges `integration` to `master` by PR (merge commit), tags it, merges `master` back by PR (`docs/developer-guide/release-procedure.md`)
++```
++
++After:
++
++```text
++4. Merge to `integration` after 1 approval (`docs/developer-guide/branch-protection.md`) → validate. Release: `/sc:release X.Y.Z` takes the tested candidate from `integration` to `master` (one release pull request merged by the owner by hand in GitHub, or by the command when it is approved), tags the merge commit, publishes the GitHub release and merges `master` back by PR; a person still gives the go and merges the unapproved pull requests (`docs/developer-guide/release-procedure.md`)
++```
++
++## Line 152 (the exception for internal temporary checkouts, the bullet that begins `- **Exception`)
++
++Only the sentence that lists the cases changes (the rest of the line stays as it is).
++
++Before:
++
++```text
++The four cases are: the reflect `--isolate-reviewers` review snapshot; the troubleshoot backtest replay; test fixtures in a pytest temporary directory; and the optional read-only release-tag checkout in `/sc:post-release`, removed after the scan.
++```
++
++After:
++
++```text
++The five cases are: the reflect `--isolate-reviewers` review snapshot; the troubleshoot backtest replay; test fixtures in a pytest temporary directory; the optional read-only release-tag checkout in `/sc:post-release`, removed after the scan; and the temporary checkout that `release.sh open` makes under `${TMPDIR:-/tmp}` for `/sc:pr-submit --frozen-head`, which a later `open` removes.
++```
+diff --git a/.dev/issues/1385/artifacts/poller-note-M11.md b/.dev/issues/1385/artifacts/poller-note-M11.md
+new file mode 100644
+index 000000000..b76b5396b
+--- /dev/null
++++ b/.dev/issues/1385/artifacts/poller-note-M11.md
+@@ -0,0 +1,11 @@
++# Note for the owner of the pr-submit CI poller (review finding M11, OWNER-GATED)
++
++Who must act: the owner of `src/superclaude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh`. This unit changes nothing in that script.
++
++What the poller does: lines 94 to 96 of `poll-ci-checks.sh` build `CHECKS_JSON` from the required checks only when any required check exists, and from all checks otherwise (`if ($req | length) > 0 then $req else $all end`).
++
++What `/sc:release` needs: the function `checks` in `src/superclaude/skills/sc-release-protocol/scripts/release.sh` (read through the poller) needs every check on the head to be green, not only the required ones.
++
++Why it is latent today: the release ruleset `.github/rulesets/protect-master.json` lists no required status check (its rules are `deletion`, `non_fast_forward` and `pull_request`), so the poller reads all checks and the two agree.
++
++The case that would differ (the distinction to keep in mind): a ruleset that lists one required check, with a second, non-required check red on the head. The poller then reports `clean` from the required check alone, and `release.sh` would let the merge or the tag go on. Whether the shared reader or its contract should change, for example by a flag that asks for every check, is the poller owner's decision. Until then, add a required check to the release ruleset only together with that decision.
+diff --git a/.dev/issues/1385/artifacts/rehearsal-runbook-B1.md b/.dev/issues/1385/artifacts/rehearsal-runbook-B1.md
+new file mode 100644
+index 000000000..f6860d7a7
+--- /dev/null
++++ b/.dev/issues/1385/artifacts/rehearsal-runbook-B1.md
+@@ -0,0 +1,30 @@
++# Rehearsal runbook for /sc:release (review finding B1, OWNER-GATED)
++
++Who must act: the person who runs the rehearsal, with a GitHub account that can create a private repository and type `gh pr merge` by hand. Where the output goes: a comment on issue 1269 (the feature issue of `/sc:release`) before that issue is closed.
++
++Why this is not a code change: the rehearsal needs a private scratch repository on GitHub with a third long-lived `staging` branch, live `gh` access, and a person who types the hand merges that stand in for the owner's bypass. No test in this repository can create that repository or type those merges, so no change to `release.sh`, `SKILL.md` or the tests can close the finding. What this repository can do, and now does, is the stub tests of every stop code and of the hand-merge resume (`tests/skills/test_release_protocol.py`).
++
++The source of this runbook is `.dev/issues/1385/design.md` section 12 (lines 183 to 193).
++
++## Setup
++
++1. Make a name-swapped private copy of the rehearsal repository `clayphi/ironclaude-release-rehearsal-826`: merge-commit only, no rulesets (the rulesets answer 403 on a private repository without them), the three long-lived branches (development, staging, release), a stub `.github/branch-roles.conf` that names them, and the `Tests` workflow triggered on all three.
++2. Make a stub parent issue with a record that a stub `record.sh check` accepts, one open row issue under it, and one fix seeded on the staging branch that must flow back.
++3. Swap the fork name for the scratch name in a copy of the page lines and of `release.sh` (the text-file method of issue 826: only the repository name and the tag change, and a grep of the copy for the real owner and name must print nothing). In the copy the review read returns `APPROVED`, because the scratch repository has no review rule. The helper refuses any command that names the real repository. There is no repository switch in the production script.
++4. Use a tag name that does not start with `v`, because real `v*` tags are permanent. Unverified until cycle 1: that pr-submit opens its pull requests on the scratch repository (it takes the target from `origin`), and that `--frozen-head` keeps it from pushing.
++
++## The five cycles
++
++| Cycle | Run | What it proves |
++|---|---|---|
++| 1 | The normal path: both pull requests opened with `release.sh open` and `/sc:pr-submit --monitor 3 --frozen-head`, then the release pull request and the merge-back pull request merged by hand (a person types `gh pr merge --merge`); one fix made on staging, one row issue left open under the stub parent; run the skill again after each hand merge | the `REVIEW` hand-off, then resume at `MERGED` and at `TAGGED`; the fix reaches development; the open row issue and then the parent are closed; `state` ends `DONE` |
++| 2 | Refusals: a no-go record; a go sha8 for another commit; a push to staging after the go | `RECORD`; no write |
++| 3 | The release branch moves after the go | `NOT_ANCESTOR`, or inside the window `MERGE_SHAPE`; no tag |
++| 4 | A one-parent squash made by hand (squash enabled on the scratch repository for this cycle only), then `tag`; a hand merge of a head that has no record, then `tag`; a hand merge with a red check, then `tag` | `MERGE_SHAPE`; `RECORD`; `CHECKS` (this proves the merged-pull-request CI read, because a hand merge through the bypass is stopped by no rule); no tag in any of the three |
++| 5 | Kill the session after each act (the `merge` writer on a second candidate too) and rerun; run `release.sh open` (with the pr-submit run between) and the release create line a second time; list the sub-issues of the stub parent and close an already closed issue | no second pull request, tag or release; resume from each word; whether GitHub refuses the duplicates; whether the `sub_issues` call lists the rows and a repeated close is harmless |
++
++Cycle 4 runs `tag` after each hand merge so that the CI read on the merged pull request, which release.sh makes at the tag step, is exercised for real.
++
++## Report
++
++Attach the commands run and their output for each cycle, and the facts marked unverified above, as one comment on issue 1269. What a private scratch repository cannot prove stays with the first real release, which the owner watches after a `--check` run the day before: the one-review rule, the owner's bypass and the tag lock.
+diff --git a/.dev/issues/1385/findings-ledger.md b/.dev/issues/1385/findings-ledger.md
+index cc979e59f..a6ccd3942 100644
+--- a/.dev/issues/1385/findings-ledger.md
++++ b/.dev/issues/1385/findings-ledger.md
+@@ -6,7 +6,7 @@ Status words: FIXED (a test that failed on the code before the change), FIXED-BY
+ 
+ | ID | Grade | Status | Evidence | Repair PR |
+ |---|---|---|---|---|
+-| B1 | Blocking | OWNER-GATED | The live rehearsal needs a private scratch repository on GitHub with a `staging` branch, live `gh` access and a person who types the hand merges. Nothing in this repository can run it. Runbook (Task 13): `.dev/tasks/to-do/TASK-WF-fixEveryFindingO-20261215-070605/artifacts/rehearsal-runbook-B1.md`. Person: whoever runs the five cycles of `design.md:183-193`; output goes on issue 1269 before it is closed. | none |
++| B1 | Blocking | OWNER-GATED | The live rehearsal needs a private scratch repository on GitHub with a `staging` branch, live `gh` access and a person who types the hand merges. Nothing in this repository can run it. Runbook (Task 13): `.dev/issues/1385/artifacts/rehearsal-runbook-B1.md`. Person: whoever runs the five cycles of `design.md:183-193`; output goes on issue 1269 before it is closed. | none |
+ | B2 | Blocking | IN-PROGRESS (Tasks 4, 8, 10, 11, 12) | Still open on current files: `SKILL.md` has no Return contract or `fail` rule (headings at `SKILL.md:13,25,53,68,73,86`), `release.sh:488` still `wanted="TAGGED"`, `result.md:30` still pins `next: /sc:post-release`, page "If something goes wrong" has six rows (`release-procedure.md:204-213`). | none |
+ | B3 | Blocking | IN-PROGRESS (Task 3) | Still open: `release.sh:667` `MERGED \| TAGGED) ;;`, `:671` `find_merged_pr tag`, `:299-306` staging-tip head test; `record.sh:1042-1043` still refuses a moved head, so a tagged resume after staging moved stops `PR_SELECT why=no_merged_pr`. | none |
+ | B4 | Blocking | IN-PROGRESS (Task 2) | Still open: `cmd_merge` (`release.sh:588-633`) and `cmd_tag` (`:655-710`) call no prep leg; the legs sit inline in `cmd_before` (`:414-443`). | none |
+@@ -20,14 +20,14 @@ Status words: FIXED (a test that failed on the code before the change), FIXED-BY
+ | M8 | Medium | IN-PROGRESS (Tasks 9, 11) | `SKILL.md:66` still refuses any other agent's message; the relay clause of `design.md:133` is absent. | none |
+ | M9 | Medium | FIXED (Task 9) | Proof class: test that failed first. `test_skill_names_the_source_of_the_short_description_and_shows_it_in_the_go` and `test_skill_title_line_reads_the_short_description_from_the_notes_title` failed on the old text (`.dev/issues/1385/artifacts/t9-failing-first.log`). `SKILL.md` ("The go") now names the source (the text after `Release vX.Y.Z - ` in the `title:` line of the notes at the record commit), gives the one typed line that reads it (run against a fixture by the second test), shows `Tag and release title: vX.Y.Z - <short description>` in the go prompt, and stops `PREP` when the notes have no such line (not on `TAGGED`, where the title comes from the tag message). | none |
+ | M10 | Medium | IN-PROGRESS (Task 3) | `release.sh:693-697` accepts a remote lightweight tag on resume; `cmd_state` falls back to the tag object (`:238`). | none |
+-| M11 | Medium | OWNER-GATED | `poll-ci-checks.sh:94-96` still reads the required checks only when any exist; latent because `.github/rulesets/protect-master.json` lists none. Note for the poller owner: `.dev/tasks/to-do/TASK-WF-fixEveryFindingO-20261215-070605/artifacts/poller-note-M11.md` (Task 13). This unit changes nothing. | none |
++| M11 | Medium | OWNER-GATED | `poll-ci-checks.sh:94-96` still reads the required checks only when any exist; latent because `.github/rulesets/protect-master.json` lists none. Note for the poller owner, with the case that tells the poller and `release.sh` apart: `.dev/issues/1385/artifacts/poller-note-M11.md` (Task 13). This unit changes nothing. | none |
+ | M12 | Medium | FIXED-BY-1397 | `src/superclaude/skills/sc-release-protocol/SKILL.md:4` is now `allowed-tools: Read, Write, Bash, Skill`; `tests/skills/test_release_protocol.py:2687-2688` asserts `"Skill"` is in the list. Commit `2bb70aefa` ("fix: address PR 1396 review findings (merge_guard clean path, release skill tools)", merged as PR 1397). Nothing left to change for M12. | 1397 |
+-| N1 | Note | NO-CHANGE | Typed publication and issue closes are a deliberate design choice, cuts 19 and 23 (`.dev/issues/1385/design.md:268`, `:272`); each typed write has a read before it (`SKILL.md:44-49`). Task 9 adds a read-back after the evidence post, which strengthens it without moving a write into a script. | none |
++| N1 | Note | NO-CHANGE | Typed publication and issue closes are a deliberate design choice, cuts 19 and 23 (`.dev/issues/1385/design.md:268`, `:272`); each typed write has a read before it (`src/superclaude/skills/sc-release-protocol/SKILL.md:46`, the parent read of wave 6, and `:49`, the read-back). Task 9 adds a read-back after the evidence post, which strengthens it without moving a write into a script. | none |
+ | N2 | Note | IN-PROGRESS (Task 8) | `SKILL.md` still has no Will Do list (`## Will Not` at line 86 only). | none |
+-| N3 | Note | OWNER-GATED | `CLAUDE.md:135` still says a person merges `integration` to `master`; `CLAUDE.md:152` still lists four temporary-checkout cases without `release.sh open`. Both lines unchanged on integration. Patch text: `.dev/tasks/to-do/TASK-WF-fixEveryFindingO-20261215-070605/artifacts/claude-md-patch-N3.md` (Task 13); person: the issue 769 owner. `CLAUDE.md` is not edited here. | none |
+-| N4 | Note | NO-CHANGE | `release.sh:533` uses `git worktree add -B "$head" "$folder" "origin/$head"` (the head branch exists on origin and may exist locally); `promote.sh:481` uses `git worktree add -b "$BM" "$WT" "$X"` (a new branch from a commit, failing if it exists). The two differ in meaning, so no shared helper is justified. Lines re-read on integration (`promote.sh` moved from 562-568 to 478-482). | none |
++| N3 | Note | OWNER-GATED | `CLAUDE.md:135` still says a person merges `integration` to `master`; `CLAUDE.md:152` still lists four temporary-checkout cases without `release.sh open`. Both lines unchanged on integration. Patch text: `.dev/issues/1385/artifacts/claude-md-patch-N3.md` (Task 13); person: the issue 769 owner. `CLAUDE.md` is not edited here. | none |
++| N4 | Note | NO-CHANGE | `src/superclaude/skills/sc-release-protocol/scripts/release.sh:634` uses `git worktree add -B "$head" "$folder" "origin/$head"` (the head branch exists on origin and may exist locally); `src/superclaude/skills/sc-release-testing-protocol/scripts/promote.sh:481` uses `git worktree add -b "$BM" "$WT" "$X"` (a new branch from a commit, failing if it exists). The two differ in meaning, so no shared helper is justified. Lines re-read on integration (`promote.sh` moved from 562-568 to 478-482). | none |
+ | N5 | Note | IN-PROGRESS (Tasks 9, 10) | `templates/result.md` says copy, fill, print, not stub first; `<evidence-file>` in `SKILL.md` wave 6 has no location. | none |
+ | N6 | Note | IN-PROGRESS (Task 10) | `templates/result.md:17` keeps the merge sha at 8 characters though `design.md:301` says 40. | none |
+-| N7 | Note | NO-CHANGE | A disclosure in the body of pull request 1377 that it edited files outside the issue's allowed list; there is no code or text to change. | none |
++| N7 | Note | NO-CHANGE | A disclosure in the body of pull request 1377 that it edited files outside the issue's allowed list; there is no code or text to change. This pull request repeats nothing of it: its scope check (the staged-file list of `.dev/issues/1385/pr-body.md`, checked against `git diff --cached --name-only`) shows only the files the issue allows. | none |
+ 
+ Counts now: FIXED 1, FIXED-BY-1397 1, OWNER-GATED 3, NO-CHANGE 3, IN-PROGRESS 15 (23 lines).
+diff --git a/.dev/issues/1385/progress.md b/.dev/issues/1385/progress.md
+index 5609dd2e9..3a2f625df 100644
+--- a/.dev/issues/1385/progress.md
++++ b/.dev/issues/1385/progress.md
+@@ -32,3 +32,5 @@ Each line is an open point that the review or the brief left to the owner, the a
+ - Governing choices with the practice that supports each (from the practice comparison, `.dev/issues/1385/artifacts/practice-comparison.md`, Task 7):
+   - B2, the reason of a stop or failed read goes in `next`, which is the post-release line only when the status is `complete`: the workflow skill gives each outcome exactly one status word and never marks a valid result failed or a failed result success (`src/superclaude/skills/sc-workflow-protocol/refs/return-contract.md:50`), and the post-release skill reports a refused final step as failed until it succeeds (`src/superclaude/skills/sc-post-release-protocol/SKILL.md:331`). No new key is added to the result block.
+   - B4, design line 109 governs, so the prep checks except the tag-absent check run in `merge` and in `tag` (state MERGED) before any permanent write: the implement skill re-reads the state a repeat relies on before it repeats (`src/superclaude/skills/sc-implement-protocol/SKILL.md:214` on done meaning archived, and its retry checks in `refs/retry.md`), and the post-release skill never settles a tag mismatch by hand and never retries it. A permanent act is checked before it, not after.
++- Texts left to their owners (Task 13): review changes 1 and 4 also name `.dev/issues/1385/design.md` lines 58, 133 and 160 and the body of issue 1269 (line 24). This unit does not edit them: the design copy lives under `.dev/issues/` and the issue body belongs to its owner. The governing choices are the ones recorded in this file (B2: the reason goes in `next`; B4: design line 109 governs; B3: the tagged resume reads the tag; M6: `DECISION NEEDED:` after the result block), and the design and issue texts are left for their owners.
++- Owner-gated items with their artifacts (Task 13): B1 (rehearsal, `.dev/issues/1385/artifacts/rehearsal-runbook-B1.md`, the person who runs the five cycles), M11 (poller note, `.dev/issues/1385/artifacts/poller-note-M11.md`, the owner of `poll-ci-checks.sh`), N3 (`CLAUDE.md` patch, `.dev/issues/1385/artifacts/claude-md-patch-N3.md`, the issue 769 owner).
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index f3c5f9587..38c5061ce 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -1819,6 +1819,46 @@ def test_before_parity_check_fails_when_one_verdict_is_flipped() -> None:
+     assert corpus_notes, "the corpus holds no notes text with a token"
+ 
+ 
++LEDGER = REPO_ROOT / ".dev" / "issues" / "1385" / "findings-ledger.md"
++
++
++def ledger_rows() -> dict[str, tuple[str, str]]:
++    """finding id -> (status, evidence) from the findings ledger of issue 1385."""
++    rows = {}
++    for line in LEDGER.read_text(encoding="utf-8").splitlines():
++        cells = [c.strip() for c in line.strip().strip("|").split("|")]
++        if len(cells) >= 5 and re.fullmatch(r"[BMN][0-9]+", cells[0]):
++            rows[cells[0]] = (cells[2], cells[3])
++    return rows
++
++
++def test_before_the_ledger_evidence_of_owner_gated_and_no_change_lines_is_real() -> (
++    None
++):
++    rows = ledger_rows()
++    assert len(rows) == 23 and len(set(rows)) == 23
++    gated = {k for k, (status, _) in rows.items() if status.startswith("OWNER-GATED")}
++    unchanged = {k for k, (status, _) in rows.items() if status.startswith("NO-CHANGE")}
++    assert gated == {"B1", "M11", "N3"} and unchanged == {"N1", "N4", "N7"}
++    for key in gated:  # a surviving artifact that exists and names who must act
++        evidence = rows[key][1]
++        artifact = re.search(r"`(\.dev/issues/1385/artifacts/[\w.-]+)`", evidence)
++        assert artifact, key
++        path = REPO_ROOT / artifact.group(1)
++        assert path.is_file() and path.read_text(encoding="utf-8").strip(), key
++        assert "Who must act" in path.read_text(encoding="utf-8"), key
++        assert re.search(r"[Pp]erson|owner", evidence), key
++    for key in unchanged - {"N7"}:  # at least one quoted line of a real file
++        cited = re.findall(r"`([\w./-]+/[\w.-]+):(\d+)", rows[key][1])
++        assert cited, key
++        for name, number in cited:
++            lines = (REPO_ROOT / name).read_text(encoding="utf-8").splitlines()
++            assert 1 <= int(number) <= len(lines), (key, name, number)
++    # N7 is a disclosure with nothing to change; the scope check keeps it from repeating.
++    n7 = rows["N7"][1]
++    assert "1377" in n7 and "scope check" in n7 and "pr-body.md" in n7
++
++
+ def test_before_no_line_of_release_sh_calls_release_prep() -> None:
+     text = RELEASE_SH.read_text(encoding="utf-8")
+     code = [

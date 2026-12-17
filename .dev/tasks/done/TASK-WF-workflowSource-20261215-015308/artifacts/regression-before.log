@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/cap-removal
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 43 items / 41 deselected / 2 selected
+
+tests/skills/test_release_testing_protocol.py F.                         [100%]
+
+=================================== FAILURES ===================================
+______________ test_release_and_prep_tests_assert_no_size_ceiling ______________
+tests/skills/test_release_testing_protocol.py:342: in test_release_and_prep_tests_assert_no_size_ceiling
+    assert offenders == [], "size or file-count ceiling at: " + ", ".join(offenders)
+E   AssertionError: size or file-count ceiling at: tests/skills/test_release_prep_protocol.py:57 line ceiling, tests/skills/test_release_prep_protocol.py:61 file-count check, tests/skills/test_release_testing_protocol.py:270 line ceiling, tests/skills/test_release_testing_protocol.py:271 line ceiling, tests/skills/test_release_testing_protocol.py:272 line ceiling, tests/skills/test_release_testing_protocol.py:59 SKILL_CAP, tests/skills/test_release_testing_protocol.py:60 PROMOTE_CAP, tests/skills/test_release_testing_protocol.py:61 RUN_CAP, tests/skills/test_release_testing_templates.py:76 line ceiling, tests/commands/test_release_prep_command.py:67 line ceiling, tests/commands/test_release_testing_command.py:125 line ceiling, tests/commands/test_release_testing_command.py:15 COMMAND_CAP
+E   assert ['tests/skill...ILL_CAP', ...] == []
+E     
+E     Left contains 12 more items, first extra item: 'tests/skills/test_release_prep_protocol.py:57 line ceiling'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_protocol.py::test_release_and_prep_tests_assert_no_size_ceiling
+================== 1 failed, 1 passed, 41 deselected in 0.22s ==================

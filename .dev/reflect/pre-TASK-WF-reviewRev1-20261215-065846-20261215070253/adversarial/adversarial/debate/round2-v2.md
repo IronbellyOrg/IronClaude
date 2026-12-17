@@ -1,0 +1,94 @@
+## Response to criticisms
+
+Paths in this document are relative to `/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names`, except installed files beginning `/home/coder/.claude/`. **Plan** means `.dev/tasks/to-do/TASK-WF-reviewRev1-20261215-065846/TASK-WF-reviewRev1-20261215-065846.md`. **Spec** means `source.md` beside that plan. **ADV** means `.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/adversarial/adversarial`. These abbreviations identify actual files, not proposed destinations.
+
+The criticism of my card's coverage is fair in a narrower form. My card says it checked “shared-file ordering” and “every Revision 1 repair” (ADV/variant-2-original.md:11-12). That does not demonstrate that I checked the separate audit of command words. The real detector scans skill, command and agent files, matches `gh pr`, and rejects unclassified whole-line matches (`tests/skills/test_worker_contract.py:3129-3140,3170-3201`). My card did not report that conditional interaction. I accept the missed Note and do not use my coverage sentence as evidence that the interaction was checked.
+
+I also missed the available local release-testing design. Variant 1 actually raised it (ADV/variant-1-original.md:27-32); my original card's three findings do not (ADV/variant-2-original.md:14-29). Agreeing with it in debate does not give my original card credit for finding it. Variant 1 has the stronger coverage on that substantive concern.
+
+My proof-command finding was over-graded, and my matrix finding addressed the review process rather than the plan. I withdraw both from the plan's substantive defect count. The `MAJOR` and `blocking: true` labels in my second finding do not establish a grade under the supplied rule (ADV/variant-2-original.md:35-40). The actual correction is to apply the rule to the claim, not reconcile reviewer labels. The detailed positions below distinguish a false obligation from a true wording defect.
+
+## Response to the Variant 1 rebuttal
+
+### The cut-from argument and the unpassable before-run (C-001)
+
+The claimed failure mechanism is real, but the claim that the plan forces it in the before-run does not hold. The existing test gives the later development head a unique check name, checks PASS with the cut-off, then checks FAIL without the cut-off (`tests/identity/test_staging_parity.py:201-217`). If that check-run override is removed and only a job-answer override replaces it, the old script ignores the new answer: it reads check runs at `scripts/staging_parity.py:576-581,611,636`, and the healthy fake supplies the same names for every head (`tests/identity/conftest.py:155-165`). With healthy workflow-run answers, the no-cut half becomes PASS. Variant 1 has correctly described that conditional result.
+
+The overlooked distinction is timing. Plan:116 ends “Save the run as `./artifacts/t5-before.log`.” Only the next paragraph starts “Then change `ci_checks`” and directs the existing cases to “have their overrides moved to the new job answers” (Plan:118). The plan does not require that move before the saved before-run. Keeping the existing check-run override for that run, then moving it alongside the implementation change, follows the written order and keeps the test's intent. Plan:123 requires the two cases to keep their intent; it does not require their migrated form to be run against the old reader. Even if an executor chooses to migrate them early, keeping both answer types through the before-run avoids the extra failure. Thus “with no fixture choice” is too strong.
+
+This does not rescue Task 5. The new PASS wording is explicitly in the preservation list (Plan:116), while the unchanged output is `checks, the same names as the latest merged pull request; every workflow ran` (`scripts/staging_parity.py:654`). That check cannot pass in the required before-run (Plan:123). This is the assumption-free Blocking proof. The missing-job case also depends on the chosen old-answer setup, rather than proving another unavoidable failure (`scripts/staging_parity.py:639-651`).
+
+My card already says to keep old-answer compatibility during migration, not merely to move the new-message check. Variant 1 adds a useful worked example, but not the second unconditional proof it claims. Final position: **Variant 2 is superior on the central proof; Blocking under Decision. Reject only the claim that the moved cut-from failure is unavoidable before the fix.**
+
+### The defect-case labels depend on the fake answers (A-002)
+
+The plan adds job answers and says the defect cases fail before the change (Plan:114-116,123). The old reader ignores jobs, so job-only overrides leave its healthy answers unchanged (`scripts/staging_parity.py:576-581`; `tests/identity/conftest.py:155-165`). Supplying old-answer overrides can change that result: an empty proof set already makes the old missing-name comparison fail (`scripts/staging_parity.py:639-651`). Consequently the premise that all four new cases necessarily fail before is conditional. State the answer setup before assigning labels; do not count this as another blocker beside the already proved before-run defect. Final position: **tie on the qualified premise; Blocking only as part of the same Decision finding (C-001), not a separate finding.**
+
+### The shared proof read and the alleged missing command repair (C-002, X-001, A-001)
+
+I retain **Rejected** for the original finding, not Note. The real row names the Tests workflow and its six checks; the next row uses “the same read” to inspect the two other workflows (`docs/developer-guide/branch-protection.md:136-137`). A listing containing both groups does not assert that all its entries belong to the Tests workflow. Neither card proves that this read prevents checking the named subset. More importantly, the required repair concerns the script's comparison, its message, an empty reference and regression cases, not a mandatory replacement evidence command (Spec:197,224). Plan:120 opens the row for a truthful description, and Plan:126 requires agreement with the script. Neither says only the sentence may be edited or that the read must return only the compared subset.
+
+Variant 1's proposed pointer could make the row easier to read. But a possible clarity addition is not evidence that the existing instruction is defective in form. The original allegation was an absent required repair; it is unsupported. That is the Rejected clause, not the Note clause. The separate shared premise that the mismatch is new or a replacement is required is also false or unsupported, not a true label defect. Final position: **Variant 1's original non-blocking grade was less wrong than Variant 2's original Blocking label, but neither original finding survives. Grade: Rejected for C-002; X-001 is the same rejected claim, not an additional finding; A-001 is Rejected as a premise.**
+
+### The command parenthetical and the audit (C-003)
+
+There is no remaining disagreement about the blocker. The required words in Plan:165,187 contain no command name, and Spec:203 asks for that same clause. The explanatory parenthetical sits outside those required words. Copying the parenthetical would introduce a phrase the audit matches (`tests/skills/test_worker_contract.py:3137-3140,3194-3201`), but copying it is not necessary to meet the instruction or Task 9's acceptance (Plan:191).
+
+My Round 1 Rejected position applied to the claim of unavoidable failure. I explicitly retained the conditional interaction as a Note. Variant 1 now accepts that distinction. A possible reading of the parenthetical as text to copy is a wording ambiguity, not missing behavior. Final position: **Variant 2 is superior on grade; Note for the wording ambiguity. The asserted unavoidable Blocking failure is Rejected, not preserved under a weaker severity label.**
+
+### The wrong removal locator (C-004)
+
+The locator is genuinely wrong. The repeat-the-flag sentence is in the frozen-head Options row, not the resume row or the Activation line (`src/superclaude/commands/pr-submit.md:58,62,117`). The neighboring worktree instruction must remain (`:59,118`). But Plan:256 and Plan:270 already require removal of the frozen-head retype instruction across the named files and preservation of the worktree text. Correcting the locator changes neither the named destination nor the required removal. Final position: **Variant 2 is superior on grade; Note under the form-only locator clause.**
+
+### The final ledger's dependency label (C-006)
+
+I narrow my Round 1 rejection. Task 18's declared dependency is Task 17, whose path through Tasks 13 and 16 does not include Task 14 (Plan:245,301,319,331), although the ledger uses Task 14's result (Plan:335). That incomplete declared list is real. The actual executor mixes tasks in document order, ignores dependency fields, and defaults to sequential execution (`/home/coder/.claude/skills/sc-implement-protocol/SKILL.md:89,97,115`). No dependency-only scheduler is named in the plan. The original claim of a broken execution order remains unsupported, so that claim is Rejected. But the narrower observation of an incomplete, inert label is true and can be kept as a Note. This differs from the proof-command allegation: there is an actually incomplete label here, rather than only an optional way to make an already usable read clearer. Final position: **Variant 2 is superior on consequence; Note for the incomplete label under the form-only clause, not Medium.**
+
+### The local release-testing design (C-005)
+
+Variant 1's remaining Medium concern survives. A read of `docs/designs/sc-release-testing.md:540` finds the unconditional “waits for CI” sentence locally; a read-only tracked-file query also confirms this file is tracked. Plan:307 names only the other-branch design for the handoff, and Plan:335,340 assign the design half to an owner while requiring who and why code cannot do it. The local copy needs a disposition rather than an assumed off-checkout obstacle. This is not an absent mandatory current edit: Spec:231 expressly says “when that design is next edited.” Final position: **Variant 1 is superior; Medium under the real-substantive-defect clause, not Blocking.**
+
+### The wider token test and exact phrase (C-007)
+
+Variant 1 correctly identifies the wider file set (`tests/pr_submit/test_static_grep.py:37-54`) and the exact “adds no new state” assertion (`:958`). Plan:262 requires the same no-new-state meaning, and Plan:269 requires the whole test folder to pass. It does not say that only the state-machine reference is covered by the token test. Keep the exact-phrase warning, not an invented exclusive-scope claim. Final position: **Variant 1 is superior for the useful warning; Note under the form-only wording clause.**
+
+### The review matrix and citation corrections (C-008, C-009)
+
+The matrix describes its own 28 inferred requirements and degraded parsing (`.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/artifacts/coverage-matrix.yaml:1-17`). The checked `citation:` entries span original source rows, not the revision section (same file:24-405). That limits the review process, not the plan's required deliverables. My card did not prove a missing plan task by pointing at that matrix. Final position on the matrix: **Variant 1 is superior on the reviewed scope; Rejected as a plan finding under the unsupported-finding clause.**
+
+Variant 1's original card gives the cut-from assertion the wrong line number (ADV/variant-1-original.md:13-14) and puts the extra-name case in its preservation claim (ADV/variant-1-original.md:44-46). Its concessions are appropriate. These corrections do not change the true new-message blocker. Final position on citation accuracy: **Variant 2 is superior on accuracy; Note for the wrong locator and mistaken label, under the form-only clause.**
+
+## Updated assessment of Variant 1
+
+Variant 1 has the better breadth because it found the local-design disposition concern and several useful wording corrections. Its Round 2 concessions remove the false second blocker and its overstated dependency consequence. The ledger still needs only the one demonstrated Blocking repair: the job-comparison task's new-message preservation check. Variant 1 does not gain a second unconditional proof from the moved cut-from test, because the plan places the migration after the saved before-run (Plan:116-118).
+
+I therefore favor Variant 2 for the central Blocking proof and Variant 1 for additional coverage. Neither original card should be carried forward unchanged. Retain the local-design Medium concern and the verified wording Notes, reject unsupported obligations and hypothetical execution failures, and count the before-run problem once.
+
+## New evidence
+
+1. **The timing word matters.** Plan:116 says to save the before-run. Plan:118 then starts “Then change” and includes the movement of existing overrides in that implementation paragraph. Round 1 discussed answer compatibility but did not use this sequence to test Variant 1's unconditional cut-from claim. The actual old override and the no-cut FAIL assertion are at `tests/identity/test_staging_parity.py:207-217`. Moving the override after the before-run, not before it, is a reading of the actual order, not an invented test result.
+2. **The executor's instruction is stronger than sequential order alone.** `/home/coder/.claude/skills/sc-implement-protocol/SKILL.md:97` explicitly says to ignore dependency fields; `:89,115` establish document order and sequential execution. This supports rejecting the runtime-failure allegation while retaining only the incomplete label as a Note.
+3. **Tracking of the local design was checked directly this round.** A read-only tracked-file query returned `docs/designs/sc-release-testing.md`; the actual disputed sentence was read at that file's line 540. This confirms local availability, not equality with the other-branch file. The remote-copy comparison remains UNVERIFIED in this round and is not needed for the Medium local-disposition finding.
+
+No tests or GitHub operations were run. Only the assigned rebuttal file was written. Runtime behavior and remote-copy equality were not checked; the conditional failure analysis is based on source reads, not a reported test run.
+
+## Final per-point positions
+
+“Superior” compares the cards on that point; it does not preserve an incorrect original grade. A rejected claim is not revived merely because its proposed replacement would be clearer. The one Blocking finding is the unpassable new-message preservation check. The qualified fake-answer premise belongs to that same finding and adds no blocker.
+
+| point | superior | grade | rule clause | evidence path:line |
+|---|---|---|---|---|
+| Card layout (S-001) | tie | Rejected | No demonstrated defect. Different ordering of review sections is not a defect of the plan. | ADV/variant-1-original.md:8; ADV/variant-2-original.md:8 |
+| Finding granularity and coverage (S-002) | Variant 1 on breadth | Rejected as a separate finding | Finding count has no grade. The real additional design concern is counted below, not twice. | ADV/variant-1-original.md:27-32; ADV/variant-2-original.md:14-29 |
+| Before-run preservation failure (C-001) | Variant 2 on proof; Variant 1 adds a conditional example | Blocking | Decision: the task's own before-run acceptance cannot pass with the required new PASS text. The cut-from migration is not required before that run. | Plan:116-118,123; `scripts/staging_parity.py:654`; `tests/identity/test_staging_parity.py:207-217` |
+| Alleged required proof-command replacement (C-002) | Variant 1's original grade is less overstated; neither original finding survives | Rejected | Unsupported obligation, not a proven form defect. A shared broad read can supply the named subset. | Spec:197,224; Plan:120,126; `docs/developer-guide/branch-protection.md:136-137` |
+| Command parenthetical and command-word audit (C-003) | Variant 2 on grade; Variant 1 found the interaction | Note | Form only: an ambiguous rationale can be clarified. The unavoidable-failure claim is Rejected because the required clause contains no command. | Plan:165,187,191; Spec:203; `tests/skills/test_worker_contract.py:3137-3140,3194-3201` |
+| Wrong removal locator (C-004) | Variant 2 on grade; Variant 1 found the locator | Note | Form-only locator defect. The same files, required removal and acceptance remain. | Plan:256,264,270; `src/superclaude/commands/pr-submit.md:58,62,117-118`; `docs/user-guide/commands.md:635` |
+| Available local design and owner-only disposition (C-005) | Variant 1 | Medium | Real defect in substance that nothing named rests on. The local copy needs a disposition, but the spec defers the edit rather than requiring it now. | `docs/designs/sc-release-testing.md:540`; Plan:307,335,340; Spec:231 |
+| Final ledger dependency label (C-006) | Variant 2 on consequence | Note | Form only: true incomplete label, no demonstrated execution failure. Reject the hypothetical-scheduler consequence. | Plan:245,301,319,329-335; `/home/coder/.claude/skills/sc-implement-protocol/SKILL.md:89,97,115` |
+| Wider token test and exact phrase (C-007) | Variant 1 | Note | Form-only preservation warning. The wider test is real; exclusive scope and an unavoidable failure are not established. | `tests/pr_submit/test_static_grep.py:37-54,958`; Plan:262,269 |
+| Review matrix omits revision requirements (C-008) | Variant 1 on scope | Rejected as a plan finding | True observation about the wrong reviewed object, not an absent required plan deliverable. | `.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/artifacts/coverage-matrix.yaml:3,12,24-405`; ADV/variant-2-original.md:25-29 |
+| Citation and case-label accuracy (C-009) | Variant 2 on accuracy | Note | Wrong locator and mistaken label on a finding whose central failure remains true. | ADV/variant-1-original.md:13-14,44-46; `tests/identity/test_staging_parity.py:214-217`; Plan:116 |
+| Disputed proof-command grade (X-001) | Neither original grade survives | Rejected | Same unsupported finding as the proof-command row, not another defect. | Spec:224; Plan:120,126; `docs/developer-guide/branch-protection.md:136-137` |
+| Assumed new mandatory command repair (A-001) | tie after withdrawal | Rejected | False novelty premise and unsupported replacement obligation, not a true wording or locator defect. | `docs/developer-guide/branch-protection.md:136-137`; Spec:197,224 |
+| Assumed defect-case before-run results (A-002) | tie after qualification | Blocking only within C-001 | Decision, counted once: results depend on the old and new answer setup. Qualify the premise instead of assuming all test labels follow automatically. | Plan:114,116,123; `tests/identity/conftest.py:155-165`; `scripts/staging_parity.py:576-581,639-654` |

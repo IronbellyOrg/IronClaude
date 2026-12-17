@@ -1,0 +1,261 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/scripts/release.sh b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+index 76f3cd125..91ee467ba 100755
+--- a/src/superclaude/skills/sc-release-protocol/scripts/release.sh
++++ b/src/superclaude/skills/sc-release-protocol/scripts/release.sh
+@@ -272,6 +272,7 @@ cmd_state() {
+         fi
+         return 0
+     fi
++    # shortcut: the newest 50 open pull requests of the pair are read; the first decides PR_OPEN.
+     prs=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \
+         --json number,headRefOid 2>/dev/null) || fail state why=gh_failed
+     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$prs" 2>/dev/null) || fail state why=gh_unreadable
+@@ -311,6 +312,9 @@ find_merged_pr() {
+         tip=$(git ls-remote origin "refs/heads/$STG" 2>/dev/null | awk 'NR == 1 {print $1}')
+         [ -n "$tip" ] || fail "$who" why=staging_missing
+     fi
++    # shortcut: gh lists merged pull requests newest first and the release pull request of a run is
++    # always near the front, so only the newest 50 are read; upgrade to paging if a staging-to-release
++    # pair ever merges more than 50 pull requests between a merge and its tag.
+     merged=$(gh pr list --repo "$REPO" --state merged --base "$REL" --head "$STG" --limit 50 \
+         --json number,headRefOid,mergeCommit,mergedAt 2>/dev/null) || fail "$who" why=gh_failed
+     merged=$(jq -r --arg tip "$tip" --arg by "$MP_BY_MERGE" --arg go "$GO" '
+@@ -525,6 +529,7 @@ cmd_before() {
+     # PREP: the tag, the changelog, SOURCE_TAGS and the notes file, all read at the record commit.
+     prep_gate before yes
+     # Information only, never a stop: the open pull requests into staging.
++    # shortcut: the count is capped at the 100 of the window and never decides anything.
+     if count=$(gh pr list --repo "$REPO" --state open --base "$STG" --json number --limit 100 2>/dev/null); then
+         count=$(jq -r 'if type == "array" then length else "unknown" end' <<<"$count" 2>/dev/null) || count=unknown
+     else
+@@ -593,6 +598,8 @@ cmd_open() {
+         body="Bring release v$VERSION from $REL back into $DEV as a merge commit; no tag was made. The head is frozen: pr-submit records findings and changes nothing."
+     fi
+     folder=$(real_path "${TMPDIR:-/tmp}/ironclaude-release-$KIND-$VERSION") || fail open why=checkout_failed step=tmpdir
++    # shortcut: the newest 20 open pull requests of one head and base are read; a pair holds one,
++    # so 20 is far beyond need; upgrade if that ever changes.
+     list=$(gh pr list --repo "$REPO" --state open --base "$base" --head "$head" --json number --limit 20 2>/dev/null) ||
+         fail open why=gh_failed
+     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail open why=gh_unreadable
+@@ -696,6 +703,8 @@ cmd_merge() {
+         PR_OPEN) ;;
+         *) stop select why=no_open_pr "state=$ST_WORD" ;;
+     esac
++    # shortcut: the newest 50 open pull requests of the pair are read; any count but exactly one
++    # stops, so a longer list changes only the number printed (it stops at 50).
+     list=$(gh pr list --repo "$REPO" --state open --base "$REL" --head "$STG" --limit 50 \
+         --json number,headRefOid,isDraft,isCrossRepository,reviewDecision 2>/dev/null) || fail merge why=gh_failed
+     n=$(jq -r 'if type == "array" then length else -1 end' <<<"$list" 2>/dev/null) || fail merge why=gh_unreadable
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 83e533b56..92f5cd38b 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -2446,6 +2446,7 @@ def run_tag(
+     record: str | None = None,
+     poll: str | None = None,
+     poll_exit: str = "",
++    extra_env: dict[str, str] | None = None,
+ ) -> Result:
+     for path in (scratch.git_log, scratch.calls_path, scratch.record_log):
+         path.write_text("", encoding="utf-8")
+@@ -2453,6 +2454,7 @@ def run_tag(
+         FAKE_RECORD_OUT=record if record is not None else record_line(c),
+         FAKE_POLL_OUT=poll if poll is not None else poll_line(c),
+         FAKE_POLL_EXIT=poll_exit,
++        **(extra_env or {}),
+     )
+     args = ["tag", VERSION, "--go", go if go is not None else c[:8]]
+     if title is not None:
+@@ -3115,6 +3117,192 @@ def test_tag_needs_a_go_and_a_clean_title(scratch: Scratch) -> None:
+     assert res.code == 2 and res.lines[-1].startswith("Usage: release.sh")
+ 
+ 
++# -- list windows, the 200-commit walk, a missing jq and failed writes (review M5) ------------
++
++
++def merged_rows(count: int, match_at: int, scratch: Scratch, c: str, m: str) -> list:
++    """``count`` merged pull requests, newest first; only the one at ``match_at`` matches."""
++    filler = {
++        "headRefOid": "f" * 40,
++        "mergeCommit": {"oid": "e" * 40},
++        "mergedAt": "2026-12-01T10:00:00Z",
++    }
++    return [
++        scratch.merged_pr(5, c, m, day=2)
++        if i == match_at
++        else {"number": 100 + i, **filler}
++        for i in range(count)
++    ]
++
++
++@pytest.mark.parametrize("at,word", [(49, "MERGED"), (50, "NO_PR")])
++def test_state_the_merged_list_is_read_through_a_window_of_the_newest_fifty(
++    scratch: Scratch, at: int, word: str
++) -> None:
++    c = scratch.seed_commit("candidate", {"feature.txt": "feature\n"}, "feature")
++    m = scratch.seed_merge("prod", "candidate")
++    scratch.set_prs(merged_prs=merged_rows(60, at, scratch, c, m))
++    res = run_state(scratch)
++    assert state_word(res) == word, res.stdout
++    limits = [
++        call[call.index("--limit") + 1]
++        for call in scratch.gh_calls()
++        if "merged" in call and "--limit" in call
++    ]
++    assert limits == ["50"]
++
++
++def test_merge_more_than_one_open_pull_request_is_not_exactly_one(
++    scratch: Scratch,
++) -> None:
++    rows = [pr_row("a" * 40, number=n) for n in (5, 6)]
++    c = merge_ready(scratch, rows=rows)
++    res = run_merge(scratch, c)
++    assert (
++        res.lines[-1]
++        == "CHECK select stop code=PR_SELECT why=not_exactly_one open_prs=2"
++    )
++    assert merge_calls(scratch) == []
++
++
++def test_merge_the_open_list_is_cut_at_fifty(scratch: Scratch) -> None:
++    # shortcut: the count of open pull requests stops at the 50 of the window, so a stop
++    # reports open_prs=50 for any longer list; the stop itself holds for every n other than 1.
++    rows = [pr_row("a" * 40, number=n) for n in range(5, 65)]
++    c = merge_ready(scratch, rows=rows)
++    res = run_merge(scratch, c)
++    assert (
++        res.lines[-1]
++        == "CHECK select stop code=PR_SELECT why=not_exactly_one open_prs=50"
++    )
++
++
++def test_state_the_open_list_of_open_is_read_through_a_window_of_twenty(
++    scratch: Scratch,
++) -> None:
++    # shortcut: `open` reports the first of the newest 20 open pull requests of the pair; a
++    # longer list is cut by gh itself, newest first, so the pull request it reports is near the
++    # front. Upgrade if one head and base ever hold more than 20 open pull requests.
++    scratch.set_prs(
++        open_prs=[{"number": 7 + i, "headRefOid": "d" * 40} for i in range(25)]
++    )
++    res = run_open(scratch)
++    assert res.code == 0 and res.lines[-1] == "CHECK open pass pr=7", res.stdout
++    windows = [
++        call[call.index("--limit") + 1]
++        for call in scratch.gh_calls()
++        if "number" in call and "--limit" in call and "--head" in call
++    ]
++    assert windows == ["20"]
++
++
++def test_before_the_staging_count_is_read_through_a_window_of_one_hundred(
++    scratch: Scratch,
++) -> None:
++    # shortcut: the count of open pull requests into staging is information only and stops at
++    # the 100 of the window; it never decides anything.
++    c = ready(scratch)
++    rows = [{"number": n, "headRefOid": "d" * 40} for n in range(1, 121)]
++    scratch.set_prs(open_prs=rows)
++    res = run_before(scratch, c)
++    assert res.code == 0, res.stdout
++    assert res.lines[-1] == "CHECK staging_prs pass count=100"
++    assert "open_prs=50" in res.stdout  # the state list has its own window of 50
++
++
++@pytest.mark.parametrize(
++    "later,found", [(198, True), (199, True), (200, False)], ids=["199", "200", "201"]
++)
++def test_tag_the_first_parent_walk_reads_the_newest_two_hundred_commits(
++    scratch: Scratch, later: int, found: bool
++) -> None:
++    # The merge commit sits at first-parent position later + 1 of the release branch.
++    c, m = tag_ready(scratch)
++    scratch.seed_commits("prod", later)
++    res = run_tag(scratch, c)
++    if found:
++        assert res.code == 0, res.stdout
++        assert res.lines[-1].startswith(f"CHECK tag pass name=v{VERSION}")
++        assert remote_peel(scratch) == m
++    else:
++        assert res.code == 1
++        assert res.lines[-1].startswith(
++            "CHECK shape stop code=MERGE_SHAPE why=merge_not_found_by_walk"
++        )
++        assert "tag" not in git_verbs(scratch) and "push" not in git_verbs(scratch)
++
++
++def test_state_a_missing_jq_is_a_failed_read(scratch: Scratch) -> None:
++    code = (
++        'source "$1"; command() { if [ "${1:-}" = -v ] && [ "${2:-}" = jq ]; then return 1; fi; '
++        'builtin command "$@"; }; cmd_state'
++    )
++    res = subprocess.run(
++        [BASH, "-c", code, "_", str(RELEASE_SH)],
++        cwd=scratch.work,
++        env=scratch.env(),
++        text=True,
++        capture_output=True,
++        timeout=60,
++    )
++    assert res.returncode == 1
++    assert res.stdout.strip() == "CHECK state fail why=jq_missing"
++
++
++def git_override(scratch: Scratch, body: str) -> dict[str, str]:
++    """A git that runs ``body`` first (it may exit) and then the real git; for REAL_GIT."""
++    path = scratch.root / "git-override"
++    path.write_text(f'#!/bin/bash\n{body}\nexec "{GIT}" "$@"\n', encoding="utf-8")
++    path.chmod(0o755)
++    return {"REAL_GIT": str(path)}
++
++
++def test_tag_a_refused_push_is_a_failed_write_with_no_remote_tag(
++    scratch: Scratch,
++) -> None:
++    c, _ = tag_ready(scratch)
++    hook = scratch.origin / "hooks" / "pre-receive"
++    hook.write_text(
++        '#!/bin/bash\nwhile read old new ref; do case "$ref" in refs/tags/*) exit 1;; esac; done\n',
++        encoding="utf-8",
++    )
++    hook.chmod(0o755)
++    res = run_tag(scratch, c)
++    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=push_failed", (
++        res.stdout
++    )
++    assert remote_peel(scratch) == ""
++    assert git_verbs(scratch).count("push") == 1  # never retried
++
++
++def test_tag_a_tag_that_cannot_be_created_is_a_failed_write(scratch: Scratch) -> None:
++    c, _ = tag_ready(scratch)
++    lock = scratch.work / ".git" / "refs" / "tags" / f"v{VERSION}.lock"
++    lock.write_text("", encoding="utf-8")
++    res = run_tag(scratch, c)
++    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=tag_create_failed"
++    assert "push" not in git_verbs(scratch) and remote_peel(scratch) == ""
++
++
++def test_tag_a_failed_compare_stops_before_the_push(scratch: Scratch) -> None:
++    c, _ = tag_ready(scratch)
++    body = f'if [ "$1" = rev-parse ] && [ "$2" = "v{VERSION}^{{commit}}" ]; then exit 1; fi'
++    res = run_tag(scratch, c, extra_env=git_override(scratch, body))
++    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=tag_compare_failed"
++    assert "push" not in git_verbs(scratch) and remote_peel(scratch) == ""
++
++
++def test_tag_a_pushed_tag_that_is_not_annotated_is_a_failed_proof(
++    scratch: Scratch,
++) -> None:
++    # The proof runs after the push, so the remote tag stays; the line says the proof failed.
++    c, m = tag_ready(scratch)
++    body = f'if [ "$1" = cat-file ] && [ "$2" = -t ] && [ "$3" = "v{VERSION}" ]; then echo commit; exit 0; fi'
++    res = run_tag(scratch, c, extra_env=git_override(scratch, body))
++    assert res.code == 1 and res.lines[-1] == "CHECK tag fail why=tag_not_annotated"
++    assert remote_peel(scratch) == m
++
++
+ # -- the script pinned by text scans ---------------------------------------------------
+ 
+ PAGE = REPO_ROOT / "docs/developer-guide/release-procedure.md"

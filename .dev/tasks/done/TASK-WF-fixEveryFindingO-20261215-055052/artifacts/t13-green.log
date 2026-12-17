@@ -1,0 +1,17 @@
+Task 13 green log: `uv run pytest -p no:cacheprovider tests/skills/test_release_prep_recovery.py tests/skills/test_release_prep_protocol.py tests/commands/test_release_prep_command.py tests/skills/test_worker_contract.py tests/docs/test_release_procedure.py tests/release_prep -q --deselect tests/skills/test_release_prep_protocol.py::test_skill_is_at_most_80_lines --deselect tests/skills/test_release_prep_protocol.py::test_the_folder_holds_exactly_one_file --deselect tests/commands/test_release_prep_command.py::test_command_is_at_most_70_lines 2>&1 | tail -25`
+The three cap tests are deselected (another pull request removes them). Ruff: `ruff check` all checks passed, `ruff format --check` 1 file already formatted (tests/skills/test_release_prep_recovery.py).
+
+tests/docs/test_release_procedure.py ................................... [ 80%]
+............................................                             [ 83%]
+tests/release_prep/test_check.py ....................................... [ 85%]
+.............................................................            [ 88%]
+tests/release_prep/test_parity.py ...................................... [ 90%]
+...................................................                      [ 93%]
+tests/release_prep/test_promote_line4.py .....                           [ 93%]
+tests/release_prep/test_proof_selectors.py ......                        [ 93%]
+tests/release_prep/test_propose.py ..................................... [ 95%]
+.....................................                                    [ 97%]
+tests/release_prep/test_script_rules.py ................................ [ 99%]
+..........                                                               [100%]
+
+====================== 1881 passed, 3 deselected in 7.73s ======================

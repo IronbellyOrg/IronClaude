@@ -1,0 +1,4 @@
+FAILED tests/skills/test_release_protocol.py::test_open_back_after_an_untagged_merge_prints_the_hand_off
+FAILED tests/skills/test_release_protocol.py::test_open_back_in_merged_skips_when_the_merge_back_is_already_done
+FAILED tests/skills/test_release_protocol.py::test_skill_routes_every_state_word_to_its_wave
+================= 3 failed, 8 passed, 217 deselected in 7.26s ==================

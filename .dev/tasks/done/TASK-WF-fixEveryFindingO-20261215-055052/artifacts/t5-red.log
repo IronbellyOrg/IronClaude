@@ -1,0 +1,41 @@
+Task 5 red log: PYTHONDONTWRITEBYTECODE=1 uv run pytest -p no:cacheprovider tests/release_prep -q 2>&1 | tail -40  (new tests, UNFIXED scripts/release_prep.py)
+E    +  where <function _tags at 0x78f3cdcd9240> = rp._tags
+_________ test_an_archive_only_tag_list_is_refused_not_proposed[argv0] _________
+tests/release_prep/test_propose.py:502: in test_an_archive_only_tag_list_is_refused_not_proposed
+    assert code == 1 and " token=tag_list_failed " in last
+E   AssertionError: assert (1 == 1 and ' token=tag_list_failed ' in 'RELEASE_PREP REFUSED base=dev-branch token=release_pending next: release 6.1.0 is in the changelog on origin/dev-branch but has no tag; finish it first (/sc:release-testing, then /sc:release 6.1.0) or merge a revert PR, then rerun')
+_________ test_an_archive_only_tag_list_is_refused_not_proposed[argv1] _________
+tests/release_prep/test_propose.py:502: in test_an_archive_only_tag_list_is_refused_not_proposed
+    assert code == 1 and " token=tag_list_failed " in last
+E   AssertionError: assert (1 == 1 and ' token=tag_list_failed ' in 'RELEASE_PREP REFUSED version=6.2.0 base=dev-branch token=release_pending next: release 6.1.0 is in the changelog on o...-branch but has no tag; finish it first (/sc:release-testing, then /sc:release 6.1.0) or merge a revert PR, then rerun')
+____ test_no_next_text_of_the_two_resume_lines_names_the_order_of_the_waves ____
+tests/release_prep/test_script_rules.py:271: in test_no_next_text_of_the_two_resume_lines_names_the_order_of_the_waves
+    assert not re.search(r"\bstage\b|\bcommit\b|open the pr", text), last
+E   AssertionError: RELEASE_PREP PREP_IN_PROGRESS version=6.2.0 base=dev-branch next: continue prep for 6.2.0: finish the page's items, run check 6.2.0 --base origin/dev-branch, then stage, commit and open the PR
+E   assert not <re.Match object; span=(97, 102), match='stage'>
+E    +  where <re.Match object; span=(97, 102), match='stage'> = <function search at 0x78f3cec25360>('\\bstage\\b|\\bcommit\\b|open the pr', "continue prep for 6.2.0: finish the page's items, run check 6.2.0 --base origin/dev-branch, then stage, commit and open the pr")
+E    +    where <function search at 0x78f3cec25360> = re.search
+___ test_no_string_of_the_script_lists_stage_commit_and_open_the_pr_together ___
+tests/release_prep/test_script_rules.py:278: in test_no_string_of_the_script_lists_stage_commit_and_open_the_pr_together
+    assert not (
+E   AssertionError: , then stage, commit and open the PR
+E   assert not (<re.Match object; span=(7, 12), match='stage'> and <re.Match object; span=(14, 20), match='commit'> and 'open the pr' in ', then stage, commit and open the pr')
+E    +  where <re.Match object; span=(7, 12), match='stage'> = <function search at 0x78f3cec25360>('\\bstage\\b', ', then stage, commit and open the pr')
+E    +    where <function search at 0x78f3cec25360> = re.search
+E    +  and   <re.Match object; span=(14, 20), match='commit'> = <function search at 0x78f3cec25360>('\\bcommit\\b', ', then stage, commit and open the pr')
+E    +    where <function search at 0x78f3cec25360> = re.search
+=========================== short test summary info ============================
+FAILED tests/release_prep/test_check.py::test_an_archive_only_tag_list_fails_the_tag_legs
+FAILED tests/release_prep/test_check.py::test_a_released_version_in_the_pr_form_does_not_send_the_owner_to_a_fix_pr
+FAILED tests/release_prep/test_check.py::test_a_newer_tag_in_the_pr_form_does_not_send_the_owner_to_a_fix_pr
+FAILED tests/release_prep/test_check.py::test_an_unreadable_tag_list_in_the_pr_form_does_not_say_already_released
+FAILED tests/release_prep/test_propose.py::test_a_no_version_rerun_after_the_merge_names_the_version_and_the_pr[work-branch]
+FAILED tests/release_prep/test_propose.py::test_a_no_version_rerun_after_the_merge_names_the_version_and_the_pr[dev-branch]
+FAILED tests/release_prep/test_propose.py::test_a_no_version_rerun_with_the_prep_pr_still_open_prints_pr_open
+FAILED tests/release_prep/test_propose.py::test_a_no_version_rerun_without_a_merged_pr_keeps_release_pending
+FAILED tests/release_prep/test_propose.py::test_a_list_of_only_archive_tags_holds_no_release_tag
+FAILED tests/release_prep/test_propose.py::test_an_archive_only_tag_list_is_refused_not_proposed[argv0]
+FAILED tests/release_prep/test_propose.py::test_an_archive_only_tag_list_is_refused_not_proposed[argv1]
+FAILED tests/release_prep/test_script_rules.py::test_no_next_text_of_the_two_resume_lines_names_the_order_of_the_waves
+FAILED tests/release_prep/test_script_rules.py::test_no_string_of_the_script_lists_stage_commit_and_open_the_pr_together
+======================== 13 failed, 131 passed in 5.84s ========================

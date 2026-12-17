@@ -1,0 +1,12 @@
+baseline copy: new package, its tests and the registration removed; run from /tmp/sc-impl-1399/baseline
+/tmp/sc-impl-1399/baseline/src/superclaude/__init__.py
+E   assert ('DRIFT' in "🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ❌ MISSING in .claude/skills/: ccsession-tag\n  ❌...ase body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\n" or 'DIFFERS' in "🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ❌ MISSING in .claude/skills/: ccsession-tag\n  ❌...ase body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\n")
+E    +  where "🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ❌ MISSING in .claude/skills/: ccsession-tag\n  ❌...ase body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\n" = CompletedProcess(args=['make', 'verify-sync'], returncode=2, stdout="🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n... be ignored; use `--active` to target the active environment instead\nmake: *** [Makefile:178: verify-sync] Error 1\n').stdout
+E    +  and   "🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n\n=== Skills ===\n  ❌ MISSING in .claude/skills/: ccsession-tag\n  ❌...ase body agree on auggie prefixes\n\n❌ Drift detected! Run 'make sync-dev' to fix, or copy .claude/ changes to src/.\n" = CompletedProcess(args=['make', 'verify-sync'], returncode=2, stdout="🔍 Verifying src/superclaude/ ↔ .claude/ sync...\n... be ignored; use `--active` to target the active environment instead\nmake: *** [Makefile:178: verify-sync] Error 1\n').stdout
+=========================== short test summary info ============================
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_flags_synthetic_anthropic_import_under_cli_eval
+FAILED tests/cli/eval/test_claude_process_adapter.py::test_ruff_passes_on_real_adapter_module
+FAILED tests/cli/test_verify_sync_hooks.py::test_V1_clean_tree_exits_zero - A...
+FAILED tests/cli/test_verify_sync_hooks.py::test_V2_missing_claude_hook_detected
+FAILED tests/cli/test_verify_sync_hooks.py::test_V7_regression_to_master - as...
+======================== 5 failed, 16 passed in 11.04s =========================

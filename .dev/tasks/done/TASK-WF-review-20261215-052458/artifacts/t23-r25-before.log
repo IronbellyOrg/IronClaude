@@ -1,0 +1,8 @@
+    assert empty_headings(text) == []
+E   AssertionError: assert ['## Problem ...Fix approach'] == []
+E     
+E     Left contains 6 more items, first extra item: '## Problem Statement'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_testing_templates.py::test_no_heading_of_the_parent_body_is_empty
+================== 1 failed, 2 passed, 17 deselected in 0.66s ==================

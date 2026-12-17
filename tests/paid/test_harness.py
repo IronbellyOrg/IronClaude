@@ -338,6 +338,33 @@ def test_the_throwaway_automation_is_created_unique_and_removed(tmp_path, monkey
     assert suite.remove_net() is True and suite.net_id is None
 
 
+def test_the_create_argv_the_harness_sends_matches_the_enumerated_one(
+    tmp_path, monkeypatch
+):
+    """``harness_orca_argvs`` lists the starred create call built from the harness's own
+    ``LEGACY_NET_CREATE`` (the product retired the automation, issue 1399); the argv
+    ``install_real_net`` really sends must equal it once the four test-only words are masked."""
+    from tests.asks.test_sentinel_pins import create_argv_shape
+
+    calls = []
+
+    def runner(args):
+        calls.append(args)
+        return 0, json.dumps({"ok": True, "result": {"automation": {"id": "auto_1"}}})
+
+    monkeypatch.setattr(harness, "orca_runner", runner)
+    suite = harness.Suite(
+        repo=Path("/repo"), work=tmp_path, evidence=tmp_path / "ev", orca=Orca(runner)
+    )
+    suite.run_id, suite.worktree = "run_0123456789ab", Path("/scratch")
+    suite.install_real_net()
+    sent = next(c for c in calls if c[:2] == ["automations", "create"])
+    masked = list(sent)
+    for flag in ("--workspace", "--name", "--precheck", "--prompt"):
+        masked[masked.index(flag) + 1] = "<arg>"
+    assert tuple(masked) == create_argv_shape()
+
+
 def test_the_launch_retry_ignores_the_wrapper_warning(tmp_path):
     """A live-session screen that only says "ccsession-orca not found" must not resend the command."""
     import re

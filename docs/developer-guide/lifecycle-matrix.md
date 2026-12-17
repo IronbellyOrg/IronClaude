@@ -1,6 +1,6 @@
 # Ask-Relay Lifecycle Matrix
 
-This page says how the recurring ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and what it does not cover. It follows issue 1271. It is for `master` only: it is not in tag `v6.1.0`. The checks are the test package `tests/lifecycle/`.
+This page says how the recurring ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and what it does not cover. It follows issue 1271. It is new since `v6.1.0` and ships in 6.4.0 (it is not in tag `v6.1.0`). The checks are the test package `tests/lifecycle/`. Re-read at tag `v6.4.0`: the case ids and test names below still exist, and the package passes (52 tests, including the harness self-tests).
 
 Terms used here:
 
@@ -21,7 +21,7 @@ Each row names the test case of the matrix that covers it.
 | Row | Input | Expected result | Test case |
 |---|---|---|---|
 | control (the only case that passes `--run`) | an explicit Run is given and one open ask exists | the ask is sent to that Run, with no `run-current` and no `run-list` call | `test_explicit_run_delivers` |
-| fresh session | no Run bound, one project Run in the Run list, one open ask | the ask is sent once to that Run, and no `--run` is given | `test_fresh_session` |
+| fresh session | no Run bound, one project Run in the Run list, one open ask | the ask is sent once to that Run; no `--run` is given to `asks relay`, which finds the project Run itself and passes it to the sweep it starts (`sweep run --run <Run>`) | `test_fresh_session` |
 | restart | the same state, a new process pair after a delivery | nothing is sent again | `test_restart_does_not_resend` |
 | unbound | no Run bound, no project Run in the list | a diagnostic that names `--run`, no scan, no send | `test_unbound_without_project_run` |
 | one Run | the project Run found by the lookup, or the Run bound to the terminal | a recorded send to that Run | `test_one_run_delivers` |
@@ -47,7 +47,7 @@ The Run-ledger shapes (zero, one, several and pruned-empty) reach the unmodified
 | This page maps the rows to cases, inputs, expected results and limits | this page |
 | One Run gives a recorded send; several projects give no foreign delivery; a repeat sends nothing | `test_one_run_delivers`, `test_foreign_project_ask_is_not_relayed` and `test_restart_does_not_resend` |
 | The zero-Run and several-Run rows fail on the old failure and pass on today's code, with no expected-failure marks | the rows `unbound` and `several Runs` (red on the code before the fix, green now); the in-process tests of `tests/asks/test_run_discovery.py` keep the assertions at the command layer |
-| The Run-list shapes are covered and the free suite passes with the existing paid-test skips | the producer-backed cases; `uv run pytest tests/lifecycle tests/asks tests/sweep tests/paid` gave 1396 passed and 8 skipped with the matrix in place (1345 passed and the same 8 skips without it) |
+| The Run-list shapes are covered and the free suite passes with the existing paid-test skips | the producer-backed cases; `uv run pytest tests/lifecycle tests/asks tests/sweep tests/paid` gave 1396 passed and 8 skipped with the matrix in place (1345 passed and the same 8 skips without it); the same four folders give 1667 passed and 8 skipped at tag `v6.4.0` |
 | Fake replies reuse the captured replies, unexpected calls are rejected, every write stays in the temporary layout | the fake and the row fixture of the matrix |
 | An evaluation report records the eval points, the baseline-versus-treatment results, the alternatives, the decision and the real-host output | the evaluation report of issue 1271 (`.dev/issues/1271/eval.md` in the issue's worktree; not committed) |
 
@@ -66,6 +66,6 @@ Ask-relay is the only recurring job covered. This page makes no claim about any 
 
 The matrix builds its environment from scratch for every case: a linked checkout under the test's temporary folder, a private home, state and ledger folders, a `PATH` that holds only shims, and a fake Orca that rejects any call outside its allowlist and records every call. Every write lies under that folder; the source tree under test and the interpreter are read-only inputs. Each process has a 20 second limit (to be raised to 30 seconds only if CI shows timeouts, with a note here).
 
-Measured: the module `tests/lifecycle/test_launch_paths.py` runs in about 26 seconds, and the whole free suite (`tests/lifecycle`, `tests/asks`, `tests/sweep`, `tests/paid`) in about 36 seconds.
+Measured when the matrix was added: the module `tests/lifecycle/test_launch_paths.py` ran in about 26 seconds, and the whole free suite (`tests/lifecycle`, `tests/asks`, `tests/sweep`, `tests/paid`) in about 36 seconds. Measured again at tag `v6.4.0`: `tests/lifecycle` (52 tests) in 24 seconds and the four folders (1667 passed, 8 skipped) in 39 seconds.
 
 To run the matrix: `uv run pytest tests/lifecycle`. The variable `LIFECYCLE_SUPERCLAUDE_SRC` names the `src` folder of the tree to test (default: this checkout); `LIFECYCLE_EVIDENCE_DIR`, when set, makes each case copy its receipts and process outputs into a folder of that name.

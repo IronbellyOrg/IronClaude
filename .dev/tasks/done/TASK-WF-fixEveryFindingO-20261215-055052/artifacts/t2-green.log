@@ -1,0 +1,9 @@
+Task 2 green log: same tests against the FIXED scripts/release_prep.py (command: uv run pytest tests/release_prep -q -p no:cacheprovider 2>&1 | tail -12); ruff check and ruff format --check on scripts/release_prep.py and tests/release_prep also pass
+collected 101 items
+
+tests/release_prep/test_check.py ..............................          [ 29%]
+tests/release_prep/test_propose.py ..................................... [ 66%]
+............                                                             [ 78%]
+tests/release_prep/test_script_rules.py ......................           [100%]
+
+============================= 101 passed in 1.20s ==============================

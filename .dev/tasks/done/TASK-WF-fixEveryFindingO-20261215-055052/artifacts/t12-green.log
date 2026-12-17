@@ -1,0 +1,27 @@
+Task 12 green log: tail of `uv run pytest tests/skills/test_release_prep_protocol.py tests/commands/test_release_prep_command.py tests/skills/test_worker_contract.py tests/docs/test_release_procedure.py tests/release_prep tests/core tests/recommend -q -p no:cacheprovider` with the three cap tests deselected (test_skill_is_at_most_80_lines, test_the_folder_holds_exactly_one_file, test_command_is_at_most_70_lines). make sync-dev and make verify-sync also ran: "All components in sync."
+
+tests/core/test_default_branch_agreement.py .                            [ 79%]
+tests/core/test_how_we_work_routing_table.py ........................... [ 80%]
+........................................................................ [ 83%]
+.......................                                                  [ 84%]
+tests/core/test_how_we_work_worktree_policy.py ......................... [ 85%]
+........................................................................ [ 88%]
+...........                                                              [ 88%]
+tests/core/test_orca_session_launch_guidance.py .....                    [ 89%]
+tests/core/test_pr_template_launch_contexts.py ..                        [ 89%]
+tests/core/test_project_claude_md_absolute_rules.py .................... [ 90%]
+.......................                                                  [ 91%]
+tests/core/test_research_config.py ....                                  [ 91%]
+tests/core/test_research_routing_rule.py ...                             [ 91%]
+tests/recommend/test_best_model.py ........                              [ 91%]
+tests/recommend/test_cache.py ...............                            [ 92%]
+tests/recommend/test_cli_registration.py ....                            [ 92%]
+tests/recommend/test_dispatch.py ...............                         [ 93%]
+tests/recommend/test_eval_pipeline.py .....                              [ 93%]
+tests/recommend/test_plugin_eval.py ........                             [ 93%]
+tests/recommend/test_routing_refresh.py ................................ [ 94%]
+........................................................................ [ 97%]
+.......................................                                  [ 99%]
+tests/recommend/test_telemetry.py .........                              [100%]
+
+===================== 2395 passed, 3 deselected in 18.97s ======================

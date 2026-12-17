@@ -1,0 +1,7 @@
+T7 fix pass 1 (finding F1.1): deselected tests/skills/test_release_testing_protocol.py::test_line_caps_are_asserted and tests/commands/test_release_testing_command.py::test_command_is_at_most_95_lines while pull request 1381 is open
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 97%]
+............................................                             [100%]
+
+====================== 1561 passed, 2 deselected in 6.88s ======================

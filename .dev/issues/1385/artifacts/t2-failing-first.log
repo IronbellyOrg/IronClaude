@@ -1,0 +1,26 @@
+____ test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller[merge] ____
+tests/skills/test_release_protocol.py:2376: in test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller
+_____ test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller[tag] _____
+tests/skills/test_release_protocol.py:2376: in test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller
+FAILED tests/skills/test_release_protocol.py::test_merge_runs_the_one_pinned_command_in_order
+FAILED tests/skills/test_release_protocol.py::test_tag_creates_compares_pushes_and_proves_in_that_order
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[changelog_missing]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[notes_missing]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[notes_template_left]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[source_tags_missing]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[source_tags_stale]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[tags_none]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[unreleased_entries]
+FAILED tests/skills/test_release_protocol.py::test_merge_prep_stops_before_the_merge[unreleased_missing]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[changelog_missing]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[notes_missing]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[notes_template_left]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[source_tags_missing]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[source_tags_stale]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[tags_none]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[unreleased_entries]
+FAILED tests/skills/test_release_protocol.py::test_tag_prep_stops_in_merged_before_the_tag_and_the_push[unreleased_missing]
+FAILED tests/skills/test_release_protocol.py::test_before_the_tag_absent_leg_runs_only_where_the_caller_asks_for_it
+FAILED tests/skills/test_release_protocol.py::test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller[merge]
+FAILED tests/skills/test_release_protocol.py::test_merge_and_tag_a_failed_prep_read_is_named_after_the_caller[tag]
+================ 21 failed, 1 passed, 194 deselected in 11.66s =================

@@ -98,6 +98,8 @@ is capped at 1 (0 stays 0) and the conflict tier is forced to 0, so the table is
 arms, verifies and diagnoses, and makes no edit, commit, push, reply, resolve, re-trigger or draft
 change. The plan gate is skipped. At the L1 ceiling the frozen report replaces the "fix these? y/n"
 offer of `PROPOSED`: it says the head is frozen and that the fixes belong in a separate pull request.
+The freeze adds no state or event type: it rides on the `run_started` field `frozen_head`, which
+`rebuild_state` reads, so a resumed run stays frozen.
 
 ### 5.2a L2 ceiling behavior — `S3_FIXING → S7_VALIDATING → S4'_HALT_BEFORE_PUSH`
 

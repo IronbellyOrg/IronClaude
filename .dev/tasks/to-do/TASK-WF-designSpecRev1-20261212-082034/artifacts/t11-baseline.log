@@ -1,0 +1,9 @@
+baseline for the full-suite result (F1.3): this run changed no tracked file
+tracked-file status (untracked files left out): []
+tracked diff against HEAD: []
+HEAD: 842234ac7
+the full suite was run twice: before Task 5 resumed (regression-gate.log of the issue folder, 2026-12-12T08:49Z to 09:24Z) and after Task 10 (t11-full.log): both give 17 failed, 35670 passed, 11 errors
+145:= 17 failed, 35670 passed, 72 skipped, 2 xfailed, 9 warnings, 11 errors in 2048.63s (0:34:08) =
+152:make test: 17 failed, 11 errors, 35670 passed. The failures are the mirror-parity audit tests (tests/audit), tests/c
+1889:= 17 failed, 35670 passed, 72 skipped, 2 xfailed, 9 warnings, 11 errors in 1979.37s (0:32:59) =
+the failing tests are mirror-parity tests that compare the sources with the project dev copies, which this checkout never synced (t11-sync.log).

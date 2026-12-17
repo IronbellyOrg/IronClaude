@@ -1,0 +1,6 @@
+words absent from the page before Task 12 (grep -c):
+no tag is wanted: 0
+candidate_open: 0
+revert pull request: 0
+partial: 0
+dashes: 0; src/superclaude/ mentions now 5, at HEAD 5 (this task adds none)

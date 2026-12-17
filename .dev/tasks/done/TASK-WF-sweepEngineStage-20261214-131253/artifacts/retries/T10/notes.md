@@ -1,0 +1,4 @@
+1c713af61153efc71e19674eafee361fa036d221
+A1 r1-1 F1.1 note src/superclaude/cli/coord_watch/module.py:96 ac=scope n,n,n,n detect, state (a), send and state (b) all run in output through pending.tick; process only checks the Run id. Splitting would mean reworking Task 8, no acceptance check depends on the stage, and the module docstring says so
+A1 r1-1 F1.2 note src/superclaude/cli/coord_watch/module.py:17 ac=scope n,n,n,n the reason-order sentence of the docstring was not strictly true because run_mismatch returns before watch.json is read; reworded by the orchestrator after the review
+A1 r1-1 F1.3 note tests/coord_watch/test_module.py:224 ac=T10.AC4 n,n,n,n advisory gap: the module-level read-spy test fakes the send at orca.orca_runner, so it cannot show the real process argv; the real-process path is covered by the fake-Orca-executable tests in tests/engine/test_cli.py

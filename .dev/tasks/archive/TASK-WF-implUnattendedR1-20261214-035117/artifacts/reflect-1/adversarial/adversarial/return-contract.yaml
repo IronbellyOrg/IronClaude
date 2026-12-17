@@ -1,0 +1,12 @@
+return_contract:
+  merged_output_path: ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/adversarial/merged-findings.md"
+  convergence_score: 0.909
+  artifacts_dir: ".dev/tasks/to-do/TASK-WF-implUnattendedR1-20261214-035117/artifacts/reflect-1/adversarial/adversarial"
+  status: "success"
+  base_variant: "variant-2-reviewer-2-card (reviewer 2, opus:qa)"
+  unresolved_conflicts: 1   # S-001 (grade-spread presentation of the two cards); no finding depends on it
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []   # INV-006 and INV-011 (HIGH) were resolved in the forced Round 3; MEDIUM and LOW items are recorded in invariant-probe.md
+  notes: "Convergence was first BLOCKED_BY_INVARIANTS (INV-006, INV-011); cleared by a forced Round 3 in which both advocates accepted the resolutions. Judge class sonnet; debaters haiku and opus. merged-verdict.yaml (verdict FAIL, 4 Blocking, 4 Medium, 3 Note) sits one folder up."

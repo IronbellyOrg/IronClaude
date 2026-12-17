@@ -1,0 +1,23 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-planSource-20261215-174847
+plan_path: ./TASK-WF-planSource-20261215-174847.md
+source_path: ./source.md
+source_origin: .dev/issues/1399/plan-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/issue-1399/.dev/reflect/pre-TASK-WF-planSource-20261215-171338-20261215171625/REPORT.md
+unresolved:
+  - "Reflect review of the first version of this plan (REPORT.md above): status partial (2 of 46 sampled citations dropped), 2 blocking findings (both in Task 12, repaired in this package), 7 Medium findings (M1 to M7) and 6 Notes. The re-review of this package (re-review-1.md in the same reflect folder, scope: changed lines plus prior blockers) is verdict PASS: B1 and B2 resolved, no blocking finding open."
+  - "Open Medium follow-ups, not repaired (a fix cycle never repairs Medium findings): Task 11 has no outcome when orca automations create has no create-disabled option (M1); Task 10 own-policy claim versus bind_run and discover_project_run (M2); state-file failure behaviour, first-seen write order and the exit-3 versus unknown seam (M3); Task 9 and Task 10 omit the Task 8 dependency (M4); a handle-less terminal list is not pinned in Task 4 (M5); the CALLS table is keyed by file, function and callee (M6); install-net --migrate with --dry-run is unspecified (M7); the repaired Task 12 leaves the not-reported note shape, the failed-removal outcome and the two-row branch acceptance unstated (re-review N1, N2)."
+  - "SUPERSEDED by TASK-WF-planSource-20261215-183917: do not run /sc:implement on this package."
+remediation_route: surgical
+supersedes: TASK-WF-planSource-20261215-171338
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 7, "note": 6}
+regenerations: 1
+fix_cycles: 1
+reviewed_plan_sha256: 38d807c5a1bf27e4a053b8dc38331111f3f5415d69dfb89fb0715c97de9eaffd
+superseded_by: TASK-WF-planSource-20261215-183917

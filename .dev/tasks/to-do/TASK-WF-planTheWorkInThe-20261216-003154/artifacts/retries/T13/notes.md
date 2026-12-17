@@ -1,0 +1,3 @@
+384a927ae98fb67ab92a0f6078bf0cc5badb0f5f
+A1 r1-1 N1 note ./artifacts/t13-check-final.log:1 ac=T13.AC3 n,n,n,n the saved final check output is byte-identical to artifacts/t12-check-workmap.log because the gate fix changes no check line; the file time (01:59 UTC) is after the last rebuild, so it came from a fresh run
+A1 r1-1 N2 note /home/coder/workspaces/IronFlow/.dev/research/release-planning-20261127/william-removal/result-handoff-rebuild.md:120 ac=T13.AC1 n,n,n,n the second reviewer was told where the first report is and that its blocking finding was fixed (the task text says the reviewer has not seen an earlier report); disclosed in the result file section Review rounds, and the second report says it read the first report only after its own checks

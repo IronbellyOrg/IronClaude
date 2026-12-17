@@ -1,0 +1,1 @@
+Task 12 red log: no test of its own. The proof of this task is the tests of Task 13 (tests/skills/test_release_prep_recovery.py and the command and page checks), which a later worker writes and runs against the pre-edit command and page text. Nothing is run here.

@@ -1,0 +1,72 @@
+{
+  "variant-1": [
+    {
+      "id": "CORR-2",
+      "claim": "Not every technical remedy variant-1 recommends is feasible under the stated constraints.",
+      "evidence": "Accepted pass 2. Recommendations, F1 line: 'Either change `create_args` and update the three pins, or add a disable step after the recreate.' Finding F1 itself says create_args hard-codes '--enabled' (net.py:52), so the second option recreates the job switched on and only then disables it. The spec says 'the migration never switches a job on' (source.md:209) and the plan's check says 'its `enabled` value is not changed to true' (plan:192). A switch-on followed by a disable breaks both, and the card offers that option as an equal choice without saying so. Pass 1 treated each remedy as implementable without testing it against source.md:209; that reading misses the constraint.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "RISK-1",
+      "claim": "Variant-1 identifies at least 3 risks with a likelihood and impact assessment.",
+      "evidence": "Accepted pass 1. Impact is graded on every finding by severity plus a blocking flag in the findings block (F1-F3 'MAJOR' blocking true, F4-F6 'MAJOR' blocking false, F7-F8 'MINOR'). Likelihood is stated in distinct grades on at least three findings: certain for F1 ('A recreate through `create_args` therefore switches a disabled job on'), conditional for F2 ('If the real `automations list` does not carry the field, every real job is either always flagged or never flagged', tied to source.md:208 being unverified), probable and inferred for F3 ('would likely admit the harness argv. [INFERRED: ...]'), and possible for F8 ('it may never reach the Coder coordinator'). Pass 2 required an explicit probability statement and overlooked that these certainty grades are the likelihood assessment for a defect audit.",
+      "verdict": "MET"
+    }
+  ],
+  "variant-2": [
+    {
+      "id": "COMP-3",
+      "claim": "Variant-2 includes the dependencies and prerequisites relevant to its audit.",
+      "evidence": "Accepted pass 2. Deviations F2 traces the cross-task chain: 'The preceding task requires that function to write the first standing-session record. The following task also adds persistent waiting times', with plan lines 72, 77, 87, 95 and 101-107. Notes names the plan's external prerequisites: 'Live Orca reply fields and available migration commands remain unverified implementation inputs.' The criterion asks that dependencies and prerequisites be included, not that a separate dependency-order check be run, so pass 1's objection that no dependency-order check appears does not defeat it.",
+      "verdict": "MET"
+    },
+    {
+      "id": "COMP-5",
+      "claim": "Variant-2 states what is outside its scope.",
+      "evidence": "Accepted pass 2. The header says 'Diff scope: Pre-execution audit of the plan against its source specification. No implementation diff was supplied.' Notes says 'No shell commands or tests were run and no files were changed. Live Orca reply fields and available migration commands remain unverified implementation inputs' and 'The reviewer did not treat the deferred ownership-command help check as an unconditional earlier-task failure.' These are explicit exclusions. Pass 1 wanted a list of unread files; that is a stronger standard than the criterion sets, and the debate's 'nothing under not checked' remark concerns per-task depth, not the absence of any scope statement.",
+      "verdict": "MET"
+    },
+    {
+      "id": "CORR-1",
+      "claim": "Variant-2 is not free of incorrect claims.",
+      "evidence": "Accepted pass 2, with an added error. Finding details F2: 'Correcting that boundary changes named acceptance checks, so this is blocking.' Variant-2's own round-2 rebuttal withdrew this: 'A careful implementer can pass every check', since plan:101 names waiting.py as the way out. Adherence summary: 'Fully adherent at task level: 12' with Drift on only 2 units counts Task 12 as fully adherent, but the debate settled that variant-2 missed Task 12 entirely and that Task 12 carries real defects (variant-1 F1 and F2, both still blocking after round 2). Pass 1 checked only the line citations, which are accurate, and missed these two false claims.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CORR-5",
+      "claim": "Not all of variant-2's substantive claims are supported by evidence in the card.",
+      "evidence": "Accepted pass 2. The three findings carry plan and spec line citations, as pass 1 says. But the Adherence summary's 'Spec units audited: 14 task-level work units ... Fully adherent at task level: 12' names none of the 12 units and gives no per-task evidence for them, and the debate conceded 'Per-task evidence is thin: no per-task files read'. The card's headline completion count is unsupported, and it is wrong for Task 12.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CLR-1",
+      "claim": "Variant-2's language is not unambiguous.",
+      "evidence": "Accepted pass 1. The severity of the two lead findings is stated three incompatible ways: the 'What diverged' cell opens 'Blocking (Decision)', the Severity column says 'MEDIUM', and the findings block says '\"severity\":\"MAJOR\",\"blocking\":true' (the debate settled this MEDIUM versus MAJOR conflict). A reader cannot tell how severe F1 and F2 are. Tasks are named by description only ('The automation-session change', 'The idle-decision task', 'The preceding task', 'The following task'), never by Task number. Pass 2 quoted F1 and F3 detail sentences that are direct, but they do not resolve the severity ambiguity.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "CLR-2",
+      "claim": "Variant-2 is concrete rather than abstract.",
+      "evidence": "Accepted pass 2. Deviations F1 names plan lines 173, 179 and 180 and the exact conflict; Finding details F1 names the flag '`--fresh-session`' and gives two concrete remedies: 'distinguish production uses from negative-test references, or explicitly choose a complete expected-argument assertion that contains no old-flag reference.' F2 cites lines 72, 77, 87, 95 and 101-107; F3 lists concrete spans 'source.md:133-160, :175-199, :323-324, :326, and :328' and names the concrete omitted items ('failure exit codes, logging, and refusal to launch after a command failure', 'the refreshed terminal-list check'). Pass 1's points (no Task numbers, no action for F3) are clarity and actionability gaps, not abstraction; the findings are specific, not general principles.",
+      "verdict": "MET"
+    },
+    {
+      "id": "CLR-4",
+      "claim": "Variant-2 does not define all domain terms on first use.",
+      "evidence": "Accepted pass 2. The card explains some terms ('`--fresh-session`, the old flag that starts a fresh session'; 'pure, meaning it changes no files'), as pass 1 found. But 'Drift' is used as the Category for all three rows with no definition, 'Orca' first appears in Notes unexplained, and 'five parsed rows and 34 inferred rows' of the 'coverage matrix' is used without saying what a parsed or inferred row is. The criterion needs every term defined, so partial definition is not enough.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "RISK-4",
+      "claim": "Variant-2 does not consider external dependencies together with their failure scenarios.",
+      "evidence": "Accepted pass 1. The only external-dependency statement is in Notes: 'Live Orca reply fields and available migration commands remain unverified implementation inputs.' It names the dependency but gives no failure scenario or consequence (for example, what happens if the Orca list reply lacks reuseSession, the point variant-1 F2 makes). The F3 items pass 2 cites ('failure exit codes ... refusal to launch after a command failure') are listed as rows missing from the coverage matrix, and F3 itself says it is 'not evidence that all those behaviours are absent from the plan', so they are not an analysis of how a dependency fails. The debate settled that variant-2 missed Task 12, the Orca-dependent task.",
+      "verdict": "NOT MET"
+    },
+    {
+      "id": "INV-3",
+      "claim": "Variant-2 does not identify guard-condition gaps in the plan.",
+      "evidence": "Accepted pass 1. F1 and F2 are contradictions between acceptance checks (Deviations F1, F2). F3 names guard-like behaviours ('preservation of branch checks, the existing-coordinator check, and the refreshed terminal-list check') only as rows missing from the coverage matrix, and states 'This is a coverage-accounting defect, not evidence that all those behaviours are absent from the plan' and 'Some of these are present in the plan.' So it explicitly does not claim a missing guard. No finding flags an unguarded assumption or missing validation, such as the undefined missing-reuseSession case. Pass 2 read F3's list as guard gaps, which F3 itself disclaims.",
+      "verdict": "NOT MET"
+    }
+  ]
+}

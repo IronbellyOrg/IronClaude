@@ -89,6 +89,27 @@ def test_only_the_destination_projects_asks_are_kept(tmp_path):
     assert [a["ask_id"] for a in relay.own_project_asks(no_root)] == ["ask1:D:tu:t"]
 
 
+def test_a_main_checkout_root_keeps_the_asks_of_its_worktrees(tmp_path):
+    # The engine tick runs with `--root <main checkout>`: the workers sit in `<parent>/worktrees/<name>`,
+    # which is not beside the root (issue 1399, Codex finding on PR 1410).
+    main = tmp_path / "IronClaude"
+    (main / ".git").mkdir(parents=True)
+    worker = tmp_path / "worktrees" / "IronClaude" / "issue-7"
+    lookalike = tmp_path / "worktrees" / "IronClaude-tools" / "issue-5"
+    for folder in (worker, lookalike):
+        folder.mkdir(parents=True)
+    key = relay._project_key
+    asks = [
+        an_ask("ask1:A:rec:u#0", project_key=key(str(worker))),
+        an_ask("ask1:B:rec:u#0", project_key=key(str(lookalike))),
+        an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY),
+    ]
+    payload = payload_of(tmp_path, asks)
+    payload["scope"]["root"] = str(main)
+    assert [a["ask_id"] for a in relay.own_project_asks(payload)] == ["ask1:A:rec:u#0"]
+    assert key(str(worker)) in relay.own_project_keys(payload)
+
+
 def test_a_foreign_ask_is_never_recorded_or_sent(tmp_path, files):
     ledger_file, run_ledger_file = files
     payload = payload_of(tmp_path, [an_ask("ask1:C:rec:u#0", project_key=FOREIGN_KEY)])
@@ -498,6 +519,49 @@ def test_send_with_no_single_run_sends_nothing_and_says_so(tmp_path, files):
     )
 
 
+def test_send_with_a_given_run_id_stamps_and_sends_to_that_run_when_the_scan_holds_two(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    other = "run_ffffffffffff"
+    payload = payload_of(tmp_path, [an_ask()])
+    payload["scope"]["runs"] = [RUN, other]  # two Runs: the scan alone names none
+    sent: list[tuple] = []
+
+    def sender(run_id, subject, body):
+        sent.append((run_id, subject))
+        return True, "msg_1"
+
+    out = relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), sender, run_id=other
+    )
+
+    assert out["relayed"] == ["ask1:S1:rec:u-1#0"] and out["failed"] == []
+    assert sent == [(other, "Ask relay")]
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert row["run_id"] == other  # the ask is stamped with the given Run
+
+
+def test_send_skips_an_ask_and_leaves_it_open_when_ready_says_no(tmp_path, files):
+    ledger_file, run_file = files
+    payload = payload_of(tmp_path, [an_ask()])
+    sent: list[tuple] = []
+    out = relay.send(
+        NOW,
+        ledger_file,
+        run_file,
+        sweep_of(payload),
+        lambda *a: sent.append(a) or (True, "m"),
+        ready=lambda: False,
+    )
+
+    assert out["deferred"] == ["ask1:S1:rec:u-1#0"] and out["relayed"] == []
+    assert out["skipped"] == []
+    assert sent == []  # no send started
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert row["delivery"] == "open"  # begin_relay was never called
+
+
 def test_a_failed_scan_sends_nothing(files):
     ledger_file, run_file = files
     out = relay.send(
@@ -528,19 +592,22 @@ def test_orca_send_builds_the_run_escalation_and_reads_the_receipt(monkeypatch):
     assert args[args.index("--to") + 1] == f"run:{RUN}"
     # not "escalation": Orca refuses that type from a sender that is no active Dispatch
     assert args[args.index("--type") + 1] == "status"
+    # a process with no terminal (the engine tick) needs a sender name, or Orca refuses the send
+    assert args[args.index("--from") + 1] == "ask-relay"
     monkeypatch.setattr(relay, "orca_runner", lambda a: (1, ""))
     assert relay.orca_send(RUN, "s", "b") == (False, None)
 
 
-# --- the installer (the safety net) -----------------------------------------------------
+# --- retiring the old automation (issue 1399) ---------------------------------------------------
 
 
 class FakeOrca:
     """An Orca whose automation list a test can change between calls."""
 
-    def __init__(self, rows):
+    def __init__(self, rows, fail_remove=False):
         self.rows = rows
         self.calls: list[list[str]] = []
+        self.fail_remove = fail_remove
 
     def __call__(self, args):
         self.calls.append(args)
@@ -548,66 +615,206 @@ class FakeOrca:
             return 0, json.dumps(
                 {"ok": True, "result": {"automations": list(self.rows)}}
             )
-        if args[:2] == ["automations", "create"]:
-            self.rows.append({"name": args[args.index("--name") + 1], "enabled": True})
+        if args[:2] == ["automations", "remove"]:
+            if self.fail_remove:
+                return 1, ""
+            self.rows[:] = [r for r in self.rows if r.get("id") != args[2]]
             return 0, json.dumps({"ok": True, "result": {}})
         return 1, ""
 
-    def creates(self):
-        return [c for c in self.calls if c[:2] == ["automations", "create"]]
+    def removes(self):
+        return [c for c in self.calls if c[:2] == ["automations", "remove"]]
+
+    def writes(self):
+        return [c for c in self.calls if c[:2] != ["automations", "list"]]
 
 
-def test_install_creates_the_job_once_and_is_a_no_op_when_it_exists():
-    orca = FakeOrca([])
-    assert net.install_net(orca, "path:/x/coordinator") == {"status": "created"}
-    assert net.install_net(orca, "path:/x/coordinator") == {
-        "status": "exists",
-        "enabled": True,
+def job(job_id="auto_old", **over):
+    return {"id": job_id, "name": net.NET_NAME, "enabled": True, **over}
+
+
+def test_retire_removes_the_job_by_its_id_and_a_second_run_finds_nothing():
+    orca = FakeOrca([job(), {"id": "auto_other", "name": "other", "enabled": True}])
+    assert net.retire_net(orca) == {"status": "removed", "ids": ["auto_old"]}
+    assert orca.removes() == [["automations", "remove", "auto_old"]]
+    assert [r["id"] for r in orca.rows] == [
+        "auto_other"
+    ]  # another job is never touched
+    assert net.retire_net(orca) == {"status": "absent"}
+    assert len(orca.removes()) == 1  # the second run removed nothing
+
+
+def test_retire_removes_a_disabled_job_too_and_every_job_of_the_name():
+    orca = FakeOrca([job("a", enabled=False), job("b")])
+    out = net.retire_net(orca)
+    assert out == {"status": "removed", "ids": ["a", "b"]}
+    assert orca.rows == []
+
+
+def test_retire_dry_run_removes_nothing():
+    orca = FakeOrca([job()])
+    assert net.retire_net(orca, dry_run=True) == {
+        "status": "would-remove",
+        "ids": ["auto_old"],
     }
-    argv = orca.creates()[0]
-    assert len(orca.creates()) == 1
-    assert argv[argv.index("--name") + 1] == net.NET_NAME
-    assert argv[argv.index("--trigger") + 1] == "*/5 * * * *"
-    assert argv[argv.index("--precheck") + 1] == "superclaude asks relay --check"
-    assert argv[argv.index("--workspace") + 1] == "path:/x/coordinator"
-    assert "--fresh-session" in argv and "--enabled" in argv and argv[-1] == "--json"
-    assert "opus" not in " ".join(argv)
+    assert orca.writes() == [] and len(orca.rows) == 1
 
 
-def test_a_deleted_job_is_defined_again_for_the_next_run():
-    """Simulated lapse: the job disappears from Orca; the installer defines a new one (M2)."""
+def test_a_failed_list_or_a_row_without_an_id_removes_nothing():
+    seen = []
+
+    def unreadable(argv):
+        seen.append(argv)
+        return 1, "not json"
+
+    assert net.retire_net(unreadable)["status"] == "failed"
+    assert [c for c in seen if c[:2] != ["automations", "list"]] == []
+    orca = FakeOrca([{"name": net.NET_NAME, "enabled": True}])
+    out = net.retire_net(orca)
+    assert out["status"] == "failed" and "no usable id" in out["reason"]
+    assert orca.writes() == []
+
+
+def test_a_job_that_stays_listed_after_its_removal_is_a_failure_that_names_it():
+    orca = FakeOrca([job()], fail_remove=True)
+    out = net.retire_net(orca)
+    assert out["status"] == "failed" and out["ids"] == ["auto_old"]
+    assert "by hand" in out["reason"]
+
+
+def test_nothing_in_the_net_module_creates_a_job():
+    for name in ("create_args", "install_net", "migrate_net", "TRIGGER", "PROMPT"):
+        assert not hasattr(net, name), name
     orca = FakeOrca([])
-    net.install_net(orca, "path:/x")
-    orca.rows.clear()  # the job was deleted, or Orca lost it
-    assert net.install_net(orca, "path:/x") == {"status": "created"}
-    assert len(orca.creates()) == 2
-    assert net.find_net(net.list_automations(orca)) is not None
+    net.retire_net(orca)
+    net.net_status(orca, None, NOW)
+    assert not [c for c in orca.calls if c[:2] == ["automations", "create"]]
 
 
-def test_dry_run_creates_nothing_and_a_failed_list_never_creates():
-    orca = FakeOrca([])
-    out = net.install_net(orca, "path:/x", dry_run=True)
-    assert out["status"] == "would-create" and orca.creates() == []
-    assert net.install_net(lambda a: (1, "not json"), "path:/x")["status"] == "failed"
+def _create_literals(source: str) -> list[int]:
+    """Line numbers of list or tuple literals that start "automations", "create"."""
+    import ast
+
+    hits = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.List, ast.Tuple)) and len(node.elts) >= 2:
+            head = [
+                e.value if isinstance(e, ast.Constant) else None for e in node.elts[:2]
+            ]
+            if head == ["automations", "create"]:
+                hits.append(node.lineno)
+    return hits
 
 
-def test_a_disabled_job_is_reported_not_switched_on():
-    orca = FakeOrca([{"name": net.NET_NAME, "enabled": False}])
-    assert net.install_net(orca, "path:/x") == {"status": "exists", "enabled": False}
-    assert orca.creates() == []
+def test_no_source_file_builds_an_automations_create_argv():
+    """Issue 1399: the product builds no ``orca automations create`` argv (the paid harness keeps its
+    own copy under tests/). A list or tuple literal that starts "automations", "create" fails here."""
+    import superclaude
+
+    root = Path(superclaude.__file__).parent
+    hits = [
+        f"{path.relative_to(root)}:{line}"
+        for path in sorted(root.rglob("*.py"))
+        for line in _create_literals(path.read_text(encoding="utf-8"))
+    ]
+    assert hits == []
 
 
-def test_net_status_reports_a_missing_job_and_a_lapsed_scan():
+def test_the_static_scan_sees_a_create_literal():
+    assert _create_literals("argv = ['automations', 'create', '--name', x]") == [1]
+    assert _create_literals("argv = ('automations', 'create')") == [1]
+    assert _create_literals("argv = ['automations', 'list']") == []
+
+
+def test_the_retire_command_runs_through_the_control_policy(monkeypatch):
+    orca = FakeOrca([job()])
+    monkeypatch.setattr(commands, "orca_runner", orca)
+    result = CliRunner().invoke(commands.asks_group, ["retire-net"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"status": "removed", "ids": ["auto_old"]}
+    again = CliRunner().invoke(commands.asks_group, ["retire-net"])
+    assert again.exit_code == 0 and json.loads(again.output) == {"status": "absent"}
+    dry = CliRunner().invoke(commands.asks_group, ["retire-net", "--dry-run"])
+    assert dry.exit_code == 0 and json.loads(dry.output) == {"status": "absent"}
+
+
+def test_the_retire_command_exits_1_when_the_job_cannot_be_removed(monkeypatch):
+    monkeypatch.setattr(commands, "orca_runner", FakeOrca([job()], fail_remove=True))
+    result = CliRunner().invoke(commands.asks_group, ["retire-net"])
+    assert result.exit_code == 1 and json.loads(result.output)["status"] == "failed"
+
+
+def test_the_asks_group_has_the_relay_retire_and_status_commands_only():
+    assert set(commands.asks_group.commands) == {"relay", "retire-net", "net-status"}
+
+
+def test_superclaude_asks_help_lists_exactly_the_commands_the_user_guide_names():
+    """Issue 1399: `superclaude asks --help` (through the real main group) lists the three commands the
+    user guides name, and no `install-net`."""
+    from superclaude.cli.main import main
+
+    result = CliRunner().invoke(main, ["asks", "--help"])
+    assert result.exit_code == 0, result.output
+    block = result.output.split("Commands:", 1)[1]
+    names = sorted(ln.split()[0] for ln in block.splitlines() if ln.startswith("  "))
+    assert names == ["net-status", "relay", "retire-net"]
+
+
+def test_net_status_reports_a_leftover_job_and_a_lapsed_scan():
     status = net.net_status(FakeOrca([]), NOW - timedelta(minutes=20), NOW)
-    assert (status["installed"], status["lapsed"]) == (False, True)
-    ok = net.net_status(
-        FakeOrca([{"name": net.NET_NAME, "enabled": True}]),
-        NOW - timedelta(minutes=3),
-        NOW,
+    assert (status["engine_module"], status["legacy_job"], status["lapsed"]) == (
+        "asks",
+        "absent",
+        True,
     )
-    assert (ok["installed"], ok["enabled"], ok["lapsed"]) == (True, True, False)
-    never = net.net_status(FakeOrca([{"name": net.NET_NAME}]), None, NOW)
+    on = net.net_status(FakeOrca([job()]), NOW - timedelta(minutes=3), NOW)
+    assert (on["legacy_job"], on["enabled"], on["lapsed"]) == ("present", True, False)
+    never = net.net_status(FakeOrca([job(enabled=None)]), None, NOW)
     assert never["lapsed"] is None and never["last_scan_at"] is None
+    unreadable = net.net_status(lambda a: (1, ""), NOW, NOW)
+    assert unreadable["legacy_job"] is None and "problem" in unreadable
+    # every job of the name counts: a disabled job listed first does not hide an enabled one
+    two = net.net_status(
+        FakeOrca([job("a", enabled=False), job("b")]), NOW - timedelta(minutes=3), NOW
+    )
+    assert (two["legacy_job"], two["enabled"]) == ("present", True)
+    off = net.net_status(FakeOrca([job(enabled=False)]), NOW, NOW)
+    assert off["enabled"] is False
+
+
+@pytest.mark.parametrize(
+    ("rows", "scan_age_min", "exit_code"),
+    [
+        ([], 3, 0),  # no old job, a recent scan
+        (
+            [job()],
+            3,
+            1,
+        ),  # an old job that is on would start a session beside the module
+        ([job(enabled=False)], 3, 0),  # an old job that is off does no harm
+        ([], 20, 1),  # the last complete scan is over the delivery limit
+        ([], None, 1),  # no complete scan was ever recorded
+        # a disabled job listed before an enabled one cannot hide it (every job of the name counts)
+        ([job("a", enabled=False), job("b")], 3, 1),
+        ([job("a", enabled=False), job("b", enabled=False)], 3, 0),
+        ([job(enabled=None)], 3, 1),  # a job of unknown state is not called harmless
+        (
+            "unreadable",
+            3,
+            1,
+        ),  # a leftover paid job cannot be called absent when it cannot be seen
+    ],
+)
+def test_net_status_exit_code(monkeypatch, rows, scan_age_min, exit_code):
+    when = None if scan_age_min is None else NOW - timedelta(minutes=scan_age_min)
+    orca = (lambda argv: (1, "")) if rows == "unreadable" else FakeOrca(list(rows))
+    monkeypatch.setattr(commands, "orca_runner", orca)
+    monkeypatch.setattr(commands.run_ledger, "last_scan", lambda path: when)
+    monkeypatch.setattr(commands, "_now", lambda: NOW)
+    result = CliRunner().invoke(commands.asks_group, ["net-status"])
+    assert result.exit_code == exit_code, result.output
+    # `problem` is printed only when the Orca list could not be read
+    assert ("problem" in json.loads(result.output)) == (rows == "unreadable")
 
 
 # --- the run ledger holds the time of the last complete scan -------------------------------
@@ -654,18 +861,16 @@ def test_the_ask_ledger_takes_its_own_lock_not_the_run_ledgers(files):
 # --- the command ------------------------------------------------------------------------
 
 
-def test_the_asks_group_is_registered_and_install_net_dry_run_prints_the_command(
+def test_the_asks_group_is_registered_and_retire_net_dry_run_prints_the_ids(
     monkeypatch,
 ):
     from superclaude.cli.main import main
 
     assert "asks" in main.commands
-    monkeypatch.setattr(commands, "orca_runner", FakeOrca([]))
-    result = CliRunner().invoke(
-        main, ["asks", "install-net", "--workspace", "path:/x", "--dry-run"]
-    )
+    monkeypatch.setattr(commands, "orca_runner", FakeOrca([job()]))
+    result = CliRunner().invoke(main, ["asks", "retire-net", "--dry-run"])
     assert result.exit_code == 0
-    assert json.loads(result.output)["status"] == "would-create"
+    assert json.loads(result.output)["status"] == "would-remove"
 
 
 def test_relay_needs_a_mode():
@@ -817,3 +1022,145 @@ def test_another_runs_backlog_is_neither_sent_nor_a_reason_to_run(tmp_path, file
     )
     assert sent == [] and summary["relayed"] == []
     assert relay.check(NOW, ledger_file, run_ledger_file, lambda: (payload, "")) == 1
+
+
+# --- issue 1324 item (c): a payload without a usable scope.root is unknown coverage -------------
+
+
+@pytest.mark.parametrize(
+    "scope",
+    [
+        {"runs": [RUN]},  # no root
+        {"runs": [RUN], "root": ""},  # empty root
+        {"runs": [RUN], "root": 5},  # root that is not a string
+        ["x"],  # scope that is not a dict
+        "x",
+    ],
+    ids=["no-root", "empty-root", "non-str-root", "list-scope", "str-scope"],
+)
+def test_a_payload_without_a_usable_scope_root_is_unknown_coverage(
+    tmp_path, files, scope
+):
+    ledger_file, run_file = files
+    payload = payload_of(tmp_path, [])
+    payload["ask_coverage"] = {
+        "complete": True,
+        "unknown_rows": [],
+        "excluded_rows": [],
+        "unscanned_sources": [],
+    }
+    payload["scope"] = scope
+    assert relay.coverage_unknown(payload) is True
+    relay.single_run(payload)  # a scope that is not a dict never raises here
+    store.observe(ledger_file, [an_ask()], NOW, True, run_id=RUN)
+    # check fails open, records no scan time and closes nothing
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 0
+    assert run_ledger.last_scan(run_file) is None
+    row = store.read_store(ledger_file)["asks"]["ask1:S1:rec:u-1#0"]
+    assert row["resolution"] == "pending"
+    # send on the same payload reports unknown coverage and raises nothing
+    summary = relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), lambda *a: (True, "m")
+    )
+    assert summary["scan"] == "coverage-unknown"
+    assert "last_scan_recorded" not in summary
+    assert run_ledger.last_scan(run_file) is None
+
+
+# --- issue 1324 item (a): a scan closes only the rows it could have seen ------------------------
+
+KEY_A, KEY_B, KEY_C = "-key-a", "-key-b", "-key-c"
+ASK_A = "ask1:A:rec:u#0"
+
+
+def row_of(ledger_file, ask_id=ASK_A) -> dict:
+    return store.read_store(ledger_file)["asks"][ask_id]
+
+
+def test_a_scan_closes_only_rows_whose_project_key_it_could_see(tmp_path):
+    ledger_file = tmp_path / "asks.json"
+    ask = an_ask(ASK_A, project_key=KEY_A)
+    store.observe(
+        ledger_file, [ask], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_A})
+    )
+    assert row_of(ledger_file)["project_key"] == KEY_A
+    # a complete scan of another checkout (keys without KEY_A) that does not list the ask
+    got = store.observe(
+        ledger_file, [], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_B})
+    )
+    assert got["resolved"] == [] and row_of(ledger_file)["resolution"] == "pending"
+    # a complete scan that could see KEY_A and does not list the ask closes it
+    got = store.observe(
+        ledger_file, [], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_A, KEY_C})
+    )
+    assert got["resolved"] == [ASK_A]
+
+
+def test_rows_without_a_project_key_keep_closing_and_gain_a_key_when_seen_again(
+    tmp_path,
+):
+    ledger_file = tmp_path / "asks.json"
+    worker = an_ask("ask1:W:tu:t", row_id="orca:term_1", project_key=None)
+    legacy = an_ask("ask1:L:rec:u#0", project_key=KEY_A)
+    store.observe(ledger_file, [worker, legacy], NOW, True, run_id=RUN)
+    data = store.read_store(ledger_file)
+    data["asks"]["ask1:L:rec:u#0"].pop("project_key")  # a row stored before item (a)
+    ledger_file.write_text(json.dumps(data))
+    # neither row names a key, so a scan of any checkout closes them as before
+    got = store.observe(
+        ledger_file, [], NOW, True, run_id=RUN, scanned_keys=frozenset({KEY_B})
+    )
+    assert sorted(got["resolved"]) == ["ask1:L:rec:u#0", "ask1:W:tu:t"]
+    # a legacy row seen again gains its key
+    store.observe(ledger_file, [legacy], NOW, True, run_id=RUN)
+    assert row_of(ledger_file, "ask1:L:rec:u#0")["project_key"] == KEY_A
+
+
+def test_a_relay_from_another_checkout_cannot_close_this_roots_transcript_ask(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    root_a = tmp_path / "worktrees" / "IronClaude" / "issue-1"
+    root_b = tmp_path / "main" / "IronClaude"
+    root_a.mkdir(parents=True)
+    root_b.mkdir(parents=True)
+    ask = an_ask(ASK_A, project_key=relay._project_key(str(root_a)))
+
+    def payload_for(root, asks):
+        payload = payload_of(tmp_path, asks)
+        payload["scope"]["root"] = str(root)
+        return payload
+
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_for(root_a, [ask])))
+        == 0
+    )
+    # checkout B resolves to the same Run, and its complete scan does not list the ask
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_for(root_b, []))) == 0
+    )
+    assert row_of(ledger_file)["resolution"] == "pending"
+    # checkout A's own complete scan that no longer lists the ask closes it
+    assert (
+        relay.check(NOW, ledger_file, run_file, sweep_of(payload_for(root_a, []))) == 1
+    )
+    assert row_of(ledger_file)["resolution"] == "reply_observed"
+
+
+# --- issue 1324 item (d): check stamps last_scan_at only when no send follows --------------------
+
+
+def test_check_with_a_pending_ask_records_no_scan_time_and_send_then_records_it(
+    tmp_path, files
+):
+    ledger_file, run_file = files
+    payload = payload_of(tmp_path, [an_ask()])
+    # a complete scan with one unrelayed ask: check exits 0 and must not claim a healthy net
+    assert relay.check(NOW, ledger_file, run_file, sweep_of(payload)) == 0
+    assert run_ledger.last_scan(run_file) is None
+    # the send pass that follows records the time after its own complete scan
+    summary = relay.send(
+        NOW, ledger_file, run_file, sweep_of(payload), lambda *a: (True, "m")
+    )
+    assert summary["last_scan_recorded"] is True
+    assert run_ledger.last_scan(run_file) == NOW

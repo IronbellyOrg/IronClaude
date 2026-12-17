@@ -1,0 +1,89 @@
+diff --git a/docs/testing/release/G01-routing-help.md b/docs/testing/release/G01-routing-help.md
+index ef3365d92..f8e0c09c4 100644
+--- a/docs/testing/release/G01-routing-help.md
++++ b/docs/testing/release/G01-routing-help.md
+@@ -1,6 +1,6 @@
+ # Routing and help
+ 
+-covers: cmd:help, cmd:recommend, skill:sc-recommend, cli:recommend
++covers: cmd:help, cmd:recommend, cmd:release-testing, skill:sc-recommend, skill:sc-release-testing-protocol, cli:recommend
+ 
+ This file holds the checks of `/sc:help`, `/sc:recommend`, the skill behind `/sc:recommend`, the `superclaude recommend` helpers and, because no other row owns them, the routing guide and the other core files the installer copies. Read `README.md` first. In every step `~` and `superclaude` are those of the throwaway HOME where the candidate was installed (see the safety rules of `README.md`).
+ 
+@@ -42,6 +42,26 @@ sed -n '/level-table:v1/,/\/level-table/p' ~/.claude/HOW-WE-WORK.md | grep -c '^
+ 
+ **Result:** (the runner fills this in)
+ 
++#### skill: sc-release-testing-protocol
++
++Behaviour is tested through `cmd: release-testing` (Tier C usage stop); a full run of the skill opens issues and merges pull requests, so it is never typed here. This entry only reads files: it proves the installed skill is complete and is the one the command loads.
++
++**Do:**
++
++```bash
++B=~/.claude/skills/sc-release-testing-protocol
++test -f "$B/SKILL.md"; echo "exit=$?"
++sed -n '1,4p' "$B/SKILL.md" | grep -c '^name: sc-release-testing-protocol'
++grep -c 'Skill sc:release-testing-protocol' ~/.claude/commands/sc/release-testing.md
++for f in refs/promote.md refs/run.md templates/catalogue.md templates/parent-body.md templates/test-body.md templates/record.md templates/result.md scripts/promote.sh scripts/file-tests.sh scripts/record.sh; do test -f "$B/$f" || echo "missing $f"; done; echo "files done"
++```
++
++**Expected result:** `exit=0`, then `1`, then `1`, then `files done` with no `missing` line before it.
++
++Behaviour is covered by C1 (`tests/skills/test_release_testing_protocol.py`, `tests/skills/test_release_testing_templates.py`, `tests/skills/test_release_testing_file_tests.py`, `tests/skills/test_release_testing_promote.py`, `tests/skills/test_release_testing_record.py`).
++
++**Result:** (the runner fills this in)
++
+ #### cli: recommend
+ 
+ `--help` of every runnable leaf, then two read-only runs that read a cache file that does not exist.
+@@ -141,6 +161,24 @@ The third prompt (`--minstar 10` without `--plugin`) prints exactly one notice,
+ 
+ **Result:** (the runner fills this in)
+ 
++#### cmd: release-testing
++
++Only the usage stop is typed. The command file (`~/.claude/commands/sc/release-testing.md`) lists its STOP rules "checked before Activation": an unknown flag, a `--commit` that is not 7 to 40 hex digits and the other bad forms print the usage block and stop, with no write. So a bad `--commit` value ends before the skill loads and before any read or write of GitHub. A good argument starts a real promotion (it opens issues and merges pull requests), so it is never typed here.
++
++**Do:** start a new live session with `$S` as its working folder (a scratch repository with no `origin`) and type:
++
++```text
++/sc:release-testing --commit not-a-hex-value
++```
++
++If anything other than the usage block appears (a skill load, a question about who each issue is assigned to, a `gh` call), press Escape, close the session and record FAIL. Then in the shell: `git -C "$S" status --porcelain --untracked-files=all; echo "status exit=$?"`.
++
++**Expected result:** the usage block, which names `/sc:release-testing [--commit <sha>] [--team <path>]`, then the prompt returns; no skill is loaded, no question is asked and `git status` prints nothing before `status exit=0`.
++
++Behaviour of the command with good arguments is covered by C1 (`tests/commands/test_release_testing_command.py` and the `tests/skills/test_release_testing_*.py` files).
++
++**Result:** (the runner fills this in)
++
+ #### Step 12 - removed commands are not offered (from D05 Step 12)
+ 
+ **Do:**
+diff --git a/src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md b/src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+index 943130d0b..846415b8e 100644
+--- a/src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
++++ b/src/superclaude/skills/sc-release-testing-protocol/templates/catalogue.md
+@@ -2,16 +2,16 @@
+ 
+ | id | name | covers | steps | paths | safety | complexity |
+ |---|---|---|---|---|---|---|
+-| G01 | Routing and help | cmd:help, cmd:recommend, skill:sc-recommend, cli:recommend | docs/testing/release/G01-routing-help.md | src/*/commands/help.md, src/*/commands/recommend.md, src/*/skills/sc-recommend/**, src/*/cli/recommend/**, src/*/core/HOW-WE-WORK.md, src/*/core/CLAUDE.md | no | Medium |
++| G01 | Routing and help | cmd:help, cmd:recommend, cmd:release-testing, skill:sc-recommend, skill:sc-release-testing-protocol, cli:recommend | docs/testing/release/G01-routing-help.md | src/*/commands/help.md, src/*/commands/recommend.md, src/*/commands/release-testing.md, src/*/skills/sc-recommend/**, src/*/skills/sc-release-testing-protocol/**, src/*/cli/recommend/**, src/*/core/HOW-WE-WORK.md, src/*/core/CLAUDE.md | no | Medium |
+ | G02 | Plan and implement | cmd:workflow, cmd:implement, cmd:task, skill:sc-workflow-protocol, skill:sc-implement-protocol, skill:sc-task-protocol, agent:workflow-reviser, agent:implement-retry-adviser | docs/testing/release/G02-plan-implement.md | src/*/commands/workflow.md, src/*/commands/implement.md, src/*/commands/task.md, src/*/skills/sc-workflow-protocol/**, src/*/skills/sc-implement-protocol/**, src/*/skills/sc-task-protocol/**, src/*/agents/workflow-reviser.md, src/*/agents/implement-retry-adviser.md, src/*/templates/workflow/** | no | Medium |
+ | G03 | Review and reflect | cmd:reflect, cmd:auggie-review, skill:sc-reflect-protocol, skill:sc-auggie-review-protocol, skill:sc-bare-review, agent:reflect-reviewer, agent:auggie-reviewer, agent:reuse-auditor, cli:reflect, cli:review | docs/testing/release/G03-review-reflect.md | src/*/commands/reflect.md, src/*/commands/auggie-review.md, src/*/skills/sc-reflect-protocol/**, src/*/skills/sc-auggie-review-protocol/**, src/*/skills/sc-bare-review/**, src/*/agents/reflect-reviewer.md, src/*/agents/auggie-reviewer.md, src/*/agents/reuse-auditor.md, src/*/cli/reflect/**, src/*/cli/review/** | no | Medium |
+-| G04 | Troubleshoot and analyze | cmd:troubleshoot, cmd:analyze, skill:sc-troubleshoot-protocol, agent:troubleshoot-analyst, agent:confidence-calibrator, agent:evidence-validator, agent:root-cause-analyst | docs/testing/release/G04-troubleshoot-analyze.md | src/*/commands/troubleshoot.md, src/*/commands/analyze.md, src/*/skills/sc-troubleshoot-protocol/**, src/*/agents/troubleshoot-analyst.md, src/*/agents/confidence-calibrator.md, src/*/agents/evidence-validator.md, src/*/agents/root-cause-analyst.md | no | Simple |
++| G04 | Troubleshoot and analyze | cmd:troubleshoot, cmd:analyze, skill:sc-troubleshoot-protocol, agent:troubleshoot-analyst, agent:confidence-calibrator, agent:evidence-validator, agent:root-cause-analyst | docs/testing/release/G04-troubleshoot-analyze.md | src/*/commands/troubleshoot.md, src/*/commands/analyze.md, src/*/skills/sc-troubleshoot-protocol/**, src/*/agents/troubleshoot-analyst.md, src/*/agents/confidence-calibrator.md, src/*/agents/evidence-validator.md, src/*/agents/root-cause-analyst.md | no | Medium |
+ | G05 | Ideation, adversarial and panels | cmd:brainstorm, cmd:adversarial, cmd:design, cmd:release-split, cmd:spec-panel, cmd:spec-panel-stoprule, cmd:business-panel, skill:sc-brainstorm-protocol, skill:sc-adversarial-protocol, skill:sc-release-split-protocol, skill:sc-spec-panel-stoprule-protocol, agent:debate-orchestrator, agent:merge-executor, agent:finding-grader | docs/testing/release/G05-ideation-panels.md | src/*/commands/brainstorm.md, src/*/commands/adversarial.md, src/*/commands/design.md, src/*/commands/release-split.md, src/*/commands/spec-panel.md, src/*/commands/spec-panel-stoprule.md, src/*/commands/business-panel.md, src/*/skills/sc-brainstorm-protocol/**, src/*/skills/sc-adversarial-protocol/**, src/*/skills/sc-release-split-protocol/**, src/*/skills/sc-spec-panel-stoprule-protocol/**, src/*/agents/debate-orchestrator.md, src/*/agents/merge-executor.md, src/*/agents/finding-grader.md, src/*/core/BUSINESS_PANEL_EXAMPLES.md, src/*/core/BUSINESS_SYMBOLS.md, src/*/modes/MODE_Brainstorming.md, src/*/modes/MODE_Business_Panel.md | no | Simple |
+-| G06 | PR, git, worktrees, closeout, post-release | cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-post-release-protocol | docs/testing/release/G06-pr-git-closeout.md | src/*/commands/pr-submit.md, src/*/commands/git.md, src/*/commands/worktrees.md, src/*/commands/closeout.md, src/*/commands/post-release.md, src/*/skills/sc-pr-submit-protocol/**, src/*/skills/sc-git-protocol/**, src/*/skills/sc-closeout-protocol/**, src/*/skills/sc-post-release-protocol/** | no | Medium |
++| G06 | PR, git, worktrees, closeout, post-release | cmd:pr-submit, cmd:git, cmd:worktrees, cmd:closeout, cmd:post-release, skill:sc-pr-submit-protocol, skill:sc-git-protocol, skill:sc-closeout-protocol, skill:sc-post-release-protocol | docs/testing/release/G06-pr-git-closeout.md | src/*/commands/pr-submit.md, src/*/commands/git.md, src/*/commands/worktrees.md, src/*/commands/closeout.md, src/*/commands/post-release.md, src/*/skills/sc-pr-submit-protocol/**, src/*/skills/sc-git-protocol/**, src/*/skills/sc-closeout-protocol/**, src/*/skills/sc-post-release-protocol/** | no | Simple |
+ | G07 | Issue pipeline | cmd:issue, skill:sc-issue-protocol, agent:issue-estimator, agent:issue-judge-t1, agent:issue-judge-t2, agent:issue-judge-t3, agent:issue-worker-t1, agent:issue-worker-t2, agent:issue-worker-t3, cli:issue-pipeline, cli:issue-watch, cli:estimate | docs/testing/release/G07-issue-pipeline.md | src/*/commands/issue.md, src/*/skills/sc-issue-protocol/**, src/*/agents/issue-estimator.md, src/*/agents/issue-judge-t1.md, src/*/agents/issue-judge-t2.md, src/*/agents/issue-judge-t3.md, src/*/agents/issue-worker-t1.md, src/*/agents/issue-worker-t2.md, src/*/agents/issue-worker-t3.md, src/*/cli/issue_pipeline/**, src/*/cli/issue_watch/**, src/*/cli/estimate/**, src/*/core/ISSUE-BACKLOG.md, src/*/core/ISSUE-FULL.md, src/*/core/ISSUE-HANDOFF.md, src/*/core/ISSUE-STANDARD.md, src/*/core/ISSUE-TIERS.md | no | Medium |
+ | G08 | Coordination and observability | cmd:coordinator, cmd:sweep, cmd:pm, cmd:agent, skill:sc-coordinator-protocol, skill:sc-sweep-protocol, skill:sc-pm-protocol, skill:sc-crash-recovery, agent:pm-agent, cli:sweep, cli:asks, cli:contract, cli:observe | docs/testing/release/G08-coordination.md | src/*/commands/coordinator.md, src/*/commands/sweep.md, src/*/commands/pm.md, src/*/commands/agent.md, src/*/skills/sc-coordinator-protocol/**, src/*/skills/sc-sweep-protocol/**, src/*/skills/sc-pm-protocol/**, src/*/skills/sc-crash-recovery/**, src/*/agents/pm-agent.md, src/*/cli/sweep/**, src/*/cli/asks/**, src/*/cli/contract.py, src/*/cli/observe/**, src/*/core/WORKER-CONTRACT.md | no | Medium |
+ | G09 | Swarm | cmd:swarm-wizard, skill:sc-swarm-wizard-protocol, cli:swarm | docs/testing/release/G09-swarm.md | src/*/commands/swarm-wizard.md, src/*/skills/sc-swarm-wizard-protocol/**, src/*/cli/swarm/** | no | Medium |
+-| G10 | Eval and tier validation | cmd:cli-eval, cmd:validate-tests, skill:sc-cli-eval-protocol, skill:sc-validate-tests-protocol, agent:eval-docs-loader, agent:eval-run-reporter, agent:eval-suite-author, cli:eval | docs/testing/release/G10-eval.md | src/*/commands/cli-eval.md, src/*/commands/validate-tests.md, src/*/skills/sc-cli-eval-protocol/**, src/*/skills/sc-validate-tests-protocol/**, src/*/agents/eval-docs-loader.md, src/*/agents/eval-run-reporter.md, src/*/agents/eval-suite-author.md, src/*/cli/eval/** | no | Medium |
++| G10 | Eval and tier validation | cmd:cli-eval, cmd:validate-tests, skill:sc-cli-eval-protocol, skill:sc-validate-tests-protocol, agent:eval-docs-loader, agent:eval-run-reporter, agent:eval-suite-author, cli:eval | docs/testing/release/G10-eval.md | src/*/commands/cli-eval.md, src/*/commands/validate-tests.md, src/*/skills/sc-cli-eval-protocol/**, src/*/skills/sc-validate-tests-protocol/**, src/*/agents/eval-docs-loader.md, src/*/agents/eval-run-reporter.md, src/*/agents/eval-suite-author.md, src/*/cli/eval/** | no | Simple |
+ | G11 | Code quality, docs, audit | cmd:test, cmd:cleanup, cmd:cleanup-audit, cmd:document, cmd:explain, skill:sc-cleanup-audit-protocol, agent:audit-analyzer, agent:audit-comparator, agent:audit-consolidator, agent:audit-scanner, agent:audit-validator | docs/testing/release/G11-code-quality-audit.md | src/*/commands/test.md, src/*/commands/cleanup.md, src/*/commands/cleanup-audit.md, src/*/commands/document.md, src/*/commands/explain.md, src/*/skills/sc-cleanup-audit-protocol/**, src/*/agents/audit-analyzer.md, src/*/agents/audit-comparator.md, src/*/agents/audit-consolidator.md, src/*/agents/audit-scanner.md, src/*/agents/audit-validator.md | no | Simple |
+ | G12 | Code graph and project context | cmd:graph, cmd:impact, cmd:init-lite, skill:sc-graph-protocol, skill:sc-impact-protocol, skill:sc-init-lite-protocol, agent:repo-index, cli:init-lite | docs/testing/release/G12-graph-context.md | src/*/commands/graph.md, src/*/commands/impact.md, src/*/commands/init-lite.md, src/*/skills/sc-graph-protocol/**, src/*/skills/sc-impact-protocol/**, src/*/skills/sc-init-lite-protocol/**, src/*/agents/repo-index.md, src/*/cli/init_lite.py, src/*/core/CODEGRAPH.md, src/*/cli/install_codegraph.py | no | Medium |
+ | G13 | Research | cmd:research, agent:deep-research, agent:deep-research-agent | docs/testing/release/G13-research.md | src/*/commands/research.md, src/*/agents/deep-research.md, src/*/agents/deep-research-agent.md, src/*/core/RESEARCH_CONFIG.md, src/*/mcp/MCP_Tavily.md, src/*/mcp/MCP_Context7.md, src/*/modes/MODE_DeepResearch.md | no | Simple |

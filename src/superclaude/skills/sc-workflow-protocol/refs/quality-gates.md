@@ -19,7 +19,7 @@ Body = `00_mdtm_template_simple_task.md` shape: `# <title>`, `Source: ./source.m
 
 Operational lookup fields and links are package-relative (`./…`) or repo-relative; none may embed an absolute path or an old `.dev/tasks/to-do/` prefix (the package later moves to `done/`). Quoting source text or forensic paths in prose is fine.
 
-Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests/…`). Task-owned evidence and generated outputs are written under `./artifacts/…` inside the package. Final verification belongs to the executor: no status field, no checkbox, no verification-only task.
+Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests/…`). Task-owned evidence and generated outputs are written under `./artifacts/…` inside the package. Final verification belongs to the executor: no status field, no checkbox, no verification-only task. One exception, a final task that runs the shipped command unchanged in a named start state and changes no file outside `./artifacts/`, is delivery evidence; it is defined in the task template's authoring comment.
 
 ## Schema-min (quick)
 
@@ -28,6 +28,11 @@ Delivery files named by tasks are repo-relative and canonical (`src/…`, `tests
 - ≥1 `## Task N:`; every Task has `Acceptance criteria:` with ≥1 bullet
 - no checkbox (`- [ ]`, `- [x]`, `* [ ]`) or numbered (`1.`, `1)`) lines anywhere, fenced code included — `/sc:implement` enumerates them as tasks
 - when `source.md` holds an `sc:issue:criteria` block with `items` above 0, every `REQ-` ID that block defines appears on a `Covers:` line inside a `## Task N:` body, and no block ID appears on any other plan line
+- Launch contexts:
+  (a) A `## Task N:` that adds or changes a CLI command or flag, an automation or its prompt, a hook, or a rule an agent reads at session start holds at least one `- Start state:` bullet in its `Acceptance criteria:`, whether or not `source.md` holds a Launch contexts block. The only opt-outs are `- Start state: none, reads no runtime id at start: <file:line>` and `- Start state: none, launch path unchanged: <file:line>`; any other `none` text is a STOP `E-GATE`.
+  (b) When the block holds at least one `| LC-` row, every row whose Id source is not `withdrawn:` is on exactly one `Start state:` bullet inside the `Acceptance criteria:` of a `## Task N:` body; that bullet's Trigger, Session, Binding, Runtime id and Id source values equal the row's cells; `<N>` in the evidence path is that task's number; no `LC-` id appears on any other plan line. With no `| LC-` row the clause does nothing (clause (a) still applies).
+  (c) When the file passed to `/sc:workflow` sits in a folder that also holds `merged-requirements.md`, and that file holds an `sc:launch-contexts` block or a `Launch contexts: not applicable` line, then `source.md` must hold the same: either the same not-applicable line, or a block holding every `LC-` id of that file that is not marked `withdrawn:` there. Otherwise STOP `E-GATE` and name the missing ids. When there is no such neighbour file, apply the same check to the file named on `source.md`'s `Source:` line, if it has one. List, without stopping, each row withdrawn in `source.md` but not in that file and each shared row whose cells differ.
+  (d) If `source.md` holds `Launch contexts: not applicable` and also an angle-bracket placeholder whose text names an id or a Run, session, dispatch or automation, STOP `E-GATE`.
 
 ## Full (standard/deep)
 

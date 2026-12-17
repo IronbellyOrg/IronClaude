@@ -1,0 +1,136 @@
+diff --git a/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/regression-before.log b/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/regression-before.log
+new file mode 100644
+index 000000000..1a5581c2f
+--- /dev/null
++++ b/.dev/tasks/to-do/TASK-WF-workflowSource-20261215-015308/artifacts/regression-before.log
+@@ -0,0 +1,22 @@
++============================= test session starts ==============================
++platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
++SuperClaude: 6.3.0
++rootdir: /home/coder/workspaces/worktrees/IronClaude/cap-removal
++configfile: pyproject.toml
++plugins: anyio-4.16.0, superclaude-6.3.0
++collected 43 items / 41 deselected / 2 selected
++
++tests/skills/test_release_testing_protocol.py F.                         [100%]
++
++=================================== FAILURES ===================================
++______________ test_release_and_prep_tests_assert_no_size_ceiling ______________
++tests/skills/test_release_testing_protocol.py:342: in test_release_and_prep_tests_assert_no_size_ceiling
++    assert offenders == [], "size or file-count ceiling at: " + ", ".join(offenders)
++E   AssertionError: size or file-count ceiling at: tests/skills/test_release_prep_protocol.py:57 line ceiling, tests/skills/test_release_prep_protocol.py:61 file-count check, tests/skills/test_release_testing_protocol.py:270 line ceiling, tests/skills/test_release_testing_protocol.py:271 line ceiling, tests/skills/test_release_testing_protocol.py:272 line ceiling, tests/skills/test_release_testing_protocol.py:59 SKILL_CAP, tests/skills/test_release_testing_protocol.py:60 PROMOTE_CAP, tests/skills/test_release_testing_protocol.py:61 RUN_CAP, tests/skills/test_release_testing_templates.py:76 line ceiling, tests/commands/test_release_prep_command.py:67 line ceiling, tests/commands/test_release_testing_command.py:125 line ceiling, tests/commands/test_release_testing_command.py:15 COMMAND_CAP
++E   assert ['tests/skill...ILL_CAP', ...] == []
++E     
++E     Left contains 12 more items, first extra item: 'tests/skills/test_release_prep_protocol.py:57 line ceiling'
++E     Use -v to get more diff
++=========================== short test summary info ============================
++FAILED tests/skills/test_release_testing_protocol.py::test_release_and_prep_tests_assert_no_size_ceiling
++================== 1 failed, 1 passed, 41 deselected in 0.22s ==================
+diff --git a/tests/skills/test_release_testing_protocol.py b/tests/skills/test_release_testing_protocol.py
+index 4388bfe9f..8c5bc7912 100644
+--- a/tests/skills/test_release_testing_protocol.py
++++ b/tests/skills/test_release_testing_protocol.py
+@@ -28,6 +28,7 @@ word for word in ``refs/run.md``; its key words are pinned in the record test.
+ 
+ from __future__ import annotations
+ 
++import ast
+ import re
+ from pathlib import Path
+ 
+@@ -271,6 +272,95 @@ def test_line_caps_are_asserted() -> None:
+     assert len(read(RUN_MD).splitlines()) <= RUN_CAP
+ 
+ 
++# The release-testing and release-prep tests must not hold a size or file-count ceiling
++# on a skill, a command or a reference page: the developer guide gives typical sizes as
++# guidance only, and no test checks them (issue 1379).
++SIZE_CEILING_TEST_FILES = (
++    "tests/skills/test_release_prep_protocol.py",
++    "tests/skills/test_release_testing_protocol.py",
++    "tests/skills/test_release_testing_templates.py",
++    "tests/commands/test_release_prep_command.py",
++    "tests/commands/test_release_testing_command.py",
++)
++
++
++def _calls_method(node: ast.AST, method: str) -> bool:
++    return any(
++        isinstance(n, ast.Call)
++        and isinstance(n.func, ast.Attribute)
++        and n.func.attr == method
++        for n in ast.walk(node)
++    )
++
++
++def _is_call_of(node: ast.AST, name: str) -> bool:
++    return (
++        isinstance(node, ast.Call)
++        and isinstance(node.func, ast.Name)
++        and node.func.id == name
++    )
++
++
++def size_ceiling_offenders(source: str, name: str) -> list[str]:
++    """Where the source holds a line ceiling, a file-count check or a `*_CAP` number."""
++    tree = ast.parse(source)
++    found: list[str] = []
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Compare):
++            continue
++        left, op, right = node.left, node.ops[0], node.comparators[0]
++        if (
++            _is_call_of(left, "len")
++            and left.args
++            and _calls_method(left.args[0], "splitlines")
++            and isinstance(op, (ast.Lt, ast.LtE))
++        ):
++            found.append(f"{name}:{node.lineno} line ceiling")
++        if (
++            _is_call_of(left, "sorted")
++            and _calls_method(left, "rglob")
++            and isinstance(op, ast.Eq)
++            and isinstance(right, ast.List)
++        ):
++            found.append(f"{name}:{node.lineno} file-count check")
++    for node in tree.body:
++        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
++            if isinstance(node.value.value, int):
++                found += [
++                    f"{name}:{node.lineno} {target.id}"
++                    for target in node.targets
++                    if isinstance(target, ast.Name) and target.id.endswith("_CAP")
++                ]
++    return found
++
++
++def test_release_and_prep_tests_assert_no_size_ceiling() -> None:
++    offenders: list[str] = []
++    for name in SIZE_CEILING_TEST_FILES:
++        source = (REPO_ROOT / name).read_text(encoding="utf-8")
++        offenders += size_ceiling_offenders(source, name)
++    assert offenders == [], "size or file-count ceiling at: " + ", ".join(offenders)
++
++
++def test_size_ceiling_detector_flags_each_shape_and_only_those() -> None:
++    line = "assert len(text.splitlines()) <= 80"
++    count = "assert sorted(p.name for p in FOLDER.rglob('*')) == ['SKILL.md']"
++    cap = "SKILL_CAP = 110"
++    for source, shape in ((line, "line ceiling"), (count, "file-count"), (cap, "_CAP")):
++        found = size_ceiling_offenders(source, "x")
++        assert len(found) == 1 and shape in found[0], (source, found)
++    behavior = "\n".join(
++        (
++            "assert len(headings) == 11",
++            "assert len(text.splitlines()) == 3",
++            "assert len(medium[0]) < 430",
++            "assert sorted(names) == []",
++            "PASS_LIMIT = 3",
++        )
++    )
++    assert size_ceiling_offenders(behavior, "x") == []
++
++
+ def test_no_src_superclaude_path_in_any_file_of_the_skill() -> None:
+     for path in skill_files():
+         text = read(path)

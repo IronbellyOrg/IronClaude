@@ -1,0 +1,26 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: quick
+-slug: TASK-WF-designSpec-20261212-224813
++slug: TASK-WF-designSpec-20261212-225625
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-12"
+@@ -137,12 +137,12 @@
+ 
+ Depends on: Task 6
+ 
+-Run the mechanical checks of `./source.md` section 7 (checks 1 to 9) as one throwaway script in `/tmp` (not committed, not a new test; one Bash call per the repository's batching policy) against the map at the recorded stamp, fix every failure in the map, and write the script output to `./artifacts/map-checks.txt`. Run markdownlint with the repository config `.markdownlint.json` on the map before staging (the pre-commit hook rewrites files, so re-read the result after the run) and record the result in `./artifacts/map-checks.txt`. Run `uv run pytest tests/docs -q` and `uv run pytest tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py -q`, `make lint` and `make verify-sync`; append the commands, the tested revision and the actual outcomes to `./artifacts/map-checks.txt`. A failure that already existed before the change is recorded as pre-existing and not repaired; do not edit a test or an unrelated file. Re-fetch `origin/integration` and, if it moved, rebase and rerun the citation checks, or record the stamp that was read.
++Run the mechanical checks of `./source.md` section 7 (checks 1 to 9) as one throwaway script in `/tmp` (not committed, not a new test; one Bash call per the repository's batching policy) against the map at the recorded stamp, fix every failure in the map, and write the script output to `./artifacts/map-checks.txt`. Run markdownlint with the repository config `.markdownlint.json` on the map before staging (the pre-commit hook rewrites files, so re-read the result after the run) and record the result in `./artifacts/map-checks.txt`. Run `uv run pytest tests/docs -q` and `uv run pytest tests/skills/test_issue_protocol.py tests/skills/test_worker_contract.py -q`, `make lint` and `make verify-sync`; append the commands, the tested revision and the actual outcomes to `./artifacts/map-checks.txt`. A failure that already existed before the change is recorded as pre-existing and not repaired; do not edit a test or an unrelated file. Re-fetch `origin/integration` and, if it moved, rebase and rerun the citation checks, or record the stamp that was read. On the day the pull request opens, run check 14: read the state of every issue in a Filed proposal cell and of every issue cited as built with `gh issue view <n> --repo IronbellyOrg/IronClaude --json state`, read the merged state of its pull request with `gh pr view <n> --repo IronbellyOrg/IronClaude --json state,mergedAt`, and append the result to `./artifacts/map-checks.txt`.
+ 
+ Write `./artifacts/pr-body-notes.md` with the items the pull request body must carry: the story's Decided block word for word, the answers to questions 2 and 3 as recorded (both go in the pull request body, not on the issue), the crosswalk of the nine acceptance criteria of issue #777 with one pass condition each taken from `./source.md` section 6, the list of rows whose label the writer was unsure of, the size report (lines, rows, against the 350-line guidance and the 525-line limit), the recorded check results with their real outcomes, a sentence that the six HIGH invariant findings of the brainstorm were merged without advocate debate, and `Fixes #777`. The notes report only reviews and runs that actually happened.
+ 
+ Acceptance criteria:
+-- `./artifacts/map-checks.txt` shows checks 1 to 9 passing on the final map, markdownlint passing, and the real outcomes of the two pytest runs, `make lint` and `make verify-sync` (a pre-existing failure is named as such).
++- `./artifacts/map-checks.txt` shows checks 1 to 9 passing on the final map, check 14 read on the day the pull request opens (every issue in a Filed proposal cell OPEN, every issue cited as built with a merged pull request), markdownlint passing, and the real outcomes of the two pytest runs, `make lint` and `make verify-sync` (a pre-existing failure is named as such).
+ - `git diff --name-only origin/integration...HEAD`, `git diff --cached --name-only` and `git status --porcelain` list no tracked change other than `docs/designs/issue-watcher-chain-map.md` (and the plan package files under `.dev/tasks/`); `git diff origin/integration -- docs/designs/issue-watcher.md docs/designs/issue-watcher-setup.md docs/designs/issue-watcher-zero-setup-coder-handoff.md docs/designs/sc-issue-claim-pipeline-flag.md docs/designs/sc-issue-command.md docs/user-guide/commands.md src/superclaude/core/HOW-WE-WORK.md` prints nothing.
+ - The final map has at most 525 lines, or `./artifacts/pr-body-notes.md` names its three longest tables and says an overrun needs Clay's go before the pull request opens.
+ - `./artifacts/pr-body-notes.md` holds every item named above and no claim of a review or run that did not happen.

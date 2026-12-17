@@ -46,6 +46,8 @@ The rows are tried in order and the first match wins (L4: without an order, `B =
 | 2 | `B <= 3` and `H <= 5` and `M <= 9` | **Surgical** (section 4) |
 | 3 | otherwise (`B >= 1` and any of `B >= 4`, `H >= 6`, `M >= 10`) | **Regenerate** (section 4.3) |
 
+Changed by issue 1319 (owner decision 2026-12-12): regeneration only after the first review, then surgical; a Medium-only pass and one final review; current rule in `refs/remediation.md` section 1.
+
 The thresholds combine as "surgical only when all three counts are under their limits" (owner decision D1, 2026-11-17).
 
 A `Blocking (Safety)` finding never changes the route by itself; it is repaired like any blocker, and the re-review must confirm it resolved.

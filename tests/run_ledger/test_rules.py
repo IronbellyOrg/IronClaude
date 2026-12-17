@@ -165,3 +165,46 @@ def test_stale_flag_true_for_old_ready_or_blocked_and_blocked_only_counted():
     assert fresh["stale_open_tasks_only"] is False
     busy, _ = decide_one(run(), tasks=[task("in_progress")])
     assert busy["stale_open_tasks_only"] is False
+
+
+# --- last_active_at (issue 1347): the latest Run or Task time, for the 7-day cutoff -----
+
+
+def test_last_active_is_the_latest_task_time_when_it_is_after_the_run_update():
+    entry, _ = decide_one(
+        run(updated_at="2026-11-10 08:00:00"),
+        tasks=[
+            {
+                "status": "ready",
+                "created_at": "2026-11-12 09:00:00",
+                "completed_at": "2026-11-20T10:30:00Z",
+            }
+        ],
+    )
+    assert entry["last_active_at"] == "2026-11-20T10:30:00Z"
+
+
+def test_last_active_ignores_a_time_that_does_not_parse():
+    entry, _ = decide_one(
+        run(updated_at="2026-11-10 08:00:00"),
+        tasks=[{"status": "ready", "created_at": "not a time", "completed_at": None}],
+    )
+    assert entry["last_active_at"] == "2026-11-10T08:00:00Z"
+
+
+def test_last_active_of_a_live_worktree_run_without_tasks_is_the_run_update():
+    entry, _ = decide_one(
+        run(updated_at="2026-11-25 07:00:00"), workers=[worker(WT_FEATURE["id"])]
+    )
+    assert entry["reasons"] == ["live_worktree"]
+    assert entry["last_active_at"] == "2026-11-25T07:00:00Z"
+
+
+def test_last_active_falls_back_to_the_run_creation_without_an_update_time():
+    entry, _ = decide_one(run(), tasks=[task("ready")])
+    assert entry["last_active_at"] == "2026-11-01T10:00:00Z"
+
+
+def test_last_active_is_left_out_when_nothing_parses():
+    entry, _ = decide_one(run(created="x"), tasks=[{"status": "ready"}])
+    assert "last_active_at" not in entry

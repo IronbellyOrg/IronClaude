@@ -1,0 +1,5 @@
+235932d521bc9c74dbc53903852d838d18a6c0c7
+family stale-owner-sentence: a sentence in the ten xlink files or the epics file says two stories have the same owner, or different owners, and the new owners (plan/SPLIT-ALL.tsv) make it false. The sentence names no one, so the william and swill-ib search cannot find it.
+command: uv run --no-project python ./artifacts/t10-ownscan.py (run from the planning folder; it reads every xlink/XLINK-*.md, finds pair blocks and issue blocks near a story whose owner changed, and compares the same-owner and different-owners phrases with SPLIT-ALL)
+before: 4 hits (xlink/XLINK-15.md:43, xlink/XLINK-15.md:212, xlink/XLINK-21.md:646, xlink/XLINK-22.md:325), the same four as F1.1 to F1.4; the baseline run of the same script on the old owners has 14 mismatches, none of them near a moved story
+coupled sites: the same sentences are copied into the generated connected rows and questions of the work map and the handoff, which Task 11 rebuilds from these files; no other hand-written input holds them

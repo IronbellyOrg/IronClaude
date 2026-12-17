@@ -1,0 +1,5 @@
+$ uv run --no-project python -I /tmp/body_hash_check.py workflow-reviser rf-qa rf-qa-qualitative reflect-reviewer  (independent of the test helper)
+workflow-reviser 3bd2fb48e628e7fa2ca88e60a5df27326cc99cbdbaa0c065961c432774cc2eef
+rf-qa 2c3efa8f18638592b8bc172a182a4bc276d800dea828d8012208838769423d64
+rf-qa-qualitative 635639a1601dcc23381c883cf76ad1000a8f86baf2196e4a92fbefa29387b83b
+reflect-reviewer a814d40d3ca464c986cfde43be5ef1d339efba677875aeb5fa24a78e5d1d76b9

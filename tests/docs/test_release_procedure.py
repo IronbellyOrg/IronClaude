@@ -1,4 +1,8 @@
-"""Pin the commands and structure of the release procedure page (issue 826)."""
+"""Pin the commands and structure of the release procedure page (issue 826, rewritten for 1269).
+
+The page uses role placeholders (`<development>`, `<staging>`, `<release>`) for the branch names.
+This file reads only the page and the prep skill; it never runs a script.
+"""
 
 import re
 from pathlib import Path
@@ -7,49 +11,72 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[2]
 _PAGE = _REPO / "docs" / "developer-guide" / "release-procedure.md"
+_PREP_SKILL = _REPO / "src/superclaude/skills/sc-release-prep-protocol/SKILL.md"
 _TEXT = _PAGE.read_text(encoding="utf-8")
 
 _FORK = "--repo IronbellyOrg/IronClaude"
 _FORK_API = "gh api repos/IronbellyOrg/IronClaude"
 
-# One entry per command written in Steps 2 to 6 of the page. The two commands that the page also
-# states in prose (`make sync-dev`, the Step 2 ancestry check) are checked by
-# test_step2_has_its_own_commands, and `--verify-tag` by test_verify_tag_on_the_release_line.
-# A future step that adds a command adds a row here.
+# One entry per command written in Steps 2 to 6 of the page. The Step 2 precondition (the previous
+# release is merged back) is checked as a whole fenced line by test_step2_has_its_own_commands, the
+# Step 3 ancestry line by test_step3_has_its_own_ancestry_check, and `--verify-tag` by
+# test_verify_tag_on_the_release_line. A future step that adds a command adds a row here.
 _REQUIRED_COMMANDS = (
-    "/sc:pr-submit --monitor 3 --head <branch> --base integration",
-    "--base integration --head <branch>",
-    "gh pr create --repo IronbellyOrg/IronClaude --base master --head integration",
+    # Step 2: prepare the release in development
+    "git fetch --tags",
+    "uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS   # add --tag",
+    "uv run python scripts/gen_retired_install_data.py --tag vPREVIOUS --check",
+    "uv run --no-project python scripts/release_prep.py propose X.Y.Z",
+    "uv run --no-project python scripts/release_prep.py check X.Y.Z --base origin/<development>",
+    "git add pyproject.toml src/superclaude/__init__.py CHANGELOG.md docs/releases/vX.Y.Z.md"
+    " src/superclaude/cli/install_retired_data.py",
+    'git commit -m "chore(release): prepare X.Y.Z"',
+    "/sc:pr-submit --monitor 3 --head <branch> --base <development>",
+    "--base <development> --head <branch>",
+    "gh pr view <p> --repo IronbellyOrg/IronClaude --json reviewDecision,mergeStateStatus",
+    "gh pr merge <p> --repo IronbellyOrg/IronClaude --merge --match-head-commit <prep-head-sha>",
+    # Step 3: the record and the ancestry of the release branch
+    "record.sh check --staging <staging> --repo IronbellyOrg/IronClaude --head <head-sha>",
+    # Step 4: the release PR, the merge, the tag and the publish
+    "/sc:pr-submit --monitor 3 --frozen-head --head <staging> --base <release>",
+    "gh pr view <n> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid",
+    "git rev-parse origin/<release>",
     "gh pr checks <n> --repo IronbellyOrg/IronClaude --watch",
-    "git switch --detach <reviewed-head-sha>",
+    "gh api repos/IronbellyOrg/IronClaude --jq",
     "gh pr merge <n> --repo IronbellyOrg/IronClaude --merge --match-head-commit <reviewed-head-sha>",
     "--json state,baseRefName,headRefName,headRefOid,mergeCommit",
     "git rev-parse --verify -q <merge-sha>^2",
     "git rev-parse --verify -q <merge-sha>^3",
+    "git rev-parse <merge-sha>^1 <merge-sha>^2",
     "git rev-parse <merge-sha>^{tree} <reviewed-head-sha>^{tree}",
-    "gh run list --repo IronbellyOrg/IronClaude --workflow Tests --event push --branch master"
-    " --commit <merge-sha> --json databaseId,status,conclusion",
+    "git tag --list vX.Y.Z",
     "git ls-remote --tags origin vX.Y.Z",
-    "git ls-remote origin 'refs/tags/vX.Y.Z^{}'",
+    "git tag -a vX.Y.Z <merge-sha>",
     "git rev-parse vX.Y.Z^{commit}",
-    "gh pr create --repo IronbellyOrg/IronClaude --base integration --head master",
+    "git push origin vX.Y.Z",
+    "git ls-remote origin 'refs/tags/vX.Y.Z^{}'",
+    "git show <merge-sha>:docs/releases/vX.Y.Z.md > <notes-file>",
+    "gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>",
+    "gh api repos/IronbellyOrg/IronClaude/issues/<parent>/sub_issues --paginate",
+    'gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned"',
+    "gh issue close <parent> --repo IronbellyOrg/IronClaude --comment",
+    # Step 5: merge the release branch back
+    "git merge-base --is-ancestor <merge-sha> origin/<development>",
+    "/sc:pr-submit --monitor 3 --frozen-head --head <release> --base <development>",
     "gh pr view <m> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid",
-    "gh pr view <m> --repo IronbellyOrg/IronClaude --json files --jq '.files | length'",
     "gh pr checks <m> --repo IronbellyOrg/IronClaude --watch",
     "gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>",
-    "git merge-base --is-ancestor <merge-sha> origin/integration",
-    "git switch -c post-release-vX.Y.Z origin/integration",
+    # Step 6: post-release
+    "git switch -c post-release-vX.Y.Z origin/<development>",
     "/sc:post-release vX.Y.Z",
-    "gh pr view <n> --repo IronbellyOrg/IronClaude --json headRefOid --jq .headRefOid",
-    "git rev-parse origin/master",
-    "gh api repos/IronbellyOrg/IronClaude --jq",
-    "git rev-parse <merge-sha>^1 <merge-sha>^2",
-    "git tag --list vX.Y.Z",
-    "git tag -a vX.Y.Z <merge-sha>",
-    "git push origin vX.Y.Z",
 )
 
 _BANNED_MERGE_OPTIONS = ("--admin", "--auto", "--squash", "--rebase", "--delete-branch")
+
+_PRECONDITION = "git merge-base --is-ancestor origin/<release> origin/<development>"
+_STEP3_ANCESTRY = "git merge-base --is-ancestor origin/<release> origin/<staging>"
+_NOTES_LINE = "git show <merge-sha>:docs/releases/vX.Y.Z.md > <notes-file>"
+_SWITCH_SENTENCE = "switch your own clone to the head branch"
 
 
 def _fenced_lines(text=_TEXT):
@@ -105,7 +132,9 @@ def test_required_command_is_on_the_page(command):
     assert command in _TEXT
 
 
-@pytest.mark.parametrize(("step", "pr"), [("Step 2", "<n>"), ("Step 5", "<m>")])
+@pytest.mark.parametrize(
+    ("step", "pr"), [("Step 2", "<p>"), ("Step 4", "<n>"), ("Step 5", "<m>")]
+)
 def test_merge_steps_read_the_review_state_before_the_merge(step, pr):
     # Issue 900: every pull request needs one approving review, so each merge command of the
     # procedure must be preceded, inside the same fence, by a read of reviewDecision and
@@ -121,20 +150,29 @@ def test_merge_steps_read_the_review_state_before_the_merge(step, pr):
 
 
 def test_step2_has_its_own_commands():
-    # Whole fenced lines inside Step 2 only: the release-notes item names `make sync-dev` in prose and
-    # Step 5 states the ancestry fact, so a substring test of the page or of the section text would
-    # still pass after the Step 2 line was deleted.
-    step2 = _fenced_lines(_section("Step 2"))
-    assert "make sync-dev" in step2
-    assert "git merge-base --is-ancestor origin/master origin/integration" in step2
+    # The whole fenced precondition line inside Step 2 only: Step 3 holds a different check
+    # (origin/<staging>), and Step 5 states the same ancestry fact in prose, so a substring test of
+    # the page would still pass after the Step 2 line was deleted.
+    step2 = _section("Step 2")
+    assert _PRECONDITION in _fenced_lines(step2)
+    assert "do Step 5 first" in step2
 
 
-def test_step2_warns_that_checks_may_not_be_registered_yet():
+def test_step3_has_its_own_ancestry_check():
+    step3 = _section("Step 3")
+    lines = _fenced_lines(step3)
+    assert _STEP3_ANCESTRY in lines
+    assert "git fetch origin <release> <staging>" in lines
+    assert _PRECONDITION not in lines  # a different check from the Step 2 precondition
+    assert "release branch holds a commit that staging lacks" in step3
+
+
+def test_step4_warns_that_checks_may_not_be_registered_yet():
     # Seen in the scratch rehearsal: `gh pr checks --watch` seconds after the release PR was opened
     # printed "no checks reported" and exited 1, and passed when repeated about 30 seconds later.
-    step2 = _section("Step 2")
-    assert "no checks reported" in step2
-    assert "until it lists at least one check" in step2
+    step4 = _section("Step 4")
+    assert "no checks reported" in step4
+    assert "until it lists at least one check" in step4
 
 
 def test_verify_tag_on_the_release_line():
@@ -145,6 +183,116 @@ def test_verify_tag_on_the_release_line():
     assert release_lines, "no fenced `gh release create` line"
     for line in release_lines:
         assert "--verify-tag" in line
+
+
+def test_release_notes_come_from_the_merge_commit_in_step4_only():
+    step4 = _fenced_lines(_section("Step 4"))
+    assert _NOTES_LINE in step4
+    release = [i for i, ln in enumerate(step4) if ln.startswith("gh release create")]
+    assert release, "no fenced `gh release create` line in Step 4"
+    assert step4.index(_NOTES_LINE) < release[0], (
+        "the notes line comes after the release line"
+    )
+    line = step4[release[0]]
+    assert "--notes-file <notes-file>" in line and "docs/releases/" not in line
+    assert _NOTES_LINE not in _fenced_lines(_section("Step 2")), (
+        "the merge commit does not exist during prep"
+    )
+
+
+def test_the_tag_is_compared_before_it_is_pushed():
+    lines = _fenced_lines(_section("Step 4"))
+    create = next(i for i, ln in enumerate(lines) if ln.startswith("git tag -a vX.Y.Z"))
+    compare = lines.index("git rev-parse vX.Y.Z^{commit}")
+    push = lines.index("git push origin vX.Y.Z")
+    prove = lines.index("git ls-remote origin 'refs/tags/vX.Y.Z^{}'")
+    assert create < compare < push < prove
+    assert "&&" not in lines[create] and "&&" not in lines[push]
+
+
+def test_release_and_merge_back_are_opened_with_pr_submit():
+    steps = {"Step 4": _section("Step 4"), "Step 5": _section("Step 5")}
+    wanted = {
+        "Step 4": "/sc:pr-submit --monitor 3 --frozen-head --head <staging> --base <release>",
+        "Step 5": "/sc:pr-submit --monitor 3 --frozen-head --head <release> --base <development>",
+    }
+    for step, text in steps.items():
+        assert any(ln.startswith(wanted[step]) for ln in _fenced_lines(text)), step
+        assert _SWITCH_SENTENCE in text.replace("switching your", "switch your"), step
+        assert not [
+            ln for ln in _fenced_lines(text) if ln.startswith("gh pr create")
+        ], step
+        assert "gh pr create" not in text, step
+
+
+def test_only_the_prep_fallback_uses_gh_pr_create():
+    creates = [ln for ln in _fenced_lines() if ln.startswith("gh pr create")]
+    assert len(creates) == 1
+    assert "--base <development> --head <branch>" in creates[0]
+    assert creates[0] in _fenced_lines(_section("Step 2"))
+
+
+def test_page_has_the_go_wrong_table():
+    step4 = _section("Step 4")
+    assert "If something goes wrong" in step4
+    for word in ("untagged", "revert", "new patch version", "bump PR"):
+        assert word in step4, word
+    rows = [ln for ln in step4.splitlines() if ln.startswith("| ") and "---" not in ln]
+    assert len(rows) - 1 == 8, "eight rows below the header"
+    # The two rows of review B2 (design section 13): none of these words stood on the page before.
+    declined = next(r for r in rows if "no tag is wanted" in r)
+    for word in (
+        "candidate_open",
+        "partial",
+        "`NOT_ANCESTOR`",
+        "staging has not moved",
+    ):
+        assert word in declined, word
+    assert "`go merge-back X.Y.Z at <sha8>`" in declined
+    wrong = next(r for r in rows if "The merge-back is wrong" in r)
+    assert "revert pull request" in wrong and "led by a person" in wrong
+    assert "`NOT_ANCESTOR`" in wrong
+
+
+def test_step5_says_the_merge_back_is_also_done_after_a_declined_tag():
+    step5 = _section("Step 5")
+    assert "also done after an untagged merge when the owner declines the tag" in step5
+
+
+@pytest.mark.parametrize("step", ["Step 4", "Step 5"])
+def test_the_owner_merges_by_hand_and_runs_the_skill_again(step):
+    section = _section(step)
+    assert re.search(r"hand merge|merges by hand|by the owner", section), step
+    assert "`/sc:release X.Y.Z` again" in section, step
+
+
+def test_prep_stops_here_and_names_the_prep_command():
+    step2 = _section("Step 2")
+    assert "Prep stops here" in step2
+    assert "`/sc:release-prep X.Y.Z`" in step2
+    assert "/sc:release-testing --commit <sha>" in step2
+
+
+def test_stage_and_commit_lines_equal_the_prep_skill():
+    # The merged prep skill owns the stage line and the commit line; the page copies both.
+    skill = _PREP_SKILL.read_text(encoding="utf-8")
+    add = re.search(r"`(git add [^`]+)`", skill)
+    commit = re.search(r"`(git commit -m [^`]+)`", skill)
+    assert add and commit, "the prep skill no longer carries its stage and commit lines"
+    lines = _fenced_lines(_section("Step 2"))
+    assert add.group(1) in lines
+    assert commit.group(1) in lines
+
+
+def test_the_by_hand_record_line_has_the_form_of_the_contract():
+    # Text only: this file never runs record.sh. The form is `check --staging <role value> --repo
+    # <R> --head <40-hex>`; if the real script's usage line differs, this row and the page change
+    # together.
+    lines = _fenced_lines(_section("Step 3"))
+    assert (
+        "bash ~/.claude/skills/sc-release-testing-protocol/scripts/record.sh check --staging"
+        " <staging> --repo IronbellyOrg/IronClaude --head <head-sha>" in lines
+    )
 
 
 def test_every_gh_line_names_the_fork():
@@ -180,10 +328,35 @@ def test_banned_merge_options():
         "--base master --head <branch>",
         "--limit 3",
         "Every merge to `master` therefore reaches",
+        "git switch --detach",
+        "./update.sh",
+        "update.sh",
+        "uv build",
+        "human-run test guides",
+        "line 74",
+        "G1-G9",
+        "go/no-go gate",
+        "rides along",
+        "No workflow, script or Makefile",
+        "every step. No",
+        "make sync-dev",
+        ".files | length",
     ],
 )
 def test_removed_text_is_gone(removed):
     assert removed not in _TEXT
+
+
+def test_step6_names_the_command_output_and_not_the_guides():
+    step6 = _section("Step 6")
+    assert "docs/testing/vX.Y.Z/" in step6
+    assert "guides" not in step6
+    assert "the WARN bullet of Wave 0" in step6
+
+
+def test_the_page_names_the_agent_path():
+    assert "`/sc:release X.Y.Z`" in _TEXT
+    assert "`/sc:release-prep X.Y.Z`" in _TEXT
 
 
 def test_contents_links_resolve():

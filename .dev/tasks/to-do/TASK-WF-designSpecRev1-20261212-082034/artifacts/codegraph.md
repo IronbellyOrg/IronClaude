@@ -1,0 +1,2 @@
+codegraph run state: index_state=fresh access=mcp checked_at=2026-12-12T08:25:34Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1272 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1272
+codegraph run state (resume): index_state=fresh access=mcp checked_at=2026-12-12T13:23:45Z worktree_root=/home/coder/workspaces/worktrees/IronClaude/issue-1272 projectPath=/home/coder/workspaces/worktrees/IronClaude/issue-1272

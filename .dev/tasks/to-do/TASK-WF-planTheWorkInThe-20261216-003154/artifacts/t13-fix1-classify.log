@@ -1,0 +1,162 @@
+differing or missing items: 159
+items per class: {'README sentence': 1, 'lane or count change': 111, 'epic goal sentence reworded': 80, 'owner change': 51, 'id renumbered with the same owner': 118, 'moved to Iteration 5': 20, 'build stamp only': 28, 'E4 removal': 13, 'blank line': 1, 'feature file added': 2, 'see the key comparison (t12-stories-keys.log)': 2}
+UNEXPLAINED lines: 0
+README.md: README sentence, lane or count change
+WORK-MAP.md: E4 removal, blank line, build stamp only, epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+epics (E1, E2 and E4 files, by story block): E4 removal, build stamp only, id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+features/E1-F1.md -> features/E1-F1.md: build stamp only
+features/E1-F10.md -> features/E1-F10.md: build stamp only
+features/E1-F11.md -> features/E1-F11.md: build stamp only
+features/E1-F2.md -> features/E1-F2.md: build stamp only
+features/E1-F3.md -> features/E1-F3.md: build stamp only, id renumbered with the same owner
+features/E1-F4.md -> features/E1-F4.md: build stamp only
+features/E1-F5.md -> features/E1-F5.md: build stamp only
+features/E1-F6.md -> features/E1-F6.md: build stamp only
+features/E1-F7.md -> features/E1-F7.md: build stamp only, id renumbered with the same owner
+features/E1-F8.md -> features/E1-F8.md: build stamp only
+features/E1-F9.md -> features/E1-F9.md: build stamp only
+features/E1.md: build stamp only, lane or count change
+features/E2-F1.md -> features/E2-F1.md: build stamp only, id renumbered with the same owner
+features/E2-F10.md -> features/E2-F11.md: build stamp only, id renumbered with the same owner
+features/E2-F11.md -> features/E2-F12.md: build stamp only, id renumbered with the same owner
+features/E2-F12.md -> features/E2-F13.md: build stamp only, id renumbered with the same owner
+features/E2-F13.md -> features/E2-F15.md: build stamp only, id renumbered with the same owner
+features/E2-F2.md -> features/E2-F2.md: build stamp only, id renumbered with the same owner
+features/E2-F3.md -> features/E2-F3.md: build stamp only, id renumbered with the same owner
+features/E2-F4.md -> features/E2-F4.md: build stamp only
+features/E2-F5.md -> features/E2-F6.md: build stamp only, id renumbered with the same owner
+features/E2-F6.md -> features/E2-F7.md: build stamp only, id renumbered with the same owner
+features/E2-F7.md -> features/E2-F14.md: build stamp only, id renumbered with the same owner
+features/E2-F8.md -> features/E2-F9.md: build stamp only, id renumbered with the same owner
+features/E2-F9.md -> features/E2-F10.md: build stamp only, id renumbered with the same owner
+features/E2.md: build stamp only, id renumbered with the same owner, lane or count change
+only in the published copy (no counterpart): epics/E4-swill-ib.md: E4 removal
+only in the published copy (no counterpart): features/E4-F1.md: E4 removal
+only in the published copy (no counterpart): features/E4-F2.md: E4 removal
+only in the published copy (no counterpart): features/E4-F3.md: E4 removal
+only in the published copy (no counterpart): features/E4-F4.md: E4 removal
+only in the published copy (no counterpart): features/E4-F5.md: E4 removal
+only in the published copy (no counterpart): features/E4-F6.md: E4 removal
+only in the published copy (no counterpart): features/E4-F7.md: E4 removal
+only in the published copy (no counterpart): features/E4-F8.md: E4 removal
+only in the published copy (no counterpart): features/E4-F9.md: E4 removal
+only in the published copy (no counterpart): features/E4.md: E4 removal
+only in the published copy (no counterpart): stories/869.md: moved to Iteration 5
+only in the published copy (no counterpart): stories/971.md: moved to Iteration 5
+only in the published copy (no counterpart): stories/993.md: moved to Iteration 5
+only in the published copy (no counterpart): stories/994.md: moved to Iteration 5
+only in the published copy (no counterpart): stories/995.md: moved to Iteration 5
+only in the rebuilt folder (no counterpart): features/E2-F5.md (Release process and 6.0.0 leftovers): feature file added
+only in the rebuilt folder (no counterpart): features/E2-F8.md (Eval framework and experiment queue): feature file added
+stories.json: see the key comparison (t12-stories-keys.log)
+stories/1037.md: epic goal sentence reworded, lane or count change, owner change
+stories/1041.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/1042.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1043.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/1045.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/1047.md: id renumbered with the same owner, lane or count change, owner change
+stories/1049.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1053.md: id renumbered with the same owner, lane or count change, owner change
+stories/1082.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1086.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1088.md: id renumbered with the same owner, lane or count change
+stories/1091.md: owner change
+stories/1093.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1101.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5
+stories/1102.md: id renumbered with the same owner, lane or count change, owner change
+stories/1112.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+stories/1141.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/1142.md: id renumbered with the same owner, lane or count change, owner change
+stories/1150.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1153.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/1155.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5
+stories/1157.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1162.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1163.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1172.md: id renumbered with the same owner, lane or count change
+stories/1209.md: id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+stories/1215.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/1218.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/313.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5
+stories/376.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/465.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/552.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/553.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/603.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/611.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+stories/612.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/618.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/692.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/706.md: id renumbered with the same owner, lane or count change, owner change
+stories/733.md: epic goal sentence reworded, lane or count change, moved to Iteration 5, owner change
+stories/734.md: epic goal sentence reworded, lane or count change, moved to Iteration 5, owner change
+stories/757.md: id renumbered with the same owner, lane or count change, owner change
+stories/769.md: id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+stories/770.md: id renumbered with the same owner, lane or count change, owner change
+stories/786.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/825.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/839.md: id renumbered with the same owner, lane or count change
+stories/881.md: id renumbered with the same owner, lane or count change
+stories/905.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/920.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/925.md: epic goal sentence reworded
+stories/927.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/930.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/939.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/943.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/955.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/956.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/957.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/958.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/961.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/973.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/974.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/975.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+stories/984.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/985.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/991.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5
+stories/996.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5
+stories/999.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-373.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-391.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-432.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-450.md: id renumbered with the same owner, lane or count change, owner change
+stories/coder-478.md: id renumbered with the same owner, lane or count change
+stories/coder-497.md: id renumbered with the same owner, lane or count change
+stories/coder-505.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/coder-507.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-516.md: epic goal sentence reworded
+stories/coder-531.md: epic goal sentence reworded, lane or count change
+stories/coder-546.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/coder-550.md: id renumbered with the same owner, lane or count change
+stories/coder-552.md: epic goal sentence reworded, lane or count change
+stories/coder-554.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/coder-558.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-566.md: epic goal sentence reworded, owner change
+stories/coder-569.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/coder-583.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, owner change
+stories/infradocs-25.md: id renumbered with the same owner, lane or count change
+stories/infradocs-26.md: id renumbered with the same owner, lane or count change
+stories/infradocs-37.md: id renumbered with the same owner, lane or count change, owner change
+stories/ironbrain-4.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironeye-24.md: id renumbered with the same owner, lane or count change, owner change
+stories/ironeye-7.md: id renumbered with the same owner, lane or count change
+stories/ironflow-2.md: id renumbered with the same owner, lane or count change
+stories/ironflow-4.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironops-11.md: id renumbered with the same owner, lane or count change
+stories/ironops-19.md: id renumbered with the same owner, lane or count change
+stories/ironops-3.md: id renumbered with the same owner, lane or count change
+stories/ironops-4.md: id renumbered with the same owner, lane or count change
+stories/ironops-5.md: id renumbered with the same owner, lane or count change
+stories/ironops-6.md: id renumbered with the same owner, lane or count change
+stories/ironops-7.md: id renumbered with the same owner, lane or count change
+stories/ironorca-13.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change, moved to Iteration 5, owner change
+stories/ironorca-14.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironorca-15.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironorca-18.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironorca-2.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironorca-4.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/ironorca-6.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/llm-workflows-2.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+stories/orchestrator-sandbox-1.md: epic goal sentence reworded, id renumbered with the same owner, lane or count change
+work-map.json: see the key comparison (t12-stories-keys.log)

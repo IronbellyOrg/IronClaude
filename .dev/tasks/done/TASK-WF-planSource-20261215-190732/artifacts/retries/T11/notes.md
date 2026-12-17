@@ -1,0 +1,3 @@
+1dea413402bd8fd277fa3b673762307fbfe6ae3a
+A1 r1-1 F1.1 minor src/superclaude/cli/asks/net.py:55 ac=scope n,n,n,n the argv drops MODEL_ARGS and the --extra-agent-args=--model sonnet token because Orca's documentation says extra agent arguments cannot be combined with --reuse-session; the job's session now uses the agent's default model; docs/developer-guide/orchestration-cli-internals.md:65 still describes the old job (a document this branch may not edit): follow-up
+A1 r1-1 F1.2 note tests/asks/test_asks.py:583 ac=T11.AC2 n,n,n,n the disabled option (--disabled) was read from Orca's documentation page, not from the create command's help, because the implementing session may not run the Orca CLI (artifacts/t11-orca-docs.md)

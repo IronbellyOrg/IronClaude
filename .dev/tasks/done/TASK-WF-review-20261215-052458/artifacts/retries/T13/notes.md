@@ -1,0 +1,3 @@
+dcfe36ed33678c6def9a4f5e1effd41c6a6e624c
+A1 r1-1 F1.1 minor src/superclaude/skills/sc-release-testing-protocol/SKILL.md:28 ac=scope n,n,n,n the Files table says refs/record.md is used in wave 4 and wave 3 while the Waves table loads only refs/fix.md in wave 3; the wave 3 step points at refs/record.md for the rerun rule, so it is reachable; the task says loaded in wave 4
+A1 r1-1 F1.2 minor src/superclaude/skills/sc-release-testing-protocol/refs/record.md:38 ac=scope n,n,n,n the waiver sentence is loose: not_waived is shown only for a non-safety row and never_waived for a safety row (record.sh:520-521); refs/run.md words it the same way

@@ -104,8 +104,8 @@ LAPSE_LINE = (
     "{when}, {age} ago; limit 10 minutes)"
 )
 NO_SCAN_LINE = (
-    "Safety net: no complete ask scan is recorded (it is not installed, or no run "
-    "ledger exists to hold the time)."
+    "Safety net: no complete ask scan is recorded (the engine tick has not run the ask "
+    "relay yet, or no run ledger exists to hold the time)."
 )
 SAFE_TO_CLOSE_LINE = (
     "Safe to close never prints yes in Phase 1: each cell gives the terminal value, "

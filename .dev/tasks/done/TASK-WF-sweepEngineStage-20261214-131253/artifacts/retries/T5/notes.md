@@ -1,0 +1,2 @@
+6c5a953340778ea680410b789640bbfa64404d66
+A1 r1-1 F1.1 minor src/superclaude/cli/sweep/module.py:196 ac=T5.AC6 n,n,n,n a quiet tick names the last pair this module published (from publish.json), not necessarily the newest pair on disk; if sweep run published a newer pair within the same 30 minutes, latest.json goes back to the engine's pair; the path still exists (retention 3600 s, quiet limit 1800 s) and nothing named reads it

@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/cap-removal
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 41 items / 40 deselected / 1 selected
+
+tests/skills/test_release_testing_protocol.py .                          [100%]
+
+======================= 1 passed, 40 deselected in 0.21s =======================

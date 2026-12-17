@@ -1,0 +1,59 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-reviewRev1-20261215-065846
++slug: TASK-WF-reviewRev1-20261215-083201
+ version: "1"
+ priority: Medium
+ created_date: "2026-12-15"
+@@ -24,7 +24,7 @@
+ - Create nothing on GitHub for OI-1: the staging branch, its ruleset, the hook install, the vendor bot settings and the parity run are owner-run admin work and stay OWNER-GATED. Issue 1268 stays open and no text says staging is ready.
+ - Owner choices taken without asking, on the authority of the launch prompt of issue 1388 and rule 4 of the brief (take the review's recommendation, or the safer option, and record it with what flipping it would change): they are recorded under "Answered by the builder" in `.dev/issues/1388/progress.md`. CR-02 records the freeze by reusing the existing `run_started` event (a lost flag fails open to level 3, so recording is the safer option); CR-03 gives the fallback review the level `L1+` and a frozen run passes `--no-remediation-offer`; CR-04 appends one clause to the Wave 4 bullet and leaves the plan gate line and its registry key alone; CR-05 rejects an empty reference instead of picking another merged pull request; CR-09 adds the pattern test and leaves the three loaders as they are.
+ - Tests are split by what they guard. A defect case guards a behaviour that is wrong today: it fails before the change and passes after it. A preservation case guards a behaviour that already works and must keep working: it passes before and after the change. Each task that adds tests names its preservation cases in its acceptance criteria and saves the run taken before the fix as `./artifacts/t<N>-before.log` (N is the task number; the log shows the defect cases failing and the preservation cases passing); the fix saves the passing run as `./artifacts/t<N>-after.log`. A task whose tests are all preservation cases says so and gives its own proof that the tests can fail.
+-- The final whole-plan checks belong to the executor: the full repository suite, lint (`make lint`), the format check and `make verify-sync`, with the actual command output saved under `./artifacts/`.
++- The final whole-plan checks belong to the executor: the full repository suite, lint (`make lint`), the format check and `make verify-sync`, with the actual command output saved under `./artifacts/`. They also include a search of `./artifacts/` and of the pull request body text written at the pull request step, which must find no sentence that calls the reference-model tests a live run (P1).
+ 
+ ## Phase 1: The staging proof cannot push a fix
+ 
+@@ -111,16 +111,16 @@
+ 
+ In `scripts/staging_parity.py` the `ci_checks` item (with its helper `_check_names`) checks only that the reference names are present (`lacking = sorted(want - got)`) and prints "the same names" even when the proof head has more. Proof evidence P2 in `docs/developer-guide/branch-protection.md` asks for the same names of the workflow `Tests` (defined in `.github/workflows/test.yml`, `name: Tests`).
+ 
+-Add the tests first in `tests/identity/test_staging_parity.py` and extend the shared fake in `tests/identity/conftest.py` (`fake_world`). Today the healthy `actions/runs?head_sha=<sha>` answer returns the same runs for every head sha (`conftest.py` lines 157 to 158) and gives the runs no `id`. The extended fake gives each run an `id` that depends on the sha (or each case overrides the runs answer keyed on the head sha through the existing substring override of `fake_world`, lines 161 to 164), and a new answer for `actions/runs/<id>/jobs` lists the job names of that run, so the proof head and the reference head can have different job names.
++Add the tests first in `tests/identity/test_staging_parity.py` and extend the shared fake in `tests/identity/conftest.py` (`fake_world`). Today the healthy `actions/runs?head_sha=<sha>` answer returns the same runs for every head sha (`conftest.py` lines 157 to 158) and gives the runs no `id`. The extended fake gives each run an `id` that depends on the sha (or each case overrides the runs answer keyed on the head sha through the existing substring override of `fake_world`, lines 161 to 164), and a new answer for `actions/runs/<id>/jobs` lists the job names of that run, so the proof head and the reference head can have different job names. One rule drives every case (M1): each test sets both the old `check-runs` answer and the new jobs answer, with the same names in both unless the case is about a difference, and the default jobs answer lists the same names as the default `check-runs` answer for every sha. The unfixed `ci_checks` reads only `check-runs` (through `_check_names`) and never a job answer, so under this rule a case is a defect case exactly when the unfixed script gives a wrong result for its answers.
+ 
+-Defect cases (they fail before the fix): an extra job name on the proof head only (expected `FAIL`, naming the extra name); an empty reference set on the latest merged pull request (expected `FAIL`, saying the reference has no `Tests` jobs); an empty set on the proof head (expected `FAIL`); unreadable job answers (expected a failure through `_bad`, never `PASS`). Preservation cases (they pass before and after): equal sets (expected `PASS`, and the PASS text says how many job names of the `Tests` workflow were equal on both heads and that every workflow ran); a job name missing from the proof head (expected `FAIL`, naming it, which the one-way check already did); the choice of the latest merge by `merged_at`; the cut-from cut-off. Save the run as `./artifacts/t5-before.log`.
++Defect cases (they fail before the fix): an extra job name on the proof head only, in both answers (the unfixed one-way check passes it; expected `FAIL`, naming the extra name); an empty reference set on the latest merged pull request, in both answers (expected `FAIL`, saying the reference has no `Tests` jobs); unreadable job answers with the `check-runs` answers healthy (the unfixed script never reads jobs and passes; expected a failure through `_bad`, never `PASS`); and the new PASS text for equal sets, which says how many job names of the `Tests` workflow were equal on both heads and that every workflow ran (the unfixed script prints a fixed text of its own) (M1). Preservation cases (they pass before and after): equal sets in both answers (expected `PASS`, the status only) (M1); a job name missing from the proof head, in both answers (expected `FAIL`, naming it, which the one-way check already did); an empty set on the proof head, in both answers (expected `FAIL`, which the unfixed script already gives because the reference names are then lacking; assert the status only) (M1); the choice of the latest merge by `merged_at`; the cut-from cut-off. Save the run as `./artifacts/t5-before.log`.
+ 
+-Then change `ci_checks`: read the runs of each head, keep the runs named `Tests`, read their jobs and compare the two sets of names for equality (union over the runs of that head); keep the existing selection of the latest merged pull request by `merged_at`, the cut-from cut-off and the check that every workflow has a run; replace the PASS text with what is compared. The existing cases that override `check-runs` (`test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order`, `test_a_check_added_to_development_after_the_cut_does_not_fail_a_cut_from_run`) keep their intent and have their overrides moved to the new job answers. If no other caller of `_check_names` remains, remove it.
++Then change `ci_checks`: read the runs of each head, keep the runs named `Tests`, read their jobs and compare the two sets of names for equality (union over the runs of that head); keep the existing selection of the latest merged pull request by `merged_at`, the cut-from cut-off and the check that every workflow has a run; replace the PASS text with what is compared. The existing cases that override `check-runs` (`test_the_latest_merge_is_chosen_by_merge_time_not_by_list_order`, `test_a_check_added_to_development_after_the_cut_does_not_fail_a_cut_from_run`) keep their intent: they keep their old `check-runs` overrides until `./artifacts/t5-before.log` is saved (so they pass in the before-run), and have their overrides moved to the new job answers after it (M1). If no other caller of `_check_names` remains, remove it.
+ 
+-Update the evidence row P2 of the runbook (`docs/developer-guide/branch-protection.md`) to say the script compares the job names of the `Tests` workflow for equality, and add one pin for that sentence in `tests/docs/test_branch_protection_rulesets.py` (a defect case).
++Update the evidence row P2 of the runbook (`docs/developer-guide/branch-protection.md`) to say the script compares the job names of the `Tests` workflow for equality, and add one pin for that sentence in `tests/docs/test_branch_protection_rulesets.py` as a defect case, written and run before the runbook edit so that its failure is in `./artifacts/t5-before.log` (M1).
+ 
+ Acceptance criteria:
+-- The defect cases fail before the change and pass after it; the preservation cases pass before and after it (the two moved cases keep their intent); both runs are saved under `./artifacts/`.
++- The defect cases (the new PASS text and the P2 pin among them) fail before the change and pass after it; the preservation cases pass before and after it (the two moved cases keep their intent); both runs are saved under `./artifacts/`.
+ - `test_every_item_passes_in_a_healthy_world` passes, and the healthy fake world still ends `PARITY_OK items=21`.
+ - An extra `Tests` job on the proof head and an empty reference are no longer a `PASS`.
+ - The P2 row of the runbook and the PASS text of the script say the same thing, and the other 20 items are unchanged.
+@@ -238,8 +238,6 @@
+ Acceptance criteria:
+ - The defect cases fail before the change and pass after it; the preservation cases pass before and after it; both runs are saved under `./artifacts/`.
+ - `_effective_ordinal`'s dependents (`_run_fallback` and `run_skill` in `src/superclaude/pr_submit/fsm.py`) behave as before for a run that is not frozen: all of `tests/pr_submit/test_autonomy_gates.py`, `test_skill_parse.py` and `test_merge_guard.py` pass.
+-- No text produced by this plan describes a reference-model result as proof of a live model run: Task 17 states in its comparison that no live run of a frozen pull request exists, and `grep` of `./artifacts/` and the pull request body text finds no sentence that calls the reference-model tests a live run.
+-
+ ## Task 13: Say in the skill, the command, the references and the guides that the freeze is recorded
+ 
+ Depends on: Task 10, Task 12
+@@ -325,6 +323,7 @@
+ Acceptance criteria:
+ - The comparison names a real file and line for every claim, and contains no line-count, word-count or file-count figure used as a standard.
+ - A remaining gap is stated plainly as a gap with its owner, not described as fixed.
++- The comparison states that no live model run of a frozen pull request exists (P1).
+ 
+ ## Task 18: Write the findings ledger and the answered points
+ 

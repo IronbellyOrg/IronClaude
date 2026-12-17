@@ -1,6 +1,6 @@
 # File-Based Session Memory (Design Note)
 
-This note explains how IronClaude keeps session memory in plain markdown files under `<project>/.superclaude/memory/`, and which commands, agents and skills read and write it. It is for maintainers who change `/sc:pm`, the PM agent or a skill that uses the store. Line numbers were taken at tag v5.0.0, re-read at tag v6.0.0 and re-read again at `master` commit 51f0c9a1 (untagged; version metadata 6.1.0): the PM agent citations moved by 2 lines, and the `sc-reflect-protocol` skill is now cited by section name because its lines keep moving. 6.0.0 removed the `save` and `load` commands that used to be part of the store, and with them the read-only fallback to the old Serena folder.
+This note explains how IronClaude keeps session memory in plain markdown files under `<project>/.superclaude/memory/`, and which commands, agents and skills read and write it. It is for maintainers who change `/sc:pm`, the PM agent or a skill that uses the store. Line numbers were taken at tag v5.0.0, re-read at tag v6.0.0 and re-read again at `master` commit 51f0c9a1 (untagged; version metadata 6.1.0) and at tag `v6.4.0`: at 51f0c9a1 the PM agent citations moved by 2 lines, and the `sc-reflect-protocol` skill is now cited by section name because its lines keep moving. None of the files this note cites (the PM command, agent and skill, the task, reflect and crash-recovery skills, `hooks.json`, `freshness-session-start.sh`, `reflexion.py`) changed between 51f0c9a1 and tag `v6.4.0`, and the line citations were spot-checked at the tag. 6.0.0 removed the `save` and `load` commands that used to be part of the store, and with them the read-only fallback to the old Serena folder.
 
 For the user-facing view, see [Session management](../user-guide/session-management.md). For the separate error-learning store under `docs/memory/`, see [Memory system](../user-guide/memory-system.md).
 
@@ -85,12 +85,13 @@ Subfolder keys follow the same split. For example, `/sc:reflect` overwrites `ref
 
 ## Stores this is not
 
-Two other "memory" folders exist. Keep them apart when you change any of the three.
+Three other "memory" folders exist. Keep them apart when you change any of the four.
 
 | Store | Location | Written by | Source |
 |---|---|---|---|
 | Session memory (this note) | `<project>/.superclaude/memory/` | `/sc:pm`, PM agent, the skills above | `pm-agent.md:23` |
 | Reflexion error-learning | `docs/memory/solutions_learned.jsonl` under the current directory (or `REFLEXION_OUTPUT_DIR`), plus a sibling `docs/mistakes/` | `ReflexionPattern` in Python | `src/superclaude/pm_agent/reflexion.py:14-17,65-77` |
+| Reflect deviation patterns (tracked in git) | `docs/memory/reflect/deviation-patterns-<slug>.md` | `/sc:reflect`: read at Wave 0, merged and rewritten whole at Wave 5; 20 entries, 90 days | `sc-reflect-protocol/SKILL.md`, section 6.3 "Memory pattern" |
 | Claude Code auto memory | `~/.claude/projects/<key>/memory/` | Claude Code itself; the freshness SessionStart hook prints a short index of it | `src/superclaude/hooks/scripts/freshness-session-start.sh:60-62` |
 
 ## Changing the store
