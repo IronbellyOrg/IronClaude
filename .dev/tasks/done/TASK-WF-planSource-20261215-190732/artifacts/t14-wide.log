@@ -1,0 +1,12 @@
+tests/commands/test_release_testing_command.py ..............            [ 96%]
+tests/commands/test_research_command.py ..                               [ 96%]
+tests/commands/test_routing_plugin_parity.py ......                      [ 97%]
+tests/commands/test_sweep_command.py ................................... [ 97%]
+........................................................................ [ 98%]
+..............                                                           [ 98%]
+tests/commands/test_workflow_command.py .......................          [ 98%]
+tests/commands/test_worktrees_command.py ....................            [ 98%]
+tests/unit/test_cli_install.py ......................................... [ 99%]
+.....................................................                    [100%]
+
+=========== 8768 passed, 18 skipped, 2 xfailed in 810.64s (0:13:30) ============

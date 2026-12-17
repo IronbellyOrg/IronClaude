@@ -14,7 +14,9 @@
 #           removed on exit.
 # Usage   : collect-conflict-evidence.sh --path <p> --out <dir> --base-sha <40hex>
 #                                        --merge-base <40hex> [--max-bytes 204800]
-#           <p> is relative to the top of the work tree.
+#           <p> is relative to the top of the work tree. Add [--worktree <path>] to act on
+#           that linked worktree (a folder of the same repository) instead of the
+#           current folder.
 # Output  : exactly one stdout line. Success is one JSON object:
 #           {"dir":"<out>","files":["stage1",..],"missing":["stage3"],"truncated":false}
 #           Files, in this order when present: stage1, stage2, stage3, worktree,
@@ -112,11 +114,14 @@ OUT=""
 BASE_SHA=""
 MERGE_BASE=""
 MAX_BYTES=204800
+WORKTREE=""
+WORKTREE_SET=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --path|--out|--base-sha|--merge-base|--max-bytes)
+        --path|--out|--base-sha|--merge-base|--max-bytes|--worktree)
             [ $# -ge 2 ] || fail usage "missing value for $1"
             case "$1" in
+                --worktree) WORKTREE="$2"; WORKTREE_SET=1 ;;
                 --path) P="$2" ;;
                 --out) OUT="$2" ;;
                 --base-sha) BASE_SHA="$2" ;;
@@ -151,7 +156,12 @@ MERGE_BASE="$(lower "$MERGE_BASE")"
 
 # --out is resolved against the caller's directory before the directory changes.
 case "$OUT" in /*) OUT_ABS="$OUT" ;; *) OUT_ABS="$PWD/$OUT" ;; esac
-TOPLEVEL="$(git rev-parse --show-toplevel 2>/dev/null)" || TOPLEVEL=""
+# A passed --worktree names the linked worktree to act on; an empty value never means
+# the current folder.
+if [ "$WORKTREE_SET" -eq 1 ]; then
+    [ -n "$WORKTREE" ] && [ -d "$WORKTREE" ] || fail usage "--worktree is not a directory: $WORKTREE"
+fi
+TOPLEVEL="$(git -C "${WORKTREE:-.}" rev-parse --show-toplevel 2>/dev/null)" || TOPLEVEL=""
 [ -n "$TOPLEVEL" ] || fail usage "not inside a git work tree"
 cd -- "$TOPLEVEL" || fail usage "cannot enter $TOPLEVEL"
 git rev-parse -q --verify "${MERGE_BASE}^{commit}" >/dev/null 2>&1 \

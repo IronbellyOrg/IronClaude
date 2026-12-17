@@ -1,0 +1,4 @@
+61a16bc848b00c1514a444fa2e7136de66075a9a
+A1 r1-1 note: reviewer notes that the review-engine sentences (resolved_check, defer without a category check) were not in the reader code list of review-read-5; the reviewer verified them true in ledger.py:363-395 and qa.py:111-117; carried to Task 11 where review.md gets its final read with the engine files in the code list
+A2 r1-2 F2.1 note tests/skills/test_iteration_plan_protocol.py:813 ac=T3.AC3 n,n,n,n the two cross-path sentences (cards.md "This is the cards path; on the review path", review.md "This is not the cards path") are not pinned; each path rule is; Task 10 may add
+A2 r1-2 F2.2 note src/superclaude/skills/sc-iteration-plan-protocol/SKILL.md:47 ac=scope n,n,n,n SKILL.md:47 states the one replacement worker rule without the review path qualification; Task 8 covers it (M4)

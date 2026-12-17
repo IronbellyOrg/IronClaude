@@ -76,17 +76,20 @@ def test_every_verb_prints_exactly_one_iterplan_line(run, capsys):
 def test_a_verb_outside_the_i1_set_exits_2_saying_it_is_not_built_in_this_version(
     run, capsys
 ):
-    code, lines, _ = drive(capsys, "apply", "--run", str(run.path), "--session", "s1")
+    code, lines, _ = drive(
+        capsys, "build", "handoffs", "--run", str(run.path), "--session", "s1"
+    )
     assert (
         code == 2
         and "not-built" in lines[0]
-        and "wave 11 not built in this version" in lines[0]
+        and "wave 8 not built in this version" in lines[0]
     )
-    assert "wave 11 not built in this version" in state.record_text(run).split("\n")
+    assert "wave 8 not built in this version" in state.record_text(run).split("\n")
     drive(
-        capsys, "apply", "--run", str(run.path), "--session", "s1"
+        capsys, "build", "handoffs", "--run", str(run.path), "--session", "s1"
     )  # repeat-safe: the line is written once
-    assert state.record_text(run).count("wave 11 not built in this version") == 1
+    assert state.record_text(run).count("wave 8 not built in this version") == 1
+    assert "apply" in iterplan.VERBS and "apply" not in iterplan.NOT_BUILT_WAVE
     for verb, wave in (("build handoffs", 8), ("publish-prep", 12)):
         code, lines, _ = drive(
             capsys, *verb.split(), "--run", str(run.path), "--session", "s1"
@@ -99,6 +102,27 @@ def test_a_verb_of_no_unbuilt_wave_writes_no_wave_line(run, capsys):
     code, lines, _ = drive(capsys, "prs", "--run", str(run.path), "--session", "s1")
     assert code == 2 and "not built in this version" in lines[0]
     assert "not built in this version" not in state.record_text(run)
+
+
+def test_every_line_of_a_verb_with_a_run_names_the_absolute_run_folder_as_dir(
+    run, capsys, monkeypatch
+):
+    code, lines, _ = drive(
+        capsys, "ruling", "list", "--run", str(run.path), "--session", "s1"
+    )
+    assert code == 0 and f" run={run.id} " in lines[0] + " "
+    assert f" dir={run.path}" in lines[0] and "dir=~" not in lines[0]
+    monkeypatch.setenv(
+        "HOME", str(run.path.parent.parent)
+    )  # the run sits at <home>/runs/<id>
+    code, lines, _ = drive(
+        capsys, "ruling", "list", "--run", f"~/runs/{run.id}", "--session", "s1"
+    )
+    assert code == 0 and f" dir={run.path}" in lines[0], lines
+    code, lines, _ = drive(
+        capsys, "status", "--run", f"~/runs/{run.id}", "--session", "s1"
+    )
+    assert f" dir={run.path}" in lines[0] and " status" in lines[0], lines
 
 
 def test_an_unknown_verb_and_a_bad_flag_are_usage_errors(run, capsys):

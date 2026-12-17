@@ -265,6 +265,36 @@ def test_a_refused_preflight_starts_no_worker_and_names_its_cause(box, capsys):
     assert not box.run.p("workers.tsv").exists()
 
 
+def test_a_worker_started_with_a_tilde_run_path_gets_an_absolute_run_dir(box, capsys):
+    argv = [
+        "worker",
+        "--id",
+        "w1",
+        "--wave",
+        "2",
+        "--prompt",
+        "prompts/p1.md",
+        "--root",
+        str(box.root),
+        "--stub",
+        "cards/batch-01.md",
+        "--input",
+        "inputs/WEB-12.md",
+        "--run",
+        f"~/../runs/{box.run.id}",  # HOME is <base>/home and the run sits at <base>/runs/<id>
+        "--session",
+        "s1",
+    ]
+    code = iterplan.main(argv)
+    line = [
+        ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("ITERPLAN ")
+    ]
+    assert code == 0 and len(line) == 1, line
+    ptr = json.loads((box.pointer_dir() / f"{box.run.id}-w1.json").read_text())
+    assert ptr["run_dir"] == str(box.run.path) and not ptr["run_dir"].startswith("~")
+    assert f" dir={box.run.path}" in line[0]
+
+
 def test_a_worker_gets_a_pointer_file_a_row_and_a_wave_snapshot(box, capsys):
     code, line = box.start(capsys)
     assert code == 0 and "agent_copy=user" in line

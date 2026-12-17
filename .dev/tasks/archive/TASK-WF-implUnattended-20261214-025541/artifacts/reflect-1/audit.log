@@ -1,0 +1,32 @@
+{"header": {"skill": "sc-reflect-protocol", "mode": "pre", "spec": "source.md", "tasklist": "TASK-WF-implUnattended-20261214-025541.md", "output": "artifacts/reflect-1", "contract_version": "1.9.0", "index_state": "fresh", "checked_at": "2026-12-14T02:57:38Z", "worktree_root": "/home/coder/workspaces/worktrees/IronClaude/issue-733", "projectPath": "/home/coder/workspaces/worktrees/IronClaude/issue-733", "graph_note": "graph:unresolved (212958 unresolved references), no graph row used as a citation"}}
+{"wave": 0, "step": 1, "timestamp": "2026-12-14T03:05:00Z", "outcome": "ok", "evidence_ref": "mode pre from --mode (rule 1)"}
+{"wave": 0, "step": 2, "timestamp": "2026-12-14T03:05:00Z", "outcome": "ok", "evidence_ref": "spec and tasklist exist"}
+{"wave": 0, "step": 3, "timestamp": "2026-12-14T03:05:00Z", "outcome": "ok", "evidence_ref": "sc-adversarial-protocol is in the session skill list"}
+{"wave": 0, "step": 4, "timestamp": "2026-12-14T03:06:00Z", "outcome": "ok", "evidence_ref": "artifacts/input-snapshot.yaml (24 files, tree sha c9038fe92b71...)"}
+{"wave": 0, "step": 5, "timestamp": "2026-12-14T03:06:30Z", "outcome": "warn", "evidence_ref": "artifacts/tier_decision.yaml (3 aliases, executor class sonnet removed, N=2, panel engine fell back to legacy: ExclusionExhausted)"}
+{"wave": 0, "step": "5e", "timestamp": "2026-12-14T03:06:30Z", "outcome": "skip", "evidence_ref": "--isolate-reviewers not set; reviewer_isolation: disabled"}
+{"wave": 0, "step": 6, "timestamp": "2026-12-14T03:06:30Z", "outcome": "ok", "evidence_ref": "t2_vendor_diversity: single (warn-only)"}
+{"wave": 0, "step": 7, "timestamp": "2026-12-14T03:06:30Z", "outcome": "skip", "evidence_ref": "memory files absent: memory miss (fail-open)"}
+{"wave": 0, "step": 8, "timestamp": "2026-12-14T03:06:30Z", "outcome": "ok", "evidence_ref": "this file"}
+{"wave": 1, "step": "1A", "timestamp": "2026-12-14T03:00:00Z", "outcome": "ok", "evidence_ref": "artifacts/codegraph-grounding.md (Grep, Glob, Read floor; codegraph rows not cited)"}
+{"wave": 1, "step": "1B.0", "timestamp": "2026-12-14T03:12:00Z", "outcome": "ok", "evidence_ref": "artifacts/coverage-matrix.json (parsed 0, inferred 54)"}
+{"wave": 1, "step": "1B.1", "timestamp": "2026-12-14T03:12:00Z", "outcome": "ok", "evidence_ref": "total_tasks 14, zero-task guard not tripped"}
+{"wave": 1, "step": "1B.2", "timestamp": "2026-12-14T03:12:00Z", "outcome": "ok", "evidence_ref": "coverage_undefined false (Pass 2 emitted valid rows)"}
+{"wave": 1, "step": "1B.2b", "timestamp": "2026-12-14T03:12:00Z", "outcome": "warn", "evidence_ref": "coverage_degraded: parsed-sparse (inferred 54 above parsed 0): Tier-1 stop forbidden"}
+{"wave": 1, "step": "1B.3", "timestamp": "2026-12-14T03:12:00Z", "outcome": "skip", "evidence_ref": "UC-1: interaction_effects_scanned false"}
+{"wave": 1, "step": "1C", "timestamp": "2026-12-14T03:20:00Z", "outcome": "ok", "evidence_ref": "t1-card.md (inline orchestrator card, hypothesis_source inline)"}
+{"wave": 2, "step": 1, "timestamp": "2026-12-14T03:22:00Z", "outcome": "ok", "evidence_ref": "artifacts/tier_decision.yaml (rule 4 fired, tier 2)"}
+{"wave": 3, "step": "3A", "timestamp": "2026-12-14T03:25:00Z", "outcome": "ok", "evidence_ref": "reviewers: analyzer on haiku, qa on opus (sonnet removed as executor class)"}
+{"wave": 3, "step": "3B.0", "timestamp": "2026-12-14T03:28:00Z", "outcome": "ok", "evidence_ref": "reviewer-briefs/reviewer-1.md, reviewer-2.md (reviewer_briefs_materialized 2)"}
+{"wave": 3, "step": "3C", "timestamp": "2026-12-14T03:13:43Z", "outcome": "ok", "evidence_ref": "reviewer-cards/reviewer-1-calibration.yaml (C 0.81), reviewer-2-calibration.yaml (C 0.89); calibrator class sonnet (executor-class collision noted)"}
+{"wave": 3, "step": "3D", "timestamp": "2026-12-14T03:14:00Z", "outcome": "ok", "evidence_ref": "reviewer cards 1 and 2 saved; both verdict FAIL"}
+{"wave": 4, "step": "5.0", "timestamp": "2026-12-14T03:14:30Z", "outcome": "ok", "evidence_ref": "sc-adversarial-protocol loaded by the Skill tool, no F1/F2/F3 fallback"}
+{"wave": 4, "step": "debate", "timestamp": "2026-12-14T03:36:00Z", "outcome": "warn", "evidence_ref": "adversarial/adversarial/debate-transcript.md (2 rounds + forced L1 round); invariant-probe.md: 4 HIGH UNADDRESSED, convergence BLOCKED_BY_INVARIANTS"}
+{"wave": 4, "step": "scoring", "timestamp": "2026-12-14T03:38:00Z", "outcome": "ok", "evidence_ref": "adversarial/adversarial/base-selection.md, validated-scoring.json (validate_scoring.py exit 0); base variant-2-original by tiebreaker"}
+{"wave": 4, "step": "merge", "timestamp": "2026-12-14T03:45:38Z", "outcome": "ok", "evidence_ref": "adversarial/merged-output.md, adversarial/merged-verdict.yaml (merge_method adversarial; EV-1 on-disk check: merged-verdict.yaml present, 2 calibrated cards in reviewer-cards/)"}
+{"wave": 5, "step": "5.x", "timestamp": "2026-12-14T03:46:00Z", "outcome": "ok", "evidence_ref": "input tree re-hashed: c9038fe92b71... unchanged (no input_drift)"}
+{"wave": 5, "step": "evidence-validator", "timestamp": "2026-12-14T03:48:08Z", "outcome": "warn", "evidence_ref": "2 partitions, 178 citations re-read, 2 dropped (M-4); zero-drop flag not raised"}
+{"wave": 5, "step": "report", "timestamp": "2026-12-14T03:52:00Z", "outcome": "ok", "evidence_ref": "REPORT.md (rendered from adversarial/merged-verdict.yaml; template refs/report-template.md); return-contract.yaml"}
+{"wave": 5, "step": "memory", "timestamp": "2026-12-14T03:52:00Z", "outcome": "skip", "evidence_ref": "memory_persist_skipped: plan-stage brief limits writes to the package"}
+{"wave": 6, "step": "6.R", "timestamp": "2026-12-14T03:52:00Z", "outcome": "skip", "evidence_ref": "--remediate not set: no Wave 6; remediation_route not applicable"}
+{"wave": 7, "step": "7.1", "timestamp": "2026-12-14T03:52:00Z", "outcome": "skip", "evidence_ref": "UC-1: promotion not applicable"}

@@ -50,7 +50,9 @@ class FakeGh:
         return gh.Result(1, "", f"fake gh: no rule for: {text}")
 
     def write_calls(self) -> list[list[str]]:
-        """Calls that look like a write: a method flag, an input flag, a field flag outside graphql, or a mutation query."""
+        """Calls that look like a write: a method flag, an input flag, a field flag outside graphql, a mutation query, a `gh project`
+        subcommand that is not a read (`item-add`, `item-edit` ... : four of the eight write kinds are made that way), or a `gh issue` /
+        `gh pr` subcommand other than `list` and `view`."""
         out = []
         for c in self.calls:
             text = " ".join(c)
@@ -58,6 +60,11 @@ class FakeGh:
                 any(f in c for f in ("-X", "--method", "--input"))
                 or "mutation" in text.lower()
             ):
+                out.append(c)
+            elif (
+                c[:1] == ["project"]
+                and c[1:2] not in (["view"], ["field-list"], ["item-list"])
+            ) or (c[:1] in (["issue"], ["pr"]) and c[1:2] not in (["list"], ["view"])):
                 out.append(c)
             elif (
                 c[:1] == ["api"]

@@ -1,0 +1,214 @@
+$ uv run pytest tests/skills/test_workflow_remediation.py tests/agents/test_workflow_reviser_readonly.py tests/skills/test_worker_contract.py -q  (unchanged production code and prose)
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1319
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 1508 items
+
+tests/skills/test_workflow_remediation.py FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [  1%]
+FF.FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF...FFFFFFFFFFF [  6%]
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFF........................................... [ 11%]
+.........................................FF.FFFFFF..FFF.FFFFFFFFFFFFFF.F [ 16%]
+FFFFFFFFFFF.                                                             [ 17%]
+tests/agents/test_workflow_reviser_readonly.py .....F                    [ 17%]
+tests/skills/test_worker_contract.py ................................... [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+........................................................................ [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 72%]
+........................................................................ [ 77%]
+........................................F........F....................FF [ 81%]
+FFFFFFFF................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 96%]
+.........................................................                [100%]
+
+=========================== short test summary info ============================
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row01-R7-first-review-clean]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row02-R7-first-review-few-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row03-R7-first-review-10-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row04-R7-first-review-six-high-no-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row05-R9-first-review-small]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row06a-R8-four-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row06b-R8-six-high]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row06c-R8-ten-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row07a-R5-more-than-six]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row07b-R5-ten-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row08-R5-forced-surgical-clamped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row08b-R5-forced-none-clamped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row09-R3-owner-order-wins]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row10-R9-later-review-after-a-cycle]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row11-R7-later-zero-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row12-R7-later-clean]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row13a-R7-pass-used-c0]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row13b-R7-pass-used-c2]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row14-R9-final-review-blocker]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row15a-R1-blockers-at-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row15b-R1-beats-forced-and-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row15c-R1-beats-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row16-R7-zero-blockers-at-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row17a-R2-R9-forced-regenerate-dropped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row17b-R2-R9-forced-regenerate-dropped-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row18a-R4-forced-surgical-zero-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row18b-R4-forced-surgical-no-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row18c-R4-forced-surgical-pass-used-owner-order]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row19a-R6-forced-none-first-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row19b-R6-forced-none-later-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row20-R6-forced-surgical-later-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rows[row22-R9-old-finished-package-regens-3]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-regenerate-at-the-first-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R3-forced-regenerate-owner-order-at-the-first-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-surgical-five-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-none-two-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R3-owner-order-forced-none-beats-the-clamp]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R5-owner-order-without-a-forced-route-changes-nothing]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-owner-order-without-a-forced-route-three-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R8-six-blockers-is-not-the-clamp]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-six-blockers-keep-a-forced-route-seven-do-not]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-three-blockers]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-five-high-labels]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-nine-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R6-forced-surgical-later-review]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R9-four-blockers-after-a-cycle-no-regenerate]
+FAILED tests/skills/test_workflow_remediation.py::test_route_kept_facts_of_the_old_tests[R2-forced-regenerate-after-a-cycle-is-dropped]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[seven-blockers-after-regeneration]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[seven-blockers-any-high-any-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[thirty-blockers-after-a-cycle]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[ten-medium-after-regeneration]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[zero-blockers-three-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[zero-zero]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[first-review-zero-blockers-ten-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[pass-used-four-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[first-review-six-high-no-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[blockers-at-the-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_issue_cases[zero-blockers-at-the-cap]
+FAILED tests/skills/test_workflow_remediation.py::test_route_constants - Asse...
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[-1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[1.5]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[2]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_bad_counts[True]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[-1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[1.5]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[True]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[None]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_bad_fix_cycle_count[3]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_owner_order[1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_owner_order[yes]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_owner_order[None]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_first_review_or_pass_flag[1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_first_review_or_pass_flag[yes]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_a_non_bool_first_review_or_pass_flag[None]
+FAILED tests/skills/test_workflow_remediation.py::test_route_rejects_inconsistent_state
+FAILED tests/skills/test_workflow_remediation.py::test_route_first_review_is_required_and_keyword_only
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B5-first-B7-B0M2-final-B0M1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B0M3-final-B1-rereview-B0M4-no-second-medium-pass]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B2-B2-B1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B0M10-three-times]
+FAILED tests/skills/test_workflow_remediation.py::test_route_scenarios[B1-B1-B0M3-final-B1]
+FAILED tests/skills/test_workflow_remediation.py::test_route_never_regenerates_after_the_first_review_and_never_loops
+FAILED tests/skills/test_workflow_remediation.py::test_cli_more_than_six_overrides_a_forced_route_and_prints_forced_false
+FAILED tests/skills/test_workflow_remediation.py::test_cli_takes_fix_cycles_and_owner_order
+FAILED tests/skills/test_workflow_remediation.py::test_cli_prints_json - Asse...
+FAILED tests/skills/test_workflow_remediation.py::test_cli_forced_and_escalate
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_requires_package_and_fix_cycles_and_refuses_forced_medium
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_reads_lineage_from_the_package
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[mistyped-path]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[symlinked-package]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[symlinked-plan]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[name-breaks-id-rule]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[parent-is-not-to-do]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[archived-package]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[superseded-package]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[empty-reserved-leaf]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[contract-slug-names-another-id]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_validates_the_package[unlinked-replacement]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_accepts_a_fresh_package_and_a_slug_free_placed_contract
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_derives_the_cycle_count
+FAILED tests/skills/test_workflow_remediation.py::test_cli_old_package_with_regenerations_3_routes_surgical[3]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_old_package_with_regenerations_3_routes_surgical[9]
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_inconsistent_state_is_a_refusal_not_a_traceback
+FAILED tests/skills/test_workflow_remediation.py::test_cli_route_writes_nothing
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[medium_pass-used]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[remediation_route-surgical]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[remediation_route-regenerate]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_valid_values[remediation_route-medium]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_the_counter_as_an_integer
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_a_missing_contract_or_key_as_none[medium_pass]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_a_missing_contract_or_key_as_none[remediation_route]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_reads_a_missing_contract_or_key_as_none[regenerations]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines0]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines1]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines2]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines3]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines4]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines5]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines6]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines7]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines8]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines9]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines10]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines11]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_malformed_key[lines12]
+FAILED tests/skills/test_workflow_remediation.py::test_reader_refuses_a_symlinked_contract
+FAILED tests/skills/test_workflow_remediation.py::test_place_medium_route_writes_route_and_marker
+FAILED tests/skills/test_workflow_remediation.py::test_place_surgical_route_carries_the_marker
+FAILED tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass: true]
+FAILED tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass:]
+FAILED tests/skills/test_workflow_remediation.py::test_place_refuses_a_malformed_marker_before_writing[medium_pass: used\nmedium_pass: used]
+FAILED tests/skills/test_workflow_remediation.py::test_place_medium_route_refuses_when_the_marker_is_already_used
+FAILED tests/skills/test_workflow_remediation.py::test_place_accepts_only_the_surgical_and_medium_routes
+FAILED tests/skills/test_workflow_remediation.py::test_cli_place_route_flag
+FAILED tests/skills/test_workflow_remediation.py::test_inject_interruption_after_place_a_repeat_refuses_and_undo_restores
+FAILED tests/skills/test_workflow_remediation.py::test_inject_a_malformed_key_refuses_before_any_write
+FAILED tests/skills/test_workflow_remediation.py::test_inject_legacy_contracts_read_as_unused_and_first_review
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_after_a_scoped_re_review_selects_the_five_first_review_mediums
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_rewritten_anchor_is_stale_and_stays_in_ids
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_same_anchor_and_category_collapse_different_categories_stay
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_repeated_source_row_counts_once
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_k_follows_reviews_then_the_package_then_ancestors_nearest_first
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_regenerate_link_cuts_the_walk
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_stop_package_own_findings_are_not_read_and_none_is_no_gap
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_placed_package_without_prior_findings_is_unreadable_never_zero
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_gap_between_the_stated_count_and_the_rows_is_unreadable
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_findings_v2_first_review_without_anchors
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_findings_v2_keys_on_the_citation_when_it_has_no_quote
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_clean_findings_v2_first_review_gives_zero
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_a_tier_1_report_without_a_block_reads_its_count_from_the_contract
+FAILED tests/skills/test_workflow_remediation.py::test_medium_ids_writes_nothing_and_refuses_an_invalid_package
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_route_usage_lines_name_the_package_and_the_cycle_count
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_states_the_clamp_over_a_forced_route
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_rows_match_route
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_states_the_routing_rule_after_issue_1319
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_medium_route_and_briefs
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_final_review_retry_then_partial
+FAILED tests/skills/test_workflow_remediation.py::test_skill_wave_4r_names_regeneration_only_after_the_first_review_and_the_medium_route
+FAILED tests/skills/test_workflow_remediation.py::test_return_contract_documents_the_route_values_and_the_marker
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_holds_the_stop_definition_once
+FAILED tests/skills/test_workflow_remediation.py::test_remediation_ref_links_a_regenerated_package_before_its_review_is_routed
+FAILED tests/skills/test_workflow_remediation.py::test_the_link_calls_of_a_regenerate_chain_write_the_audit_counter_and_route_surgical
+FAILED tests/skills/test_workflow_remediation.py::test_workflow_wording_states_the_medium_pass
+FAILED tests/agents/test_workflow_reviser_readonly.py::test_agent_names_both_passes_and_rejects_a_mixed_brief
+FAILED tests/skills/test_worker_contract.py::test_the_standing_orders_list_pins_each_order_with_its_date_and_key_phrase
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_key_phrase_fails_only_its_order[O9-2026-12-04-ends the finished worker's terminal by Orca's release operation-limits8]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O8-a full regenerate is chosen only after the first review of a plan]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O8-every later review is repaired surgically, whatever the counts]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O8-gets one Medium-only pass and one final review]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-with a merged pull request and no hand-back pending]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-no separate yes for each terminal]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-it never uses the terminal close command]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-any other closeout result leaves the terminal as it is]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-the exception named in the opening sentence of the Post-merge finish duty]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-`/sc:closeout` itself]
+FAILED tests/skills/test_worker_contract.py::test_deleting_one_limit_fails_only_its_order[O9-releases only a terminal that closeout kept, after any hand-back round has ended]
+======================= 177 failed, 1331 passed in 6.13s =======================
+rc=1

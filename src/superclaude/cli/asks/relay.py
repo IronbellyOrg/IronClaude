@@ -27,6 +27,7 @@ from superclaude.cli.engine.state import LockTimeout
 from superclaude.cli.issue_watch.launch import parse_origin
 from superclaude.cli.sweep import ledger as run_ledger
 from superclaude.cli.sweep.contract import ASK_SOURCE_PREFIXES
+from superclaude.cli.sweep.scope import project_scope
 
 from . import store
 from .policy import ASK_READ_ORCA, ASK_SEND, checked_runner
@@ -135,8 +136,9 @@ def _project_key(path: str) -> str:
 
 
 def own_project_keys(payload: dict) -> frozenset[str]:
-    """The Claude project folder keys this scan could have seen: the checkout's own and that of
-    every folder beside it under the checkout's parent folder. Empty when the payload has no root.
+    """The Claude project folder keys this scan could have seen: the checkout's own, that of every
+    folder beside it under the checkout's parent folder, and that of every folder in the sweep's
+    worktree folder (`<main.parent>/worktrees/<main.name>`). Empty when the payload has no root.
 
     ``own_project_asks`` keeps only the asks of these keys, and ``store.observe`` closes only the
     rows of these keys (issue 1324 item a), so both read one set.
@@ -147,10 +149,17 @@ def own_project_keys(payload: dict) -> frozenset[str]:
     # The folder encoding is lossy (`/` and `-` both become `-`), so a prefix test would let
     # `IronClaude-tools/issue-5` pass: compare against the real sibling folders instead.
     own = {_project_key(root)}
-    try:
-        own |= {_project_key(str(p)) for p in Path(root).parent.iterdir() if p.is_dir()}
-    except OSError:
-        pass
+    # With a main-checkout root (the engine tick's `--root`) the workers' worktrees are not beside the
+    # root: they sit in the sweep's own worktree folder, `<main.parent>/worktrees/<main.name>`.
+    folders = [Path(root).parent]
+    worktree_folder = project_scope(Path(root)).worktree_folder
+    if worktree_folder is not None:
+        folders.append(worktree_folder)
+    for folder in folders:
+        try:
+            own |= {_project_key(str(p)) for p in folder.iterdir() if p.is_dir()}
+        except OSError:
+            pass
     return frozenset(own)
 
 
@@ -214,7 +223,15 @@ def origin_repo_name() -> tuple[str | None, str]:
         return None, f"git could not read the origin remote ({type(exc).__name__})"
     if proc.returncode != 0:
         return None, "git could not read the origin remote"
-    slug = parse_origin(proc.stdout)
+    return repo_name_from_origin(proc.stdout)
+
+
+def repo_name_from_origin(stdout: str) -> tuple[str | None, str]:
+    """The repository name in the stdout of ``git remote get-url origin``, or ``(None, cause)``.
+
+    Starts no process: the part of ``origin_repo_name`` that the change watcher shares (issue 1347).
+    """
+    slug = parse_origin(stdout)
     if slug is None:
         return None, "the origin remote is not a GitHub URL"
     return slug.split("/", 1)[1], ""
@@ -256,6 +273,15 @@ def discover_project_run() -> Discovery:
         return _unreadable(
             f"`orchestration run-list` did not run ({type(exc).__name__})"
         )
+    return project_run_from_reply(code, out, name)
+
+
+def project_run_from_reply(code: int, out: str, name: str) -> Discovery:
+    """Validate a ``run-list --json`` reply and pick the one Run named ``COORD-<name>``.
+
+    Starts no process: the part of ``discover_project_run`` that the change watcher shares (issue
+    1347). The checks, the legacy-row skip and the three outcomes are those documented there.
+    """
     if code != 0:
         return _unreadable(f"`orchestration run-list` exited {code}")
     try:
@@ -330,6 +356,8 @@ def orca_send(run_id: str, subject: str, body: str) -> tuple[bool, str | None]:
         subject,
         "--body",
         body,
+        "--from",
+        "ask-relay",  # the same literal as policy.ASK_FROM: a process with no terminal needs a sender name
         "--json",
     ]
     try:
@@ -349,9 +377,13 @@ def orca_send(run_id: str, subject: str, body: str) -> tuple[bool, str | None]:
 
 
 def _scan(
-    sweep: Sweep, ledger_file: Path, now: datetime
+    sweep: Sweep, ledger_file: Path, now: datetime, run_id: str | None = None
 ) -> tuple[dict | None, bool, str]:
-    """One scan: observe its asks and record a complete scan. ``(payload, complete, reason)``."""
+    """One scan: observe its asks and record a complete scan. ``(payload, complete, reason)``.
+
+    ``run_id`` is the Run the asks belong to when the caller already knows it (the engine module
+    finds the coordinator Run itself); without it the one Run the scan read is used.
+    """
     payload, reason = sweep()
     if payload is None:
         return None, False, reason
@@ -361,7 +393,7 @@ def _scan(
         own_project_asks(payload),
         now,
         coverage_complete=complete,
-        run_id=single_run(payload),
+        run_id=run_id or single_run(payload),
         excluded=excluded_rows(payload),
         scanned_keys=own_project_keys(payload),
     )
@@ -395,10 +427,25 @@ def send(
     run_ledger_file: Path,
     sweep: Sweep = run_sweep,
     sender: Sender = orca_send,
+    run_id: str | None = None,
+    ready: Callable[[], bool] | None = None,
 ) -> dict:
-    """Relay every unrelayed ask once; return a summary dict (also what the agent reports)."""
-    summary: dict = {"scan": "failed", "relayed": [], "failed": [], "skipped": []}
-    payload, complete, reason = _scan(sweep, ledger_file, now)
+    """Relay every unrelayed ask once; return a summary dict (what the command prints).
+
+    ``run_id`` names the Run to send to when the caller found it (the engine module); without it the
+    one Run the scan read is used, and with none or several nothing is sent. ``ready`` is asked before
+    each send (the engine module's time check): when it says no, the ask is deferred and stays pending,
+    so a send is never started that the module's deadline would cut short. ``skipped`` holds the asks
+    that another pass holds or that are already delivered; ``deferred`` holds the asks still waiting.
+    """
+    summary: dict = {
+        "scan": "failed",
+        "relayed": [],
+        "failed": [],
+        "skipped": [],
+        "deferred": [],
+    }
+    payload, complete, reason = _scan(sweep, ledger_file, now, run_id)
     if payload is None:
         summary["reason"] = reason
         return summary
@@ -411,13 +458,16 @@ def send(
         rows = coverage.get("unknown_rows") if isinstance(coverage, dict) else None
         if isinstance(rows, list):
             summary["unknown_rows"] = len(rows)
-    run_id = single_run(payload)
+    run_id = run_id or single_run(payload)
     for row in store.pending_relays(ledger_file, now, run_id):
         ask_id = row["ask_id"]
         if run_id is None:
             summary["failed"].append(
                 {"ask_id": ask_id, "reason": "no single Run to send to"}
             )
+            continue
+        if ready is not None and not ready():
+            summary["deferred"].append(ask_id)  # no time for a send: it stays pending
             continue
         if not store.begin_relay(ledger_file, ask_id, now):
             summary["skipped"].append(

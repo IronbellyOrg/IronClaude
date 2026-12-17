@@ -1,0 +1,24 @@
+contract_version: "1.1"
+status: partial
+slug: TASK-WF-unattendedStopru-20261214-033712
+supersedes: TASK-WF-buildAnUnattende-20261214-025341
+remediation_route: regenerate
+finding_counts: {"blocking": 4, "label_high": 4, "medium": 7, "note": 3}
+regenerations: 1
+review_verdict: FAIL
+open_blockers: ["G1", "G2", "G3", "G4"]
+fix_cycles: 0
+reviewed_plan_sha256: 4e77d380eb63a83981f4d2bb2f3bf05c6e65b261cc837fe102e8b2430963ca6f
+plan_path: ./TASK-WF-unattendedStopru-20261214-033712.md
+source_path: ./source.md
+source_origin: prompt
+strategy: systematic
+depth: standard
+reflect_status: partial
+reflect_report_path: .dev/reflect/pre-unattendedStopru-20261214033949/REPORT.md
+handoff_requested: none
+handoff_status: skipped
+unresolved:
+  - "Open blocking findings G1 (command Status bullet ordering), G2 (five skill clauses unpinned), G3 (extra coordinator permission in the WORKER-CONTRACT bullet), G4 (one of --re-review/--baseline alone). Plan text edits only; see the reflect report."
+  - "SUPERSEDED by TASK-WF-unattendedStopru-20261214-130552: do not run /sc:implement on this package."
+superseded_by: TASK-WF-unattendedStopru-20261214-130552

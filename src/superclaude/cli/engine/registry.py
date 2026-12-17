@@ -13,6 +13,7 @@ from .contract import TRIGGERS, ModuleSpec
 MODULES = (
     "superclaude.cli.sweep.module:SPEC",
     "superclaude.cli.asks.module:SPEC",
+    "superclaude.cli.coord_watch.module:SPEC",
 )
 
 TICK_BUDGET_S = 240.0  # the controller kills the worker group at this age
@@ -34,12 +35,29 @@ def validate(specs: Iterable[ModuleSpec]) -> None:
     """Raise ``ValueError`` unless the set fits one tick.
 
     Every tick module needs ``timeout_s < cadence_s``, and the ``timeout_s`` of the
-    ``engine-tick`` modules plus 30 s must be at most 240 s.
+    ``engine-tick`` modules (a module with ``needs`` included) plus 30 s must be at most 240 s.
+    A ``needs`` entry must name another ``engine-tick`` module that comes earlier in the list.
     """
     specs = tuple(specs)
     for spec in specs:
         if spec.trigger not in TRIGGERS:
             raise ValueError(f"module {spec.name}: unknown trigger {spec.trigger!r}")
+    order = {s.name: i for i, s in enumerate(specs)}
+    by_name = {s.name: s for s in specs}
+    for spec in specs:
+        for need in spec.needs:
+            if need == spec.name:
+                raise ValueError(f"module {spec.name}: needs itself")
+            if need not in by_name:
+                raise ValueError(f"module {spec.name}: needs unknown module {need!r}")
+            if by_name[need].trigger != "engine-tick":
+                raise ValueError(
+                    f"module {spec.name}: need {need!r} is not an engine-tick module"
+                )
+            if order[need] > order[spec.name]:
+                raise ValueError(
+                    f"module {spec.name}: need {need!r} comes later in MODULES"
+                )
     tick = [s for s in specs if s.trigger == "engine-tick"]
     for spec in tick:
         if not spec.timeout_s < spec.cadence_s:

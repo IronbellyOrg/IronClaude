@@ -12,6 +12,7 @@ from lib import (  # noqa: E402
     mapcheck,
     planrecord,
     render,
+    rulings,
     state,
     tables,
     workmap,
@@ -324,6 +325,26 @@ def test_the_sort_key_orders_priority_then_kind_then_unblocked_then_size_then_ke
 
 
 # ---------------------------------------------------------------- features and tasks
+def test_two_pairs_that_join_to_one_task_id_never_overwrite_each_other():
+    """Feature `a-b` with person `c` and feature `a` with person `b-c` both give `a-b-c`. The config loader refuses that pair
+    of pairs; if one ever reached the map, the first keeps its task, the second is not stored, and the build reports both."""
+    spec = {"WEB-1": story("c", "T1"), "WEB-2": story("b-c", "T2")}
+    tf = {"T1": ("a-b", "listed"), "T2": ("a", "listed")}
+    data = workmap.build(
+        mkmap(
+            spec, theme_feature=tf, people=[person("c"), person("b-c"), person("lou")]
+        )
+    )
+    assert [(t["id"], t["feature"], t["person"]) for t in data["tasks"]] == [
+        ("a-b-c", "a-b", "c")
+    ]
+    (problem,) = [p for p in data["problems"] if "a-b-c" in p]
+    assert "(a-b, c)" in problem and "(a, b-c)" in problem
+    assert (
+        "problems" in data and data["problems"]
+    )  # `build map` fails on a non-empty list
+
+
 def test_one_task_per_person_and_feature_with_a_story_and_its_id_is_feature_dash_person():
     spec = {
         "WEB-1": story("lou", "A"),
@@ -1236,6 +1257,81 @@ def test_map_15_fails_when_apply_links_would_change_files(monkeypatch):
 
 def test_every_check_id_has_a_failing_fixture():
     assert {n.split()[0] for n in FAILS} | {"MAP-15"} == {c for c, _ in mapcheck.CHECKS}
+
+
+def on_an_older_iteration(inp, *kinds):
+    """WEB-1 is still on the board in an older iteration; `kinds` are the approver rulings about it, oldest first."""
+    inp.sel.board["WEB-1"] = "Iteration 0"
+    for n, kind in enumerate(kinds, 1):
+        inp.sel.rulings.append(
+            {
+                "id": f"R9{n}",
+                "time": "",
+                "kind": kind,
+                "key": "WEB-1",
+                "before": "",
+                "value": "",
+                "reason": "because",
+                "source": '"the approver said so"',
+                "by": "lou",
+                "supersedes": "",
+            }
+        )
+    return inp
+
+
+def map_2_messages(inp, data, plan, ov):
+    return [m for c, m in mapcheck.check(inp, data, plan, ov) if c == "MAP-2"]
+
+
+def test_map_2_flags_a_story_on_an_older_iteration_unless_an_include_ruling_put_it_in():
+    inp, data, plan, ov = clean_map()
+    assert map_2_messages(inp, data, plan, ov) == []
+    on_an_older_iteration(inp)
+    assert any(
+        "on the board in another iteration" in m
+        for m in map_2_messages(inp, data, plan, ov)
+    )
+    inp, data, plan, ov = clean_map()
+    on_an_older_iteration(inp, "include")
+    assert map_2_messages(inp, data, plan, ov) == []
+
+
+def test_map_2_still_flags_a_story_whose_include_ruling_was_superseded():
+    inp, data, plan, ov = clean_map()
+    on_an_older_iteration(inp, "include")
+    correction = {
+        **inp.sel.rulings[-1],
+        "id": "R92",
+        "kind": "note",
+        "supersedes": "R91",
+    }
+    inp.sel.rulings = rulings.effective([*inp.sel.rulings, correction])
+    assert all(r["id"] != "R91" for r in inp.sel.rulings)
+    assert any(
+        "on the board in another iteration" in m
+        for m in map_2_messages(inp, data, plan, ov)
+    )
+
+
+def test_map_2_ignores_an_include_that_a_later_exclude_or_move_overruled():
+    for later in ("exclude", "move"):
+        inp, data, plan, ov = clean_map()
+        on_an_older_iteration(inp, "include", later)
+        assert any(
+            "on the board in another iteration" in m
+            for m in map_2_messages(inp, data, plan, ov)
+        ), later
+    inp, data, plan, ov = clean_map()
+    on_an_older_iteration(inp, "exclude", "include")  # the latest of the three wins
+    assert map_2_messages(inp, data, plan, ov) == []
+
+
+def test_map_2_still_flags_a_closed_story_that_an_include_ruling_names():
+    inp, data, plan, ov = clean_map()
+    on_an_older_iteration(inp, "include")
+    inp.keys["WEB-1"]["state"] = "closed"
+    assert [m for m in map_2_messages(inp, data, plan, ov) if "is not open" in m]
 
 
 def test_a_time_figure_used_as_a_reason_fails_map_21_and_a_plain_number_does_not():

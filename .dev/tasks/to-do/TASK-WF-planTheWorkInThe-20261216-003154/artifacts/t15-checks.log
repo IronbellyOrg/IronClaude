@@ -1,0 +1,38 @@
+$ git diff --cached --check -- .dev/iterations/iteration-4 (the handoff folder): lines of output
+0
+$ git diff --cached --check -- .dev/tasks, files with a finding, after cleaning my own logs
+     85 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/t15-diff-check.log
+     20 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/plan.diff
+      9 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T7/prompt-1-1.md
+      7 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T9/prompt-1-1.md
+      7 .dev/tasks/archive/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+      7 .dev/tasks/archive/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+      4 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T5/prompt-1-1.md
+      4 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T13/prompt-1-1.md
+      4 .dev/tasks/archive/TASK-WF-planTheWorkInThe-20261216-002452/artifacts/plan.diff
+      3 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T12/prompt-1-1.md
+      3 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T11/prompt-1-1.md
+      3 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T10/prompt-2-2.md
+      3 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T10/prompt-2-1.md
+      1 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/t11-verify.log
+      1 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T3/prompt-2-1.md
+      1 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T3/prompt-1-1.md
+      1 .dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261216-003154/artifacts/retries/T10/prompt-1-1.md
+      1 .dev/tasks/archive/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/adversarial/adversarial/round25-fault-finder.md
+$ the files with a finding are tool-written, kept verbatim: plan.diff (diff context lines), reflect reviewer cards, and the saved reviewer prompts (retries/T*/prompt-*.md)
+$ end of file newline, staged text files without a final newline:
+.dev/iterations/iteration-4/stories.json
+$ JSON files valid:
+     33 ok .dev/iterations/iteration-4/stories.json
+$ YAML files valid:
+      1 BAD .dev/tasks/archive/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/reviewer-cards/reviewer-1-card.yaml
+      1 BAD .dev/tasks/archive/TASK-WF-planTheWorkInThe-20261215-224255/artifacts/reflect-1/reviewer-cards/reviewer-2-card.yaml
+     21 ok
+$ largest staged file (KB):
+1208 .dev/iterations/iteration-4/work-map.json
+1088 .dev/iterations/iteration-4/WORK-MAP.md
+868 .dev/iterations/iteration-4/stories.json
+$ merge-conflict markers:
+(none above)
+$ CRLF files:
+(none above)

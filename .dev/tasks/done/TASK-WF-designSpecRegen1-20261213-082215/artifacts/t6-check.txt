@@ -1,0 +1,12 @@
+$ uv run --no-project python /tmp/t6_check.py <remediate.py>  (ad hoc check of _validate_package and _chain_cycles; they get their CLI tests in task 8)
+valid: TASK-WF-routeDemo-20261001-030000 tasks
+cycles: 2
+archived: E-REMEDIATE-SOURCE
+missing: E-REMEDIATE-SOURCE
+no plan: E-REMEDIATE-SOURCE
+fresh: TASK-WF-routeDemo-20261001-050000 0
+orphan: E-REMEDIATE-STATE
+OK
+cmp: pair equal
+rc=0 cmp
+================= 1 failed, 52 passed, 205 deselected in 0.39s =================

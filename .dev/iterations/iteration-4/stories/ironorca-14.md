@@ -2,16 +2,16 @@
 
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/IronOrca`, base branch `main`. Issue: https://github.com/IronbellyOrg/IronOrca/issues/14
 
-Epic E2 (Clay): the claim and approval pipeline, the review panel and troubleshoot are dependable, all reflect work and the review rules around it are dependable (reflect, workflow surgical remediation, adversarial scoring, when a finding blocks; owner ruling 6 Dec: it all went to Clay; the spec-panel step of sc:design and the bounded recovery for a review agent that does not deliver stay with William), the coordinator runs reliably in workspaces (sweep, wake, restart), and the Orca build and Coder workspace platform stay current and keep our changes working (owner ruling 30 Nov: the whole Orca catch-up, the upstream sync assessment and the central upstream monitor, read together as one cluster in ORCA-UPSTREAM-CLUSTER.md), and ccsession and the model aliases and ids are consistent and documented (plus the release, Ironbrain, closeout, watcher and GFxAI issues already assigned to Clay, and no Ironeye issue: since the owner rule of 2 Dec every Ironeye issue is Ryan's); since 4 Dec also, from Leandro, the unattended mode of /sc:implement (read with #930), the IronFlow CI spec review and the llm-workflows new-project route, and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E2-F10 Orca product and the IronOrca repository. Story E2-F10-S2, number 53 in the epic's order of completion.
+Epic E2 (Clay): the claim and approval pipeline, the review panel and troubleshoot are dependable, all reflect work and the review rules around it are dependable (reflect, workflow surgical remediation, adversarial scoring, when a finding blocks; owner ruling 6 Dec: it all went to Clay; the spec-panel step of sc:design (#603) and the bounded recovery for a review agent that does not deliver its report (#465) came to Clay on 15 Dec), the coordinator runs reliably in workspaces (sweep, wake, restart), and the Orca build and Coder workspace platform stay current and keep our changes working (owner ruling 30 Nov: the whole Orca catch-up, the upstream sync assessment and the central upstream monitor, read together as one cluster in ORCA-UPSTREAM-CLUSTER.md), and ccsession and the model aliases and ids are consistent and documented (plus the release, Ironbrain, closeout, watcher and GFxAI issues already assigned to Clay, and no Ironeye issue: since the owner rule of 2 Dec every Ironeye issue is Ryan's); since 4 Dec also, from Leandro, the unattended mode of /sc:implement (read with #930), the IronFlow CI spec review and the llm-workflows new-project route, and his own open Iteration 3 issues carried into Iteration 4.
+Feature: E2-F11 Orca product and the IronOrca repository. Story E2-F11-S2, number 62 in the epic's order of completion.
 
 ## This story
 
 - **Issue:** [IronOrca#14](https://github.com/IronbellyOrg/IronOrca/issues/14) [BUG] Chat UI blocked when conversation is reported open in another terminal
 - **Repository:** `IronbellyOrg/IronOrca`, base branch `main`; story file `ironorca-14.md`
-- **Feature:** E2-F10 Orca product and the IronOrca repository
+- **Feature:** E2-F11 Orca product and the IronOrca repository
 - **Priority:** Medium; **complexity:** Simple; **kind:** bug-fix; **size:** M
-- **Lane:** E2-L35, story 1 of 1 (IronOrca#14)
+- **Lane:** E2-L44, story 1 of 1 (IronOrca#14)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.

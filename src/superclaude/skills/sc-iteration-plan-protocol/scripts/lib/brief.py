@@ -30,7 +30,10 @@ TEMPLATE = SKILL_BASE / "templates" / "build" / "approval-brief.md"
 with open(SKILL_BASE / "data" / "thresholds.json", encoding="utf-8") as _fh:
     WATCHER = json.load(_fh)["watcher"]
 
-OPENING = "Approval records your go; nothing is written to GitHub until increment I-2."
+OPENING = (
+    "A yes lets `apply --approved` write the rows listed below to GitHub, in the order shown, with `approved` last for each story the watcher may start "
+    "and only from the writer account."
+)
 REVIEWER_LINE = (
     "every reviewer runs on the same model as the workers, the one `model:` line of `iterplan-worker`; their independence rests on a fresh "
     "context and a different prompt; this differs from the review panel's rule that a reviewer be of a different model class; you may decide otherwise"
@@ -244,7 +247,7 @@ def what_yes_writes(r: Read) -> str:
         + (", ".join(restricted) or "none")
         + ".",
         "Launch route of each story:\n" + planrecord.bullets(launch),
-        "A recorded `move` ruling moves nothing on the board in this version.",
+        "A recorded `move` ruling to an iteration writes the Iteration of that one issue at `apply`, over the value now set; it starts nothing.",
     ]
     if watcher_keys(r):
         parts.append(watcher_paragraph(r))
@@ -403,7 +406,7 @@ def build(r: Read) -> str:
 def check_brief(
     text: str, plan_code: str, watcher_stories: int, left_alone: bool
 ) -> list:
-    """What a brief lacks: the plan code, the models and the reviewer-model statement in its first line, the opening sentence about I-2, the watcher
+    """What a brief lacks: the plan code, the models and the reviewer-model statement in its first line, the opening sentence about what a yes lets `apply` write, the watcher
     paragraph when a story is on the watcher route and the Left alone section when the write plan holds a left-alone row."""
     problems = []
     first = text.split("\n", 1)[0]
@@ -415,7 +418,7 @@ def check_brief(
         problems.append("the first line does not carry the reviewer-model statement")
     if OPENING not in text:
         problems.append(
-            "the part on what yes writes does not open with the sentence about increment I-2"
+            "the part on what yes writes does not open with the sentence about what a yes lets `apply` write"
         )
     if watcher_stories:
         missing = [

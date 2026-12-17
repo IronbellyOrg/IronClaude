@@ -38,7 +38,7 @@ def _read(path: str) -> str:
     "round_n",
     required=True,
     type=click.IntRange(min=1),
-    help="Review number (1, 2 or 3).",
+    help="Review number (1 to 4).",
 )
 @click.option(
     "--report",
@@ -64,7 +64,7 @@ def _read(path: str) -> str:
 @click.option(
     "--cap",
     type=click.IntRange(min=1),
-    default=3,
+    default=4,
     show_default=True,
     help="Review cap used when round 1 creates the ledger.",
 )

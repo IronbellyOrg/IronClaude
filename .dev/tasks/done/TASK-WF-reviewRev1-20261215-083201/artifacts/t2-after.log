@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 21 items
+
+tests/docs/test_branch_protection_rulesets.py ....s..............FF      [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert 'on the machine that runs the agents' in '| R5 | As that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every ite...cks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |'
+     +  where '| R5 | As that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every ite...cks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |' = _step_row('R5')
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:273: AssertionError: assert 'on the machine that runs the agents' in '| R5 | As that admin account run `uv run python scripts/staging_parity.py --cut-from <the sha R1 printed>`. Every ite...cks below | the owner | yes (admin reads: bypass actors, Actions settings, hooks, keys, apps, organization settings) |'
+E   AssertionError: assert 'on the machine that runs the agents' in '| R6 | Run the proof pull request (next section). Then, as the same admin account, `uv run python scripts/staging_par...must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |'
+     +  where '| R6 | Run the proof pull request (next section). Then, as the same admin account, `uv run python scripts/staging_par...must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |' = _step_row('R6')
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:273: AssertionError: assert 'on the machine that runs the agents' in '| R6 | Run the proof pull request (next section). Then, as the same admin account, `uv run python scripts/staging_par...must print `PARITY_OK items=21` | the agent for the pull request, the owner for the parity run | the parity run: yes |'
+=========================== short test summary info ============================
+FAILED tests/docs/test_branch_protection_rulesets.py::test_parity_runs_name_the_machine_that_runs_the_agents[R5]
+FAILED tests/docs/test_branch_protection_rulesets.py::test_parity_runs_name_the_machine_that_runs_the_agents[R6]
+SKIPPED [1] tests/docs/test_branch_protection_rulesets.py:124: the plan package is not in this checkout
+=================== 2 failed, 18 passed, 1 skipped in 1.14s ====================

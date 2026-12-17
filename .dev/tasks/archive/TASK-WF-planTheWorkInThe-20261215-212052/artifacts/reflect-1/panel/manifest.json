@@ -1,0 +1,144 @@
+{
+  "attempts": [
+    {
+      "attempt_id": "1",
+      "completion": "complete",
+      "payload_sha256": "83115a12ea951bbf97f80119687fea6954a0ceebee13823da5689e47c0a516b2",
+      "reviewer_id": "t5a-1",
+      "stage": "dispatched"
+    },
+    {
+      "attempt_id": "1",
+      "completion": "complete",
+      "payload_sha256": "83115a12ea951bbf97f80119687fea6954a0ceebee13823da5689e47c0a516b2",
+      "reviewer_id": "t5b-1",
+      "stage": "dispatched"
+    },
+    {
+      "attempt_id": "1",
+      "completion": "complete",
+      "payload_sha256": "83115a12ea951bbf97f80119687fea6954a0ceebee13823da5689e47c0a516b2",
+      "reviewer_id": "t5a-1",
+      "stage": "collected"
+    },
+    {
+      "attempt_id": "1",
+      "completion": "complete",
+      "payload_sha256": "83115a12ea951bbf97f80119687fea6954a0ceebee13823da5689e47c0a516b2",
+      "reviewer_id": "t5b-1",
+      "stage": "collected"
+    }
+  ],
+  "frozen": {
+    "brief_template_sha256": "2e59f3f778a279b3933c3154c268bb818c3b61abd7b55deb524bdded184a29f2",
+    "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+    "schema_ids": [
+      "review-panel/1",
+      "findings-v2"
+    ],
+    "snapshot_ref": "/home/coder/workspaces/worktrees/IronClaude/william-handoff-rebuild/.dev/tasks/to-do/TASK-WF-planTheWorkInThe-20261215-212052/artifacts/reflect-1/artifacts/input-snapshot.yaml",
+    "snapshot_sha256": "8e4c3feafe497aa4f9152616dc34048a44e353fe57e34c866cf08f4bd3236afb",
+    "template_sha256": "6f55bb2e7ce0fcb7f83f8c07e8120b7d624b76d5ddd971cd4656a097f6c1fed8",
+    "tiers_sha256": "3efb29c18b58089b0b05432c9b1cbb11bd0cfa4824991d2d721a03b1585fad13"
+  },
+  "history": [],
+  "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+  "invocation": 1,
+  "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+  "reviewers_complete": 2,
+  "reviewers_requested": 2,
+  "reviewers_resolved": 2,
+  "run_id": "wf-william-handoff-20261215",
+  "schema": "review-panel-manifest/1",
+  "stages": {
+    "calibrated": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "clustered": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "collected": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "debated": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "5dbd51d32a488390bb3bfcea54726682fd3d80e073ddc7caf7df9d40404276b0"
+    },
+    "dispatched": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "ff7706c19cfbec884fd3e8d957b6b8a2a2f350dd2130c4564d33ef41a860de2e"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "frozen": {
+      "deps": {},
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "b89b792370de9374b25df1fd70393573ae6fb1cb77505a2d16c07bfe1ca41438"
+    },
+    "published": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "5dbd51d32a488390bb3bfcea54726682fd3d80e073ddc7caf7df9d40404276b0"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "5dbd51d32a488390bb3bfcea54726682fd3d80e073ddc7caf7df9d40404276b0"
+    },
+    "resolved": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "b89b792370de9374b25df1fd70393573ae6fb1cb77505a2d16c07bfe1ca41438"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "ff7706c19cfbec884fd3e8d957b6b8a2a2f350dd2130c4564d33ef41a860de2e"
+    },
+    "validated": {
+      "deps": {
+        "input_tree_sha256": "7d22e5d37cd7c0093e1e8dc18aaea491e326390f9b383a4846e2f07f46c420f0",
+        "policy_sha256": "f738802e14a889c041fd11f9e69d746bb87f60f5e87b2934d452c9c0cbe96c13",
+        "prev": "5dbd51d32a488390bb3bfcea54726682fd3d80e073ddc7caf7df9d40404276b0"
+      },
+      "invocation": 1,
+      "outputs": {},
+      "payload_sha256": "5dbd51d32a488390bb3bfcea54726682fd3d80e073ddc7caf7df9d40404276b0"
+    }
+  },
+  "state": "published",
+  "t2_engine_effective": "panel",
+  "t2_engine_requested": "panel"
+}

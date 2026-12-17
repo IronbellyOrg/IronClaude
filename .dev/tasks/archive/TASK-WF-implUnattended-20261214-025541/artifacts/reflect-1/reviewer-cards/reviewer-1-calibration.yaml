@@ -1,0 +1,17 @@
+calibrator_model_class: sonnet   # reported as tier1b (gateway alias of sonnet)
+calibrator_diversity: full
+reviewer_card: reviewer-1-card.yaml
+per_dimension:
+  citation_grounding: 0.92
+  coverage_completeness: 0.80
+  deviation_classification_clarity: 0.72
+  risk_surface_coverage: 0.78
+  recommendation_actionability: 0.85
+C: 0.81
+per_finding:
+  R1-1: 0.70
+  R1-2: 0.95
+  R1-3: 0.85
+  R1-4: 0.88
+citations_checked_summary: "All cited lines held; ledger.md:129-130 only indirectly (resume pseudocode)."
+calibration_notes: "R1-2 and R1-4 strongest; R1-1 weakest (an implementer could plausibly add a plan input, arguably Medium); R1-3 is a task-ordering defect, not a human-ruling decision. Calibrator also noted test_implement_commit_option.py SKILL_LINE_CAP (line 131) as a risk the card missed."

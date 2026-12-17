@@ -956,3 +956,141 @@ def test_frozen_head_is_named_in_command_skill_and_state_machine_ref():
 
     assert "**Frozen head (`--frozen-head`" in machine
     assert "adds no new state" in machine
+
+
+# Issue 1388 (CR-03, CR-04, CR-10, CR-11, CR-14): the frozen-run text of the skill agrees with itself.
+def _skill_line(prefix):
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    return next(ln for ln in skill.splitlines() if ln.startswith(prefix))
+
+
+def test_wave_6b_runs_at_l1_and_above_in_the_wave_map_and_the_bullet():
+    skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert "Wave 6b: (L1+) decline" in _skill_line("Wave 6b:")
+    assert _skill_line("- **Wave 6b").startswith("- **Wave 6b (L1+ decline fallback")
+    assert "(L3) decline" not in skill
+    assert "L2+ decline fallback" not in skill
+
+
+def test_wave_6b_says_what_a_level_1_fallback_does_and_passes_no_offer_when_frozen():
+    bullet = _skill_line("- **Wave 6b")
+    assert "At L1 the fallback review's verified findings are only proposed" in bullet
+    assert (
+        "a frozen run passes `--no-remediation-offer` instead of `--remediation-offer`"
+        in bullet
+    )
+
+
+def test_the_auggie_fallback_ref_passes_no_offer_when_frozen():
+    ref = (SKILL_DIR / "refs" / "auggie-fallback.md").read_text(encoding="utf-8")
+    assert "a frozen run passes `--no-remediation-offer`" in ref
+    assert "--depth quick --remediation-offer" in ref
+
+
+def test_wave_4_says_the_frozen_report_replaces_its_offer_and_keeps_its_pinned_text():
+    bullet = _skill_line("- **Wave 4:**")
+    assert (
+        "With `--frozen-head` the Wave 0 frozen head bullet's report replaces this offer"
+        in bullet
+    )
+    assert (
+        "Before the cycle's first edit, record the operator's pending files "
+        "(`git status --porcelain=v1 -z --untracked-files=all`"
+    ) in bullet
+
+
+def test_the_frozen_bullet_names_the_conflict_skip_and_no_design_item_id():
+    bullet = _skill_line("- **Wave 0 frozen head")
+    assert "pr_conflicting" in bullet
+    assert "item PS-1b of the design" not in bullet
+
+
+def _command_frozen_will_not():
+    command = (REPO_ROOT / "src/superclaude/commands/pr-submit.md").read_text(
+        encoding="utf-8"
+    )
+    will_not = next(ln for ln in command.splitlines() if ln.startswith("**Will Not:**"))
+    return will_not[will_not.index("With `--frozen-head`") :]
+
+
+def test_the_command_will_not_line_names_the_base_merge():
+    assert "merge the base into the PR head" in _command_frozen_will_not()
+
+
+def test_the_command_will_not_line_says_the_checkout_may_be_rebased_at_level_0():
+    assert (
+        "the local checkout may be rebased at level 0; the pull request head is not"
+        in _command_frozen_will_not()
+    )
+
+
+def test_the_frozen_will_not_line_says_the_checkout_may_be_rebased_at_level_0():
+    line = _skill_line("- With `--frozen-head`, at any `--monitor` value")
+    assert (
+        "the local checkout may be rebased at level 0; the pull request head is not"
+        in line
+    )
+
+
+# Issue 1388 (CR-02): the freeze is recorded on `run_started`, so a resumed run stays frozen and no text
+# tells a person to type the flag again for `--resume` (the `--worktree` flag still has no record).
+def test_the_required_input_row_says_the_freeze_is_recorded_in_the_run_log():
+    row = _skill_line("| `--frozen-head` |")
+    assert (
+        "the freeze is recorded in the run log by the `run_started` event field "
+        "`frozen_head`"
+    ) in row
+    assert "Type it again with `--resume`: nothing in the run log records it" not in row
+
+
+def test_the_frozen_bullet_records_the_freeze_and_reads_it_back_on_resume():
+    bullet = _skill_line("- **Wave 0 frozen head")
+    assert not bullet.endswith("Type `--frozen-head` again with `--resume`.")
+    assert "appends `run_started` with `frozen_head: true` as its first event" in bullet
+    assert 'reads `rebuild_state()["frozen_head"]` before Wave 0' in bullet
+    assert (
+        "treats the run as frozen when that value or the typed flag says so" in bullet
+    )
+
+
+def test_the_output_contract_has_a_frozen_head_row():
+    assert _skill_line("| `frozen_head` |").count("|") >= 4
+
+
+def test_no_command_or_guide_text_tells_a_person_to_retype_the_flag_for_resume():
+    command = (REPO_ROOT / "src/superclaude/commands/pr-submit.md").read_text(
+        encoding="utf-8"
+    )
+    row = next(
+        ln for ln in command.splitlines() if ln.startswith("| `--frozen-head` |")
+    )
+    assert "again with `--resume`" not in row
+    guides = REPO_ROOT / "docs" / "user-guide"
+    commands = " ".join((guides / "commands.md").read_text(encoding="utf-8").split())
+    assert "type `--frozen-head` again with `--resume`" not in commands
+    flags = (guides / "flags.md").read_text(encoding="utf-8")
+    flags_row = next(
+        ln for ln in flags.splitlines() if ln.startswith("| `--frozen-head`")
+    )
+    assert "and again with `--resume`" not in flags_row
+    # The developer page that came in with pull request 1398 repeated the old limit (final check of issue 1388).
+    page = " ".join(
+        (REPO_ROOT / "docs/developer-guide/pr-submit-merge-guard.md")
+        .read_text(encoding="utf-8")
+        .split()
+    )
+    assert "and again with `--resume`; nothing in the run log records it" not in page
+    assert "records the freeze on the `run_started` event" in page
+
+
+def test_the_worktree_flag_still_tells_a_person_to_type_it_again_with_resume():
+    # Preservation: `--worktree` has no record, so its resume instruction stays.
+    command = (REPO_ROOT / "src/superclaude/commands/pr-submit.md").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "- `--worktree <path>`, when typed (type it again with `--resume`)." in command
+    )
+    assert "Type it again with `--resume`: nothing in the run log records it" in (
+        _skill_line("| `--worktree <path>` |")
+    )

@@ -3,7 +3,7 @@
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/Ironeye`, base branch `main`. Issue: https://github.com/IronbellyOrg/Ironeye/issues/24
 
 Epic E1 (Ryan): the coordinator skill is built and its person-facing views (dashboard, work report, contact agents) and closeout and worktree tooling work, so an approved issue reaches a merged pull request without a person passing it along (plus the claim-pipeline, watcher and workspace-platform issues assigned to Ryan on GitHub, the watcher setup runbook rewrite and the seven-day live review of the watcher, which waits until the watcher has run live, and a few unassigned ones that share files with his coordinator stories or were moved to him to balance the load; owner ruling 1 Dec: every IronOps and InfraDocs issue is his, because only the ironbelly account can push to those repositories, so the pve and claude-pve infrastructure issues of Iteration 4 and IronOps#3, IronOps#5 and InfraDocs#26 of Iteration 3 are his); since 4 Dec also the repository governance decision from Leandro that only an organization owner can apply (rulesets on the private repositories, #839), and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E1-F11 Ironeye team AI-activity reporting. Story E1-F11-S2, number 45 in the epic's order of completion.
+Feature: E1-F11 Ironeye team AI-activity reporting. Story E1-F11-S2, number 53 in the epic's order of completion.
 
 ## This story
 
@@ -11,7 +11,7 @@ Feature: E1-F11 Ironeye team AI-activity reporting. Story E1-F11-S2, number 45 i
 - **Repository:** `IronbellyOrg/Ironeye`, base branch `main`; story file `ironeye-24.md`
 - **Feature:** E1-F11 Ironeye team AI-activity reporting
 - **Priority:** Medium; **complexity:** Medium; **kind:** decision; **size:** M
-- **Lane:** E1-L39, story 1 of 1 (Ironeye#24)
+- **Lane:** E1-L47, story 1 of 1 (Ironeye#24)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -23,7 +23,7 @@ Append this block, word for word, to `.dev/issues/24/issue-summary.md` in step 4
 - **Question:** (1) The table's file format, row structure, columns and validity periods; how several keys per person, handovers and conflicting assignments are shown. (2) Who may see the link, where it is stored (never in the repository), who creates and corrects it, and what a report shows for a missing or wrong link (an unlinked key stays visibly unlinked). (3) The ranked first metrics, each with definition, unit, window, denominator, sources and missing-data rule, plus the deferred and excluded list. (4) How T13 (GitHub-side action counts) is reconciled with today's code. The card notes that Ironeye main already has `scripts/github_join.py`, which reads a private `DATA/github-identities.json` (people to key aliases, key alias to logins), so the starting point is that file, not a blank page. **Decided:** The owner of this story starts the brainstorm from `github_join.py` and its private file shape and extends it (validity periods, handovers, conflicts) instead of designing a second table, takes T13 and sections 2, 13 and 15 of #40013 as fixed inputs, and records only non-identifying decisions. Nothing waits on Ironeye#19 or on any other open issue.
 - **Take into account:** Ironeye#13 (closed or outside this plan; read its current status): #40013 (closed): T13, section 2 (objective only), section 13 (identity, method, population, coverage and time-zone rules for comparisons) and section 15 (privacy) are the contract; the link and its metrics must add no scores, rankings of people or verdicts to the Data Foundation Report, and #40013 itself says the GitHub join is "keyed on author and time window"
 - **Take into account:** Ironeye#19 (Ryan, Later): Ironeye#19: its PREV-02 and PREV-03 change `fetch.py` (the PayloadGone message) and the skill's `SKILL.md` in the same skill folder; this issue builds nothing there, so there is no conflict, but read `fetch.py` after that change lands | From Ironeye#19 to Ironeye#24: D3 (how the activity-review skill is installed: link, or copy plus provenance check) decides where the skill's scripts and its private data folder resolve, so the way 40024 says authorized report tools read the private identities file later must work for either install route; PREV-03 is already on Ironeye main, so 40024 starts from the current `fetch.py` message. From Ironeye#24 to Ironeye#19: none.
-- **Take into account:** Coder#569 (Clay, Iteration 4): Coder Coder#569: workspaces use a gateway virtual key, so who creates a key alias and when a key changes hands depends on how Coder issues keys; UNVERIFIED that any open issue states the naming; check: read the key creation step in the Coder template
+- **Take into account:** Coder#569 (Ryan, Iteration 4): Coder Coder#569: workspaces use a gateway virtual key, so who creates a key alias and when a key changes hands depends on how Coder issues keys; UNVERIFIED that any open issue states the naming; check: read the key creation step in the Coder template
 
 ## Expected route
 

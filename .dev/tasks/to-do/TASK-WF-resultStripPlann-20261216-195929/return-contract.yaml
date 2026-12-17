@@ -1,0 +1,19 @@
+contract_version: "1.1"
+supersedes: TASK-WF-resultStripPlann-20261216-195102
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 5, "note": 6}
+fix_cycles: 1
+reviewed_plan_sha256: 8f6eb3498192942d4c52b42119dc4154ce2955580c1c3a1b6cf07f7ea23d21aa
+status: success
+slug: TASK-WF-resultStripPlann-20261216-195929
+plan_path: .dev/tasks/to-do/TASK-WF-resultStripPlann-20261216-195929/TASK-WF-resultStripPlann-20261216-195929.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/result-strip-planning.md
+strategy: systematic
+depth: standard
+reflect_status: success
+reflect_report_path: .dev/reflect/pre-resultStripPlann-20261216195900/REPORT-2.md
+handoff: none
+unresolved:
+  - "Medium findings F3 to F7 of .dev/reflect/pre-resultStripPlann-20261216195900/REPORT.md were not repaired in the plan (the report has no findings-v1 block, so medium-ids read 0 of 7 ids; the Medium pass was skipped by protocol rule 2a step 2). The executor applies them as notes: observe the Task 1 and Task 2 criteria after Tasks 9 and 10; Task 8 also depends on Tasks 3, 9, 10; Task 8 list adds design rows R13, section 4 line 147, section 5 wave rows and layout lines 130-131; Task 9 keeps check_waits and check_no_fixed_names; the base-commit comparison uses git archive 0d18af13c into a temp directory with PYTHONPATH."
+  - "Reflect ran as Tier 1 with one reviewer; blind calibration was an inline fallback and the evidence validator was the orchestrator's own re-read of the cited plan lines (75, 156), so status stays success but the review is a lighter pass than the full protocol."

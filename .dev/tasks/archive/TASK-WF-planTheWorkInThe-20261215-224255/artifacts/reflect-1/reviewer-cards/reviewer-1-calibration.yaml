@@ -1,0 +1,93 @@
+# Wave 3C blind calibration of reviewer-1-card.yaml, persisted by the orchestrator as returned by confidence-calibrator (model class opus; reviewer classes sonnet, haiku -> calibrator_diversity full)
+calibrator_model_class: opus
+calibration:
+  card: reviewer-1-card.yaml
+  dimensions:
+    citation_grounding: 0.75
+    coverage_completeness: 0.78
+    deviation_classification_clarity: 0.72
+    risk_surface_coverage: 0.85
+    recommendation_actionability: 0.88
+  C: 0.80
+  reasons:
+    - "Most cited lines hold, but three are wrong. F4 cites by-owner-table.py lines 503-504 and 485 in a 53-line file (the real lines are 46-47 and 28). F1 cites work-map.sh:47 for the Iteration 4 sort rule, which is at line 60. F7 says split4.sh line 1 names William, but it is line 2. Some F1 premises about Clay's feature list were not checkable."
+    - "Every plan task except Task 13 (the independent review) is touched by a finding or by the checked-and-holds list. The coverage of the first review's findings is one summary sentence with no item-by-item map, and the card gives no coverage percentage and no list of gaps."
+    - "Each deviation has one class and a one-line claim. Two classes (F5 and F8) use 'missing', which is not in the allowed set (Aligned, Refinement, Drift, Regression). The severity labels disagree with each other: F6 is Grade Medium, Label LOW and MAJOR in the findings block, and F10, a wrong statement in the plan, is called a Regression."
+    - "Covers an acceptance check that cannot pass and how far the renumbering spreads (F1), a data-loss path (F5), false text that the existing check cannot catch (F2) and an ordering bug (F4). It also says plainly what it could not read (origin/integration)."
+    - "Almost every finding names the task, file and exact change, often with a check that proves it. F11 has no recommendation, and F12 leaves an either-or choice to the executor."
+  citations_checked:
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:31 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:45 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:57-60 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:81-84 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:93 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:102-104 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:116 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:127 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:140-144 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:165 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:171 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:193 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:203 held"
+    - "TASK-WF-planTheWorkInThe-20261215-224255.md:206 held"
+    - "source.md:12 held"
+    - "source.md:38 held"
+    - "scripts/work-map.sh:56-70 held (feature number is the position in the person's feature list, ids written at line 83)"
+    - "scripts/work-map.sh:47 failed (the ii Iteration 4 sort rule is at line 60)"
+    - "scripts/epic-files4.py:82-86 held"
+    - "scripts/epic-files4.py:21 held"
+    - "scripts/epic-files4.py:100 held"
+    - "scripts/epic-files4.py:182 held"
+    - "plan/work-map/work-map.json:6674-6676 held"
+    - "plan/SPLIT-ALL.tsv:171-194 held (subjects of #313, #618, #920, #1157 as stated)"
+    - "plan/SPLIT-ALL.tsv:39,48 held"
+    - "xlink/XLINK-21.md:276 held"
+    - "xlink/XLINK-21.md:532 held"
+    - "xlink/XLINK-22.md:124 held"
+    - "xlink/XLINK-22.md:148 held"
+    - "xlink/XLINK-19.md:348 held"
+    - "xlink/XLINK-05.md:44 held"
+    - "xlink/XLINK-05.md:303 held"
+    - "scripts/check-workmap.py:244-245 held"
+    - "scripts/check-workmap.py:6 held (docstring says twice)"
+    - "scripts/check-workmap.py:60-83 held"
+    - "scripts/check-workmap.py:294 held (the only apply-xlink.sh run in the file)"
+    - "scripts/check-workmap.py:322 held"
+    - "scripts/by-owner-table.py:503-504 failed (the file has 53 lines; the overwrite is at 46-47)"
+    - "scripts/by-owner-table.py:485 failed (the legend is at line 28)"
+    - "plan/person-overrides.tsv:37 held"
+    - "plan/person-overrides.tsv:4 held"
+    - "templates/EPIC-FILE-TEMPLATE-4.md:10 held"
+    - "scripts/split4.sh:3 held"
+    - "scripts/split4.sh:1 failed (line 1 is the shebang; William is on line 2)"
+    - "scripts/split4.sh:52-58 held"
+    - "open-issues-raw.json:5571-5576 held"
+    - "scripts/apply-xlink.sh:46-50 held"
+    - "templates/QA-CHECKS-WORKMAP.txt:6,9,10,11,13,14 held"
+    - "scripts/mapinputs.sh:48,57,58,62 held"
+    - ".dev/iterations/iteration-4/epics/E2-clayphi.md:59 held (lane E2-L13 row as stated)"
+per_finding_block: |
+  calibration:
+    per_finding:
+      F1: 0.75
+      F2: 0.80
+      F3: 0.85
+      F4: 0.75
+      F5: 0.60
+      F6: 0.85
+      F7: 0.70
+      F8: 0.60
+      F9: 0.70
+      F10: 0.85
+      F11: 0.75
+      F12: 0.75
+      F13: 0.80
+      F14: 0.70
+calibrator_notes: |
+  I could not check four things, because I could only open files, not list folders or search them:
+  - F1's claims that Clay has no subject-9 feature, that feature E2-F14 has no Iteration 4 story, and that the published features folder holds only E2-F1 to E2-F13.
+  - F8's claim that #857 and #878 have no row in `SPLIT-ALL.tsv`.
+  - `lanes.tsv` lines 126-129.
+  - `open-issues-raw.json` lines 9812-9817.
+
+  The F1, F5 and F8 confidences carry that uncertainty.

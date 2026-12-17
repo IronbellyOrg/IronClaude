@@ -77,7 +77,8 @@ def iso(dt: datetime) -> str:
 
 class Run:
     def __init__(self, path: str | os.PathLike):
-        self.path = Path(path).resolve()
+        # a leading ~ is expanded here: the worker guard refuses a path that starts with ~
+        self.path = Path(os.path.expanduser(str(path))).resolve()
         self.id = self.path.name
 
     def p(self, *parts: str) -> Path:
@@ -444,7 +445,7 @@ WAVE_INPUTS: dict[int, list[str]] = {
     # waves 9 and 10 read the plan hash inputs, apply-plan.tsv among them, so a later change to that file marks both stale
     9: ["@plan"],
     10: ["@plan", "live/plan-facts.tsv"],
-    11: CONFIG,
+    11: ["@plan", "approvals.tsv", "apply-plan.tsv"],
     12: CONFIG,
     13: CONFIG,
 }
@@ -855,7 +856,61 @@ def ends_10(run: Run) -> bool:
 
 
 def ends_11(run: Run) -> bool:
-    return _unbuilt(run, 11)
+    """Wave 11 ends when the approval for this plan was written under and checked: the newest `apply` that records an approval id is ok (so the
+    count rule held), every row of `apply-plan.tsv` that was not taken out of the run has a journal state and none is `intent`, `failed` or `drift`,
+    the newest `ready-check` is ok and its file is not older than the journal, and the write plan is not stale. A run with no approval has not got here."""
+    if not ends_10(run):
+        return False
+    from . import (  # these read the run through this module: imported here, when the check runs
+        journal,
+        qa,
+    )
+
+    mine = [
+        r
+        for r in receipts(run)
+        if r["verb"] == "apply" and r["wave"] == 11 and r["extra"].get("approval")
+    ]
+    if not mine or mine[-1]["status"] != "ok":
+        return False
+    approval = next(
+        (
+            a
+            for a in tables.read(run.p("approvals.tsv"))
+            if a["id"] == mine[-1]["extra"]["approval"]
+        ),
+        None,
+    )
+    if approval is None or approval["plan_hash"] != plan_hash(run):
+        return False
+    dropped = set(filter(None, approval["without"].split(",")))
+    try:
+        writes = json.loads(run.p("config.lock.json").read_text(encoding="utf-8")).get(
+            "writes", {}
+        )
+    except (OSError, ValueError):
+        writes = {}
+    off = {k for k, v in writes.items() if v is False}
+    final = journal.last_states(run)
+    run_rows = [
+        r
+        for r in tables.read(run.p("apply-plan.tsv"))
+        if r["kind"] not in dropped and r["kind"] not in off
+    ]
+    for row in run_rows:
+        if final.get(row["action id"]) in (None, "intent", "failed", "drift"):
+            return False
+    ready = latest(run, "ready-check", 11)
+    check, jf = run.p("ready-check.md"), run.p("apply-journal.tsv")
+    if not (ready and ready["status"] == "ok" and check.is_file()):
+        return False
+    if (
+        run_rows and not jf.is_file()
+    ):  # no journal is fine only when the approval took every row out of the run
+        return False
+    if jf.is_file() and check.stat().st_mtime_ns <= jf.stat().st_mtime_ns:
+        return False
+    return qa.plan_stale(run) is None
 
 
 def ends_12(run: Run) -> bool:

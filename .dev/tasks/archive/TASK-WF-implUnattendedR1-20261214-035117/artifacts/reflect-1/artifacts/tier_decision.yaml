@@ -1,0 +1,38 @@
+selected_tier: 2
+fired_rule_number: 4            # first match in section 5.3 order: rows 1 and 2 fail (S_scope 12 above 10 for row 2, coverage_degraded set); row 3 is UC-2 only; row 4 fires (S_domains 3)
+coverage_degraded: parsed-sparse   # Step 1B.2b: inferred_count 54 above parsed_count 0; table-wide pre-filter forbids a Tier-1 stop even without row 4
+surface_unreached: null
+composite_score: 6.0
+per_signal_breakdown:
+  scope_size: 2
+  task_count: 2
+  blast_radius: 1
+  spec_density: 1
+  ambiguity_signals: 0
+escalation_reason: S_domains 3 (code, tests, installed-primitive Markdown and docs) exceeds the Tier-1 STOP bound; coverage_degraded parsed-sparse forbids a Tier-1 stop
+inputs:
+  S_scope: 12
+  S_domains: 3
+  S_dev_density: 0.1296
+  coverage_pct: null
+  coverage_pct_union: 0.8704
+  coverage_undefined: false
+t2_engine_requested: panel        # default engine
+t2_engine_effective: legacy
+panel_fallback_reason: "same host cell as the first review: superclaude review panel resolve --template @wonsol --env anthropic-only --hard-exclude-class sonnet --strict-distinct raised ExclusionExhausted (no model available for tier5a after exclusion) on the gateway cell; the command is not re-run, rule D4 runs the legacy rotation (UNVERIFIED for this run: the resolve command was not re-executed)"
+alias_routing:
+  aliases_resolved: 3   # ANTHROPIC_DEFAULT_OPUS_MODEL=claude-gw-tier1a[1m], SONNET=claude-gw-tier1b[1m], HAIKU=claude-gw-tier2[1m]
+  t2_model_class_diversity: degraded   # executor class removed, 2 reviewers
+  t2_vendor_diversity: single
+executor:
+  executor_class: sonnet
+  executor_class_source: log-heuristic
+  executor_class_resolved: true
+  executor_exclusion_degraded: false
+reviewers:
+  - {reviewer: 1, persona: analyzer, model_class: haiku, model_alias: claude-gw-tier2[1m]}
+  - {reviewer: 2, persona: qa, model_class: opus, model_alias: claude-gw-tier1a[1m]}
+calibrator:
+  calibrator_model_class: sonnet
+  calibrator_diversity: full
+  executor_calibrator_collision: true

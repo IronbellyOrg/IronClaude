@@ -1,0 +1,11 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-designSpecRegen1-20261213-071027-20261213072218/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-designSpecRegen1-20261213-071027-20261213072218/adversarial/adversarial"
+  status: "success"            # 17/17 points converged, taxonomy gate passed, no HIGH UNADDRESSED invariant (6 MEDIUM and 10 LOW unaddressed items were carried into findings or notes)
+  base_variant: "variant-1 (sonnet class, analyzer lens)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants: []

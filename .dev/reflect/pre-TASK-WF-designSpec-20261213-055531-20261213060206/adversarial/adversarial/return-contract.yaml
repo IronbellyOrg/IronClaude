@@ -1,0 +1,14 @@
+return_contract:
+  merged_output_path: ".dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/adversarial/merged-output.md"
+  convergence_score: 1.0
+  artifacts_dir: ".dev/reflect/pre-TASK-WF-designSpec-20261213-055531-20261213060206/adversarial/adversarial"
+  status: "partial"            # point convergence 23/23, taxonomy gate passed, but BLOCKED_BY_INVARIANTS (3 HIGH UNADDRESSED); depth standard has no Round 3
+  base_variant: "variant-1 (sonnet, analyzer lens)"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "skill-direct"
+  unaddressed_invariants:      # all three were verified by the debate orchestrator and carried into the merged review as findings
+    - {id: INV-001, category: sufficiency_challenge, assumption: "editing agent bodies (Tasks 13 and 15) leaves existing tests green; agent body-hash pins need the issue 769 owner's yes", severity: HIGH, disposition: "CONFIRMED; merged finding F7"}
+    - {id: INV-002, category: sufficiency_challenge, assumption: "a two-fence parser restores the Medium route on the default path; a --depth quick first review has no findings block", severity: HIGH, disposition: "CONFIRMED; merged into finding F4"}
+    - {id: INV-003, category: interaction_effects, assumption: "the Medium brief can hand the reviser every id medium-ids selected; ids carry no map to their reports", severity: HIGH, disposition: "PARTLY confirmed; merged finding F8 carries the verified part"}

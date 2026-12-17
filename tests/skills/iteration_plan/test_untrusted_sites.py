@@ -374,7 +374,9 @@ WORKER_KEYS = {
     "unverified",
     "evidence-read",
 }
-WORKER_FILES = ("lib/brief.py", "lib/planrecord.py")
+# the write path: the files that put GitHub text into the apply log, the journal, `restricted-writes.md` and `ready-check.md`
+WRITE_FILES = ("lib/apply.py", "lib/journal.py", "lib/readycheck.py", "lib/gh.py")
+WORKER_FILES = ("lib/brief.py", "lib/planrecord.py", *WRITE_FILES)
 WORKER_NEUTRAL = {"fenced", "untrusted_title", "_one", "_data"}
 COMPARED = "compared or tested, not shown"
 WORKER_ALLOWED = {
@@ -496,3 +498,108 @@ def test_the_scan_catches_a_new_unwrapped_insertion(source):
 )
 def test_the_scan_passes_a_wrapped_or_plain_use(source):
     assert not scan_source(source), source
+
+
+# ================================================================ the write path: apply, the journal, restricted-writes.md and ready-check.md
+def test_the_write_files_exist_and_both_scans_cover_them():
+    for rel in WRITE_FILES:
+        assert (SKILL / "scripts" / rel).is_file(), rel
+        assert rel in WORKER_FILES  # the worker-text scan reads them
+    assert {
+        p.relative_to(SKILL / "scripts").as_posix()
+        for p in (SKILL / "scripts").rglob("*.py")
+    } >= set(WRITE_FILES)  # and so does the whole-skill scan
+
+
+def test_a_copy_of_apply_that_writes_a_name_into_the_log_without_the_neutral_helper_fails_the_scan():
+    source = (SKILL / "scripts" / "lib" / "apply.py").read_text(encoding="utf-8")
+    assert not scan_source(source)  # the real file passes
+    line = '        log(run, f"- {render.untrusted_title(line, 300)}")'
+    assert source.count(line) == 1
+    broken = source.replace(
+        line, "        log(run, f\"- {r['detail']}\")"
+    )  # a GitHub-derived detail goes into apply-log.md raw
+    assert broken != source and scan_source(broken) == ["r['detail']"]
+    worker = source.replace(line, "        log(run, f\"- {x.get('claim')}\")")
+    assert scan_worker_source(worker) == ["x.get('claim')"]
+
+
+def test_apply_and_ready_check_write_none_of_an_injected_name_raw(
+    tmp_path, monkeypatch, capsys
+):
+    import json
+
+    import iterplan
+    from lib import gh, journal, tables
+
+    from . import replay_data as data
+    from .snapworld import single
+    from .test_replay_fixture import (
+        Replay,
+        approve_the_plan,
+        read_again,
+        walk_to_the_brief,
+    )
+
+    rp = Replay(tmp_path, monkeypatch, capsys)
+    mine = [s["n"] for s in data.stories() if s["owner"] != "ceri"][
+        :6
+    ]  # stories that get every piece, `approved` included
+    title_n, login_n, label_n, option_n, error_n, refused_n = mine
+    web = {i["number"]: i for i in rp.world.snap.issues["sample-org/web"]}
+    web[title_n]["title"] = ADV  # an issue title
+    web[login_n]["assignees"].append({"login": ADV_LINE})  # a login nobody planned
+    web[label_n]["labels"].append({"name": ADV_LINE})  # a label name
+    node = next(i for i in rp.world.snap.board if i["content"]["number"] == option_n)
+    node["fieldValues"]["nodes"].append(
+        single("Pipeline", ADV_LINE)
+    )  # a Project option name, as the board shows it
+    walk_to_the_brief(rp)
+    approve_the_plan(rp)
+    read_again(rp)
+    hub = rp.world.attach_hub()
+    error_item = next(
+        i["id"] for i in rp.world.snap.board if i["content"]["number"] == error_n
+    )
+    real_edit, real_rest = hub.edit, hub.rest
+
+    def edit(args):  # an error line of gh on one Pipeline write
+        if args[3] == error_item and "F-pipe" in args:
+            return gh.Result(1, "", "gh: boom " + ADV_LINE)
+        return real_edit(args)
+
+    def rest(args):  # a refusal of one label write, with text in it
+        if args[3] == f"repos/sample-org/web/issues/{refused_n}/labels":
+            return gh.Result(
+                1, "", "gh: Resource not accessible (HTTP 403) " + ADV_LINE
+            )
+        return real_rest(args)
+
+    hub.edit, hub.rest = edit, rest
+    run = rp.run
+    rp.drive("apply")  # the dry run
+    iterplan.main(
+        ["apply", "--approved", "A1", "--run", str(run.path), "--session", "s1"]
+    )
+    iterplan.main(["ready-check", "--run", str(run.path), "--session", "s1"])
+    capsys.readouterr()
+    details = "\n".join(r["detail"] for r in tables.read(run.p("apply-journal.tsv")))
+    outputs = {
+        "apply-dry.md": run.p("apply-dry.md").read_text(encoding="utf-8"),
+        "apply-log.md": run.p("apply-log.md").read_text(encoding="utf-8"),
+        "apply-journal.tsv detail": details,
+        "restricted-writes.md": run.p("restricted-writes.md").read_text(
+            encoding="utf-8"
+        ),
+        "ready-check.md": run.p("ready-check.md").read_text(encoding="utf-8"),
+    }
+    for where, text in outputs.items():
+        neutral(text, where)
+    # the injection did reach the run: the error line and the refusal are shown, neutralised
+    assert "Fix it" in details and "Fix it" in outputs["restricted-writes.md"]
+    states = journal.last_states(run)
+    plan = {r["action id"]: r for r in tables.read(run.p("apply-plan.tsv"))}
+    kinds = {(plan[a]["story key"], plan[a]["kind"]): st for a, st in states.items()}
+    assert kinds[(f"WEB-{error_n}", "pipeline")] == "failed"
+    assert kinds[(f"WEB-{refused_n}", "trigger-label")] == "restricted"
+    assert json.dumps(sorted(set(kinds.values())))  # every row has a state

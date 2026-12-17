@@ -1,0 +1,14 @@
+Usage: superclaude coordinator-standing [OPTIONS] COMMAND [ARGS]...
+
+  Decide which coordinator session is the standing one after a restart
+  (interface version 1).
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  begin-create  Write the creation marker.
+  clear         Remove the record, the marker, or both when both options...
+  decide        Print one JSON object: keep, wait, ambiguous, unknown or...
+  record        Name the standing coordinator session (a person runs...
+rc=0

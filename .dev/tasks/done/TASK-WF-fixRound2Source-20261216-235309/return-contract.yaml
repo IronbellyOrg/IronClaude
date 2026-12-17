@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-fixRound2Source-20261216-235309
+plan_path: ./TASK-WF-fixRound2Source-20261216-235309.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/fix-round-2-source.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/reflect/pre-fixRound2Source-20261216234424/final/REPORT.md
+unresolved:
+  - "Plan review ran at Tier 1 with one reflect-reviewer and no panel (reports under .dev/reflect/pre-fixRound2Source-20261216234424/, review 1, re1 and final); the first review found 2 Blocking findings, repaired by the surgical route (archived package TASK-WF-fixRound2Source-20261216-234211), then the one Medium pass repaired F3 and F4 (archived package TASK-WF-fixRound2Source-20261216-235026)"
+  - "Final review follow-up candidate, not repaired: Task 8 stop rule and first criterion do not say whether a logged Blocking item in an unchanged file counts (Medium F1 of the final report)"
+supersedes: TASK-WF-fixRound2Source-20261216-235026
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 2, "note": 2}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: b89dc0bdedd1eba1c4bc2401ef50f77825276a59651b1d88be309a8ebe80063b

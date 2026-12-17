@@ -1,0 +1,30 @@
+configfile: pyproject.toml
+plugins: superclaude-6.4.0, benchmark-5.3.1, anyio-4.16.0, cov-7.1.0
+collected 196 items / 193 deselected / 3 selected
+
+tests/skills/test_release_protocol.py FFF                                [100%]
+
+=================================== FAILURES ===================================
+_______________ test_harness_fake_gh_honors_limit_on_a_json_list _______________
+tests/skills/test_release_protocol.py:913: in test_harness_fake_gh_honors_limit_on_a_json_list
+    assert json.loads(cut.stdout) == list(range(50))
+E   assert [0, 1, 2, 3, 4, 5, ...] == [0, 1, 2, 3, 4, 5, ...]
+E     
+E     Left contains 10 more items, first extra item: 50
+E     Use -v to get more diff
+___ test_harness_the_real_record_script_is_the_default_for_unprefixed_tests ____
+tests/skills/test_release_protocol.py:929: in test_harness_the_real_record_script_is_the_default_for_unprefixed_tests
+    assert installed.read_bytes() == DEFAULT_RECORD_SH.read_bytes()
+E   assert b'#!/bin/bash...D_EXIT:-0}"\n' == b'#!/bin/bash...spatch "$@"\n'
+E     
+E     At index 14 diff: b'F' != b'r'
+E     Use -v to get more diff
+____________ test_harness_seed_commits_makes_the_count_in_one_push _____________
+tests/skills/test_release_protocol.py:936: in test_harness_seed_commits_makes_the_count_in_one_push
+    tip = scratch.seed_commits("candidate", 7)
+E   AttributeError: 'Scratch' object has no attribute 'seed_commits'. Did you mean: 'seed_commit'?
+=========================== short test summary info ============================
+FAILED tests/skills/test_release_protocol.py::test_harness_fake_gh_honors_limit_on_a_json_list
+FAILED tests/skills/test_release_protocol.py::test_harness_the_real_record_script_is_the_default_for_unprefixed_tests
+FAILED tests/skills/test_release_protocol.py::test_harness_seed_commits_makes_the_count_in_one_push
+====================== 3 failed, 193 deselected in 1.05s =======================

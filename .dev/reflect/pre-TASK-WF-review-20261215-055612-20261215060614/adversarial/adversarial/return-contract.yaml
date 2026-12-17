@@ -1,0 +1,16 @@
+# /sc:adversarial Mode A (--compare), depth standard, convergence threshold 0.80, non-interactive.
+# Merged artifact is a MERGED VERDICT on plan TASK-WF-review-20261215-055612: FAIL
+# (merged findings: Blocking 4, Medium 3, Note 2, Rejected 2). Pipeline status below is about this run, not the plan.
+# Notes: inputs were .yaml cards (warning only); Step 1 diff analysis, the Round 2.5 fault-finder and both
+# scoring passes were run by the orchestrator (opus class); Round 3 skipped (depth=standard); no agent failed.
+return_contract:
+  merged_output_path: "/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/adversarial/merged-verdict.md"
+  convergence_score: 1.0
+  artifacts_dir: "/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/adversarial/adversarial"
+  status: "success"
+  base_variant: "sonnet:analyzer"
+  unresolved_conflicts: 0
+  fallback_mode: false
+  failure_stage: null
+  invocation_method: "task-agent"
+  unaddressed_invariants: []

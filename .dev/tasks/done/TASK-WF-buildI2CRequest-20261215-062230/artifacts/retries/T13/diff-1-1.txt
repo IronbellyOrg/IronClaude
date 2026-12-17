@@ -1,0 +1,166 @@
+d1dd4b62be444947b9fda9c7557111bb16336bf5
+diff --git a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+index dced63da2..0d74f1a66 100644
+--- a/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
++++ b/.dev/brainstorms/20261209-iteration-planning-skill/drift-sweep-i2c.md
+@@ -128,3 +128,37 @@ Code read: `scripts/lib/links.py` (1 to 441), `scripts/lib/review.py` (1 to 411)
+ | review.md rows paragraph | `review.py:23-30, 233-347` | "accepted at the cap, recorded as such in `record.md`, never PASS" | accepted at the cap needs PASS, nothing strict unresolved and an unchanged candidate; a member whose report is unreadable or changed gets category `unreadable` (rank 3, below `safety`, `data-loss` and `missing-requirement`; a row that must be resolved and never accepted); `record_acceptance` has no caller in `scripts/`, so the `record.md` clause is dropped | rewritten | no |
+ | review.md new ledger | `qa.py:89-103`, `state.py:296-317` | "an amended team file or a refresh starts a new ledger" | the hash covers config keys feeding waves up to wave 4 for the links loop and wave 10 for the plan loop (`PLAN_CONFIG_WAVE`), and the facts files | rewritten | no |
+ | review.md cap wait | `qa.py:120-140`, `review.py:365-411`, `iterplan.py:2143-2164, 2194-2204, 2287-2308` | one description of the wait for `prepare qa` and `brief` | `prepare qa` names the blocking rows still open (or says none is); `brief` and `ruling approve` raise the code for an unresolved strict row once the staleness check (and for `ruling approve` the approver, run and plan code checks) passes, `iterplan.py:2134-2144, 2281-2294`; the ledger file keeps the first member's category, the driver counts the strictest (`review.py:259-264`); only Decision rows can be accepted, by `accept-findings plan:<id>` for every open one; `apply --approved` also refuses | rewritten | no |
++
++## Section approve.md (Task 13)
++
++Code read: `scripts/iterplan.py` (the `live` verb 1720-1779, `plan-writes` 1789-1847, `brief` 2123-2205, `ruling approve` 2211-2330), `scripts/lib/live.py` (125-158, 358-428), `scripts/lib/writeplan.py` (28-39, 87-129, 193-300, 326-366, 414-569), `scripts/lib/brief.py` (33-36, 129-147, 189-305, 406-519), `scripts/lib/rulings.py` (125-131), `scripts/lib/review.py` (365-411), `scripts/lib/qa.py` (62-81), `scripts/lib/state.py` (334-372, 850-855), `scripts/lib/selection.py` (80-89), `data/release-pieces.json`, `data/vocabulary.json`, `templates/build/approval-brief.md`. A read-only checker listed the candidate drifts; the cited lines were re-read before the sentences were changed.
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| approve.md step 1 | `iterplan.py:1731-1779`, `live.py:125-158, 383-394` | a difference from what the plan stands on is a drift | refuses until `keys.tsv`, manifest, selection, assignment and themes exist; the first read compares with the wave 1 snapshot, later ones with the projection the previous read kept, and each read replaces it, so a drift shows once; issues opened since the snapshot count | rewritten | no |
++| approve.md step 1 `--require-fresh` | `live.py:416-428`, `iterplan.py:1720-1729` | refuses when the map or rulings changed | also refuses when there is no live read | added | no |
++| approve.md step 2 | `iterplan.py:1789-1847`, `writeplan.py:547-569`, `state.py:261`, `qa.py:62-81` | lists no refusals | exit 1 with no map or a live read lacking a planned story; `E-ITER-LIVE-STALE` with no live read or a changed map or ruling; rewrites `apply-plan.tsv` only on a byte change; the file is in the plan hash; the result also counts stories left to a person | rewritten | no |
++| approve.md step 4 | `review.py:399-411`, `iterplan.py:2127-2191` | an open blocking row or an unpassed review is `E-ITER-REVIEW-STALE` | a blocking row is `E-ITER-REVIEW-CAP` (exit 5); the review must be PASS, accepted at the cap or at its cap with an open Decision row; exit 1 with no map or a failed self-check; `E-ITER-LIVE-STALE` when `apply-plan.tsv` differs from a fresh build | rewritten | no |
++| approve.md step 5 | `iterplan.py:2242-2330`, `state.py:334-372` | refuses a plan a later live read or ruling made stale | the plan code check (`E-ITER-APPROVAL-STALE`) runs before the live check; a ruling changes the plan code; a newer live read or a changed map or ruling gives `E-ITER-LIVE-STALE` | rewritten | no |
++| approve.md brief paragraph | `brief.py:129-130, 206-253, 406-444`, `templates/build/approval-brief.md` | the first sentence of the brief says what a yes does; a watcher paragraph for each watcher story | the sentence opens the "What yes writes" section; one watcher paragraph for the plan, present only when a story is on the watcher route, with a Pipeline line per watcher story; other sections named | rewritten | no |
++| approve.md write plan, `iteration` off | `writeplan.py:483-522` | a kind switched off is not planned | a `move` story gets no row at all when `iteration` is off | added | no |
++| approve.md write definition | `writeplan.py:193-217, 282-300` | a write is an empty value (Status: empty or Backlog) | also a ruled assignee removal, whose value is the login | rewritten | no |
++| approve.md `move` bullet | `selection.py:80-89`, `writeplan.py:547-558` | a story with a `move` ruling is out of the plan | only when the latest include, exclude or move ruling is a `move` to an iteration title | rewritten | no |
++| approve.md assignee bullet | `writeplan.py:326-354` | another login beside the owner leaves the add row alone | also another login instead of the owner; the owner alone is a re-read | rewritten | no |
++| approve.md approval line | `brief.py:448-519`, `iterplan.py:2245-2319`, `review.py:365-386` | four refusals | order of the optional parts; write kinds only; `links:L<n>` or `plan:L<n>`; a quoted relay; `--relayed-by` on chat; `--at` not ISO 8601; `accept-findings` outside open Decision rows at the cap; a missing or old `approval-brief.md`; the review codes | rewritten | no |
++| approve.md ends when | `state.py:850-855` | as written | none found | none | no |
++
++## Section apply.md (Task 13)
++
++Code read: `scripts/lib/apply.py` (35, 60-114, 208-216, 231-296, 360-415, 470-560, 647-681, 853-1104), `scripts/lib/journal.py` (1-79), `scripts/lib/readycheck.py` (321-387), `scripts/lib/gh.py` (661-755), `scripts/iterplan.py` (2359-2445, 2526-2548), `scripts/lib/closeout.py` (222-257, 478-490), `scripts/lib/state.py` (858-913), `data/tsv-schemas.json` (627-636).
++
++| ref and line | code read | what the ref said | what the code does | what was changed | req |
++|---|---|---|---|---|---|
++| apply.md constraint 3 | `apply.py:208-216` | a row expects "not set" | a write row is written only when the value still equals the plan-time observed value (the login for `assignee-remove`); any other value that is not the planned one is `drift` | rewritten | no |
++| apply.md constraint 4 | `gh.py:661-755`, `apply.py:473-558` | the guard needs the writer account, last row and clean earlier rows | also: writer's person is the approver; approval current and not dropping `approved`; one whole second since the label; not already approved and readable; approver rule `yes` and owner not the writer; kind on; no open blocker or hard prerequisite and the blocker read worked; assignees exactly the owner; an unrun earlier row stops it | added | no |
++| apply.md order 3 | `apply.py:60-95`, `review.py:399-411` | blocking review row listed without a code | `E-ITER-REVIEW-CAP` (exit 5); a blocked-by kind is `E-ITER-KIND-NOT-APPROVED` between the writer and Project checks | rewritten | no |
++| apply.md order 4 | `apply.py:384-393`, `writeplan.py:477`, `tests/skills/iteration_plan/test_apply.py:1104-1110` | a row whose required row did not end well is not run | required row `restricted` or `skipped-closed` passes its state on; `failed`, `drift` or never run (dropped by `without`) gives a `failed` row and exit 1 | rewritten | no |
++| apply.md order 6 | `iterplan.py:2526-2548`, `closeout.py:222-257`, `state.py:858-913` | `status --final` ends wave 11 | `status --final` does not check wave 11; it closes and reports an unfinished wave as an escalation with outcome `partial`; the wave check is on the journal, `ready-check` file time and plan hash | rewritten | no |
++| apply.md journal states | `apply.py:647-681` | `intent` is settled by the next run, never written twice | planned value gives `verified`, a third value `drift`, the plan-time value stays open and is attempted again | rewritten | no |
++| apply.md counts | `apply.py:972-1034` | subtractions listed | also an `iteration` kind dropped by the approval or switched off | added | no |
++| apply.md remaining lines (3, 7, 8, 11, 15 to 19, 29, 30, 34) | as listed by the checker | as written | none found | none | no |
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+index badc11317..786be0063 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/apply.md
+@@ -6,26 +6,26 @@ Built. `apply` writes the approved rows of `apply-plan.tsv` to GitHub and reads
+ 
+ - Only `apply --approved <approval id>` writes to GitHub, only rows of `apply-plan.tsv`, and only the eight kinds this build runs: `board-add`, `iteration`, `assignee-remove`, `assignee-add`, `trigger-label`, `pipeline`, `status`, `approved`. A plan with a blocked-by kind is refused (`E-ITER-KIND-NOT-APPROVED`).
+ - `apply` does not run `live` itself. The session runs `live`, then `plan-writes`, then `apply`; `apply` refuses with `E-ITER-LIVE-STALE` unless the newest live read is later than the approval and the write plan is current. Each row is read again just before its write, so an issue that closed or changed since is `skipped-closed` or `drift`. A repeat of `apply --approved` needs no new `live`.
+-- A row is never written over a value that is already set: the value a write row expects to find is "not set" (empty; for the Status, empty or `Backlog`). Two rulings are the only exceptions: a `move` ruling (its `iteration` row) and an `assignee-remove` ruling (one login).
+-- `approved` is written only by the guarded function, only from the writer's account, last for its story, and only when every earlier row of the story is `verified`, `already-correct` or a left-alone row that blocks nothing.
++- A row is never written over a value that is already set. A write row is written only when the issue still holds the value seen when the plan was made (empty; for the Status, empty or `Backlog`; for an `assignee-remove` row, the login to remove); any other value that is not the planned one is `drift`. Two rulings are the only exceptions to "not set": a `move` ruling (its `iteration` row) and an `assignee-remove` ruling (one login).
++- `approved` is written only by the guarded function, only from the writer's account, last for its story, and only when every earlier row of the story is `verified`, `already-correct` or a left-alone row that blocks nothing (a row that was not run, including one the approval dropped, stops it). The guard also refuses unless the writer's person is the approver; the approval is current and does not drop `approved`; at least one whole second has passed since the trigger label was added; the issue is not already approved and its approval can be read; the repository's approver rule is `yes` and the owner is not the writer; the `approved` kind is on; the issue has no open blocker or open hard prerequisite and the blocker read worked; and the assignees are exactly the owner.
+ - Text from GitHub reaches the apply log, the `detail` column of the journal, `restricted-writes.md` and `ready-check.md` only through `render.untrusted_title`. The machine columns of the journal (the observed and desired values) keep their real text and hold no tab or line break.
+ 
+ ## Order
+ 
+ 1. `live`, then `plan-writes`: the newest live read must be later than the approval, and `apply-plan.tsv` unchanged since that read (`E-ITER-LIVE-STALE`, exit 4).
+ 2. `apply` with no flag is the dry run: it reads every row's value, writes `apply-dry.md` and writes nothing to GitHub or the journal.
+-3. `apply --approved <id>` checks, in order: the approval row exists (`E-ITER-NOT-APPROVED`) and holds the current plan hash (`E-ITER-APPROVAL-STALE`), the live read, no blocking review row, the account is the writer (`E-ITER-WRITER`), and the Project is the one intake recorded (`E-ITER-REPO-REFUSED`). A refusal writes nothing.
+-4. Rows the approval line dropped (`without <kind>`) or the config switched off are listed and not run. Each other row runs in plan order: read the value, journal `intent`, make one write, read it back, journal the result. A row whose required row did not end well is not run.
++3. `apply --approved <id>` checks, in order: the approval row exists (`E-ITER-NOT-APPROVED`) and holds the current plan hash (`E-ITER-APPROVAL-STALE`), the live read, no unresolved blocking review row (`E-ITER-REVIEW-CAP`, exit 5), the account is the writer (`E-ITER-WRITER`), the plan holds no blocked-by kind (`E-ITER-KIND-NOT-APPROVED`), and the Project is the one intake recorded (`E-ITER-REPO-REFUSED`). A refusal writes nothing.
++4. Rows the approval line dropped (`without <kind>`) or the config switched off are listed and not run. Each other row runs in plan order: read the value, journal `intent`, make one write, read it back, journal the result. A row whose required row ended `restricted` or `skipped-closed` gets that same state; a row whose required row ended `failed` or `drift`, or never ran (a kind dropped by `without`, for one), is not written and is journaled `failed`, so dropping a kind that other rows require fails those rows and `apply` exits 1.
+ 5. `ready-check` reads only: it lists each approved story the watcher would skip and the stories left to a person, in `ready-check.md`.
+-6. `status --final` ends wave 11 only after a clean `apply`, a clean `ready-check` newer than the journal and an unchanged plan.
++6. Wave 11 counts as ended only after a clean `apply`, a clean `ready-check` whose file is newer than the journal and an unchanged plan. `status --final` does not require it: it closes the run and reports anything unfinished as an escalation with outcome `partial`.
+ 
+ ## Journal states
+ 
+-`apply-journal.tsv` is append only and written by one module. Each row ends in one state: `verified` (read back as planned), `already-correct` (the re-read row found the planned value, no call), `left-alone` (set to another value; never written), `drift` (a third value, or a value that changed since planning), `restricted` (the writer lacks the permission; its dependent rows are `restricted` too), `skipped-closed` (the issue is closed; so are its later rows), `failed`. A last row of `intent` is an interrupted write: the next run reads the value and settles it, and never writes it twice.
++`apply-journal.tsv` is append only and written by one module. Each row ends in one state: `verified` (read back as planned), `already-correct` (the re-read row found the planned value, no call), `left-alone` (set to another value; never written), `drift` (a third value, or a value that changed since planning), `restricted` (the writer lacks the permission; its dependent rows are `restricted` too), `skipped-closed` (the issue is closed; so are its later rows), `failed`. A last row of `intent` is an interrupted write: the next run reads the value: the planned value settles it as `verified`, a third value as `drift`, and the plan-time value leaves it open to be attempted again in its place, since the first call did not land.
+ 
+ ## Counts and exit codes
+ 
+-- The read-back count rule runs per target iteration: the stories whose board Iteration equals their target must be the planned stories minus those with a `skipped-closed` row, a `restricted` or `left-alone` iteration row, or no iteration row. Each subtraction is listed in `apply-log.md`.
++- The read-back count rule runs per target iteration: the stories whose board Iteration equals their target must be the planned stories minus those with a `skipped-closed` row, a `restricted` or `left-alone` iteration row, or no iteration row, or an `iteration` kind that the approval dropped or the config switched off. Each subtraction is listed in `apply-log.md`.
+ - Exit 0: every row ended well and the counts add up (closed and restricted rows are escalations, not failures). Exit 1: `E-ITER-WRITE-FAILED` (a failed or unsettled row, or the count rule) or `E-ITER-WRITE-DRIFT`. `ready-check` exits 1 with `E-ITER-WATCH-NOT-READY` for a story this run approved that the watcher would skip.
+ - `restricted-writes.md` lists each restricted row with the permission it needs, the refusal seen and who can make the write; `apply` writes it on every approved run.
+ 
+diff --git a/src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md b/src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+index 106c630aa..53184f905 100644
+--- a/src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
++++ b/src/superclaude/skills/sc-iteration-plan-protocol/refs/approve.md
+@@ -4,28 +4,28 @@ This version reads GitHub, plans the writes and, after a yes, writes them with `
+ 
+ Order, each verb with `--run <run dir>`:
+ 
+-1. `live`: one fresh read-only look at GitHub. It keeps the projection `live/plan-facts.tsv` (rewritten only when its bytes change) and the full read `live/<stamp>.json` and `.tsv`. A difference from what the plan stands on is `E-ITER-LIVE-DRIFT` (exit 1): the message lists each difference. Rebuild from the wave the drift touches. `live --require-fresh` reads nothing and refuses with `E-ITER-LIVE-STALE` (exit 4) when the map or the rulings changed after the last live read.
+-2. `plan-writes`: writes `apply-plan.tsv`, one row per piece the release would set, from the newest live read. A row is a write (the observed value is empty, or for the Status `Backlog`), a re-read (already at the planned value) or a left-alone row (set to another value; it is never planned over and the brief lists it). Result: rows, writes, re-reads, left-alone, approved rows, deferred stories.
++1. `live`: one fresh read-only look at GitHub. It refuses (exit 1) until the plan is built: it needs the snapshot (`keys.tsv`) and the manifest, selection, assignment and themes files. It keeps the projection `live/plan-facts.tsv` (rewritten only when its bytes change) and the full read `live/<stamp>.json` and `.tsv`. A difference is `E-ITER-LIVE-DRIFT` (exit 1): the message lists each difference. The first `live` compares with the wave 1 snapshot and each later one with the projection the previous `live` kept; each `live` replaces that projection, so a drift is reported once and the next `live` shows none unless something changed again. An issue opened since the snapshot also counts as a difference. Rebuild from the wave the drift touches. `live --require-fresh` reads nothing and refuses with `E-ITER-LIVE-STALE` (exit 4) when no live read exists, or when the map or the rulings changed after the last one.
++2. `plan-writes`: writes `apply-plan.tsv`, one row per piece the release would set, from the newest live read. It refuses with exit 1 when there is no map or when the newest live read lacks a planned story, and with `E-ITER-LIVE-STALE` (exit 4) when there is no live read or the map or rulings changed after the last one. It rewrites `apply-plan.tsv` only when its bytes change; because that file is in the plan hash, a changed rewrite after an approval makes the approval stale. A row is a write (the observed value is one the release may write over, see below), a re-read (already at the planned value) or a left-alone row (set to another value; it is never planned over and the brief lists it). Result: rows, writes, re-reads, left-alone, approved rows, deferred stories, and the count of stories left to a person.
+ 3. The plan review: `refs/review.md`, target `plan`.
+-4. `brief --root <checkout>`: builds `approval-brief.md` whole from the run files. It refuses a stale live read or write plan (`E-ITER-LIVE-STALE`), an open blocking ledger row, or a plan review that has not passed (`E-ITER-REVIEW-STALE`, exit 4). A built brief is the approval wait: exit 5 with one `DECISION NEEDED:` line that carries the exact approval line.
+-5. `ruling approve --message "<the line>" --at <ISO time> --by <approver id> --channel chat|relay [--relayed-by <name>]`: records the line in `approvals.tsv` bound to the plan hash. It refuses a plan that a later live read or ruling made stale (`E-ITER-LIVE-STALE`, exit 4): run `live` and `plan-writes` again, then `brief`.
++4. `brief --root <checkout>`: builds `approval-brief.md` whole from the run files. It refuses with exit 1 when there is no map. It refuses a stale live read, or an `apply-plan.tsv` that differs from what a fresh plan gives (`E-ITER-LIVE-STALE`, exit 4). An unresolved `safety`, `data-loss` or `missing-requirement` review row gives `E-ITER-REVIEW-CAP` (exit 5, a wait that can never be accepted at the cap). The plan review must be PASS, accepted at the cap, or at its cap with at least one open Decision row; otherwise it is `E-ITER-REVIEW-STALE` (exit 4). When its own check finds a missing part, `brief` exits 1 and writes no brief. A built brief is the approval wait: exit 5 with one `DECISION NEEDED:` line that carries the exact approval line.
++5. `ruling approve --message "<the line>" --at <ISO time> --by <approver id> --channel chat|relay [--relayed-by <name>]`: records the line in `approvals.tsv` bound to the plan hash. A later live read or a changed map or ruling after the last live read gives `E-ITER-LIVE-STALE` (exit 4): run `live` and `plan-writes` again, then `brief`. A later ruling also changes the plan code, so the old line gets `E-ITER-APPROVAL-STALE`, which is checked first.
+ 
+-The brief opens with the plan code, the models used and the reviewer-model choice. Its first sentence says what a yes does: it lets `apply --approved` write the rows listed below to GitHub, in the order shown, with `approved` last for each story the watcher may start and only from the writer account. It lists what a yes would write by kind, the left-alone rows, each story's launch route (for a manual story: claim it by hand) and, for each watcher story, the watcher paragraph.
++The brief opens with the plan code, the models used and the reviewer-model choice. The first sentence of its "What yes writes" section says what a yes does: it lets `apply --approved` write the rows listed below to GitHub, in the order shown, with `approved` last for each story the watcher may start and only from the writer account. It lists what a yes would write by kind, the left-alone rows, each story's launch route (for a manual story: claim it by hand) and, when at least one story is on the watcher route, one watcher paragraph for the plan with a Pipeline line for each watcher story. It also holds the restricted rows, the decisions, the open findings at the cap, the features and tasks, and the answer line.
+ 
+ ## The write plan
+ 
+-`plan-writes` reads the newest live read and the map and plans the pieces each story needs. It writes nothing to GitHub. A story's rows are in this order: board add, Iteration, removal of a ruled assignee, add of the owner, trigger label, Pipeline, Status, approved. A kind switched off in the config is not planned. A switched-off Pipeline or Status still keeps the approved row out when the issue holds another value for it, and a switched-off assignee add keeps it out when the issue is not assigned to its owner alone.
++`plan-writes` reads the newest live read and the map and plans the pieces each story needs. It writes nothing to GitHub. A story's rows are in this order: board add, Iteration, removal of a ruled assignee, add of the owner, trigger label, Pipeline, Status, approved. A kind switched off in the config is not planned (when `iteration` is switched off, a story with a `move` ruling gets no row at all). A switched-off Pipeline or Status still keeps the approved row out when the issue holds another value for it, and a switched-off assignee add keeps it out when the issue is not assigned to its owner alone.
+ 
+ Each row is one of three things:
+ 
+-- a write: the current value is empty (for the Status, empty or Backlog), so the release may write it; the removal of a ruled assignee is always a write (its current value is the login, and its planned value says that login is gone);
++- a write: the current value is one the release may write over (empty; for the Status, empty or Backlog); the removal of a ruled assignee is always a write (its current value is the login, and its planned value says that login is gone);
+ - a re-read: the current value already is the planned one, so `apply` reads it again and writes nothing;
+ - a left-alone row: the current value is another one. It is never written over, the brief lists it, and for the assignee, the Pipeline and the Status it keeps the story's approved row out. A set Iteration is also left alone and does not keep it out.
+ 
+ Which pieces a story gets:
+ 
+-- A closed issue gets no row. A story with a `move` ruling is out of the plan: it gets only a board-add row (a re-read when it is already on the board) and the Iteration row the ruling names, on the `manual` route, and never an approved row. This is the one place a set Iteration is written over.
+-- The assignee rows: a login named by an `assignee-remove` ruling is removed first; the owner's login is added when nobody else remains. When another login stays beside the owner, the add row is left alone and keeps approved out.
++- A closed issue gets no row. A story whose latest include, exclude or move ruling is a `move` to an iteration title (not to a person) is out of the plan: it gets only a board-add row (a re-read when it is already on the board) and the Iteration row the ruling names, on the `manual` route, and never an approved row. This is the one place a set Iteration is written over.
++- The assignee rows: a login named by an `assignee-remove` ruling is removed first; the owner's login is added when nobody else remains. When another login stays beside the owner or instead of the owner, the add row is left alone and keeps approved out; when the owner alone remains, the add row is a re-read.
+ - The route is `watcher` or `manual`. It is `manual` when the repository is not watched or not ready for the watcher, when the release settings are absent, or when a launch ruling says so; otherwise it is the owner's own setting or the launch ruling. Each owner can have a limited number of open trigger-labelled issues (the limit is `trigger_label_warn_per_login` of `data/thresholds.json`), so the stories that still need the label and fall past the limit, in plan order, become `manual` for the run.
+ - Only a `watcher` story gets the trigger label, the Pipeline, the Status and approved rows. An issue that is already approved, or whose approval cannot be read, gets none of the four and is listed as left to a person.
+ - The Pipeline level is the one a `pipeline` ruling names; without a ruling the first matching reason below decides. `Full Submit` comes only from a ruling, and `None` is never planned.
+@@ -53,7 +53,7 @@ The approved row is planned only when nothing keeps it out. These conditions kee
+ 
+ ## The approval line
+ 
+-`approved ap-<run id>-plan-<plan code>`, optionally followed by `without <kind>[,<kind>]`, `no-publish` and `accept-findings <target>:<ledger id>[,<target>:<ledger id>]`. It counts only from the approver's own chat message, their dashboard answer, or a coordinator's recorded relay that quotes it exactly (`--channel relay` with `--relayed-by`). Another person: `E-ITER-NOT-APPROVER`. A line for another run, a missing `approved`, or a relay without a name: `E-ITER-APPROVAL-REFUSED`. A line for an old plan code: `E-ITER-APPROVAL-STALE`; read the brief again.
++`approved ap-<run id>-plan-<plan code>`, optionally followed by, in this order, `without <kind>[,<kind>]` (each a write kind), then `no-publish`, then `accept-findings <links|plan>:L<n>[,...]`; any other word or order is `E-ITER-APPROVAL-REFUSED`. It counts only from the approver's own chat message, their dashboard answer, or a coordinator's recorded relay that quotes it exactly (`--channel relay` with `--relayed-by`; a relayed line may be quoted). Another person: `E-ITER-NOT-APPROVER`. A line for another run, a missing `approved`, a relay without a name, `--relayed-by` on the chat channel, an `--at` that is not an ISO 8601 time, or an `accept-findings` token that is not an open Decision row of a review at its cap: `E-ITER-APPROVAL-REFUSED`. A line for an old plan code, or an `approval-brief.md` that is missing or was built for another plan code: `E-ITER-APPROVAL-STALE`; read the brief again. A plan review that has not passed is `E-ITER-REVIEW-STALE` (exit 4) unless the line names every open Decision row in `accept-findings`; an unresolved blocking row is `E-ITER-REVIEW-CAP` (exit 5).
+ 
+ ## Ends when
+ 
+diff --git a/tests/skills/test_iteration_plan_protocol.py b/tests/skills/test_iteration_plan_protocol.py
+index 0dece8c3e..99100e1ed 100644
+--- a/tests/skills/test_iteration_plan_protocol.py
++++ b/tests/skills/test_iteration_plan_protocol.py
+@@ -646,6 +646,29 @@ REF_PHRASES: dict[str, list[str]] = {
+         "can never be accepted (category `unreadable`, ranked below `safety`",
+         "up to wave 4 (links loop) or wave 10 (plan loop)",
+     ],
++    "approve.md": [
++        "it needs the snapshot (`keys.tsv`) and the manifest, selection, assignment and themes files",
++        "each `live` replaces that projection, so a drift is reported once",
++        "when no live read exists, or when the map or the rulings changed after the last one",
++        "a changed rewrite after an approval makes the approval stale",
++        "`E-ITER-REVIEW-CAP` (exit 5, a wait that can never be accepted at the cap)",
++        "when `iteration` is switched off, a story with a `move` ruling gets no row at all",
++        "a `move` to an iteration title (not to a person)",
++        "`--relayed-by` on the chat channel, an `--at` that is not an ISO 8601 time",
++        "`without <kind>[,<kind>]` (each a write kind), then `no-publish`, then `accept-findings",
++        "so the old line gets `E-ITER-APPROVAL-STALE`, which is checked first",
++        "one watcher paragraph for the plan with a Pipeline line for each watcher story",
++    ],
++    "apply.md": [
++        "at least one whole second has passed since the trigger label was added",
++        "the assignees are exactly the owner",
++        "the plan holds no blocked-by kind (`E-ITER-KIND-NOT-APPROVED`)",
++        "no unresolved blocking review row (`E-ITER-REVIEW-CAP`, exit 5)",
++        "is not written and is journaled `failed`",
++        "the plan-time value leaves it open to be attempted again",
++        "`status --final` does not require it",
++        "an `iteration` kind that the approval dropped or the config switched off",
++    ],
+     "dependencies.md": [
+         "a `partial` line needs its scope and a `conditional` line needs its condition",
+         "after any `card` ruling for that field has replaced it",

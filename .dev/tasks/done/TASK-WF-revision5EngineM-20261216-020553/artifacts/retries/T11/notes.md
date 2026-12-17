@@ -1,0 +1,2 @@
+02718366204e3f3d256312e09c0b49ccf4fa17ef
+A1 r1-1 N11.1 note docs/user-guide/cli-groups.md:120 ac=T11.AC1 n,n,n,n word searches over both user guides (log artifacts/t11-searches.log): install-net, --workspace, --reuse-session, "creates the recurring Orca automation", "keep the ask safety net installed", "keeps the recurring job" each 0 hits; the no-removal guard of tests/skills/test_implement_unattended.py for orchestrator-mode.md is skipped because the unattended feature is already in the merge base, so removing its lines is allowed

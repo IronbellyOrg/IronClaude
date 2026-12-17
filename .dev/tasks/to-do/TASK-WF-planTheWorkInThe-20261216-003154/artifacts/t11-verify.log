@@ -1,0 +1,86 @@
+== epics folder
+E1-ironbelly.md
+E2-clayphi.md
+== E4 files in features: 0
+== stories.json owners
+{"Clay":71,"Ryan":53}
+story count: 124; Y rows of plan/SPLIT-ALL.tsv: 124; story files: 124
+== the five moved stories have no story file and are not in stories.json
+869: story file 'none', entries in stories.json 0
+971: story file 'none', entries in stories.json 0
+993: story file 'none', entries in stories.json 0
+994: story file 'none', entries in stories.json 0
+995: story file 'none', entries in stories.json 0
+== the five are Later with owner Clay in WORK-MAP.md (plan/work-map/WORK-MAP.md) and in work-map.json
+869: note=Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+   owner Clay epic E2
+   WORK-MAP.md blocks for key 869: 1
+971: note=Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+   owner Clay epic E2
+   WORK-MAP.md blocks for key 971: 1
+993: note=Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+   owner Clay epic E2
+   WORK-MAP.md blocks for key 993: 1
+994: note=Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+   owner Clay epic E2
+   WORK-MAP.md blocks for key 994: 1
+995: note=Later, not in Iteration 4: on 15 Dec 2026, moved from Iteration 4 to Iteration 5 on the board at Clay's request
+   owner Clay epic E2
+   WORK-MAP.md blocks for key 995: 1
+== Clay keys of Task 2 that stay (13) in E2-clayphi.md
+found 313 (313.md)
+found 465 (465.md)
+found 603 (603.md)
+found 618 (618.md)
+found 825 (825.md)
+found 920 (920.md)
+found 939 (939.md)
+found 955 (955.md)
+found 973 (973.md)
+found 1082 (1082.md)
+found 1141 (1141.md)
+found 1157 (1157.md)
+found 1215 (1215.md)
+== Ryan keys (5 open + Coder 569 and 505 + closed 1163) in E1-ironbelly.md
+found 956 (956.md)
+found 958 (958.md)
+found 961 (961.md)
+found 1153 (1153.md)
+found 1162 (1162.md)
+found 1163 (1163.md)
+found 10569 (coder-569.md)
+found 10505 (coder-505.md)
+== ITERATION-4-BY-OWNER.md Origin for 313 and 825
+| E2 Clay | F2 Worker safety: launch guard, worktree boundary and unattended running | E2-F2-S7 | [#825](https://github.com/IronbellyOrg/IronClaude/issues/825) | [BUG] L1 launch-level guard does not protect integration (the new de
+| E2 Clay | F5 Release process and 6.0.0 leftovers | E2-F5-S2 | [#313](https://github.com/IronbellyOrg/IronClaude/issues/313) | Tests must not depend on old logs and planning documents under .dev/ | M | moved to Clay 15 Dec |
+== count of 15 Dec labels: 22; of 6 Dec labels: 8
+== stories whose owner differs, snapshot (published copy) vs rebuilt stories.json
+313	William	Clay
+465	William	Clay
+603	William	Clay
+618	William	Clay
+825	William	Clay
+920	William	Clay
+939	William	Clay
+955	William	Clay
+956	William	Ryan
+958	William	Ryan
+961	William	Ryan
+973	William	Clay
+1082	William	Clay
+1141	William	Clay
+1153	William	Ryan
+1157	William	Clay
+1162	William	Ryan
+1163	William	Ryan
+1215	William	Clay
+10505	Clay	Ryan
+10569	Clay	Ryan
+count: 21
+by old to new:
+      2 Clay	Ryan
+     13 William	Clay
+      6 William	Ryan
+== keys in old stories.json and not in new (should be the five)
+869 971 993 994 995
+== keys in new and not in old

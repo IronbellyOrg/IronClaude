@@ -1,0 +1,21 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildI2ERequest-20261215-214625
+plan_path: ./TASK-WF-buildI2ERequest-20261215-214625.md
+source_path: ./source.md
+source_origin: .dev/brainstorms/20261209-iteration-planning-skill/build-i2e-request.md
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: success
+reflect_report_path: ./artifacts/reflect/REPORT.md
+unresolved:
+  - "plan review used the shortened form: one fresh reflect-reviewer per review, no calibration, no debate, no evidence-validator agent (the same form as the I-2d plan); review 1 FAIL (1 blocking: no commit and push task, repaired by the surgical route), review 2 PASS, final review PASS after the one Medium pass"
+  - "follow-up candidates of the final review, not repaired in the plan, applied by the executor while running the tasks: N1 (Medium: a reopened read after Task 11 must also rewrite that text's line in Final order of events and the ledger ending is judged after the reopen), N2 (Note: no recorded hash for error-codes.json), N3 (Note: Task 8 dependency line omits Task 3)"
+supersedes: TASK-WF-buildI2ERequest-20261215-214340
+remediation_route: medium
+finding_counts: {"blocking": 0, "label_high": 0, "medium": 8, "note": 1}
+medium_pass: used
+fix_cycles: 1
+reviewed_plan_sha256: 5f19aaa12c1c0c9a7940499d3f40256f144e0de7861adc17a380d8d4fbced0e9

@@ -1,0 +1,35 @@
+merge_method: adversarial
+verdict: FAIL
+convergence_score: 0.71
+base_variant: sonnet:analyzer
+source_cards:
+- reviewer-cards/reviewer-1-card.yaml
+- reviewer-cards/reviewer-2-card.yaml
+merged_output_path: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/adversarial/merged-verdict.md
+artifacts_dir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/.dev/reflect/pre-TASK-WF-reviewRev1-20261215-065846-20261215070253/adversarial/adversarial
+status: partial
+unresolved_conflicts: 4
+fallback_mode: true
+invocation_method: skill-direct
+finding_counts:
+  blocking: 2
+  label_high: 0
+  medium: 4
+  note: 8
+  rejected: 1
+merged_findings:
+- {merged_id: M1, source_ids: "reviewer-1:F1 (0.80); reviewer-2:F1 (0.88)", final_grade: Blocking, task: 5}
+- {merged_id: M2, source_ids: "reviewer-1:F2 (0.60)", final_grade: Note, task: 9}
+- {merged_id: M3, source_ids: "reviewer-1:F3 (0.90)", final_grade: Note, task: 13}
+- {merged_id: M4, source_ids: "reviewer-1:F4 (0.75)", final_grade: Medium, task: "16, 18"}
+- {merged_id: M5, source_ids: "reviewer-1:F5 (0.70); reviewer-2:F2 (0.45)", final_grade: Note, task: 5}
+- {merged_id: M6, source_ids: "reviewer-1:F6 (0.85)", final_grade: Note, task: 18}
+- {merged_id: M7, source_ids: "reviewer-1:F7 (0.80)", final_grade: Note, task: 13}
+- {merged_id: M8, source_ids: "reviewer-2:F3 (0.85)", final_grade: Rejected, task: null}
+- {merged_id: P1, source_ids: "invariant-probe:INV-002", final_grade: Blocking, task: 12}
+- {merged_id: P2, source_ids: "invariant-probe:INV-003", final_grade: Medium, task: 6}
+- {merged_id: P3, source_ids: "invariant-probe:INV-004", final_grade: Medium, task: 12}
+- {merged_id: P4, source_ids: "invariant-probe:INV-007", final_grade: Medium, task: "Constraints, 14"}
+- {merged_id: P5, source_ids: "invariant-probe:INV-005", final_grade: Note, task: 13}
+- {merged_id: P6, source_ids: "invariant-probe:INV-006", final_grade: Note, task: 12}
+- {merged_id: P7, source_ids: "invariant-probe:INV-017", final_grade: Note, task: 5}

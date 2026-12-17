@@ -3,15 +3,22 @@
     {
       "code": "E-ITER-NOT-A-PERSON-SESSION",
       "wave": "before 0",
-      "when": "the command is started as a worker",
+      "when": "the command is started as a worker (the command file stops the session, not the driver: no driver code raises it)",
       "effect": "the command stops; no result block",
       "exit": null
     },
     {
       "code": "E-ITER-RUN-NOT-FOUND",
-      "wave": "before 0",
-      "when": "a run id names no run folder",
-      "effect": "usage stop",
+      "wave": "any",
+      "when": "a `--run` folder names no run (no folder there, or no `state.json` in it), the run has no `facts.json` or no readable `config.lock.json` (`status` does not raise it for those two: it writes its report without them), or a call that starts a worker, or a `quiet` call, is refused for its arguments (not a worker wave, a bad or reused id, no `--stub`, a missing stub or one written after the wave started or whose first line is not exactly `Status: incomplete`, a prompt file name that an earlier worker of one of the same stubs already used since the wave's start record was made, a path outside the run folder, or a `quiet` path that is not an existing file); `worker --end-check` makes none of the argument checks in that list (it still needs `facts.json`, so a run without one gives this code there too) and has no check of the wave number, so a wave with no start record gives `E-ITER-WORKER-STALLED` there",
+      "effect": "usage stop; a `status --stop` call that leaves out `--run`, or names an existing run, still prints the result block for it, and that call exits 0",
+      "exit": 2
+    },
+    {
+      "code": "E-ITER-USAGE",
+      "wave": "any",
+      "when": "a usage error: no verb or a first word that starts with a dash, an unknown verb, a missing or unknown flag, or a bad flag value; a key or table refusal prints this code too, with exit 1",
+      "effect": "usage stop; no result block",
       "exit": 2
     },
     {
@@ -23,29 +30,29 @@
     },
     {
       "code": "E-ITER-CONFIG-INVALID",
-      "wave": "0",
-      "when": "the team file breaks a rule; the key path is named",
+      "wave": "any",
+      "when": "the team file breaks a rule (the message states the rule broken), the team file changed since the run was made and `intake --run` is called without `--amend`, an amend changes a key the run cannot take in (`schema`, `organization`, `project_number`, `iteration_field`, `run_root`, or any change to the repositories other than a `watched` switch), a non-empty `branches` map sits beside an identity file or an identity file is malformed (both only for a repository that is in scope), or the run's saved copy of the team file (`config.lock.json`) no longer passes the rules when any verb after intake reads it; two internal-argument guards also raise it, an empty or non-text `gh` read call (`gh.py`) and a branch role that is not `daily`, `staging` or `release` (`branches.py`), and no verb reaches either with user input",
       "effect": "stop",
       "exit": 2
     },
     {
       "code": "E-ITER-GH-AUTH",
       "wave": "0",
-      "when": "gh is not signed in or lacks a scope",
+      "when": "`gh auth status` fails: gh is not signed in, is missing or timed out (no token scope is checked)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-WRITER",
-      "wave": "0",
-      "when": "the gh login is not the configured writer",
+      "wave": "0, 11",
+      "when": "the gh login is not the configured writer, or, at the `Approved` write, the writer's person is not the approver (inside an `apply` row either is journaled `failed` and the verb exits 1 with `E-ITER-WRITE-FAILED`; the approver case is only ever journaled that way, never a verb stop)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-REPO-REFUSED",
-      "wave": "0",
-      "when": "a repository is not one the config names",
+      "wave": "any",
+      "when": "the gh wrapper refuses a call that is not a read or one of the closed writes of this skill: a command, API path or write it does not use (an API call with a method or `--input`, field flags on a call that is not GraphQL, a GraphQL mutation, an item edit for another Project, a label or `Approved` body that is not the configured one), a repository the config does not name, a missing or doubled `--repo`, a Project call without the configured organization and Project number, a placeholder (`{owner}`, `{repo}`, `:owner` or `:repo`), a URL in a read, `--hostname` or `GH_HOST`, any argument that holds `orca`, a write input file that is not a plain file directly in the run's `tmp/` folder, or an `Approved` write that `set_approved()` did not make (a refusal raised inside an `apply` row is journaled `failed` and the verb exits 1 with `E-ITER-WRITE-FAILED`); it is also raised when a repository is not owned by the configured organization (compared without regard to letter case) or is the fork parent of another, or at wave 11 when the configured Project is not the one intake recorded",
       "effect": "stop",
       "exit": 4
     },
@@ -58,15 +65,15 @@
     },
     {
       "code": "E-ITER-REPO-RENAMED",
-      "wave": "0, 10, 11",
-      "when": "a repository's node id no longer matches its name",
+      "wave": "0",
+      "when": "a repository's live full name differs from the configured one (compared without regard to letter case), or its node id differs from the one the run recorded (the owner is checked first, so a live owner other than the configured organization is `E-ITER-REPO-REFUSED` instead)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-PROJECT-FIELD",
-      "wave": "0",
-      "when": "a Project field or option the config names is missing",
+      "wave": "0, 11",
+      "when": "the configured Project does not resolve, or its Iteration field is missing or is not an iteration field (a missing Status, Pipeline or Approved name only makes a repository not watcher-ready)",
       "effect": "stop",
       "exit": 2
     },
@@ -80,28 +87,28 @@
     {
       "code": "E-ITER-ROLE-UNRESOLVED",
       "wave": "0",
-      "when": "a branch role has no identity file entry and no ruling",
+      "when": "a branch role the plan needs (`daily` for each in-scope repository, and the handoff roles for the handoff-home repository) has no identity file entry, no team file `branches` entry (counted only when the repository has no identity file) and no ruling",
       "effect": "wait for the approver (branch-role ruling)",
       "exit": 5
     },
     {
       "code": "E-ITER-NO-REVIEW-ENGINE",
       "wave": "0",
-      "when": "superclaude review merge, ledger or fixcheck is not available",
+      "when": "`superclaude --version` does not run, or superclaude review merge, ledger or fixcheck is not available",
       "effect": "stop before any worker starts",
       "exit": 2
     },
     {
       "code": "E-ITER-RUN-LOCKED",
       "wave": "any",
-      "when": "another session holds the run lock",
+      "when": "another session holds the run lock, the run has no lock, or a new run folder name already exists (`status` takes no lock; `status --final` is refused only while another session holds it and the run is not stopped)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-GH-READ",
       "wave": "any",
-      "when": "a GitHub read failed three times",
+      "when": "a GitHub read failed three times (at intake the reads of people access and of the approver list files, and wherever the blocked-by list is read, are recorded as `unknown` instead and do not stop the run, as is the trigger label time read by `live` and by `apply`; the people access read of `prepare qa --target plan` and the label events read of `ready-check` are not caught and stop the verb), though a failed listing of the approver folder does stop it, unless the caller changes it: a wave 0 read of a repository itself is `E-ITER-REPO-UNREADABLE`, `status` writes any read failure into its report and exits 0, and inside an `apply` row it is journaled `failed` (while `apply` settles the open actions an interrupted run left, a read that fails is skipped and read again in the row's order), and a failed `gh auth status` read is `E-ITER-GH-AUTH`; a read answer has no Date header (only inside an `apply` row at wave 11, where it is journaled `failed` and the verb exits 1 with `E-ITER-WRITE-FAILED`); or the field values of a board item for an issue of a configured repository spill onto a second page (`pull` and `live` then print this code with exit 1, `status` writes it into its report and exits 0, and `apply`, which reads the board itself, journals it `failed` inside a row and stops the verb with exit 3 outside a row)",
       "effect": "stop",
       "exit": 3
     },
@@ -114,44 +121,44 @@
     },
     {
       "code": "E-ITER-SNAPSHOT-COUNT",
-      "wave": "1",
-      "when": "the second live count does not match the snapshot",
+      "wave": "1, 2, 10 (`status`, any wave)",
+      "when": "the second live count does not match the snapshot, or the board items read differ from the Project's own total (both after one re-pull; `status` writes this into its report and exits 0), a verb that needs the snapshot (`carryover`, `ongoing`, `prepare`, `live`) finds none, `carryover` finds the board read incomplete, or `ongoing` writes a row count that differs from the open in-scope issues",
       "effect": "check failed",
       "exit": 1
     },
     {
       "code": "E-ITER-OVERWRITE-REFUSED",
-      "wave": "1-4, 9, R",
-      "when": "a run file was changed outside its one writer, or an installed file hash changed",
+      "wave": "any",
+      "when": "a run file was changed, or a new file appeared, outside its one writer during a worker wave, a stub a worker started would be overwritten without `--rebuild`, or the hash of an installed file changed (the skill's `scripts/`, `data/` and `templates/` folders, the worker agent copy, the guard script or the team file (an accepted `intake --amend` that changes at least one top-level key of the team file moves the recorded hash of the team file; one that changes none leaves it), compared with the hashes recorded at the last wave start, when a wave records its start (at its first worker, after a rebuild, or at a `prepare qa` round that follows an earlier worker of that wave) and at `worker --end-check`; an installed-file stop, at either place, marks the run stopped (the other two causes do not), and a later verb that holds the lock of a stopped run gets this code too, as does `worker --take-over` whoever holds the lock; `status` does not)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-WORKER-STALLED",
-      "wave": "2-4, 9, R",
-      "when": "a replacement worker also failed, or the guard preflight refused",
+      "wave": "2-4, 9, 10 (`brief`), any wave for `worker --take-over`, and any wave number given to `worker --end-check` that has no start record",
+      "when": "a replacement worker also failed (`worker --end-check` finds a `replaced` row for the failed stub, or, for a report that fails, `check qa` finds two or more worker ids that ever held the round stub), a worker is started on a stub already replaced once, `worker --end-check` finds no start record for its wave (it checks no wave number, so any wave number with no start record gives this), the guard preflight refused, or no `HOME` is set when a worker is started, end-checked or taken over, or when `brief` reads the model list",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-CYCLE",
-      "wave": "3, 7",
-      "when": "the dependency graph has a cycle",
+      "wave": "3",
+      "when": "`check buckets` finds a cycle among the Dependencies edges of kind hard, partial, completion or planned-order (conditional and after-state edges are not followed)",
       "effect": "not a stop; fix the input and rerun",
       "exit": 1
     },
     {
       "code": "E-ITER-THEME-TOO-LARGE",
       "wave": "3",
-      "when": "a theme exceeds the size limit",
+      "when": "`check buckets` finds a theme (or a part of one) that holds more issues than `link_slice_size` of `data/thresholds.json`",
       "effect": "not a stop; fix the input and rerun",
       "exit": 1
     },
     {
       "code": "E-ITER-REVIEW-CAP",
-      "wave": "4, 9, R, 10-12",
-      "when": "the ledger holds 3 rounds with rows still blocking",
-      "effect": "wait for the approver",
+      "wave": "4, 9, 10, 11",
+      "when": "the ledger holds its cap of rounds (3 unless the ledger was made with another cap) or ended ESCALATE (`prepare qa`), or a safety, data-loss, missing-requirement or unreadable row is unresolved (`brief`, `ruling approve`, `apply --approved`)",
+      "effect": "wait for the approver (an unresolved strict row is fixed by a new round, or by a new loop once the ledger is at its cap, never accepted)",
       "exit": 5
     },
     {
@@ -164,42 +171,42 @@
     {
       "code": "E-ITER-ROUTE-MISSING",
       "wave": "7, 8",
-      "when": "a handoff needs a route and has none",
+      "when": "a handoff needs a route and has none (no code raises it in this version)",
       "effect": "not a stop; fix the input and rerun",
       "exit": 1
     },
     {
       "code": "E-ITER-HAND-EDIT",
       "wave": "8",
-      "when": "a hand edit inside a fenced body",
+      "when": "a hand edit inside a fenced body (no code raises it in this version)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-HAND-EDIT-UNVERIFIED",
       "wave": "8",
-      "when": "a published copy could not be read to verify hand edits",
+      "when": "a published copy could not be read to verify hand edits (no code raises it in this version)",
       "effect": "stop",
       "exit": 3
     },
     {
       "code": "E-ITER-LIVE-DRIFT",
-      "wave": "10, 11",
-      "when": "a live value differs from the plan",
-      "effect": "not a stop at 10; a stop inside apply --approved",
+      "wave": "10",
+      "when": "`live` finds a value that differs from the row of that key in `live/plan-facts.tsv`, where the earlier live reads left it (a key that left the plan keeps its last row there; the first read compares with the snapshot), a key of the read (a planned story, a key an effective `move` ruling names, or an open issue assigned to a person who has left) that has no row in that file (unless an effective `move` ruling names it: the ruling adds it to the read), or an in-scope issue opened since the snapshot",
+      "effect": "not a stop; `live` exits 1, and inside apply a changed value is a drift row (E-ITER-WRITE-DRIFT)",
       "exit": 1
     },
     {
       "code": "E-ITER-LIVE-STALE",
-      "wave": "10",
-      "when": "the live read or apply-plan.tsv is older than the last build or ruling",
+      "wave": "9-11",
+      "when": "there is no live read, the map or the rulings changed after the newest live read, `apply-plan.tsv` is missing, was edited by hand or no longer matches what the last ok `plan-writes` read (a rebuild that leaves the same bytes is not stale; with no ok `plan-writes` receipt it is stale), a newer live read is not among the files `plan-writes` read (also in `prepare qa --target plan`, wave 9), `brief` builds plan rows that differ from the file, or at wave 11 the newest live read is not later than the approval; `apply` called with no `apply-plan.tsv` stops before any of these checks, with exit 1 and no error code, and a plain `apply` (the dry run) makes none of these checks",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-REVIEW-STALE",
       "wave": "10",
-      "when": "the review hashes differ from the current plan hash",
+      "when": "`brief` or `ruling approve` finds the plan review has not run, has not passed, or went stale after a PASS, or ended at its cap with no open Decision row to accept; `ruling approve` also refuses when the approval line does not name every open Decision row of a plan review at its cap",
       "effect": "stop",
       "exit": 4
     },
@@ -213,49 +220,49 @@
     {
       "code": "E-ITER-APPROVAL-REFUSED",
       "wave": "10",
-      "when": "the approval line is not the exact line",
+      "when": "the approval line is not the exact line (a `without` or `accept-findings` part with a bad list, or extra words after the allowed parts), names another run, comes through a relay without a name or with `--relayed-by` on the chat channel, has an `--at` that is not ISO 8601, or names an `accept-findings` token that is not an open Decision row at its cap",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-APPROVAL-STALE",
-      "wave": "10-12",
-      "when": "the approval no longer matches the plan hash",
+      "wave": "10, 11",
+      "when": "the approval no longer matches the plan hash, `ruling approve` is given a line with an old plan code, or `approval-brief.md` is missing or was built for another plan code",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-NOT-APPROVED",
-      "wave": "11, 12",
-      "when": "no approval is recorded",
+      "wave": "11",
+      "when": "no approval row is recorded under the id given to `apply --approved` (the guard of the `Approved` write has the same refusal for a missing approval and for one given for another plan hash, but `apply --approved` has already refused both before any row runs, the second as `E-ITER-APPROVAL-STALE`, so the guard cannot give this code inside an `apply` row in this version)",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-KIND-NOT-APPROVED",
-      "wave": "11, 12",
-      "when": "a write kind is outside the approval",
+      "wave": "11",
+      "when": "the plan holds a write kind this version does not run (a blocked-by kind, `blocked-by` or `blocked-by-remove`): `apply --approved` checks for it, but the plan builder makes no row of that kind, so nothing this version builds can trip the check; the guard of the `Approved` write also refuses with this code when the approval line drops `approved`, but the rows of a dropped kind are taken out before any row runs, so no `approved` row reaches the guard in that case and it cannot give this code inside an `apply` row",
       "effect": "stop",
       "exit": 4
     },
     {
       "code": "E-ITER-WRITE-FAILED",
-      "wave": "11, 12",
-      "when": "a write failed",
+      "wave": "11",
+      "when": "a write, a read-back or the count rule failed (a story that the rule counts is not in its target Iteration, as after a drifted `iteration` row), a call the gh wrapper refused inside a row, a read failed inside a row, the trigger label, board item, target iteration or Project option a row needs does not exist, a row it requires failed, ended in drift or never ran, an action is left unsettled (its last state is `intent`), or the guard refused `approved`; it wins over `E-ITER-WRITE-DRIFT` when both hold; the verdict reads the last journal state of every action of the run, not only of the rows this call ran, so a `failed` or `intent` row that an earlier call left, or that belongs to a kind this approval drops, also gives this code",
       "effect": "not a stop; outcome partial",
       "exit": 1
     },
     {
       "code": "E-ITER-WRITE-DRIFT",
-      "wave": "11, 12",
-      "when": "a value changed between write and read-back",
+      "wave": "11",
+      "when": "a value changed since planning, the issue is already approved or its approval cannot be read, or the read-back shows a value that is neither the planned one nor the old one, and nothing failed or is unsettled and the count rule holds (a drifted `iteration` row leaves its story out of the target Iteration, so the run ends as `E-ITER-WRITE-FAILED`, unless the rule does not count that story); a `drift` row that an earlier call left, or that belongs to a kind this approval drops, also gives this code when nothing failed",
       "effect": "not a stop; outcome partial",
       "exit": 1
     },
     {
       "code": "E-ITER-WATCH-NOT-READY",
       "wave": "11",
-      "when": "ready-check lists a story the watcher would skip",
+      "when": "ready-check lists a story whose `approved` row the journal last holds as `verified` (a story whose row is `already-correct`, as after a repeat `apply --approved`, is left to a person and not judged) that the watcher would skip, or that has an open blocker or a blocker list that could not be read",
       "effect": "not a stop; outcome partial",
       "exit": 1
     }

@@ -105,6 +105,66 @@ class World:
         self.board_total = None
         self.counts = {}  # name -> int or [int, ...]
 
+    def project_payload(self):
+        """The Project as the live Project read answers it: an Iteration field with three iterations, and the release fields."""
+        iterations = [
+            {
+                "id": "IT3",
+                "title": "Iteration 3",
+                "startDate": "2026-11-30",
+                "duration": 14,
+            },
+            {
+                "id": "IT4",
+                "title": "Iteration 4",
+                "startDate": "2026-12-14",
+                "duration": 14,
+            },
+            {
+                "id": "IT5",
+                "title": "Iteration 5",
+                "startDate": "2026-12-28",
+                "duration": 14,
+            },
+        ]
+        return {
+            "id": "PVT_sample",
+            "title": "Sample board",
+            "fields": {
+                "nodes": [
+                    {
+                        "__typename": "ProjectV2IterationField",
+                        "id": "F_iter",
+                        "name": "Iteration",
+                        "configuration": {
+                            "iterations": iterations,
+                            "completedIterations": [],
+                        },
+                    },
+                    {
+                        "__typename": "ProjectV2SingleSelectField",
+                        "id": "F_status",
+                        "name": "Status",
+                        "options": [
+                            {"id": "S_back", "name": "Backlog"},
+                            {"id": "S_ready", "name": "Ready"},
+                        ],
+                    },
+                    {
+                        "__typename": "ProjectV2SingleSelectField",
+                        "id": "F_pipe",
+                        "name": "Pipeline",
+                        "options": [
+                            {"id": "P_none", "name": "None"},
+                            {"id": "P_tree", "name": "Worktree"},
+                            {"id": "P_full", "name": "Full"},
+                            {"id": "P_submit", "name": "Full Submit"},
+                        ],
+                    },
+                ]
+            },
+        }
+
     def _count(self, name):
         v = self.counts.get(name)
         if v is None:
@@ -134,6 +194,23 @@ class World:
                         }
                     ),
                 )
+            if (
+                "projectV2(number:$number){id title" in text
+            ):  # the Project, its fields and iterations
+                return gh.Result(
+                    0,
+                    json.dumps(
+                        {
+                            "data": {
+                                "organization": {"projectV2": self.project_payload()}
+                            }
+                        }
+                    ),
+                )
+            if "node(id:$id)" in text:  # one Project item
+                wanted = re.search(r"\bid=(\S+)", text).group(1)
+                node = next((i for i in self.board if i["id"] == wanted), None)
+                return gh.Result(0, json.dumps({"data": {"node": node}}))
             total = (
                 self.board_total if self.board_total is not None else len(self.board)
             )

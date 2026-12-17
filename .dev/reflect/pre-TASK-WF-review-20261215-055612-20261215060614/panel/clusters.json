@@ -1,0 +1,406 @@
+{
+  "agreement_clusters": [
+    "C1",
+    "C2",
+    "C5"
+  ],
+  "blocking_clusters": 3,
+  "calibration_coverage": {
+    "calibrated_findings": 11,
+    "clustered_findings": 11
+  },
+  "cards": [
+    {
+      "block_state": "complete",
+      "card": "reviewer-1.md",
+      "errors": [],
+      "reviewer_id": "reviewer-1",
+      "state": "complete"
+    },
+    {
+      "block_state": "complete",
+      "card": "reviewer-2.md",
+      "errors": [],
+      "reviewer_id": "reviewer-2",
+      "state": "complete"
+    }
+  ],
+  "chained": [],
+  "citations": {
+    "malformed": 0,
+    "resolved": 30,
+    "unresolved": 2
+  },
+  "cluster_agreement": 0.8052434456928839,
+  "clusters": [
+    {
+      "blocking_all": false,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 11 adds a rebuild_state key but test_run_log.py:442-443 pins the exact key set (_NEW_KEY_DEFAULTS); the plan never says to update it, so its acceptance 'all of test_run_log.py passes' fails as written.",
+      "cluster_id": "C1",
+      "disputed": true,
+      "member_scores": [
+        0.88,
+        0.8,
+        0.75,
+        0.8,
+        0.75
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.88,
+          "fp": "f7c953ae662a675af263bc79c7e822e9fd1ce23e1c1bd7620c48226eaad84af8",
+          "id": "F1",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 211,
+            "line_start": 205,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-02"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "f7c953ae662a675af263bc79c7e822e9fd1ce23e1c1bd7620c48226eaad84af8",
+          "id": "F3",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 221,
+            "line_start": 219,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-02"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "f7c953ae662a675af263bc79c7e822e9fd1ce23e1c1bd7620c48226eaad84af8",
+          "id": "F6",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 226,
+            "line_start": 226,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-02"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.8,
+          "fp": "f7c953ae662a675af263bc79c7e822e9fd1ce23e1c1bd7620c48226eaad84af8",
+          "id": "F3",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 25,
+            "line_start": 25,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-02"
+          ],
+          "reviewer_id": "reviewer-2"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.75,
+          "fp": "f7c953ae662a675af263bc79c7e822e9fd1ce23e1c1bd7620c48226eaad84af8",
+          "id": "F4",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 1,
+            "line_end": 210,
+            "line_start": 205,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-02"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9438202247191012,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "Task 9 requires the entire pull-request test folder to pass while Task 8's command checks remain failing until Task 10, which depends on Task 9.",
+      "cluster_id": "C2",
+      "disputed": false,
+      "member_scores": [
+        0.87,
+        0.9
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.87,
+          "fp": "84f84987d01b6ccab930913913deac97bee2b5165809c0861f30b1eec759520e",
+          "id": "F2",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 183,
+            "line_start": 179,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-11"
+          ],
+          "reviewer_id": "reviewer-1"
+        },
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.9,
+          "fp": "b545f3f62ca4cdce365a01aff7d922859958ad36eb5ede50a7a4e0d9959e8a02",
+          "id": "F1",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 157,
+            "line_start": 149,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-11",
+            "CR-13"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F1",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-1",
+        "reviewer-2"
+      ],
+      "support": 0.9943820224719101,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 5's fake-world design returns the same runs for any head_sha, so a jobs answer keyed only by run id cannot give the proof head an extra job; ids must depend on the sha or overrides must key on it.",
+      "cluster_id": "C3",
+      "disputed": true,
+      "member_scores": [
+        0.7
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.7,
+          "fp": "efeedb8b48c901ddad4692987694ad01b7ea01f9e751548f5db1d0caac403bb2",
+          "id": "F4",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 107,
+            "line_start": 107,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-05"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F4",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.3932584269662921,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "Task 9's conditional 'if --no-remediation-offer is not declared' is dead: the flag is declared at auggie-review.md lines 8 and 54.",
+      "cluster_id": "C4",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "b75bd29b4507a1ab06b2af6dc55e5278cbbd8fe7ad07e7fda98bf31397507490",
+          "id": "F5",
+          "ordinal": 1,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 175,
+            "line_start": 175,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-03"
+          ],
+          "reviewer_id": "reviewer-1"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-1"
+      },
+      "reviewers": [
+        "reviewer-1"
+      ],
+      "support": 0.47752808988764045,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": true,
+      "blocking_any": true,
+      "chained": false,
+      "claim": "The blanket fail-first rule and Task 4's all-cases-failed criterion cannot hold for preservation cases; Tasks 6 and 7 also explicitly require tests that pass against current behavior.",
+      "cluster_id": "C5",
+      "disputed": true,
+      "member_scores": [
+        0.85
+      ],
+      "members": [
+        {
+          "blocking": true,
+          "deviation_class": null,
+          "finding_confidence": 0.85,
+          "fp": "bd8fc9f96dabef50fc89bace32d5cf3f692cb7bfc8a89b7a4402ea8927df80a4",
+          "id": "F2",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 0,
+            "line_end": 26,
+            "line_start": 26,
+            "path": ".dev/tasks/to-do/TASK-WF-review-20261215-055612/TASK-WF-review-20261215-055612.md",
+            "role": "plan",
+            "status": "resolved"
+          },
+          "refs_norm": [
+            "CR-06",
+            "CR-08",
+            "CR-09"
+          ],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F2",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.47752808988764045,
+      "uncalibrated": false
+    },
+    {
+      "blocking_all": false,
+      "blocking_any": false,
+      "chained": false,
+      "claim": "The coverage matrix omits explicit body requirements to retain real repository guidance, operational limits and read bounds. Its finding/change rows do not demonstrate coverage of these preservation requirements.",
+      "cluster_id": "C6",
+      "disputed": true,
+      "member_scores": [
+        0.45
+      ],
+      "members": [
+        {
+          "blocking": false,
+          "deviation_class": null,
+          "finding_confidence": 0.45,
+          "fp": null,
+          "id": "F5",
+          "ordinal": 2,
+          "primary_citation": {
+            "index": 2,
+            "line_end": 19,
+            "line_start": 1,
+            "path": ".dev/reflect/pre-TASK-WF-review-20261215-055612-20261215060614/artifacts/coverage-matrix.yaml",
+            "role": "plan",
+            "status": "unresolved"
+          },
+          "refs_norm": [],
+          "reviewer_id": "reviewer-2"
+        }
+      ],
+      "representative": {
+        "id": "F5",
+        "reviewer_id": "reviewer-2"
+      },
+      "reviewers": [
+        "reviewer-2"
+      ],
+      "support": 0.25280898876404495,
+      "uncalibrated": false
+    }
+  ],
+  "complete_reviewers": [
+    "reviewer-1",
+    "reviewer-2"
+  ],
+  "invalid_reviewers": [],
+  "problems": [],
+  "uncalibrated": [],
+  "uncalibrated_findings": [],
+  "valid_blocks": 2
+}

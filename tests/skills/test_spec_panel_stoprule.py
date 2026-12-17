@@ -39,6 +39,42 @@ def review_loop_bullets(body):
 # Planned edits are allowed only at these base line numbers (1-based, in the pinned base
 # fixture); the same text anywhere else is drift. Every other base line must appear at its
 # shifted position in the variant, byte for byte.
+# Issue 734: the variant gains an unattended mode. Three insertions, all keyed by base line number:
+# the Activation sentence below, a third Usage line after SECOND_USAGE, and UNATTENDED_BLOCK
+# directly before the base line `## Boundaries`. Every line of the block is pinned exactly.
+ACTIVATION_UNATTENDED = (
+    "Under `--unattended` this command runs as a worker and applies the "
+    "`## Unattended mode` section below; its base is the 472-line Arm B `spec-panel.md`."
+)
+OLD_ACTIVATION = (
+    "This variant deliberately has no `## Unattended mode` section and does not accept "
+    "`--unattended`; its base is the 472-line Arm B `spec-panel.md`."
+)
+THIRD_USAGE = (
+    "/sc:spec-panel-stoprule @<file> --mode critique --unattended --report-dir <dir> "
+    "[--re-review <prior-report> --baseline <saved-copy>] [--focus area1,area2,...] "
+    '[--experts "name1,name2"]'
+)
+BOUNDARIES_BASE_LINE = (
+    449  # the base line `## Boundaries`; the block goes directly before it
+)
+UNATTENDED_BLOCK = (
+    "## Unattended mode",
+    "",
+    "The shared rules are in `~/.claude/WORKER-CONTRACT.md`; read it first. This section lists only what `/sc:spec-panel-stoprule` resolves itself.",
+    "",
+    "- **Switch.** It applies only when `--unattended` is a standalone argument token outside any quoted argument; otherwise nothing here applies and no worker contract is written.",
+    "- **Report directory.** `--report-dir <dir>` only, with the WC-4 refusal printed in chat only when it is missing; a directory inside `.git/` or `.codegraph/`, one under the distributable skill, agent or command folders of a `.claude/` folder, one that cannot be created or written, and one that already holds a `return-contract.yaml` or a review report, counts as no usable report directory; the attended `--output <file>` is refused under `--unattended`.",
+    "- **Input and flags.** The specification is one readable `@file` (inline content is refused); `--mode critique` is required and `--mode socratic`, `--mode discussion` or a missing `--mode` is refused before any work with a `failed` contract naming the flag in `reason`; `--improve` is refused; `--re-review <prior report>` and `--baseline <saved copy>` pass through, both or neither; one without the other is refused before any work with a `failed` contract naming the missing flag in `reason`.",
+    "- **Contract.** `<report-dir>/return-contract.yaml` on every outcome with the WC-4 worker fields; `report_path` is `<report-dir>/spec-panel-stoprule-report.md` when a review report was written and `null` when none was (a refusal before any work, `begin` exit 4 or 5); `artifacts` lists the specification snapshot, the reply files, the revised copy with its disposition file and the WC-15 handoff files, and paths git ignores are left out (WC-4); a `stoprule:` mapping carries `verdict`, `reason`, `review`, `cap`, `confirmed`, `unconfirmed`, `open_ids`, `spec12`, `check_exit` and `revised_copy`, read from the report's last sentinel line and from `stoprule.py` output and never typed from memory.",
+    "- **Status.** Checked first, exit 5, `check` exit 6, reason `incomplete`, `unconfirmed` above 0 or an uncovered hunk is `failed`; then PASS with `check` exit 0 is `succeeded`; FAIL at review 1, 2 or 3 is `blocked` with finding ids and counts (never finding text) in `blocked_question`; FAIL at review 4 is `blocked` naming `## Escalation to the user`; `begin` exit 4 is `blocked` and never starts a review; the full table is in the protocol skill.",
+    "- **Gates.** None; no question is asked, and Behavioral Flow steps 6 to 6d do not run.",
+    "- **Independence.** The review worker is a Task of its own, never the Task that wrote the plan and never the Task that builds it; the Reviser edits only a copy under `<report-dir>/revised/`; the input plan bytes are never changed; the blind graders never see who wrote the plan.",
+    "- **Nested invocations.** None; the protocol skill is this command's own activation, and the graders, the auditor and the Reviser are Agent-tool subagents, not `/sc:` commands.",
+    "- **Outward actions.** It stages, commits and pushes nothing; it writes only inside the report directory.",
+    "",
+)
+
 RENAMED = {10, 22, 408, 411, 414, 417, 420}  # title, Usage, Examples
 AFTER_TITLE = 10
 INSERTED_AFTER_TITLE = (
@@ -49,7 +85,7 @@ INSERTED_AFTER_TITLE = (
     "",
     ("startswith", "If the skill is missing at both "),
     "",
-    ("startswith", "This variant deliberately has no `## Unattended mode` section"),
+    ACTIVATION_UNATTENDED,
 )
 BULLETS_2_TO_6 = dict(
     zip(
@@ -57,6 +93,7 @@ BULLETS_2_TO_6 = dict(
         ["Grading", "Verdict", "Cap", "Re-review output", "Reviser contract"],
     )
 )
+MODE_BULLET = 256  # the cap rose to 4 reviews (issue 733): its `review: N of 3` header reads `of 4`
 PRECEDENCE = 262
 FR8, FR9 = 326, 327
 # Edits adopted from today's /sc:spec-panel in the promotion (hunks 1, 2, 3, 5, 6 FR-10 and 7 of the
@@ -91,6 +128,9 @@ def expected_lines(base_text):
     base = base_text.split("\n")
     out = []
     for n, line in enumerate(base, start=1):
+        if n == BOUNDARIES_BASE_LINE:
+            assert line == "## Boundaries", f"base line {n} is not `## Boundaries`"
+            out.extend(UNATTENDED_BLOCK)
         if n == 2:
             out.append("name: spec-panel-stoprule")
         elif n == 3:
@@ -101,6 +141,10 @@ def expected_lines(base_text):
             renamed = line.replace("/sc:spec-panel ", "/sc:spec-panel-stoprule ", 1)
             assert renamed != line, f"base line {n} holds no /sc:spec-panel to rename"
             out.append(renamed)
+        elif n == MODE_BULLET:
+            adopted = line.replace("`review: N of 3` header", "`review: N of 4` header")
+            assert adopted != line, f"base line {n} holds no `review: N of 3` header"
+            out.append(adopted)
         elif n in BULLETS_2_TO_6:
             out.append(("startswith", f"{n - 255}. **{BULLETS_2_TO_6[n]}**"))
         elif n == PRECEDENCE:
@@ -148,6 +192,7 @@ def expected_lines(base_text):
             out.append(line)
         if n == USAGE_AFTER:
             out.append(SECOND_USAGE)
+            out.append(THIRD_USAGE)
         if n == TDD_LINE:
             out.append(TARGET_RELEASE_SENTENCE)
         if n == AFTER_TITLE:
@@ -245,15 +290,41 @@ def test_new_wording_is_present():
         assert line.endswith(RULE) and "**MAJOR** severity minimum" not in line
 
 
-def test_variant_has_no_unattended_mode():
+def test_variant_has_one_unattended_mode_section():
     body = text(VARIANT)
-    assert not re.search(r"^## Unattended mode", body, re.M)
-    lines = [ln for ln in body.splitlines() if "--unattended" in ln]
-    assert len(lines) == 1 and "does not accept `--unattended`" in lines[0]
+    lines = body.splitlines()
+    headings = [
+        n for n, ln in enumerate(lines) if re.match(r"^## Unattended mode\s*$", ln)
+    ]
+    assert len(headings) == 1
+    assert headings[0] < lines.index("## Boundaries")
+    allowed = {ACTIVATION_UNATTENDED, THIRD_USAGE, *UNATTENDED_BLOCK}
+    stray = [ln for ln in lines if "--unattended" in ln and ln not in allowed]
+    assert stray == []
+    assert OLD_ACTIVATION not in body
 
 
 def test_variant_equals_the_base_outside_the_replaced_blocks():
     assert drift(text(VARIANT), text(BASE)) == []
+
+
+def test_the_pre_edit_command_text_drifts():
+    """Rebuild the command as it was before issue 734 (the old Activation sentence, no third
+    Usage line, no section): the drift check must report it."""
+    block = "\n".join(UNATTENDED_BLOCK) + "\n"
+    body = text(VARIANT)
+    assert (
+        ACTIVATION_UNATTENDED in body and THIRD_USAGE + "\n" in body and block in body
+    )
+    pre_edit = (
+        body.replace(ACTIVATION_UNATTENDED, OLD_ACTIVATION, 1)
+        .replace(THIRD_USAGE + "\n", "", 1)
+        .replace(block, "", 1)
+    )
+    assert OLD_ACTIVATION in pre_edit and "## Unattended mode" not in pre_edit.replace(
+        OLD_ACTIVATION, ""
+    )
+    assert drift(pre_edit, text(BASE)) != []
 
 
 ANCHOR = "## Integration Patterns\n"
@@ -290,12 +361,25 @@ ANCHOR = "## Integration Patterns\n"
             "(experimental variant: computed review-loop verdict)",
             "(experimental variant)",
         ),  # (j) frontmatter wording
+        (
+            "It applies only when `--unattended` is a standalone",
+            "It applies only if `--unattended` is a standalone",
+        ),  # (k) a changed word inside the Unattended mode section
+        ("section-duplicated", None),  # (l) the section copied once more
+        ("section-moved", None),  # (m) the section moved after `## Boundaries`
+        (THIRD_USAGE + "\n", ""),  # (n) the third Usage line removed
     ],
 )
 def test_drift_check_catches_a_changed_inherited_line(tmp_path, case):
     body = text(VARIANT)
     old, new = case
-    if old == "bullet8":
+    block = "\n".join(UNATTENDED_BLOCK) + "\n"
+    if old == "section-duplicated":
+        old, new = block, block + block
+    elif old == "section-moved":
+        old = new = ANCHOR  # identity replace: the move is made on `body` itself
+        body = body.replace(block, "", 1) + "\n" + block
+    elif old == "bullet8":
         old, new = ANCHOR, ANCHOR + "\n" + review_loop_bullets(body)[7] + "\n"
     elif old == "skill-missing":
         line = next(

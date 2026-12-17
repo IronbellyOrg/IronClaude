@@ -1,6 +1,6 @@
 # Iteration 4 work file: ironbelly, epic E1
 
-Generated Mon 07 Dec 2026 12:34 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (Coder `main`, InfraDocs `main`, IronClaude `integration`, IronFlow `main`, IronOps `main`, Ironeye `main`).
+Generated Tue 15 Dec 2026 19:58 Central by `scripts/epic-files4.py` from the work map (`work-map.json`). Do not edit by hand: change the map's inputs and rebuild. Iteration 4 runs Monday 7 to Sunday 20 December. The stories are in several repositories; each story names its repository and base branch at the top of its story file (Coder `main`, InfraDocs `main`, IronClaude `integration`, IronFlow `main`, IronOps `main`, Ironeye `main`).
 
 ## 1. Kickoff prompt
 
@@ -54,33 +54,41 @@ Stories in the same lane run one after another, in the order shown, except where
 | E1-L10 | #1081 (Ryan) | now | every other lane at the same time |
 | E1-L11 | Coder#514 (Ryan) | now | every other lane at the same time |
 | E1-L12 | Coder#574 (Ryan) | now | every other lane at the same time |
-| E1-L13 | Coder#550 (Ryan) | now | every other lane at the same time |
-| E1-L14 | Coder#450 (Ryan) | now | every other lane at the same time |
-| E1-L15 | Coder#478 (Ryan) | now | every other lane at the same time |
-| E1-L16 | #757 (Ryan) then #770 (Ryan) | now | every other lane at the same time |
-| E1-L17 | Coder#497 (Ryan) | now | every other lane at the same time |
-| E1-L18 | IronOps#19 (Ryan) | now | every other lane at the same time |
-| E1-L19 | IronOps#5 (Ryan) | now | every other lane at the same time |
-| E1-L20 | IronOps#4 (Ryan) | now | every other lane at the same time |
-| E1-L21 | IronOps#6 (Ryan) then InfraDocs#25 (Ryan) | now | every other lane at the same time |
-| E1-L22 | IronOps#7 (Ryan) | now | every other lane at the same time |
-| E1-L23 | IronOps#11 (Ryan) | now | every other lane at the same time |
-| E1-L24 | InfraDocs#37 (Ryan) | now | every other lane at the same time |
-| E1-L25 | IronOps#3 (Ryan) | now | every other lane at the same time |
-| E1-L26 | InfraDocs#26 (Ryan) | now | every other lane at the same time |
-| E1-L27 | #1047 (Ryan) | now | every other lane at the same time |
-| E1-L28 | #1209 (Ryan) | now | every other lane at the same time |
-| E1-L29 | #1088 (Ryan) then #1053 (Ryan) | now | every other lane at the same time |
-| E1-L30 | #881 (Ryan) | now | every other lane at the same time |
-| E1-L31 | #769 (Ryan) | now | every other lane at the same time |
-| E1-L32 | #1102 (Ryan) | now | every other lane at the same time |
-| E1-L33 | #1142 (Ryan) then #1218 (Clay) | after the existing reviewed plan TASK-WF-designSpec-20261204-231345 and its progress ledger are recovered and made available in the execution checkout; the orig | crosses owners: the second owner starts when the first story is closed |
-| E1-L34 | #839 (Ryan) | now | every other lane at the same time |
-| E1-L35 | IronFlow#2 (Ryan) | now | every other lane at the same time |
-| E1-L36 | #1172 (Ryan) | now | every other lane at the same time |
-| E1-L37 | #706 (Ryan) | now | every other lane at the same time |
-| E1-L38 | Ironeye#7 (Ryan) | now | every other lane at the same time |
-| E1-L39 | Ironeye#24 (Ryan) | now | every other lane at the same time |
+| E1-L13 | Coder#569 (Ryan) then #611 (Clay) then #612 (Clay) | now | crosses owners: the second owner starts when the first story is closed |
+| E1-L14 | Coder#505 (Ryan) | now | every other lane at the same time |
+| E1-L15 | Coder#550 (Ryan) | now | every other lane at the same time |
+| E1-L16 | Coder#450 (Ryan) | now | every other lane at the same time |
+| E1-L17 | Coder#478 (Ryan) | now | every other lane at the same time |
+| E1-L18 | #757 (Ryan) then #770 (Ryan) | now | every other lane at the same time |
+| E1-L19 | Coder#497 (Ryan) | now | every other lane at the same time |
+| E1-L20 | IronOps#19 (Ryan) | now | every other lane at the same time |
+| E1-L21 | IronOps#5 (Ryan) | now | every other lane at the same time |
+| E1-L22 | IronOps#4 (Ryan) | now | every other lane at the same time |
+| E1-L23 | IronOps#6 (Ryan) then InfraDocs#25 (Ryan) | now | every other lane at the same time |
+| E1-L24 | IronOps#7 (Ryan) | now | every other lane at the same time |
+| E1-L25 | IronOps#11 (Ryan) | now | every other lane at the same time |
+| E1-L26 | InfraDocs#37 (Ryan) | now | every other lane at the same time |
+| E1-L27 | IronOps#3 (Ryan) | now | every other lane at the same time |
+| E1-L28 | InfraDocs#26 (Ryan) | now | every other lane at the same time |
+| E1-L29 | #1047 (Ryan) | now | every other lane at the same time |
+| E1-L30 | #956 (Ryan) | now | every other lane at the same time |
+| E1-L31 | #1162 (Ryan) | now | every other lane at the same time |
+| E1-L32 | #1153 (Ryan) | now | every other lane at the same time |
+| E1-L33 | #1209 (Ryan) | now | every other lane at the same time |
+| E1-L34 | #1088 (Ryan) then #1053 (Ryan) | now | every other lane at the same time |
+| E1-L35 | #881 (Ryan) | now | every other lane at the same time |
+| E1-L36 | #769 (Ryan) | now | every other lane at the same time |
+| E1-L37 | #1163 (Ryan) | now | every other lane at the same time |
+| E1-L38 | #958 (Ryan) | now | every other lane at the same time |
+| E1-L39 | #1102 (Ryan) | now | every other lane at the same time |
+| E1-L40 | #961 (Ryan) | now | every other lane at the same time |
+| E1-L41 | #1142 (Ryan) then #1218 (Clay) | after the existing reviewed plan TASK-WF-designSpec-20261204-231345 and its progress ledger are recovered and made available in the execution checkout; the orig | crosses owners: the second owner starts when the first story is closed |
+| E1-L42 | #839 (Ryan) | now | every other lane at the same time |
+| E1-L43 | IronFlow#2 (Ryan) | now | every other lane at the same time |
+| E1-L44 | #1172 (Ryan) | now | every other lane at the same time |
+| E1-L45 | #706 (Ryan) | now | every other lane at the same time |
+| E1-L46 | Ironeye#7 (Ryan) | now | every other lane at the same time |
+| E1-L47 | Ironeye#24 (Ryan) | now | every other lane at the same time |
 
 ## 6. Between people
 
@@ -200,8 +208,8 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Take into account:** IronClaude#757 (Ryan, Iteration 4): #757: needs the same wake-up answer (check 2) before it fixes a wake path
   - **Take into account:** IronClaude#733 (Clay, Iteration 4): #733, #734 and #1169: edit the same files (`WORKER-CONTRACT.md`, `tests/skills/test_worker_contract.py`, `launch-level-guard.sh`) for other rules; no decision to carry | #1091's rule that no rule text states a fixed wait, wake-up guarantee, discovery command or permission-mode behavior applies to peer-coordinator rules only; #733's step waits (240 seconds, 20 minutes per extra) are worker rules and are not affected.
   - **Take into account:** IronClaude#734 (Clay, Iteration 4): #733, #734 and #1169: edit the same files (`WORKER-CONTRACT.md`, `tests/skills/test_worker_contract.py`, `launch-level-guard.sh`) for other rules; no decision to carry
-  - **Take into account:** IronClaude#1169 (William, Later): #733, #734 and #1169: edit the same files (`WORKER-CONTRACT.md`, `tests/skills/test_worker_contract.py`, `launch-level-guard.sh`) for other rules; no decision to carry
-  - **Take into account:** IronClaude#1082 (William, Iteration 4): #1091 says rule text "must not state a fixed wait, wake-up guarantee, discovery command or permission-mode behaviour until its check is recorded"; the #1082 rule about the coordinator's reply must follow the same discipline (no fixed wait, no wake-up guarantee) until #1091 and #757 record how an idle coordinator is woken. If #1091's hook-feasibility check finds the guard can enforce peer messages, that applies to peer messages only and leaves the worker's request to its own coordinator open.
+  - **Take into account:** IronClaude#1169 (Clay, Later): #733, #734 and #1169: edit the same files (`WORKER-CONTRACT.md`, `tests/skills/test_worker_contract.py`, `launch-level-guard.sh`) for other rules; no decision to carry
+  - **Take into account:** IronClaude#1082 (Clay, Iteration 4): #1091 says rule text "must not state a fixed wait, wake-up guarantee, discovery command or permission-mode behaviour until its check is recorded"; the #1082 rule about the coordinator's reply must follow the same discipline (no fixed wait, no wake-up guarantee) until #1091 and #757 record how an idle coordinator is woken. If #1091's hook-feasibility check finds the guard can enforce peer messages, that applies to peer messages only and leaves the worker's request to its own coordinator open.
 - **Expected route:** Feature, simple: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth quick --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier2`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/1091.md`
 
@@ -502,13 +510,55 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/coder-574.md`
 
-### 16. E1-F3-S3 [Coder#550](https://github.com/IronbellyOrg/Coder/issues/550): [FEATURE] Update the script logging rule in AGENTS.md to be more nuanced
+### 16. E1-F3-S3 [Coder#569](https://github.com/IronbellyOrg/Coder/issues/569): Workspace template: JEV_API_URL points at /cli and returns 404; use the gateway decision route /v1/systemone
+
+- **Issue:** [Coder#569](https://github.com/IronbellyOrg/Coder/issues/569) Workspace template: JEV_API_URL points at /cli and returns 404; use the gateway decision route /v1/systemone
+- **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-569.md`
+- **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
+- **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** S
+- **Lane:** E1-L13, story 1 of 3 (Coder#569 then #611 then #612)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #611. It also unblocks #612 (partial; Clay).
+- **Decided for this work:**
+  - **Question:** (1) The Jev route in the template is the gateway root decision route `/v1/systemone` with no `/cli`, so `JEV_API_URL` becomes `http://192.168.133.101:4000/v1/systemone`. (2) The URL is built from the gateway root, not from `local.litellm_base_url` (which ends in `/cli`). (3) The model name `jev-1.14.0` is a gateway router alias set on 3 Dec 2026, not something the template defines. (4) No secret change: workspaces keep their gateway virtual key and the vendor key stays on the gateway. (5) The comment block in `llm-env.tf` and the two pins in `test-60-llm-gateway-env.sh` (`:43-44`, `:55`) change together. **Decided:** The owner of this story changes the route string, the comment block and both test-60 pins together, uses the 3 Dec result of #611 as the acceptance proof (HTTP 200 on `/v1/systemone` with model `jev-1.14.0`), and states the route and key rule in the pull request so the owner of #612 applies it without asking. Nothing waits on #612.
+  - **Take into account:** IronClaude#611 (Clay, Iteration 4): its closing comment of 3 Dec fixes the route and the key rule ("no vendor key is used outside the gateway"); use that comment, not its 27 Nov comment that names `/typesafe/v1/systemone`, which the gateway answers with 401 and LiteLLM 1.113.0 removes (the gateway runs 1.108.19). #612: it is the reader of this variable, but its body names `TYPESAFE_API_KEY` and a fallback "with no `TYPESAFE_API_KEY`", which conflicts with the workspace gateway key rule, so #612 must read `JEV_API_URL` and use the gateway key. #609: its background line gives the direct vendor endpoint `https://api.typesafe.ai/v1/systemone`, which is not the workspace path. #553: its docs tell each user to supply their own `TYPESAFE_API_KEY` (conflict already recorded in XLINK-18). Coder#583: if `test-60` is among the 38 contract-test files that issue rewrites, both pull requests touch one file (UNVERIFIED; check: run the survey grep of Coder#583 and look for test-60). | From #611 (comment of 3 Dec 2026): the route is `/v1/systemone` at the gateway root, the model is `jev-1.14.0` (a gateway router alias), the key is the workspace gateway key, and no vendor key is used outside the gateway. Do not use the #611 comment of 27 Nov that names `/typesafe/v1/systemone`: it is superseded, the gateway answers it with 401, and test-60 still pins it at `:43-44` (card of Coder#569).
+  - **Take into account:** IronClaude#612 (Clay, Iteration 4): #612: it is the reader of this variable, but its body names `TYPESAFE_API_KEY` and a fallback "with no `TYPESAFE_API_KEY`", which conflicts with the workspace gateway key rule, so #612 must read `JEV_API_URL` and use the gateway key
+  - **Take into account:** IronClaude#609 (Clay, Later): #609: its background line gives the direct vendor endpoint `https://api.typesafe.ai/v1/systemone`, which is not the workspace path
+  - **Take into account:** IronClaude#553 (Clay, Iteration 4): #553: its docs tell each user to supply their own `TYPESAFE_API_KEY` (conflict already recorded in XLINK-18)
+  - **Take into account:** Coder#583 (Clay, Iteration 4): Coder#583: if `test-60` is among the 38 contract-test files that issue rewrites, both pull requests touch one file (UNVERIFIED; check: run the survey grep of Coder#583 and look for test-60)
+- **Expected route:** Bug, medium: `/sc:troubleshoot` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/coder-569.md`
+
+### 17. E1-F3-S4 [Coder#505](https://github.com/IronbellyOrg/Coder/issues/505): AIDev02: sysboxfs mounts (/proc/sys, /proc/uptime, /proc/swaps) return 'Transport endpoint is not connected' mid-run
+
+- **Issue:** [Coder#505](https://github.com/IronbellyOrg/Coder/issues/505) AIDev02: sysboxfs mounts (/proc/sys, /proc/uptime, /proc/swaps) return 'Transport endpoint is not connected' mid-run
+- **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-505.md`
+- **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
+- **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** S
+- **Lane:** E1-L14, story 1 of 1 (Coder#505)
+- **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Gate or status note (overrides anything below):** Owner is Ryan (moved from Clay on 15 Dec 2026). Finding the host-side cause needs a person with host access. Restart is a recovery proposal for a safe window. Close only when the cause, the recovery or restart note and the agent message are done, not on the uuid package alone.
+  - **Question:** (1) Find the host-side cause (sysbox-fs log between 06:00 and 07:30 UTC on 2026-11-14; it cannot be read from inside the workspace). (2) Either the sysboxfs mounts recover without a restart, or the template documents that a workspace needs a restart and the agent shows a clear message. (3) Put `uuidgen` (`uuid-runtime`) in the AIDev02 image. (4) Optional: a lightweight in-workspace check that warns when `cat /proc/sys/kernel/random/uuid` fails. **Decided:** The owner of this story adds `uuid-runtime` now (nothing waits), writes the restart rule as "restart the workspace, then run `orca serve restore resume` if Orca shows panes asleep; a coordinator starts fresh until Coder#531 lands", and leaves the host log reading to a named person who can read the Coder VM and the pve3 records. The optional in-workspace check is not part of the required scope.
+  - **Take into account:** InfraDocs#26 (Ryan, Iteration 4): InfraDocs#26 (InfraDocs): VM 102 `coder` on pve3 hung with a guest memory-management BUG on 2026-07-26, the issue blames host hardware (microcode 0x123, a failing boot disk) and says a fix needs a BIOS update and a reboot; a sysbox-fs crash on the same VM may share a hardware cause (UNVERIFIED: read the pve3 records and the Coder VM's sysbox-fs log and kernel log for the 2026-11-14 window)
+  - **Take into account:** Coder#531 (Clay, Iteration 4): Coder#531: the restart rule written under (2) costs a fresh coordinator session until Coder#531 makes a restart resume the old one (card: "a fresh coordinator rebuilds its work list from disk but loses run notes and unacknowledged answers")
+  - **Take into account:** IronOrca#10 (Clay, Later): IronOrca#10 and Coder #437: after a restart, Orca can show panes asleep until clicked (`automatic-work-paused reason=unclean_host_death`), and an unclean stop is likely when the mounts are broken; the fix recipe is `orca serve restore resume`, and the restart rule should name it
+  - **Take into account:** Coder#437 (closed or outside this plan; read its current status): IronOrca#10 and Coder #437: after a restart, Orca can show panes asleep until clicked (`automatic-work-paused reason=unclean_host_death`), and an unclean stop is likely when the mounts are broken; the fix recipe is `orca serve restore resume`, and the restart rule should name it
+  - **Take into account:** Coder#515 (Ryan, Later): Coder#515 (built): the managed crontab and its log under `~/.aidev/logs/` already exist, so the check in (4) can be one more entry there instead of a new mechanism
+  - **Take into account:** Coder#450 (Ryan, Iteration 4): Coder#450: an image change goes through CI builds that fail intermittently
+- **Expected route:** Bug, medium: `/sc:troubleshoot` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/coder-505.md`
+
+### 18. E1-F3-S5 [Coder#550](https://github.com/IronbellyOrg/Coder/issues/550): [FEATURE] Update the script logging rule in AGENTS.md to be more nuanced
 
 - **Issue:** [Coder#550](https://github.com/IronbellyOrg/Coder/issues/550) [FEATURE] Update the script logging rule in AGENTS.md to be more nuanced
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-550.md`
 - **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
 - **Priority:** Low; **complexity:** Simple; **kind:** docs; **size:** XS
-- **Lane:** E1-L13, story 1 of 1 (Coder#550)
+- **Lane:** E1-L15, story 1 of 1 (Coder#550)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -520,13 +570,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, simple: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth quick --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier2`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/coder-550.md`
 
-### 17. E1-F3-S4 [Coder#450](https://github.com/IronbellyOrg/Coder/issues/450): CI workspace builds fail ~30% with 'legacy build: failed to read dockerfile: unexpected EOF'
+### 19. E1-F3-S6 [Coder#450](https://github.com/IronbellyOrg/Coder/issues/450): CI workspace builds fail ~30% with 'legacy build: failed to read dockerfile: unexpected EOF'
 
 - **Issue:** [Coder#450](https://github.com/IronbellyOrg/Coder/issues/450) CI workspace builds fail ~30% with 'legacy build: failed to read dockerfile: unexpected EOF'
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-450.md`
 - **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** XS
-- **Lane:** E1-L14, story 1 of 1 (Coder#450)
+- **Lane:** E1-L16, story 1 of 1 (Coder#450)
 - **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -536,18 +586,18 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Take into account:** Coder#546 (Clay, Iteration 4): the catch-up port gates (steps A4 and A5: contract tests, in-image live checks, `/sc:pr-submit --monitor 3`) need many CI workspace starts (`orca_boot`, `orca_proof`), and the card counts 27 failing runs of 64 Orca Boot CI runs since 2026-11-07 that it could not tie to this error; residual flakiness raises the cost of that port but decides nothing in it. #10533: its criteria need the contract and proof workflows green and an extension of `coder-ci-orca-proof.yml`, where this issue's create retries live. Coder#413: Option A adds a retry wrapper in `tailscale-test.yml` and edits files that PR 470 moved under `image/`. Coder#505: an image change (`uuid-runtime`) also goes through these builds. Coder#515: no link (see the pair block; its "issue 450" is IronClaude's, not this one).
   - **Take into account:** Coder#533 (closed or outside this plan; read its current status): #10533: its criteria need the contract and proof workflows green and an extension of `coder-ci-orca-proof.yml`, where this issue's create retries live
   - **Take into account:** Coder#413 (Clay, Later): Coder#413: Option A adds a retry wrapper in `tailscale-test.yml` and edits files that PR 470 moved under `image/`
-  - **Take into account:** Coder#505 (Clay, Iteration 4): Coder#505: an image change (`uuid-runtime`) also goes through these builds
+  - **Take into account:** Coder#505 (Ryan, Iteration 4): Coder#505: an image change (`uuid-runtime`) also goes through these builds
   - **Take into account:** Coder#515 (Ryan, Later): Coder#515: no link (see the pair block; its "issue 450" is IronClaude's, not this one)
 - **Expected route:** Bug, medium: `/sc:troubleshoot` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/coder-450.md`
 
-### 18. E1-F3-S5 [Coder#478](https://github.com/IronbellyOrg/Coder/issues/478): [BUG] BMAD and Ponytail not accessible globally by default
+### 20. E1-F3-S7 [Coder#478](https://github.com/IronbellyOrg/Coder/issues/478): [BUG] BMAD and Ponytail not accessible globally by default
 
 - **Issue:** [Coder#478](https://github.com/IronbellyOrg/Coder/issues/478) [BUG] BMAD and Ponytail not accessible globally by default
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-478.md`
 - **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** test; **size:** S
-- **Lane:** E1-L15, story 1 of 1 (Coder#478)
+- **Lane:** E1-L17, story 1 of 1 (Coder#478)
 - **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -562,13 +612,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/coder-478.md`
 
-### 19. E1-F4-S1 [#770](https://github.com/IronbellyOrg/IronClaude/issues/770): [FEATURE] The watcher hands each claim to the coordinator, and results come back to it
+### 21. E1-F4-S1 [#770](https://github.com/IronbellyOrg/IronClaude/issues/770): [FEATURE] The watcher hands each claim to the coordinator, and results come back to it
 
 - **Issue:** [#770](https://github.com/IronbellyOrg/IronClaude/issues/770) [FEATURE] The watcher hands each claim to the coordinator, and results come back to it
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `770.md`
 - **Feature:** E1-F4 Claim, approval and hand-off pipeline
 - **Priority:** High; **complexity:** Medium; **kind:** gap-closer; **size:** M
-- **Lane:** E1-L16, story 2 of 2 (#757 then #770)
+- **Lane:** E1-L18, story 2 of 2 (#757 then #770)
 - **Start when:** after #757 (the story before it in its lane); a gate or status note applies (shown on this story): read it before starting. Checks: #757 is closed (this story needs it): `gh issue view 757 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -602,20 +652,20 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Take into account:** IronClaude#985 (Clay, Iteration 4): both read the watcher's `claimed` entry as the sign of a watcher claim; if 770's list verb or wake task changes that signal, 985's detection follows it, and a `blocked`/`manual-claim` handoff must not appear in 770's list of unadopted claims.
   - **Take into account:** IronClaude#999 (Clay, Iteration 4): 770's list of claims for the coordinator counts only entries that really claimed (`claimed`), never a 999 `blocked` or refunded entry or an `unknown` launch; 770's recorded live run should note whether 999 has landed.
   - **Take into account:** IronClaude#980 (outside this planning set; read its current status): #770 decides how claims reach the coordinator (option a, b, c or a mix; the review recommends (a) plus (c)); #980 decides that a sweep `terminal_ask` row covers "every Orca terminal whether or not it has a Dispatch". If 770 keeps the separate claim tab, 980's detector and its paid suite must include a watcher claim session as a test case; both issues belong to Clay.
-  - **Take into account:** IronClaude#939 (William, Iteration 4): If #770 chooses to let the sweep notice `result.md`, the new source and rows must fit 939's grouped report and compact stdout (no per-row data in stdout). Otherwise none.
+  - **Take into account:** IronClaude#939 (Clay, Iteration 4): If #770 chooses to let the sweep notice `result.md`, the new source and rows must fit 939's grouped report and compact stdout (no per-row data in stdout). Otherwise none.
   - **Take into account:** IronClaude#777 (Ryan, Iteration 4): #770's option choice ((a) a wake through #757, (b) a changed claim launch, (c) a list verb) decides whether "the claim tab" and "two stores" stay manual by gap in #777's map; the map shows #770 as a proposal until it is built.
   - **Take into account:** IronClaude#733 (Clay, Iteration 4): #733 keeps launch prompts free of `--unattended` and adds no implement row to the pipeline's worker brief (733 UI-28, Out of Scope item B8); #770's handoff should not start `/sc:implement --unattended` from a watcher claim either, since #733's gate needs a stoprule report the watcher route does not produce.
   - **Take into account:** IronClaude#1150 (Clay, Iteration 4): When #1150's check refuses a final write or a stop, the refusal text must tell the worker to ask its coordinator or send worker_done with the blocker, so that #770's watcher flow gets a result and never hangs on a silent refusal. This also matches 1150's own rule that "a refusal by any tool is a stop".
 - **Expected route:** **Route (replaces steps 5 to 10):** Live run only, no new code. The build merged in pull request 1204. Record one live run that shows the whole chain from a cron tick to issue-pipeline complete, post the record (commands and output) on the issue, and close it if the run shows the chain. If the run fails, stop and report where it breaks.
 - **Story file:** `.dev/iterations/iteration-4/stories/770.md`
 
-### 20. E1-F5-S1 [Coder#497](https://github.com/IronbellyOrg/Coder/issues/497): [BUG] Orca browser tab in a workspace is extremely laggy (scroll and text selection); no GPU, so pages like the daily work report are hard to read
+### 22. E1-F5-S1 [Coder#497](https://github.com/IronbellyOrg/Coder/issues/497): [BUG] Orca browser tab in a workspace is extremely laggy (scroll and text selection); no GPU, so pages like the daily work report are hard to read
 
 - **Issue:** [Coder#497](https://github.com/IronbellyOrg/Coder/issues/497) [BUG] Orca browser tab in a workspace is extremely laggy (scroll and text selection); no GPU, so pages like the daily work report are hard to read
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-497.md`
 - **Feature:** E1-F5 Orca product and the IronOrca repository
 - **Priority:** High; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** M
-- **Lane:** E1-L17, story 1 of 1 (Coder#497)
+- **Lane:** E1-L19, story 1 of 1 (Coder#497)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -629,13 +679,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Bug, medium: `/sc:troubleshoot` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/coder-497.md`
 
-### 21. E1-F6-S1 [IronOps#19](https://github.com/IronbellyOrg/IronOps/issues/19): Build the one-command Coder certificate renewal script (cert expired 2026-11-30)
+### 23. E1-F6-S1 [IronOps#19](https://github.com/IronbellyOrg/IronOps/issues/19): Build the one-command Coder certificate renewal script (cert expired 2026-11-30)
 
 - **Issue:** [IronOps#19](https://github.com/IronbellyOrg/IronOps/issues/19) Build the one-command Coder certificate renewal script (cert expired 2026-11-30)
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-19.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** High; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** M
-- **Lane:** E1-L18, story 1 of 1 (IronOps#19)
+- **Lane:** E1-L20, story 1 of 1 (IronOps#19)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -647,13 +697,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-19.md`
 
-### 22. E1-F6-S2 [IronOps#5](https://github.com/IronbellyOrg/IronOps/issues/5): pve5 collector suite: 10 failures from profiles missing a firmware field (STOR-016 gate)
+### 24. E1-F6-S2 [IronOps#5](https://github.com/IronbellyOrg/IronOps/issues/5): pve5 collector suite: 10 failures from profiles missing a firmware field (STOR-016 gate)
 
 - **Issue:** [IronOps#5](https://github.com/IronbellyOrg/IronOps/issues/5) pve5 collector suite: 10 failures from profiles missing a firmware field (STOR-016 gate)
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-5.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** test; **size:** S
-- **Lane:** E1-L19, story 1 of 1 (IronOps#5)
+- **Lane:** E1-L21, story 1 of 1 (IronOps#5)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -664,13 +714,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-5.md`
 
-### 23. E1-F6-S3 [IronOps#4](https://github.com/IronbellyOrg/IronOps/issues/4): /ironops:troubleshoot cannot complete a run: evidence-integrity verifier does not exist
+### 25. E1-F6-S3 [IronOps#4](https://github.com/IronbellyOrg/IronOps/issues/4): /ironops:troubleshoot cannot complete a run: evidence-integrity verifier does not exist
 
 - **Issue:** [IronOps#4](https://github.com/IronbellyOrg/IronOps/issues/4) /ironops:troubleshoot cannot complete a run: evidence-integrity verifier does not exist
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-4.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** M
-- **Lane:** E1-L20, story 1 of 1 (IronOps#4)
+- **Lane:** E1-L22, story 1 of 1 (IronOps#4)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -681,13 +731,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-4.md`
 
-### 24. E1-F6-S4 [IronOps#6](https://github.com/IronbellyOrg/IronOps/issues/6): claude-pve: no PCI/GPU hardware-inventory operation - agents cannot answer "what GPU is on pveN" through the boundary
+### 26. E1-F6-S4 [IronOps#6](https://github.com/IronbellyOrg/IronOps/issues/6): claude-pve: no PCI/GPU hardware-inventory operation - agents cannot answer "what GPU is on pveN" through the boundary
 
 - **Issue:** [IronOps#6](https://github.com/IronbellyOrg/IronOps/issues/6) claude-pve: no PCI/GPU hardware-inventory operation - agents cannot answer "what GPU is on pveN" through the boundary
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-6.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** M
-- **Lane:** E1-L21, story 1 of 2 (IronOps#6 then InfraDocs#25)
+- **Lane:** E1-L23, story 1 of 2 (IronOps#6 then InfraDocs#25)
 - **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is InfraDocs#25.
@@ -701,13 +751,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-6.md`
 
-### 25. E1-F6-S5 [IronOps#7](https://github.com/IronbellyOrg/IronOps/issues/7): Wrapper cannot inspect inside containers, LXC's or VM's to the same level that it can host nodes
+### 27. E1-F6-S5 [IronOps#7](https://github.com/IronbellyOrg/IronOps/issues/7): Wrapper cannot inspect inside containers, LXC's or VM's to the same level that it can host nodes
 
 - **Issue:** [IronOps#7](https://github.com/IronbellyOrg/IronOps/issues/7) Wrapper cannot inspect inside containers, LXC's or VM's to the same level that it can host nodes
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-7.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** enhancement; **size:** L
-- **Lane:** E1-L22, story 1 of 1 (IronOps#7)
+- **Lane:** E1-L24, story 1 of 1 (IronOps#7)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -720,13 +770,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-7.md`
 
-### 26. E1-F6-S6 [IronOps#11](https://github.com/IronbellyOrg/IronOps/issues/11): Track container 241 migration blockers from PVE2 to PVE4
+### 28. E1-F6-S6 [IronOps#11](https://github.com/IronbellyOrg/IronOps/issues/11): Track container 241 migration blockers from PVE2 to PVE4
 
 - **Issue:** [IronOps#11](https://github.com/IronbellyOrg/IronOps/issues/11) Track container 241 migration blockers from PVE2 to PVE4
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-11.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** L
-- **Lane:** E1-L23, story 1 of 1 (IronOps#11)
+- **Lane:** E1-L25, story 1 of 1 (IronOps#11)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -740,13 +790,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Bug, medium: `/sc:troubleshoot` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-11.md`
 
-### 27. E1-F6-S7 [InfraDocs#25](https://github.com/IronbellyOrg/InfraDocs/issues/25): claude-pve: add read-only pci topology family (STOR-004 failure-domain evidence gap)
+### 29. E1-F6-S7 [InfraDocs#25](https://github.com/IronbellyOrg/InfraDocs/issues/25): claude-pve: add read-only pci topology family (STOR-004 failure-domain evidence gap)
 
 - **Issue:** [InfraDocs#25](https://github.com/IronbellyOrg/InfraDocs/issues/25) claude-pve: add read-only pci topology family (STOR-004 failure-domain evidence gap)
 - **Repository:** `IronbellyOrg/InfraDocs`, base branch `main`; story file `infradocs-25.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** L
-- **Lane:** E1-L21, story 2 of 2 (IronOps#6 then InfraDocs#25)
+- **Lane:** E1-L23, story 2 of 2 (IronOps#6 then InfraDocs#25)
 - **Start when:** after IronOps#6 (the story before it in its lane); a gate or status note applies (shown on this story): read it before starting. Checks: IronOps#6 is closed (same lane, runs first): `gh issue view 6 --repo IronbellyOrg/IronOps --json state --jq .state` prints `CLOSED`.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -761,13 +811,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/infradocs-25.md`
 
-### 28. E1-F6-S8 [InfraDocs#37](https://github.com/IronbellyOrg/InfraDocs/issues/37): Convert "LiteLLM_SpendLogs" into a monthly partitioned table - IBCore
+### 30. E1-F6-S8 [InfraDocs#37](https://github.com/IronbellyOrg/InfraDocs/issues/37): Convert "LiteLLM_SpendLogs" into a monthly partitioned table - IBCore
 
 - **Issue:** [InfraDocs#37](https://github.com/IronbellyOrg/InfraDocs/issues/37) Convert "LiteLLM_SpendLogs" into a monthly partitioned table - IBCore
 - **Repository:** `IronbellyOrg/InfraDocs`, base branch `main`; story file `infradocs-37.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** L
-- **Lane:** E1-L24, story 1 of 1 (InfraDocs#37)
+- **Lane:** E1-L26, story 1 of 1 (InfraDocs#37)
 - **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -776,18 +826,18 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Question:** (1) Retention window on the fast disk, 60 or 90 days. (2) Whether to set `store_prompts_in_spend_logs: false` (needs the owner before any `config.yaml` change). (3) Where the archive database lives: a separate container or a tablespace on the 24 TB array. (4) The maintenance window for the table swap and any LiteLLM restart. (5) Hand-made monthly partitions or LiteLLM's own retention and partitioning settings (the card found `maximum_spend_logs_retention_period` and `use_spend_logs_partitioning`; a populated table cannot be partitioned in place). (6) Who gets shell access to IBCore for the work. **Decided:** The owner of this story decides at the start and records it on the issue: do the read-only discovery phase first and confirm the 24 TB array before anything else; prefer LiteLLM's built-in retention and partitioning if the deployed version supports them (test on a copy), since that removes the hand-made swap; propose to the operator a maintenance window away from any scheduled job that reads the gateway (the operator sets it) and announce the agreed window to the owners of #924, Coder#554 and Coder#413. A recommendation here authorizes nothing: the issue's own rule to pause and ask before restarting LiteLLM or editing `config.yaml` stays, and the pve4 "not authorized" note stays until the owner lifts it.
   - **How it is in Iteration 4:** (an open question is answered inside the work)
   - **Take into account:** Coder#413 (Clay, Later): ;; Coder#413 (Coder, shareable artifact links): its Option B stores shares in Artifact Keeper on `ibcore:30080`, and the Coder #413 comment of 2026-10-30 says a share service "would go a separate service on PVE4 where the larger HDD's live"; both want the same large-disk place and Option B would add files to the `/opt/docker` disk that InfraDocs#37 just had to grow, so the free-space figure used by one must count the other
-  - **Take into account:** IronClaude#924 (William, Later): ;; #924 and Coder#554 (model-eval flow): a daily job reads the LiteLLM model list and #924 wants a "persistent table visible to everyone" whose storage is "Not known yet"; a LiteLLM restart or maintenance window in InfraDocs#37 would fail that read, and the archive database chosen here is the only large Postgres place now planned
+  - **Take into account:** IronClaude#924 (Clay, Later): ;; #924 and Coder#554 (model-eval flow): a daily job reads the LiteLLM model list and #924 wants a "persistent table visible to everyone" whose storage is "Not known yet"; a LiteLLM restart or maintenance window in InfraDocs#37 would fail that read, and the archive database chosen here is the only large Postgres place now planned
   - **Take into account:** Coder#554 (Clay, Iteration 4): ;; #924 and Coder#554 (model-eval flow): a daily job reads the LiteLLM model list and #924 wants a "persistent table visible to everyone" whose storage is "Not known yet"; a LiteLLM restart or maintenance window in InfraDocs#37 would fail that read, and the archive database chosen here is the only large Postgres place now planned
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/infradocs-37.md`
 
-### 29. E1-F6-S9 [IronOps#3](https://github.com/IronbellyOrg/IronOps/issues/3): Split cross-repository test dependencies after InfraDocs→IronOps migration
+### 31. E1-F6-S9 [IronOps#3](https://github.com/IronbellyOrg/IronOps/issues/3): Split cross-repository test dependencies after InfraDocs→IronOps migration
 
 - **Issue:** [IronOps#3](https://github.com/IronbellyOrg/IronOps/issues/3) Split cross-repository test dependencies after InfraDocs→IronOps migration
 - **Repository:** `IronbellyOrg/IronOps`, base branch `main`; story file `ironops-3.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** test; **size:** XS
-- **Lane:** E1-L25, story 1 of 1 (IronOps#3)
+- **Lane:** E1-L27, story 1 of 1 (IronOps#3)
 - **Start when:** start now.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -799,13 +849,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** **Route (replaces steps 5 to 10):** Verify and close, no new code. Run both test suites once (the card expects 34 passed for onboarding), post a closing note on the issue with the command and its output, saying the copy design of 31 Jul is accepted and pointing IronOps#5 at the README drift boundary, then close the issue. If a suite fails, stop and report which.
 - **Story file:** `.dev/iterations/iteration-4/stories/ironops-3.md`
 
-### 30. E1-F6-S10 [InfraDocs#26](https://github.com/IronbellyOrg/InfraDocs/issues/26): pve3: guest mm corruption on VM102 (coder) - host CPU on pre-mitigation microcode 0x123; boot disk failing (ISS-P05/ISS-P06)
+### 32. E1-F6-S10 [InfraDocs#26](https://github.com/IronbellyOrg/InfraDocs/issues/26): pve3: guest mm corruption on VM102 (coder) - host CPU on pre-mitigation microcode 0x123; boot disk failing (ISS-P05/ISS-P06)
 
 - **Issue:** [InfraDocs#26](https://github.com/IronbellyOrg/InfraDocs/issues/26) pve3: guest mm corruption on VM102 (coder) - host CPU on pre-mitigation microcode 0x123; boot disk failing (ISS-P05/ISS-P06)
 - **Repository:** `IronbellyOrg/InfraDocs`, base branch `main`; story file `infradocs-26.md`
 - **Feature:** E1-F6 Proxmox infrastructure and the claude-pve wrapper
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** XS
-- **Lane:** E1-L26, story 1 of 1 (InfraDocs#26)
+- **Lane:** E1-L28, story 1 of 1 (InfraDocs#26)
 - **Start when:** start now.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -817,35 +867,94 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** **Route (replaces steps 5 to 10):** Verify and close, no new code. Read InfraDocs `systems/pve3.md` on `main` to confirm ISS-P05 and ISS-P06 are closed and the CPU was replaced, post a closing note that the issue is superseded by the host record (the ISS-P07 label check stays there), then close the issue. If the host record says otherwise, stop and report it.
 - **Story file:** `.dev/iterations/iteration-4/stories/infradocs-26.md`
 
-### 31. E1-F7-S1 [#1047](https://github.com/IronbellyOrg/IronClaude/issues/1047): [BUG] pr-submit's draft merge guard leaves the PR mergeable while it waits for reviews
+### 33. E1-F7-S1 [#1047](https://github.com/IronbellyOrg/IronClaude/issues/1047): [BUG] pr-submit's draft merge guard leaves the PR mergeable while it waits for reviews
 
 - **Issue:** [#1047](https://github.com/IronbellyOrg/IronClaude/issues/1047) [BUG] pr-submit's draft merge guard leaves the PR mergeable while it waits for reviews
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1047.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** High; **complexity:** Medium; **kind:** bug-fix; **size:** L
-- **Lane:** E1-L27, story 1 of 1 (#1047)
+- **Lane:** E1-L29, story 1 of 1 (#1047)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
-  - **Question:** Decided: with `--monitor 3` and the guard on, the pull request stays a draft from the start of monitoring through the first wait, fixes, re-review and the final CI wait, including a clean run; it is marked ready with `gh pr ready` only when every started review (Codex security review included) has answered, every finding is fixed or answered with its thread resolved, no re-review is pending, CI is green on the final head and every push is confirmed; the skill never merges; any other exit leaves the draft and reports the real state; a failed or unconfirmed ready call is never reported as clean. Assumption: monitor levels 0 to 2 and `--merge-guard off` stay non-mutating and an originally human-owned draft is never auto-released. Open (five design answers "required before code is written"): whether reviews and CI start and finish on a draft; what marking ready starts and how finalization stays bounded; the full release condition and how the latest head is proved; attachment, lower levels and human-owned drafts; failure, resume and manual change. **Decided:** The owner of #1047 (Ryan) starts with the disposable-pull-request probe (no code), which leaves time for #1153 (about 2 hours; Ryan takes it, or William merges it first if it stays with William) to merge first, and then writes the guard change on top of one shared pull request state read that both use. Fold the live fourth-round test of #1102 into the same disposable pull request session (same reviewers, same CI), run on the installed command copies that carry 4 and 6. The release condition names its bound by the round cap of #1102 (no endless draft and ready loop). Whoever lands second of #1047 and #956 rebases on the `gh pr create` line; #618, if it chooses to reformat Markdown, lands before or after #1047 and not in the middle of it.
-  - **Take into account:** IronClaude#1153 (William, Iteration 4): before every remediation push the pull request state must be OPEN and the head branch must exist; it adds a state read next to `pr_head_ok` in `fsm.py` and the Wave 6 push path of `SKILL.md`, the same code #1047 rewrites; #1047's release step also needs "re-read the final head and draft state", so both should use one pull request state read (state, isDraft, head commit). #1102 (Iteration 3): defaults of 4 rounds and cap 6 already merged in pull request 1202; the bounded finalization of #1047 must use the round counter (`loop_guard.py`) with those values, and the open live test of #1102 (a real pull request with four findings) is the same kind of disposable-pull-request run as the #1047 probe. #956: it changes the body of `gh pr create` (the template checklist) on the same `SKILL.md:298` line where #1047 adds the draft opening. #958: its comparison of "checks run only when the workflow is invoked" should list the whole-wait merge guard once #1047 is built. #618 (Iteration 3): it lists `sc-pr-submit-protocol/SKILL.md` among the 12 Markdown files a newer ruff would reformat, and the #1047 gates run `ruff check` and `ruff format --check`. #716 item C16 and closed #797: the coordinator merge gate "reads PR readiness through the existing pr_submit core", so the final status of #1047 must stay readable by it (draft means not ready).
+  - **Question:** Decided: with `--monitor 3` and the guard on, the pull request stays a draft from the start of monitoring through the first wait, fixes, re-review and the final CI wait, including a clean run; it is marked ready with `gh pr ready` only when every started review (Codex security review included) has answered, every finding is fixed or answered with its thread resolved, no re-review is pending, CI is green on the final head and every push is confirmed; the skill never merges; any other exit leaves the draft and reports the real state; a failed or unconfirmed ready call is never reported as clean. Assumption: monitor levels 0 to 2 and `--merge-guard off` stay non-mutating and an originally human-owned draft is never auto-released. Open (five design answers "required before code is written"): whether reviews and CI start and finish on a draft; what marking ready starts and how finalization stays bounded; the full release condition and how the latest head is proved; attachment, lower levels and human-owned drafts; failure, resume and manual change. **Decided:** The owner of #1047 (Ryan) starts with the disposable-pull-request probe (no code), which leaves time for #1153 (about 2 hours, also Ryan's) to merge first, and then writes the guard change on top of one shared pull request state read that both use. Fold the live fourth-round test of #1102 into the same disposable pull request session (same reviewers, same CI), run on the installed command copies that carry 4 and 6. The release condition names its bound by the round cap of #1102 (no endless draft and ready loop). Whoever lands second of #1047 and #956 rebases on the `gh pr create` line; #618, if it chooses to reformat Markdown, lands before or after #1047 and not in the middle of it.
+  - **Take into account:** IronClaude#1153 (Ryan, Iteration 4): before every remediation push the pull request state must be OPEN and the head branch must exist; it adds a state read next to `pr_head_ok` in `fsm.py` and the Wave 6 push path of `SKILL.md`, the same code #1047 rewrites; #1047's release step also needs "re-read the final head and draft state", so both should use one pull request state read (state, isDraft, head commit). #1102 (Iteration 3): defaults of 4 rounds and cap 6 already merged in pull request 1202; the bounded finalization of #1047 must use the round counter (`loop_guard.py`) with those values, and the open live test of #1102 (a real pull request with four findings) is the same kind of disposable-pull-request run as the #1047 probe. #956: it changes the body of `gh pr create` (the template checklist) on the same `SKILL.md:298` line where #1047 adds the draft opening. #958: its comparison of "checks run only when the workflow is invoked" should list the whole-wait merge guard once #1047 is built. #618 (Iteration 3): it lists `sc-pr-submit-protocol/SKILL.md` among the 12 Markdown files a newer ruff would reformat, and the #1047 gates run `ruff check` and `ruff format --check`. #716 item C16 and closed #797: the coordinator merge gate "reads PR readiness through the existing pr_submit core", so the final status of #1047 must stay readable by it (draft means not ready).
   - **Take into account:** IronClaude#1102 (Ryan, Iteration 4): #1102 (Iteration 3): defaults of 4 rounds and cap 6 already merged in pull request 1202; the bounded finalization of #1047 must use the round counter (`loop_guard.py`) with those values, and the open live test of #1102 (a real pull request with four findings) is the same kind of disposable-pull-request run as the #1047 probe | #1102 decides the defaults (4 rounds, hard cap 6) that pull request 1202 already merged in `fsm.py` and `loop_guard.py`; #1047's bounded finalization (no endless draft and ready loop) must count against that same budget and not introduce a second one. #1102's live test needs installed command copies with the new values and a pull request with at least four repairable findings; #1047's disposable pull request probe can host that run, and the run must still reach a fourth fix push while the pull request is held as a draft.
-  - **Take into account:** IronClaude#956 (William, Iteration 4): #956: it changes the body of `gh pr create` (the template checklist) on the same `SKILL.md:298` line where #1047 adds the draft opening | After #1047 a guarded monitor-3 run opens the pull request as a draft; #956's template body, its unchecked-box rule and its no-template fallback must be built so they work the same with `--draft`, and its fake-`gh` tests should not pin the exact create command line. #1047 must not drop the template body that #956 adds when it changes that line. The later of the two rebases on `SKILL.md:298`.
-  - **Take into account:** IronClaude#958 (William, Iteration 4): #958: its comparison of "checks run only when the workflow is invoked" should list the whole-wait merge guard once #1047 is built | #958 decides which essential checks differ between the workflow and the fallback. The merge hold of #1047 is exactly such a workflow-only check (a direct `gh pr create` opens a ready pull request that stays mergeable), so the #958 report lists it, noting whether #1047 is built when the report is written, and does not propose a separate guard for it.
-  - **Take into account:** IronClaude#618 (William, Iteration 4): #618 (Iteration 3): it lists `sc-pr-submit-protocol/SKILL.md` among the 12 Markdown files a newer ruff would reformat, and the #1047 gates run `ruff check` and `ruff format --check` | #618 decides one source for the ruff version and either "reformat once with the new version" or "exclude Markdown from `ruff format`"; its 12-file list contains `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the file #1047 edits heavily. If #618 chooses to reformat, that one reformat lands before or after the #1047 edit of `SKILL.md`, not between its commits. #1047's regression gate (`ruff check`, `ruff format --check`, CI `test.yml`) must pass under whichever ruff version is current on its final head.
+  - **Take into account:** IronClaude#956 (Ryan, Iteration 4): #956: it changes the body of `gh pr create` (the template checklist) on the same `SKILL.md:298` line where #1047 adds the draft opening | After #1047 a guarded monitor-3 run opens the pull request as a draft; #956's template body, its unchecked-box rule and its no-template fallback must be built so they work the same with `--draft`, and its fake-`gh` tests should not pin the exact create command line. #1047 must not drop the template body that #956 adds when it changes that line. The later of the two rebases on `SKILL.md:298`.
+  - **Take into account:** IronClaude#958 (Ryan, Iteration 4): #958: its comparison of "checks run only when the workflow is invoked" should list the whole-wait merge guard once #1047 is built | #958 decides which essential checks differ between the workflow and the fallback. The merge hold of #1047 is exactly such a workflow-only check (a direct `gh pr create` opens a ready pull request that stays mergeable), so the #958 report lists it, noting whether #1047 is built when the report is written, and does not propose a separate guard for it.
+  - **Take into account:** IronClaude#618 (Clay, Iteration 4): #618 (Iteration 3): it lists `sc-pr-submit-protocol/SKILL.md` among the 12 Markdown files a newer ruff would reformat, and the #1047 gates run `ruff check` and `ruff format --check` | #618 decides one source for the ruff version and either "reformat once with the new version" or "exclude Markdown from `ruff format`"; its 12-file list contains `src/superclaude/skills/sc-pr-submit-protocol/SKILL.md`, the file #1047 edits heavily. If #618 chooses to reformat, that one reformat lands before or after the #1047 edit of `SKILL.md`, not between its commits. #1047's regression gate (`ruff check`, `ruff format --check`, CI `test.yml`) must pass under whichever ruff version is current on its final head.
   - **Take into account:** IronClaude#716 (Ryan, Later): #716 item C16 and closed #797: the coordinator merge gate "reads PR readiness through the existing pr_submit core", so the final status of #1047 must stay readable by it (draft means not ready)
   - **Take into account:** IronClaude#797 (outside this planning set; read its current status): #716 item C16 and closed #797: the coordinator merge gate "reads PR readiness through the existing pr_submit core", so the final status of #1047 must stay readable by it (draft means not ready)
 - **Expected route:** Bug, medium: `/sc:troubleshoot` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/1047.md`
 
-### 32. E1-F7-S2 [#1209](https://github.com/IronbellyOrg/IronClaude/issues/1209): [FEATURE] /sc:closeout closes the finished worker's terminal after a done closeout
+### 34. E1-F7-S2 [#956](https://github.com/IronbellyOrg/IronClaude/issues/956): [BUG] Automated PR descriptions bypass the repository template and omit its checklist
+
+- **Issue:** [#956](https://github.com/IronbellyOrg/IronClaude/issues/956) [BUG] Automated PR descriptions bypass the repository template and omit its checklist
+- **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `956.md`
+- **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
+- **Priority:** Medium; **complexity:** Simple; **kind:** bug-fix; **size:** S
+- **Lane:** E1-L30, story 1 of 1 (#956)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Question:** (1) Where the template is applied: inside `/sc:pr-submit` Wave 0 before `gh pr create ... --body` (`src/superclaude/skills/sc-pr-submit-protocol/SKILL.md:298` on origin/integration), or in a step the documented CLI fallback can also use. (2) Which template sections survive a custom `--body` ("preserving relevant sections"). (3) Checkbox truth rule: unverified boxes stay unchecked, N/A is explained. (4) Link word rule: `Refs` rather than `Closes` when acceptance is incomplete. (5) Screenshots may be omitted for non-UI changes. (6) Safe fallback when no template exists. (7) Open: the root cause (agents wrote bodies without the template, or the `--body` path drops it) is unverified. **Decided:** The owner (Ryan) decides at the start, in the design step, to apply the template inside the pr-submit protocol by reading `.github/PULL_REQUEST_TEMPLATE.md` at run time with the truth rules (3) and (4), so a later template change from #961 needs no skill edit, and records in the pull request whether the CLAUDE.md fallback is covered, which #958 then reports.
+  - **Take into account:** IronClaude#961 (Ryan, Iteration 4): it may change `.github/PULL_REQUEST_TEMPLATE.md` itself (variants, a size-aware option) and asks "how automated PRs would use it", so this fix must read the template file at run time instead of copying its section list into the skill, and its truth rules must match the ones #961 keeps ("Keep required checklists, truthful test reporting, unverified or N/A cases, and non-closing references"). #958: same incident and the same two files; where this issue applies the template decides whether the fallback in `CLAUDE.md:64-67` (a bare `gh pr create ... --body`) still omits the checklist, which #958 must report as a workflow-only check. #955: same incident; its criterion "Distinguish partial completion from whole-issue completion" is the same judgment as this issue's "incomplete acceptance and `Refs` rather than `Closes`", and it may edit `src/superclaude/commands/pr-submit.md` too ("The implementation location remains undecided"). Context, not an issue: the merged closeout audit reports a closing word with remaining criteria as `flagged` (`src/superclaude/skills/sc-closeout-protocol/SKILL.md:67`), which matches rule (4). #921: no decision to carry (this issue calls it "issue-template update, not a PR-description-template duplicate"). | #956 fills whatever `.github/PULL_REQUEST_TEMPLATE.md` holds at run time (no section list copied into the skill), so a later #961 diff changes only the template file; every #961 variant keeps #956's rules: unverified boxes unchecked, N/A explained, `Refs` instead of `Closes` when acceptance is incomplete, screenshots optional for non-UI changes.
+  - **Take into account:** IronClaude#958 (Ryan, Iteration 4): #958: same incident and the same two files; where this issue applies the template decides whether the fallback in `CLAUDE.md:64-67` (a bare `gh pr create . | --body`) still omits the checklist, which #958 must report as a workflow-only check | #956 decides whether the template fill lives only in `/sc:pr-submit` Wave 0 or also covers the CLAUDE.md fallback (`gh pr create --repo IronbellyOrg/IronClaude --base integration --head <branch> --title "..." --body "..."`, `CLAUDE.md:67` on origin/integration); #958 lists the result as a workflow-only check or a check on both paths.
+  - **Take into account:** IronClaude#955 (Clay, Iteration 4): #955: same incident; its criterion "Distinguish partial completion from whole-issue completion" is the same judgment as this issue's "incomplete acceptance and `Refs` rather than `Closes`", and it may edit `src/superclaude/commands/pr-submit.md` too ("The implementation location remains undecided") | If #955 places its authorization recheck in `pr-submit`, it sits before Wave 0's `gh pr create`, the step #956 edits; one pull request order (956 first, it is S and ready) avoids a conflict. #956's rule to keep "incomplete acceptance and `Refs` rather than `Closes` semantics" matches #955's rule to tell partial from whole-issue completion.
+  - **Take into account:** IronClaude#921 (outside this planning set; read its current status): #921: no decision to carry (this issue calls it "issue-template update, not a PR-description-template duplicate")
+  - **Take into account:** IronClaude#1047 (Ryan, Iteration 4): After #1047 a guarded monitor-3 run opens the pull request as a draft; #956's template body, its unchecked-box rule and its no-template fallback must be built so they work the same with `--draft`, and its fake-`gh` tests should not pin the exact create command line. #1047 must not drop the template body that #956 adds when it changes that line. The later of the two rebases on `SKILL.md:298`.
+- **Expected route:** Bug, simple: `/sc:troubleshoot --depth quick` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth quick --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier2`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/956.md`
+
+### 35. E1-F7-S3 [#1162](https://github.com/IronbellyOrg/IronClaude/issues/1162): [BUG] Populate swarm result-contract links to manifest, state and event logs
+
+- **Issue:** [#1162](https://github.com/IronbellyOrg/IronClaude/issues/1162) [BUG] Populate swarm result-contract links to manifest, state and event logs
+- **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1162.md`
+- **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
+- **Priority:** Medium; **complexity:** Simple; **kind:** bug-fix; **size:** S
+- **Lane:** E1-L31, story 1 of 1 (#1162)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Question:** (1) Where the four references (`manifest_path`, `state_path`, `event_log_jsonl`, `event_log_md`) are filled: once inside `reduce_wave3` when the output directory is known (recommendation of the card) or at each call site (`commands.py:2245-2262` fresh run, `commands.py:3002-3016` resume, `reflect/ensemble.py:404-419`). (2) What the value means: the actual absolute path of each saved file; optional or unavailable artifacts keep today's behavior and completion-marker semantics do not change. (3) Whether the resume path needs its own check. (4) The test: extend `test_quickstart_lens_bare_review_emits_observability_artifacts` so each reference resolves to a real file. **Decided:** The owner of this story decides at the start and records it in the pull request: fill the four references once inside `reduce_wave3` (not at each call site), read the reflect ensemble tests before merging, and keep the width of both checksums as they are, so #1163 can describe them as they stand. Run it with #1163 in the same session because both extend the same end-to-end test file.
+  - **Take into account:** IronClaude#520 (outside this planning set; read its current status): reflect's Tier 2 runs on `cli/swarm` and the reflect ensemble calls the same reducer (`ensemble.py:404-419`), and #520 requires that reflect's panel-backed path "preserves its caller-facing result contract"; a fix at the reducer therefore also fills fields that reflect results leave blank today, so the reflect tests must be read for any assertion on empty `artifacts` (UNVERIFIED, one read settles it).
+  - **Take into account:** IronClaude#1163 (Ryan, Iteration 4): same swarm review, same test file `tests/swarm/test_e2e_user_guide.py` (another test); 1163 documents the 12-character result-contract checksum and the full digest, so 1162 must not change either width.
+  - **Take into account:** IronClaude#556 (Clay, Later): they edit `ensemble.py:424-430` and `537-555` (the scorer launch), a different part of the file than `404-419`; no wait either way, but a call-site fix in 1162 and their fixes touch one file.
+  - **Take into account:** IronClaude#563 (Clay, Later): they edit `ensemble.py:424-430` and `537-555` (the scorer launch), a different part of the file than `404-419`; no wait either way, but a call-site fix in 1162 and their fixes touch one file.
+  - **Take into account:** IronClaude#564 (Clay, Later): they edit `ensemble.py:424-430` and `537-555` (the scorer launch), a different part of the file than `404-419`; no wait either way, but a call-site fix in 1162 and their fixes touch one file.
+  - **Take into account:** IronClaude#565 (Clay, Later): they edit `ensemble.py:424-430` and `537-555` (the scorer launch), a different part of the file than `404-419`; no wait either way, but a call-site fix in 1162 and their fixes touch one file.
+- **Expected route:** Bug, simple: `/sc:troubleshoot --depth quick` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth quick --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier2`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/1162.md`
+
+### 36. E1-F7-S4 [#1153](https://github.com/IronbellyOrg/IronClaude/issues/1153): [BUG] /sc:pr-submit must check the pull request is still open before every remediation push
+
+- **Issue:** [#1153](https://github.com/IronbellyOrg/IronClaude/issues/1153) [BUG] /sc:pr-submit must check the pull request is still open before every remediation push
+- **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1153.md`
+- **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
+- **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** S
+- **Lane:** E1-L32, story 1 of 1 (#1153)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Question:** (1) Where the check lives: a small pure check next to `pr_head_ok` in `src/superclaude/pr_submit/fsm.py` plus the pre-push read in `SKILL.md` Wave 6 (today the state rule exists only as prose and `fsm.py:598` says `pr_head_ok` has no caller in code). (2) What it requires: pull request state OPEN and the head branch present, else stop and push nothing; the current pre-push read asks `gh pr view` only for `headRefName,headRefOid,isCrossRepository`, so the state field must be added (card of #1153). (3) Which stop code: the issue only says "a clear code"; the default mode already stops with `pr_not_open` (`refs/merge-guard.md` section 3, lines 92-97), but only for L3 with `--merge-guard draft`. (4) Scope: the check must also run with `--merge-guard off`, which is the real gap. (5) Test: a merged pull request with a deleted branch halts before the push. **Decided:** The owner of this story decides at the start and records it in the pull request: reuse the existing stop code `pr_not_open` and the section 3 wording of `refs/merge-guard.md` (no second code), run the check before every remediation push whatever `--merge-guard` says, and treat an unreadable state as a stop. Ship 1153 first because it is small and needs no design, and have the design note of #1047 list it as a check it keeps.
+  - **Take into account:** IronClaude#1047 (Ryan, Iteration 4): it rewrites the same guard ("Its engage, release and resume sections (`:49`, `:99`, `:160`) must be changed together", 1047 body) and its SKILL.md guard hooks sit at `:301`, `:305`, `:309`, `:314`, while 1153's pre-push read and merge-guard bullet sit at `:309` and `:310` on integration; 1047 must keep the "pull request reads OPEN before the push" stop of section 3 and 1153 must make it independent of the guard mode, so a wider guard in 1047 never makes 1153 depend on `--merge-guard draft`.
+  - **Take into account:** Ironeye#19 (Ryan, Later): change PREV-09 asks for the same check in the Git rule ("check its state (`gh pr view <branch> --json state`); if it is MERGED or CLOSED, start a new branch from the updated main; if `gh` fails, ask"); both come from the same incident (a push to the branch of PR 368 after its merge), so use the same three state words and treat an unreadable state as a stop, not a push.
+  - **Take into account:** IronClaude#1102 (Ryan, Iteration 4): only the round constants in `fsm.py:32-33`; its live test needs the installed `~/.claude` copies refreshed first, and 1153 needs the same refresh to take effect, so refresh once after both are merged. | From #1102 to #1153: its live test needs the installed `~/.claude` command copies refreshed to the merged values first, and the disposable pull request must stay OPEN for four remediation rounds, which 1153's new check then requires anyway; refresh the installed copies once after 1153 is merged so the single live test also covers the new check. From #1153 to #1102: none (1153 keeps `pr_head_ok` and does not touch the round constants).
+- **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/1153.md`
+
+### 37. E1-F7-S5 [#1209](https://github.com/IronbellyOrg/IronClaude/issues/1209): [FEATURE] /sc:closeout closes the finished worker's terminal after a done closeout
 
 - **Issue:** [#1209](https://github.com/IronbellyOrg/IronClaude/issues/1209) [FEATURE] /sc:closeout closes the finished worker's terminal after a done closeout
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1209.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** enhancement; **size:** S
-- **Lane:** E1-L28, story 1 of 1 (#1209)
+- **Lane:** E1-L33, story 1 of 1 (#1209)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -856,20 +965,20 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Take into account:** IronClaude#800 (outside this planning set; read its current status): ;; #800 (closed): "Do not confuse Orca's worker-release with the plan's release-worker verb (`src/superclaude/cli/issue_pipeline/cli.py:201`)", which only removes the launch-guard session record, so the new step must call Orca's `worker-release`; its open check "whether closing a terminal sends the Task back to ready" decides the order against closeout's own settling of the worker's Orca task (UNVERIFIED, one throwaway release on a test Run settles it)
   - **Take into account:** IronClaude#799 (outside this planning set; read its current status): ;; #799 (closed): "a hand-back round starts only after the old worker is final and its terminal released", so a kept terminal after `not_done` is released by the coordinator before the next round
   - **Take into account:** IronClaude#1088 (Ryan, Iteration 4): ;; #1088 (Ryan): it drops the work-report ENTRY item from the result block and cuts the `settle.sh check` input from three lines to two; 1209 adds a terminal line to the same result block and edits the same files (`settle.sh`, `SKILL.md`, `refs/result.md`, `closeout.md`) | #1088 decides closeout settles two items (`ISSUE`, `TASK`), `check` takes two item lines and the result has no entry field. #1209 decides a new rule: after a `done` verdict, a merged pull request and no hand-back pending, closeout closes the finished worker's terminal and reports it in the result block, replacing the rule "never release, stop, abandon or message a worker" in the skill, the command and `WORKER-CONTRACT.md`. #1209 must define whether the terminal line counts as an item line for `check` (it is not a settled item) and add its tests on the two-item base.
-  - **Take into account:** IronClaude#1053 (Ryan, Iteration 4): ;; #1053 (William): docs-only edits to `refs/settle.md`, `SKILL.md`, the `settle.sh` header and `docs/designs/sc-closeout.md`, the same files
+  - **Take into account:** IronClaude#1053 (Ryan, Iteration 4): ;; #1053 (Ryan): docs-only edits to `refs/settle.md`, `SKILL.md`, the `settle.sh` header and `docs/designs/sc-closeout.md`, the same files
   - **Take into account:** IronClaude#881 (Ryan, Iteration 4): ;; #881 (Ryan): it decides what counts as "ignored local state" that makes the archive step refuse a worktree (generated `.superclaude/` files, a uv cache, one browser-helper process); a lock file held by a live session must keep refusing until the terminal is released, so 881 must not whitelist `.claude/scheduled_tasks.lock`
-  - **Take into account:** IronClaude#869 (William, Iteration 4): ;; #869 (William): it edits other paragraphs of `WORKER-CONTRACT.md` (the `--types` list, S-table, WC-6, WC-3) after IronOrca#13's decisions; same file, different paragraphs
-  - **Take into account:** IronOrca#13 (Clay, Iteration 4): ;; #869 (William): it edits other paragraphs of `WORKER-CONTRACT.md` (the `--types` list, S-table, WC-6, WC-3) after IronOrca#13's decisions; same file, different paragraphs
+  - **Take into account:** IronClaude#869 (Clay, Later): ;; #869 (Clay): it edits other paragraphs of `WORKER-CONTRACT.md` (the `--types` list, S-table, WC-6, WC-3) after IronOrca#13's decisions; same file, different paragraphs
+  - **Take into account:** IronOrca#13 (Clay, Iteration 4): ;; #869 (Clay): it edits other paragraphs of `WORKER-CONTRACT.md` (the `--types` list, S-table, WC-6, WC-3) after IronOrca#13's decisions; same file, different paragraphs
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/1209.md`
 
-### 33. E1-F7-S3 [#1088](https://github.com/IronbellyOrg/IronClaude/issues/1088): Closeout: settle the work report entry step when no report surface is planned
+### 38. E1-F7-S6 [#1088](https://github.com/IronbellyOrg/IronClaude/issues/1088): Closeout: settle the work report entry step when no report surface is planned
 
 - **Issue:** [#1088](https://github.com/IronbellyOrg/IronClaude/issues/1088) Closeout: settle the work report entry step when no report surface is planned
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1088.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** gap-closer; **size:** M
-- **Lane:** E1-L29, story 1 of 2 (#1088 then #1053)
+- **Lane:** E1-L34, story 1 of 2 (#1088 then #1053)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #1053.
@@ -885,13 +994,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/1088.md`
 
-### 34. E1-F7-S4 [#881](https://github.com/IronbellyOrg/IronClaude/issues/881): [FEATURE] /sc:worktrees also handles finished worktrees with no merged pull request, and generated .superclaude files
+### 39. E1-F7-S7 [#881](https://github.com/IronbellyOrg/IronClaude/issues/881): [FEATURE] /sc:worktrees also handles finished worktrees with no merged pull request, and generated .superclaude files
 
 - **Issue:** [#881](https://github.com/IronbellyOrg/IronClaude/issues/881) [FEATURE] /sc:worktrees also handles finished worktrees with no merged pull request, and generated .superclaude files
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `881.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** Medium; **complexity:** Medium; **kind:** gap-closer; **size:** L
-- **Lane:** E1-L30, story 1 of 1 (#881)
+- **Lane:** E1-L35, story 1 of 1 (#881)
 - **Start when:** start now.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -908,13 +1017,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** **Route (replaces steps 5 to 10):** Verify, then finish only what is left; no new brainstorm or design (the plan is merged in pull requests 1129 and 1132, the code in 1164, and the secret-gap follow-up in 1213). Check each item the closeout comment of 3 Dec 11:25 AM Central lists as left (refuse whenever something would be lost; symlinks, nested git folders and local-only commits saved and tested; the dry run over the old worktrees that keeps what it kept before, with the side tool retired) against `scripts/worktree_cleanup.py` and its tests on `integration`. For an item that merged code and tests already show, record where. For an item that is missing, run `/sc:workflow --depth quick --handoff none` on only the missing items, then steps 6 to 10 as written. When every item is shown, close the issue with the evidence.
 - **Story file:** `.dev/iterations/iteration-4/stories/881.md`
 
-### 35. E1-F7-S5 [#769](https://github.com/IronbellyOrg/IronClaude/issues/769): [FEATURE] Trim Startup token costs
+### 40. E1-F7-S8 [#769](https://github.com/IronbellyOrg/IronClaude/issues/769): [FEATURE] Trim Startup token costs
 
 - **Issue:** [#769](https://github.com/IronbellyOrg/IronClaude/issues/769) [FEATURE] Trim Startup token costs
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `769.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** Medium; **complexity:** Complex; **kind:** enhancement; **size:** L
-- **Lane:** E1-L31, story 1 of 1 (#769)
+- **Lane:** E1-L36, story 1 of 1 (#769)
 - **Start when:** start now.
 - **Plan approval:** yes: complex, so the owner approves the plan before `/sc:implement` runs.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -932,14 +1041,14 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Take into account:** IronClaude#881 (Ryan, Iteration 4): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#867 (outside this planning set; read its current status): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#868 (Clay, Later): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
-  - **Take into account:** IronClaude#869 (William, Iteration 4): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
+  - **Take into account:** IronClaude#869 (Clay, Later): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#891 (outside this planning set; read its current status): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#898 (outside this planning set; read its current status): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#899 (outside this planning set; read its current status): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`") | The only shared decision is the pull-request base branch: #899 says "Base branch: integration (confirmed ... `origin/HEAD` points at `master`, which is not the target)" while #769's Fix approach says master and its decision 5b says the rule changes to integration. That is carried by #769's block (branch decision 5b), not by a link between these two.
   - **Take into account:** IronClaude#901 (outside this planning set; read its current status): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#902 (outside this planning set; read its current status): ;; #674 and others: decision 5b changes the base branch of every later pull request; the bodies of #674 and #881 say "Base branch: master" while #867, #868, #869, #891, #898, #899, #901 and #902 say integration (and #572 says each removal is "in its own Orca worktree off `integration`")
   - **Take into account:** IronClaude#716 (Ryan, Later): The listing cap of #769 drops descriptions of rarely used skills but keeps their names, so the Activation section of the new command must not depend on the listing, and the coordinator skill description should stay short.
-  - **Take into account:** IronClaude#322 (William, Later): The worktree section is pinned by hash in #769, so any wording change that #322 later needs must update that pin in the same change; the tool inventory in #322 should read the agent table that #769 introduces instead of copying it.
+  - **Take into account:** IronClaude#322 (Clay, Later): The worktree section is pinned by hash in #769, so any wording change that #322 later needs must update that pin in the same change; the tool inventory in #322 should read the agent table that #769 introduces instead of copying it.
   - **Take into account:** IronClaude#757 (Ryan, Iteration 4): When #757 measures saved tokens for its criterion 1, use #769's corrected counting (one response was counted several times: 3,618 turns, not 5,960) and its note that the fleet cost is mostly short sessions, so the coordinator's idle wait is not the main cost; #757's accepted idle cost (about 12 silent timeouts an hour) should be stated against that.
   - **Take into account:** IronClaude#916 (outside this planning set; read its current status): From 769 to 916: its table test `tests/agents/test_agent_frontmatter_policy.py` is the place for the model-line rule (one more column), and its A/B on read-only reviewers uses `model: sonnet` and "drop pairs with different models", so 916 does not change those reviewers' model while the A/B runs, or 769 records the served model as it already plans. From 916 to 769: 916 gives every agent an explicit model line, so 769's pull request must keep it and its body-hash check expects only front-matter lines in the diff.
   - **Take into account:** IronClaude#915 (outside this planning set; read its current status): From 769 to 915: its A/B on reviewers is run with `model: sonnet` and drops pairs served by different models, so the pilot in 915 uses scratch agent files and not the real reviewer files while that A/B runs, or records the served model as 769 does. From 915 to 769: none.
@@ -953,52 +1062,112 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** **Route (replaces steps 5 to 10):** Implement only what is left; no brainstorm or design, and the six merged pull requests stay. Do the eight asks of the review comment of 4 Dec 2:20 PM Central: (1) commit or link the pilot result files, which are on no branch; (2) add the upstream bans from line 41 of CLAUDE.md to the Repo Rules block, with a test that ties it to CLAUDE.md; (3) rerun the three audit agents with fresh same-hour controls plus one run in another repository, and restate the saving; (4) run the listing cap on a 200K window and in a fresh home before the next release tag; (5) restore the "first minute of a new index" caveat and pin it; (6) for the hook, check `/`, test with `jq` missing and time it under load before the 1-second timeout is raised; (7) narrow the body pins to the three agents and pin the UV rule; (8) correct the stale status comments on the issue (cap and hook shipped, 17 agents not 20, 18,563 bytes). Run `/sc:workflow --depth standard --handoff none` on that list, then steps 6 to 10 as written, with `Refs`, not `Fixes`, because the post-release measurement and the gated items are still open. A gated item ships only after its proof and an owner yes (gate).
 - **Story file:** `.dev/iterations/iteration-4/stories/769.md`
 
-### 36. E1-F7-S6 [#1102](https://github.com/IronbellyOrg/IronClaude/issues/1102): [FEATURE] pr-submit: raise the default Review Repair rounds from 2 to 4 and the hard cap from 5 to 6
+### 41. E1-F7-S9 [#1163](https://github.com/IronbellyOrg/IronClaude/issues/1163): [BUG] Correct normalized-review checksum documentation to match emitted digests
+
+- **Issue:** [#1163](https://github.com/IronbellyOrg/IronClaude/issues/1163) [BUG] Correct normalized-review checksum documentation to match emitted digests
+- **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1163.md`
+- **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
+- **Priority:** Low; **complexity:** Simple; **kind:** docs; **size:** XS
+- **Lane:** E1-L37, story 1 of 1 (#1163)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Question:** (1) What the argument description of `target_checksum` in `src/superclaude/cli/swarm/recipes/bare_review_v1.py:219-220` says: the default is the full preflight digest, and only the result-contract copy is cut to 12 characters (`preflight.py:1871`). (2) No change of checksum width and no limit on explicit recipe overrides ("without imposing truncation or restricting explicit overrides", 1163 body). (3) Whether to pin the documented default in `test_quickstart_emits_normalized_artifacts` (optional in the issue). **Decided:** The owner of this story writes the description from the code and records it in the pull request: "default: the full sha256 hex digest of the target (the preflight digest); the result contract carries only its first 12 characters; an explicit recipe argument overrides the default", and adds the optional pin in the test. Nothing waits on another issue.
+  - **Take into account:** IronClaude#1162 (Ryan, Iteration 4): it fills the contract references of the same swarm result contract and extends the same test file; it must not change either checksum width, because 1163 documents them as they are.; No other open issue touches `bare_review_v1.py` or `target_checksum`: a search of `inputs/` for `target_checksum`, `bare_review_v1` and `12-hex` finds only 1163 itself; #916 (step 2) may edit the `model:` alias of `sc-bare-review/SKILL.md` and #915 says "No edit" there; that is a different file.
+  - **Take into account:** IronClaude#916 (outside this planning set; read its current status): ;; No other open issue touches `bare_review_v1.py` or `target_checksum`: a search of `inputs/` for `target_checksum`, `bare_review_v1` and `12-hex` finds only 1163 itself; #916 (step 2) may edit the `model:` alias of `sc-bare-review/SKILL.md` and #915 says "No edit" there; that is a different file
+  - **Take into account:** IronClaude#915 (outside this planning set; read its current status): ;; No other open issue touches `bare_review_v1.py` or `target_checksum`: a search of `inputs/` for `target_checksum`, `bare_review_v1` and `12-hex` finds only 1163 itself; #916 (step 2) may edit the `model:` alias of `sc-bare-review/SKILL.md` and #915 says "No edit" there; that is a different file
+- **Expected route:** Bug, simple: `/sc:troubleshoot --depth quick` with the summary as context (no `--fix`), then `/sc:brainstorm --blind` on its report, `/sc:design` from the merged requirements, `/sc:workflow --depth quick --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier2`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/1163.md`
+
+### 42. E1-F7-S10 [#958](https://github.com/IronbellyOrg/IronClaude/issues/958): [FEATURE] Investigate mandatory PR-workflow enforcement versus direct CLI fallback
+
+- **Issue:** [#958](https://github.com/IronbellyOrg/IronClaude/issues/958) [FEATURE] Investigate mandatory PR-workflow enforcement versus direct CLI fallback
+- **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `958.md`
+- **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
+- **Priority:** Low; **complexity:** Simple; **kind:** decision; **size:** S
+- **Lane:** E1-L38, story 1 of 1 (#958)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Question:** (1) Which checks run only when `/sc:pr-submit` is invoked versus which permissions apply to both the workflow and the fallback in `CLAUDE.md:64-67`. (2) How ordinary sessions differ from governed workers (the launch-level guard classifies `pr-submit` and `gh pr create` as SUBMIT, per the card: `launch-level-guard.sh:414`, `:666`). (3) Written instruction versus mechanical enforcement. (4) The recommended follow-up, which may be none. (5) Rule: no real bypass attempt and no real PR; out of scope: any guard, hook design or CLI ban. **Decided:** The owner of this story decides at the start to compare the paths as they are on origin/integration, to list template application from #956 as a pending item (the guard change of #902 was closed as not planned on 4 Dec) with their effect on the result, and to point any pre-publication check follow-up at #955 instead of a new issue.
+  - **Take into account:** IronClaude#956 (Ryan, Iteration 4): where it applies the PR template (only inside Wave 0, or also on the fallback path) adds or removes one "check run only when the workflow is invoked"; the comparison must name it. #902: it asks that "Without `--submit`, a human can give the go in the session for the agent to commit and push, or invoke `/sc:pr-submit`", which changes the guard's SUBMIT rule this issue maps; state the guard as it is on integration and mark #902's change as pending. #955: its "Recheck current authorization before each public action" is a proposed pre-publication check; the smallest follow-up here must not duplicate it. #10544 (moved to Iteration 3): it reports that a governed claim in a workspace without the second-layer pre-push hook "would not be refused when it pushes to `integration`", a direct input to criterion 2 (mechanical enforcement by session and workspace). #322: write-boundary design review, related only. | #956 decides whether the template fill lives only in `/sc:pr-submit` Wave 0 or also covers the CLAUDE.md fallback (`gh pr create --repo IronbellyOrg/IronClaude --base integration --head <branch> --title "..." --body "..."`, `CLAUDE.md:67` on origin/integration); #958 lists the result as a workflow-only check or a check on both paths.
+  - **Take into account:** IronClaude#902 (outside this planning set; read its current status): #902: it asks that "Without `--submit`, a human can give the go in the session for the agent to commit and push, or invoke `/sc:pr-submit`", which changes the guard's SUBMIT rule this issue maps; state the guard as it is on integration and mark #902's change as pending
+  - **Take into account:** IronClaude#955 (Clay, Iteration 4): #955: its "Recheck current authorization before each public action" is a proposed pre-publication check; the smallest follow-up here must not duplicate it
+  - **Take into account:** Coder#544 (closed or outside this plan; read its current status): #10544 (moved to Iteration 3): it reports that a governed claim in a workspace without the second-layer pre-push hook "would not be refused when it pushes to `integration`", a direct input to criterion 2 (mechanical enforcement by session and workspace)
+  - **Take into account:** IronClaude#322 (Clay, Later): #322: write-boundary design review, related only
+  - **Take into account:** IronClaude#1102 (Ryan, Iteration 4): From #1102 to #958: if #958 makes `/sc:pr-submit` mandatory, every pull request gets the default of 4 repair rounds (cap 6) unless `--max-rounds` is passed, which is the review cost #958 should weigh.
+  - **Take into account:** IronClaude#1150 (Clay, Iteration 4): #958's answer (which checks differ on the direct path, and its "smallest justified follow-up, including none") feeds #1150's publication gate module and its bypass list. #958 forbids preselecting a hook design, so it hands #1150 facts, not a design; #1150 must not claim the PR workflow is enforceable before #958 reports.
+  - **Take into account:** IronClaude#1047 (Ryan, Iteration 4): #958 decides which essential checks differ between the workflow and the fallback. The merge hold of #1047 is exactly such a workflow-only check (a direct `gh pr create` opens a ready pull request that stays mergeable), so the #958 report lists it, noting whether #1047 is built when the report is written, and does not propose a separate guard for it.
+- **Expected route:** Feature, simple: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth quick --handoff none` on the design, then `/sc:implement` the printed plan (brainstorm and design are never skipped, whatever the size: owner rule of 2 Dec). Model line: `claude-gw-tier2`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/958.md`
+
+### 43. E1-F7-S11 [#1102](https://github.com/IronbellyOrg/IronClaude/issues/1102): [FEATURE] pr-submit: raise the default Review Repair rounds from 2 to 4 and the hard cap from 5 to 6
 
 - **Issue:** [#1102](https://github.com/IronbellyOrg/IronClaude/issues/1102) [FEATURE] pr-submit: raise the default Review Repair rounds from 2 to 4 and the hard cap from 5 to 6
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1102.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** test; **size:** XS
-- **Lane:** E1-L32, story 1 of 1 (#1102)
+- **Lane:** E1-L39, story 1 of 1 (#1102)
 - **Start when:** start now.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
   - **Question:** Decided and merged by PR 1202 (card batch-22): default 4 rounds and hard cap 6 (owner answer 2026-12-02 "Default 4 and cap 6"), `--monitor` levels unchanged, the oversized-PR fallback clamp to one kept. Left: one live run on a disposable, do-not-merge fork pull request with no `--max-rounds` that shows a fourth fix push. Open inside it: how to arrange a reviewer to give "distinct attributable findings sequentially" (the body says to record the test as blocked if that cannot be arranged), and the rollout step first (closeout of PR 1202: "the installed command copies still carry the old values"). **Decided:** The owner of this story refreshes the installed copies with `superclaude install` (or the next workspace image bump), runs the one disposable fork pull request with the reviewer installed today, and records the fourth push, or records the test as blocked with the reason if four sequential findings cannot be arranged, then closes the issue.
   - **How it is in Iteration 4:** Moved into Iteration 4 at the request of Clay on 4 Dec 2026, carried over from Iteration 3 (still open when Iteration 3 ends on 6 Dec, with or without a pull request); every open Iteration 3 issue moves into Iteration 4. Status on 4 Dec: the new values are merged (pull requests 1197 and 1202); left: one real pull request run that shows a fourth repair round, after the installed command copies are refreshed.
-  - **Take into account:** IronClaude#956 (William, Iteration 4): changes how `/sc:pr-submit` writes the pull request description (same `sc-pr-submit-protocol/SKILL.md` and `commands/pr-submit.md`); the live test's disposable PR will use whichever description path is installed, which does not change the round count. #928: proposes replacing the Augment review that `/sc:pr-submit` polls ("replacing Augment touches that flow", inputs/928.md:19); the live test depends on a configured reviewer and should use the one installed today. #958: investigates making the pull request workflow mandatory versus a direct CLI fallback; it decides whether `/sc:pr-submit` is required, not its round budget. #1047 (not in this set): the draft merge guard of the same command, named in the body as a possible search match. No other issue decides the round budget.
+  - **Take into account:** IronClaude#956 (Ryan, Iteration 4): changes how `/sc:pr-submit` writes the pull request description (same `sc-pr-submit-protocol/SKILL.md` and `commands/pr-submit.md`); the live test's disposable PR will use whichever description path is installed, which does not change the round count. #928: proposes replacing the Augment review that `/sc:pr-submit` polls ("replacing Augment touches that flow", inputs/928.md:19); the live test depends on a configured reviewer and should use the one installed today. #958: investigates making the pull request workflow mandatory versus a direct CLI fallback; it decides whether `/sc:pr-submit` is required, not its round budget. #1047 (not in this set): the draft merge guard of the same command, named in the body as a possible search match. No other issue decides the round budget.
   - **Take into account:** IronClaude#928 (Clay, Later): #928: proposes replacing the Augment review that `/sc:pr-submit` polls ("replacing Augment touches that flow", inputs/928.md:19); the live test depends on a configured reviewer and should use the one installed today
-  - **Take into account:** IronClaude#958 (William, Iteration 4): #958: investigates making the pull request workflow mandatory versus a direct CLI fallback; it decides whether `/sc:pr-submit` is required, not its round budget | From #1102 to #958: if #958 makes `/sc:pr-submit` mandatory, every pull request gets the default of 4 repair rounds (cap 6) unless `--max-rounds` is passed, which is the review cost #958 should weigh.
+  - **Take into account:** IronClaude#958 (Ryan, Iteration 4): #958: investigates making the pull request workflow mandatory versus a direct CLI fallback; it decides whether `/sc:pr-submit` is required, not its round budget | From #1102 to #958: if #958 makes `/sc:pr-submit` mandatory, every pull request gets the default of 4 repair rounds (cap 6) unless `--max-rounds` is passed, which is the review cost #958 should weigh.
   - **Take into account:** IronClaude#1047 (Ryan, Iteration 4): #1047 (not in this set): the draft merge guard of the same command, named in the body as a possible search match | #1102 decides the defaults (4 rounds, hard cap 6) that pull request 1202 already merged in `fsm.py` and `loop_guard.py`; #1047's bounded finalization (no endless draft and ready loop) must count against that same budget and not introduce a second one. #1102's live test needs installed command copies with the new values and a pull request with at least four repairable findings; #1047's disposable pull request probe can host that run, and the run must still reach a fourth fix push while the pull request is held as a draft.
-  - **Take into account:** IronClaude#1153 (William, Iteration 4): From #1102 to #1153: its live test needs the installed `~/.claude` command copies refreshed to the merged values first, and the disposable pull request must stay OPEN for four remediation rounds, which 1153's new check then requires anyway; refresh the installed copies once after 1153 is merged so the single live test also covers the new check. From #1153 to #1102: none (1153 keeps `pr_head_ok` and does not touch the round constants).
+  - **Take into account:** IronClaude#1153 (Ryan, Iteration 4): From #1102 to #1153: its live test needs the installed `~/.claude` command copies refreshed to the merged values first, and the disposable pull request must stay OPEN for four remediation rounds, which 1153's new check then requires anyway; refresh the installed copies once after 1153 is merged so the single live test also covers the new check. From #1153 to #1102: none (1153 keeps `pr_head_ok` and does not touch the round constants).
 - **Expected route:** **Route (replaces steps 5 to 10):** Live check only, no new code. The new values merged in pull requests 1197 and 1202. Once the installed IronClaude command copies carry them (default 4 rounds, hard cap 6), run one disposable pull request with four arranged review findings and no `--max-rounds`, record that a fourth repair round happened, post the record on the issue and close it. If the installed copies still carry the old values, stop and report that.
 - **Story file:** `.dev/iterations/iteration-4/stories/1102.md`
 
-### 37. E1-F7-S7 [#1053](https://github.com/IronbellyOrg/IronClaude/issues/1053): Closeout: make the not_merged docs and fixed sentences match the code
+### 44. E1-F7-S12 [#1053](https://github.com/IronbellyOrg/IronClaude/issues/1053): Closeout: make the not_merged docs and fixed sentences match the code
 
 - **Issue:** [#1053](https://github.com/IronbellyOrg/IronClaude/issues/1053) Closeout: make the not_merged docs and fixed sentences match the code
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1053.md`
 - **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** docs; **size:** S
-- **Lane:** E1-L29, story 2 of 2 (#1088 then #1053)
+- **Lane:** E1-L34, story 2 of 2 (#1088 then #1053)
 - **Start when:** after #1088 (the story before it in its lane). Checks: #1088 is closed (same lane, runs first): `gh issue view 1088 --repo IronbellyOrg/IronClaude --json state --jq .state` prints `CLOSED`.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
 - **Decided for this work:**
-  - **Question:** Decided: the closeout docs must say what the code does (each step refuses an unmerged pull request after the `--match differs` check; `evidence` first makes its temporary folder and reads the issue; `task` without `--dispatch` or `--issue-done` stops with `not_reached` before it reads the pull request), so the sentence "before any other read or write of the step" is removed or narrowed in `refs/settle.md`, `SKILL.md`, the `settle.sh` header and `docs/designs/sc-closeout.md`; section 5.4 of the design lists the pull request read that now comes before the Orca checks; the fixed `task_lookup_failed` sentence stops advising a hand-set task when the merge state is unknown. No step changes what it prints or exits with. Open: the closed-without-merge `mergedAt` check against real `gh` (never made), and the draft pull request test that equals the OPEN case. **Decided:** The owner of #1088 (Ryan) also takes #1053 and makes it one pull request or two in this order: #1088 first, then #1053 rebased on it, so the sentence table, the design document sections 5.3 and 5.4 and the `SKILL.md` Wave 2 paragraph are rewritten once and the plugin copies are re-synced once. If #1053 stays with William, William starts it after #1088 merges and does not touch any entry text. Whoever builds it makes the one real `gh pr view <closed unmerged pull request> --json mergedAt` check named in the issue and records the result in the pull request.
+  - **Question:** Decided: the closeout docs must say what the code does (each step refuses an unmerged pull request after the `--match differs` check; `evidence` first makes its temporary folder and reads the issue; `task` without `--dispatch` or `--issue-done` stops with `not_reached` before it reads the pull request), so the sentence "before any other read or write of the step" is removed or narrowed in `refs/settle.md`, `SKILL.md`, the `settle.sh` header and `docs/designs/sc-closeout.md`; section 5.4 of the design lists the pull request read that now comes before the Orca checks; the fixed `task_lookup_failed` sentence stops advising a hand-set task when the merge state is unknown. No step changes what it prints or exits with. Open: the closed-without-merge `mergedAt` check against real `gh` (never made), and the draft pull request test that equals the OPEN case. **Decided:** The owner of #1088 (Ryan) also takes #1053 and makes it one pull request or two in this order: #1088 first, then #1053 rebased on it, so the sentence table, the design document sections 5.3 and 5.4 and the `SKILL.md` Wave 2 paragraph are rewritten once and the plugin copies are re-synced once. Both are Ryan's, so Ryan starts #1053 after #1088 merges and does not touch any entry text. Whoever builds it makes the one real `gh pr view <closed unmerged pull request> --json mergedAt` check named in the issue and records the result in the pull request.
   - **One scope with #1088** (same owner, Ryan): settle it at the start of whichever of the two starts first. Shared ground: #1088: one edit of the closeout docs and the fixed sentence table
   - **Take into account:** IronClaude#1088 (Ryan, Iteration 4): it removes the whole entry step (the `entry` subcommand, the `--issue-open` and `--entry-key` flags, the `ENTRY` line, the result field) and edits the same files: `SKILL.md` items and Wave 2 text, `refs/settle.md` (entry section and its why sentences), `docs/designs/sc-closeout.md` (section 5.3 and "every mention of three items"), the `settle.sh` header and `cmd_check`, and `tests/skills/test_closeout_protocol.py`. #1053 states "If this issue is built before #1088, do not add or change anything for the entry step", and #1088 says "its line numbers will move". `cmd_check` reads the fixed sentence rows of `refs/settle.md`, so the row edit of #1053 and the entry row removal of #1088 hit one table whose row format must stay exact. #1209 (Ryan): it rewrites the "Will Not Do" rule in `SKILL.md`, `closeout.md` and `WORKER-CONTRACT.md` and adds a terminal line to the result block, so it edits the same skill text and design document. | #1088 decides that closeout settles two items and the result has no entry field; #1053 must write its not_merged wording and the `task_lookup_failed` sentence against that two-item text and add nothing about the entry step. #1088's removal of the entry rows from `refs/settle.md` must keep the sentence row format that `settle.sh check` reads, which is also the format #1053 edits.
   - **Take into account:** IronClaude#1209 (Ryan, Iteration 4): #1209 (Ryan): it rewrites the "Will Not Do" rule in `SKILL.md`, `closeout.md` and `WORKER-CONTRACT.md` and adds a terminal line to the result block, so it edits the same skill text and design document
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/1053.md`
 
-### 38. E1-F8-S1 [#1142](https://github.com/IronbellyOrg/IronClaude/issues/1142): [FEATURE] Relay harness prints the [ASK-RELAY] line itself so the relay suite tests delivery (follow-up of 1118)
+### 45. E1-F7-S13 [#961](https://github.com/IronbellyOrg/IronClaude/issues/961): Research and validate a reviewer-first PR template
+
+- **Issue:** [#961](https://github.com/IronbellyOrg/IronClaude/issues/961) Research and validate a reviewer-first PR template
+- **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `961.md`
+- **Feature:** E1-F7 Closeout, worktrees, agent roster and local tooling
+- **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** docs; **size:** M
+- **Lane:** E1-L40, story 1 of 1 (#961)
+- **Start when:** start now.
+- **Plan approval:** no: the agent runs through to the pull request.
+- **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
+- **Decided for this work:**
+  - **Question:** (1) The recommended PR template diff (at least three variants, including a minimal revision and a size-aware option). (2) Which rules every variant keeps: required checklists, truthful test reporting, unverified or N/A cases, non-closing references. (3) How automated PRs would fill it. (4) Alignment with, or deliberate differences from, the issue templates. (5) The test set: PR 951, a small fix and a larger change. (6) Rule: no implementation, rollout or edits to old PRs until the recommendation is reviewed. **Decided:** The owner decides at the start to treat #956's run-time template fill and its truth rules as fixed inputs, to baseline the issue-template conventions from #921's PR 1032 (or the answered D1 to D5 table if it has not merged), and to derive the size-aware option from the complexity framework of #923, recording each choice in the posted recommendation.
+  - **Take into account:** IronClaude#956 (Ryan, Iteration 4): it builds the mechanism that fills the template in automated PRs and states the same truth rules ("Keep unverified boxes unchecked and explain N/A rather than inventing passes"); the recommendation for (3) must use that mechanism and keep those rules. #921 (claimed 1 Dec, PR 1032 in progress): its owner-answered conventions are what (4) must align with: the `/sc:issue` templates write "Not known yet", the new Lite, Standard and Full templates write `N/A: <reason>`, the closing marker is neutral (D3-b) and the repo name is a placeholder (D4); baseline against PR 1032's merged text, not the thread drafts. #923 (closed): the size-aware variant should take its size from the merged complexity framework (`docs/reference/complexity-framework.md`, named in #921's comment of 1 Dec) instead of a new size rule. IronFlow#4: the IronFlow CI spec lists a "pull request template" among its contributor files, so the recommended template is a candidate source for IronFlow; mention only. Context, not an issue: the merged closeout audit flags a closing word with remaining criteria (`sc-closeout-protocol/SKILL.md:67`), which is why non-closing references must stay. | #956 fills whatever `.github/PULL_REQUEST_TEMPLATE.md` holds at run time (no section list copied into the skill), so a later #961 diff changes only the template file; every #961 variant keeps #956's rules: unverified boxes unchecked, N/A explained, `Refs` instead of `Closes` when acceptance is incomplete, screenshots optional for non-UI changes.
+  - **Take into account:** IronClaude#921 (outside this planning set; read its current status): #921 (claimed 1 Dec, PR 1032 in progress): its owner-answered conventions are what (4) must align with: the `/sc:issue` templates write "Not known yet", the new Lite, Standard and Full templates write `N/A: <reason>`, the closing marker is neutral (D3-b) and the repo name is a placeholder (D4); baseline against PR 1032's merged text, not the thread drafts | #923 (closed): the size-aware variant should take its size from the merged complexity framework (`docs/reference/complexity-framework.md`, named in #921's comment of 1 Dec) instead of a new size rule | From #921 to #961: `/sc:issue` templates keep the fixed phrase "Not known yet", the new Lite, Standard and Full templates write `N/A: <reason>`, the closing marker is neutral (D3-b), the repo name is a placeholder and the upstream name is never used (D4), and tiers come from the complexity framework of #923 (`docs/reference/complexity-framework.md`), which is also the natural source for #961's size-aware variant.
+  - **Take into account:** IronClaude#923 (outside this planning set; read its current status): #923 (closed): the size-aware variant should take its size from the merged complexity framework (`docs/reference/complexity-framework.md`, named in #921's comment of 1 Dec) instead of a new size rule
+  - **Take into account:** IronFlow#4 (Clay, Iteration 4): IronFlow#4: the IronFlow CI spec lists a "pull request template" among its contributor files, so the recommended template is a candidate source for IronFlow; mention only
+- **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
+- **Story file:** `.dev/iterations/iteration-4/stories/961.md`
+
+### 46. E1-F8-S1 [#1142](https://github.com/IronbellyOrg/IronClaude/issues/1142): [FEATURE] Relay harness prints the [ASK-RELAY] line itself so the relay suite tests delivery (follow-up of 1118)
 
 - **Issue:** [#1142](https://github.com/IronbellyOrg/IronClaude/issues/1142) [FEATURE] Relay harness prints the [ASK-RELAY] line itself so the relay suite tests delivery (follow-up of 1118)
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1142.md`
 - **Feature:** E1-F8 Coordinator operation: sweep, wake and restart in workspaces
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** test; **size:** M
-- **Lane:** E1-L33, story 1 of 2 (#1142 then #1218)
+- **Lane:** E1-L41, story 1 of 2 (#1142 then #1218)
 - **Start when:** after the existing reviewed plan TASK-WF-designSpec-20261204-231345 and its progress ledger are recovered and made available in the execution checkout; the original worktree was not found during the 7 Dec recovery check, and the plan is on no pushed branch. Do not create a replacement plan or launch a new implementation until that input is available.
 - **Plan approval:** no (see Route).
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #1218.
@@ -1007,7 +1176,7 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **How it is in Iteration 4:** Moved into Iteration 4 at the request of Clay on 4 Dec 2026, carried over from Iteration 3 (still open when Iteration 3 ends on 6 Dec, with or without a pull request); every open Iteration 3 issue moves into Iteration 4. Status on 6 Dec 2026: the design is merged (pull request 1205, 4 Dec). The plan TASK-WF-designSpec-20261204-231345 (21 tasks) failed its first review, was repaired once, passed the re-review, and /sc:implement had started by 4 Dec 6:29 PM Central (the time the follow-up issue about the plan's 13 Medium review findings, issue 1218, was filed). No pull request names the issue yet, and the plan is on no pushed branch (it sits in the issue-1142 worktree), so whether that worktree still exists is UNVERIFIED. The paid reruns are approved in the issue. This replaces the Status on 4 Dec note.
   - **One scope with #1118** (owned by a later iteration): Ryan and a later iteration settle it together at the start. Shared ground: #1118: the paid rerun of C1 to C6 is the open remainder of #1118 and the done-when of #1142 (card: "the same cases this issue's rerun must pass")
   - **Take into account:** IronClaude#706 (Ryan, Iteration 4): the observer reads the same sweep JSON through `latest.json` and refuses any version but 1 (`observe/sweepfile.py:251-261`); U3's "must accept entries with and without them" check covers it. #939: shortens the stdout sweep JSON by "a new version, or a flag"; this design's gate captures say "both captures print their JSON on stdout, which the harness stores" (section 3.6), so a shorter default stdout would starve the gate evidence unless the capture asks for the full form or reads the paired JSON file. #1118: still open for the same live cases C1 to C6 that this rerun must pass (card). #989: a planned ledger that records "terminal asks detected by #980"; it must honour the `test_session` flag so paid-test asks are not stored as the owner's open questions. #950: a worker Stop hook on the same "every question goes through the coordinator" aim; U2 covers main-session pause text, not worker turn ends. #1078: a coordinator's relay of the owner's words refused as a Ruling, the same relay path, separate fix. | From #706 to #1142: the observer accepts only `schema_version` 1 and drops `asks` right after reading (`observe/sweepfile.py:262`, "question text is never held past this line"); the U3 compatibility test `uv run pytest tests/observe tests/sweep tests/asks -q` must pass, and no new classification class is added (DD-9).
-  - **Take into account:** IronClaude#939 (William, Iteration 4): #939: shortens the stdout sweep JSON by "a new version, or a flag"; this design's gate captures say "both captures print their JSON on stdout, which the harness stores" (section 3.6), so a shorter default stdout would starve the gate evidence unless the capture asks for the full form or reads the paired JSON file
+  - **Take into account:** IronClaude#939 (Clay, Iteration 4): #939: shortens the stdout sweep JSON by "a new version, or a flag"; this design's gate captures say "both captures print their JSON on stdout, which the harness stores" (section 3.6), so a shorter default stdout would starve the gate evidence unless the capture asks for the full form or reads the paired JSON file
   - **Take into account:** IronClaude#1118 (Ryan, Later): #1118: still open for the same live cases C1 to C6 that this rerun must pass (card)
   - **Take into account:** IronClaude#989 (Ryan, Later): #989: a planned ledger that records "terminal asks detected by #980"; it must honour the `test_session` flag so paid-test asks are not stored as the owner's open questions
   - **Take into account:** IronClaude#980 (outside this planning set; read its current status): #989: a planned ledger that records "terminal asks detected by #980"; it must honour the `test_session` flag so paid-test asks are not stored as the owner's open questions
@@ -1017,13 +1186,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** **Route (replaces steps 5 to 10):** Wait for recovery of the existing approved plan and its ledger before starting a worker (see Start when). Do not create a fresh worktree expecting an unpushed plan to be there. Once recovered, reuse its execution checkout or copy the recovered plan and ledger into the new execution checkout before running it. Resume the build; brainstorm, design and plan are already done and reviewed (design: pull request 1205; plan: `TASK-WF-designSpec-20261204-231345`, 21 tasks, passed its re-review after one repair round). Do not run `/sc:workflow` again. The plan is at `.dev/tasks/to-do/TASK-WF-designSpec-20261204-231345/TASK-WF-designSpec-20261204-231345.md` in the issue-1142 worktree and on no pushed branch; if it is not there, stop and report that. Run `/sc:implement` on it (it continues from the first unfinished step), then steps 8 to 10 as written (confirm, commit and push, pull request). The paid reruns named in the issue are approved in its body. The 13 Medium review findings of the plan are tracked by issue 1218 (the relay harness plan's review findings, a separate story); do not repair them here except those the run itself meets.
 - **Story file:** `.dev/iterations/iteration-4/stories/1142.md`
 
-### 39. E1-F8-S2 [#757](https://github.com/IronbellyOrg/IronClaude/issues/757): [FEATURE] Run the coordinator sweep outside the session and wake it only on change
+### 47. E1-F8-S2 [#757](https://github.com/IronbellyOrg/IronClaude/issues/757): [FEATURE] Run the coordinator sweep outside the session and wake it only on change
 
 - **Issue:** [#757](https://github.com/IronbellyOrg/IronClaude/issues/757) [FEATURE] Run the coordinator sweep outside the session and wake it only on change
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `757.md`
 - **Feature:** E1-F8 Coordinator operation: sweep, wake and restart in workspaces
 - **Priority:** Medium (GitHub: Low); **complexity:** Complex; **kind:** enhancement; **size:** L
-- **Lane:** E1-L16, story 1 of 2 (#757 then #770)
+- **Lane:** E1-L18, story 1 of 2 (#757 then #770)
 - **Start when:** start now.
 - **Plan approval:** yes: complex, so the owner approves the plan before `/sc:implement` runs.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #770.
@@ -1044,18 +1213,18 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Take into account:** IronClaude#716 (Ryan, Later): The interval of the per-worker check and the re-read of the issue must be read from whatever wakes the coordinator (the in-session wait now, the #757 tick later), and the finished-agent result.md shape (Iteration 3 #792) is what the wake reads.
   - **Take into account:** IronClaude#918 (outside this planning set; read its current status): From #918 to #757: a row entering state `unknown` should count as a change that wakes the coordinator, or the report-to-owner rule waits for the coordinator's own loop. #757's wake message carries only "the row, the class change and the waiting kind", which fits an `unknown` entry. From #757 to #918: its edits to WC-16 and "Liveness supervision" are different contract lines from #918's bullet. No work in #918 waits for #757.
   - **Take into account:** IronClaude#928 (Clay, Later): #757 has five open owner decisions before any build: the install path, the owner's wait command, retiring or narrowing the in-session prompt, accepting the idle cost, and authorizing one live headless send. #928 should take the model-free wake as its starting design for the coordinator topic and list those five as inputs, not redesign them. Related Coder decisions to reuse: cron installed and started at boot (Coder#515), and every project always has a Coordinator worktree and session (Coder#516).
-  - **Take into account:** IronClaude#939 (William, Iteration 4): #939 must decide its schema change so that an in-process caller of the builder (757's `coord-watch tick`) still gets every row, worktree and package fact, or must record the new shape; #757's hash of "worktree frozen state and packages" must follow 939's per-repository package layout.
+  - **Take into account:** IronClaude#939 (Clay, Iteration 4): #939 must decide its schema change so that an in-process caller of the builder (757's `coord-watch tick`) still gets every row, worktree and package fact, or must record the new shape; #757's hash of "worktree frozen state and packages" must follow 939's per-repository package layout.
   - **Take into account:** IronClaude#706 (Ryan, Iteration 4): From #706 to #757: cadence every 10 minutes (owner ruling Q4, 2026-12-03), and the run must use the default `.dev/sweeps` folder, because only that folder gets `latest.json` and the history trim that the observer reads. From #757 to #706: the in-session cron prompt is the token cost #757 wants removed, so #706 should not add a second schedule beside the coordinator's existing one. UNVERIFIED: whether #706's "install" means a new entry or confirming the coordinator's existing 10-minute prompt; reading #706's plan package (PR 1137) settles it.
 - **Expected route:** **Route (replaces steps 5 to 10):** Implement only what is left; brainstorm and design are merged (pull request 1211, `.dev/brainstorms/20261204-issue-757-sweep-outside-session/`), so do not start them again, and do not check out or attach to pull request 1211 (it merged on 4 Dec 6:11 PM Central). Read the closeout comment of 4 Dec 6:12 PM Central and the body of pull request 1211, then build only the item they list as not done and not waiting for the Sweep Engine (the engine issue 1210, open and not in Iteration 4): the quiet tick that prints no report and spends no model tokens (phase A2). Run `/sc:workflow --depth standard --handoff none` on that item, then steps 6 to 10 as written, on a new feature branch from `integration` with a new pull request that says `Refs`, not `Fixes`. The wake on change, the read-only outside task and the new text in WC-16 and Liveness supervision wait for issue 1210: say so in the result and leave them. UNVERIFIED: whether phase A2 can be built before issue 1210 closes; if it cannot, report that and stop. The live check LC11 is run by the owner; the agent does not.
 - **Story file:** `.dev/iterations/iteration-4/stories/757.md`
 
-### 40. E1-F9-S1 [#839](https://github.com/IronbellyOrg/IronClaude/issues/839): [decision] The live private IronbellyOrg repos cannot get rulesets on the Free plan (702 follow-up)
+### 48. E1-F9-S1 [#839](https://github.com/IronbellyOrg/IronClaude/issues/839): [decision] The live private IronbellyOrg repos cannot get rulesets on the Free plan (702 follow-up)
 
 - **Issue:** [#839](https://github.com/IronbellyOrg/IronClaude/issues/839) [decision] The live private IronbellyOrg repos cannot get rulesets on the Free plan (702 follow-up)
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `839.md`
 - **Feature:** E1-F9 IronFlow repository, CI and harness packaging
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** decision; **size:** XS
-- **Lane:** E1-L34, story 1 of 1 (#839)
+- **Lane:** E1-L42, story 1 of 1 (#839)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -1068,13 +1237,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/839.md`
 
-### 41. E1-F10-S1 [IronFlow#2](https://github.com/IronbellyOrg/IronFlow/issues/2): Spec review: Ironbelly agent work coordinator (feedback wanted)
+### 49. E1-F10-S1 [IronFlow#2](https://github.com/IronbellyOrg/IronFlow/issues/2): Spec review: Ironbelly agent work coordinator (feedback wanted)
 
 - **Issue:** [IronFlow#2](https://github.com/IronbellyOrg/IronFlow/issues/2) Spec review: Ironbelly agent work coordinator (feedback wanted)
 - **Repository:** `IronbellyOrg/IronFlow`, base branch `main`; story file `ironflow-2.md`
 - **Feature:** E1-F10 Person-facing views: dashboard, work report and contact agents
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** decision; **size:** S
-- **Lane:** E1-L35, story 1 of 1 (IronFlow#2)
+- **Lane:** E1-L43, story 1 of 1 (IronFlow#2)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -1097,13 +1266,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironflow-2.md`
 
-### 42. E1-F10-S2 [#1172](https://github.com/IronbellyOrg/IronClaude/issues/1172): [FEATURE] Observer v0.3: validate the dashboard on real traffic (sub-issue of #1171)
+### 50. E1-F10-S2 [#1172](https://github.com/IronbellyOrg/IronClaude/issues/1172): [FEATURE] Observer v0.3: validate the dashboard on real traffic (sub-issue of #1171)
 
 - **Issue:** [#1172](https://github.com/IronbellyOrg/IronClaude/issues/1172) [FEATURE] Observer v0.3: validate the dashboard on real traffic (sub-issue of #1171)
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `1172.md`
 - **Feature:** E1-F10 Person-facing views: dashboard, work report and contact agents
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** test; **size:** M
-- **Lane:** E1-L36, story 1 of 1 (#1172)
+- **Lane:** E1-L44, story 1 of 1 (#1172)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -1118,13 +1287,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/1172.md`
 
-### 43. E1-F10-S3 [#706](https://github.com/IronbellyOrg/IronClaude/issues/706): [FEATURE] Observer follow-up: session summaries, links, named steps, open session, sweep source and scale tests (sub-issue of #409)
+### 51. E1-F10-S3 [#706](https://github.com/IronbellyOrg/IronClaude/issues/706): [FEATURE] Observer follow-up: session summaries, links, named steps, open session, sweep source and scale tests (sub-issue of #409)
 
 - **Issue:** [#706](https://github.com/IronbellyOrg/IronClaude/issues/706) [FEATURE] Observer follow-up: session summaries, links, named steps, open session, sweep source and scale tests (sub-issue of #409)
 - **Repository:** `IronbellyOrg/IronClaude`, base branch `integration`; story file `706.md`
 - **Feature:** E1-F10 Person-facing views: dashboard, work report and contact agents
 - **Priority:** Medium; **complexity:** Complex; **kind:** enhancement; **size:** S
-- **Lane:** E1-L37, story 1 of 1 (#706)
+- **Lane:** E1-L45, story 1 of 1 (#706)
 - **Start when:** start now.
 - **Plan approval:** yes: complex, so the owner approves the plan before `/sc:implement` runs.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -1132,7 +1301,7 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Question:** Only what is left after PRs 1126, 1137, 1151 and 1178 (card, batch-21). (1) Data source, decided: the observer reads the sweep's fixed `latest.json` (owner ruling 2026-12-03T23:50, answer A); on origin/integration `observe/sweepfile.py:251-261` accepts only `schema_version` 1 with `observed_at`, `collected`, `scope` and `rows`, and `sweep/commands.py:432-447` writes the same `payload` to stdout and to `latest.json`, and only for the default `.dev/sweeps` folder. (2) Sweep cadence, decided: "the coordinator runs `superclaude sweep run` every 10 minutes" (same ruling); installing that schedule is left, and the mechanism (an in-session prompt or a workspace cron entry) is not named. (3) Join key, left open: the live V-8 check that the observer's dispatch id has the same text as the sweep's `orca:<dispatch>`; `view.py:147` is already `JOIN_ENABLED = True` after a code-only check, which contradicts the ruling's "ships switched off" (card UNVERIFIED). (4) Item 6 scale tests: which size-by-case combinations are still missing. (5) Scope rule kept: the observer stays read-only (owner answer "4) keep read only", 2026-12-03T09:08). Items 2 to 4 moved to #1173 and opening a session to #1174, so they are out of scope. **Decided:** The owner of this story installs the 10-minute schedule with the sweep's default output folder, records in the pull request that #757 may later move the same run outside the session without changing the folder or the cadence, and records the V-8 result (or sets `JOIN_ENABLED` back to False until it is observed) so the code and the ruling agree.
   - **How it is in Iteration 4:** Moved into Iteration 4 at the request of Clay on 4 Dec 2026, carried over from Iteration 3 (still open when Iteration 3 ends on 6 Dec, with or without a pull request); every open Iteration 3 issue moves into Iteration 4. Status on 4 Dec: stages 1 and 2 are merged (pull requests 1126, 1137, 1151 and 1178); left: the live V-8 check by a person with Orca access and the 10-minute sweep schedule.
   - **Take into account:** IronClaude#757 (Ryan, Iteration 4): it moves the sweep into a model-free scheduled task outside the coordinator session ("The standing coordinator session keeps a recurring cron prompt that fires every 10 minutes"), which is the same 10-minute schedule this issue must install; whatever runs the sweep must keep writing `latest.json` in the default `.dev/sweeps` folder or the observer goes stale. #939: it shortens the printed sweep JSON, which is "a schema decision (a new version, or a flag that selects it)" (inputs/939.md:60); the same payload feeds `latest.json`, and the observer rejects any `schema_version` other than 1, so #939 must keep `latest.json` full v1. #1142: its U3 adds two keys per asks entry and keeps the JSON at v1 (design-spec.md section 5.5, "the observer reader `observe/sweepfile.py` ... must accept entries with and without them"); this issue's reader must stay tolerant of added keys. Coder#515: a cron daemon in the image, needed only if the 10-minute schedule is a workspace cron entry. #604: remote fleet stays separate (body). #727 and #726: the read-only rule holds until #727's architecture evaluation. | From #706 to #757: cadence every 10 minutes (owner ruling Q4, 2026-12-03), and the run must use the default `.dev/sweeps` folder, because only that folder gets `latest.json` and the history trim that the observer reads. From #757 to #706: the in-session cron prompt is the token cost #757 wants removed, so #706 should not add a second schedule beside the coordinator's existing one. UNVERIFIED: whether #706's "install" means a new entry or confirming the coordinator's existing 10-minute prompt; reading #706's plan package (PR 1137) settles it.
-  - **Take into account:** IronClaude#939 (William, Iteration 4): #939: it shortens the printed sweep JSON, which is "a schema decision (a new version, or a flag that selects it)" (inputs/939.md:60); the same payload feeds `latest.json`, and the observer rejects any `schema_version` other than 1, so #939 must keep `latest.json` full v1 | From #706 to #939: on origin/integration `sweep/commands.py` writes one `payload` to stdout, to the paired JSON file and to `latest.json`; the observer refuses any `schema_version` other than 1 and needs `observed_at`, `collected`, `scope` and `rows` (`observe/sweepfile.py:251-261`). So a shorter result must be a separate stdout value or a flag; `latest.json` and the paired file stay full v1. #1142's gate captures also read this JSON (see issue block 1142).
+  - **Take into account:** IronClaude#939 (Clay, Iteration 4): #939: it shortens the printed sweep JSON, which is "a schema decision (a new version, or a flag that selects it)" (inputs/939.md:60); the same payload feeds `latest.json`, and the observer rejects any `schema_version` other than 1, so #939 must keep `latest.json` full v1 | From #706 to #939: on origin/integration `sweep/commands.py` writes one `payload` to stdout, to the paired JSON file and to `latest.json`; the observer refuses any `schema_version` other than 1 and needs `observed_at`, `collected`, `scope` and `rows` (`observe/sweepfile.py:251-261`). So a shorter result must be a separate stdout value or a flag; `latest.json` and the paired file stay full v1. #1142's gate captures also read this JSON (see issue block 1142).
   - **Take into account:** IronClaude#1142 (Ryan, Iteration 4): #1142: its U3 adds two keys per asks entry and keeps the JSON at v1 (design-spec.md section 5.5, "the observer reader `observe/sweepfile.py` . | From #706 to #1142: the observer accepts only `schema_version` 1 and drops `asks` right after reading (`observe/sweepfile.py:262`, "question text is never held past this line"); the U3 compatibility test `uv run pytest tests/observe tests/sweep tests/asks -q` must pass, and no new classification class is added (DD-9).
   - **Take into account:** Coder#515 (Ryan, Later): Coder#515: a cron daemon in the image, needed only if the 10-minute schedule is a workspace cron entry
   - **Take into account:** IronClaude#604 (Ryan, Later): #604: remote fleet stays separate (body) | From #706 to #604: the observer's sweep source is the local `.dev/sweeps/latest.json` and its join key is the dispatch id (`orca:<dispatch>`); a remote fleet must say how rows from another host are sourced and joined, because the join assumes one local sweep file.
@@ -1145,13 +1314,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** **Route (replaces steps 5 to 10):** Implement what is left of the merged design; brainstorm, design, plan and the build of stages 1 and 2 are merged (pull requests 1126, 1137, 1151, 1178). Left, per the owner-rulings comment of 3 Dec: the 10-minute sweep schedule and any scale-test gap of item 6; items 2 to 4 moved to #1173. Run `/sc:workflow --depth quick --handoff none` on that list, then steps 6 to 10 as written. The live V-8 check needs a person with Orca access: ask the owner to run it; the agent does not.
 - **Story file:** `.dev/iterations/iteration-4/stories/706.md`
 
-### 44. E1-F11-S1 [Ironeye#7](https://github.com/IronbellyOrg/Ironeye/issues/7): [feat] Goal Oriented Reporting
+### 52. E1-F11-S1 [Ironeye#7](https://github.com/IronbellyOrg/Ironeye/issues/7): [feat] Goal Oriented Reporting
 
 - **Issue:** [Ironeye#7](https://github.com/IronbellyOrg/Ironeye/issues/7) [feat] Goal Oriented Reporting
 - **Repository:** `IronbellyOrg/Ironeye`, base branch `main`; story file `ironeye-7.md`
 - **Feature:** E1-F11 Ironeye team AI-activity reporting
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** enhancement; **size:** M
-- **Lane:** E1-L38, story 1 of 1 (Ironeye#7)
+- **Lane:** E1-L46, story 1 of 1 (Ironeye#7)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -1166,13 +1335,13 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironeye-7.md`
 
-### 45. E1-F11-S2 [Ironeye#24](https://github.com/IronbellyOrg/Ironeye/issues/24): [FEATURE] Link LiteLLM keys to GitHub identities: table design and first metrics (brainstorm first)
+### 53. E1-F11-S2 [Ironeye#24](https://github.com/IronbellyOrg/Ironeye/issues/24): [FEATURE] Link LiteLLM keys to GitHub identities: table design and first metrics (brainstorm first)
 
 - **Issue:** [Ironeye#24](https://github.com/IronbellyOrg/Ironeye/issues/24) [FEATURE] Link LiteLLM keys to GitHub identities: table design and first metrics (brainstorm first)
 - **Repository:** `IronbellyOrg/Ironeye`, base branch `main`; story file `ironeye-24.md`
 - **Feature:** E1-F11 Ironeye team AI-activity reporting
 - **Priority:** Medium; **complexity:** Medium; **kind:** decision; **size:** M
-- **Lane:** E1-L39, story 1 of 1 (Ironeye#24)
+- **Lane:** E1-L47, story 1 of 1 (Ironeye#24)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.
@@ -1180,6 +1349,6 @@ Why the claim runs with `--pipeline none`: the launch gate is open since 25 Nov 
   - **Question:** (1) The table's file format, row structure, columns and validity periods; how several keys per person, handovers and conflicting assignments are shown. (2) Who may see the link, where it is stored (never in the repository), who creates and corrects it, and what a report shows for a missing or wrong link (an unlinked key stays visibly unlinked). (3) The ranked first metrics, each with definition, unit, window, denominator, sources and missing-data rule, plus the deferred and excluded list. (4) How T13 (GitHub-side action counts) is reconciled with today's code. The card notes that Ironeye main already has `scripts/github_join.py`, which reads a private `DATA/github-identities.json` (people to key aliases, key alias to logins), so the starting point is that file, not a blank page. **Decided:** The owner of this story starts the brainstorm from `github_join.py` and its private file shape and extends it (validity periods, handovers, conflicts) instead of designing a second table, takes T13 and sections 2, 13 and 15 of #40013 as fixed inputs, and records only non-identifying decisions. Nothing waits on Ironeye#19 or on any other open issue.
   - **Take into account:** Ironeye#13 (closed or outside this plan; read its current status): #40013 (closed): T13, section 2 (objective only), section 13 (identity, method, population, coverage and time-zone rules for comparisons) and section 15 (privacy) are the contract; the link and its metrics must add no scores, rankings of people or verdicts to the Data Foundation Report, and #40013 itself says the GitHub join is "keyed on author and time window"
   - **Take into account:** Ironeye#19 (Ryan, Later): Ironeye#19: its PREV-02 and PREV-03 change `fetch.py` (the PayloadGone message) and the skill's `SKILL.md` in the same skill folder; this issue builds nothing there, so there is no conflict, but read `fetch.py` after that change lands | From Ironeye#19 to Ironeye#24: D3 (how the activity-review skill is installed: link, or copy plus provenance check) decides where the skill's scripts and its private data folder resolve, so the way 40024 says authorized report tools read the private identities file later must work for either install route; PREV-03 is already on Ironeye main, so 40024 starts from the current `fetch.py` message. From Ironeye#24 to Ironeye#19: none.
-  - **Take into account:** Coder#569 (Clay, Iteration 4): Coder Coder#569: workspaces use a gateway virtual key, so who creates a key alias and when a key changes hands depends on how Coder issues keys; UNVERIFIED that any open issue states the naming; check: read the key creation step in the Coder template
+  - **Take into account:** Coder#569 (Ryan, Iteration 4): Coder Coder#569: workspaces use a gateway virtual key, so who creates a key alias and when a key changes hands depends on how Coder issues keys; UNVERIFIED that any open issue states the naming; check: read the key creation step in the Coder template
 - **Expected route:** Feature, medium: `/sc:brainstorm --blind` on the summary, `/sc:design` from its merged requirements, `/sc:workflow --depth standard --handoff none` on the design, then `/sc:implement` the printed plan. Model line: `claude-gw-tier1b`. (The claim writes the real steps into `next-steps.md` from its chains, `src/superclaude/skills/sc-issue-protocol/refs/chains.md`; `/sc:recommend` may adjust them.)
 - **Story file:** `.dev/iterations/iteration-4/stories/ironeye-24.md`

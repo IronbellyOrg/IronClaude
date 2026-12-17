@@ -1,0 +1,15 @@
+selected_tier: 2
+fired_rule_number: 4
+coverage_degraded: parsed-sparse     # table-wide pre-filter: inferred_count 7 > parsed_count 0, so no Tier 1 stop row may fire
+surface_unreached: null
+composite_score: 8.0
+per_signal_breakdown:
+  scope_size: 2          # 18 tasks, 16 product files
+  task_count: 2
+  blast_radius: 1        # text, tests and templates; no runtime code
+  spec_density: 2        # the spec is one line; the design carries 24 edit rows
+  ambiguity_signals: 1   # two unmapped inferred rows, S_dev_density 0.2857
+escalation_reason: "Parse-density guard forced Tier 2 (no requirement IDs in the spec); rule 4 (S_domains 3: docs, tests, config); S_dev_density 0.2857 above 0.20; Tier 1 card calibrated 0.76, below 0.85."
+t2_engine_requested: panel
+t2_engine_effective: panel
+panel_fallback_reason: null

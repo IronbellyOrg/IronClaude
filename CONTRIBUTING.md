@@ -67,11 +67,11 @@ Check that the returned URL starts with `https://github.com/IronbellyOrg/IronCla
 
 ### Branch rule
 
-`master` and `integration` take pull requests only. The server refuses direct pushes (including edits in the GitHub web editor), force pushes and deletion, so open a pull request from a branch. Merging `master` into `integration` is a pull request too. Release tags (`v*`) can be created but never deleted, rewritten or moved. See [Branch Protection](docs/developer-guide/branch-protection.md).
+`master` and `integration` take pull requests only. The server refuses direct pushes (including edits in the GitHub web editor), force pushes and deletion, so open a pull request from a branch. Merging `master` into `integration` is a pull request too. The staging branch (the release-candidate role in `.github/branch-roles.conf`; an owner creates it, and it did not exist on `origin` at tag `v6.4.0`) takes pull requests only by the same rule once it exists (`.github/rulesets/protect-staging.json`). Release tags (`v*`) can be created but never deleted, rewritten or moved. See [Branch Protection](docs/developer-guide/branch-protection.md).
 
-Every pull request into `master` or `integration` needs one approving review before it can be merged, and a push to the pull request voids the approvals it already has. A pull request that changes `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. The author cannot approve their own pull request, so ask a second person with write access, or, for the repository owner, use the admin bypass described in the branch-protection page.
+Every pull request into `master`, `integration` or the staging branch needs one approving review before it can be merged, and a push to the pull request voids the approvals it already has. A pull request that changes `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. The author cannot approve their own pull request, so ask a second person with write access, or, for the repository owner, use the admin bypass described in the branch-protection page.
 
-Release PRs are the one exception to the usual flow: a maintainer promotes `integration` to `master` as described in [Release Procedure](docs/developer-guide/release-procedure.md). The exception is only in how they merge (a merge commit); they need the same review, or the owner's admin bypass.
+Release PRs are the one exception to the usual flow: a maintainer takes a tested commit from the staging branch to the release branch (`/sc:release X.Y.Z` runs the steps) as described in [Release Procedure](docs/developer-guide/release-procedure.md). The exception is only in how they merge (a merge commit); they need the same review, or the owner's hand merge with the admin bypass.
 
 ### Claiming and filing issues
 

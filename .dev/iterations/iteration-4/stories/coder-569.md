@@ -2,16 +2,16 @@
 
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/Coder`, base branch `main`. Issue: https://github.com/IronbellyOrg/Coder/issues/569
 
-Epic E2 (Clay): the claim and approval pipeline, the review panel and troubleshoot are dependable, all reflect work and the review rules around it are dependable (reflect, workflow surgical remediation, adversarial scoring, when a finding blocks; owner ruling 6 Dec: it all went to Clay; the spec-panel step of sc:design and the bounded recovery for a review agent that does not deliver stay with William), the coordinator runs reliably in workspaces (sweep, wake, restart), and the Orca build and Coder workspace platform stay current and keep our changes working (owner ruling 30 Nov: the whole Orca catch-up, the upstream sync assessment and the central upstream monitor, read together as one cluster in ORCA-UPSTREAM-CLUSTER.md), and ccsession and the model aliases and ids are consistent and documented (plus the release, Ironbrain, closeout, watcher and GFxAI issues already assigned to Clay, and no Ironeye issue: since the owner rule of 2 Dec every Ironeye issue is Ryan's); since 4 Dec also, from Leandro, the unattended mode of /sc:implement (read with #930), the IronFlow CI spec review and the llm-workflows new-project route, and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E2-F7 Workspace platform: storage, backup, builds, runtime and delivery. Story E2-F7-S1, number 42 in the epic's order of completion.
+Epic E1 (Ryan): the coordinator skill is built and its person-facing views (dashboard, work report, contact agents) and closeout and worktree tooling work, so an approved issue reaches a merged pull request without a person passing it along (plus the claim-pipeline, watcher and workspace-platform issues assigned to Ryan on GitHub, the watcher setup runbook rewrite and the seven-day live review of the watcher, which waits until the watcher has run live, and a few unassigned ones that share files with his coordinator stories or were moved to him to balance the load; owner ruling 1 Dec: every IronOps and InfraDocs issue is his, because only the ironbelly account can push to those repositories, so the pve and claude-pve infrastructure issues of Iteration 4 and IronOps#3, IronOps#5 and InfraDocs#26 of Iteration 3 are his); since 4 Dec also the repository governance decision from Leandro that only an organization owner can apply (rulesets on the private repositories, #839), and his own open Iteration 3 issues carried into Iteration 4.
+Feature: E1-F3 Workspace platform: storage, backup, builds, runtime and delivery. Story E1-F3-S3, number 16 in the epic's order of completion.
 
 ## This story
 
 - **Issue:** [Coder#569](https://github.com/IronbellyOrg/Coder/issues/569) Workspace template: JEV_API_URL points at /cli and returns 404; use the gateway decision route /v1/systemone
 - **Repository:** `IronbellyOrg/Coder`, base branch `main`; story file `coder-569.md`
-- **Feature:** E2-F7 Workspace platform: storage, backup, builds, runtime and delivery
+- **Feature:** E1-F3 Workspace platform: storage, backup, builds, runtime and delivery
 - **Priority:** Medium; **complexity:** not set on GitHub (counted as Medium); **kind:** bug-fix; **size:** S
-- **Lane:** E2-L28, story 1 of 3 (Coder#569 then #611 then #612)
+- **Lane:** E1-L13, story 1 of 3 (Coder#569 then #611 then #612)
 - **Start when:** start now.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): the next story in this lane is #611. It also unblocks #612 (partial; Clay).

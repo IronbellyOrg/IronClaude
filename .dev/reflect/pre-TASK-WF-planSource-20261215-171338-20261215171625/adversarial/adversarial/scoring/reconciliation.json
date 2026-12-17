@@ -1,0 +1,9 @@
+{
+ "variant-1": [
+  {"id": "COMP-5", "claim": "Specifies what is explicitly out of scope is met in variant-1", "evidence": "Re-evaluated with both passes: variant-1 states 'Not Read, so [INFERRED] from the brief's hunks only: tests/cli/test_cli_registration.py :34 and the count 20; the catalogue.md line-15 paths cell; ledger.py:75; orca_worktree.py:718; ccsession :791 and :824' and the calibration notes confirm the list; for a review card, the explicit list of what was excluded from checking is its statement of out-of-scope items. Pass 1 treated it as a verification gap only; the criterion is met by the explicit exclusion list.", "verdict": "MET"}
+ ],
+ "variant-2": [
+  {"id": "CORR-2", "claim": "Technical approaches are feasible with stated constraints is not met in variant-2", "evidence": "Re-evaluated with both passes: the F1 failure details trace the recovery path (failed replacement, next install call, enabled-by-default builder at plan lines 180 and 186), which is risk analysis, but the card proposes no approach or fix whose feasibility under stated constraints could be judged (the card has no recommendations section); pass 2 is right that nothing feasible-or-not is stated.", "verdict": "NOT MET"},
+  {"id": "RISK-5", "claim": "Includes monitoring or validation mechanism for risk detection is not met in variant-2", "evidence": "Re-evaluated with both passes: F4 and F3 identify missing detection (a coverage matrix with no rows for the migration repairs; no planned acceptance test combining the conditions) but the card proposes no monitoring or validation mechanism of its own, and states 'No commands or tests were run, no live Orca state checked'; naming a gap is not including a mechanism.", "verdict": "NOT MET"}
+ ]
+}

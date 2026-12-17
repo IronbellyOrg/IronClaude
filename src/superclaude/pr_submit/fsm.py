@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 from dataclasses import dataclass, field
 from typing import Callable
@@ -85,6 +86,7 @@ class SkillArgs:
     conflict_max_tier: int = DEFAULT_CONFLICT_MAX_TIER
     merge_guard: str = DEFAULT_MERGE_GUARD
     frozen_head: bool = False
+    worktree: str | None = None
 
     @property
     def armed(self) -> bool:
@@ -132,6 +134,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MERGE_GUARD,
     )
     parser.add_argument("--frozen-head", dest="frozen_head", action="store_true")
+    parser.add_argument("--worktree", default=None)
     return parser
 
 
@@ -174,6 +177,7 @@ def parse_args(argv: list[str]) -> SkillArgs:
         conflict_max_tier=conflict_max_tier,
         merge_guard=ns.merge_guard,
         frozen_head=ns.frozen_head,
+        worktree=ns.worktree,
     )
 
 
@@ -685,6 +689,25 @@ def pr_head_ok(
     return local_sha.lower() == head_ref_oid.lower()
 
 
+def worktree_same_repo(
+    target_common_dir: str | None, current_common_dir: str | None
+) -> bool:
+    """Whether a named folder belongs to the same repository as the current folder.
+
+    Both arguments are the absolute path of the repository's shared data folder that the
+    SKILL prints for the named folder and for the current folder. True only when both are
+    non-empty absolute strings that are equal after ``posixpath.normpath``; ``None``, an
+    empty string, ``"null"`` or a relative path fail closed. Core-pure: a pure string
+    check, like ``pr_head_ok``.
+    """
+    for path in (target_common_dir, current_common_dir):
+        if not isinstance(path, str) or path == "null" or not posixpath.isabs(path):
+            return False
+    return posixpath.normpath(target_common_dir) == posixpath.normpath(
+        current_common_dir
+    )
+
+
 def push_parent_ok(target_parents: list[str] | None, pre_push_sha: str | None) -> bool:
     """Whether the commit about to be pushed is exactly one commit on top of the PR head.
 
@@ -995,18 +1018,26 @@ class RunConfig:
     # `--frozen-head` (issue 1276): the requested ordinal is capped at 1 wherever it is
     # read (see `_effective_ordinal`) and the proposal is the frozen report.
     frozen_head: bool = False
+    # Issue 1388: the freeze a resumed run reads back. This core reads no log, so the
+    # caller fills it from `RunLog.rebuild_state()["frozen_head"]`; the run is frozen when
+    # this or `frozen_head` (typed this run) is true.
+    recorded_frozen_head: bool = False
+
+
+def _is_frozen(config: RunConfig) -> bool:
+    return config.frozen_head or config.recorded_frozen_head
 
 
 def _effective_ordinal(config: RunConfig) -> int:
     """The ordinal the gates compare: the requested one, capped when the head is frozen."""
-    if config.frozen_head:
+    if _is_frozen(config):
         return min(config.monitor_ordinal, FROZEN_HEAD_MAX_MONITOR)
     return config.monitor_ordinal
 
 
 def _proposal(config: RunConfig) -> str:
     """What the L1 ceiling reports: the fix prompt, or the frozen report."""
-    return FROZEN_HEAD_REPORT if config.frozen_head else PROPOSE_PROMPT
+    return FROZEN_HEAD_REPORT if _is_frozen(config) else PROPOSE_PROMPT
 
 
 def _run_fallback(result: SkillResult, config: RunConfig) -> None:

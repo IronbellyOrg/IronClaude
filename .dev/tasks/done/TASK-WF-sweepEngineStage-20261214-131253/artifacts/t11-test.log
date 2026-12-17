@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.1.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/issue-1347
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.1.0
+collected 576 items
+
+tests/engine/test_allowlist_asks.py .................................... [  6%]
+.........                                                                [  7%]
+tests/engine/test_allowlist_isolation.py ................                [ 10%]
+tests/engine/test_allowlist_sweep.py .................                   [ 13%]
+tests/engine/test_callsite_inventory.py ..............                   [ 15%]
+tests/engine/test_callsite_static.py .......                             [ 17%]
+tests/engine/test_cli.py ............................                    [ 22%]
+tests/engine/test_clock_identity.py ...                                  [ 22%]
+tests/engine/test_import_boundaries.py ..................                [ 25%]
+tests/engine/test_orca_identity.py ..                                    [ 26%]
+tests/engine/test_quiet_tick.py ..........                               [ 27%]
+tests/engine/test_registry.py .............                              [ 30%]
+tests/engine/test_registry_modules.py ........                           [ 31%]
+tests/engine/test_runbook.py .......                                     [ 32%]
+tests/engine/test_schedule.py ..........................                 [ 37%]
+tests/engine/test_state_identity.py ......                               [ 38%]
+tests/engine/test_state_record.py ...................................... [ 44%]
+................                                                         [ 47%]
+tests/engine/test_worker.py ............................................ [ 55%]
+........................................................                 [ 64%]
+tests/engine/test_zero_invocation.py ................................... [ 71%]
+....                                                                     [ 71%]
+tests/coord_watch/test_changes.py ....................................   [ 77%]
+tests/coord_watch/test_module.py ...............                         [ 80%]
+tests/coord_watch/test_observation.py .................................. [ 86%]
+........                                                                 [ 87%]
+tests/coord_watch/test_pending.py ...................................    [ 93%]
+tests/coord_watch/test_send.py ............                              [ 96%]
+tests/coord_watch/test_state.py .......................                  [100%]
+
+============================= 576 passed in 58.24s =============================

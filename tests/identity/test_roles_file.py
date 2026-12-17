@@ -126,3 +126,30 @@ def test_unbalanced_or_spaced_quote_is_rejected(tmp_path, value):
     _write(tmp_path, f"[roles]\n\tdevelopment = {value}\n")
     with pytest.raises(ValueError, match="plain branch name"):
         roles(tmp_path)
+
+
+# The pre-push hook keeps its own copy of the branch-name pattern (issue 1388, CR-09): the pattern of
+# branch_roles.py must equal it in the source hook and in its plugin copy.
+_HOOK_PATHS = (
+    "src/superclaude/hooks/scripts/launch-level-pre-push.sh",
+    "plugins/superclaude/hooks/scripts/launch-level-pre-push.sh",
+)
+
+
+def _hook_pattern(hook_text):
+    """The value of L2_RE_BR in the text of a pre-push hook."""
+    line = next(ln for ln in hook_text.splitlines() if ln.startswith("L2_RE_BR="))
+    return line.split("=", 1)[1].strip().strip("'")
+
+
+@pytest.mark.parametrize("hook", _HOOK_PATHS)
+def test_the_hook_pattern_equals_the_roles_reader_pattern(hook):
+    text = (_REPO / hook).read_text(encoding="utf-8")
+    assert _hook_pattern(text) == BRANCH_NAME.pattern
+
+
+def test_a_hook_copy_with_a_changed_pattern_does_not_match():
+    text = (_REPO / _HOOK_PATHS[0]).read_text(encoding="utf-8")
+    changed = text.replace("{0,254}", "{0,63}", 1)
+    assert changed != text
+    assert _hook_pattern(changed) != BRANCH_NAME.pattern

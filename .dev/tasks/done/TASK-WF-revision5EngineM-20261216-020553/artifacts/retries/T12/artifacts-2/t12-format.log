@@ -1,0 +1,15 @@
+$ uv run ruff format --check src tests (files it lists)
+   --> src/superclaude/examples/release-spec-template.md
+   --> src/superclaude/skills/sc-pr-submit-protocol/SKILL.md
+   --> src/superclaude/skills/sc-reflect-protocol/refs/grader-extensions.md
+   --> src/superclaude/skills/sc-validate-tests-protocol/SKILL.md
+   --> src/superclaude/templates/documents/release-spec-template.md
+  --> src/superclaude/skills/sc-cleanup-audit-protocol/rules/dynamic-use-checklist.md
+$ git diff --stat HEAD for those files (empty = untouched by this branch, so they fail the same at HEAD)
+(end of diff)
+$ ruff format --check on every changed or new Python file
+54 files already formatted
+$ make lint
+Running linter...
+uv run ruff check .
+All checks passed!

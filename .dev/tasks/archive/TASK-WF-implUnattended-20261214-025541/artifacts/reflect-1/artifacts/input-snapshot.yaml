@@ -1,0 +1,51 @@
+input_tree_sha256: c9038fe92b7128801d6defe14760d7c6d543c0d1a5fb965af05868f8a19b3eba
+file_list:
+  - path: .dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/TASK-WF-implUnattended-20261214-025541.md
+    sha256: 35a61eaf2bdc6e3ab7a607acf576a648c43f2365343e38d7c7394976f84eee72
+  - path: .dev/tasks/to-do/TASK-WF-implUnattended-20261214-025541/source.md
+    sha256: c9c1bef1dec68b6d3a068e88683dba7db5b226ed186595336af78693541235da
+  - path: docs/user-guide/orchestrator-mode.md
+    sha256: ef059ccf2b961ee1a9f1a210601c0e1b6f205d27b44fc8fc08b290f4d58a003e
+  - path: plugins/superclaude/commands/implement.md
+    sha256: f91f0cdbd072b0cd6ddf7b44fe8f874ed2f021f86ab835fe7fc0f05fb16b31d4
+  - path: plugins/superclaude/skills/sc-recommend/refs/HOW-WE-WORK.md
+    sha256: 9659572c5d6318ddfa727034ae19252a8073b24e5bc6bcf3b3cb517458d228a9
+  - path: return-contract.yaml
+    sha256: 7d78e9147ae0f53423c7c85e0f2e84f7c82ca77a81437530492246e541c1d708
+  - path: scripts/build_superclaude_plugin.py
+    sha256: f54e81ea7fd6678392b5b65e0d62b7f16a6d5aa7fae5566b94be9ba53c99af69
+  - path: src/superclaude/cli/issue_watch/launch.py
+    sha256: 77ff9226b83a1307345725c0c6843d076428136eedd3edd30ac6e7772f1db268
+  - path: src/superclaude/commands/implement.md
+    sha256: f91f0cdbd072b0cd6ddf7b44fe8f874ed2f021f86ab835fe7fc0f05fb16b31d4
+  - path: src/superclaude/commands/spec-panel-stoprule.md
+    sha256: 369ad35fdf49fc42a28ddc132d603bce03d12e9df471a12bacc558d3632bf2c5
+  - path: src/superclaude/commands/task.md
+    sha256: f880d998cfafea07d2f54fc5cef13287650092befb1b42b627baaea78856f77f
+  - path: src/superclaude/commands/workflow.md
+    sha256: 69d18f74a4ed9910c7d09d953561b1375d7ef1f0bd69f2ad04e93bbc66737710
+  - path: src/superclaude/core/CLAUDE.md
+    sha256: 7eab6fe7c9515a4acd2f62f48e1da8d626228cb27ce092ad441e4dfa7519d490
+  - path: src/superclaude/core/HOW-WE-WORK.md
+    sha256: 9659572c5d6318ddfa727034ae19252a8073b24e5bc6bcf3b3cb517458d228a9
+  - path: src/superclaude/core/WORKER-CONTRACT.md
+    sha256: 5e9d101a06580e2314a9888602387661a238d3f022a6a0beeba93796c247dff3
+  - path: src/superclaude/skills/sc-implement-protocol/SKILL.md
+    sha256: 1089a917aa7688a841811a2b351a1db2a5cb370e5137014f35ea1e2803ea387e
+  - path: src/superclaude/skills/sc-implement-protocol/refs/ledger.md
+    sha256: 375ea5f7495600b0cc5d42d20606004e90120fbe6801881d3ecfa0171783bece
+  - path: src/superclaude/skills/sc-implement-protocol/refs/managed-workspace.md
+    sha256: 15781fb9064f52c0e9860edc929fd3fd529dcbd5ecde7104db8c847f12229fc4
+  - path: src/superclaude/skills/sc-implement-protocol/refs/qa.md
+    sha256: 04f462eec4155f3f585cfaba3270e9451dbf58ae331e5d35c1556328b0bff219
+  - path: src/superclaude/skills/sc-implement-protocol/refs/retry.md
+    sha256: c457853679957abcd389617d10523330874b0d08142f389025250e51dd67ec32
+  - path: src/superclaude/skills/sc-implement-protocol/scripts/archive_workspace.py
+    sha256: 8ca4b91f5a07b7e05e241ae7535808d684f95f37a61acfaf487520211c58f4cd
+  - path: src/superclaude/skills/sc-spec-panel-stoprule-protocol/scripts/stoprule.py
+    sha256: 0d006cf596b7f43f8632aac5dcb4316101a65d3f24d012a345cefa0cfcf867e2
+  - path: src/superclaude/skills/sc-workflow-protocol/scripts/remediate.py
+    sha256: d5361649665181bf399dba71935d0ddfa5e6cca885673cb1da983f08453e3a60
+  - path: tests/skills/test_worker_contract.py
+    sha256: b147352f03d6cf3d19dd3b65b7336bac5875f9a827ea8778d0101cdaabfd5f7a
+file_count: 24

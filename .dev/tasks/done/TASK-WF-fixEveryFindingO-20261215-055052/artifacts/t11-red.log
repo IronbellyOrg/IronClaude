@@ -1,0 +1,6 @@
+Task 11 red log: not applicable by plan.
+The proof of Task 11 (the skill and ref text) is the set of tests of Task 13
+(tests/skills/test_release_prep_recovery.py), which a later worker writes and runs against the
+pre-edit text. The existing tests that pin an old fact were updated here (the E- code set in
+tests/skills/test_release_prep_protocol.py::test_the_stop_codes_of_the_error_table_equal_those_in_the_text,
+and one new classification row in tests/skills/test_worker_contract.py for the pathspec bullet).

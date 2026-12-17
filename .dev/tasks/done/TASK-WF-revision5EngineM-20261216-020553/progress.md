@@ -1,0 +1,32 @@
+# implement ledger — source: ./TASK-WF-revision5EngineM-20261216-020553.md — created: 2026-12-16T02:10:45Z
+PLAN: sha256=7823965751fae2457974c6d6e3883ae6cecd90fb22da16a84ea795378468a4c5 source_sha256=4e0e2432e5603a1f21d4634f3ecf81f2e7046520f3bf078f72743043db8ab86e
+T1: start sha=6a49239b3dd63622dd4daa0d4dff4e45ef7ef2b4
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3,T1.AC4,T1.AC5 evidence=T1.AC1@src/superclaude/cli/asks/net.py:17,T1.AC2@src/superclaude/cli/asks/net.py:55,T1.AC3@src/superclaude/cli/asks/net.py:107,T1.AC4@src/superclaude/cli/asks/policy.py:36,T1.AC5@src/superclaude/cli/asks/commands.py:135,./artifacts/t1-test.log:4 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/asks/net.py,src/superclaude/cli/asks/policy.py,src/superclaude/cli/asks/commands.py,tests/asks/test_asks.py
+T2: start sha=0aa15f4fff0018db9124de87dc7743dfb2b971e0
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3,T2.AC4 evidence=T2.AC1@tests/asks/test_asks.py:501,T2.AC2@src/superclaude/cli/asks/policy.py:51,T2.AC3@src/superclaude/cli/asks/policy.py:27,T2.AC4@src/superclaude/cli/asks/commands.py:127,./artifacts/t2-test.log:4,notes@./artifacts/retries/T2/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/asks/policy.py,src/superclaude/cli/asks/relay.py,tests/asks/test_asks.py
+T3: start sha=454a5ef710036d7888ee28cb1561a5e388e8c78f
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3,T3.AC4,T3.AC5 evidence=T3.AC1@tests/engine/test_cli.py:177,T3.AC2@tests/engine/test_cli.py:256,T3.AC3@tests/engine/test_cli.py:186,T3.AC4@src/superclaude/cli/asks/module.py:99,T3.AC5@src/superclaude/cli/asks/commands.py:117,./artifacts/t3-test.log:6 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/cli/asks/module.py,src/superclaude/cli/engine/registry.py,tests/engine/test_cli.py
+T4: start sha=bd0af20e9a5e80563d7a18a31650d23f8162567b
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3 evidence=T4.AC1@tests/lifecycle/fake_orca.py:52,T4.AC2@tests/lifecycle/test_jobs.py:11,T4.AC3@tests/paid/harness.py:66,./artifacts/t4-test.log:4 extras=lint:pass,typecheck:skip,test:pass files=tests/lifecycle/fake_orca.py,tests/lifecycle/jobs.py,tests/lifecycle/test_jobs.py,tests/paid/harness.py,tests/paid/test_harness.py,tests/paid/test_terminal_asks_real.py
+T5: start sha=7cba1fb71064f053a2613daf42e216e669cd759d
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3 evidence=T5.AC1@tests/asks/test_module_relay.py:126,T5.AC2@tests/asks/test_module_relay.py:244,T5.AC3@tests/asks/test_module_relay.py:161,./artifacts/t5-test.log:4 extras=lint:pass,typecheck:skip,test:pass files=tests/asks/test_module_relay.py
+T6: start sha=ccf9005db9f543da981ffa84150399b6156fd1eb
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3 evidence=T6.AC1@tests/asks/test_asks.py:614,T6.AC2@tests/asks/test_asks.py:672,T6.AC3@tests/asks/test_sentinel_pins.py:66,./artifacts/t6-test.log:6 extras=lint:pass,typecheck:skip,test:pass files=tests/asks/test_asks.py,tests/asks/test_run_discovery.py
+T7: start sha=9a3516a0608a1ca76be519302d44b6bf2b9ba7d6
+T7: complete verdict=compliant ac=T7.AC1,T7.AC2,T7.AC3 evidence=T7.AC1@tests/engine/test_cli.py:167,T7.AC2@tests/engine/test_allowlist_asks.py:86,T7.AC3@tests/engine/callsites.py:17,./artifacts/t7-test.log:4 extras=lint:pass,typecheck:skip,test:pass files=tests/engine/test_allowlist_asks.py,tests/engine/test_cli.py,tests/engine/test_registry_modules.py
+T8: start sha=e94ba9b4f7d110d93938c73cbb8b08c4cc7eea76
+T8: complete verdict=compliant ac=T8.AC1,T8.AC2,T8.AC3,T8.AC4 evidence=T8.AC1@tests/skills/test_worker_contract.py:2098,T8.AC2@src/superclaude/core/WORKER-CONTRACT.md:160,T8.AC3@src/superclaude/core/WORKER-CONTRACT.md:165,T8.AC4@tests/skills/test_worker_contract.py:7185,./artifacts/t8-test.log:12 extras=lint:pass,typecheck:skip,test:pass files=src/superclaude/core/WORKER-CONTRACT.md,tests/skills/test_worker_contract.py
+T9: start sha=9444a65e1203049b8f26037a6dbae2b465937e5d
+T9: complete verdict=compliant ac=T9.AC1,T9.AC2 evidence=T9.AC1@tests/cli/test_coordinator_standing_interface_doc.py:129,T9.AC2@docs/developer-guide/coordinator-standing-interface.md:163,./artifacts/t9-test.log:5 extras=lint:pass,typecheck:skip,test:pass files=docs/developer-guide/coordinator-standing-interface.md,tests/cli/test_coordinator_standing_interface_doc.py
+T10: start sha=a887959d60cd133c9c57363a51268d5f816ab63d
+T10: complete verdict=compliant ac=T10.AC1,T10.AC2,T10.AC3 evidence=T10.AC1@docs/developer-guide/sweep-engine.md:50,T10.AC2@docs/developer-guide/sweep-engine.md:53,T10.AC3@src/superclaude/cli/sweep/report.py:106,./artifacts/t10-test.log:2,notes@./artifacts/retries/T10/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=docs/developer-guide/orchestration-cli-internals.md,docs/developer-guide/sweep-engine.md,src/superclaude/cli/sweep/report.py
+T11: start sha=02718366204e3f3d256312e09c0b49ccf4fa17ef
+T11: complete verdict=compliant ac=T11.AC1,T11.AC2 evidence=T11.AC1@docs/user-guide/cli-groups.md:120,T11.AC2@tests/asks/test_asks.py:729,./artifacts/t11-test.log:8,notes@./artifacts/retries/T11/notes.md:1-2 extras=lint:pass,typecheck:skip,test:pass files=docs/user-guide/orchestrator-mode.md,docs/user-guide/cli-groups.md,tests/asks/test_asks.py
+T12: start sha=e013c1aaea7d8fdeb20289d3e5e5e76fc51f0687
+T12: blocked verdict=missing ac=T12.AC1,T12.AC2,T12.AC3 evidence=T12.AC1@docs/testing/release/G08-coordination.md:49,T12.AC2@./artifacts/t12-sync.log:10,T12.AC3@./artifacts/t12-format.log:2 extras=lint:pass,typecheck:skip,test:unrelated-red files=docs/testing/release/G08-coordination.md
+T12: retry n=3 step=open checkpoint=95761a21def27731ba03fec1c91577eed1d8c043 tier=unknown
+T12: retry n=3 step=revert brief=./artifacts/retries/T12_brief-3.md supersedes=none
+T12: retry n=3 step=review
+T12: complete verdict=compliant ac=T12.AC1,T12.AC2,T12.AC3 evidence=T12.AC1@docs/testing/release/G08-coordination.md:49,T12.AC2@./artifacts/t12-sync.log:8,T12.AC3@./artifacts/t12-format.log:6,./artifacts/t12-test.log:8,notes@./artifacts/retries/T12/notes.md:1-3 extras=lint:pass,typecheck:skip,test:pass files=docs/testing/release/G08-coordination.md
+FINAL: pass evidence=src/superclaude/cli/asks/net.py:46,src/superclaude/cli/asks/module.py:74,src/superclaude/core/WORKER-CONTRACT.md:160,docs/testing/release/G08-coordination.md:49,./artifacts/t12-test.log:8,./artifacts/t7-mutations.log:1 state=51644764ccfcc9f2fa22cac02f466213264732786f01f6c2b5932dac4f94959a
+ARCHIVE: start id=TASK-WF-revision5EngineM-20261216-020553 token=6e51a75771264e80

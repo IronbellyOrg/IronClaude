@@ -1,0 +1,33 @@
+--- old-plan
++++ new-plan
+@@ -3,7 +3,7 @@
+ source: ./source.md
+ strategy: systematic
+ depth: standard
+-slug: TASK-WF-fixRound2Source-20261216-235026
++slug: TASK-WF-fixRound2Source-20261216-235309
+ version: "1"
+ priority: High
+ created_date: "2026-12-16"
+@@ -93,7 +93,7 @@
+ 
+ ## Task 7: Run the checks and record what was done in the result file
+ 
+-Depends on: Task 6
++Depends on: Tasks 3, 4, 5 and 6
+ 
+ Run `make sync-dev`, `make verify-sync`, `make lint-architecture`, `uv run ruff check` and `uv run ruff format --check` on the two test files, and the tests of the skill, the command, the user guide and the design page: `uv run pytest tests/skills/iteration_plan tests/skills/test_iteration_plan_protocol.py tests/skills/test_iteration_plan_return_contract.py tests/skills/test_worker_contract.py tests/skills/test_turn_end_marker.py tests/commands/test_iteration_plan_command.py tests/hooks/test_iterplan_worker_guard.py tests/core/test_how_we_work_routing_table.py tests/recommend/test_routing_refresh.py tests/docs`, then `uv run pytest tests/unit/test_cli_install.py tests/cli/test_install_user_setup.py tests/cli/test_install_retired_files.py tests/agents tests/skills/test_primitive_dual_surface_lookup.py tests/core`. Check the import of the eight names. Write each command's log under `./artifacts/` (for example `./artifacts/t7-pytest.log`). Then add to section 11 of `.dev/brainstorms/20261209-iteration-planning-skill/result-strip-planning.md` a subsection 11.2 "What was done, item by item" (one line per item of 11.1: where, what changed, the code line checked), a counts table (lines and bytes before at base 4cf7e6969 and after, for each changed file) and the command results with their output, leaving one marker `{{PLACEHOLDER: reader rounds, not verified and deviations}}` for Task 8 and Task 9 to fill.
+ 
+@@ -106,10 +106,10 @@
+ 
+ Depends on: Task 7
+ 
+-Start one fresh reader per changed prose file in parallel (`SKILL.md`, `refs/cards.md`, `refs/themes.md`, `refs/links.md`, `refs/return-contract.md`, `refs/apply.md`, `refs/review.md`, the command, the user guide section, and the changed lines of the design page), with the reader instructions of the earlier rounds (check every sentence against the code and data it describes, grade by what changes if the sentence is corrected, write a stub-first report) and no note of the edits; and one fresh comparer on the whole skill folder against the template of section 1 of the result file. Write each report under `./artifacts/t8-round-<n>/`. Fix what holds in the changed files, at most 3 rounds, and stop when a round has no Blocking item in a file this round changed. Rerun the checks of Task 7 after the last fix. Record each round in section 11 of the result file: the file and sentence of each finding, whether it held, what changed and what is left.
++Start one fresh reader per changed prose file in parallel (`SKILL.md`, `refs/cards.md`, `refs/themes.md`, `refs/links.md`, `refs/return-contract.md`, `refs/apply.md`, `refs/review.md`, the command, the user guide section, and the changed lines of the design page), with the reader instructions of the earlier rounds (check every sentence against the code and data it describes, grade by what changes if the sentence is corrected, write a stub-first report) and no note of the edits. Write each report under `./artifacts/t8-round-<n>/`. Fix what holds in the changed files, at most 3 rounds, and stop when a round has no Blocking item. A finding in a file this round did not change is logged in the result file and not fixed. Rerun the checks of Task 7 after the last fix. Record each round in section 11 of the result file: the file and sentence of each finding, whether it held, what changed and what is left.
+ 
+ Acceptance criteria:
+-- Each report under `./artifacts/t8-round-1/` exists with `Status: complete`, and the last round has no Blocking item in a file this round changed.
++- Each report under `./artifacts/t8-round-1/` exists with `Status: complete`, and the last round has no Blocking item.
+ - The result file lists every finding of every round with its file and sentence, whether it held and what was changed or left; a finding that is only a statement of the design page's old false statements is named as left for Clay, not repaired.
+ - The checks of Task 7 pass again after the last edit (`make verify-sync`, `make lint-architecture`, the skill, command and worker tests), recorded in the result file.
+ 

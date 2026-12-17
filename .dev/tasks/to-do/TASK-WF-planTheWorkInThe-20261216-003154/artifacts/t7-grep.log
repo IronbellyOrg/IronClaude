@@ -1,0 +1,11 @@
+5:the rule that no story is Leandro's or William's (William left on 15 Dec 2026), GitHub assignees, repeat-safe link script, the page,
+203:# 10 Leandro and William left the project (Leandro on 4 Dec, William on 15 Dec 2026; owner ruling of 15 Dec: all William's stories went to Clay and Ryan),
+204:# so no story may have either of them as its owner. This check names William by design.
+205:bad = [f"#{s['issue']} is still planned for {s['_owner']}, who left the project" for s in stories if s["_owner"] in ("Leandro", "William")]
+206:check("10 no story is Leandro's or William's", bad, f"{len(stories)} stories, owners: {', '.join(sorted({s['_owner'] for s in stories}))}")
+231:                elif live and live["state"] == "OPEN": bad.append(f"#{k} is open and still assigned to swill-ib on GitHub, and William left on 15 Dec 2026")
+323:# 21 the handoff folder plan/work-map/iteration-4/: William left on 15 Dec 2026, so the words william and swill-ib (any case) may appear in
+325:# This check names William by design and counts lines, not mentions.
+326:SENT = "on 4 Dec Leandro left the project and his stories went to William, Ryan and Clay, and on 15 Dec William left the iteration and all his stories went to Clay an
+336:        if re.search(r"(?i)william|swill-ib", line) and (rel, n) != ALLOWED: bad.append(f"{rel}:{n} names William or swill-ib: {line.strip()[:80]}")
+338:check("21 the handoff folder names William only in its one history sentence", bad, f"{len(files)} files read")

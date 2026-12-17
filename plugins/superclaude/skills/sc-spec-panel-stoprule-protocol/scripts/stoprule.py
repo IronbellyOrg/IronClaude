@@ -1078,6 +1078,17 @@ def parse_audit_reply(text, aids):
             rec = json.loads(line)
         except json.JSONDecodeError:
             return None, f"not a JSON line: {line[:60]}"
+        if isinstance(rec, dict) and {"cid", "blocking"} & rec.keys():
+            # The finding-grader agent, read-only and without Bash, answers with its own
+            # claim fields (cid, blocking, q2, why): read them as aid, real and why.
+            # A line that mixes the two shapes is invalid: no key wins silently.
+            if {"aid", "real"} & rec.keys():
+                return None, f"mixed reply shapes in: {line[:60]}"
+            rec = {
+                "aid": rec.get("cid"),
+                "real": rec.get("blocking"),
+                "why": rec.get("why"),
+            }
         if not isinstance(rec, dict) or rec.get("aid") not in aids or rec["aid"] in got:
             return None, f"unknown or repeated aid in: {line[:60]}"
         if not isinstance(rec.get("real"), bool) or not isinstance(rec.get("why"), str):
@@ -1150,7 +1161,7 @@ def cmd_apply_audit(args):
 
 CONFIRMED = ("confirmed", "confirmed-audit")
 CM = ("critical", "major")
-CAP_SENTENCE = "at most 2 fix cycles (3 reviews), then escalate to the user with the open blocking findings"
+CAP_SENTENCE = "at most 3 fix cycles (4 reviews), then escalate to the user with the open blocking findings"
 
 
 def defect_key(claim, begin):
@@ -1467,7 +1478,7 @@ def render_escalation(records, finals, verdict, cap):
         out.append(f"- review {n}: {size} bytes{growth}")
     out += [
         "",
-        "(f) Not looped on: minor notes, late-found items, any fourth review, any fix cycle beyond two. This command will not run review 4.",
+        "(f) Not looped on: minor notes, late-found items, any fifth review, any fix cycle beyond three. This command will not run review 5.",
         "",
         "(g) Only you can choose: accept the spec with the (b) items as known issues, or start a new user-authorized run whose first sentinel records this run's ledger= hash as parent=.",
         "",
@@ -1937,7 +1948,7 @@ def build_parser():
         default=str(DEFAULT_CANARIES),
         help="canary claims file (default: the skill's refs/canaries.json)",
     )
-    p.add_argument("--cap", type=int, default=3, help="review cap (default 3)")
+    p.add_argument("--cap", type=int, default=4, help="review cap (default 4)")
     p.add_argument(
         "--root",
         default=".",

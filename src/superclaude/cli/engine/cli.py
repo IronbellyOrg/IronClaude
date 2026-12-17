@@ -129,4 +129,9 @@ def status_command(root: str | None, as_json: bool) -> None:
             line += (
                 " healthy" if health["healthy"] else f" UNHEALTHY ({health['problem']})"
             )
+        record = row.get("state")
+        if (
+            record is not None
+        ):  # the last attempt's outcome, so a degraded module shows why
+            line += f" status={record['status']} reason_code={record['reason_code']}"
         click.echo(line)

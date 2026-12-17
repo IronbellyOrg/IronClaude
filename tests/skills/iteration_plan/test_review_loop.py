@@ -10,6 +10,7 @@ from pathlib import Path
 import iterplan  # noqa: E402
 import pytest
 from click.testing import CliRunner
+from lib import gh as ghmod  # noqa: E402
 from lib import intake, qa, review, state, tables, workers  # noqa: E402
 
 from superclaude.cli.review import findings as engine_findings
@@ -387,6 +388,96 @@ def test_the_live_reads_of_the_links_target_hold_state_assignees_blockers_parent
         and rows["WEB-12"]["blocked_by"] == "unknown"
         and rows["WEB-12"]["parent"] == ""
     )
+
+
+def test_a_blocker_that_carries_only_repository_url_is_read_in_its_own_repository(
+    plan_box, capsys
+):
+    link_box(plan_box)
+    plan_box.world.blocked[("sample-org/web", 13)] = [
+        {  # another configured repository, named only by the REST url
+            "number": 12,
+            "state": "open",
+            "repository_url": "https://api.github.com/repos/sample-org/docs",
+        },
+        {  # a repository outside the team file
+            "number": 7,
+            "state": "open",
+            "repository_url": "https://api.github.com/repos/other-org/lib",
+        },
+        {"number": 5, "state": "open"},  # neither field: the story's own repository
+        {  # the nested form still works
+            "number": 3,
+            "state": "open",
+            "repository": {"full_name": "sample-org/docs"},
+        },
+    ]
+    code, line, _ = plan_box.qa(capsys, "links")
+    assert code == 0, line
+    rows = {
+        r["key"]: r
+        for r in tables.read(
+            plan_box.run.p("qa", "live", "links", "issues.tsv"), "qa-issues.tsv"
+        )
+    }
+    assert set(rows["WEB-13"]["blocked_by"].split(",")) == {
+        "DOCS-12",
+        "other-org/lib#7",
+        "WEB-5",
+        "DOCS-3",
+    }
+    assert (
+        rows["WEB-13"]["blocked_by"].split(",")[-1] == "other-org/lib#7"
+    )  # external last
+
+
+def test_a_blocker_repository_that_is_not_an_owner_and_name_makes_the_read_unknown(
+    plan_box, capsys
+):
+    link_box(plan_box)
+    plan_box.world.blocked[("sample-org/web", 13)] = [
+        {
+            "number": 9,
+            "state": "open",
+            "repository_url": "https://api.github.com/repos/a b/c d",
+        }
+    ]
+    code, line, _ = plan_box.qa(capsys, "links")
+    assert code == 0, line
+    rows = {
+        r["key"]: r
+        for r in tables.read(
+            plan_box.run.p("qa", "live", "links", "issues.tsv"), "qa-issues.tsv"
+        )
+    }
+    assert rows["WEB-13"]["blocked_by"] == "unknown"  # never read as no blocker
+
+
+def test_a_later_round_deletes_nothing_and_lists_only_the_files_it_wrote(plan_box):
+    run = plan_box.run
+    cfg = iterplan.Ctx(args=None, run=run, session="s1").config()
+    first = qa.run_reads(run, cfg, ghmod.Gh(cfg), "plan")
+    old = "qa/live/plan/comments-WEB-12.md"
+    assert old in first and run.p("qa", "live", "plan", "comments-WEB-12.md").is_file()
+    run.p("qa", "live", "plan", "issues.tsv").write_text("stale\n", encoding="utf-8")
+    run.p(
+        "cards", "batch-01.md"
+    ).write_text(  # round 2: no card asks a question any more
+        "Status: complete\n\n" + card_text("WEB-12") + card_text("WEB-13"),
+        encoding="utf-8",
+    )
+    second = qa.run_reads(run, cfg, ghmod.Gh(cfg), "plan")
+    assert old not in second and "qa/live/plan/issues.tsv" in second
+    assert run.p("qa", "live", "plan", "comments-WEB-12.md").is_file()  # kept, unlisted
+    assert (
+        run.p("qa", "live", "plan", "issues.tsv").read_text(encoding="utf-8")
+        != "stale\n"
+    )  # a file the round does write holds the new bytes
+
+
+def test_no_script_of_the_skill_deletes_a_file_of_the_run_folder():
+    text = (SKILL / "scripts" / "lib" / "qa.py").read_text(encoding="utf-8")
+    assert ".unlink(" not in text and "rmtree" not in text
 
 
 def test_reads_only(plan_box, capsys):
@@ -805,6 +896,8 @@ def merge(box, n, target="plan"):
             f"qa=qa/{target}-r{n}.md",
             "--out",
             f"qa/{target}-r{n}-merged.md",
+            "--cap",
+            "3",
         ],
     )
 

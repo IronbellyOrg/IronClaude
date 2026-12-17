@@ -1,0 +1,3 @@
+60e6a94dba9a76d1193b441e72fe339c49043097
+A1 r1-1 F1.1 minor tests/skills/test_workflow_remediation.py:2387 ac=T3.AC2 n,n,n,n the findings-v2 fixture keeps only a role plan, path plan.md citation with shortened quotes; the recorded M-5 first citation is a spec quote, so the test cannot catch a parser that treats real M-5 as not stale (field set is real, citation content simplified)
+A1 r1-1 F1.2 note tests/skills/test_workflow_remediation.py:2439 ac=scope n,n,n,n a findings-v2 line keyed on path:line_start (no quote) is pinned as never stale; source note F4 can also be read as stale, the test states its choice and Task 10 implements it

@@ -1,0 +1,114 @@
+[
+  {
+    "variant": "variant-1",
+    "id": "CORR-3",
+    "pass_1": {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately throughout is not met in variant-1",
+      "evidence": "The verb is called 'one read-only `superclaude` verb' yet 'with `--record` the verb writes a pin file' and the script writes a 'creation spent' marker, so 'read-only' is used inaccurately; 'once per worktree' versus 'one coordinator per project' is also loosely mixed.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately throughout is met in variant-1",
+      "evidence": "'pin' (written by --record) is kept apart from 'tab record' (ccsession history) and from the 'creation spent' marker; verdict names keep/wait/extras/create/unknown are used the same way in Proposed change, Risks and Test plan.",
+      "verdict": "MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "COMP-4",
+    "pass_1": {
+      "id": "COMP-4",
+      "claim": "Defines success/completion criteria is met in variant-2",
+      "evidence": "Test plan: 'one case per `session` answer, the 2026-12-13 shape (zero connected, standing id present gives `wait-restore`, never `create`), the `under_run` measurement on a fake `worker-list`'.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "COMP-4",
+      "claim": "Defines success/completion criteria is not met in variant-2",
+      "evidence": "No statement of what counts as done. The Test plan lists cases (one per session answer, the 2026-12-13 shape, the under_run measurement) and Ownership 'is delivered in levels' L0-L3, but no acceptance or completion check such as the owner's restart.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "CORR-2",
+    "pass_1": {
+      "id": "CORR-2",
+      "claim": "Technical approaches are feasible with stated constraints is met in variant-2",
+      "evidence": "Levels L0-L2 use existing duties (`run-current`, `run-use`, handoff precedent), while the impossible L3 is explicitly marked as not possible with today's Orca CLI; the verb 'fails closed on any read error'.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CORR-2",
+      "claim": "Technical approaches are feasible with stated constraints is not met in variant-2",
+      "evidence": "The limit of 1 is not enforceable as described: 'standing_id: set the first time exactly one connected coordinator is seen; create is allowed only while no standing id exists'. After a create the new session is not yet connected, so the next run sees zero connected and no standing id and answers create again; no launch marker or 'creation spent' state is defined.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-2",
+    "id": "INV-4",
+    "pass_1": {
+      "id": "INV-4",
+      "claim": "Covers count divergence scenarios is met in variant-2",
+      "evidence": "`owned: under_run:[..] and not_under_run:[..], measured from worker-list and the worktree list` measures the gap between worktree count and the count under the Run; 'limit 1, then re-use' bounds creation count.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "INV-4",
+      "claim": "Covers count divergence scenarios is not met in variant-2",
+      "evidence": "No section reconciles counts or off-by-one cases (for example connected tabs versus saved tabs, or 22 sessions). Searched sections: Problem statement, Proposed change, Evidence, Risks, Test plan.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-3",
+    "id": "COMP-4",
+    "pass_1": {
+      "id": "COMP-4",
+      "claim": "Defines success/completion criteria is met in variant-3",
+      "evidence": "Test plan: 'A fake-Orca test of each answer, and one that pins 2026-12-13: nothing connected, a record present, 30 old tab records present gives `wait`, never `create`'; 'the limit is 1' via the launch marker.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "COMP-4",
+      "claim": "Defines success/completion criteria is not met in variant-3",
+      "evidence": "No explicit completion criterion. 'On the owner's workspace the first record is 2471fb62' is a seed value and the Test plan lists fake-Orca tests, but no statement of what counts as done (for example the owner's restart check).",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-3",
+    "id": "CORR-1",
+    "pass_1": {
+      "id": "CORR-1",
+      "claim": "No factual errors or hallucinated claims is met in variant-3",
+      "evidence": "Spot-checked: `coordinator-ensure:65` counts only `.connected == true` terminals (as claimed: 'the script counts only `connected == true`'); `:155` is the `orca agent launch` with a prompt; closure clause at WORKER-CONTRACT.md:463 exists; daemon.log counts (17 + 5 = 22) are internally consistent.",
+      "verdict": "MET"
+    },
+    "pass_2": {
+      "id": "CORR-1",
+      "claim": "No factual errors or hallucinated claims is not met in variant-3",
+      "evidence": "Risks say 'today a launch happens after 10 minutes', but coordinator-ensure.log shows the wait starting 2026-12-13T20:25:29Z and the launch at 20:40:02Z (about 14.5 minutes; 573 s was still under the 600 s grace at 20:35:02). Line citations checked elsewhere (:65, :117-157, :125, :155, WORKER-CONTRACT.md:463, 17 creations at 16:39 in daemon.log) are correct.",
+      "verdict": "NOT MET"
+    }
+  },
+  {
+    "variant": "variant-3",
+    "id": "CORR-3",
+    "pass_1": {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately throughout is not met in variant-3",
+      "evidence": "The verb is called 'a read-only `superclaude` verb' while `keep` 'then records it' and the script 'writes the marker'; 'record', 'marker' and 'tab records' are used for three different stores, and 'saved tabs' versus 'tab records' blur.",
+      "verdict": "NOT MET"
+    },
+    "pass_2": {
+      "id": "CORR-3",
+      "claim": "Terminology used consistently and accurately throughout is met in variant-3",
+      "evidence": "'standing coordinator' record is kept apart from 'ccsession tab records' ('The record is not derived from ccsession tab records'); verb answers keep/wait/ambiguous/create are used the same way in Proposed change, Risks and Test plan.",
+      "verdict": "MET"
+    }
+  }
+]

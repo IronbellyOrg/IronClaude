@@ -1,0 +1,19 @@
+contract_version: "1.1"
+status: success
+slug: TASK-WF-buildIncrementI2-20261214-193955
+plan_path: ./TASK-WF-buildIncrementI2-20261214-193955.md
+source_path: ./source.md
+source_origin: inline
+strategy: systematic
+depth: standard
+handoff_action: none
+handoff_output_path: null
+reflect_status: partial
+reflect_report_path: /home/coder/workspaces/worktrees/IronClaude/iteration-plan-build-i2/.dev/tasks/to-do/TASK-WF-buildIncrementI2-20261214-193955/artifacts/reflect-5/REPORT.md
+unresolved: ["the reflect reviews were shortened (no calibration agent, no adversarial debate, no separate evidence-validator); the last review is a re-review of changed lines plus prior blockers, not a full review", "one Medium finding open and not repaired by rule: R5-F1 (Task 15 wording of held-back stories)"]
+supersedes: TASK-WF-buildIncrementI2-20261214-174417
+remediation_route: surgical
+finding_counts: {"blocking": 2, "label_high": 0, "medium": 0, "note": 0}
+regenerations: 2
+fix_cycles: 4
+reviewed_plan_sha256: bb9d88ee6fe771f67304bff2d61e574ccaff23ffcdf173213e1100b915b215aa

@@ -1,0 +1,2 @@
+make verify-sync rc=0 (All components in sync)
+make lint-architecture rc=0 (0 errors, 5 warnings)

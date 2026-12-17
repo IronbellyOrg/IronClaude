@@ -31,23 +31,23 @@ This index provides comprehensive access to all SuperClaude Framework developmen
 
 ### 🚢 [Release Procedure](release-procedure.md)
 
-**Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the G1-G9 go/no-go gate, tag, GitHub release and post-release follow-through  
+**Purpose**: How a maintainer cuts an IronClaude release: version bump, release notes, the record and the checks before the merge, tag, GitHub release and post-release follow-through  
 **Target Audience**: Maintainers cutting a release; go here for every release or tagging question
 
 ### 🔒 [Branch Protection](branch-protection.md)
 
-**Purpose**: The three rulesets that make `master` and `integration` pull-request-only (with one approving review, and code-owner review for the approvers lists) and protect `v*` release tags: what they do, how to apply and check them, how to break glass  
+**Purpose**: The three rulesets that make `master` and `integration` pull-request-only (with one approving review, and code-owner review for the approvers lists) and protect `v*` release tags: what they do, how to apply and check them, how to break glass (a fourth, `protect-staging`, is applied when the staging branch is created)  
 **Target Audience**: Repository admins and maintainers
 
 **See also**: [Branch Protection for Other Repos](branch-protection-multi-repo.md) - the same rulesets on other repos of an organization, one repo per run
 
-**Decision record**: [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - the open decision on protecting the private repositories of the organization (issue 839)
+**Decision record**: [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - the decision on protecting the private repositories of the organization (issue 839; revision 2 records the owner's choice of option C, accept no protection, on 2026-12-14, still to be posted and confirmed on the issue)
 
 ### 🌿 [Git Standards and Repository Protocols](git-standards-protocols.md) (imported, not IronClaude's process)
 
 **Status**: This file was copied from another project and is not IronClaude's process. Its branches, environments and links belong to that project. It is kept until it is rewritten for IronClaude or deleted. Do not follow it.
 
-For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, `fix/*`, `docs/*` (repository `CLAUDE.md`, Git Workflow), every pull request goes to the fork `IronbellyOrg/IronClaude`, and releases follow the [Release Procedure](release-procedure.md).
+For IronClaude, the branch model has three roles named in `.github/branch-roles.conf`: development (`integration`), staging (`staging`, the release candidate) and release (`master`). Work lands on `feature/*`, `fix/*` and `docs/*` branches cut from the development branch (repository `CLAUDE.md`, Git Workflow, which still describes the two-branch flow `master` ← `integration` ← `feature/*`). The staging branch is created by the owner run sheet in [Branch Protection](branch-protection.md#set-up-the-staging-branch); it was not on origin at tag `v6.4.0` (`git ls-remote --heads origin staging` printed nothing when this page was re-read), and v6.4.0 itself was cut from `integration` to `master`. Every pull request goes to the fork `IronbellyOrg/IronClaude`, and releases follow the [Release Procedure](release-procedure.md).
 
 ### 🏗️ [Context Architecture Guide](technical-architecture.md)
 
@@ -109,19 +109,27 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 
 ### 📐 Design and Procedure Notes
 
-**Purpose**: How the subsystems work, with every claim tied to the code. The codegraph, session-memory and review-severity notes were written for 5.0.0 and re-read at later tags; the release procedure, the Orca run-use test, the agent dispositions, the orchestration CLI note and the paid-test note were added later
+**Purpose**: How the subsystems work, with every claim tied to the code. The codegraph, session-memory and review-severity notes were written for 5.0.0 and re-read at later tags; the release procedure, the Orca run-use test, the agent dispositions, the orchestration CLI note, the paid-test note, the sweep engine guide and its runbook, and the lifecycle matrix were added later
 
 **Target Audience**: Maintainers who change the installer, hooks, commands, skills, agents or tests
 
 - [codegraph Integration](codegraph-integration.md) - How install sets up and registers codegraph and retires the old Serena and codebase-memory-mcp registrations
 - [File-Based Session Memory](session-memory.md) - The markdown memory store under `<project>/.superclaude/memory/` and which commands and agents read and write it (6.0.0 removed the fallback to the old Serena folder)
-- [Review Severity and the 2-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 2 fix cycles
-- [Release Procedure](release-procedure.md) - The steps and the G1-G9 gate for cutting a release
+- [Review Severity and the 3-Fix-Cycle Cap](review-severity-rule.md) - How review findings are graded and why review loops stop after 3 fix cycles (4 reviews); the `/sc:workflow` plan review follows the same 3-cycle cap since 6.4.1 (it had its own 2-cycle blocker repair in 6.4.0)
+- [Release Procedure](release-procedure.md) - The steps and the checks before the merge for cutting a release
+- [Branch Roles and the Release Pipeline](release-pipeline.md) - The three branch roles, the staging branch, and the chain `/sc:release-prep`, `/sc:release-testing`, `/sc:release` and `/sc:post-release` (added in 6.4.0)
+- [pr-submit Merge Guard and `--frozen-head`](pr-submit-merge-guard.md) - How `/sc:pr-submit` holds a pull request as a draft until one final decision, and the frozen-head form (added in 6.4.0)
+- [Test Suite Layout and CI](test-suite-and-ci.md) - How `tests/` is laid out, which tests pin text byte for byte and what CI runs (added in 6.4.0)
+- [The Plugin Mirror](plugin-mirror.md) - What `plugins/superclaude/` holds, which files a test ties to the source, and what to do when a source primitive changes (added in 6.4.0)
+- [The Pragmatic Output Style and Its Generated Helper](pragmatic-helper-style.md) - Why the style has a generated 9,600-character helper and the gates that keep it current (added in 6.4.0)
 - [Orca run-use Test](orca-run-use-test.md) - Isolated manual test of switching a bound terminal between Runs, with the [result record](orca-run-use-test-result.md)
 - [Agent Dispositions](agent-dispositions.md) - The keep, refactor or remove decision for each agent file, with the callers found by search
-- [Orchestration CLI Internals](orchestration-cli-internals.md) - How `superclaude contract`, `asks` and `estimate` work inside (on `master`, not in tag `v6.1.0`)
-- [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (on `master`, not in tag `v6.1.0`)
-- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (on `master`, not in tag `v6.1.0`)
+- [Orchestration CLI Internals](orchestration-cli-internals.md) - How `superclaude contract`, `asks` and `estimate` work inside (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Sweep Engine](sweep-engine.md) - `superclaude engine`, the module contract, the sweep, ask-net and change-watcher modules, the state files and the cron line (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Sweep Engine Runbook](sweep-engine-runbook.md) - The host steps (X-006 send check, cron cutover, rollback, state recovery) and the dated results of the 2026-12-14 and 2026-12-15 runs
+- [Paid Real-Model Tests](paid-tests.md) - The `tests/paid` suite: its two switches and its cost caps (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - How the ask-relay automation is checked from a fresh process, which of seven lifecycle rows each check covers, and its limits (added after tag `v6.1.0`; in tag `v6.4.0`)
+- [Coordinator Standing Session: Interface for the Coder Script](coordinator-standing-interface.md) - What `superclaude coordinator-standing` answers after a restart, its call line, output, reason codes and exit codes (interface version 1; added in 6.4.1)
 
 **Related user guides**: [Using codegraph](../user-guide/codegraph.md) and [Upgrading IronClaude](../getting-started/upgrading.md).
 
@@ -177,6 +185,7 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 
 - [Paid Real-Model Tests](paid-tests.md) - The one part of the suite that costs money, and how it stays off by default
 - [Ask-Relay Lifecycle Matrix](lifecycle-matrix.md) - The free check of the ask-relay automation: what it covers, what it does not, and how it was measured
+- [Test Suite Layout and CI](test-suite-and-ci.md) - The 37 test folders, the tests that pin text byte for byte, and what CI runs
 
 ### 🔧 Development Workflows
 
@@ -193,11 +202,10 @@ For IronClaude, the branch model is `master` ← `integration` ← `feature/*`, 
 
 **Release**:
 
-- [Release Procedure](release-procedure.md) - Version bump, release notes, G1-G9 gate, tag and GitHub release
+- [Release Procedure](release-procedure.md) - Version bump, release notes, the checks before the merge, tag and GitHub release
 - [Branch Protection](branch-protection.md) - Rulesets for `master`, `integration` and `v*` tags; apply, check, break glass
 - [Branch Protection for Other Repos](branch-protection-multi-repo.md) - Apply the rulesets to other repos, one repo per run
-- [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - Draft decision record for protecting private repositories (issue 839)
-
+- [Private Repository Protection: Decision Record](private-repo-protection-decision.md) - Decision record for protecting private repositories (issue 839): option C chosen on 2026-12-14, not yet posted or confirmed on the issue
 ### 🛠️ MCP Integration
 
 **MCP Configuration**:

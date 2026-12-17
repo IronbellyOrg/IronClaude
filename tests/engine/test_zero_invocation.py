@@ -16,6 +16,7 @@ from click.testing import CliRunner
 
 from superclaude.cli.asks import commands, relay
 from superclaude.cli.asks.policy import checked_runner
+from superclaude.cli.coord_watch import policy as watch_policy
 from superclaude.cli.engine import orca
 from superclaude.cli.engine.allowlist import ArgvRejected, Policy
 from superclaude.cli.main import main
@@ -26,9 +27,18 @@ RUN = "run_0123456789ab"
 READ_OK = ["orchestration", "run-list", "--json"]
 SEND_OK = [
     *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
-    *("--subject", "s", "--body", "b", "--json"),
+    *("--subject", "s", "--body", "b", "--from", "ask-relay", "--json"),
 ]
 CONTROL_OK = ["automations", "list", "--json"]
+WATCH_OK = [
+    *("orchestration", "send", "--to", f"run:{RUN}", "--type", "status"),
+    *("--subject", "s", "--body", "b", "--payload", '{"source":"coord-watch"}'),
+    *(
+        "--from",
+        "coord-watch",
+    ),  # Orca refuses a send from cron without a sender (X-006)
+    "--json",
+]
 
 
 @pytest.fixture
@@ -52,6 +62,7 @@ LIVE = {
     "read": (lambda: relay.read_runner, READ_OK),
     "send": (lambda: relay.send_runner, SEND_OK),
     "control": (lambda: commands.control_runner, CONTROL_OK),
+    "watch": (lambda: watch_policy.send_runner, WATCH_OK),
 }
 
 
@@ -92,6 +103,105 @@ def test_each_runner_refuses_the_argv_of_the_others(started, which):
             with pytest.raises(ArgvRejected):
                 runner(argv)
     assert started == []
+
+
+def _watch_variants():
+    swap = lambda i, v: [*WATCH_OK[:i], v, *WATCH_OK[i + 1 :]]  # noqa: E731
+    return {
+        "type escalation": swap(WATCH_OK.index("status"), "escalation"),
+        "to a dispatch": swap(WATCH_OK.index("--to") + 1, "dispatch:x"),
+        "to a malformed run id": swap(WATCH_OK.index("--to") + 1, "run:x"),
+        "an extra flag": [*WATCH_OK, "--priority", "high"],
+        "a second --from": [*WATCH_OK[:-1], "--from", "someone", "--json"],
+        "another sender name": swap(WATCH_OK.index("--from") + 1, "someone"),
+        "a terminal handle as the sender": swap(
+            WATCH_OK.index("--from") + 1, "term_2ccef6e3-5594-458c-bc64-2d3d2b0670ac"
+        ),
+        "no --from": [*WATCH_OK[: WATCH_OK.index("--from")], "--json"],
+        "no --json": WATCH_OK[:-1],
+        "no --payload": [
+            *WATCH_OK[: WATCH_OK.index("--payload")],
+            *WATCH_OK[WATCH_OK.index("--from") :],
+        ],
+        "a changed verb": swap(1, "check"),
+    }
+
+
+@pytest.mark.parametrize("name", sorted(_watch_variants()))
+def test_the_wake_send_refuses_a_changed_argv_before_any_process_starts(started, name):
+    with pytest.raises(ArgvRejected):
+        watch_policy.send_runner(_watch_variants()[name])
+
+    assert started == []
+
+
+def test_the_wake_send_runner_is_read_at_call_time(monkeypatch):
+    seen = []
+    monkeypatch.setattr(orca, "orca_runner", lambda argv: seen.append(argv) or (0, "w"))
+
+    assert watch_policy.send_runner(WATCH_OK) == (0, "w")
+    assert seen == [WATCH_OK]
+
+
+# --- the watcher's Run lookup: one read argv through its own checked runner (issue 1347) ----------
+
+WATCH_READ_OK = ["orchestration", "run-list", "--json"]
+
+
+def test_the_watcher_run_list_reaches_the_shared_runner_once_through_read_runner(
+    started,
+):
+    assert watch_policy.read_runner(WATCH_READ_OK) == (0, "{}")
+
+    assert started == [["/fake/orca", *WATCH_READ_OK]]
+
+
+def test_the_watcher_runners_refuse_each_others_argv_before_any_process_starts(
+    started,
+):
+    with pytest.raises(ArgvRejected):
+        watch_policy.read_runner(WATCH_OK)  # the send argv through the read runner
+    with pytest.raises(ArgvRejected):
+        watch_policy.send_runner(
+            WATCH_READ_OK
+        )  # the run-list argv through the send runner
+
+    assert started == []
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["orchestration", "run-list"],  # no --json
+        ["orchestration", "run-list", "--json", "--x"],  # an extra flag
+        ["orchestration", "run-list", "--json", "--include-remote"],
+        ["orchestration", "run-current", "--json"],  # another subcommand
+        ["orchestration", "worker-list", "--run", RUN, "--json"],
+        [
+            "orchestration",
+            "check",
+            "--run",
+            RUN,
+            "--json",
+        ],  # a read that marks messages read
+        ["orchestration", "run-create", "--objective", "x", "--json"],  # a write verb
+        ["worktree", "create", "--name", "x"],
+        [],
+    ],
+)
+def test_the_watcher_read_runner_refuses_anything_but_run_list(started, argv):
+    with pytest.raises(ArgvRejected):
+        watch_policy.read_runner(argv)
+
+    assert started == []
+
+
+def test_the_watcher_read_runner_is_read_at_call_time(monkeypatch):
+    seen = []
+    monkeypatch.setattr(orca, "orca_runner", lambda argv: seen.append(argv) or (0, "r"))
+
+    assert watch_policy.read_runner(WATCH_READ_OK) == (0, "r")
+    assert seen == [WATCH_READ_OK]
 
 
 def test_the_runner_is_read_at_call_time(monkeypatch):

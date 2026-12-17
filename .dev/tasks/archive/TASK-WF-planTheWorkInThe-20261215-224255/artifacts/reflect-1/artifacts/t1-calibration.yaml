@@ -1,0 +1,33 @@
+# Wave 1D blind calibration of t1-card.md, persisted by the orchestrator exactly as returned by confidence-calibrator (model class sonnet, claude-gw-tier1b; card author class opus -> disjoint)
+calibrator_model_class: sonnet
+calibrator_diversity: full
+calibration:
+  card: t1-card.md
+  dimensions:
+    citation_grounding: 0.90
+    coverage_completeness: 0.78
+    deviation_classification_clarity: 0.55
+    risk_surface_coverage: 0.80
+    recommendation_actionability: 0.85
+  C: 0.78
+  escalation_recommendation: escalate
+  reasons:
+    - "Citation grounding: every finding points to a plan line or a script line, and all the ones I re-read matched. The line 15 'facts I re-read' list cites few lines, and I could not verify it."
+    - "Coverage completeness: the card reports 0.7983 union coverage with 24 unmapped rows. It gives a row-by-row judgement for 19 of them and explains the other 5. That counts as partial coverage with a gap registry (0.60-0.84), not as meeting the 0.90 floor."
+    - "Deviation classification: findings are graded Medium or Note, not as Aligned, Refinement, Drift or Regression. Section 2 says 'no blocking finding' but never labels the plan against the spec, so the rubric's classification anchor is only loosely met."
+    - "Risk surface: T1-F1 (renumbering and new feature files that break Task 12 and Task 15's acceptance) and T1-F6 (the publish copy deleting progress files) reason about blast radius. The card admits the live GitHub state at run time is an open risk. Failure of the closed-story and live-read paths is not analysed."
+    - "Actionability: each finding ends with a concrete Fix naming a task, class or wording change. Several fixes (T1-F5, T1-F7) have no stated success criterion."
+  citations_checked:
+    - "plan lines 19-25 (Constraints, F1, INV-002, INV-007): held"
+    - "plan line 45 (Task 2 'same reason' for keys 10569 and 10505): held"
+    - "plan line 57 (Task 3: five swill-ib issues, `gh issue view <number>`): held"
+    - "plan lines 81 and 84 (Task 5 header rewording and grep acceptance): held"
+    - "plan line 127 (Task 9 Origin rule, 'then keep the existing 6 Dec comparison'): held"
+    - "plan line 165 (Task 12's six classes): held"
+    - "plan line 193 (Task 14 'Tue 15 Dec 2026'): held"
+    - "plan lines 203 and 206 (Task 15 copy with deletes, acceptance list): held"
+    - "scripts/split4.sh:3 (Leandro history sentence) and :24 (jq filter comment): held"
+    - "scripts/by-owner-table.py:46-47 (6 Dec snapshot overwrite of origin): held"
+    - "scripts/work-map.sh:62-66 and :83 (feature order and E?-F<n>-S<m> ids): held"
+    - "templates/EPIC-FILE-TEMPLATE-4.md:10 (progress file path): held"
+    - "scripts/epic-files4.py:245-261, plan/work-map/work-map.json subject data, SPLIT-ALL.tsv column 5, william-removal/PLAN.md:129 and :144, scripts/apply-xlink.sh:46-50: not re-read"

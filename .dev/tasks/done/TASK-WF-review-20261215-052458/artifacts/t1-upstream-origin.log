@@ -1,0 +1,8 @@
+============================= test session starts ==============================
+collected 17 items
+
+tests/skills/test_release_testing_promote.py ........                    [ 47%]
+tests/skills/test_release_testing_file_tests.py ...                      [ 64%]
+tests/skills/test_release_testing_record.py ......                       [100%]
+
+============================== 17 passed in 7.37s ==============================

@@ -1,0 +1,150 @@
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 64d8a8312..1c741d63a 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -10,10 +10,11 @@ origin identity (``git remote get-url`` of ``origin``, with ``--push`` and ``--a
+ and ``poll-ci-checks.sh``. Nothing touches the network, GitHub or the operator's
+ ``~/.claude``.
+ 
+-``RELEASE_TEST_RECORD_SH=<path>`` makes the harness install the WHOLE skill folder holding
+-that script in place of the stub (sibling ``file-tests.sh`` and ``../templates/record.md``
+-included), so the build can be checked against the real script once it is on the base
+-branch. The suite does not depend on it.
++Tests whose names start with ``test_record_``, ``test_before_``, ``test_merge_`` or
++``test_tag_`` steer the fixture stub of ``record.sh``. Every other test gets the whole skill
++folder of the real ``record.sh`` of this checkout (sibling ``file-tests.sh`` and
++``../templates/record.md`` included), so the real script is exercised in a normal run.
++``RELEASE_TEST_RECORD_SH=<path>`` installs the folder holding that script instead.
+ """
+ 
+ from __future__ import annotations
+@@ -40,6 +41,15 @@ BASH = shutil.which("bash") or "/bin/bash"
+ SUBCOMMANDS = ("state", "open", "before", "merge", "tag")
+ VERSION = "1.2.3"
+ STUB_SHA = "a" * 40
++DEFAULT_RECORD_SH = (
++    REPO_ROOT
++    / "src"
++    / "superclaude"
++    / "skills"
++    / "sc-release-testing-protocol"
++    / "scripts"
++    / "record.sh"
++)
+ INSTALLED_RECORD = Path(".claude/skills/sc-release-testing-protocol/scripts/record.sh")
+ INSTALLED_POLL = Path(".claude/skills/sc-pr-submit-protocol/scripts/poll-ci-checks.sh")
+ 
+@@ -112,7 +122,16 @@ for answer in state.get("answers", []):
+                 reply("", done.returncode)
+             if answer.get("capture"):
+                 reply(done.stdout.strip())
+-        reply(answer.get("out", ""), answer.get("code", 0))
++        out = answer.get("out", "")
++        if "--limit" in argv and argv.index("--limit") + 1 < len(argv):
++            # Like gh, print at most N items of a JSON list; any other answer is unchanged.
++            try:
++                items = json.loads(out) if isinstance(out, str) else out
++            except ValueError:
++                items = None
++            if isinstance(items, list):
++                out = items[: int(argv[argv.index("--limit") + 1])]
++        reply(out, answer.get("code", 0))
+ 
+ 
+ def project(obj):
+@@ -206,8 +225,11 @@ class Scratch:
+         self.save_state()
+         if use_stub:
+             record_sh = None
+-        elif record_sh is None and os.environ.get("RELEASE_TEST_RECORD_SH"):
+-            record_sh = Path(os.environ["RELEASE_TEST_RECORD_SH"])
++        elif record_sh is None:
++            # The variable overrides; without it the checkout's own record.sh is used.
++            record_sh = Path(
++                os.environ.get("RELEASE_TEST_RECORD_SH") or DEFAULT_RECORD_SH
++            )
+         self.install_record(record_sh)
+         self._exec(self.home / INSTALLED_POLL, STUB_POLL)
+         self.write_pr_submit(
+@@ -374,6 +396,15 @@ class Scratch:
+         self.git(self.seed, "commit", "-q", "--allow-empty", "-m", msg)
+         return self._seed_head(branch)
+ 
++    def seed_commits(self, branch: str, count: int, msg: str = "filler") -> str:
++        """``count`` empty commits on ``branch`` of origin, pushed once; returns the tip."""
++        self._seed_on(branch)
++        for number in range(count):
++            self.git(
++                self.seed, "commit", "-q", "--allow-empty", "-m", f"{msg} {number}"
++            )
++        return self._seed_head(branch)
++
+     def seed_merge(
+         self,
+         into: str,
+@@ -828,10 +859,6 @@ def test_record_prefers_the_installed_copy_then_the_project_copy(
+     assert scratch.call_record()["commit"] == "d" * 40
+ 
+ 
+-@pytest.mark.skipif(
+-    not os.environ.get("RELEASE_TEST_RECORD_SH"),
+-    reason="needs the real record.sh: set RELEASE_TEST_RECORD_SH=<path to its scripts/record.sh>",
+-)
+ def test_real_record_script_reaches_record_ok_through_the_helper(
+     scratch: Scratch,
+ ) -> None:
+@@ -883,6 +910,54 @@ def test_release_test_record_sh_installs_the_whole_fixture_folder(
+ # -- the harness itself ---------------------------------------------------------
+ 
+ 
++def run_fake_gh(scratch: Scratch, *args: str) -> Result:
++    res = subprocess.run(
++        ["gh", *args],
++        cwd=scratch.work,
++        env=scratch.env(),
++        text=True,
++        capture_output=True,
++        timeout=30,
++    )
++    return Result(res.stdout, res.stderr, res.returncode)
++
++
++def test_harness_fake_gh_honors_limit_on_a_json_list(scratch: Scratch) -> None:
++    scratch.state["answers"] = [
++        {"match": "pr list", "out": json.dumps(list(range(60)))}
++    ]
++    scratch.save_state()
++    cut = run_fake_gh(scratch, "pr", "list", "--limit", "50")
++    assert json.loads(cut.stdout) == list(range(50))
++    whole = run_fake_gh(scratch, "pr", "list")
++    assert json.loads(whole.stdout) == list(range(60))
++    # An answer that is not a JSON list is printed as written, whatever the limit.
++    scratch.state["answers"] = [{"match": "pr list", "out": "plain text"}]
++    scratch.save_state()
++    assert run_fake_gh(scratch, "pr", "list", "--limit", "5").stdout == "plain text\n"
++
++
++def test_harness_the_real_record_script_is_the_default_for_unprefixed_tests(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    monkeypatch.delenv("RELEASE_TEST_RECORD_SH", raising=False)
++    assert DEFAULT_RECORD_SH.is_file()
++    plain = Scratch(tmp_path / "plain")
++    installed = plain.home / INSTALLED_RECORD
++    assert installed.read_bytes() == DEFAULT_RECORD_SH.read_bytes()
++    stub = Scratch(tmp_path / "stub", use_stub=True)
++    assert (stub.home / INSTALLED_RECORD).read_text(encoding="utf-8") == STUB_RECORD
++
++
++def test_harness_seed_commits_makes_the_count_in_one_push(scratch: Scratch) -> None:
++    before = int(scratch.git(scratch.seed, "rev-list", "--count", "origin/candidate"))
++    tip = scratch.seed_commits("candidate", 7)
++    scratch.git(scratch.seed, "fetch", "-q", "origin")
++    after = int(scratch.git(scratch.seed, "rev-list", "--count", "origin/candidate"))
++    assert after == before + 7
++    assert scratch.git(scratch.seed, "rev-parse", "origin/candidate").strip() == tip
++
++
+ def test_harness_answers_the_origin_identity_against_the_fixture_clone(
+     scratch: Scratch,
+ ) -> None:

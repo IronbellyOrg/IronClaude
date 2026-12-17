@@ -2,16 +2,16 @@
 
 You are the agent for this one story. Follow this file from top to bottom, in this session. Repository `IronbellyOrg/llm-workflows`, base branch `main`. Issue: https://github.com/IronbellyOrg/llm-workflows/issues/2
 
-Epic E2 (Clay): the claim and approval pipeline, the review panel and troubleshoot are dependable, all reflect work and the review rules around it are dependable (reflect, workflow surgical remediation, adversarial scoring, when a finding blocks; owner ruling 6 Dec: it all went to Clay; the spec-panel step of sc:design and the bounded recovery for a review agent that does not deliver stay with William), the coordinator runs reliably in workspaces (sweep, wake, restart), and the Orca build and Coder workspace platform stay current and keep our changes working (owner ruling 30 Nov: the whole Orca catch-up, the upstream sync assessment and the central upstream monitor, read together as one cluster in ORCA-UPSTREAM-CLUSTER.md), and ccsession and the model aliases and ids are consistent and documented (plus the release, Ironbrain, closeout, watcher and GFxAI issues already assigned to Clay, and no Ironeye issue: since the owner rule of 2 Dec every Ironeye issue is Ryan's); since 4 Dec also, from Leandro, the unattended mode of /sc:implement (read with #930), the IronFlow CI spec review and the llm-workflows new-project route, and his own open Iteration 3 issues carried into Iteration 4.
-Feature: E2-F11 IronFlow repository, CI and harness packaging. Story E2-F11-S2, number 58 in the epic's order of completion.
+Epic E2 (Clay): the claim and approval pipeline, the review panel and troubleshoot are dependable, all reflect work and the review rules around it are dependable (reflect, workflow surgical remediation, adversarial scoring, when a finding blocks; owner ruling 6 Dec: it all went to Clay; the spec-panel step of sc:design (#603) and the bounded recovery for a review agent that does not deliver its report (#465) came to Clay on 15 Dec), the coordinator runs reliably in workspaces (sweep, wake, restart), and the Orca build and Coder workspace platform stay current and keep our changes working (owner ruling 30 Nov: the whole Orca catch-up, the upstream sync assessment and the central upstream monitor, read together as one cluster in ORCA-UPSTREAM-CLUSTER.md), and ccsession and the model aliases and ids are consistent and documented (plus the release, Ironbrain, closeout, watcher and GFxAI issues already assigned to Clay, and no Ironeye issue: since the owner rule of 2 Dec every Ironeye issue is Ryan's); since 4 Dec also, from Leandro, the unattended mode of /sc:implement (read with #930), the IronFlow CI spec review and the llm-workflows new-project route, and his own open Iteration 3 issues carried into Iteration 4.
+Feature: E2-F12 IronFlow repository, CI and harness packaging. Story E2-F12-S2, number 67 in the epic's order of completion.
 
 ## This story
 
 - **Issue:** [llm-workflows#2](https://github.com/IronbellyOrg/llm-workflows/issues/2) Script to setup new project
 - **Repository:** `IronbellyOrg/llm-workflows`, base branch `main`; story file `llm-workflows-2.md`
-- **Feature:** E2-F11 IronFlow repository, CI and harness packaging
+- **Feature:** E2-F12 IronFlow repository, CI and harness packaging
 - **Priority:** Low; **complexity:** not set on GitHub (counted as Medium); **kind:** enhancement; **size:** M
-- **Lane:** E2-L39, story 1 of 1 (llm-workflows#2)
+- **Lane:** E2-L48, story 1 of 1 (llm-workflows#2)
 - **Start when:** start now; a gate or status note applies (shown on this story): read it before starting.
 - **Plan approval:** no: the agent runs through to the pull request.
 - **When it is done** (merged and closed out, or closed by its route): it is the last story in its lane.

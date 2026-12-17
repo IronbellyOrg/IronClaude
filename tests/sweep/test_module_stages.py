@@ -504,3 +504,71 @@ def test_the_module_stage_names_match_the_run_command(world, monkeypatch):
     with pytest.raises(commands.StageError) as caught:
         run_module(world)
     assert (caught.value.stage, str(caught.value.cause)) == ("classify", "boom")
+
+
+# --- the 7-day inactivity cutoff of the ledger fallback (issue 1347) ---------------------------
+
+
+def put_entries_ledger(monkeypatch, tmp_path, entries):
+    """Write a Run ledger of full entry dicts (the sweep clock of the ``world`` fixture is 2026-11-08 12:00Z)."""
+    path = tmp_path / "run-ledger.json"
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "generated_at": "2026-11-08T11:30:00Z",
+                "orca": {"runs_listed": 0, "worktrees_listed": 0},
+                "counts": compute_counts(entries),
+                "runs": entries,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SUPERCLAUDE_RUN_LEDGER", str(path))
+
+
+def test_with_no_identity_the_ledger_fallback_leaves_out_runs_idle_over_seven_days(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    """A ledger shaped like the live one: 16 entries, 11 of them idle for more than 7 days."""
+    set_identity(monkeypatch)
+    inside = [f"wt::{world.root}/inside"]
+
+    def entry(n, reasons, last_active, worktree_ids):
+        return {
+            "id": f"run_{n:012x}",
+            "source": "build",
+            "reasons": reasons,
+            "last_active_at": last_active,
+            "live_worktree_ids": worktree_ids,
+        }
+
+    recent = [
+        entry(1, ["live_worktree"], "2026-11-08T09:00:00Z", inside),
+        entry(2, ["live_worktree"], "2026-11-07T09:00:00Z", inside),
+        *(entry(n, ["unfinished_task"], "2026-11-06T09:00:00Z", []) for n in (3, 4, 5)),
+    ]
+    idle = [
+        entry(n, ["unfinished_task"], f"2026-10-{10 + n:02d}T09:00:00Z", [])
+        for n in range(6, 17)
+    ]
+    put_entries_ledger(monkeypatch, tmp_path, [*idle[:5], *recent, *idle[5:]])
+
+    scanned, ctx = gather_runs(world, monkeypatch)
+
+    assert scanned == tuple(e["id"] for e in recent)
+    assert len(scanned) == 5
+    assert "11 Runs idle over 7 days left out" in ctx.run_source
+    assert run_current_calls(patch_orca) == []
+
+
+def test_the_ledger_fallback_header_is_unchanged_when_no_run_is_left_out(
+    world, patch_orca, monkeypatch, tmp_path
+):
+    set_identity(monkeypatch)
+    put_run_ledger(monkeypatch, tmp_path, [(RUN, None)])  # no last_active_at: as before
+
+    scanned, ctx = gather_runs(world, monkeypatch)
+
+    assert scanned == (RUN,)
+    assert "left out" not in ctx.run_source

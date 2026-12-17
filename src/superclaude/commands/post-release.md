@@ -1,6 +1,6 @@
 ---
 name: post-release
-description: "Post-release follow-through: synchronize and create a shipped version's entire external surface — user docs, technical docs, install/deploy scripts (validated by real end-to-end runs), and human-run e2e test guides. Runs AFTER the release gate tags a version."
+description: "Post-release follow-through: synchronize and create a shipped version's entire external surface — user docs, technical docs and install/deploy scripts (validated by real end-to-end runs). Runs AFTER the release step tags a version."
 category: documentation
 complexity: high
 allowed-tools: Read, Glob, Grep, Skill
@@ -12,7 +12,7 @@ personas: [scribe, devops, qa, analyzer]
 
 ## Required Input
 
-- A release `<version>` that has an existing tag (e.g. `v1.4.1`). This command runs **after** the release gate tags the version.
+- A release `<version>` that has an existing tag (e.g. `v1.4.1`). This command runs **after** the release step tags the version.
 
 ```bash
 /sc:post-release <version> [options]
@@ -33,15 +33,19 @@ personas: [scribe, devops, qa, analyzer]
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `<version>` | Yes | — | An existing release tag (e.g. `v1.4.1`) |
-| `--output` | No | `docs/testing/<version>/` | Output directory for report, manifest, and test guides |
+| `--output` | No | `docs/testing/<version>/` | Output directory for report and manifest |
 
 ## Behavioral Summary
 
-Drives five workstreams over the tagged release, each following **scan → consolidate → update → create → verify**:
+Drives three workstreams over the tagged release, each following **scan → consolidate → update → create → verify**:
 
-- **A — User documentation**, **B — Technical documentation**, **C — Install & deploy scripts** (proven by a real end-to-end run), **D — User-facing e2e human-test guides**, **E — Sysop-facing e2e human-test guides**.
+- **A — User documentation**, **B — Technical documentation**, **C — Install & deploy scripts** (proven by a real end-to-end run).
 
 Auto-detects **ground-up vs additive** mode from prior manifests, anchors every scan to the **tagged commit** (not the working tree), classifies the install surface into one of four classes (`vm-e2e`, `local-deploy`, `package`, `no-install-surface`), and writes a manifest that makes the next release additive. Honesty is the whole point: a documented gap or a genuinely-failing install is a correct outcome, never fabricated coverage.
+
+## STOP rules (checked before Activation)
+
+Print the usage block and stop, with no write, for: no `<version>`; an unknown flag; a repeated flag; a flag with no value (`--output` needs a directory).
 
 ## Examples
 
@@ -74,12 +78,16 @@ The full behavioral specification is in the protocol skill.
 
 **Will Not:**
 
-- Contain the five-workstream protocol body, lazy ref-loading instructions, return-contract fields, or the `SC:POST-RELEASE:RUN` / `SC:POST-RELEASE:RESULT` machine-readable headers — those live only in the protocol skill.
-- Advertise a standalone post-release-update skill.
-- Rename the protocol skill directory to bare `sc-post-release`. The protocol skill MUST live at `sc-post-release-protocol` (the Activation handoff above targets `sc:post-release-protocol`); the installer's `_has_corresponding_command` in `src/superclaude/cli/install_skills.py` strips only the `sc-` prefix, so a bare `sc-post-release` would be silently skipped as "served by the `post-release` command" and never installed standalone.
+- Contain the three-workstream protocol body, lazy ref-loading instructions, return-contract fields, or the `SC:POST-RELEASE:RUN` / `SC:POST-RELEASE:RESULT` machine-readable headers — those live only in the protocol skill.
+- Fabricate coverage, expected results, or an e2e pass; mark a workstream "done" without evidence.
+- Write source/docs/scripts before the consolidated-plan gate (the two stub output files are the one named exception), or let a read-only scanner mutate the repo.
+- Commit, push, open a PR, provision a VM, or run installs against a shared/real target without confirmation (or standing authorization).
+- Stage a host repo's machine-generated / sync-output directories, retarget a PR at anything other than the repo's own `origin`, or write secrets into any artifact.
+- Run as a worker. This command is never a worker command: it is on the never-as-worker list and runs only in a person's own session.
 
 ## Related Commands
 
 | Command | Integration | Usage |
 |---------|-------------|-------|
+| `/sc:release` | The step before this one | `/sc:release <X.Y.Z>` tags the version and merges it back; run `/sc:post-release` after it |
 | `Skill sc:post-release-protocol` | Activation target | Full Wave 0–5 post-release protocol |

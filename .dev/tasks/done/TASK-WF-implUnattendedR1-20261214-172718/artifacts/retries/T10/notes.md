@@ -1,0 +1,2 @@
+410391c9e4b4ff7a07f17e5dd57965a561053ec9
+A1 r1-1 F1.1 note docs/user-guide/commands.md:337 ac=scope n,n,n,n Other user-guide pages that mention /sc:implement as a person-run command and were not edited (the plan edits only orchestrator-mode.md): agents.md, brainstorm.md, codegraph.md, commands.md, flags.md, mcp-installation.md, mcp-servers.md, modes.md, session-management.md; the review found none of them calls implement person-run first.

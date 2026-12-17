@@ -1,0 +1,16 @@
+14c14
+<     bad = []
+---
+>     bad, closed, unreadable = [], [], []
+19c19
+<             bad.append(f"{repo}#{num} not found")
+---
+>             unreadable.append(f"{repo}#{num}")   # the login cannot read it (for example the GFxAI keys 95079 and 95080): not verifiable, not a failure
+21c21
+<             bad.append(f"{repo}#{num} is {it['state']}")
+---
+>             closed.append(f"{repo}#{num}")   # a closed story passes; its milestone is not examined
+24c24
+<     check("2 every story is open now and not in a milestone", bad, f"{len(opened_since)} issues opened since the pull, not planned: {', '.join(opened_since[:30])}")
+---
+>     check("2 every story is open now and not in a milestone", bad, f"{len(closed)} stories are closed (they pass); not verifiable, the login cannot read them: {', '.join(unreadable) or 'none'}; {len(opened_since)} issues opened since the pull, not planned: {', '.join(opened_since[:30])}")

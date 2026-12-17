@@ -1,0 +1,39 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.2.0, pluggy-1.7.0
+SuperClaude: 6.3.0
+rootdir: /home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names
+configfile: pyproject.toml
+plugins: anyio-4.16.0, superclaude-6.3.0
+collected 108 items
+
+tests/identity/test_github_files_and_floors.py ..................        [ 16%]
+tests/identity/test_roles_file.py ...............................        [ 45%]
+tests/identity/test_staging_parity.py ...............................FF. [ 76%]
+F.F                                                                      [ 79%]
+tests/docs/test_branch_protection_rulesets.py ....s................F     [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert '2 job names of the Tests workflow' in 'PASS ci-checks: 2 checks, the same names as the latest merged pull request; every workflow ran'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/identity/test_staging_parity.py:299: AssertionError: assert '2 job names of the Tests workflow' in 'PASS ci-checks: 2 checks, the same names as the latest merged pull request; every workflow ran'
+E   AssertionError: assert 'PASS' == 'FAIL'
+      
+      - FAIL
+      + PASS
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/identity/test_staging_parity.py:306: AssertionError: assert 'PASS' == 'FAIL'
+E   AssertionError: assert 'PASS' == 'FAIL'
+      
+      - FAIL
+      + PASS
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/identity/test_staging_parity.py:322: AssertionError: assert 'PASS' == 'FAIL'
+E   AssertionError: assert 'PASS' != 'PASS'
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/identity/test_staging_parity.py:333: AssertionError: assert 'PASS' != 'PASS'
+E   assert 'the script compares the job names of the `Tests` workflow for equality' in '| P2 | CI runs: the workflow `Tests` ran on the pull request, with the same check names as the latest merged pull req... Dependency Checks") | `gh api repos/IronbellyOrg/IronClaude/commits/<sha>/check-runs --jq \'[.check_runs[].name]\'` |'
+     +  where '| P2 | CI runs: the workflow `Tests` ran on the pull request, with the same check names as the latest merged pull req... Dependency Checks") | `gh api repos/IronbellyOrg/IronClaude/commits/<sha>/check-runs --jq \'[.check_runs[].name]\'` |' = _step_row('P2')
+/home/coder/workspaces/worktrees/IronClaude/fix-frozen-head-and-branch-names/tests/docs/test_branch_protection_rulesets.py:278: assert 'the script compares the job names of the `Tests` workflow for equality' in '| P2 | CI runs: the workflow `Tests` ran on the pull request, with the same check names as the latest merged pull req... Dependency Checks") | `gh api repos/IronbellyOrg/IronClaude/commits/<sha>/check-runs --jq \'[.check_runs[].name]\'` |'
+=========================== short test summary info ============================
+FAILED tests/identity/test_staging_parity.py::test_ci_checks_pass_text_counts_the_equal_job_names
+FAILED tests/identity/test_staging_parity.py::test_ci_checks_an_extra_job_on_the_proof_head_fails
+FAILED tests/identity/test_staging_parity.py::test_ci_checks_an_empty_reference_fails
+FAILED tests/identity/test_staging_parity.py::test_ci_checks_unreadable_job_answers_are_never_a_pass
+FAILED tests/docs/test_branch_protection_rulesets.py::test_evidence_p2_says_the_script_compares_the_tests_job_names_for_equality
+=================== 5 failed, 102 passed, 1 skipped in 5.71s ===================

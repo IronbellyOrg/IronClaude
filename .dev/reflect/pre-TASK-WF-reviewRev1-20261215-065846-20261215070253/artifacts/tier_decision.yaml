@@ -1,0 +1,29 @@
+selected_tier: 2
+fired_rule_number: 4                 # first ESCALATE row in section 5.3 order (rows 3 and 3a are UC-2 only; rows 1, 2 are barred by the pre-filter)
+coverage_degraded: parsed-sparse     # Step 1B.2b: inferred_count 28 > parsed_count 0; table-wide pre-filter, forbids every STOP row
+surface_unreached: null
+composite_score: 7
+per_signal_breakdown:
+  scope_size: 2          # S_scope = 18 tasks (> 10)
+  task_count: 2
+  blast_radius: 2        # gh_read 23 callers, rebuild_state 50 callers
+  spec_density: 1        # 28 union rows, all inferred
+  ambiguity_signals: 0   # four containment misses, all present by literal id
+escalation_reason: >-
+  S_domains = 3 (code, docs, tests) trips rule 4. Rule 6 also holds (C = 0.68 < 0.85). The parsed-sparse
+  pre-filter independently forbids a Tier 1 stop.
+inputs:
+  C_calibrated: 0.68
+  C_self_reported: 0.85
+  S_scope: 18
+  S_domains: 3
+  S_dev_density: 0.1429
+  coverage_pct: null
+  coverage_pct_union: 0.8571
+  coverage_undefined: false
+t2_engine_requested: panel          # the default; the flag was not passed
+t2_engine_effective: panel
+panel_fallback_reason: null
+t2_model_class_diversity: full      # three distinct model aliases
+calibrator_diversity: degraded      # opus, sonnet and haiku are all reviewer classes; the calibrator pin is claude-gw-tier1b (sonnet class)
+executor_class_resolved: false

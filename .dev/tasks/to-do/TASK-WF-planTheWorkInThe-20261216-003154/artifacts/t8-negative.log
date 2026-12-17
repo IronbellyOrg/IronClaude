@@ -1,0 +1,3 @@
+$ own negative test: a copy of the published folder with one extra epic file added (4 epic files, 3 distinct epics in stories.json)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: expected one epic per active owner

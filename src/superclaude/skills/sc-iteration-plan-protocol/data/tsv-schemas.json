@@ -596,9 +596,46 @@
           "not-found"
         ]
       }
+    },
+    "apply-journal.tsv": {
+      "path": "apply-journal.tsv",
+      "columns": [
+        "seq",
+        "time",
+        "action id",
+        "story key",
+        "kind",
+        "state",
+        "observed before",
+        "desired",
+        "observed after",
+        "detail"
+      ],
+      "closed": {
+        "kind": [
+          "board-add",
+          "iteration",
+          "assignee-add",
+          "assignee-remove",
+          "trigger-label",
+          "pipeline",
+          "status",
+          "approved",
+          "blocked-by",
+          "blocked-by-remove"
+        ],
+        "state": [
+          "intent",
+          "verified",
+          "already-correct",
+          "skipped-closed",
+          "restricted",
+          "drift",
+          "failed",
+          "left-alone"
+        ]
+      }
     }
   },
-  "not_built": [
-    "apply-journal.tsv"
-  ]
+  "not_built": []
 }

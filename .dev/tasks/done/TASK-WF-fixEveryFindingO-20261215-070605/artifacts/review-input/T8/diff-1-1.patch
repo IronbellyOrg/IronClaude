@@ -1,0 +1,287 @@
+diff --git a/src/superclaude/skills/sc-release-protocol/SKILL.md b/src/superclaude/skills/sc-release-protocol/SKILL.md
+index 8547b6db9..1a26ebd29 100644
+--- a/src/superclaude/skills/sc-release-protocol/SKILL.md
++++ b/src/superclaude/skills/sc-release-protocol/SKILL.md
+@@ -18,9 +18,9 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
+ |---|---|---|
+ | `NO_PR` | waves 2 to 6 | none |
+ | `PR_OPEN` | wave 2 (read the review; `REVIEW` stops here), then 3 to 6 | none |
+-| `MERGED` | wave 4 with the resumed go, then 5 and 6 | waves 2 and 3: the pull request is merged, never stop `REVIEW` for it |
+-| `TAGGED` | wave 4 publish (the tag step prints `already_final`), then 5 and 6 | waves 2 and 3 |
+-| `DONE` | wave 6, after the `gh release view` line of wave 4 (if the release is missing, wave 4's `gh release create` line comes first) | waves 2, 3 and 5, and the tag step (`open --kind back` fails with `why=wrong_state` outside `TAGGED`) |
++| `MERGED` | wave 4 with the resumed go (the run asks the go again; a decline of the tag ends `partial`, see Declined or unanswered go), then 5 and 6 | waves 2 and 3: the pull request is merged, never stop `REVIEW` for it |
++| `TAGGED` | wave 4 publish from the tag message (the tag step prints `already_final ... parent=<n>`, with `CHECK tagged_resume` when staging moved); the resumed go and the release title are built from the tag message, never from `record.sh check` and never from the notes, so there is no `PREP` stop on this path; then 5 and 6 | waves 2 and 3 |
++| `DONE` | wave 6, after the `gh release view` line of wave 4 (if the release is missing, wave 4's `gh release create` line comes first) | waves 2, 3 and 5, and the tag step (`open --kind back` fails with `why=wrong_state` in `DONE`) |
+ 
+ ## Waves
+ 
+@@ -34,13 +34,13 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
+    gh release view vX.Y.Z --repo IronbellyOrg/IronClaude
+    gh release create vX.Y.Z --repo IronbellyOrg/IronClaude --verify-tag --title "vX.Y.Z - <short description>" --notes-file <notes-file>
+    ```
+-   `<notes-file>` lives under `${TMPDIR:-/tmp}`; an existing release (the `view` succeeds) ends the step.
+-5. **Merge-back** (only in `TAGGED`; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
++   `<notes-file>` lives under `${TMPDIR:-/tmp}`; an existing release (the `view` succeeds) ends the step. A declined tag skips the tag and the publish: go to wave 5 and see Declined or unanswered go.
++5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; in `DONE` go to wave 6). `release.sh open X.Y.Z --kind back` (same two commands as wave 2, head the release branch, base the development branch), then:
+    ```
+    gh pr view <m> --repo IronbellyOrg/IronClaude --json url,headRefOid,reviewDecision,latestReviews,statusCheckRollup
+    gh pr merge <m> --repo IronbellyOrg/IronClaude --merge --match-head-commit <head-sha>
+    ```
+-   Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`.
++   Merge only an approved pull request; otherwise stop `REVIEW` for it. Then `release.sh state X.Y.Z` must print `DONE`. In `MERGED` after a declined tag there is no tag, so `state` still prints `MERGED` after the merge-back: read the merge-back result from the state of the merge-back pull request, and `open --kind back` skips with `merge_back_done` (`CHECK open skip why=merge_back_done`) when it is already done. No consent covers the merge-back merge after a declined tag (see Declined or unanswered go). Then skip wave 6's closes: with no tag the parent issue stays open.
+ 6. **Report.** Read the parent issue (`gh issue view <parent> --repo IronbellyOrg/IronClaude --json author,state,comments`); if it is closed, post nothing. The parent number is `parent=<n>` of `record.sh check`, or `(parent issue #<n>)` in the tag message (`git cat-file -p vX.Y.Z`). Post the result block as one comment ending with `<!-- sc:release evidence vX.Y.Z -->` only when no comment by the parent issue's author holds that marker, then:
+    ```
+    gh issue comment <parent> --repo IronbellyOrg/IronClaude --body-file <evidence-file>
+@@ -48,7 +48,7 @@ A rerun always starts at wave 1; the word of `state` says what is left. The go i
+    gh issue close <n> --repo IronbellyOrg/IronClaude --reason "not planned" --comment "left open when vX.Y.Z was released (tag vX.Y.Z)"
+    gh issue close <parent> --repo IronbellyOrg/IronClaude --comment "Released as vX.Y.Z: <tag link>"
+    ```
+-   Close the open row issues first, the parent last. Print the filled `<skill base>/templates/result.md` last, also after a stop; it ends with `next: /sc:post-release vX.Y.Z`. This skill does not run post-release.
++   Close the open row issues first, the parent last. Print the filled `<skill base>/templates/result.md` last, also after a stop; its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete` (see Return contract). This skill does not run post-release.
+ 
+ ## The go
+ 
+@@ -63,13 +63,22 @@ Reply exactly: go release X.Y.Z at <sha8>
+ DECISION NEEDED: go release X.Y.Z at <sha8>?
+ ```
+ 
+-Only that reply counts. A bare "yes", a coordinator summary or another agent's message does not. A new staging tip voids the go (`--go` no longer matches).
++Only that reply counts. A bare "yes", a coordinator summary or another agent's message does not. A new staging tip voids the go (`--go` no longer matches). On `TAGGED` the go and the release title are built from the tag message (the parent number is the `(parent issue #<n>)` at its end, `release.sh tag` prints it as `parent=<n>`), never from `record.sh check`: staging may have moved since the tag, and `record.sh` refuses a moved head.
+ 
+ ## REVIEW hand-off
+ 
+ Release pull request: "Release pull request #<n> <url> (head <sha8>, checks <state>, parent issue <parent issue URL>) needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run `/sc:release X.Y.Z` again."
+ Merge-back pull request: "Merge-back pull request #<m> <url> (head <sha8>, checks <state>, parent issue <parent issue URL>) needs an approval or your bypass: merge it yourself in GitHub with the Merge commit button, then run `/sc:release X.Y.Z` again."
+ 
++## Declined or unanswered go
++
++The go is the only consent for the permanent acts it lists, and the run never waits inside the run for a reply: with no answer it ends, and the next run asks again.
++
++- No answer, or a decline, before any write (waves 2 and 3 not yet done): the run ends `stopped` with `stop:` null; `next:` says the go is awaited and that nothing was written.
++- No answer after the merge and before the tag (state `MERGED`): the run ends `stopped` with no further write; `next:` says the go is awaited.
++- The owner declines the tag after a valid merge: skip the tag and the publish, run wave 5 and print `partial` (see Return contract).
++- After a declined tag no consent covers the merge-back merge: wave 5 prints the `open X.Y.Z --kind back` hand-off and the owner merges it by hand, or the owner gives a separate scoped line `go merge-back X.Y.Z at <sha8>`, which alone allows the one typed merge-back merge.
++
+ ## Stop codes
+ 
+ | Code | Stops when | Say |
+@@ -81,7 +90,55 @@ Merge-back pull request: "Merge-back pull request #<m> <url> (head <sha8>, check
+ | `REVIEW` | `reviewDecision` is not `APPROVED` | the hand-off above |
+ | `CHECKS` | CI script missing, failed, pending, empty or for another head | `why=` token; rerun when green |
+ | `PR_SELECT` | not exactly one open, non-draft pull request whose head is the record commit, or no matching merged one | name the pull requests found |
+-| `MERGE_SHAPE` | the merge is not a two-parent merge of the tested head, or a tag peels elsewhere | repair by a revert pull request; never tag |
++| `MERGE_SHAPE` | the merge is not a two-parent merge of the tested head, or a tag peels elsewhere or is not annotated | repair by a revert pull request; never tag |
++
++## Return contract
++
++The result block is printed last, also after a stop or a failed read. Its `status` is one of four words; the key set of `templates/result.md` is fixed, and no key holds a reason: the reason goes in `next`.
++
++- `complete`: the state is `DONE`, the evidence is posted or the parent issue was already closed, the parent issue is closed, `stop:` is `null` and `next: /sc:post-release vX.Y.Z`.
++- `partial`: the run ended with permanent work done and a recovery left, never by a stop code: the owner declined the tag after a valid merge, or a step after the tag failed or is left for the owner. `stop:` is `null` and `next:` says what is left. With no tag the parent issue stays open, `candidate_open` of release-testing refuses the next candidate until the owner drops it or a later run tags it, and a later tag is possible only while staging has not moved (once it moves `state` prints `NO_PR`).
++- `stopped`: a stop code ended the run before the next write, so `stop:` holds the code and `next:` holds the `why=` token and what to do; or a failed read or an unanswered go ended it, so `stop:` is `null` and the reason in `next:`.
++- `checked`: `--check` ended the run after wave 1; `stop:` is `null` and nothing was written.
++
++`next` is the post-release line only when the status is `complete`; for every other status it says what is left or why the run ended.
++
++## Failed reads
++
++A `fail` line of `release.sh` (`CHECK <name> fail why=<token>`) or a failed typed `gh` or `git` line is not a stop code and adds none. Print the result block with `stop:` null and the reason in `next:`. The status is `stopped`, or `partial` when the tag is already pushed (the word read was `TAGGED` or `DONE`, or this run pushed it): the merge and the tag are permanent and a rerun finishes the rest. A refused merge or push is never retried.
++
++| Read or write | Tell the owner |
++|---|---|
++| `jq_missing` | `jq` is not installed; install it and run `/sc:release X.Y.Z` again |
++| `fetch_failed`, `ls_remote_failed`, `gh_failed`, `gh_unreadable` | a read of git or GitHub failed or printed nothing readable; name the token, check the network and `gh auth status`, run again |
++| `staging_missing`, `release_missing` | the staging or release branch is missing on origin; say which and stop |
++| `branch_checked_out_elsewhere`, `checkout_failed`, `inside_checkout`, `local_branch_ahead`, `frozen_head_missing` | the temporary checkout of `open` could not be made or removed; give the token and its `msg=`, nothing was written to the project |
++| `merge_commit_unreadable`, `tag_commit_unreadable` | a commit that the merge or the tag names cannot be read; run `release.sh state X.Y.Z` and report its word |
++| `merge_refused` | the pinned merge was refused; never retried: the owner merges it by hand in GitHub with the Merge commit button, then runs the command again |
++| `tag_create_failed`, `tag_compare_failed` | the local tag was not made or does not name the merge; no push happened; report it, the script never deletes or moves a tag |
++| `push_failed` | the tag push was refused; never retried; no tag is on the remote; report it and the owner pushes by hand after looking |
++| `tag_not_annotated` | the pushed tag is not annotated; report it; the tag stays, repair is led by a person |
++| `tag_appeared` | a tag appeared while this run read; run `/sc:release X.Y.Z` again, `state` then reads `TAGGED` |
++| `tag_message_unreadable` | the tag message cannot be read or holds no parent issue number; give the tag name and stop |
++| `wrong_state` | `open` was run in a state it does not serve; run `state` and follow its word |
++| `gh auth status` (wave 0) | not logged in; say `gh auth login`; nothing was written; status `stopped` |
++| the merge-back pull request read (wave 5) | the read failed; report it; `partial`, rerun `/sc:release X.Y.Z` |
++| the merge-back merge (wave 5) | refused; never retried; the owner merges it by hand in GitHub, then runs the command again; `partial` |
++| `gh release view` and `gh release create` (wave 4) | the release page was not read or made; the tag is pushed; report it; `partial`, rerun `/sc:release X.Y.Z` (state `TAGGED`) |
++| `gh issue view` and `gh issue comment` (wave 6) | the parent issue was not read or the evidence was not posted; close nothing; report it; `partial`, rerun |
++| `gh issue close` (wave 6) | an issue was not closed; report which; `partial`, rerun |
++| the `sub_issues` read (wave 6) | the open row issues cannot be listed; close nothing; report it; `partial`, rerun |
++| the CI poll before the merge-back (wave 5) | the poll is missing, failed or not clean; stop `CHECKS` and say the token |
++| the evidence read-back (wave 6) | the evidence marker is not on the parent issue after the post; close nothing; report it; `partial` |
++| the missing notes title (wave 4) | the notes file holds no `title:` line; stop `PREP` and say to run `/sc:release-prep X.Y.Z` (not on `TAGGED`) |
++
++## Will Do
++
++- Read the state from git and GitHub and resume from its word, never from a file.
++- Print one go prompt and accept only its exact reply, or a relayed reply that quotes it.
++- Make every permanent write through `release.sh` or the one typed merge-back merge, after reads that prove it.
++- Publish the release from the merge commit, open and settle the merge-back, post the evidence on the parent issue and close it.
++- Print the filled result block last, with the status `complete`, `partial`, `stopped` or `checked`, and the reason in `next` whenever the status is not `complete`.
+ 
+ ## Will Not
+ 
+diff --git a/tests/skills/test_release_protocol.py b/tests/skills/test_release_protocol.py
+index 92f5cd38b..9342e4987 100644
+--- a/tests/skills/test_release_protocol.py
++++ b/tests/skills/test_release_protocol.py
+@@ -3629,7 +3629,7 @@ def test_skill_pins_the_go_sentence_and_the_decision_needed_line() -> None:
+ 
+ def test_skill_stop_table_names_exactly_the_eight_codes() -> None:
+     text = skill_text()
+-    table = text[text.index("## Stop codes") : text.index("## Will Not")]
++    table = text[text.index("## Stop codes") : text.index("## Return contract")]
+     assert set(re.findall(r"^\| `([A-Z_]+)` \|", table, re.M)) == EIGHT_CODES
+     assert len(re.findall(r"^\| `[A-Z_]+` \|", table, re.M)) == 8
+     prep = next(x for x in table.splitlines() if x.startswith("| `PREP`"))
+@@ -3682,8 +3682,12 @@ def test_skill_routes_every_state_word_to_its_wave() -> None:
+     # The script behaviour the table rests on: open --kind back needs TAGGED, merge reads MERGED.
+     script = RELEASE_SH.read_text(encoding="utf-8")
+     assert 'wanted="MERGED TAGGED"' in script and 'wanted="NO_PR PR_OPEN"' in script
+-    # Wave 5 runs only in TAGGED; the review read is limited to PR_OPEN in wave 2.
+-    assert "5. **Merge-back** (only in `TAGGED`; in `DONE` go to wave 6)" in text
++    # Wave 5 runs in TAGGED, and in MERGED after a declined tag; the review read is limited to
++    # PR_OPEN in wave 2.
++    assert (
++        "5. **Merge-back** (in `TAGGED`; in `MERGED` after a declined tag; in `DONE` go to wave 6)"
++        in text
++    )
+     assert "In `PR_OPEN` read the review" in text
+ 
+ 
+@@ -3746,5 +3750,133 @@ def test_release_notes_come_from_the_merge_commit() -> None:
+ 
+ def test_skill_result_block_ends_with_the_post_release_next_line() -> None:
+     text = skill_text()
+-    assert "it ends with `next: /sc:post-release vX.Y.Z`" in text
++    assert (
++        "its `next` is `/sc:post-release vX.Y.Z` only when the status is `complete`"
++        in text
++    )
++    assert "it ends with `next: /sc:post-release vX.Y.Z`" not in text
+     assert "does not run post-release" in text
++
++
++def skill_section(name: str) -> str:
++    """The text of one `## name` section of SKILL.md, up to the next `## ` heading."""
++    text = skill_text()
++    start = text.index(f"## {name}\n")
++    nxt = text.find("\n## ", start + 1)
++    return text[start : nxt if nxt != -1 else len(text)]
++
++
++def test_skill_return_contract_defines_the_four_statuses_and_the_next_rule() -> None:
++    section = skill_section("Return contract")
++    for status in ("complete", "partial", "stopped", "checked"):
++        line = next(x for x in section.splitlines() if x.startswith(f"- `{status}`"))
++        assert "`stop:`" in line, status
++    complete = next(x for x in section.splitlines() if x.startswith("- `complete`"))
++    assert "`DONE`" in complete and "`next: /sc:post-release vX.Y.Z`" in complete
++    partial = next(x for x in section.splitlines() if x.startswith("- `partial`"))
++    assert "candidate_open" in partial and "staging has not moved" in partial
++    stopped = next(x for x in section.splitlines() if x.startswith("- `stopped`"))
++    assert "`why=`" in stopped and "reason in `next:`" in stopped
++    assert (
++        "`next` is the post-release line only when the status is `complete`" in section
++    )
++    # The wave 6 sentence and the section agree.
++    wave6 = skill_text()[
++        skill_text().index("6. **Report.**") : skill_text().index("## The go")
++    ]
++    assert "only when the status is `complete`" in wave6
++
++
++def script_fail_tokens() -> set[str]:
++    text = RELEASE_SH.read_text(encoding="utf-8")
++    return set(re.findall(r"\bfail\s+\S+\s+why=([a-z_]+)", text))
++
++
++def test_skill_failed_reads_table_has_a_row_for_every_fail_token_of_the_script() -> (
++    None
++):
++    tokens = script_fail_tokens()
++    assert {
++        "jq_missing",
++        "push_failed",
++        "tag_appeared",
++        "tag_message_unreadable",
++    } <= tokens
++    section = skill_section("Failed reads")
++    rows = [x for x in section.splitlines() if x.startswith("| ")]
++    named = {t for row in rows for t in re.findall(r"`([a-z_]+)`", row.split("|")[1])}
++    assert tokens - named == set(), tokens - named
++    # The skill's own typed reads and writes and the stops of the later tasks have rows too.
++    firsts = " ".join(row.split("|")[1] for row in rows)
++    for needle in (
++        "gh auth status", "merge-back pull request read", "merge-back merge",
++        "release view", "release create", "issue view", "issue comment", "issue close",
++        "sub_issues", "CI poll", "evidence read-back", "notes title",
++    ):  # fmt: skip
++        assert needle in firsts, needle
++    assert "never retried" in section and "`stop:` null" in section
++
++
++def test_skill_failed_reads_table_derives_its_tokens_from_the_script_and_can_fail() -> (
++    None
++):
++    section = skill_section("Failed reads")
++    with_new = script_fail_tokens() | {"a_brand_new_token"}
++    rows = [x for x in section.splitlines() if x.startswith("| ")]
++    named = {t for row in rows for t in re.findall(r"`([a-z_]+)`", row.split("|")[1])}
++    assert with_new - named == {"a_brand_new_token"}
++
++
++def test_skill_declined_or_unanswered_go_ends_the_run_and_never_waits() -> None:
++    section = skill_section("Declined or unanswered go")
++    assert "never waits inside the run" in section
++    assert "`stopped`" in section and "nothing was written" in section
++    assert "`partial`" in section and "declines the tag" in section
++    assert "`go merge-back X.Y.Z at <sha8>`" in section
++    assert "no consent covers the merge-back merge" in section
++
++
++def test_skill_wave_five_runs_after_a_declined_tag_and_wave_four_skips_the_tag() -> (
++    None
++):
++    text = skill_text()
++    wave4 = text[
++        text.index("4. **Tag and publish.**") : text.index("5. **Merge-back**")
++    ]
++    assert "declined tag skips the tag and the publish" in wave4
++    wave5 = text[text.index("5. **Merge-back**") : text.index("6. **Report.**")]
++    assert "in `MERGED` after a declined tag" in wave5
++    assert "`state` still prints `MERGED` after the merge-back" in wave5
++    assert "`merge_back_done`" in wave5 and "skip wave 6's closes" in wave5
++
++
++def test_skill_resume_rows_say_where_the_go_and_the_title_come_from() -> None:
++    text = skill_text()
++    table = text[text.index("## Resume") : text.index("## Waves")]
++    rows = {
++        m.group(1): m.group(0)
++        for m in re.finditer(r"^\| `([A-Z_]+)` \|.*$", table, re.M)
++    }
++    tagged = rows["TAGGED"]
++    assert "from the tag message" in tagged and "never from `record.sh check`" in tagged
++    assert "`CHECK tagged_resume`" in tagged and "no `PREP` stop" in tagged
++    assert "asks the go again" in rows["MERGED"] and "a decline" in rows["MERGED"]
++    assert "fails with `why=wrong_state` in `DONE`" in rows["DONE"]
++    assert "outside `TAGGED`" not in rows["DONE"]
++
++
++def test_skill_has_a_will_do_list_before_will_not() -> None:
++    text = skill_text()
++    assert "## Will Do\n" in text and text.index("## Will Do\n") < text.index(
++        "## Will Not\n"
++    )
++    assert "`complete`, `partial`, `stopped` or `checked`" in skill_section("Will Do")
++
++
++def test_skill_check_route_ends_at_wave_one_with_status_checked_and_writes_nothing() -> (
++    None
++):
++    text = skill_text()
++    wave1 = text[text.index("1. **State.**") : text.index("2. **Open the pull request")]
++    assert "With `--check` stop here" in wave1
++    assert "`status: checked`" in wave1 and "write nothing" in wave1

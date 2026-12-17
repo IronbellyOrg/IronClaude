@@ -1,0 +1,13 @@
+# Task 3 test: no swill-ib assignee on any entry whose live state is OPEN (live states from artifacts/t3-live-read.log and artifacts/t3-live.json, keys listed below)
+OPEN keys: 313 465 603 618 869 920 927 939 955 956 958 961 971 973 993 994 995 1082 1141 1153 1157 1162 1215 10569 10505
+
+$ jq --slurpfile L ./artifacts/t3-live.json '($L[0]|map(select(.state=="OPEN").key)) as $open | [.[]|select((.number|tostring) as $k|$open|index($k))|select(any(.assignees[]?;.login=="swill-ib"))|.number]' open-issues-raw.json
+output:
+[]
+
+# author fields (must stay): lines of the whole-file grep
+$ grep -n swill-ib open-issues-raw.json
+3306:        "login": "swill-ib"
+11011:      "login": "swill-ib",
+11045:      "login": "swill-ib",
+# the two lines ending with a comma are the author objects (snapshot lines 10955 and 10989, now shifted by 56 lines: 15 of the 20 refreshed entries gained one assignee entry of 4 lines); the line without a comma at 3306 is the assignee entry of CLOSED #672, which is left untouched.

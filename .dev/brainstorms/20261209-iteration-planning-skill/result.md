@@ -30,7 +30,7 @@ It never: writes to GitHub before approval, touches priority, milestones or Clic
 
 The full table is section 2 of `design-spec.md` (21 decisions, D1 to D21). The ones that shape everything:
 
-- **Name and shape:** `/sc:iteration-plan` (command, 100 lines at most) plus `sc-iteration-plan-protocol` (a router of 127 lines at most, one reference file per wave, 60 lines at most each), Python scripts in the skill folder run with `uv run --no-project python`. Modeled on `sc-coordinator-protocol` (structure) and `sc-closeout-protocol` (scripts decide, the model judges, scripts write after reading). It follows the IronClaude skill rules R1 to R24, row by row in section 13.
+- **Name and shape:** `/sc:iteration-plan` (the command) plus `sc-iteration-plan-protocol` (`SKILL.md` with the file table and the error table, one reference file per wave; no line limit, DV14), Python scripts in the skill folder run with `uv run --no-project python`. Modeled on `sc-coordinator-protocol` (structure) and `sc-closeout-protocol` (scripts decide, the model judges, scripts write after reading). It follows the IronClaude skill rules R1 to R24, row by row in section 13.
 - **No weights.** Rules, tiers and sort keys with a reason for every row. Both runs failed review because of stale facts and inconsistent people, never because of a wrong ranking.
 - **Capability and access are data** in the config (access per repository, capability tags, owned areas, light-load profile, status leaving or left). There is no capacity field; the no-time-estimate rule stands.
 - **Cross-issue analysis is a mandatory wave**; the decisions step stays dropped; owner holds, permission, spend and removal are gates no agent may decide.

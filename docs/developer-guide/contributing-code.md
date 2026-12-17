@@ -74,9 +74,14 @@ IronClaude/
 │   ├── skills/           # Skill packages (SKILL.md + refs, rules, templates, scripts)
 │   ├── modes/            # Mode files (MODE_*.md); not installed by superclaude install
 │   ├── mcp/              # MCP server docs (MCP_*.md) and configs/
+│   ├── hooks/            # Hook scripts and hooks.json
+│   ├── rules/            # Rule groups core/, contextual/, prompts/
+│   ├── templates/        # Document and workflow templates
+│   ├── output-styles/    # pragmatic.md and the generated pragmatic-helper.md
+│   ├── pr_submit/        # The pure decision core of /sc:pr-submit (merge guard, state machine)
 │   └── cli/              # superclaude CLI, including the install_*.py installers
 ├── docs/                 # Documentation (what you're reading)
-└── tests/                # File validation scripts
+└── tests/                # pytest suite (`make test`); one folder per subsystem
 ```
 
 **Key Concepts:**
@@ -182,7 +187,9 @@ Core philosophy and approach
    ```bash
    git checkout -b feature/your-feature-name
    # Edit the source of truth under src/superclaude/ (never the .claude/ dev copies)
-   # Copy skills, agents, commands, hooks and templates into .claude/ for local testing
+   # Copy skills, agents, commands, hooks, templates and output styles into .claude/ for local testing
+   # (it stops when src/superclaude/output-styles/pragmatic-helper.md is out of date; regenerate it with
+   # `uv run python src/superclaude/cli/pragmatic_helper.py --write`)
    make sync-dev
    # Confirm src/superclaude/ and .claude/ match (exits 1 on drift)
    make verify-sync
@@ -207,7 +214,7 @@ Core philosophy and approach
    /sc:pr-submit --monitor 3 --head feature/your-feature-name --title "..." --body "..."
    ```
 
-   A pull request into `integration` or `master` needs one approving review before it can merge. You cannot approve your own pull request, so ask a second person with write access; a push after the approval voids it, so push your fixes before you ask. A change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. See [Branch Protection](branch-protection.md).
+   A pull request into the release, staging or development branch (`master`, `staging`, `integration`; the roles are named in `.github/branch-roles.conf`, and the staging branch was not on origin at tag `v6.4.0`) needs one approving review before it can merge. You cannot approve your own pull request, so ask a second person with write access; a push after the approval voids it, so push your fixes before you ask. A change to `.github/issue-watch-approvers/` or `.github/CODEOWNERS` needs the code owner's review. See [Branch Protection](branch-protection.md).
 
 ### Pull Request Template
 
