@@ -1,0 +1,16 @@
+# implement ledger — source: ./TASK-WF-issueSummary-20261217-150558.md — created: 2026-12-17T15:12:39Z
+PLAN: sha256=9ea8bf69b2568ffaa6816d80fad3cb3a9fc0b60aaf9034d18c9c3ccfe29f50aa source_sha256=a7f89b832e95a8885916e69dea95b0074d833c27a9fd436f428dd59cd5f28d60
+T1: start sha=dca1296eff2b58bcd59cddbafe089823b8e886a3
+T1: complete verdict=compliant ac=T1.AC1,T1.AC2,T1.AC3 evidence=T1.AC1@src/superclaude/cli/user_settings_defaults.json:15,T1.AC2@src/superclaude/cli/user_settings_defaults.json:63-69,T1.AC3@src/superclaude/cli/user_settings_defaults.json:15 extras=lint:skip,typecheck:skip,test:skip files=src/superclaude/cli/user_settings_defaults.json
+T2: start sha=3b11b5bc938d68c111555927e2dc2f93a5e771df
+T2: complete verdict=compliant ac=T2.AC1,T2.AC2,T2.AC3 evidence=T2.AC1@tests/cli/test_install_user_setup.py:138,T2.AC1@tests/cli/test_install_user_setup.py:205,T2.AC2@./artifacts/t2-test.log:19,T2.AC3@./artifacts/t2-test.log:19 extras=lint:skip,typecheck:skip,test:pass files=tests/cli/test_install_user_setup.py
+T3: start sha=4a94a7e1bf2b14883c16623611cccc0dca719e9f
+T3: complete verdict=compliant ac=T3.AC1,T3.AC2,T3.AC3 evidence=T3.AC1@tests/cli/test_install_user_setup.py:278,T3.AC1@tests/cli/test_install_user_setup.py:279,T3.AC2@tests/cli/test_install_user_setup.py:278,T3.AC3@./artifacts/t3-test.log:14 extras=lint:pass,typecheck:skip,test:pass files=tests/cli/test_install_user_setup.py
+T4: start sha=268930567b8cf0b91b54f0a5e5325cf175954ba4
+T4: complete verdict=compliant ac=T4.AC1,T4.AC2,T4.AC3,T4.AC4,T4.AC5 evidence=T4.AC1@./artifacts/t4-pinned-hooks.md:15,T4.AC1@./artifacts/t4-pinned-hooks.md:25,T4.AC1@./artifacts/t4-pinned-hooks.md:33,T4.AC2@./artifacts/t4-pinned-hooks.md:23,T4.AC2@./artifacts/t4-pinned-hooks.md:31,T4.AC2@./artifacts/t4-pinned-hooks.md:42,T4.AC3@./artifacts/t4-pinned-hooks.md:23,T4.AC4@./artifacts/t4-pinned-hooks.md:5,T4.AC4@./artifacts/t4-pinned-hooks.md:7,T4.AC5@./artifacts/t4-pinned-hooks.md:1,notes@./artifacts/retries/T4/notes.md:1-2 extras=lint:skip,typecheck:skip,test:skip files=.dev/tasks/to-do/TASK-WF-issueSummary-20261217-150558/artifacts/t4-pinned-hooks.md
+T5: start sha=ca81b8aad95b391ec336ae7c32953d597ba6f4e5
+T5: complete verdict=compliant ac=T5.AC1,T5.AC2,T5.AC3,T5.AC4,T5.AC5 evidence=T5.AC1@docs/getting-started/installation.md:451-453,T5.AC2@docs/getting-started/installation.md:630,T5.AC3@docs/getting-started/installation.md:556-568,T5.AC4@docs/getting-started/installation.md:506-510,T5.AC5@docs/getting-started/installation.md:533-542 extras=lint:skip,typecheck:skip,test:skip files=docs/getting-started/installation.md
+T6: start sha=6201c0007dccbbd181412702f8b41839cfcf880c
+T6: complete verdict=compliant ac=T6.AC1,T6.AC2,T6.AC3,T6.AC4 evidence=T6.AC1@CHANGELOG.md:7-12,T6.AC2@CHANGELOG.md:9,T6.AC2@CHANGELOG.md:10,T6.AC2@CHANGELOG.md:11,T6.AC3@CHANGELOG.md:513,T6.AC4@CHANGELOG.md:9 extras=lint:skip,typecheck:skip,test:skip files=CHANGELOG.md
+FINAL: pass evidence=src/superclaude/cli/user_settings_defaults.json:15,tests/cli/test_install_user_setup.py:278,docs/getting-started/installation.md:451-456,CHANGELOG.md:9,./artifacts/t4-pinned-hooks.md:23,./artifacts/t3-test.log:14 state=93fe480d844a80a388d675d83aac6930eb2f9cb31984844b801b8bcf46e58c3c
+ARCHIVE: start id=TASK-WF-issueSummary-20261217-150558 token=3c43f45af2cc16ba
